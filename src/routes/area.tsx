@@ -305,12 +305,12 @@ function AreaAluno() {
       </div>
 
       <Dialog open={!!lesson} onOpenChange={(o) => !o && setLesson(null)}>
-        <DialogContent className="max-w-3xl border-white/10 bg-zinc-950 p-0">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto border-white/10 bg-zinc-950 p-0">
           <DialogHeader className="px-6 pt-6">
             <DialogTitle>{lesson?.title}</DialogTitle>
             <DialogDescription>Aula em vídeo · Curso Criador de Sites com IA</DialogDescription>
           </DialogHeader>
-          <div className="aspect-video w-full overflow-hidden rounded-b-lg bg-black">
+          <div className="aspect-video w-full overflow-hidden bg-black">
             {lesson && (
               <iframe
                 src={lesson.video}
@@ -321,6 +321,17 @@ function AreaAluno() {
               />
             )}
           </div>
+          {lesson && (
+            <div className="space-y-5 px-6 py-6">
+              <h4 className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Conteúdo do módulo</h4>
+              {lesson.parts.map((p) => (
+                <div key={p.title} className="rounded-2xl border border-white/5 bg-white/[0.02] p-5">
+                  <h5 className="text-sm font-semibold tracking-tight text-foreground">{p.title}</h5>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.body}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </main>

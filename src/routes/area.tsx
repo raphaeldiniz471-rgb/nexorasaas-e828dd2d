@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
-  Sparkles, LogOut, Play, Lock, ExternalLink, CheckCircle2, Loader2,
+  Sparkles, LogOut, Play, ExternalLink, CheckCircle2, Loader2,
   Brain, Wand2, Palette, Layers, Zap, Database, CreditCard, Globe, Briefcase,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -23,14 +23,14 @@ export const Route = createFileRoute("/area")({
 const modules = [
   { n: "01", icon: Sparkles, title: "Fundamentos da Nova Era", desc: "O que é IA, como sites funcionam, domínio, hospedagem e SaaS — do absoluto zero.", lessons: 6, free: true, video: "https://www.youtube.com/embed/3qHkcs3kG44" },
   { n: "02", icon: Brain, title: "As Melhores IAs para Criar Sites", desc: "Lovable, Cursor, v0, Bolt, Framer AI. Quando usar cada uma.", lessons: 8, free: true, video: "https://www.youtube.com/embed/2TofunAI6fU" },
-  { n: "03", icon: Wand2, title: "Prompts Profissionais", desc: "Frameworks de prompt que geram resultados de agência premium.", lessons: 7 },
-  { n: "04", icon: Palette, title: "UX/UI Premium & Branding", desc: "Design inspirado em Apple, Linear e Stripe.", lessons: 9 },
-  { n: "05", icon: Layers, title: "Landing Pages que Convertem", desc: "Estruturas modernas, copywriting e CTAs que vendem.", lessons: 10 },
-  { n: "06", icon: Zap, title: "Motion Design & Microinterações", desc: "Animações cinematográficas que elevam qualquer projeto.", lessons: 6 },
-  { n: "07", icon: Database, title: "Backend, APIs & Banco de Dados", desc: "Autenticação, dashboards e tudo que um SaaS precisa.", lessons: 12 },
-  { n: "08", icon: CreditCard, title: "Monetização & Pagamentos", desc: "Stripe, assinaturas, planos e checkout.", lessons: 8 },
-  { n: "09", icon: Globe, title: "Domínio, Deploy & Performance", desc: "Coloque seu site no ar com domínio próprio e SSL.", lessons: 7 },
-  { n: "10", icon: Briefcase, title: "Portfólio & Carreira", desc: "Como precificar, atender clientes e viver disso.", lessons: 9 },
+  { n: "03", icon: Wand2, title: "Prompts Profissionais", desc: "Frameworks de prompt que geram resultados de agência premium.", lessons: 7, free: true, video: "https://www.youtube.com/embed/jC4v5AS4RIM" },
+  { n: "04", icon: Palette, title: "UX/UI Premium & Branding", desc: "Design inspirado em Apple, Linear e Stripe.", lessons: 9, free: true, video: "https://www.youtube.com/embed/_2LLXnUdUIc" },
+  { n: "05", icon: Layers, title: "Landing Pages que Convertem", desc: "Estruturas modernas, copywriting e CTAs que vendem.", lessons: 10, free: true, video: "https://www.youtube.com/embed/9bZkp7q19f0" },
+  { n: "06", icon: Zap, title: "Motion Design & Microinterações", desc: "Animações cinematográficas que elevam qualquer projeto.", lessons: 6, free: true, video: "https://www.youtube.com/embed/JE0Vp0Q9LAk" },
+  { n: "07", icon: Database, title: "Backend, APIs & Banco de Dados", desc: "Autenticação, dashboards e tudo que um SaaS precisa.", lessons: 12, free: true, video: "https://www.youtube.com/embed/zxJW6PHwhRA" },
+  { n: "08", icon: CreditCard, title: "Monetização & Pagamentos", desc: "Stripe, assinaturas, planos e checkout.", lessons: 8, free: true, video: "https://www.youtube.com/embed/Yrtm7d3TJbs" },
+  { n: "09", icon: Globe, title: "Domínio, Deploy & Performance", desc: "Coloque seu site no ar com domínio próprio e SSL.", lessons: 7, free: true, video: "https://www.youtube.com/embed/bMknfKXIFA8" },
+  { n: "10", icon: Briefcase, title: "Portfólio & Carreira", desc: "Como precificar, atender clientes e viver disso.", lessons: 9, free: true, video: "https://www.youtube.com/embed/UB1O30fR-EE" },
 ];
 
 type Lesson = { title: string; video: string } | null;
@@ -138,11 +138,7 @@ function AreaAluno() {
                 <div key={m.n} className="card-premium group rounded-2xl p-6 transition hover:-translate-y-1">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs text-muted-foreground">{m.n}</span>
-                    {m.free ? (
-                      <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] text-emerald-300">Liberado</span>
-                    ) : (
-                      <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                    )}
+                    <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] text-emerald-300">Liberado</span>
                   </div>
                   <m.icon className="mt-4 h-5 w-5 text-violet-300" />
                   <h3 className="mt-3 text-base font-semibold tracking-tight">{m.title}</h3>
@@ -152,13 +148,13 @@ function AreaAluno() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      disabled={!m.free}
-                      onClick={() => m.free && m.video && setLesson({ title: m.title, video: m.video })}
-                      className="h-7 px-2 text-xs hover:bg-white/[0.05] disabled:opacity-50"
+                      onClick={() => m.video && setLesson({ title: m.title, video: m.video })}
+                      className="h-7 px-2 text-xs hover:bg-white/[0.05]"
                     >
-                      <Play className="h-3 w-3" /> {m.free ? "Assistir" : "Bloqueado"}
+                      <Play className="h-3 w-3" /> Assistir
                     </Button>
                   </div>
+
                 </div>
               ))}
             </div>

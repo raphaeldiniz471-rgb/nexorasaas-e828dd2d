@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
-  Sparkles, LogOut, Play, ExternalLink, CheckCircle2, Loader2,
+  Sparkles, LogOut, BookOpen, ExternalLink, Loader2,
   Brain, Wand2, Palette, Layers, Zap, Database, CreditCard, Globe, Briefcase,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -27,125 +27,130 @@ type Module = {
   title: string;
   desc: string;
   lessons: number;
-  free: boolean;
-  video: string;
   parts: Part[];
 };
 
 const modules: Module[] = [
   {
     n: "01", icon: Sparkles, title: "Fundamentos da Nova Era",
-    desc: "O que é IA, como sites funcionam, domínio, hospedagem e SaaS — do absoluto zero.",
-    lessons: 6, free: true, video: "https://www.youtube.com/embed/3qHkcs3kG44",
+    desc: "Do zero absoluto: o que é um site, como a internet funciona e como a IA muda tudo.",
+    lessons: 5,
     parts: [
-      { title: "1. O que é um site moderno", body: "Entenda a diferença entre site institucional, landing page, sistema web e SaaS. Por que hoje qualquer pessoa pode criar projetos de nível profissional usando IA, sem escrever código." },
-      { title: "2. Como a internet funciona", body: "Domínio, DNS, hospedagem, servidores e HTTPS explicados de forma simples. Tudo o que acontece entre digitar o endereço e a página aparecer." },
-      { title: "3. O papel da IA na criação web", body: "Como modelos como GPT, Claude e Gemini geram código, design e copy. O que delegar à IA e o que você ainda precisa decidir como criador." },
-      { title: "4. Seu primeiro projeto em minutos", body: "Passo a passo prático: do prompt inicial até ver o site rodando no navegador. Foco em velocidade e clareza." },
+      { title: "1. O que é um site, na prática", body: "Um site é um conjunto de páginas que ficam guardadas em um computador ligado 24h (servidor). Quando alguém digita o endereço, esse computador envia as páginas para o navegador. Só isso." },
+      { title: "2. Os 3 tipos que você precisa conhecer", body: "Institucional (apresenta uma marca), Landing Page (vende UM produto) e SaaS (sistema com login, ex: Netflix). Comece sempre pelo mais simples." },
+      { title: "3. Domínio e hospedagem em 1 minuto", body: "Domínio é o nome (seusite.com) — você aluga por ano. Hospedagem é onde o site mora. Hoje plataformas como Lovable já incluem hospedagem grátis." },
+      { title: "4. O que a IA faz por você", body: "Escreve o código, cria o design, gera os textos e até conecta banco de dados. Você só precisa descrever o que quer em português claro." },
+      { title: "5. Seu primeiro passo hoje", body: "Escolha 1 ideia simples (ex: site da sua pizzaria). Anote: nome, o que vende, cor preferida e 1 frase de impacto. Esse será seu primeiro prompt." },
     ],
   },
   {
     n: "02", icon: Brain, title: "As Melhores IAs para Criar Sites",
-    desc: "Lovable, Cursor, v0, Bolt, Framer AI. Quando usar cada uma.",
-    lessons: 8, free: true, video: "https://www.youtube.com/embed/2TofunAI6fU",
+    desc: "Entenda qual ferramenta usar para cada tipo de projeto.",
+    lessons: 5,
     parts: [
-      { title: "1. Mapa das ferramentas em 2026", body: "Lovable, Cursor, v0, Bolt, Framer AI, Replit. Para que cada uma é melhor: landing pages, SaaS, protótipos rápidos, design ou produção." },
-      { title: "2. Lovable em profundidade", body: "Como criar projetos completos com backend, banco de dados e autenticação. Boas práticas de prompt e de iteração." },
-      { title: "3. Combinando ferramentas", body: "Quando começar no v0/Bolt para visual rápido e migrar para Lovable. Quando usar Cursor para refinamentos finos." },
-      { title: "4. Workflow profissional", body: "Estrutura de pastas, versionamento, deploy contínuo e como manter qualidade em projetos reais." },
+      { title: "1. Lovable — a mais completa", body: "Cria site + banco de dados + login + pagamentos. Ideal para quem quer um projeto de verdade no ar. É a que vamos usar no curso." },
+      { title: "2. v0 e Bolt — protótipo rápido", body: "Boas para gerar uma tela bonita em segundos. Use quando quiser testar um visual antes de construir o projeto real." },
+      { title: "3. Framer AI — sites de marketing", body: "Excelente para landing pages com animação. Foco em design, não em sistema." },
+      { title: "4. Cursor — refinar código", body: "Para quando você já tem o projeto e quer ajustes finos. Mais avançado, pode pular no início." },
+      { title: "5. Como escolher sem travar", body: "Regra simples: site comum ou SaaS → Lovable. Landing super visual → Framer. Teste de ideia em 5 min → v0 ou Bolt." },
     ],
   },
   {
-    n: "03", icon: Wand2, title: "Prompts Profissionais",
-    desc: "Frameworks de prompt que geram resultados de agência premium.",
-    lessons: 7, free: true, video: "https://www.youtube.com/embed/jC4v5AS4RIM",
+    n: "03", icon: Wand2, title: "Prompts que Funcionam",
+    desc: "A forma certa de pedir para a IA entregar resultado profissional.",
+    lessons: 5,
     parts: [
-      { title: "1. Anatomia de um prompt premium", body: "Contexto, persona, objetivo, restrições e formato de saída. Por que prompts curtos geram resultados genéricos." },
-      { title: "2. Framework C.R.A.F.T", body: "Contexto, Resultado, Ações, Formato e Tom. Aplicação prática para gerar páginas, componentes e copy." },
-      { title: "3. Prompts para design", body: "Como descrever estética, paleta, tipografia, layout e referências (Apple, Linear, Stripe) para a IA executar com precisão." },
-      { title: "4. Iteração inteligente", body: "Como evoluir um resultado em vez de recomeçar. Comandos cirúrgicos para refinar sem destruir o que já está bom." },
+      { title: "1. Por que prompts curtos falham", body: "“Faz um site bonito” é vago. A IA precisa de contexto. Quanto mais claro o pedido, melhor o resultado — sempre." },
+      { title: "2. A fórmula dos 4 blocos", body: "1) O que é o projeto. 2) Para quem é. 3) Qual o objetivo (vender, captar lead, informar). 4) Estilo visual (ex: moderno, minimalista, escuro)." },
+      { title: "3. Exemplo prático", body: "“Crie uma landing page para um curso de inglês online, voltada para adultos 30+, com objetivo de captar e-mail, estilo Apple, cores branco e azul.” Esse prompt já vale ouro." },
+      { title: "4. Como pedir ajustes", body: "Não recomece do zero. Use comandos cirúrgicos: “troque a cor do botão para verde”, “deixe o título maior”, “remova essa seção”." },
+      { title: "5. Erros comuns de iniciante", body: "Pedir 10 coisas de uma vez, não dizer o público, não dar referência visual. Faça por partes — vai mais rápido e fica melhor." },
     ],
   },
   {
-    n: "04", icon: Palette, title: "UX/UI Premium & Branding",
-    desc: "Design inspirado em Apple, Linear e Stripe.",
-    lessons: 9, free: true, video: "https://www.youtube.com/embed/_2LLXnUdUIc",
+    n: "04", icon: Palette, title: "Design Bonito Sem Ser Designer",
+    desc: "Regras simples para qualquer site parecer profissional.",
+    lessons: 5,
     parts: [
-      { title: "1. Princípios de design premium", body: "Hierarquia, contraste, espaçamento e ritmo visual. O que separa um site amador de um site de referência." },
-      { title: "2. Sistema de cores e tipografia", body: "Como escolher paleta, tokens semânticos e pares tipográficos que transmitem autoridade e modernidade." },
-      { title: "3. Componentes e consistência", body: "Botões, cards, inputs e estados. Construindo um design system reutilizável que escala." },
-      { title: "4. Branding aplicado", body: "Logo, identidade visual e voz da marca traduzidos para o produto digital." },
+      { title: "1. Menos é mais", body: "Use no máximo 2 cores principais + preto e branco. 1 fonte para títulos e 1 para textos. Espaço em branco é seu amigo." },
+      { title: "2. Hierarquia visual", body: "O que é mais importante deve ser MAIOR e mais destacado. Olhe seu site apertando os olhos: o título principal salta? Se sim, está certo." },
+      { title: "3. Cores que combinam sempre", body: "Fundo claro + texto escuro (ou vice-versa) + 1 cor de destaque para botões. Evite usar 5 cores diferentes na mesma página." },
+      { title: "4. Tipografia simples", body: "Fontes seguras: Inter, Manrope, Plus Jakarta Sans. Evite Comic Sans e fontes muito decorativas. Tamanho mínimo de texto: 16px." },
+      { title: "5. Inspiração de qualidade", body: "Olhe sites da Apple, Linear, Stripe, Notion. Salve prints. Quando for criar, mostre essas referências para a IA: “quero algo no estilo da Linear”." },
     ],
   },
   {
-    n: "05", icon: Layers, title: "Landing Pages que Convertem",
-    desc: "Estruturas modernas, copywriting e CTAs que vendem.",
-    lessons: 10, free: true, video: "https://www.youtube.com/embed/9bZkp7q19f0",
+    n: "05", icon: Layers, title: "Landing Page que Vende",
+    desc: "A estrutura que converte visitante em cliente.",
+    lessons: 5,
     parts: [
-      { title: "1. Estrutura de alta conversão", body: "Hero, prova social, benefícios, objeções, oferta e CTA final. A ordem importa." },
-      { title: "2. Copywriting persuasivo", body: "Headlines magnéticas, subheads que vendem o clique e bullets focados em transformação, não em features." },
-      { title: "3. Provas sociais reais", body: "Depoimentos, estudos de caso, números e selos. Como apresentar para gerar confiança imediata." },
-      { title: "4. CTAs que funcionam", body: "Copy, posicionamento, cor, hierarquia e fricção. Pequenos ajustes que dobram conversão." },
+      { title: "1. A ordem das seções", body: "Topo (promessa) → Benefícios → Prova social → Como funciona → Oferta → CTA final. Nessa ordem. Sempre." },
+      { title: "2. O título que prende", body: "Diga o resultado, não o produto. Errado: “Curso de inglês”. Certo: “Fale inglês em 6 meses sem decorar regras”." },
+      { title: "3. Benefícios > Características", body: "Em vez de “100h de aulas”, escreva “Aprende no seu ritmo, em casa”. Foque no que a pessoa GANHA." },
+      { title: "4. Prova social vence dúvida", body: "Depoimentos com foto e nome, número de alunos, logos de empresas. Sem isso, o visitante não confia." },
+      { title: "5. CTA claro e único", body: "1 ação por página. Botão grande, cor contrastante, texto direto: “Quero começar agora”. Nunca “Saiba mais”." },
     ],
   },
   {
-    n: "06", icon: Zap, title: "Motion Design & Microinterações",
-    desc: "Animações cinematográficas que elevam qualquer projeto.",
-    lessons: 6, free: true, video: "https://www.youtube.com/embed/JE0Vp0Q9LAk",
+    n: "06", icon: Zap, title: "Animações sem Exagero",
+    desc: "Movimento que valoriza — não que atrapalha.",
+    lessons: 4,
     parts: [
-      { title: "1. Princípios de animação web", body: "Easing, duração, antecipação e propósito. Quando animar e quando não animar." },
-      { title: "2. Scroll animations modernas", body: "Fade-ins, paralaxe sutil, reveals e sticky sections. Construindo narrativa visual ao rolar." },
-      { title: "3. Microinterações premium", body: "Hover states, transições de página, feedback de cliques e loaders elegantes." },
-      { title: "4. Performance e acessibilidade", body: "Como manter 60fps e respeitar prefers-reduced-motion sem perder o impacto." },
+      { title: "1. Quando animar", body: "Animação serve para guiar o olho ou dar feedback. Se não tiver função, não use. Site sério não pisca." },
+      { title: "2. Fade in ao rolar", body: "O efeito mais usado: elementos aparecem suavemente quando entram na tela. Deixa tudo mais elegante sem esforço." },
+      { title: "3. Hover nos botões", body: "Ao passar o mouse, o botão muda levemente (cor, sombra ou tamanho). Mostra que é clicável." },
+      { title: "4. Velocidade certa", body: "Entre 200ms e 400ms. Mais rápido parece bug, mais lento cansa. Peça para a IA: “animações suaves e rápidas, estilo Apple”." },
     ],
   },
   {
-    n: "07", icon: Database, title: "Backend, APIs & Banco de Dados",
-    desc: "Autenticação, dashboards e tudo que um SaaS precisa.",
-    lessons: 12, free: true, video: "https://www.youtube.com/embed/zxJW6PHwhRA",
+    n: "07", icon: Database, title: "Login, Banco de Dados e Backend",
+    desc: "O que faz seu site virar um sistema de verdade.",
+    lessons: 5,
     parts: [
-      { title: "1. Bancos de dados na prática", body: "Tabelas, relações, índices e segurança em nível de linha (RLS). Modelagem para apps reais." },
-      { title: "2. Autenticação completa", body: "Email/senha, login social (Google), recuperação de senha e proteção de rotas." },
-      { title: "3. APIs e funções serverless", body: "Como criar endpoints, validar entradas e integrar com serviços externos com segurança." },
-      { title: "4. Construindo um SaaS de verdade", body: "Multi-tenant, planos, dashboards, permissões e tudo que separa um protótipo de um produto." },
+      { title: "1. Para que serve um banco de dados", body: "Para guardar informações: cadastros, pedidos, mensagens, etc. É uma planilha gigante e organizada que o site consulta." },
+      { title: "2. Login do usuário", body: "Permite que cada pessoa tenha sua conta com dados próprios. No Lovable é 1 clique: e-mail/senha + Google já vêm prontos." },
+      { title: "3. Tabelas, em linguagem humana", body: "Cada tipo de informação é uma tabela. Ex: tabela “clientes” com colunas nome, e-mail, telefone. Cada cadastro novo é uma linha." },
+      { title: "4. Segurança básica (RLS)", body: "Regra de ouro: cada usuário só vê os próprios dados. O Lovable configura isso automaticamente — só não desligue." },
+      { title: "5. Quando você precisa disso", body: "Sites institucionais e landing pages NÃO precisam. SaaS, app de agendamento, área de membros, e-commerce — todos precisam." },
     ],
   },
   {
-    n: "08", icon: CreditCard, title: "Monetização & Pagamentos",
-    desc: "Stripe, assinaturas, planos e checkout.",
-    lessons: 8, free: true, video: "https://www.youtube.com/embed/Yrtm7d3TJbs",
+    n: "08", icon: CreditCard, title: "Cobrar e Receber Online",
+    desc: "Como aceitar pagamentos sem dor de cabeça.",
+    lessons: 4,
     parts: [
-      { title: "1. Modelos de negócio digital", body: "Cobrança única, assinaturas, freemium, créditos e marketplaces. Qual escolher para cada produto." },
-      { title: "2. Stripe do zero", body: "Conta, produtos, preços, checkout hospedado e webhooks. Tudo configurado de ponta a ponta." },
-      { title: "3. Planos e upgrades", body: "Free, Pro e Enterprise. Como estruturar limites, recursos e upgrades dentro do app." },
-      { title: "4. Cobrança recorrente", body: "Trials, cancelamentos, dunning e métricas (MRR, churn, LTV) que importam de verdade." },
+      { title: "1. Os 3 modelos mais usados", body: "Pagamento único (compra um produto), Assinatura (paga todo mês) e Freemium (grátis com plano pago opcional). Escolha 1 e foque." },
+      { title: "2. Stripe em poucas palavras", body: "Plataforma que processa cartão e Pix. Você cria conta, cadastra seus produtos e o Lovable conecta tudo. Recebe na sua conta bancária." },
+      { title: "3. Como funciona o checkout", body: "Cliente clica em “comprar” → vai para uma página segura do Stripe → paga → volta para seu site liberado. Você não precisa programar nada disso." },
+      { title: "4. Métricas que importam", body: "MRR (quanto você recebe por mês), Churn (quem cancela) e LTV (quanto cada cliente paga ao longo do tempo). Só isso por enquanto." },
     ],
   },
   {
-    n: "09", icon: Globe, title: "Domínio, Deploy & Performance",
-    desc: "Coloque seu site no ar com domínio próprio e SSL.",
-    lessons: 7, free: true, video: "https://www.youtube.com/embed/bMknfKXIFA8",
+    n: "09", icon: Globe, title: "Publicar com Domínio Próprio",
+    desc: "Coloque seu site no ar com seu endereço .com.",
+    lessons: 4,
     parts: [
-      { title: "1. Comprando e configurando domínio", body: "Onde comprar, como apontar DNS e ligar ao projeto. SSL automático e domínio profissional em minutos." },
-      { title: "2. Deploy contínuo", body: "Cada alteração publicada automaticamente. Ambientes de preview vs produção." },
-      { title: "3. Performance real", body: "Core Web Vitals, imagens otimizadas, lazy loading e caching. Site rápido converte mais." },
-      { title: "4. SEO técnico", body: "Title, meta description, Open Graph, sitemap e dados estruturados. Para ser encontrado no Google." },
+      { title: "1. Onde comprar domínio", body: "Registro.br (.com.br) ou Namecheap/GoDaddy (.com). Custa entre R$40 e R$80 por ano. Escolha um nome curto, fácil de lembrar." },
+      { title: "2. Conectar ao Lovable", body: "Dentro do projeto, clique em Publish → Custom Domain → cole seu domínio → siga as instruções de DNS. SSL (cadeado verde) vem automático." },
+      { title: "3. Deixar o site rápido", body: "Use imagens leves (formato WebP, abaixo de 300kb). Não coloque vídeo pesado autoplay. Site rápido = mais vendas." },
+      { title: "4. SEO básico para aparecer no Google", body: "Coloque título único em cada página, descrição de até 160 caracteres e texto com as palavras que seu cliente busca. O resto vem com o tempo." },
     ],
   },
   {
-    n: "10", icon: Briefcase, title: "Portfólio & Carreira",
-    desc: "Como precificar, atender clientes e viver disso.",
-    lessons: 9, free: true, video: "https://www.youtube.com/embed/UB1O30fR-EE",
+    n: "10", icon: Briefcase, title: "Viver de Criar Sites",
+    desc: "Como conseguir clientes e cobrar o valor certo.",
+    lessons: 5,
     parts: [
-      { title: "1. Portfólio que vende sozinho", body: "Quais projetos mostrar, como apresentar resultados e construir credibilidade desde o primeiro cliente." },
-      { title: "2. Precificação inteligente", body: "Por projeto, por hora, por valor e por retainer. Quando cobrar quanto sem se desvalorizar." },
-      { title: "3. Atendimento ao cliente", body: "Briefing, contrato, escopo, revisões e entregas. Processos que evitam dor de cabeça." },
-      { title: "4. Escalando como criador", body: "De freelancer a estúdio. Produtos digitais, templates, comunidades e renda recorrente com IA." },
+      { title: "1. Monte seu portfólio rapidinho", body: "Crie 3 sites fictícios (pizzaria, dentista, personal). Publique. Use como vitrine. Não espere cliente para ter portfólio." },
+      { title: "2. Quanto cobrar no início", body: "Landing page simples: R$800 a R$2.500. Site institucional: R$2.000 a R$6.000. SaaS pequeno: a partir de R$5.000. Nunca cobre menos de R$500." },
+      { title: "3. Como achar o primeiro cliente", body: "Comece pelo seu círculo: poste no Instagram, WhatsApp e LinkedIn que você cria sites com IA. Ofereça o primeiro com desconto em troca de depoimento." },
+      { title: "4. Fechamento sem enrolação", body: "Briefing curto (10 perguntas), proposta de 1 página, 50% antes + 50% na entrega. Use contrato simples — modelos prontos existem grátis." },
+      { title: "5. Renda recorrente", body: "Cobre manutenção mensal (R$100–R$300 por site). 20 clientes = R$4.000/mês fixo. Esse é o segredo de quem vive bem da área." },
     ],
   },
 ];
 
-type Lesson = { title: string; video: string; parts: Part[] } | null;
+type Lesson = { title: string; parts: Part[] } | null;
 
 const projects = [
   { url: "https://secar20dia.lovable.app/", title: "Secar 20 Dias", desc: "Landing premium de emagrecimento com foco em conversão.", tag: "Landing Page" },
@@ -229,11 +234,11 @@ function AreaAluno() {
             Olá, <span className="text-gradient">{user?.name}</span>
           </h1>
           <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-            Continue de onde parou. Sua jornada para criar sites e SaaS com IA começa agora.
+            Conteúdo direto ao ponto, escrito para iniciantes. Leia, aplique, evolua.
           </p>
           <div className="mt-6 grid grid-cols-3 gap-4">
             <Stat label="Progresso" value="14%" />
-            <Stat label="Módulos" value="2 / 10" />
+            <Stat label="Módulos" value="10" />
             <Stat label="Projetos" value="4" />
           </div>
         </div>
@@ -256,14 +261,14 @@ function AreaAluno() {
                   <h3 className="mt-3 text-base font-semibold tracking-tight">{m.title}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{m.desc}</p>
                   <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
-                    <span>{m.lessons} aulas</span>
+                    <span>{m.parts.length} partes</span>
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => m.video && setLesson({ title: m.title, video: m.video, parts: m.parts })}
+                      onClick={() => setLesson({ title: m.title, parts: m.parts })}
                       className="h-7 px-2 text-xs hover:bg-white/[0.05]"
                     >
-                      <Play className="h-3 w-3" /> Assistir
+                      <BookOpen className="h-3 w-3" /> Ler módulo
                     </Button>
                   </div>
 
@@ -308,22 +313,10 @@ function AreaAluno() {
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto border-white/10 bg-zinc-950 p-0">
           <DialogHeader className="px-6 pt-6">
             <DialogTitle>{lesson?.title}</DialogTitle>
-            <DialogDescription>Aula em vídeo · Curso Criador de Sites com IA</DialogDescription>
+            <DialogDescription>Guia prático · leitura de 5 minutos</DialogDescription>
           </DialogHeader>
-          <div className="aspect-video w-full overflow-hidden bg-black">
-            {lesson && (
-              <iframe
-                src={lesson.video}
-                title={lesson.title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="h-full w-full"
-              />
-            )}
-          </div>
           {lesson && (
-            <div className="space-y-5 px-6 py-6">
-              <h4 className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Conteúdo do módulo</h4>
+            <div className="space-y-4 px-6 py-6">
               {lesson.parts.map((p) => (
                 <div key={p.title} className="rounded-2xl border border-white/5 bg-white/[0.02] p-5">
                   <h5 className="text-sm font-semibold tracking-tight text-foreground">{p.title}</h5>

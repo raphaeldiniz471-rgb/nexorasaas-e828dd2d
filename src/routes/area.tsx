@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
   Sparkles, LogOut, Play, Lock, ExternalLink, CheckCircle2, Loader2,
   Brain, Wand2, Palette, Layers, Zap, Database, CreditCard, Globe, Briefcase,

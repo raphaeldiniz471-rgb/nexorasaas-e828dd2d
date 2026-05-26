@@ -41,14 +41,21 @@ function Gerador() {
   const run = useServerFn(generateSite);
 
   useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setCheckingAuth(false);
+      navigate({ to: "/auth" });
+    }, 2500);
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session) {
         setAuthed(false);
         setCheckingAuth(false);
+        window.clearTimeout(timeout);
         navigate({ to: "/auth" });
       } else {
         setAuthed(true);
         setCheckingAuth(false);
+        window.clearTimeout(timeout);
       }
     });
 
@@ -56,14 +63,19 @@ function Gerador() {
       if (!data.session) {
         setAuthed(false);
         setCheckingAuth(false);
+        window.clearTimeout(timeout);
         navigate({ to: "/auth" });
       } else {
         setAuthed(true);
         setCheckingAuth(false);
+        window.clearTimeout(timeout);
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      window.clearTimeout(timeout);
+      subscription.unsubscribe();
+    };
   }, [navigate]);
 
   const generate = async (p: string) => {

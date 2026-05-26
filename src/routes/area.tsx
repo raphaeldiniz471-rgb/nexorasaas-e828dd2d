@@ -21,8 +21,8 @@ export const Route = createFileRoute("/area")({
 });
 
 const modules = [
-  { n: "01", icon: Sparkles, title: "Fundamentos da Nova Era", desc: "O que é IA, como sites funcionam, domínio, hospedagem e SaaS — do absoluto zero.", lessons: 6, free: true },
-  { n: "02", icon: Brain, title: "As Melhores IAs para Criar Sites", desc: "Lovable, Cursor, v0, Bolt, Framer AI. Quando usar cada uma.", lessons: 8, free: true },
+  { n: "01", icon: Sparkles, title: "Fundamentos da Nova Era", desc: "O que é IA, como sites funcionam, domínio, hospedagem e SaaS — do absoluto zero.", lessons: 6, free: true, video: "https://www.youtube.com/embed/3qHkcs3kG44" },
+  { n: "02", icon: Brain, title: "As Melhores IAs para Criar Sites", desc: "Lovable, Cursor, v0, Bolt, Framer AI. Quando usar cada uma.", lessons: 8, free: true, video: "https://www.youtube.com/embed/2TofunAI6fU" },
   { n: "03", icon: Wand2, title: "Prompts Profissionais", desc: "Frameworks de prompt que geram resultados de agência premium.", lessons: 7 },
   { n: "04", icon: Palette, title: "UX/UI Premium & Branding", desc: "Design inspirado em Apple, Linear e Stripe.", lessons: 9 },
   { n: "05", icon: Layers, title: "Landing Pages que Convertem", desc: "Estruturas modernas, copywriting e CTAs que vendem.", lessons: 10 },
@@ -32,6 +32,8 @@ const modules = [
   { n: "09", icon: Globe, title: "Domínio, Deploy & Performance", desc: "Coloque seu site no ar com domínio próprio e SSL.", lessons: 7 },
   { n: "10", icon: Briefcase, title: "Portfólio & Carreira", desc: "Como precificar, atender clientes e viver disso.", lessons: 9 },
 ];
+
+type Lesson = { title: string; video: string } | null;
 
 const projects = [
   { url: "https://secar20dia.lovable.app/", title: "Secar 20 Dias", desc: "Landing premium de emagrecimento com foco em conversão.", tag: "Landing Page" },

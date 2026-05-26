@@ -35,6 +35,8 @@ function Gerador() {
   const [loading, setLoading] = useState(false);
   const [site, setSite] = useState<SiteSpec | null>(null);
   const [editMode, setEditMode] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
   const run = useServerFn(generateSite);
 
   useEffect(() => {
@@ -48,6 +50,7 @@ function Gerador() {
     if (!p.trim()) return;
     setLoading(true);
     setSite(null);
+    setPublishedSlug(null);
     try {
       const spec = await run({ data: { prompt: p } });
       setSite(spec);
@@ -57,6 +60,30 @@ function Gerador() {
       toast.error("Falha ao gerar. Tente novamente.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const publish = async () => {
+    if (!site) return;
+    setPublishing(true);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const uid = sess.session?.user.id;
+      if (!uid) throw new Error("Sessão expirada");
+      const slug =
+        site.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) +
+        "-" + Math.random().toString(36).slice(2, 7);
+      const { error } = await supabase.from("published_sites").insert({
+        slug, user_id: uid, spec: site as never,
+      });
+      if (error) throw error;
+      setPublishedSlug(slug);
+      toast.success("Site publicado!");
+    } catch (e) {
+      console.error(e);
+      toast.error("Falha ao publicar.");
+    } finally {
+      setPublishing(false);
     }
   };
 

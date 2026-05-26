@@ -260,7 +260,7 @@ function AreaAluno() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => m.video && setLesson({ title: m.title, video: m.video })}
+                      onClick={() => m.video && setLesson({ title: m.title, video: m.video, parts: m.parts })}
                       className="h-7 px-2 text-xs hover:bg-white/[0.05]"
                     >
                       <Play className="h-3 w-3" /> Assistir

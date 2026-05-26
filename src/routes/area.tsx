@@ -23,14 +23,14 @@ export const Route = createFileRoute("/area")({
 const modules = [
   { n: "01", icon: Sparkles, title: "Fundamentos da Nova Era", desc: "O que é IA, como sites funcionam, domínio, hospedagem e SaaS — do absoluto zero.", lessons: 6, free: true, video: "https://www.youtube.com/embed/3qHkcs3kG44" },
   { n: "02", icon: Brain, title: "As Melhores IAs para Criar Sites", desc: "Lovable, Cursor, v0, Bolt, Framer AI. Quando usar cada uma.", lessons: 8, free: true, video: "https://www.youtube.com/embed/2TofunAI6fU" },
-  { n: "03", icon: Wand2, title: "Prompts Profissionais", desc: "Frameworks de prompt que geram resultados de agência premium.", lessons: 7 },
-  { n: "04", icon: Palette, title: "UX/UI Premium & Branding", desc: "Design inspirado em Apple, Linear e Stripe.", lessons: 9 },
-  { n: "05", icon: Layers, title: "Landing Pages que Convertem", desc: "Estruturas modernas, copywriting e CTAs que vendem.", lessons: 10 },
-  { n: "06", icon: Zap, title: "Motion Design & Microinterações", desc: "Animações cinematográficas que elevam qualquer projeto.", lessons: 6 },
-  { n: "07", icon: Database, title: "Backend, APIs & Banco de Dados", desc: "Autenticação, dashboards e tudo que um SaaS precisa.", lessons: 12 },
-  { n: "08", icon: CreditCard, title: "Monetização & Pagamentos", desc: "Stripe, assinaturas, planos e checkout.", lessons: 8 },
-  { n: "09", icon: Globe, title: "Domínio, Deploy & Performance", desc: "Coloque seu site no ar com domínio próprio e SSL.", lessons: 7 },
-  { n: "10", icon: Briefcase, title: "Portfólio & Carreira", desc: "Como precificar, atender clientes e viver disso.", lessons: 9 },
+  { n: "03", icon: Wand2, title: "Prompts Profissionais", desc: "Frameworks de prompt que geram resultados de agência premium.", lessons: 7, free: true, video: "https://www.youtube.com/embed/jC4v5AS4RIM" },
+  { n: "04", icon: Palette, title: "UX/UI Premium & Branding", desc: "Design inspirado em Apple, Linear e Stripe.", lessons: 9, free: true, video: "https://www.youtube.com/embed/_2LLXnUdUIc" },
+  { n: "05", icon: Layers, title: "Landing Pages que Convertem", desc: "Estruturas modernas, copywriting e CTAs que vendem.", lessons: 10, free: true, video: "https://www.youtube.com/embed/9bZkp7q19f0" },
+  { n: "06", icon: Zap, title: "Motion Design & Microinterações", desc: "Animações cinematográficas que elevam qualquer projeto.", lessons: 6, free: true, video: "https://www.youtube.com/embed/JE0Vp0Q9LAk" },
+  { n: "07", icon: Database, title: "Backend, APIs & Banco de Dados", desc: "Autenticação, dashboards e tudo que um SaaS precisa.", lessons: 12, free: true, video: "https://www.youtube.com/embed/zxJW6PHwhRA" },
+  { n: "08", icon: CreditCard, title: "Monetização & Pagamentos", desc: "Stripe, assinaturas, planos e checkout.", lessons: 8, free: true, video: "https://www.youtube.com/embed/Yrtm7d3TJbs" },
+  { n: "09", icon: Globe, title: "Domínio, Deploy & Performance", desc: "Coloque seu site no ar com domínio próprio e SSL.", lessons: 7, free: true, video: "https://www.youtube.com/embed/bMknfKXIFA8" },
+  { n: "10", icon: Briefcase, title: "Portfólio & Carreira", desc: "Como precificar, atender clientes e viver disso.", lessons: 9, free: true, video: "https://www.youtube.com/embed/UB1O30fR-EE" },
 ];
 
 type Lesson = { title: string; video: string } | null;

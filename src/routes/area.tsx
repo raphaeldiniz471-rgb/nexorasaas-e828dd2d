@@ -242,7 +242,7 @@ function AreaAluno() {
             <Stat label="Projetos" value="4" />
           </div>
           <Link
-            to="/area/gerador"
+            to="/gerador"
             className="group mt-6 flex items-center justify-between gap-4 rounded-2xl border border-violet-400/30 bg-gradient-to-r from-violet-500/10 to-sky-400/10 p-5 transition hover:border-violet-400/60"
           >
             <div>

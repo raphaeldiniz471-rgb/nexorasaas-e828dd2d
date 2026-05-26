@@ -9,11 +9,16 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as GeradorRouteImport } from './routes/gerador'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AreaRouteImport } from './routes/area'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AreaGeradorRouteImport } from './routes/area.gerador'
 
+const GeradorRoute = GeradorRouteImport.update({
+  id: '/gerador',
+  path: '/gerador',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -29,47 +34,50 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AreaGeradorRoute = AreaGeradorRouteImport.update({
-  id: '/gerador',
-  path: '/gerador',
-  getParentRoute: () => AreaRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/area': typeof AreaRouteWithChildren
+  '/area': typeof AreaRoute
   '/auth': typeof AuthRoute
-  '/area/gerador': typeof AreaGeradorRoute
+  '/gerador': typeof GeradorRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/area': typeof AreaRouteWithChildren
+  '/area': typeof AreaRoute
   '/auth': typeof AuthRoute
-  '/area/gerador': typeof AreaGeradorRoute
+  '/gerador': typeof GeradorRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/area': typeof AreaRouteWithChildren
+  '/area': typeof AreaRoute
   '/auth': typeof AuthRoute
-  '/area/gerador': typeof AreaGeradorRoute
+  '/gerador': typeof GeradorRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/area' | '/auth' | '/area/gerador'
+  fullPaths: '/' | '/area' | '/auth' | '/gerador'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/area' | '/auth' | '/area/gerador'
-  id: '__root__' | '/' | '/area' | '/auth' | '/area/gerador'
+  to: '/' | '/area' | '/auth' | '/gerador'
+  id: '__root__' | '/' | '/area' | '/auth' | '/gerador'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AreaRoute: typeof AreaRouteWithChildren
+  AreaRoute: typeof AreaRoute
   AuthRoute: typeof AuthRoute
+  GeradorRoute: typeof GeradorRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/gerador': {
+      id: '/gerador'
+      path: '/gerador'
+      fullPath: '/gerador'
+      preLoaderRoute: typeof GeradorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
@@ -91,30 +99,14 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/area/gerador': {
-      id: '/area/gerador'
-      path: '/gerador'
-      fullPath: '/area/gerador'
-      preLoaderRoute: typeof AreaGeradorRouteImport
-      parentRoute: typeof AreaRoute
-    }
   }
 }
 
-interface AreaRouteChildren {
-  AreaGeradorRoute: typeof AreaGeradorRoute
-}
-
-const AreaRouteChildren: AreaRouteChildren = {
-  AreaGeradorRoute: AreaGeradorRoute,
-}
-
-const AreaRouteWithChildren = AreaRoute._addFileChildren(AreaRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AreaRoute: AreaRouteWithChildren,
+  AreaRoute: AreaRoute,
   AuthRoute: AuthRoute,
+  GeradorRoute: GeradorRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

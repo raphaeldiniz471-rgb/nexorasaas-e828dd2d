@@ -31,6 +31,7 @@ const SUGGESTIONS = [
 function Gerador() {
   const navigate = useNavigate();
   const [authed, setAuthed] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [site, setSite] = useState<SiteSpec | null>(null);
@@ -40,10 +41,29 @@ function Gerador() {
   const run = useServerFn(generateSite);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (!data.session) navigate({ to: "/auth" });
-      else setAuthed(true);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        setAuthed(false);
+        setCheckingAuth(false);
+        navigate({ to: "/auth" });
+      } else {
+        setAuthed(true);
+        setCheckingAuth(false);
+      }
     });
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!data.session) {
+        setAuthed(false);
+        setCheckingAuth(false);
+        navigate({ to: "/auth" });
+      } else {
+        setAuthed(true);
+        setCheckingAuth(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
   }, [navigate]);
 
   const generate = async (p: string) => {
@@ -87,7 +107,7 @@ function Gerador() {
     }
   };
 
-  if (!authed) {
+  if (checkingAuth || !authed) {
     return (
       <main className="grid min-h-screen place-items-center bg-background">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />

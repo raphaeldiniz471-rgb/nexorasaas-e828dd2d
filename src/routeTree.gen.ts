@@ -13,6 +13,7 @@ import { Route as GeradorRouteImport } from './routes/gerador'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AreaRouteImport } from './routes/area'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SSlugRouteImport } from './routes/s.$slug'
 
 const GeradorRoute = GeradorRouteImport.update({
   id: '/gerador',
@@ -34,18 +35,25 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SSlugRoute = SSlugRouteImport.update({
+  id: '/s/$slug',
+  path: '/s/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/area': typeof AreaRoute
   '/auth': typeof AuthRoute
   '/gerador': typeof GeradorRoute
+  '/s/$slug': typeof SSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/area': typeof AreaRoute
   '/auth': typeof AuthRoute
   '/gerador': typeof GeradorRoute
+  '/s/$slug': typeof SSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,14 @@ export interface FileRoutesById {
   '/area': typeof AreaRoute
   '/auth': typeof AuthRoute
   '/gerador': typeof GeradorRoute
+  '/s/$slug': typeof SSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/area' | '/auth' | '/gerador'
+  fullPaths: '/' | '/area' | '/auth' | '/gerador' | '/s/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/area' | '/auth' | '/gerador'
-  id: '__root__' | '/' | '/area' | '/auth' | '/gerador'
+  to: '/' | '/area' | '/auth' | '/gerador' | '/s/$slug'
+  id: '__root__' | '/' | '/area' | '/auth' | '/gerador' | '/s/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +76,7 @@ export interface RootRouteChildren {
   AreaRoute: typeof AreaRoute
   AuthRoute: typeof AuthRoute
   GeradorRoute: typeof GeradorRoute
+  SSlugRoute: typeof SSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +109,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/s/$slug': {
+      id: '/s/$slug'
+      path: '/s/$slug'
+      fullPath: '/s/$slug'
+      preLoaderRoute: typeof SSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,7 +124,18 @@ const rootRouteChildren: RootRouteChildren = {
   AreaRoute: AreaRoute,
   AuthRoute: AuthRoute,
   GeradorRoute: GeradorRoute,
+  SSlugRoute: SSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

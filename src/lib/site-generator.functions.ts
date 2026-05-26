@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText, NoObjectGeneratedError, Output } from "ai";
+import { generateText } from "ai";
 import { z } from "zod";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 
@@ -243,33 +243,35 @@ export const generateSite = createServerFn({ method: "POST" })
     const gateway = createLovableAiGatewayProvider(key);
 
     try {
-      const { output } = await generateText({
+      const { text } = await generateText({
         model: gateway("google/gemini-3-flash-preview"),
-        output: Output.object({ schema: DraftSiteSchema }),
         system:
           "Você é um designer sênior + copywriter de classe mundial. Crie sites premium estilo Apple, Linear, Stripe, Vercel. " +
           "Copywriting em PORTUGUÊS, forte, direto, sem clichês de IA ('revolucionário', 'inovador', 'descubra o poder'). " +
-          "Paletas dark mode sofisticadas com 1 cor accent vibrante. Headlines curtas. Retorne apenas um objeto estruturado, sem markdown.",
+          "Paletas dark mode sofisticadas com 1 cor accent vibrante. Headlines curtas. Retorne somente JSON válido, sem markdown e sem texto extra.",
         prompt: `Gere a especificação completa do site para: \"${data.prompt}\". Tom premium, autoridade, conversão. Use vocabulário específico do nicho.`,
       });
 
-      return normalizeSite(output);
+      const parsed = extractJsonObject(text);
+      if (parsed) return normalizeSite(parsed);
+
+      throw new Error("invalid-json");
     } catch (error) {
-      if (NoObjectGeneratedError.isInstance(error) && error.text) {
-        const parsed = extractJsonObject(error.text);
+      const rawText = error instanceof Error && "text" in error ? String((error as { text?: unknown }).text ?? "") : "";
+      if (rawText) {
+        const parsed = extractJsonObject(rawText);
         if (parsed) return normalizeSite(parsed);
-
-        const { text } = await generateText({
-          model: gateway("google/gemini-3-flash-preview"),
-          system:
-            "Converta a resposta recebida em um único JSON válido, sem markdown, sem explicações e sem texto antes ou depois do objeto.",
-          prompt:
-            `Conserte e normalize este conteúdo para JSON válido seguindo a estrutura de site. Conteúdo:\n\n${error.text}`,
-        });
-
-        const reparsed = extractJsonObject(text);
-        if (reparsed) return normalizeSite(reparsed);
       }
+
+      const { text } = await generateText({
+        model: gateway("google/gemini-3-flash-preview"),
+        system:
+          "Converta o conteúdo recebido em um único JSON válido, sem markdown, sem explicações e sem texto antes ou depois do objeto.",
+        prompt: `Conserte e normalize este conteúdo para JSON válido seguindo a estrutura de site. Conteúdo:\n\n${rawText || String(error)}`,
+      });
+
+      const reparsed = extractJsonObject(text);
+      if (reparsed) return normalizeSite(reparsed);
 
       console.error("generateSite failed", error);
       throw new Error("Falha ao estruturar o site gerado. Tente novamente com um prompt mais específico.");

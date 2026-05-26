@@ -357,8 +357,8 @@ function Index() {
               Entre para a nova era. Construa sites e SaaS reais com IA — e viva disso.
             </p>
             <div className="relative mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Button size="lg" className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90 glow">
-                Começar Agora <ArrowRight className="h-4 w-4" />
+              <Button asChild size="lg" className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90 glow">
+                <Link to="/auth">Começar Agora <ArrowRight className="h-4 w-4" /></Link>
               </Button>
             </div>
           </div>

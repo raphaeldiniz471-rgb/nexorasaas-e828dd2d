@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
   Sparkles, LogOut, Play, Lock, ExternalLink, CheckCircle2, Loader2,
   Brain, Wand2, Palette, Layers, Zap, Database, CreditCard, Globe, Briefcase,
@@ -20,8 +21,8 @@ export const Route = createFileRoute("/area")({
 });
 
 const modules = [
-  { n: "01", icon: Sparkles, title: "Fundamentos da Nova Era", desc: "O que é IA, como sites funcionam, domínio, hospedagem e SaaS — do absoluto zero.", lessons: 6, free: true },
-  { n: "02", icon: Brain, title: "As Melhores IAs para Criar Sites", desc: "Lovable, Cursor, v0, Bolt, Framer AI. Quando usar cada uma.", lessons: 8, free: true },
+  { n: "01", icon: Sparkles, title: "Fundamentos da Nova Era", desc: "O que é IA, como sites funcionam, domínio, hospedagem e SaaS — do absoluto zero.", lessons: 6, free: true, video: "https://www.youtube.com/embed/3qHkcs3kG44" },
+  { n: "02", icon: Brain, title: "As Melhores IAs para Criar Sites", desc: "Lovable, Cursor, v0, Bolt, Framer AI. Quando usar cada uma.", lessons: 8, free: true, video: "https://www.youtube.com/embed/2TofunAI6fU" },
   { n: "03", icon: Wand2, title: "Prompts Profissionais", desc: "Frameworks de prompt que geram resultados de agência premium.", lessons: 7 },
   { n: "04", icon: Palette, title: "UX/UI Premium & Branding", desc: "Design inspirado em Apple, Linear e Stripe.", lessons: 9 },
   { n: "05", icon: Layers, title: "Landing Pages que Convertem", desc: "Estruturas modernas, copywriting e CTAs que vendem.", lessons: 10 },
@@ -31,6 +32,8 @@ const modules = [
   { n: "09", icon: Globe, title: "Domínio, Deploy & Performance", desc: "Coloque seu site no ar com domínio próprio e SSL.", lessons: 7 },
   { n: "10", icon: Briefcase, title: "Portfólio & Carreira", desc: "Como precificar, atender clientes e viver disso.", lessons: 9 },
 ];
+
+type Lesson = { title: string; video: string } | null;
 
 const projects = [
   { url: "https://secar20dia.lovable.app/", title: "Secar 20 Dias", desc: "Landing premium de emagrecimento com foco em conversão.", tag: "Landing Page" },
@@ -43,6 +46,7 @@ function AreaAluno() {
   const navigate = useNavigate();
   const [user, setUser] = useState<{ email: string; name: string } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [lesson, setLesson] = useState<Lesson>(null);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
@@ -145,7 +149,13 @@ function AreaAluno() {
                   <p className="mt-2 text-sm text-muted-foreground">{m.desc}</p>
                   <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
                     <span>{m.lessons} aulas</span>
-                    <Button size="sm" variant="ghost" className="h-7 px-2 text-xs hover:bg-white/[0.05]">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={!m.free}
+                      onClick={() => m.free && m.video && setLesson({ title: m.title, video: m.video })}
+                      className="h-7 px-2 text-xs hover:bg-white/[0.05] disabled:opacity-50"
+                    >
                       <Play className="h-3 w-3" /> {m.free ? "Assistir" : "Bloqueado"}
                     </Button>
                   </div>
@@ -185,6 +195,26 @@ function AreaAluno() {
           </TabsContent>
         </Tabs>
       </div>
+
+      <Dialog open={!!lesson} onOpenChange={(o) => !o && setLesson(null)}>
+        <DialogContent className="max-w-3xl border-white/10 bg-zinc-950 p-0">
+          <DialogHeader className="px-6 pt-6">
+            <DialogTitle>{lesson?.title}</DialogTitle>
+            <DialogDescription>Aula em vídeo · Curso Criador de Sites com IA</DialogDescription>
+          </DialogHeader>
+          <div className="aspect-video w-full overflow-hidden rounded-b-lg bg-black">
+            {lesson && (
+              <iframe
+                src={lesson.video}
+                title={lesson.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="h-full w-full"
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }

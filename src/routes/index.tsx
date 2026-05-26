@@ -119,8 +119,8 @@ function Index() {
               O curso definitivo para iniciantes totais criarem sites profissionais, landing pages modernas, sistemas e SaaS completos usando inteligência artificial — do absoluto zero até colocar tudo no ar com domínio próprio, hospedagem e estrutura de startup bilionária.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button size="lg" className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90 glow">
-                Começar Agora <ArrowRight className="h-4 w-4" />
+              <Button asChild size="lg" className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90 glow">
+                <Link to="/auth">Começar Agora <ArrowRight className="h-4 w-4" /></Link>
               </Button>
               <Button size="lg" variant="outline" className="border-white/10 bg-white/[0.02] backdrop-blur hover:bg-white/[0.05]">
                 <a href="#projetos" className="flex items-center gap-2">Ver Projetos</a>

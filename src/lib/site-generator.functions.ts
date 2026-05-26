@@ -138,7 +138,15 @@ function extractJsonObject(text: string) {
   try {
     return DraftSiteSchema.parse(JSON.parse(raw));
   } catch {
-    return null;
+    try {
+      const repaired = raw
+        .replace(/,\s*}/g, "}")
+        .replace(/,\s*]/g, "]")
+        .replace(/[\x00-\x1F\x7F]/g, "");
+      return DraftSiteSchema.parse(JSON.parse(repaired));
+    } catch {
+      return null;
+    }
   }
 }
 
@@ -250,6 +258,17 @@ export const generateSite = createServerFn({ method: "POST" })
       if (NoObjectGeneratedError.isInstance(error) && error.text) {
         const parsed = extractJsonObject(error.text);
         if (parsed) return normalizeSite(parsed);
+
+        const { text } = await generateText({
+          model: gateway("google/gemini-3-flash-preview"),
+          system:
+            "Converta a resposta recebida em um único JSON válido, sem markdown, sem explicações e sem texto antes ou depois do objeto.",
+          prompt:
+            `Conserte e normalize este conteúdo para JSON válido seguindo a estrutura de site. Conteúdo:\n\n${error.text}`,
+        });
+
+        const reparsed = extractJsonObject(text);
+        if (reparsed) return normalizeSite(reparsed);
       }
 
       console.error("generateSite failed", error);

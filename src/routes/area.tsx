@@ -195,6 +195,26 @@ function AreaAluno() {
           </TabsContent>
         </Tabs>
       </div>
+
+      <Dialog open={!!lesson} onOpenChange={(o) => !o && setLesson(null)}>
+        <DialogContent className="max-w-3xl border-white/10 bg-zinc-950 p-0">
+          <DialogHeader className="px-6 pt-6">
+            <DialogTitle>{lesson?.title}</DialogTitle>
+            <DialogDescription>Aula em vídeo · Curso Criador de Sites com IA</DialogDescription>
+          </DialogHeader>
+          <div className="aspect-video w-full overflow-hidden rounded-b-lg bg-black">
+            {lesson && (
+              <iframe
+                src={lesson.video}
+                title={lesson.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="h-full w-full"
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }

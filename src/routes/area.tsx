@@ -149,7 +149,13 @@ function AreaAluno() {
                   <p className="mt-2 text-sm text-muted-foreground">{m.desc}</p>
                   <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
                     <span>{m.lessons} aulas</span>
-                    <Button size="sm" variant="ghost" className="h-7 px-2 text-xs hover:bg-white/[0.05]">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={!m.free}
+                      onClick={() => m.free && m.video && setLesson({ title: m.title, video: m.video })}
+                      className="h-7 px-2 text-xs hover:bg-white/[0.05] disabled:opacity-50"
+                    >
                       <Play className="h-3 w-3" /> {m.free ? "Assistir" : "Bloqueado"}
                     </Button>
                   </div>

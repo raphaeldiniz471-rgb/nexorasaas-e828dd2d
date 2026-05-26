@@ -171,17 +171,63 @@ function Gerador() {
 
       {site && (
         <section className="relative z-10 mx-auto mt-16 max-w-7xl px-6 pb-16">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-medium text-muted-foreground">Pré-visualização</h2>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setEditMode(!editMode)}
-              className="border-white/10 bg-white/[0.02]"
-            >
-              {editMode ? <><Check className="h-4 w-4" /> Concluir</> : <><Pencil className="h-4 w-4" /> Editar</>}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setEditMode(!editMode)}
+                className="border-white/10 bg-white/[0.02]"
+              >
+                {editMode ? <><Check className="h-4 w-4" /> Concluir</> : <><Pencil className="h-4 w-4" /> Editar</>}
+              </Button>
+              <Button
+                size="sm"
+                onClick={publish}
+                disabled={publishing}
+                className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90"
+              >
+                {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
+                {publishing ? "Publicando..." : "Publicar site"}
+              </Button>
+            </div>
           </div>
+
+          {publishedSlug && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.04] p-4">
+              <div className="min-w-0">
+                <div className="text-xs uppercase tracking-wider text-emerald-300">Site publicado</div>
+                <a
+                  href={`/s/${publishedSlug}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block truncate text-sm font-medium text-foreground hover:underline"
+                >
+                  {typeof window !== "undefined" ? window.location.origin : ""}/s/{publishedSlug}
+                </a>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    navigator.clipboard.writeText(`${window.location.origin}/s/${publishedSlug}`);
+                    toast.success("Link copiado!");
+                  }}
+                  className="border-white/10 bg-white/[0.02]"
+                >
+                  <Copy className="h-4 w-4" /> Copiar link
+                </Button>
+                <a href={`/s/${publishedSlug}`} target="_blank" rel="noreferrer">
+                  <Button size="sm" className="bg-white text-black hover:bg-white/90">
+                    <ExternalLink className="h-4 w-4" /> Abrir
+                  </Button>
+                </a>
+              </div>
+            </div>
+          )}
+
           <div className="overflow-hidden rounded-3xl border border-white/10 shadow-2xl">
             <SitePreview spec={site} editMode={editMode} onChange={setSite} />
           </div>

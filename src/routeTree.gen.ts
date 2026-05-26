@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AreaRouteImport } from './routes/area'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AreaGeradorRouteImport } from './routes/area.gerador'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -28,34 +29,42 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AreaGeradorRoute = AreaGeradorRouteImport.update({
+  id: '/gerador',
+  path: '/gerador',
+  getParentRoute: () => AreaRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/area': typeof AreaRoute
+  '/area': typeof AreaRouteWithChildren
   '/auth': typeof AuthRoute
+  '/area/gerador': typeof AreaGeradorRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/area': typeof AreaRoute
+  '/area': typeof AreaRouteWithChildren
   '/auth': typeof AuthRoute
+  '/area/gerador': typeof AreaGeradorRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/area': typeof AreaRoute
+  '/area': typeof AreaRouteWithChildren
   '/auth': typeof AuthRoute
+  '/area/gerador': typeof AreaGeradorRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/area' | '/auth'
+  fullPaths: '/' | '/area' | '/auth' | '/area/gerador'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/area' | '/auth'
-  id: '__root__' | '/' | '/area' | '/auth'
+  to: '/' | '/area' | '/auth' | '/area/gerador'
+  id: '__root__' | '/' | '/area' | '/auth' | '/area/gerador'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AreaRoute: typeof AreaRoute
+  AreaRoute: typeof AreaRouteWithChildren
   AuthRoute: typeof AuthRoute
 }
 
@@ -82,14 +91,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/area/gerador': {
+      id: '/area/gerador'
+      path: '/gerador'
+      fullPath: '/area/gerador'
+      preLoaderRoute: typeof AreaGeradorRouteImport
+      parentRoute: typeof AreaRoute
+    }
   }
 }
 
+interface AreaRouteChildren {
+  AreaGeradorRoute: typeof AreaGeradorRoute
+}
+
+const AreaRouteChildren: AreaRouteChildren = {
+  AreaGeradorRoute: AreaGeradorRoute,
+}
+
+const AreaRouteWithChildren = AreaRoute._addFileChildren(AreaRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AreaRoute: AreaRoute,
+  AreaRoute: AreaRouteWithChildren,
   AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

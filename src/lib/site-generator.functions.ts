@@ -151,6 +151,17 @@ function extractJsonObject(text: string) {
 }
 
 function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
+  const raw = draft as Record<string, unknown>;
+  const identity = (raw.identidade_visual ?? {}) as Record<string, unknown>;
+  const rawHero = (draft.hero ?? raw.hero ?? {}) as Record<string, unknown>;
+  const rawPalette = (draft.palette ?? identity.palette ?? identity.paleta ?? {}) as Record<string, unknown>;
+  const rawArchitecture = Array.isArray(raw.arquitetura_paginas) ? raw.arquitetura_paginas as Array<Record<string, unknown>> : [];
+  const rawFeatures = Array.isArray(draft.features) ? draft.features : [];
+  const premiumFeatures = Array.isArray(raw.funcionalidades_premium) ? raw.funcionalidades_premium : [];
+  const servicesPage = rawArchitecture.find((item) => String(item.nome ?? "").toLowerCase().includes("servi"));
+  const serviceItems = Array.isArray((servicesPage as { itens?: unknown })?.itens) ? (servicesPage as { itens: Array<Record<string, unknown>> }).itens : [];
+  const rawFont = typeof draft.font === "string" ? draft.font : typeof identity.tipografia === "string" ? identity.tipografia : "";
+  const paletteList = Array.isArray(identity.paleta_cores) ? identity.paleta_cores.filter((value): value is string => typeof value === "string") : [];
   const fallbackFeatures = DEFAULT_SITE.features;
   const fallbackStats = DEFAULT_SITE.stats;
   const fallbackTestimonials = DEFAULT_SITE.testimonials;
@@ -158,30 +169,30 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
   const fallbackFaq = DEFAULT_SITE.faq;
 
   return SiteSchema.parse({
-    brand: cleanText(draft.brand, DEFAULT_SITE.brand),
-    tagline: cleanText(draft.tagline, DEFAULT_SITE.tagline),
+    brand: cleanText(draft.brand ?? (typeof raw.projeto === "string" ? raw.projeto : undefined), DEFAULT_SITE.brand),
+    tagline: cleanText(draft.tagline ?? (typeof raw.objetivo === "string" ? raw.objetivo : undefined), DEFAULT_SITE.tagline),
     palette: {
-      bg: cleanHex(draft.palette?.bg, DEFAULT_SITE.palette.bg),
-      surface: cleanHex(draft.palette?.surface, DEFAULT_SITE.palette.surface),
-      text: cleanHex(draft.palette?.text, DEFAULT_SITE.palette.text),
-      muted: cleanHex(draft.palette?.muted, DEFAULT_SITE.palette.muted),
-      accent: cleanHex(draft.palette?.accent, DEFAULT_SITE.palette.accent),
-      accent2: cleanHex(draft.palette?.accent2, DEFAULT_SITE.palette.accent2),
+      bg: cleanHex((rawPalette.bg as string | undefined) ?? (rawPalette.background as string | undefined) ?? paletteList[0], DEFAULT_SITE.palette.bg),
+      surface: cleanHex((rawPalette.surface as string | undefined) ?? (rawPalette.secondary as string | undefined) ?? paletteList[3], DEFAULT_SITE.palette.surface),
+      text: cleanHex((rawPalette.text as string | undefined) ?? (rawPalette.accent as string | undefined) ?? paletteList[2], DEFAULT_SITE.palette.text),
+      muted: cleanHex((rawPalette.muted as string | undefined) ?? paletteList[3], DEFAULT_SITE.palette.muted),
+      accent: cleanHex((rawPalette.accent as string | undefined) ?? (rawPalette.primary as string | undefined) ?? paletteList[1], DEFAULT_SITE.palette.accent),
+      accent2: cleanHex((rawPalette.accent2 as string | undefined) ?? (rawPalette.secondary as string | undefined) ?? paletteList[1], DEFAULT_SITE.palette.accent2),
     },
-    font: cleanFont(draft.font),
+    font: cleanFont(rawFont.split(/,|\s+para\s+/i)[0]),
     hero: {
-      eyebrow: cleanText(draft.hero?.eyebrow, DEFAULT_SITE.hero.eyebrow),
-      headline: cleanText(draft.hero?.headline, DEFAULT_SITE.hero.headline),
-      sub: cleanText(draft.hero?.sub, DEFAULT_SITE.hero.sub),
-      ctaPrimary: cleanText(draft.hero?.ctaPrimary, DEFAULT_SITE.hero.ctaPrimary),
-      ctaSecondary: cleanText(draft.hero?.ctaSecondary, DEFAULT_SITE.hero.ctaSecondary),
+      eyebrow: cleanText((raw.estilo as string | undefined) ?? draft.hero?.eyebrow, DEFAULT_SITE.hero.eyebrow),
+      headline: cleanText(draft.hero?.headline ?? (rawHero.headline as string | undefined) ?? (rawHero.title as string | undefined), DEFAULT_SITE.hero.headline),
+      sub: cleanText(draft.hero?.sub ?? (rawHero.sub as string | undefined) ?? (rawHero.subtitle as string | undefined), DEFAULT_SITE.hero.sub),
+      ctaPrimary: cleanText(draft.hero?.ctaPrimary ?? (rawHero.ctaPrimary as string | undefined) ?? (rawHero.cta_primary as string | undefined), DEFAULT_SITE.hero.ctaPrimary),
+      ctaSecondary: cleanText(draft.hero?.ctaSecondary ?? (rawHero.ctaSecondary as string | undefined) ?? (rawHero.cta_secondary as string | undefined), DEFAULT_SITE.hero.ctaSecondary),
     },
-    features: [...(draft.features ?? [])]
-      .filter((item) => item.title || item.desc)
+    features: [...rawFeatures, ...premiumFeatures.map((feature) => ({ title: String(feature), desc: String(feature), icon: "✨" })), ...rawArchitecture.flatMap((page) => Array.isArray(page.secoes) ? page.secoes.map((section) => ({ title: String(section), desc: String(section), icon: "📌" })) : [])]
+      .filter((item) => item.title || item.desc || (item as { description?: string }).description)
       .slice(0, 8)
       .map((item, index) => ({
         title: cleanText(item.title, fallbackFeatures[index % fallbackFeatures.length].title),
-        desc: cleanText(item.desc, fallbackFeatures[index % fallbackFeatures.length].desc),
+        desc: cleanText(item.desc ?? (item as { description?: string }).description, fallbackFeatures[index % fallbackFeatures.length].desc),
         icon: cleanText(item.icon, fallbackFeatures[index % fallbackFeatures.length].icon),
       }))
       .concat(fallbackFeatures)
@@ -205,7 +216,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
       }))
       .concat(fallbackTestimonials)
       .slice(0, 3),
-    pricing: [...(draft.pricing ?? [])]
+    pricing: [...(draft.pricing ?? []), ...serviceItems.map((item) => ({ name: item.nome, price: item.preco, features: [raw.objetivo ?? DEFAULT_SITE.tagline], highlight: false }))]
       .filter((item) => item.name || item.price)
       .slice(0, 4)
       .map((item, index) => ({

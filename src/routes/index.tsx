@@ -76,8 +76,8 @@ function Index() {
             <a href="#modulos" className="hover:text-foreground transition">Módulos</a>
             <a href="#faq" className="hover:text-foreground transition">FAQ</a>
           </nav>
-          <Button size="sm" className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90 glow-sm">
-            Começar <ArrowRight className="h-4 w-4" />
+          <Button asChild size="sm" className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90 glow-sm">
+            <Link to="/auth">Entrar <ArrowRight className="h-4 w-4" /></Link>
           </Button>
         </div>
       </header>

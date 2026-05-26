@@ -2,13 +2,39 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   Sparkles, Rocket, Zap, Code2, Palette, Database, Globe, CreditCard,
   Shield, Cpu, LayoutDashboard, Layers, ArrowRight, Check, Star,
-  Wand2, Brain, Briefcase, GraduationCap, Play, ChevronDown,
+  Wand2, Brain, Briefcase, ExternalLink, Quote,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
-import heroImg from "@/assets/hero.jpg";
+import founderImg from "@/assets/founder.png";
+import fb1 from "@/assets/feedback-1.jpg";
+import fb2 from "@/assets/feedback-2.jpg";
+import fb3 from "@/assets/feedback-3.jpg";
+import fb4 from "@/assets/feedback-4.jpg";
 
-export const Route = createFileRoute("/")({ component: Index });
+export const Route = createFileRoute("/")({
+  component: Index,
+  head: () => ({
+    meta: [
+      { title: "Criador de Sites com IA — Aprenda a Criar Sites e SaaS com IA" },
+      { name: "description", content: "Curso premium para iniciantes totais criarem sites profissionais, landing pages e SaaS completos usando IA — do zero ao online." },
+    ],
+  }),
+});
+
+const feedbacks = [
+  { img: fb1, name: "João — Afiliado", text: "Método Sono Tranquilo ficou muito bom. Entreguei o site e o cliente aprovou na hora." },
+  { img: fb2, name: "Cliente Premium", text: "Nossa, ficou muito bom. Agora vou começar a vender pela internet com meu próprio site." },
+  { img: fb3, name: "Aluna do Curso", text: "Nossa muito bom, eu adorei! Em poucos dias consegui criar meu primeiro site profissional." },
+  { img: fb4, name: "Empreendedor", text: "Eita, ficou bom! E agora o que eu faço para vender? Já estou colocando no ar." },
+];
+
+const projects = [
+  { url: "https://secar20dia.lovable.app/", title: "Secar 20 Dias", desc: "Landing page premium de emagrecimento, focada em conversão e copywriting de alto impacto.", tag: "Landing Page" },
+  { url: "https://receitassaudave.lovable.app/", title: "Receitas Saudáveis", desc: "Site moderno de receitas saudáveis com design clean, fotografia e estrutura editorial.", tag: "Site Editorial" },
+  { url: "https://sonotranquil.lovable.app/", title: "Sono Tranquilo", desc: "Landing page estratégica para produto digital com foco em prova social e conversão.", tag: "Produto Digital" },
+  { url: "https://aldeiaviking.lovable.app/", title: "Aldeia Viking", desc: "Site premium de restaurante temático com experiência imersiva e identidade visual forte.", tag: "Experiência" },
+];
 
 const modules = [
   { n: "01", icon: Sparkles, title: "Fundamentos da Nova Era", desc: "O que é IA, como sites funcionam, front-end, back-end, domínio, hospedagem e SaaS — explicado do absoluto zero." },
@@ -34,7 +60,7 @@ const stack = ["Lovable", "Cursor", "v0", "Bolt", "Framer", "Vercel", "Supabase"
 
 function Index() {
   return (
-    <main className="relative min-h-screen bg-background text-foreground">
+    <main className="relative min-h-screen bg-background text-foreground overflow-x-hidden">
       {/* NAV */}
       <header className="fixed top-0 z-50 w-full border-b border-white/5 bg-background/70 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
@@ -42,67 +68,215 @@ function Index() {
             <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-sky-400 text-black">
               <Sparkles className="h-4 w-4" />
             </span>
-            Criador de Sites com IA
+            <span className="hidden sm:inline">Criador de Sites com IA</span>
           </a>
           <nav className="hidden items-center gap-8 text-sm text-muted-foreground md:flex">
+            <a href="#projetos" className="hover:text-foreground transition">Projetos</a>
+            <a href="#feedbacks" className="hover:text-foreground transition">Alunos</a>
             <a href="#modulos" className="hover:text-foreground transition">Módulos</a>
-            <a href="#stack" className="hover:text-foreground transition">Stack</a>
-            <a href="#precos" className="hover:text-foreground transition">Preços</a>
             <a href="#faq" className="hover:text-foreground transition">FAQ</a>
           </nav>
-          <Button className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90 glow-sm">
-            Quero Entrar <ArrowRight className="h-4 w-4" />
+          <Button size="sm" className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90 glow-sm">
+            Começar <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
       </header>
 
       {/* HERO */}
-      <section className="relative overflow-hidden pt-32 pb-24">
-        <div className="absolute inset-0 bg-grid opacity-40" />
-        <div className="absolute inset-0 bg-radial-glow" />
-        <div className="absolute left-1/2 top-20 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-violet-500/20 blur-[120px] animate-pulse-glow" />
+      <section className="relative overflow-hidden pt-28 pb-16 md:pt-36 md:pb-24">
+        {/* background fx */}
+        <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.07]" />
+        <div className="pointer-events-none absolute inset-0 bg-radial-glow" />
+        <div className="pointer-events-none absolute top-1/4 -left-32 h-[420px] w-[420px] rounded-full bg-violet-600/20 blur-[120px]" />
+        <div className="pointer-events-none absolute bottom-0 -right-32 h-[420px] w-[420px] rounded-full bg-sky-500/20 blur-[120px]" />
 
-        <div className="relative mx-auto max-w-6xl px-6 text-center animate-float-up">
-          <div className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs text-muted-foreground backdrop-blur">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            Nova turma 2026 — vagas limitadas
+        {/* floating dashboard chips */}
+        <div className="pointer-events-none absolute left-6 top-32 hidden lg:block float-up">
+          <div className="card-premium rounded-xl px-4 py-3 text-xs text-muted-foreground">
+            <div className="flex items-center gap-2"><Code2 className="h-3.5 w-3.5 text-violet-300" /> deploy.success</div>
+            <div className="mt-1 font-mono text-[10px] text-sky-300">200 ok · 0.4s</div>
           </div>
-          <h1 className="text-balance text-5xl font-semibold tracking-tight md:text-7xl lg:text-8xl">
-            <span className="text-gradient">Crie sites profissionais</span>
-            <br />
-            <span className="text-foreground/90">com Inteligência Artificial</span>
-          </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-balance text-base text-muted-foreground md:text-lg">
-            Do zero ao SaaS. Aprenda a construir landing pages, dashboards e produtos
-            digitais completos usando as IAs mais avançadas — sem precisar saber programar.
-          </p>
-          <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button size="lg" className="h-12 bg-gradient-to-r from-violet-500 to-sky-400 px-8 text-black hover:opacity-90 glow">
-              Garantir minha vaga <ArrowRight className="h-4 w-4" />
-            </Button>
-            <Button size="lg" variant="outline" className="h-12 border-white/10 bg-white/5 px-8 backdrop-blur hover:bg-white/10">
-              <Play className="h-4 w-4" /> Ver aula gratuita
-            </Button>
+        </div>
+        <div className="pointer-events-none absolute right-6 top-48 hidden lg:block float-up" style={{ animationDelay: "1.2s" }}>
+          <div className="card-premium rounded-xl px-4 py-3 text-xs">
+            <div className="flex items-center gap-2 text-muted-foreground"><Sparkles className="h-3.5 w-3.5 text-sky-300" /> AI building UI…</div>
+            <div className="mt-1 h-1 w-32 overflow-hidden rounded-full bg-white/5">
+              <div className="h-full w-2/3 bg-gradient-to-r from-violet-500 to-sky-400 shimmer" />
+            </div>
+          </div>
+        </div>
+
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-muted-foreground backdrop-blur">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 pulse-glow" />
+              Turma 2026 · Vagas Limitadas
+            </div>
+            <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
+              Aprenda a Criar <span className="text-gradient">Sites e SaaS com IA</span> Mesmo Sem Saber Programar
+            </h1>
+            <p className="mt-6 max-w-2xl text-base text-muted-foreground sm:text-lg">
+              O curso definitivo para iniciantes totais criarem sites profissionais, landing pages modernas, sistemas e SaaS completos usando inteligência artificial — do absoluto zero até colocar tudo no ar com domínio próprio, hospedagem e estrutura de startup bilionária.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Button size="lg" className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90 glow">
+                Começar Agora <ArrowRight className="h-4 w-4" />
+              </Button>
+              <Button size="lg" variant="outline" className="border-white/10 bg-white/[0.02] backdrop-blur hover:bg-white/[0.05]">
+                <a href="#projetos" className="flex items-center gap-2">Ver Projetos</a>
+              </Button>
+            </div>
+            <div className="mt-8 flex flex-wrap items-center gap-6 text-xs text-muted-foreground">
+              <div className="flex items-center gap-1">
+                {[...Array(5)].map((_, i) => <Star key={i} className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />)}
+                <span className="ml-1">4.9 · +2.000 alunos</span>
+              </div>
+              <div className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-emerald-400" /> Acesso vitalício</div>
+              <div className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-emerald-400" /> Suporte premium</div>
+            </div>
           </div>
 
-          <div className="mt-16 relative mx-auto max-w-5xl">
-            <div className="absolute -inset-4 rounded-3xl bg-gradient-to-r from-violet-500/30 to-sky-400/30 blur-2xl opacity-60" />
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 card-premium">
-              <img src={heroImg} alt="Workspace de criação de sites com IA" width={1600} height={1024} className="w-full" />
+          {/* FOUNDER PHOTO */}
+          <div className="relative lg:col-span-5">
+            <div className="relative mx-auto max-w-[420px]">
+              {/* glow disc */}
+              <div className="absolute inset-0 -z-10 translate-y-8 scale-95 rounded-full bg-gradient-to-tr from-violet-600/40 via-fuchsia-500/20 to-sky-400/40 blur-3xl" />
+              {/* spotlight ring */}
+              <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-b from-white/[0.06] to-transparent" />
+              <img
+                src={founderImg}
+                alt="Fundador do curso Criador de Sites com IA"
+                className="relative z-10 w-full select-none drop-shadow-[0_30px_60px_rgba(139,92,246,0.35)]"
+              />
+              {/* bottom reflective shadow */}
+              <div className="absolute -bottom-2 left-1/2 h-10 w-3/4 -translate-x-1/2 rounded-[50%] bg-black/60 blur-2xl" />
+              {/* badge */}
+              <div className="absolute -left-2 bottom-10 z-20 card-premium rounded-xl px-3 py-2 text-xs float-up" style={{ animationDelay: "0.6s" }}>
+                <div className="flex items-center gap-2"><GradientDot /> Fundador & Mentor</div>
+              </div>
+              <div className="absolute -right-2 top-10 z-20 card-premium rounded-xl px-3 py-2 text-xs float-up" style={{ animationDelay: "1.4s" }}>
+                <div className="flex items-center gap-2 text-emerald-300"><Check className="h-3.5 w-3.5" /> +2.000 alunos</div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
+      {/* FEEDBACKS / PROVA SOCIAL */}
+      <section id="feedbacks" className="relative py-24">
+        <div className="pointer-events-none absolute inset-0 bg-radial-glow opacity-50" />
+        <div className="relative mx-auto max-w-7xl px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Provas Reais</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl md:text-5xl">
+              O que os <span className="text-gradient">alunos estão dizendo</span>
+            </h2>
+            <p className="mt-4 text-muted-foreground">
+              Resultados reais de quem começou do zero e hoje cria, entrega e vende sites profissionais usando IA.
+            </p>
+          </div>
+
+          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {feedbacks.map((f, i) => (
+              <div key={i} className="card-premium group relative overflow-hidden rounded-2xl p-4 transition hover:-translate-y-1 hover:glow-sm">
+                <div className="relative overflow-hidden rounded-xl border border-white/5 bg-black/40">
+                  <img src={f.img} alt={`Feedback de ${f.name}`} className="h-72 w-full object-cover object-top transition duration-700 group-hover:scale-[1.03]" loading="lazy" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+                </div>
+                <div className="mt-4 flex items-center gap-1">
+                  {[...Array(5)].map((_, k) => <Star key={k} className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />)}
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground"><Quote className="mr-1 inline h-3.5 w-3.5 text-violet-300" />{f.text}</p>
+                <p className="mt-3 text-xs font-medium text-foreground/90">{f.name}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-12 grid grid-cols-2 gap-4 text-center md:grid-cols-4">
+            {[
+              { k: "+2.000", v: "Alunos ativos" },
+              { k: "+500", v: "Sites no ar" },
+              { k: "4.9/5", v: "Avaliação média" },
+              { k: "24/7", v: "Suporte premium" },
+            ].map((s) => (
+              <div key={s.v} className="card-premium rounded-2xl px-4 py-6">
+                <div className="text-2xl font-semibold text-gradient">{s.k}</div>
+                <div className="mt-1 text-xs text-muted-foreground">{s.v}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* PROJETOS */}
+      <section id="projetos" className="relative py-24">
+        <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.05]" />
+        <div className="relative mx-auto max-w-7xl px-6">
+          <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Vitrine Oficial</p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl md:text-5xl">
+                Projetos <span className="text-gradient">Criados</span>
+              </h2>
+              <p className="mt-4 text-muted-foreground">
+                Sites reais publicados na internet — construídos do zero com IA seguindo o método do curso.
+              </p>
+            </div>
+            <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition">Ver todos →</a>
+          </div>
+
+          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
+            {projects.map((p) => (
+              <a
+                key={p.url}
+                href={p.url}
+                target="_blank"
+                rel="noreferrer"
+                className="card-premium group relative overflow-hidden rounded-3xl p-3 transition duration-500 hover:-translate-y-1 hover:glow"
+              >
+                <div className="relative overflow-hidden rounded-2xl border border-white/5 bg-black">
+                  <div className="flex items-center gap-1.5 border-b border-white/5 bg-white/[0.02] px-4 py-2.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-red-400/70" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/70" />
+                    <span className="ml-3 truncate text-[11px] text-muted-foreground">{p.url.replace("https://", "")}</span>
+                  </div>
+                  <div className="relative h-72 overflow-hidden bg-gradient-to-br from-zinc-900 to-black">
+                    <iframe
+                      src={p.url}
+                      title={p.title}
+                      loading="lazy"
+                      className="pointer-events-none absolute left-0 top-0 origin-top-left scale-[0.55] transition duration-700 group-hover:scale-[0.58]"
+                      style={{ width: "182%", height: "182%" }}
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/0" />
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-4 p-5">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">{p.tag}</span>
+                    </div>
+                    <h3 className="mt-2 text-lg font-semibold tracking-tight">{p.title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{p.desc}</p>
+                  </div>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.03] transition group-hover:bg-gradient-to-br group-hover:from-violet-500 group-hover:to-sky-400 group-hover:text-black">
+                    <ExternalLink className="h-4 w-4" />
+                  </span>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* STACK */}
-      <section id="stack" className="relative border-y border-white/5 bg-white/[0.02] py-12">
-        <div className="mx-auto max-w-6xl px-6">
-          <p className="mb-8 text-center text-xs uppercase tracking-widest text-muted-foreground">
-            Você dominará as ferramentas mais poderosas do mercado
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4 text-lg font-medium text-muted-foreground/70">
-            {stack.map((s) => (
-              <span key={s} className="transition hover:text-foreground">{s}</span>
+      <section id="stack" className="relative border-y border-white/5 py-12">
+        <div className="mx-auto max-w-7xl px-6">
+          <p className="text-center text-xs uppercase tracking-[0.2em] text-muted-foreground">Stack ensinada no curso</p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+            {stack.map((t) => (
+              <span key={t} className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-muted-foreground">{t}</span>
             ))}
           </div>
         </div>
@@ -110,20 +284,14 @@ function Index() {
 
       {/* FEATURES */}
       <section className="relative py-24">
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="text-xs uppercase tracking-widest text-violet-300">Por que este curso</span>
-            <h2 className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">
-              Uma <span className="text-gradient">transformação real</span>, não mais um curso
-            </h2>
-          </div>
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
             {features.map((f) => (
-              <div key={f.title} className="card-premium rounded-2xl p-6">
-                <div className="mb-4 grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-violet-500/20 to-sky-400/20 border border-white/10">
-                  <f.icon className="h-5 w-5 text-violet-300" />
-                </div>
-                <h3 className="font-semibold">{f.title}</h3>
+              <div key={f.title} className="card-premium rounded-2xl p-6 transition hover:-translate-y-1">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-violet-500/20 to-sky-400/20 text-violet-200">
+                  <f.icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 text-lg font-semibold tracking-tight">{f.title}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">{f.desc}</p>
               </div>
             ))}
@@ -131,163 +299,22 @@ function Index() {
         </div>
       </section>
 
-      {/* MODULOS */}
+      {/* MÓDULOS */}
       <section id="modulos" className="relative py-24">
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-violet-500/40 to-transparent" />
-        <div className="mx-auto max-w-6xl px-6">
+        <div className="mx-auto max-w-7xl px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <span className="text-xs uppercase tracking-widest text-violet-300">Grade Completa</span>
-            <h2 className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">
-              10 módulos progressivos
-            </h2>
-            <p className="mt-4 text-muted-foreground">
-              Do conceito mais básico ao deploy de SaaS completos. Construído para iniciantes absolutos.
-            </p>
+            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Trilha completa</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl md:text-5xl">10 módulos · <span className="text-gradient">do zero ao SaaS</span></h2>
           </div>
-
-          <div className="mt-14 grid gap-5 md:grid-cols-2">
+          <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {modules.map((m) => (
-              <div key={m.n} className="card-premium group relative overflow-hidden rounded-2xl p-6">
-                <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-violet-500/10 blur-3xl opacity-0 transition group-hover:opacity-100" />
-                <div className="relative flex items-start gap-4">
-                  <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-white/10 bg-gradient-to-br from-violet-500/15 to-sky-400/15">
-                    <m.icon className="h-5 w-5 text-sky-300" />
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-baseline gap-3">
-                      <span className="text-xs font-mono text-muted-foreground">{m.n}</span>
-                      <h3 className="text-lg font-semibold">{m.title}</h3>
-                    </div>
-                    <p className="mt-2 text-sm text-muted-foreground">{m.desc}</p>
-                  </div>
+              <div key={m.n} className="card-premium group rounded-2xl p-6 transition hover:-translate-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs text-muted-foreground">{m.n}</span>
+                  <m.icon className="h-4 w-4 text-violet-300" />
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* RESULTS */}
-      <section className="relative py-24">
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="card-premium relative overflow-hidden rounded-3xl p-10 md:p-16">
-            <div className="absolute -left-20 top-0 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl" />
-            <div className="absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-sky-400/20 blur-3xl" />
-            <div className="relative grid gap-12 lg:grid-cols-2 lg:items-center">
-              <div>
-                <span className="text-xs uppercase tracking-widest text-violet-300">O que você terá</span>
-                <h2 className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">
-                  Sites reais. <br /> Online. <br /> No seu portfólio.
-                </h2>
-                <p className="mt-5 text-muted-foreground">
-                  Ao final do curso você terá projetos publicados, capacidade técnica para
-                  atender clientes e a habilidade mais valorizada da próxima década.
-                </p>
-              </div>
-              <ul className="space-y-4">
-                {[
-                  "Portfólio com 5+ projetos reais publicados",
-                  "Templates premium e biblioteca de prompts",
-                  "Acesso vitalício às atualizações do curso",
-                  "Comunidade privada de criadores",
-                  "Mentorias ao vivo mensais",
-                  "Certificado profissional reconhecido",
-                ].map((t) => (
-                  <li key={t} className="flex items-start gap-3">
-                    <span className="mt-0.5 grid h-6 w-6 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-sky-400 text-black">
-                      <Check className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="text-sm">{t}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* PRICING */}
-      <section id="precos" className="relative py-24">
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="text-xs uppercase tracking-widest text-violet-300">Investimento</span>
-            <h2 className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">
-              Acesso completo e vitalício
-            </h2>
-          </div>
-
-          <div className="mt-14 grid gap-6 md:grid-cols-2 lg:max-w-4xl lg:mx-auto">
-            <div className="card-premium rounded-2xl p-8">
-              <h3 className="text-sm uppercase tracking-widest text-muted-foreground">Essencial</h3>
-              <div className="mt-4 flex items-baseline gap-2">
-                <span className="text-5xl font-semibold">R$ 497</span>
-                <span className="text-muted-foreground">à vista</span>
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">ou 12x de R$ 49,70</p>
-              <ul className="mt-8 space-y-3 text-sm">
-                {["10 módulos completos", "Templates premium", "Comunidade", "1 ano de acesso"].map((i) => (
-                  <li key={i} className="flex gap-2"><Check className="h-4 w-4 text-violet-300" /> {i}</li>
-                ))}
-              </ul>
-              <Button variant="outline" className="mt-8 w-full border-white/10 bg-white/5">Começar agora</Button>
-            </div>
-
-            <div className="relative overflow-hidden rounded-2xl border border-violet-400/30 bg-gradient-to-b from-violet-500/10 to-sky-400/5 p-8 glow">
-              <div className="absolute right-6 top-6 rounded-full bg-gradient-to-r from-violet-500 to-sky-400 px-3 py-1 text-xs font-medium text-black">
-                Mais escolhido
-              </div>
-              <h3 className="text-sm uppercase tracking-widest text-violet-200">Pro Vitalício</h3>
-              <div className="mt-4 flex items-baseline gap-2">
-                <span className="text-5xl font-semibold text-gradient">R$ 997</span>
-                <span className="text-muted-foreground">à vista</span>
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">ou 12x de R$ 99,70</p>
-              <ul className="mt-8 space-y-3 text-sm">
-                {[
-                  "Tudo do Essencial",
-                  "Acesso vitalício e atualizações",
-                  "Mentorias ao vivo mensais",
-                  "Projetos avançados de SaaS",
-                  "Certificado profissional",
-                ].map((i) => (
-                  <li key={i} className="flex gap-2"><Check className="h-4 w-4 text-violet-300" /> {i}</li>
-                ))}
-              </ul>
-              <Button className="mt-8 w-full bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90">
-                Garantir vaga <ArrowRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* TESTIMONIALS */}
-      <section className="relative py-24">
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="text-xs uppercase tracking-widest text-violet-300">Resultados</span>
-            <h2 className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">
-              Alunos transformando carreiras
-            </h2>
-          </div>
-          <div className="mt-14 grid gap-5 md:grid-cols-3">
-            {[
-              { n: "Marina A.", r: "Designer", t: "Lancei meu primeiro SaaS em 3 semanas. Mudei de carreira." },
-              { n: "Rafael S.", r: "Empreendedor", t: "Economizei R$ 40k que pagaria em agência. Os sites ficam melhores." },
-              { n: "Juliana P.", r: "Iniciante", t: "Nunca tinha programado. Hoje atendo clientes pagantes." },
-            ].map((t) => (
-              <div key={t.n} className="card-premium rounded-2xl p-6">
-                <div className="flex gap-1 text-amber-300">
-                  {Array.from({ length: 5 }).map((_, i) => <Star key={i} className="h-4 w-4 fill-current" />)}
-                </div>
-                <p className="mt-4 text-sm text-foreground/90">"{t.t}"</p>
-                <div className="mt-5 flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-full bg-gradient-to-br from-violet-500 to-sky-400" />
-                  <div>
-                    <div className="text-sm font-medium">{t.n}</div>
-                    <div className="text-xs text-muted-foreground">{t.r}</div>
-                  </div>
-                </div>
+                <h3 className="mt-4 text-base font-semibold tracking-tight">{m.title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{m.desc}</p>
               </div>
             ))}
           </div>
@@ -298,21 +325,19 @@ function Index() {
       <section id="faq" className="relative py-24">
         <div className="mx-auto max-w-3xl px-6">
           <div className="text-center">
-            <span className="text-xs uppercase tracking-widest text-violet-300">Dúvidas frequentes</span>
-            <h2 className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">
-              Antes de começar
-            </h2>
+            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Dúvidas</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Perguntas frequentes</h2>
           </div>
-          <Accordion type="single" collapsible className="mt-12">
+          <Accordion type="single" collapsible className="mt-10">
             {[
-              { q: "Preciso saber programar?", a: "Não. O curso foi desenhado para iniciantes absolutos. A IA escreve o código — você aprende a comandar." },
-              { q: "Quanto tempo dura?", a: "Você tem acesso vitalício. No ritmo recomendado, conclui em 8 a 12 semanas." },
-              { q: "Funciona em qualquer computador?", a: "Sim. Tudo roda no navegador. Não é necessário máquina potente." },
-              { q: "Vou conseguir cobrar pelos sites?", a: "Sim. Um módulo inteiro é dedicado a precificação, propostas e atendimento de clientes." },
-              { q: "Tem garantia?", a: "7 dias de garantia incondicional. Se não gostar, devolvemos 100%." },
+              { q: "Preciso saber programar?", a: "Não. O curso foi desenhado para iniciantes totais. A IA escreve o código — você aprende a guiar como um arquiteto." },
+              { q: "Quanto tempo leva para criar meu primeiro site?", a: "A maioria dos alunos coloca o primeiro site no ar na primeira semana." },
+              { q: "Vou conseguir vender os sites que criar?", a: "Sim. Temos módulos completos sobre precificação, atendimento e portfólio." },
+              { q: "Tenho acesso vitalício?", a: "Sim. Acesso vitalício a todas as aulas, atualizações e à comunidade premium." },
+              { q: "Como funciona o suporte?", a: "Suporte direto na comunidade exclusiva, com mentorias e respostas rápidas." },
             ].map((f, i) => (
-              <AccordionItem key={i} value={`i${i}`} className="border-white/10">
-                <AccordionTrigger className="text-left text-base hover:no-underline">{f.q}</AccordionTrigger>
+              <AccordionItem key={i} value={`i-${i}`} className="border-white/5">
+                <AccordionTrigger className="text-left">{f.q}</AccordionTrigger>
                 <AccordionContent className="text-muted-foreground">{f.a}</AccordionContent>
               </AccordionItem>
             ))}
@@ -323,43 +348,33 @@ function Index() {
       {/* CTA */}
       <section className="relative py-24">
         <div className="mx-auto max-w-5xl px-6">
-          <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-violet-600/20 via-background to-sky-500/20 p-12 text-center md:p-20 glow">
-            <div className="absolute inset-0 bg-grid opacity-30" />
-            <div className="relative">
-              <GraduationCap className="mx-auto h-12 w-12 text-violet-300" />
-              <h2 className="mt-6 text-4xl font-semibold tracking-tight md:text-6xl">
-                A nova era começou.
-                <br />
-                <span className="text-gradient">Você vai assistir ou criar?</span>
-              </h2>
-              <p className="mx-auto mt-5 max-w-xl text-muted-foreground">
-                Junte-se a milhares de criadores que estão construindo o futuro da web com IA.
-              </p>
-              <Button size="lg" className="mt-10 h-14 bg-gradient-to-r from-violet-500 to-sky-400 px-10 text-black hover:opacity-90">
-                Garantir minha vaga agora <ArrowRight className="h-4 w-4" />
+          <div className="card-premium relative overflow-hidden rounded-3xl p-10 text-center md:p-16">
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-violet-600/20 via-transparent to-sky-500/20" />
+            <h2 className="relative text-3xl font-semibold tracking-tight sm:text-4xl md:text-5xl">
+              Você vai <span className="text-gradient">assistir ou criar?</span>
+            </h2>
+            <p className="relative mx-auto mt-4 max-w-xl text-muted-foreground">
+              Entre para a nova era. Construa sites e SaaS reais com IA — e viva disso.
+            </p>
+            <div className="relative mt-8 flex flex-wrap items-center justify-center gap-3">
+              <Button size="lg" className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90 glow">
+                Começar Agora <ArrowRight className="h-4 w-4" />
               </Button>
-              <p className="mt-4 text-xs text-muted-foreground">7 dias de garantia · Acesso imediato</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* FOOTER */}
       <footer className="border-t border-white/5 py-10">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 text-sm text-muted-foreground md:flex-row">
-          <div className="flex items-center gap-2">
-            <span className="grid h-6 w-6 place-items-center rounded-md bg-gradient-to-br from-violet-500 to-sky-400 text-black">
-              <Sparkles className="h-3 w-3" />
-            </span>
-            Criador de Sites com IA © {new Date().getFullYear()}
-          </div>
-          <div className="flex gap-6">
-            <a href="#" className="hover:text-foreground">Termos</a>
-            <a href="#" className="hover:text-foreground">Privacidade</a>
-            <a href="#" className="hover:text-foreground">Contato</a>
-          </div>
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 text-xs text-muted-foreground md:flex-row">
+          <span>© {new Date().getFullYear()} Criador de Sites com IA. Todos os direitos reservados.</span>
+          <span>Feito com IA · Hospedado em escala global</span>
         </div>
       </footer>
     </main>
   );
+}
+
+function GradientDot() {
+  return <span className="h-2 w-2 rounded-full bg-gradient-to-br from-violet-400 to-sky-400" />;
 }

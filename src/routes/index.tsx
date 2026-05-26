@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Sparkles, Rocket, Zap, Code2, Palette, Database, Globe, CreditCard,
   Shield, Cpu, LayoutDashboard, Layers, ArrowRight, Check, Star,

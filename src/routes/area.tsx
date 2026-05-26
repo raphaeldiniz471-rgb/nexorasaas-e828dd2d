@@ -46,6 +46,7 @@ function AreaAluno() {
   const navigate = useNavigate();
   const [user, setUser] = useState<{ email: string; name: string } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [lesson, setLesson] = useState<Lesson>(null);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {

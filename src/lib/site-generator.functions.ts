@@ -1,20 +1,22 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText, Output } from "ai";
+import { generateText, NoObjectGeneratedError, Output } from "ai";
 import { z } from "zod";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+
+const FONT_OPTIONS = ["Inter", "Manrope", "Plus Jakarta Sans", "Space Grotesk", "Sora"] as const;
 
 const SiteSchema = z.object({
   brand: z.string(),
   tagline: z.string(),
   palette: z.object({
-    bg: z.string().describe("hex dark background"),
-    surface: z.string().describe("hex elevated surface"),
-    text: z.string().describe("hex primary text"),
-    muted: z.string().describe("hex muted text"),
-    accent: z.string().describe("hex vibrant accent"),
-    accent2: z.string().describe("hex second accent for gradients"),
+    bg: z.string(),
+    surface: z.string(),
+    text: z.string(),
+    muted: z.string(),
+    accent: z.string(),
+    accent2: z.string(),
   }),
-  font: z.string().describe("Inter | Manrope | Plus Jakarta Sans | Space Grotesk | Sora"),
+  font: z.string(),
   hero: z.object({
     eyebrow: z.string(),
     headline: z.string(),
@@ -22,7 +24,7 @@ const SiteSchema = z.object({
     ctaPrimary: z.string(),
     ctaSecondary: z.string(),
   }),
-  features: z.array(z.object({ title: z.string(), desc: z.string(), icon: z.string().describe("1 emoji") })).min(4).max(8),
+  features: z.array(z.object({ title: z.string(), desc: z.string(), icon: z.string() })).min(4).max(8),
   stats: z.array(z.object({ value: z.string(), label: z.string() })).min(2).max(4),
   testimonials: z.array(z.object({ quote: z.string(), name: z.string(), role: z.string() })).min(2).max(4),
   pricing: z.array(z.object({ name: z.string(), price: z.string(), features: z.array(z.string()).min(2).max(6), highlight: z.boolean() })).min(2).max(4),
@@ -31,7 +33,198 @@ const SiteSchema = z.object({
   footer: z.string(),
 });
 
+const DraftSiteSchema = z.object({
+  brand: z.string().optional(),
+  tagline: z.string().optional(),
+  palette: z.object({
+    bg: z.string().optional(),
+    surface: z.string().optional(),
+    text: z.string().optional(),
+    muted: z.string().optional(),
+    accent: z.string().optional(),
+    accent2: z.string().optional(),
+  }).partial().optional(),
+  font: z.string().optional(),
+  hero: z.object({
+    eyebrow: z.string().optional(),
+    headline: z.string().optional(),
+    sub: z.string().optional(),
+    ctaPrimary: z.string().optional(),
+    ctaSecondary: z.string().optional(),
+  }).partial().optional(),
+  features: z.array(z.object({ title: z.string().optional(), desc: z.string().optional(), icon: z.string().optional() }).partial()).optional(),
+  stats: z.array(z.object({ value: z.string().optional(), label: z.string().optional() }).partial()).optional(),
+  testimonials: z.array(z.object({ quote: z.string().optional(), name: z.string().optional(), role: z.string().optional() }).partial()).optional(),
+  pricing: z.array(z.object({ name: z.string().optional(), price: z.string().optional(), features: z.array(z.string()).optional(), highlight: z.boolean().optional() }).partial()).optional(),
+  faq: z.array(z.object({ q: z.string().optional(), a: z.string().optional() }).partial()).optional(),
+  cta: z.object({ headline: z.string().optional(), sub: z.string().optional(), button: z.string().optional() }).partial().optional(),
+  footer: z.string().optional(),
+}).passthrough();
+
 export type SiteSpec = z.infer<typeof SiteSchema>;
+
+const DEFAULT_SITE: SiteSpec = {
+  brand: "Studio Prime",
+  tagline: "Presença digital com padrão premium.",
+  palette: {
+    bg: "#0B1020",
+    surface: "#121A30",
+    text: "#F5F7FB",
+    muted: "#9AA5BF",
+    accent: "#7C3AED",
+    accent2: "#22D3EE",
+  },
+  font: "Manrope",
+  hero: {
+    eyebrow: "ALTA PERFORMANCE",
+    headline: "Sua marca com presença premium",
+    sub: "Estrutura clara, visual forte e copy pensada para transformar visitas em pedidos.",
+    ctaPrimary: "Quero começar",
+    ctaSecondary: "Ver proposta",
+  },
+  features: [
+    { title: "Posicionamento forte", desc: "Comunicação clara para mostrar valor logo no primeiro impacto.", icon: "✨" },
+    { title: "Oferta organizada", desc: "Serviços, diferenciais e provas apresentados de forma simples e objetiva.", icon: "📌" },
+    { title: "Visual premium", desc: "Paleta, tipografia e seções com cara de empresa consolidada.", icon: "🎯" },
+    { title: "Conversão direta", desc: "CTAs estratégicos para facilitar contato e fechamento.", icon: "🚀" },
+  ],
+  stats: [
+    { value: "+250", label: "projetos entregues" },
+    { value: "24h", label: "tempo médio de resposta" },
+    { value: "4.9/5", label: "avaliação média" },
+  ],
+  testimonials: [
+    { quote: "Nosso site passou a transmitir muito mais autoridade.", name: "Marcos Lima", role: "Empresário" },
+    { quote: "A estrutura ficou clara e começou a gerar mais contatos.", name: "Ana Souza", role: "Gestora comercial" },
+    { quote: "Visual profissional de verdade, sem cara genérica.", name: "Rafael Costa", role: "Fundador" },
+  ],
+  pricing: [
+    { name: "Essencial", price: "R$ 1.490", features: ["Página principal", "Seções estratégicas", "CTA de contato"], highlight: false },
+    { name: "Profissional", price: "R$ 2.490", features: ["Estrutura completa", "Copy premium", "Design responsivo", "Seções de prova social"], highlight: true },
+    { name: "Elite", price: "R$ 3.990", features: ["Tudo do Profissional", "Páginas extras", "Personalização avançada"], highlight: false },
+  ],
+  faq: [
+    { q: "O site funciona no celular?", a: "Sim. A estrutura é ajustada para mobile, tablet e desktop." },
+    { q: "Posso editar depois?", a: "Sim. O conteúdo pode ser ajustado sem depender de reconstruir tudo." },
+    { q: "Serve para qualquer nicho?", a: "Sim. A base é adaptada conforme o tipo de negócio descrito no prompt." },
+  ],
+  cta: {
+    headline: "Pronto para publicar algo à altura da sua marca?",
+    sub: "Receba uma estrutura clara, bonita e pronta para apresentar seu negócio com mais autoridade.",
+    button: "Quero meu site",
+  },
+  footer: "© Studio Prime. Todos os direitos reservados.",
+};
+
+function cleanText(value: string | undefined, fallback: string) {
+  const text = value?.replace(/```json|```/gi, "").replace(/\s+/g, " ").trim();
+  return text && text.length > 0 ? text : fallback;
+}
+
+function cleanHex(value: string | undefined, fallback: string) {
+  const hex = value?.trim();
+  return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hex ?? "") ? hex! : fallback;
+}
+
+function cleanFont(value: string | undefined) {
+  const match = FONT_OPTIONS.find((font) => font.toLowerCase() === value?.trim().toLowerCase());
+  return match ?? DEFAULT_SITE.font;
+}
+
+function extractJsonObject(text: string) {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i)?.[1];
+  const raw = fenced ?? text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  if (!raw) return null;
+  try {
+    return DraftSiteSchema.parse(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
+  const fallbackFeatures = DEFAULT_SITE.features;
+  const fallbackStats = DEFAULT_SITE.stats;
+  const fallbackTestimonials = DEFAULT_SITE.testimonials;
+  const fallbackPricing = DEFAULT_SITE.pricing;
+  const fallbackFaq = DEFAULT_SITE.faq;
+
+  return SiteSchema.parse({
+    brand: cleanText(draft.brand, DEFAULT_SITE.brand),
+    tagline: cleanText(draft.tagline, DEFAULT_SITE.tagline),
+    palette: {
+      bg: cleanHex(draft.palette?.bg, DEFAULT_SITE.palette.bg),
+      surface: cleanHex(draft.palette?.surface, DEFAULT_SITE.palette.surface),
+      text: cleanHex(draft.palette?.text, DEFAULT_SITE.palette.text),
+      muted: cleanHex(draft.palette?.muted, DEFAULT_SITE.palette.muted),
+      accent: cleanHex(draft.palette?.accent, DEFAULT_SITE.palette.accent),
+      accent2: cleanHex(draft.palette?.accent2, DEFAULT_SITE.palette.accent2),
+    },
+    font: cleanFont(draft.font),
+    hero: {
+      eyebrow: cleanText(draft.hero?.eyebrow, DEFAULT_SITE.hero.eyebrow),
+      headline: cleanText(draft.hero?.headline, DEFAULT_SITE.hero.headline),
+      sub: cleanText(draft.hero?.sub, DEFAULT_SITE.hero.sub),
+      ctaPrimary: cleanText(draft.hero?.ctaPrimary, DEFAULT_SITE.hero.ctaPrimary),
+      ctaSecondary: cleanText(draft.hero?.ctaSecondary, DEFAULT_SITE.hero.ctaSecondary),
+    },
+    features: [...(draft.features ?? [])]
+      .filter((item) => item.title || item.desc)
+      .slice(0, 8)
+      .map((item, index) => ({
+        title: cleanText(item.title, fallbackFeatures[index % fallbackFeatures.length].title),
+        desc: cleanText(item.desc, fallbackFeatures[index % fallbackFeatures.length].desc),
+        icon: cleanText(item.icon, fallbackFeatures[index % fallbackFeatures.length].icon),
+      }))
+      .concat(fallbackFeatures)
+      .slice(0, 4),
+    stats: [...(draft.stats ?? [])]
+      .filter((item) => item.value || item.label)
+      .slice(0, 4)
+      .map((item, index) => ({
+        value: cleanText(item.value, fallbackStats[index % fallbackStats.length].value),
+        label: cleanText(item.label, fallbackStats[index % fallbackStats.length].label),
+      }))
+      .concat(fallbackStats)
+      .slice(0, 3),
+    testimonials: [...(draft.testimonials ?? [])]
+      .filter((item) => item.quote || item.name)
+      .slice(0, 4)
+      .map((item, index) => ({
+        quote: cleanText(item.quote, fallbackTestimonials[index % fallbackTestimonials.length].quote),
+        name: cleanText(item.name, fallbackTestimonials[index % fallbackTestimonials.length].name),
+        role: cleanText(item.role, fallbackTestimonials[index % fallbackTestimonials.length].role),
+      }))
+      .concat(fallbackTestimonials)
+      .slice(0, 3),
+    pricing: [...(draft.pricing ?? [])]
+      .filter((item) => item.name || item.price)
+      .slice(0, 4)
+      .map((item, index) => ({
+        name: cleanText(item.name, fallbackPricing[index % fallbackPricing.length].name),
+        price: cleanText(item.price, fallbackPricing[index % fallbackPricing.length].price),
+        features: [...(item.features ?? [])].filter(Boolean).slice(0, 6).concat(fallbackPricing[index % fallbackPricing.length].features).slice(0, 3),
+        highlight: item.highlight ?? index === 1,
+      }))
+      .concat(fallbackPricing)
+      .slice(0, 3),
+    faq: [...(draft.faq ?? [])]
+      .filter((item) => item.q || item.a)
+      .slice(0, 6)
+      .map((item, index) => ({
+        q: cleanText(item.q, fallbackFaq[index % fallbackFaq.length].q),
+        a: cleanText(item.a, fallbackFaq[index % fallbackFaq.length].a),
+      }))
+      .concat(fallbackFaq)
+      .slice(0, 3),
+    cta: {
+      headline: cleanText(draft.cta?.headline, DEFAULT_SITE.cta.headline),
+      sub: cleanText(draft.cta?.sub, DEFAULT_SITE.cta.sub),
+      button: cleanText(draft.cta?.button, DEFAULT_SITE.cta.button),
+    },
+    footer: cleanText(draft.footer, DEFAULT_SITE.footer),
+  });
+}
 
 export const generateSite = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3).max(500) }).parse(d))
@@ -40,16 +233,26 @@ export const generateSite = createServerFn({ method: "POST" })
     if (!key) throw new Error("LOVABLE_API_KEY missing");
 
     const gateway = createLovableAiGatewayProvider(key);
-    const { output } = await generateText({
-      model: gateway("google/gemini-3-flash-preview"),
-      output: Output.object({ schema: SiteSchema }),
-      system:
-        "Você é um designer sênior + copywriter de classe mundial. Crie sites premium estilo Apple, Linear, Stripe, Vercel. " +
-        "Copywriting em PORTUGUÊS, forte, direto, sem clichês de IA ('revolucionário', 'inovador', 'descubra o poder'). " +
-        "Paletas dark mode sofisticadas com 1 cor accent vibrante. Headlines curtas (max 8 palavras). " +
-        "Features focadas em benefícios reais do nicho. Preços coerentes com o mercado brasileiro em R$.",
-      prompt: `Gere a especificação completa do site para: "${data.prompt}". Tom premium, autoridade, conversão. Use vocabulário específico do nicho.`,
-    });
 
-    return output as SiteSpec;
+    try {
+      const { output } = await generateText({
+        model: gateway("google/gemini-3-flash-preview"),
+        output: Output.object({ schema: DraftSiteSchema }),
+        system:
+          "Você é um designer sênior + copywriter de classe mundial. Crie sites premium estilo Apple, Linear, Stripe, Vercel. " +
+          "Copywriting em PORTUGUÊS, forte, direto, sem clichês de IA ('revolucionário', 'inovador', 'descubra o poder'). " +
+          "Paletas dark mode sofisticadas com 1 cor accent vibrante. Headlines curtas. Retorne apenas um objeto estruturado, sem markdown.",
+        prompt: `Gere a especificação completa do site para: \"${data.prompt}\". Tom premium, autoridade, conversão. Use vocabulário específico do nicho.`,
+      });
+
+      return normalizeSite(output);
+    } catch (error) {
+      if (NoObjectGeneratedError.isInstance(error) && error.text) {
+        const parsed = extractJsonObject(error.text);
+        if (parsed) return normalizeSite(parsed);
+      }
+
+      console.error("generateSite failed", error);
+      throw new Error("Falha ao estruturar o site gerado. Tente novamente com um prompt mais específico.");
+    }
   });

@@ -216,12 +216,12 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
       }))
       .concat(fallbackTestimonials)
       .slice(0, 3),
-    pricing: [...(draft.pricing ?? []), ...serviceItems.map((item) => ({ name: item.nome, price: item.preco, features: [raw.objetivo ?? DEFAULT_SITE.tagline], highlight: false }))]
+    pricing: [...(draft.pricing ?? []), ...serviceItems.map((item) => ({ name: String(item.nome ?? ""), price: String(item.preco ?? ""), features: [typeof raw.objetivo === "string" ? raw.objetivo : DEFAULT_SITE.tagline], highlight: false }))]
       .filter((item) => item.name || item.price)
       .slice(0, 4)
       .map((item, index) => ({
-        name: cleanText(item.name, fallbackPricing[index % fallbackPricing.length].name),
-        price: cleanText(item.price, fallbackPricing[index % fallbackPricing.length].price),
+        name: cleanText(typeof item.name === "string" ? item.name : undefined, fallbackPricing[index % fallbackPricing.length].name),
+        price: cleanText(typeof item.price === "string" ? item.price : undefined, fallbackPricing[index % fallbackPricing.length].price),
         features: [...(item.features ?? [])].filter(Boolean).slice(0, 6).concat(fallbackPricing[index % fallbackPricing.length].features).slice(0, 3),
         highlight: item.highlight ?? index === 1,
       }))

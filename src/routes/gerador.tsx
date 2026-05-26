@@ -9,7 +9,7 @@ import { Sparkles, Wand2, Loader2, ArrowLeft, Pencil, Check } from "lucide-react
 import { toast } from "sonner";
 import { generateSite, type SiteSpec } from "@/lib/site-generator.functions";
 
-export const Route = createFileRoute("/area/gerador")({
+export const Route = createFileRoute("/gerador")({
   component: Gerador,
   head: () => ({
     meta: [

@@ -151,7 +151,8 @@ const modules: Module[] = [
   },
 ];
 
-type Lesson = { title: string; parts: Part[] } | null;
+type Lesson = { moduleNumber: string; title: string; parts: Part[] } | null;
+type ComplementaryVideo = { id: string; title: string; url: string; duration: string | null; language: string; has_subtitles_pt: boolean; description: string | null; topic: string | null };
 
 const projects = [
   { url: "https://secar20dia.lovable.app/", title: "Secar 20 Dias", desc: "Landing premium de emagrecimento com foco em conversão.", tag: "Landing Page" },

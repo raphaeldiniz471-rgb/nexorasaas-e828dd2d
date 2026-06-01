@@ -28,7 +28,7 @@ type Module = {
   icon: typeof Sparkles;
   title: string;
   desc: string;
-  lessons: number;
+  duration: string;
   parts: Part[];
 };
 

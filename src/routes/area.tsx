@@ -443,12 +443,7 @@ function AreaAluno() {
           </DialogHeader>
           {lesson && (
             <div className="space-y-4 px-6 py-6">
-              {lesson.parts.map((p) => (
-                <div key={p.title} className="rounded-2xl border border-white/5 bg-white/[0.02] p-5">
-                  <h5 className="text-sm font-semibold tracking-tight text-foreground">{p.title}</h5>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.body}</p>
-                </div>
-              ))}
+              <LessonContent moduleNumber={lesson.moduleNumber} moduleTitle={lesson.title} parts={lesson.parts} />
               <LessonVideos moduleNumber={lesson.moduleNumber} moduleTitle={lesson.title} topics={lesson.parts.map((p) => p.title.replace(/^\d+\.\s*/, ""))} />
             </div>
           )}

@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import {
   Sparkles, LogOut, BookOpen, ExternalLink, Loader2,
   Brain, Wand2, Palette, Layers, Zap, Database, CreditCard, Globe, Briefcase,
+  Library, ShieldCheck, Youtube,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -150,7 +151,8 @@ const modules: Module[] = [
   },
 ];
 
-type Lesson = { title: string; parts: Part[] } | null;
+type Lesson = { moduleNumber: string; title: string; parts: Part[] } | null;
+type ComplementaryVideo = { id: string; title: string; url: string; duration: string | null; language: string; has_subtitles_pt: boolean; description: string | null; topic: string | null };
 
 const projects = [
   { url: "https://secar20dia.lovable.app/", title: "Secar 20 Dias", desc: "Landing premium de emagrecimento com foco em conversão.", tag: "Landing Page" },
@@ -211,7 +213,13 @@ function AreaAluno() {
             </span>
             <span className="hidden sm:inline">Área do Aluno</span>
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link to="/central" className="hidden md:inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.02] px-3 py-1.5 text-xs hover:bg-white/[0.05]">
+              <Library className="h-3.5 w-3.5" /> Central
+            </Link>
+            <Link to="/admin" className="hidden md:inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.02] px-3 py-1.5 text-xs hover:bg-white/[0.05]">
+              <ShieldCheck className="h-3.5 w-3.5" /> Admin
+            </Link>
             <div className="hidden text-right sm:block">
               <div className="text-xs font-medium">{user?.name}</div>
               <div className="text-[10px] text-muted-foreground">{user?.email}</div>
@@ -280,7 +288,7 @@ function AreaAluno() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => setLesson({ title: m.title, parts: m.parts })}
+                      onClick={() => setLesson({ moduleNumber: m.n, title: m.title, parts: m.parts })}
                       className="h-7 px-2 text-xs hover:bg-white/[0.05]"
                     >
                       <BookOpen className="h-3 w-3" /> Ler módulo
@@ -338,11 +346,60 @@ function AreaAluno() {
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.body}</p>
                 </div>
               ))}
+              <LessonVideos moduleNumber={lesson.moduleNumber} />
             </div>
           )}
         </DialogContent>
       </Dialog>
     </main>
+  );
+}
+
+function LessonVideos({ moduleNumber }: { moduleNumber: string }) {
+  const [videos, setVideos] = useState<ComplementaryVideo[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    (async () => {
+      const num = parseInt(moduleNumber, 10);
+      const { data: mods } = await supabase.from("modules").select("id").eq("number", num).limit(1);
+      const modId = mods?.[0]?.id;
+      if (!modId) { setVideos([]); setLoading(false); return; }
+      const { data } = await supabase.from("complementary_videos").select("*").eq("module_id", modId).order("position");
+      setVideos((data ?? []) as ComplementaryVideo[]);
+      setLoading(false);
+    })();
+  }, [moduleNumber]);
+  return (
+    <div className="rounded-2xl border border-violet-400/20 bg-violet-500/[0.04] p-5">
+      <div className="flex items-center gap-2">
+        <Youtube className="h-4 w-4 text-violet-300" />
+        <h5 className="text-sm font-semibold">Vídeos Complementares do Módulo</h5>
+      </div>
+      {loading ? (
+        <p className="mt-3 text-xs text-muted-foreground">Carregando...</p>
+      ) : videos.length === 0 ? (
+        <p className="mt-3 text-xs text-muted-foreground">Nenhum vídeo cadastrado ainda para este módulo.</p>
+      ) : (
+        <div className="mt-4 space-y-3">
+          {videos.map((v) => (
+            <a key={v.id} href={v.url} target="_blank" rel="noreferrer" className="block rounded-xl border border-white/5 bg-black/30 p-4 transition hover:border-violet-400/40">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-medium">{v.title}</div>
+                  {v.topic && <div className="mt-0.5 text-[11px] text-violet-300">{v.topic}</div>}
+                  {v.description && <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{v.description}</p>}
+                </div>
+                <ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2 text-[10px] uppercase tracking-wider text-muted-foreground">
+                {v.duration && <span>{v.duration}</span>}
+                <span>{v.language === "pt" ? "Português" : "Inglês"}{v.has_subtitles_pt && v.language !== "pt" ? " · Leg PT" : ""}</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

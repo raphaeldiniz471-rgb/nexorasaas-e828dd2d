@@ -213,7 +213,13 @@ function AreaAluno() {
             </span>
             <span className="hidden sm:inline">Área do Aluno</span>
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link to="/central" className="hidden md:inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.02] px-3 py-1.5 text-xs hover:bg-white/[0.05]">
+              <Library className="h-3.5 w-3.5" /> Central
+            </Link>
+            <Link to="/admin" className="hidden md:inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.02] px-3 py-1.5 text-xs hover:bg-white/[0.05]">
+              <ShieldCheck className="h-3.5 w-3.5" /> Admin
+            </Link>
             <div className="hidden text-right sm:block">
               <div className="text-xs font-medium">{user?.name}</div>
               <div className="text-[10px] text-muted-foreground">{user?.email}</div>

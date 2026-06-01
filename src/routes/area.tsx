@@ -387,7 +387,7 @@ function AreaAluno() {
                   <h3 className="mt-3 text-base font-semibold tracking-tight">{m.title}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{m.desc}</p>
                   <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
-                    <span>{m.parts.length} partes</span>
+                    <span>{m.parts.length} aulas · {m.duration}</span>
                     <Button
                       size="sm"
                       variant="ghost"

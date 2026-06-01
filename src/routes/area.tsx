@@ -8,6 +8,7 @@ import {
   Sparkles, LogOut, BookOpen, ExternalLink, Loader2,
   Brain, Wand2, Palette, Layers, Zap, Database, CreditCard, Globe, Briefcase,
   Library, ShieldCheck, Youtube,
+  Search, Megaphone, Bot, BarChart3, Users, Lock, Rocket, GitBranch, Mail, Crown,
 } from "lucide-react";
 import { toast } from "sonner";
 

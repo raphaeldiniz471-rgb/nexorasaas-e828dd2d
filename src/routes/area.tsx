@@ -449,7 +449,7 @@ function AreaAluno() {
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.body}</p>
                 </div>
               ))}
-              <LessonVideos moduleNumber={lesson.moduleNumber} />
+              <LessonVideos moduleNumber={lesson.moduleNumber} moduleTitle={lesson.title} topics={lesson.parts.map((p) => p.title.replace(/^\d+\.\s*/, ""))} />
             </div>
           )}
         </DialogContent>

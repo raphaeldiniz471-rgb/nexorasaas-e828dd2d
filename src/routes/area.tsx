@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import {
   Sparkles, LogOut, BookOpen, ExternalLink, Loader2,
   Brain, Wand2, Palette, Layers, Zap, Database, CreditCard, Globe, Briefcase,
+  Library, ShieldCheck, Youtube,
 } from "lucide-react";
 import { toast } from "sonner";
 

@@ -149,6 +149,7 @@ const modules: Module[] = [
       { title: "4. Fechamento sem enrolação", body: "Briefing curto (10 perguntas), proposta de 1 página, 50% antes + 50% na entrega. Use contrato simples — modelos prontos existem grátis." },
       { title: "5. Renda recorrente", body: "Cobre manutenção mensal (R$100–R$300 por site). 20 clientes = R$4.000/mês fixo. Esse é o segredo de quem vive bem da área." },
     ],
+  },
   {
     n: "11", icon: Search, title: "SEO na Era da IA",
     desc: "Apareça no Google sem virar especialista técnico.",

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as GeradorRouteImport } from './routes/gerador'
+import { Route as CentralRouteImport } from './routes/central'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AreaRouteImport } from './routes/area'
 import { Route as IndexRouteImport } from './routes/index'
@@ -18,6 +19,11 @@ import { Route as SSlugRouteImport } from './routes/s.$slug'
 const GeradorRoute = GeradorRouteImport.update({
   id: '/gerador',
   path: '/gerador',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CentralRoute = CentralRouteImport.update({
+  id: '/central',
+  path: '/central',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -45,6 +51,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/area': typeof AreaRoute
   '/auth': typeof AuthRoute
+  '/central': typeof CentralRoute
   '/gerador': typeof GeradorRoute
   '/s/$slug': typeof SSlugRoute
 }
@@ -52,6 +59,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/area': typeof AreaRoute
   '/auth': typeof AuthRoute
+  '/central': typeof CentralRoute
   '/gerador': typeof GeradorRoute
   '/s/$slug': typeof SSlugRoute
 }
@@ -60,21 +68,30 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/area': typeof AreaRoute
   '/auth': typeof AuthRoute
+  '/central': typeof CentralRoute
   '/gerador': typeof GeradorRoute
   '/s/$slug': typeof SSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/area' | '/auth' | '/gerador' | '/s/$slug'
+  fullPaths: '/' | '/area' | '/auth' | '/central' | '/gerador' | '/s/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/area' | '/auth' | '/gerador' | '/s/$slug'
-  id: '__root__' | '/' | '/area' | '/auth' | '/gerador' | '/s/$slug'
+  to: '/' | '/area' | '/auth' | '/central' | '/gerador' | '/s/$slug'
+  id:
+    | '__root__'
+    | '/'
+    | '/area'
+    | '/auth'
+    | '/central'
+    | '/gerador'
+    | '/s/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AreaRoute: typeof AreaRoute
   AuthRoute: typeof AuthRoute
+  CentralRoute: typeof CentralRoute
   GeradorRoute: typeof GeradorRoute
   SSlugRoute: typeof SSlugRoute
 }
@@ -86,6 +103,13 @@ declare module '@tanstack/react-router' {
       path: '/gerador'
       fullPath: '/gerador'
       preLoaderRoute: typeof GeradorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/central': {
+      id: '/central'
+      path: '/central'
+      fullPath: '/central'
+      preLoaderRoute: typeof CentralRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -123,9 +147,20 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AreaRoute: AreaRoute,
   AuthRoute: AuthRoute,
+  CentralRoute: CentralRoute,
   GeradorRoute: GeradorRoute,
   SSlugRoute: SSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

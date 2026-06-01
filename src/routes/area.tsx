@@ -149,6 +149,118 @@ const modules: Module[] = [
       { title: "4. Fechamento sem enrolação", body: "Briefing curto (10 perguntas), proposta de 1 página, 50% antes + 50% na entrega. Use contrato simples — modelos prontos existem grátis." },
       { title: "5. Renda recorrente", body: "Cobre manutenção mensal (R$100–R$300 por site). 20 clientes = R$4.000/mês fixo. Esse é o segredo de quem vive bem da área." },
     ],
+  {
+    n: "11", icon: Search, title: "SEO na Era da IA",
+    desc: "Apareça no Google sem virar especialista técnico.",
+    lessons: 5,
+    parts: [
+      { title: "1. Como o Google decide quem aparece", body: "Ele lê seu site, entende o assunto e mostra para quem busca aquilo. Quanto mais clara a página, mais ele entende. Não tem mistério." },
+      { title: "2. Palavra-chave em linguagem humana", body: "É a frase que seu cliente digita. Ex: “pizzaria delivery em Sorocaba”. Use essa frase no título, no primeiro parágrafo e no endereço da página." },
+      { title: "3. Título e descrição que dão clique", body: "Título até 60 caracteres com a palavra-chave. Descrição até 160 caracteres explicando o ganho. Isso é o que aparece no Google." },
+      { title: "4. Conteúdo que ranqueia", body: "Responda perguntas reais do seu público. 1 página = 1 assunto. Texto escaneável: títulos, listas, parágrafos curtos." },
+      { title: "5. SEO local em 5 minutos", body: "Cadastre no Google Meu Negócio, peça avaliações de clientes, coloque endereço e telefone no rodapé. Para serviço local, isso vale mais que site bonito." },
+    ],
+  },
+  {
+    n: "12", icon: Megaphone, title: "Tráfego Pago Sem Queimar Dinheiro",
+    desc: "Primeiros anúncios no Meta e Google sem perder R$ 1.000 aprendendo.",
+    lessons: 5,
+    parts: [
+      { title: "1. Orgânico x Pago — quando usar cada um", body: "Orgânico demora e é grátis. Pago é rápido e custa. Comece com R$20/dia no pago para validar a oferta. Orgânico você constrói em paralelo." },
+      { title: "2. Estrutura de campanha no Meta", body: "1 campanha → 1 conjunto → 3 anúncios diferentes. Deixe a IA do Meta otimizar. Não mexa nos primeiros 4 dias — ela está aprendendo." },
+      { title: "3. Criativo é 80% do resultado", body: "Vídeo curto (15-30s) mostrando a dor + solução + prova. Texto na imagem grande. Primeiros 3 segundos decidem tudo." },
+      { title: "4. Pixel e rastreamento", body: "Instale o Pixel do Meta e a tag do Google Ads no seu site. Sem isso, você anuncia no escuro. No Lovable é 1 cole-e-cole." },
+      { title: "5. Métrica que importa", body: "CPL (custo por lead) e CPA (custo por venda). Se a venda paga 3x o CPA, escale. Se não, ajuste oferta — não anúncio." },
+    ],
+  },
+  {
+    n: "13", icon: Bot, title: "Atendimento com IA no WhatsApp",
+    desc: "Robô que vende, agenda e responde 24h por você.",
+    lessons: 4,
+    parts: [
+      { title: "1. O que um bom bot resolve", body: "Dúvidas frequentes, agendamento e qualificação de lead. Não tente vender produto complexo só com bot — use para filtrar e passar o quente para humano." },
+      { title: "2. Ferramentas que funcionam", body: "Manychat, ChatGuru e n8n + API oficial do WhatsApp. Para começar, Manychat resolve. Custa pouco e tem interface visual." },
+      { title: "3. Fluxo de conversa simples", body: "Saudação → 3 opções (comprar, dúvida, falar com atendente) → resposta. Não force menu de 10 itens. Quanto mais curto, mais converte." },
+      { title: "4. Conectar com IA generativa", body: "Plugue OpenAI no fluxo para respostas livres. Dê instruções claras (“responda como atendente da loja X”). Sempre tenha botão “falar com humano”." },
+    ],
+  },
+  {
+    n: "14", icon: Mail, title: "E-mail Marketing que Ainda Vende Muito",
+    desc: "A ferramenta mais barata e poderosa que quase ninguém usa direito.",
+    lessons: 4,
+    parts: [
+      { title: "1. Por que e-mail ainda funciona em 2026", body: "É o único canal que você é DONO da lista. Instagram pode bloquear, anúncio pode encarecer — sua lista é sua." },
+      { title: "2. Como capturar e-mails de verdade", body: "Ofereça algo de valor (PDF, mini-curso, desconto) em troca. Formulário curto: só nome + e-mail. Quanto mais campos, menos cadastros." },
+      { title: "3. Sequência de boas-vindas", body: "5 e-mails automáticos: 1) entrega da isca, 2) sua história, 3) caso de sucesso, 4) conteúdo útil, 5) oferta. Manda 1 por dia." },
+      { title: "4. Ferramentas práticas", body: "Mailchimp (grátis até 500), Brevo (mais barato escalando), Resend (para devs). Comece simples, troque depois." },
+    ],
+  },
+  {
+    n: "15", icon: BarChart3, title: "Analytics — Saiba o que Está Funcionando",
+    desc: "Decisões com dados, sem virar analista.",
+    lessons: 4,
+    parts: [
+      { title: "1. Instalar o Google Analytics 4", body: "Cole o código no seu site (no Lovable é 1 campo). Pronto. Em 24h você vê visitantes, origem e páginas mais vistas." },
+      { title: "2. 4 números para olhar toda semana", body: "Visitantes únicos, taxa de conversão, páginas por sessão e fonte de tráfego. Ignore o resto no início." },
+      { title: "3. Mapa de calor com Hotjar/Clarity", body: "Microsoft Clarity é grátis. Mostra onde as pessoas clicam, até onde rolam e gravações reais de navegação. Insight de ouro." },
+      { title: "4. Tomar decisão com dado", body: "Se 80% saem na seção X, conserte ela. Se botão Y nunca é clicado, mude o texto. Não palpite — teste." },
+    ],
+  },
+  {
+    n: "16", icon: Users, title: "Área de Membros e Cursos Online",
+    desc: "Hospede seu próprio infoproduto sem depender de plataforma cara.",
+    lessons: 4,
+    parts: [
+      { title: "1. Plataforma própria x Hotmart/Kiwify", body: "Plataforma pronta cobra 10-20% por venda. Sua própria (criada com Lovable) cobra R$0. Para quem vende muito, vale construir." },
+      { title: "2. Estrutura mínima de área de membros", body: "Login → dashboard com módulos → player de vídeo → controle de progresso → certificado. Lovable + Supabase entrega tudo isso." },
+      { title: "3. Onde hospedar vídeos", body: "Não use YouTube (some seu controle). Use Bunny Stream, Mux ou Vimeo Pro. Player privado, qualidade adaptativa, custo baixo." },
+      { title: "4. Liberar acesso por compra", body: "Stripe ou Hotmart faz a venda → webhook avisa seu site → site libera o usuário. Tudo automático, sem você apertar botão." },
+    ],
+  },
+  {
+    n: "17", icon: Lock, title: "Segurança e LGPD na Prática",
+    desc: "Proteja seu site, seus clientes e o seu CNPJ.",
+    lessons: 4,
+    parts: [
+      { title: "1. Os 3 ataques mais comuns", body: "Senha fraca, formulário sem proteção e plugin desatualizado. 90% dos problemas vêm daí. Resolva isso e está acima da média." },
+      { title: "2. HTTPS, backup e 2FA", body: "Cadeado verde (vem grátis no Lovable), backup automático do banco e autenticação em 2 fatores na sua conta. Esse é o kit básico." },
+      { title: "3. LGPD em 4 frases", body: "Avise que coleta dados, peça consentimento, permita exclusão e tenha política de privacidade. Modelo pronto na internet — adapte." },
+      { title: "4. Política de privacidade simples", body: "Diga: o que coleta, para que usa, com quem compartilha e como apagar. Coloque link no rodapé de toda página." },
+    ],
+  },
+  {
+    n: "18", icon: GitBranch, title: "Versionamento e Trabalho em Equipe",
+    desc: "Como evoluir um projeto sem quebrar tudo.",
+    lessons: 4,
+    parts: [
+      { title: "1. Por que versionar importa", body: "Cada mudança vira um “save”. Se algo quebrar, você volta em 1 clique. No Lovable já tem histórico automático — use sempre." },
+      { title: "2. GitHub em linguagem humana", body: "É a “nuvem de código”. Cada projeto fica salvo lá com todas as versões. Permite voltar, comparar e trabalhar em time." },
+      { title: "3. Branches sem medo", body: "Branch = cópia paralela para testar. Se der certo, junta no projeto principal (merge). Se der errado, joga fora. Zero risco." },
+      { title: "4. Trabalhar com outra pessoa", body: "Convide pelo GitHub, cada um mexe na própria branch, revisa antes de juntar. Funciona com 2 ou 20 pessoas." },
+    ],
+  },
+  {
+    n: "19", icon: Rocket, title: "Performance e Escala",
+    desc: "Site rápido para 10 visitantes ou 10 mil — mesma experiência.",
+    lessons: 4,
+    parts: [
+      { title: "1. O que deixa site lento", body: "Imagem grande, vídeo pesado, fonte exótica e muito script. Resolva esses 4 e seu site voa." },
+      { title: "2. Otimizar imagens em 1 minuto", body: "Use WebP, máximo 1600px de largura, abaixo de 300kb. Ferramenta grátis: squoosh.app. Faça isso ANTES de subir." },
+      { title: "3. CDN e cache — sem assustar", body: "CDN serve seu site do servidor mais próximo do visitante. Cache guarda páginas prontas. Lovable já entrega tudo isso por padrão." },
+      { title: "4. Quando se preocupar com escala", body: "Abaixo de 10 mil visitantes/mês: relaxe. Acima: monitore tempo de resposta do banco. Indexe colunas usadas em busca. Resolve 95% dos casos." },
+    ],
+  },
+  {
+    n: "20", icon: Crown, title: "Construindo uma Marca de Verdade",
+    desc: "O que separa um freelancer de uma autoridade que dita preço.",
+    lessons: 5,
+    parts: [
+      { title: "1. Posicionamento em 1 frase", body: "“Eu ajudo [público] a [resultado] através de [método].” Ex: “Ajudo dentistas a lotar a agenda criando sites com IA.” Pronto." },
+      { title: "2. Conteúdo que constrói autoridade", body: "Poste 3x por semana mostrando bastidor, antes/depois de clientes e ensinando algo. Em 6 meses você é referência local." },
+      { title: "3. Preço por valor, não por hora", body: "Cobre pelo resultado que entrega. Um site que gera R$50k/mês para o cliente vale muito mais que R$2k. Aprenda a precificar assim." },
+      { title: "4. Sistema de indicação", body: "Cliente feliz indica. Crie um programa: indicou e fechou? Ganha 10% ou um mês grátis. Custa pouco e escala sem ads." },
+      { title: "5. Próximos 12 meses", body: "Mês 1-3: portfólio + 3 clientes. Mês 4-6: subir preço, montar processo. Mês 7-9: contratar ajuda. Mês 10-12: virar empresa." },
+    ],
   },
 ];
 

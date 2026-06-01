@@ -360,7 +360,7 @@ function AreaAluno() {
           </p>
           <div className="mt-6 grid grid-cols-3 gap-4">
             <Stat label="Progresso" value="14%" />
-            <Stat label="Módulos" value="10" />
+            <Stat label="Módulos" value="20" />
             <Stat label="Projetos" value="4" />
           </div>
           <Link

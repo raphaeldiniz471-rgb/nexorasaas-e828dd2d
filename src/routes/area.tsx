@@ -453,6 +453,60 @@ function AreaAluno() {
   );
 }
 
+function LessonContent({ moduleNumber, moduleTitle, parts }: { moduleNumber: string; moduleTitle: string; parts: Part[] }) {
+  const cacheKey = `lesson-expand-v1:${moduleNumber}`;
+  const [expansions, setExpansions] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try { return JSON.parse(localStorage.getItem(cacheKey) ?? "[]"); } catch { return []; }
+  });
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (expansions.length === parts.length && expansions.every((e) => e && e.length > 50)) return;
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const { expandModuleLessons } = await import("@/lib/module-videos.functions");
+        const res = await expandModuleLessons({ data: { moduleTitle, parts: parts.map((p) => ({ title: p.title, body: p.body })) } });
+        if (cancelled) return;
+        setExpansions(res.expansions);
+        try { localStorage.setItem(cacheKey, JSON.stringify(res.expansions)); } catch { /* ignore */ }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moduleNumber]);
+
+  const renderRich = (text: string) =>
+    text.split(/\n\s*\n/).map((para, i) => (
+      <p key={i} className="mt-3 text-sm leading-relaxed text-foreground/85"
+         dangerouslySetInnerHTML={{ __html: para.replace(/\*\*(.+?)\*\*/g, "<strong class=\"text-foreground\">$1</strong>").replace(/\n/g, "<br/>") }} />
+    ));
+
+  return (
+    <>
+      {parts.map((p, i) => (
+        <div key={p.title} className="rounded-2xl border border-white/5 bg-white/[0.02] p-5">
+          <h5 className="text-sm font-semibold tracking-tight text-foreground">{p.title}</h5>
+          {expansions[i] && expansions[i].length > 50 ? (
+            <div className="mt-1">{renderRich(expansions[i])}</div>
+          ) : (
+            <>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.body}</p>
+              {loading && <p className="mt-2 text-[11px] text-violet-300">Expandindo explicação completa...</p>}
+            </>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+
 function LessonVideos({ moduleNumber, moduleTitle, topics }: { moduleNumber: string; moduleTitle: string; topics: string[] }) {
   const [videos, setVideos] = useState<ComplementaryVideo[]>([]);
   const [loading, setLoading] = useState(true);

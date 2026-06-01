@@ -282,7 +282,7 @@ function AreaAluno() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => setLesson({ title: m.title, parts: m.parts })}
+                      onClick={() => setLesson({ moduleNumber: m.n, title: m.title, parts: m.parts })}
                       className="h-7 px-2 text-xs hover:bg-white/[0.05]"
                     >
                       <BookOpen className="h-3 w-3" /> Ler módulo

@@ -75,11 +75,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Criador de Sites com IA — Do zero ao SaaS profissional" },
       { name: "description", content: "Aprenda a criar sites, landing pages e SaaS completos usando IA, sem saber programar. Curso premium com projetos reais." },
       { name: "author", content: "Criador de Sites com IA" },
-      { property: "og:title", content: "Criador de Sites com IA" },
-      { property: "og:description", content: "Do zero ao SaaS. Crie sites profissionais com Inteligência Artificial." },
+      { property: "og:title", content: "Criador de Sites com IA — Do zero ao SaaS profissional" },
+      { property: "og:description", content: "Aprenda a criar sites, landing pages e SaaS completos usando IA, sem saber programar. Curso premium com projetos reais." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "Criador de Sites com IA — Do zero ao SaaS profissional" },
+      { name: "twitter:description", content: "Aprenda a criar sites, landing pages e SaaS completos usando IA, sem saber programar. Curso premium com projetos reais." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/7d52cf3b-e7da-4817-b64b-1501a89666e3/id-preview-171a9afd--31781e74-18e6-46dc-abdd-af8d71c7f9ce.lovable.app-1780285495931.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/7d52cf3b-e7da-4817-b64b-1501a89666e3/id-preview-171a9afd--31781e74-18e6-46dc-abdd-af8d71c7f9ce.lovable.app-1780285495931.png" },
     ],
     links: [
       {

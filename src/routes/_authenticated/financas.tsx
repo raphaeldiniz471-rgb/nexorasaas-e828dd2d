@@ -1,34 +1,206 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PageShell, ComingSoon } from "@/components/page-shell";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
+} from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PageShell } from "@/components/page-shell";
+import { Plus, Trash2, TrendingUp, TrendingDown, Wallet } from "lucide-react";
+import {
+  ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
+} from "recharts";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/financas")({
   component: Financas,
 });
 
+type Tx = {
+  id: string; type: "income" | "expense"; category: string | null;
+  description: string; amount: number; occurred_at: string;
+};
+
 function Financas() {
+  const qc = useQueryClient();
+  const { data: txs = [] } = useQuery({
+    queryKey: ["transactions"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("transactions").select("*").order("occurred_at", { ascending: false });
+      if (error) throw error;
+      return data as Tx[];
+    },
+  });
+
+  const totals = txs.reduce(
+    (acc, t) => {
+      if (t.type === "income") acc.income += Number(t.amount);
+      else acc.expense += Number(t.amount);
+      return acc;
+    },
+    { income: 0, expense: 0 }
+  );
+  const profit = totals.income - totals.expense;
+
+  // chart by date
+  const byDate = new Map<string, { d: string; Receitas: number; Gastos: number }>();
+  [...txs].reverse().forEach((t) => {
+    const d = t.occurred_at;
+    const cur = byDate.get(d) ?? { d, Receitas: 0, Gastos: 0 };
+    if (t.type === "income") cur.Receitas += Number(t.amount);
+    else cur.Gastos += Number(t.amount);
+    byDate.set(d, cur);
+  });
+  const chartData = Array.from(byDate.values());
+
+  const del = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("transactions").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["transactions"] });
+      toast.success("Excluído");
+    },
+  });
+
   return (
-    <PageShell title="Finanças" description="Gestão financeira pessoal e empresarial com IA.">
-      <Tabs defaultValue="dashboard">
-        <TabsList className="flex-wrap h-auto">
-          <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-          <TabsTrigger value="receitas">Receitas</TabsTrigger>
-          <TabsTrigger value="gastos">Gastos</TabsTrigger>
-          <TabsTrigger value="metas">Metas</TabsTrigger>
-          <TabsTrigger value="reserva">Reserva</TabsTrigger>
-          <TabsTrigger value="invest">Investimentos</TabsTrigger>
-          <TabsTrigger value="conexoes">Conexões</TabsTrigger>
-        </TabsList>
-        <TabsContent value="dashboard" className="mt-4">
-          <ComingSoon note="Dashboard financeiro com gráficos de receitas vs gastos, fluxo de caixa e distribuição de despesas — Fase 2." />
-        </TabsContent>
-        <TabsContent value="receitas" className="mt-4"><ComingSoon /></TabsContent>
-        <TabsContent value="gastos" className="mt-4"><ComingSoon /></TabsContent>
-        <TabsContent value="metas" className="mt-4"><ComingSoon /></TabsContent>
-        <TabsContent value="reserva" className="mt-4"><ComingSoon note="Reserva de emergência: meta de 3 a 6 meses de gastos, com progresso visual." /></TabsContent>
-        <TabsContent value="invest" className="mt-4"><ComingSoon /></TabsContent>
-        <TabsContent value="conexoes" className="mt-4"><ComingSoon note="Integração bancária via Access Token / API Key — Fase 4." /></TabsContent>
-      </Tabs>
+    <PageShell title="Finanças" description="Receitas, gastos e fluxo de caixa em tempo real." actions={<NewTxDialog />}>
+      <div className="grid gap-4 sm:grid-cols-3 mb-6">
+        <StatCard label="Receita total" value={totals.income} icon={TrendingUp} color="text-emerald-400" ring="bg-emerald-500/10" />
+        <StatCard label="Gastos totais" value={totals.expense} icon={TrendingDown} color="text-rose-400" ring="bg-rose-500/10" />
+        <StatCard label="Lucro líquido" value={profit} icon={Wallet} color="text-violet-400" ring="bg-violet-500/10" />
+      </div>
+
+      <div className="rounded-2xl border border-border/60 bg-card/60 p-5 mb-6">
+        <h3 className="font-semibold mb-4">Fluxo de caixa</h3>
+        <div className="h-[260px]">
+          {chartData.length === 0 ? (
+            <div className="h-full grid place-items-center text-sm text-muted-foreground">
+              Nenhuma transação ainda. Adicione a primeira para ver o gráfico.
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                <XAxis dataKey="d" tick={{ fontSize: 10, fill: "#9ca3af" }} />
+                <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} tickFormatter={(v) => `R$ ${v}`} />
+                <Tooltip contentStyle={{ background: "#1f1b2e", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, fontSize: 12 }} />
+                <Legend />
+                <Line type="monotone" dataKey="Receitas" stroke="#10b981" strokeWidth={2.5} dot={false} />
+                <Line type="monotone" dataKey="Gastos" stroke="#ef4444" strokeWidth={2.5} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
+        <h3 className="font-semibold mb-4">Lançamentos ({txs.length})</h3>
+        {txs.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-8">Nenhum lançamento. Clique em "Novo" para começar.</p>
+        ) : (
+          <div className="divide-y divide-border/40">
+            {txs.map((t) => (
+              <div key={t.id} className="flex items-center gap-3 py-3">
+                <div className={`h-9 w-9 rounded-lg grid place-items-center ${t.type === "income" ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"}`}>
+                  {t.type === "income" ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium truncate">{t.description}</div>
+                  <div className="text-xs text-muted-foreground">{t.category ?? "—"} · {new Date(t.occurred_at).toLocaleDateString("pt-BR")}</div>
+                </div>
+                <div className={`text-sm font-semibold ${t.type === "income" ? "text-emerald-400" : "text-rose-400"}`}>
+                  {t.type === "income" ? "+" : "-"} R$ {Number(t.amount).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                </div>
+                <Button size="icon" variant="ghost" onClick={() => del.mutate(t.id)}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </PageShell>
+  );
+}
+
+function StatCard({ label, value, icon: Icon, color, ring }: { label: string; value: number; icon: any; color: string; ring: string }) {
+  return (
+    <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
+      <div className="flex items-center gap-3">
+        <div className={`h-9 w-9 rounded-lg grid place-items-center ${ring} ${color}`}>
+          <Icon className="h-4 w-4" />
+        </div>
+        <span className="text-sm text-muted-foreground">{label}</span>
+      </div>
+      <div className="mt-4 text-3xl font-bold tracking-tight">
+        R$ {value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+      </div>
+    </div>
+  );
+}
+
+function NewTxDialog() {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [type, setType] = useState<"income" | "expense">("income");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("");
+  const [amount, setAmount] = useState("");
+  const [occurredAt, setOccurredAt] = useState(new Date().toISOString().slice(0, 10));
+
+  const create = useMutation({
+    mutationFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) throw new Error("Sem usuário");
+      const { error } = await supabase.from("transactions").insert({
+        user_id: u.user.id, type, description, category: category || null,
+        amount: Number(amount), occurred_at: occurredAt,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["transactions"] });
+      toast.success("Lançamento criado");
+      setOpen(false); setDescription(""); setCategory(""); setAmount("");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button><Plus className="h-4 w-4 mr-1" />Novo lançamento</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Novo lançamento</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label>Tipo</Label>
+            <Select value={type} onValueChange={(v) => setType(v as any)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="income">Receita</SelectItem>
+                <SelectItem value="expense">Gasto</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div><Label>Descrição</Label><Input value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+          <div><Label>Categoria</Label><Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Ex: Vendas, Software..." /></div>
+          <div><Label>Valor (R$)</Label><Input type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+          <div><Label>Data</Label><Input type="date" value={occurredAt} onChange={(e) => setOccurredAt(e.target.value)} /></div>
+        </div>
+        <DialogFooter>
+          <Button onClick={() => create.mutate()} disabled={!description || !amount || create.isPending}>
+            {create.isPending ? "Salvando..." : "Salvar"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -74,7 +74,7 @@ function Projetos() {
             return (
               <div key={p.id} className="rounded-2xl border border-border/60 bg-card/60 p-5">
                 <div className="flex items-start gap-3">
-                  <div className={`h-10 w-10 rounded-lg grid place-items-center bg-${p.color}-500/15 text-${p.color}-400`}>
+                  <div className={`h-10 w-10 rounded-lg grid place-items-center ${COLORS[p.color] ?? COLORS.blue}`}>
                     <Icon className="h-4 w-4" />
                   </div>
                   <div className="flex-1">

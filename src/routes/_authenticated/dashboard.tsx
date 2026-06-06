@@ -14,6 +14,13 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 const ICONS: Record<string, any> = { globe: Globe, file: FileText, cart: ShoppingCart, pen: PenSquare };
+const COLORS: Record<string, string> = {
+  blue: "bg-blue-500/15 text-blue-400",
+  violet: "bg-violet-500/15 text-violet-400",
+  emerald: "bg-emerald-500/15 text-emerald-400",
+  amber: "bg-amber-500/15 text-amber-400",
+  rose: "bg-rose-500/15 text-rose-400",
+};
 
 function brl(v: number) {
   return `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;

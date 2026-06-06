@@ -85,7 +85,7 @@ function AuthPage() {
           <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-sky-400 text-black">
             <Sparkles className="h-4 w-4" />
           </span>
-          Criador de Sites com IA
+          Nexora
         </Link>
 
         <div className="card-premium rounded-3xl p-8">

@@ -28,10 +28,10 @@ function AuthPage() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/area" });
+      if (data.session) navigate({ to: "/dashboard" });
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session) navigate({ to: "/area" });
+      if (session) navigate({ to: "/dashboard" });
     });
     return () => subscription.unsubscribe();
   }, [navigate]);

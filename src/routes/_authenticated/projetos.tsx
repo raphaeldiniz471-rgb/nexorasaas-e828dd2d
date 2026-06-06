@@ -26,6 +26,13 @@ const ICONS: Record<string, any> = { globe: Globe, file: FileText, cart: Shoppin
 const STATUS: Record<string, string> = {
   em_andamento: "Em andamento", aguardando: "Aguardando cliente", concluido: "Concluído", pausado: "Pausado",
 };
+const COLORS: Record<string, string> = {
+  blue: "bg-blue-500/15 text-blue-400",
+  violet: "bg-violet-500/15 text-violet-400",
+  emerald: "bg-emerald-500/15 text-emerald-400",
+  amber: "bg-amber-500/15 text-amber-400",
+  rose: "bg-rose-500/15 text-rose-400",
+};
 
 function Projetos() {
   const qc = useQueryClient();

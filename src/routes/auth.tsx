@@ -93,7 +93,7 @@ function AuthPage() {
             {mode === "login" ? "Entrar na sua conta" : "Criar conta"}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {mode === "login" ? "Bem-vindo de volta. Acesse a área do aluno." : "Comece sua jornada na criação de sites com IA."}
+            {mode === "login" ? "Bem-vindo de volta à Nexora." : "Comece sua jornada de gestão e crescimento com a Nexora."}
           </p>
 
           <Button

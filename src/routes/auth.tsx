@@ -12,8 +12,8 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
   head: () => ({
     meta: [
-      { title: "Entrar · Criador de Sites com IA" },
-      { name: "description", content: "Acesse a área do aluno do curso Criador de Sites com IA." },
+      { title: "Entrar · Nexora" },
+      { name: "description", content: "Acesse sua conta na Nexora — plataforma de gestão, finanças e IA para negócios." },
     ],
   }),
 });
@@ -28,10 +28,10 @@ function AuthPage() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/area" });
+      if (data.session) navigate({ to: "/dashboard" });
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session) navigate({ to: "/area" });
+      if (session) navigate({ to: "/dashboard" });
     });
     return () => subscription.unsubscribe();
   }, [navigate]);
@@ -45,7 +45,7 @@ function AuthPage() {
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/area`,
+            emailRedirectTo: `${window.location.origin}/dashboard`,
             data: { full_name: fullName },
           },
         });
@@ -66,7 +66,7 @@ function AuthPage() {
 
   const handleGoogle = async () => {
     setLoading(true);
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/area" });
+    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/dashboard" });
     if (result.error) {
       toast.error("Falha ao entrar com Google");
       setLoading(false);
@@ -85,7 +85,7 @@ function AuthPage() {
           <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-sky-400 text-black">
             <Sparkles className="h-4 w-4" />
           </span>
-          Criador de Sites com IA
+          Nexora
         </Link>
 
         <div className="card-premium rounded-3xl p-8">
@@ -93,7 +93,7 @@ function AuthPage() {
             {mode === "login" ? "Entrar na sua conta" : "Criar conta"}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {mode === "login" ? "Bem-vindo de volta. Acesse a área do aluno." : "Comece sua jornada na criação de sites com IA."}
+            {mode === "login" ? "Bem-vindo de volta à Nexora." : "Comece sua jornada de gestão e crescimento com a Nexora."}
           </p>
 
           <Button

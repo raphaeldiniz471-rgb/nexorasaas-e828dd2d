@@ -16,7 +16,7 @@ export const Route = createFileRoute("/area")({
   component: AreaAluno,
   head: () => ({
     meta: [
-      { title: "Área do Aluno · Criador de Sites com IA" },
+      { title: "Nexora Academy — Cursos e Formação" },
       { name: "robots", content: "noindex" },
     ],
   }),

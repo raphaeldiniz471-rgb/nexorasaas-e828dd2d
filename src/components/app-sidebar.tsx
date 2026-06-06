@@ -1,0 +1,107 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import {
+  LayoutDashboard, FolderKanban, Wallet, Calendar, MessageSquare,
+  Image as ImageIcon, BarChart3, Sparkles, GraduationCap, User, Settings, LogOut,
+} from "lucide-react";
+import {
+  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
+  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarHeader, SidebarFooter,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { supabase } from "@/integrations/supabase/client";
+
+const items = [
+  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+  { title: "Projetos", url: "/projetos", icon: FolderKanban },
+  { title: "Finanças", url: "/financas", icon: Wallet },
+  { title: "Agendamentos", url: "/agendamentos", icon: Calendar },
+  { title: "Mensagens", url: "/mensagens", icon: MessageSquare },
+  { title: "Portfólio", url: "/portfolio", icon: ImageIcon },
+  { title: "Relatórios", url: "/relatorios", icon: BarChart3 },
+  { title: "IA Nexora", url: "/ia", icon: Sparkles },
+  { title: "Cursos", url: "/cursos", icon: GraduationCap },
+] as const;
+
+const bottomItems = [
+  { title: "Perfil", url: "/perfil", icon: User },
+  { title: "Configurações", url: "/configuracoes", icon: Settings },
+] as const;
+
+export function AppSidebar() {
+  const { state } = useSidebar();
+  const collapsed = state === "collapsed";
+  const pathname = useRouterState({ select: (r) => r.location.pathname });
+  const isActive = (url: string) => pathname === url || pathname.startsWith(url + "/");
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    window.location.href = "/auth";
+  };
+
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="border-b border-border/40">
+        <Link to="/dashboard" className="flex items-center gap-2 px-2 py-2">
+          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-accent grid place-items-center">
+            <Sparkles className="h-4 w-4 text-primary-foreground" />
+          </div>
+          {!collapsed && (
+            <div className="flex flex-col leading-none">
+              <span className="font-bold text-base tracking-tight">Nexora</span>
+              <span className="text-[10px] text-muted-foreground">SaaS Platform</span>
+            </div>
+          )}
+        </Link>
+      </SidebarHeader>
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Plataforma</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {items.map((item) => (
+                <SidebarMenuItem key={item.url}>
+                  <SidebarMenuButton asChild isActive={isActive(item.url)}>
+                    <Link to={item.url} className="flex items-center gap-2">
+                      <item.icon className="h-4 w-4" />
+                      {!collapsed && <span>{item.title}</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Conta</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {bottomItems.map((item) => (
+                <SidebarMenuItem key={item.url}>
+                  <SidebarMenuButton asChild isActive={isActive(item.url)}>
+                    <Link to={item.url} className="flex items-center gap-2">
+                      <item.icon className="h-4 w-4" />
+                      {!collapsed && <span>{item.title}</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter className="border-t border-border/40">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={handleLogout}>
+              <LogOut className="h-4 w-4" />
+              {!collapsed && <span>Sair</span>}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}

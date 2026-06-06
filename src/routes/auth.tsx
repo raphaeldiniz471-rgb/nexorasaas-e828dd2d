@@ -12,8 +12,8 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
   head: () => ({
     meta: [
-      { title: "Entrar · Criador de Sites com IA" },
-      { name: "description", content: "Acesse a área do aluno do curso Criador de Sites com IA." },
+      { title: "Entrar · Nexora" },
+      { name: "description", content: "Acesse sua conta na Nexora — plataforma de gestão, finanças e IA para negócios." },
     ],
   }),
 });

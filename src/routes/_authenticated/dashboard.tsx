@@ -156,7 +156,7 @@ function Dashboard() {
               const Icon = ICONS[p.icon] ?? Globe;
               return (
                 <div key={p.id} className="flex items-center gap-3 p-3 rounded-lg border border-border/40">
-                  <div className={`h-10 w-10 rounded-lg grid place-items-center bg-${p.color}-500/15 text-${p.color}-400`}>
+                  <div className={`h-10 w-10 rounded-lg grid place-items-center ${COLORS[p.color] ?? COLORS.blue}`}>
                     <Icon className="h-4 w-4" />
                   </div>
                   <div className="flex-1 min-w-0">

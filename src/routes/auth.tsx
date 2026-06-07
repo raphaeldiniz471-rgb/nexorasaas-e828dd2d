@@ -80,7 +80,7 @@ function AuthPage() {
       <div className="pointer-events-none absolute top-1/4 -left-32 h-[420px] w-[420px] rounded-full bg-violet-600/20 blur-[120px]" />
       <div className="pointer-events-none absolute bottom-0 -right-32 h-[420px] w-[420px] rounded-full bg-sky-500/20 blur-[120px]" />
 
-      <div className="relative mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
+      <div className="relative mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 sm:px-6 py-12">
         <Link to="/" className="mb-8 inline-flex items-center gap-2 text-sm font-semibold tracking-tight">
           <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-sky-400 text-black">
             <Sparkles className="h-4 w-4" />

@@ -1,23 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PageShell, ComingSoon } from "@/components/page-shell";
-import { Sparkles } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { PageShell } from "@/components/page-shell";
+import { FinanceInsights } from "@/components/finance-insights";
+import type { Tx } from "@/lib/finance-ai";
 
-export const Route = createFileRoute("/_authenticated/ia")({
-  component: () => (
-    <PageShell
-      title="IA Nexora"
-      description="Assistente inteligente para copy, marketing, análise de negócios e otimização."
-    >
-      <div className="card-premium rounded-xl p-6 flex items-start gap-3">
-        <Sparkles className="h-5 w-5 text-primary mt-0.5" />
-        <div>
-          <h3 className="font-semibold">Em breve</h3>
-          <p className="text-sm text-muted-foreground mt-1">
-            Chat com IA para gerar copy, estratégias, ideias de conteúdo e otimização de conversão.
-          </p>
-        </div>
-      </div>
-      <ComingSoon />
+export const Route = createFileRoute("/_authenticated/ia")({ component: IA });
+
+function IA() {
+  const { data: txs = [] } = useQuery({
+    queryKey: ["transactions"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("transactions").select("*").order("occurred_at", { ascending: false });
+      if (error) throw error;
+      return data as Tx[];
+    },
+  });
+
+  return (
+    <PageShell title="IA Nexora" description="Análise inteligente do seu negócio, metas e reserva de emergência.">
+      <FinanceInsights txs={txs} />
     </PageShell>
-  ),
-});
+  );
+}

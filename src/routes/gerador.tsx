@@ -133,7 +133,7 @@ function Gerador() {
       <div className="pointer-events-none fixed top-0 left-1/2 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-violet-600/10 blur-[140px]" />
 
       <header className="relative z-10 border-b border-white/5 bg-background/70 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-4">
           <Link to="/area" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" /> Área do Aluno
           </Link>
@@ -146,7 +146,7 @@ function Gerador() {
         </div>
       </header>
 
-      <section className="relative z-10 mx-auto max-w-4xl px-6 pt-12">
+      <section className="relative z-10 mx-auto max-w-4xl px-4 sm:px-6 pt-12">
         <div className="text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
             <Sparkles className="h-3 w-3 text-violet-300" /> IA Premium
@@ -195,14 +195,14 @@ function Gerador() {
       </section>
 
       {loading && (
-        <div className="relative z-10 mx-auto mt-16 max-w-4xl px-6 text-center">
+        <div className="relative z-10 mx-auto mt-16 max-w-4xl px-4 sm:px-6 text-center">
           <Loader2 className="mx-auto h-6 w-6 animate-spin text-violet-300" />
           <p className="mt-3 text-sm text-muted-foreground">Designer sênior + copywriter trabalhando...</p>
         </div>
       )}
 
       {site && (
-        <section className="relative z-10 mx-auto mt-16 max-w-7xl px-6 pb-16">
+        <section className="relative z-10 mx-auto mt-16 max-w-7xl px-4 sm:px-6 pb-16">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-medium text-muted-foreground">Pré-visualização</h2>
             <div className="flex items-center gap-2">

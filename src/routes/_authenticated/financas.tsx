@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +11,13 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageShell } from "@/components/page-shell";
-import { Plus, Trash2, TrendingUp, TrendingDown, Wallet } from "lucide-react";
+import { Plus, Trash2, TrendingUp, TrendingDown, Wallet, Landmark } from "lucide-react";
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
 } from "recharts";
 import { toast } from "sonner";
+import { PluggyConnect } from "react-pluggy-connect";
+import { createConnectToken, syncPluggyItem, listBankConnections } from "@/lib/pluggy.functions";
 
 export const Route = createFileRoute("/_authenticated/financas")({
   component: Financas,

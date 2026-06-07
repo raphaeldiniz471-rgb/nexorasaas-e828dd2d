@@ -232,23 +232,25 @@ function PluggyButton() {
         {loading ? "Conectando..." : "Conectar banco"}
       </Button>
       {token && (
-        <PluggyConnect
-          connectToken={token}
-          includeSandbox={true}
-          onClose={() => setToken(null)}
-          onSuccess={async (itemData: any) => {
-            setToken(null);
-            toast.loading("Importando transações...");
-            try {
-              const r = await sync({ data: { itemId: itemData.item.id } });
-              toast.dismiss();
-              toast.success(`${r.bankName}: ${r.imported} transações importadas`);
-              qc.invalidateQueries({ queryKey: ["transactions"] });
-              qc.invalidateQueries({ queryKey: ["bank_connections"] });
-            } catch (e: any) { toast.dismiss(); toast.error(e.message); }
-          }}
-          onError={(err: any) => { toast.error(err?.message || "Erro Pluggy"); setToken(null); }}
-        />
+        <Suspense fallback={null}>
+          <PluggyConnect
+            connectToken={token}
+            includeSandbox={true}
+            onClose={() => setToken(null)}
+            onSuccess={async (itemData: any) => {
+              setToken(null);
+              toast.loading("Importando transações...");
+              try {
+                const r = await sync({ data: { itemId: itemData.item.id } });
+                toast.dismiss();
+                toast.success(`${r.bankName}: ${r.imported} transações importadas`);
+                qc.invalidateQueries({ queryKey: ["transactions"] });
+                qc.invalidateQueries({ queryKey: ["bank_connections"] });
+              } catch (e: any) { toast.dismiss(); toast.error(e.message); }
+            }}
+            onError={(err: any) => { toast.error(err?.message || "Erro Pluggy"); setToken(null); }}
+          />
+        </Suspense>
       )}
     </>
   );

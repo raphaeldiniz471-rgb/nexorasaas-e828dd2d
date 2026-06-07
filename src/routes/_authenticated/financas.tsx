@@ -208,3 +208,85 @@ function NewTxDialog() {
     </Dialog>
   );
 }
+
+function PluggyButton() {
+  const qc = useQueryClient();
+  const getToken = useServerFn(createConnectToken);
+  const sync = useServerFn(syncPluggyItem);
+  const [token, setToken] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const start = async () => {
+    setLoading(true);
+    try {
+      const r = await getToken({ data: {} });
+      setToken(r.accessToken);
+    } catch (e: any) { toast.error(e.message); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <>
+      <Button variant="outline" onClick={start} disabled={loading}>
+        <Landmark className="h-4 w-4 mr-1" />
+        {loading ? "Conectando..." : "Conectar banco"}
+      </Button>
+      {token && (
+        <PluggyConnect
+          connectToken={token}
+          includeSandbox={true}
+          onClose={() => setToken(null)}
+          onSuccess={async (itemData: any) => {
+            setToken(null);
+            toast.loading("Importando transações...");
+            try {
+              const r = await sync({ data: { itemId: itemData.item.id } });
+              toast.dismiss();
+              toast.success(`${r.bankName}: ${r.imported} transações importadas`);
+              qc.invalidateQueries({ queryKey: ["transactions"] });
+              qc.invalidateQueries({ queryKey: ["bank_connections"] });
+            } catch (e: any) { toast.dismiss(); toast.error(e.message); }
+          }}
+          onError={(err: any) => { toast.error(err?.message || "Erro Pluggy"); setToken(null); }}
+        />
+      )}
+    </>
+  );
+}
+
+function BankList() {
+  const list = useServerFn(listBankConnections);
+  const sync = useServerFn(syncPluggyItem);
+  const qc = useQueryClient();
+  const { data: banks = [] } = useQuery({ queryKey: ["bank_connections"], queryFn: () => list() });
+
+  if (!banks.length) return null;
+  return (
+    <div className="rounded-2xl border border-border/60 bg-card/60 p-5 mb-6">
+      <h3 className="font-semibold mb-3 flex items-center gap-2"><Landmark className="h-4 w-4" /> Contas conectadas</h3>
+      <div className="space-y-2">
+        {banks.map((b: any) => (
+          <div key={b.id} className="flex items-center gap-3 p-3 rounded-lg bg-background/40">
+            <div className="flex-1">
+              <div className="text-sm font-medium">{b.account_name}</div>
+              <div className="text-xs text-muted-foreground">
+                Saldo: R$ {Number(b.balance || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                {b.last_synced_at && ` · sincronizado ${new Date(b.last_synced_at).toLocaleString("pt-BR")}`}
+              </div>
+            </div>
+            <Button size="sm" variant="ghost" onClick={async () => {
+              toast.loading("Sincronizando...");
+              try {
+                const r = await sync({ data: { itemId: b.api_key } });
+                toast.dismiss();
+                toast.success(`${r.imported} novas transações`);
+                qc.invalidateQueries({ queryKey: ["transactions"] });
+                qc.invalidateQueries({ queryKey: ["bank_connections"] });
+              } catch (e: any) { toast.dismiss(); toast.error(e.message); }
+            }}>Sincronizar</Button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

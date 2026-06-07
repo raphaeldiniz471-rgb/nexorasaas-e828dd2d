@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +11,13 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageShell } from "@/components/page-shell";
-import { Plus, Trash2, TrendingUp, TrendingDown, Wallet } from "lucide-react";
+import { Plus, Trash2, TrendingUp, TrendingDown, Wallet, Landmark } from "lucide-react";
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
 } from "recharts";
 import { toast } from "sonner";
+import { PluggyConnect } from "react-pluggy-connect";
+import { createConnectToken, syncPluggyItem, listBankConnections } from "@/lib/pluggy.functions";
 
 export const Route = createFileRoute("/_authenticated/financas")({
   component: Financas,
@@ -69,7 +72,8 @@ function Financas() {
   });
 
   return (
-    <PageShell title="Finanças" description="Receitas, gastos e fluxo de caixa em tempo real." actions={<NewTxDialog />}>
+    <PageShell title="Finanças" description="Receitas, gastos e fluxo de caixa em tempo real." actions={<div className="flex gap-2"><PluggyButton /><NewTxDialog /></div>}>
+      <BankList />
       <div className="grid gap-4 sm:grid-cols-3 mb-6">
         <StatCard label="Receita total" value={totals.income} icon={TrendingUp} color="text-emerald-400" ring="bg-emerald-500/10" />
         <StatCard label="Gastos totais" value={totals.expense} icon={TrendingDown} color="text-rose-400" ring="bg-rose-500/10" />
@@ -202,5 +206,87 @@ function NewTxDialog() {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PluggyButton() {
+  const qc = useQueryClient();
+  const getToken = useServerFn(createConnectToken);
+  const sync = useServerFn(syncPluggyItem);
+  const [token, setToken] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const start = async () => {
+    setLoading(true);
+    try {
+      const r = await getToken({ data: {} });
+      setToken(r.accessToken);
+    } catch (e: any) { toast.error(e.message); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <>
+      <Button variant="outline" onClick={start} disabled={loading}>
+        <Landmark className="h-4 w-4 mr-1" />
+        {loading ? "Conectando..." : "Conectar banco"}
+      </Button>
+      {token && (
+        <PluggyConnect
+          connectToken={token}
+          includeSandbox={true}
+          onClose={() => setToken(null)}
+          onSuccess={async (itemData: any) => {
+            setToken(null);
+            toast.loading("Importando transações...");
+            try {
+              const r = await sync({ data: { itemId: itemData.item.id } });
+              toast.dismiss();
+              toast.success(`${r.bankName}: ${r.imported} transações importadas`);
+              qc.invalidateQueries({ queryKey: ["transactions"] });
+              qc.invalidateQueries({ queryKey: ["bank_connections"] });
+            } catch (e: any) { toast.dismiss(); toast.error(e.message); }
+          }}
+          onError={(err: any) => { toast.error(err?.message || "Erro Pluggy"); setToken(null); }}
+        />
+      )}
+    </>
+  );
+}
+
+function BankList() {
+  const list = useServerFn(listBankConnections);
+  const sync = useServerFn(syncPluggyItem);
+  const qc = useQueryClient();
+  const { data: banks = [] } = useQuery({ queryKey: ["bank_connections"], queryFn: () => list() });
+
+  if (!banks.length) return null;
+  return (
+    <div className="rounded-2xl border border-border/60 bg-card/60 p-5 mb-6">
+      <h3 className="font-semibold mb-3 flex items-center gap-2"><Landmark className="h-4 w-4" /> Contas conectadas</h3>
+      <div className="space-y-2">
+        {banks.map((b: any) => (
+          <div key={b.id} className="flex items-center gap-3 p-3 rounded-lg bg-background/40">
+            <div className="flex-1">
+              <div className="text-sm font-medium">{b.account_name}</div>
+              <div className="text-xs text-muted-foreground">
+                Saldo: R$ {Number(b.balance || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                {b.last_synced_at && ` · sincronizado ${new Date(b.last_synced_at).toLocaleString("pt-BR")}`}
+              </div>
+            </div>
+            <Button size="sm" variant="ghost" onClick={async () => {
+              toast.loading("Sincronizando...");
+              try {
+                const r = await sync({ data: { itemId: b.api_key } });
+                toast.dismiss();
+                toast.success(`${r.imported} novas transações`);
+                qc.invalidateQueries({ queryKey: ["transactions"] });
+                qc.invalidateQueries({ queryKey: ["bank_connections"] });
+              } catch (e: any) { toast.dismiss(); toast.error(e.message); }
+            }}>Sincronizar</Button>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

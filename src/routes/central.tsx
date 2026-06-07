@@ -103,7 +103,7 @@ function Central() {
     <main className="relative min-h-screen bg-background text-foreground">
       <div className="pointer-events-none fixed inset-0 bg-grid opacity-[0.04]" />
       <header className="relative z-10 border-b border-white/5 bg-background/70 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-4">
           <Link to="/area" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" /> Voltar
           </Link>
@@ -117,7 +117,7 @@ function Central() {
         </div>
       </header>
 
-      <div className="relative z-10 mx-auto max-w-7xl px-6 py-10">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-10">
         <div className="card-premium rounded-3xl p-6 md:p-8">
           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Biblioteca profissional</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">Tudo em um só lugar</h1>

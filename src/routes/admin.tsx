@@ -64,13 +64,13 @@ function Admin() {
   return (
     <main className="relative min-h-screen bg-background text-foreground">
       <header className="border-b border-white/5 bg-background/70 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-4">
           <Link to="/area" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Área</Link>
           <h1 className="font-semibold">Admin</h1>
           <div className="w-12" />
         </div>
       </header>
-      <div className="mx-auto max-w-6xl px-6 py-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8">
         <Tabs defaultValue="modules">
           <TabsList className="bg-white/[0.03] border border-white/5">
             <TabsTrigger value="modules">Módulos</TabsTrigger>

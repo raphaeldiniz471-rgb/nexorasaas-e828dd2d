@@ -214,44 +214,108 @@ function PluggyButton() {
   const qc = useQueryClient();
   const getToken = useServerFn(createConnectToken);
   const sync = useServerFn(syncPluggyItem);
-  const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState<"idle" | "loading" | "connecting" | "syncing">("idle");
+  const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
+  const popupRef = useRef<Window | null>(null);
+  const pollRef = useRef<number | null>(null);
+
+  const handleItem = async (itemId: string) => {
+    setStatus("syncing");
+    const tid = toast.loading("Importando transações...");
+    try {
+      const r = await sync({ data: { itemId } });
+      toast.dismiss(tid);
+      toast.success(`${r.bankName}: ${r.imported} transações importadas`);
+      qc.invalidateQueries({ queryKey: ["transactions"] });
+      qc.invalidateQueries({ queryKey: ["bank_connections"] });
+    } catch (e: any) {
+      toast.dismiss(tid);
+      toast.error(e.message);
+    } finally {
+      setStatus("idle");
+    }
+  };
+
+  useEffect(() => {
+    const onMsg = (ev: MessageEvent) => {
+      const origin = ev.origin || "";
+      if (!origin.includes("pluggy.ai")) return;
+      const d: any = ev.data || {};
+      const evt = d.event || d.type;
+      if (evt === "ITEM_RESPONSE" || evt === "ITEM_CREATED" || evt === "ITEM_UPDATED" || d.item?.id) {
+        const itemId = d.item?.id || d.itemId;
+        if (itemId) {
+          try { popupRef.current?.close(); } catch {}
+          popupRef.current = null;
+          if (pollRef.current) { window.clearInterval(pollRef.current); pollRef.current = null; }
+          handleItem(itemId);
+        }
+      } else if (evt === "EXIT" || evt === "CLOSE") {
+        setStatus("idle");
+      }
+    };
+    window.addEventListener("message", onMsg);
+    return () => {
+      window.removeEventListener("message", onMsg);
+      if (pollRef.current) window.clearInterval(pollRef.current);
+    };
+  }, []);
 
   const start = async () => {
-    setLoading(true);
+    setStatus("loading");
+    setFallbackUrl(null);
     try {
       const r = await getToken({ data: {} });
-      setToken(r.accessToken);
-    } catch (e: any) { toast.error(e.message); }
-    finally { setLoading(false); }
+      const url = `https://connect.pluggy.ai/?connect_token=${encodeURIComponent(r.accessToken)}&includeSandbox=true`;
+      const w = window.open(url, "pluggy_connect", "width=480,height=720,menubar=no,toolbar=no");
+      if (!w || w.closed || typeof w.closed === "undefined") {
+        // Popup bloqueado — oferecer fallback
+        setFallbackUrl(url);
+        setStatus("idle");
+        toast.message("Popup bloqueado", { description: "Clique em 'Continuar' para abrir em nova aba." });
+        return;
+      }
+      popupRef.current = w;
+      setStatus("connecting");
+      // Detecta fechamento manual
+      pollRef.current = window.setInterval(() => {
+        if (popupRef.current && popupRef.current.closed) {
+          window.clearInterval(pollRef.current!);
+          pollRef.current = null;
+          popupRef.current = null;
+          setStatus((s) => (s === "connecting" ? "idle" : s));
+        }
+      }, 800);
+    } catch (e: any) {
+      toast.error(e.message);
+      setStatus("idle");
+    }
   };
+
+  const label =
+    status === "loading" ? "Preparando..." :
+    status === "connecting" ? "Autenticação em andamento..." :
+    status === "syncing" ? "Sincronizando..." :
+    "Conectar banco";
 
   return (
     <>
-      <Button variant="outline" onClick={start} disabled={loading}>
+      <Button variant="outline" onClick={start} disabled={status !== "idle"}>
         <Landmark className="h-4 w-4 mr-1" />
-        {loading ? "Conectando..." : "Conectar banco"}
+        {label}
       </Button>
-      {token && (
-        <Suspense fallback={null}>
-          <PluggyConnect
-            connectToken={token}
-            includeSandbox={true}
-            onClose={() => setToken(null)}
-            onSuccess={async (itemData: any) => {
-              setToken(null);
-              toast.loading("Importando transações...");
-              try {
-                const r = await sync({ data: { itemId: itemData.item.id } });
-                toast.dismiss();
-                toast.success(`${r.bankName}: ${r.imported} transações importadas`);
-                qc.invalidateQueries({ queryKey: ["transactions"] });
-                qc.invalidateQueries({ queryKey: ["bank_connections"] });
-              } catch (e: any) { toast.dismiss(); toast.error(e.message); }
-            }}
-            onError={(err: any) => { toast.error(err?.message || "Erro Pluggy"); setToken(null); }}
-          />
-        </Suspense>
+      {fallbackUrl && (
+        <Button
+          variant="link"
+          onClick={() => {
+            const w = window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+            if (!w) window.location.href = fallbackUrl;
+            setFallbackUrl(null);
+            setStatus("connecting");
+          }}
+        >
+          Continuar conexão →
+        </Button>
       )}
     </>
   );

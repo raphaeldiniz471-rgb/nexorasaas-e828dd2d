@@ -47,12 +47,12 @@ function Landing() {
       </nav>
 
       {/* Hero */}
-      <section className="relative max-w-7xl mx-auto px-4 pt-24 pb-20 text-center">
+      <section className="relative max-w-7xl mx-auto px-4 pt-16 sm:pt-24 pb-12 sm:pb-20 text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/40 px-3 py-1 text-xs text-muted-foreground">
           <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
           Plataforma all-in-one para negócios digitais
         </div>
-        <h1 className="mt-6 text-5xl md:text-7xl font-bold tracking-tight text-gradient leading-[1.05]">
+        <h1 className="mt-6 text-4xl sm:text-5xl md:text-7xl font-bold tracking-tight text-gradient leading-[1.05]">
           O sistema operacional<br />do seu negócio
         </h1>
         <p className="mt-6 max-w-2xl mx-auto text-lg text-muted-foreground">

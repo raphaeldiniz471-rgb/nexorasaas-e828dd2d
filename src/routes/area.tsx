@@ -309,7 +309,7 @@ function AreaAluno() {
 
       {/* Top bar */}
       <header className="relative z-10 border-b border-white/5 bg-background/70 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-3 sm:py-4">
           <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight">
             <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-sky-400 text-black">
               <Sparkles className="h-4 w-4" />
@@ -337,9 +337,9 @@ function AreaAluno() {
         </div>
       </header>
 
-      <div className="relative z-10 mx-auto max-w-7xl px-6 py-10">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-10">
         {/* Welcome */}
-        <div className="card-premium rounded-3xl p-6 md:p-10">
+        <div className="card-premium rounded-3xl p-4 sm:p-6 md:p-10">
           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Bem-vindo</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
             Olá, <span className="text-gradient">{user?.name}</span>

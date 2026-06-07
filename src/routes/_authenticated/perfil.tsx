@@ -1,10 +1,68 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PageShell, ComingSoon } from "@/components/page-shell";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { PageShell } from "@/components/page-shell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
+import { User } from "lucide-react";
 
-export const Route = createFileRoute("/_authenticated/perfil")({
-  component: () => (
-    <PageShell title="Perfil" description="Dados pessoais e da empresa.">
-      <ComingSoon />
+export const Route = createFileRoute("/_authenticated/perfil")({ component: Perfil });
+
+function Perfil() {
+  const qc = useQueryClient();
+  const { data: profile } = useQuery({
+    queryKey: ["profile"],
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) throw new Error("sem user");
+      const { data } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle();
+      return { ...data, email: u.user.email, id: u.user.id } as { id: string; email: string; full_name: string | null; avatar_url: string | null };
+    },
+  });
+
+  const [name, setName] = useState("");
+  const [avatar, setAvatar] = useState("");
+  useEffect(() => { if (profile) { setName(profile.full_name ?? ""); setAvatar(profile.avatar_url ?? ""); } }, [profile]);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!profile) return;
+      const { error } = await supabase.from("profiles").upsert({ id: profile.id, full_name: name, avatar_url: avatar });
+      if (error) throw error;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["profile"] }); toast.success("Perfil atualizado"); },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  return (
+    <PageShell title="Perfil" description="Suas informações pessoais.">
+      <div className="rounded-2xl border border-border/60 bg-card/60 p-6 max-w-2xl">
+        <div className="flex items-center gap-4 mb-6">
+          {avatar ? (
+            <img src={avatar} alt="" className="h-20 w-20 rounded-full object-cover border border-border/60" />
+          ) : (
+            <div className="h-20 w-20 rounded-full bg-gradient-to-br from-violet-500 to-sky-400 grid place-items-center text-2xl font-bold text-black">
+              {(name || profile?.email || "U")[0]?.toUpperCase()}
+            </div>
+          )}
+          <div>
+            <div className="font-semibold">{name || "Sem nome"}</div>
+            <div className="text-sm text-muted-foreground">{profile?.email}</div>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div><Label>Nome completo</Label><Input value={name} onChange={e => setName(e.target.value)} /></div>
+          <div><Label>URL do avatar</Label><Input value={avatar} onChange={e => setAvatar(e.target.value)} placeholder="https://..." /></div>
+          <div><Label>E-mail</Label><Input value={profile?.email ?? ""} disabled /></div>
+          <Button onClick={() => save.mutate()} disabled={save.isPending}>
+            <User className="h-4 w-4 mr-1" />{save.isPending ? "Salvando..." : "Salvar alterações"}
+          </Button>
+        </div>
+      </div>
     </PageShell>
-  ),
-});
+  );
+}

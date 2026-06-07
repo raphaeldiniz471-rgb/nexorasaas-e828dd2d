@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 const PluggyConnect = lazy(() => import("react-pluggy-connect").then((m) => ({ default: m.PluggyConnect })));
 import { createConnectToken, syncPluggyItem, listBankConnections } from "@/lib/pluggy.functions";
+import { FinanceInsights } from "@/components/finance-insights";
 
 export const Route = createFileRoute("/_authenticated/financas")({
   component: Financas,
@@ -74,6 +75,7 @@ function Financas() {
   return (
     <PageShell title="Finanças" description="Receitas, gastos e fluxo de caixa em tempo real." actions={<div className="flex gap-2"><PluggyButton /><NewTxDialog /></div>}>
       <BankList />
+      <FinanceInsights txs={txs} />
       <div className="grid gap-4 sm:grid-cols-3 mb-6">
         <StatCard label="Receita total" value={totals.income} icon={TrendingUp} color="text-emerald-400" ring="bg-emerald-500/10" />
         <StatCard label="Gastos totais" value={totals.expense} icon={TrendingDown} color="text-rose-400" ring="bg-rose-500/10" />

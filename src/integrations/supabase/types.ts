@@ -336,6 +336,7 @@ export type Database = {
           category: string | null
           created_at: string
           description: string
+          external_id: string | null
           id: string
           occurred_at: string
           type: string
@@ -347,6 +348,7 @@ export type Database = {
           category?: string | null
           created_at?: string
           description: string
+          external_id?: string | null
           id?: string
           occurred_at?: string
           type: string
@@ -358,6 +360,7 @@ export type Database = {
           category?: string | null
           created_at?: string
           description?: string
+          external_id?: string | null
           id?: string
           occurred_at?: string
           type?: string

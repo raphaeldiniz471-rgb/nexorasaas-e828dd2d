@@ -17,6 +17,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
+import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 import { Route as AuthenticatedProjetosRouteImport } from './routes/_authenticated/projetos'
 import { Route as AuthenticatedPortfolioRouteImport } from './routes/_authenticated/portfolio'
@@ -74,6 +75,11 @@ const IndexRoute = IndexRouteImport.update({
 const SSlugRoute = SSlugRouteImport.update({
   id: '/s/$slug',
   path: '/s/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAssistantChatRoute = ApiAssistantChatRouteImport.update({
+  id: '/api/assistant-chat',
+  path: '/api/assistant-chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRelatoriosRoute = AuthenticatedRelatoriosRouteImport.update({
@@ -200,6 +206,7 @@ export interface FileRoutesByFullPath {
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/projetos': typeof AuthenticatedProjetosRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/webhooks/eduzz/$gatewayId': typeof ApiPublicWebhooksEduzzGatewayIdRoute
@@ -228,6 +235,7 @@ export interface FileRoutesByTo {
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/projetos': typeof AuthenticatedProjetosRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/webhooks/eduzz/$gatewayId': typeof ApiPublicWebhooksEduzzGatewayIdRoute
@@ -258,6 +266,7 @@ export interface FileRoutesById {
   '/_authenticated/portfolio': typeof AuthenticatedPortfolioRoute
   '/_authenticated/projetos': typeof AuthenticatedProjetosRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/webhooks/eduzz/$gatewayId': typeof ApiPublicWebhooksEduzzGatewayIdRoute
@@ -288,6 +297,7 @@ export interface FileRouteTypes {
     | '/portfolio'
     | '/projetos'
     | '/relatorios'
+    | '/api/assistant-chat'
     | '/s/$slug'
     | '/api/public/calendar/$token/ics'
     | '/api/public/webhooks/eduzz/$gatewayId'
@@ -316,6 +326,7 @@ export interface FileRouteTypes {
     | '/portfolio'
     | '/projetos'
     | '/relatorios'
+    | '/api/assistant-chat'
     | '/s/$slug'
     | '/api/public/calendar/$token/ics'
     | '/api/public/webhooks/eduzz/$gatewayId'
@@ -345,6 +356,7 @@ export interface FileRouteTypes {
     | '/_authenticated/portfolio'
     | '/_authenticated/projetos'
     | '/_authenticated/relatorios'
+    | '/api/assistant-chat'
     | '/s/$slug'
     | '/api/public/calendar/$token/ics'
     | '/api/public/webhooks/eduzz/$gatewayId'
@@ -363,6 +375,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CentralRoute: typeof CentralRoute
   GeradorRoute: typeof GeradorRoute
+  ApiAssistantChatRoute: typeof ApiAssistantChatRoute
   SSlugRoute: typeof SSlugRoute
   ApiPublicCalendarTokenIcsRoute: typeof ApiPublicCalendarTokenIcsRoute
   ApiPublicWebhooksEduzzGatewayIdRoute: typeof ApiPublicWebhooksEduzzGatewayIdRoute
@@ -429,6 +442,13 @@ declare module '@tanstack/react-router' {
       path: '/s/$slug'
       fullPath: '/s/$slug'
       preLoaderRoute: typeof SSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/assistant-chat': {
+      id: '/api/assistant-chat'
+      path: '/api/assistant-chat'
+      fullPath: '/api/assistant-chat'
+      preLoaderRoute: typeof ApiAssistantChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/relatorios': {
@@ -608,6 +628,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CentralRoute: CentralRoute,
   GeradorRoute: GeradorRoute,
+  ApiAssistantChatRoute: ApiAssistantChatRoute,
   SSlugRoute: SSlugRoute,
   ApiPublicCalendarTokenIcsRoute: ApiPublicCalendarTokenIcsRoute,
   ApiPublicWebhooksEduzzGatewayIdRoute: ApiPublicWebhooksEduzzGatewayIdRoute,

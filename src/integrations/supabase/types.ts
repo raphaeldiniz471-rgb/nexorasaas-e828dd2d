@@ -240,6 +240,186 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_gateways: {
+        Row: {
+          access_token: string | null
+          created_at: string
+          environment: string
+          id: string
+          last_tested_at: string | null
+          provider: string
+          public_key: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          webhook_url: string | null
+        }
+        Insert: {
+          access_token?: string | null
+          created_at?: string
+          environment?: string
+          id?: string
+          last_tested_at?: string | null
+          provider: string
+          public_key?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          webhook_url?: string | null
+        }
+        Update: {
+          access_token?: string | null
+          created_at?: string
+          environment?: string
+          id?: string
+          last_tested_at?: string | null
+          provider?: string
+          public_key?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          webhook_url?: string | null
+        }
+        Relationships: []
+      }
+      payment_links: {
+        Row: {
+          active: boolean
+          amount: number
+          created_at: string
+          description: string | null
+          gateway: string | null
+          id: string
+          image_url: string | null
+          product_name: string
+          slug: string
+          type: string
+          updated_at: string
+          url: string | null
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          amount: number
+          created_at?: string
+          description?: string | null
+          gateway?: string | null
+          id?: string
+          image_url?: string | null
+          product_name: string
+          slug: string
+          type?: string
+          updated_at?: string
+          url?: string | null
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          amount?: number
+          created_at?: string
+          description?: string | null
+          gateway?: string | null
+          id?: string
+          image_url?: string | null
+          product_name?: string
+          slug?: string
+          type?: string
+          updated_at?: string
+          url?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      payment_sales: {
+        Row: {
+          amount: number
+          created_at: string
+          customer_email: string | null
+          customer_name: string | null
+          external_id: string | null
+          gateway: string | null
+          id: string
+          occurred_at: string
+          payment_method: string | null
+          product_name: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          customer_email?: string | null
+          customer_name?: string | null
+          external_id?: string | null
+          gateway?: string | null
+          id?: string
+          occurred_at?: string
+          payment_method?: string | null
+          product_name: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          customer_email?: string | null
+          customer_name?: string | null
+          external_id?: string | null
+          gateway?: string | null
+          id?: string
+          occurred_at?: string
+          payment_method?: string | null
+          product_name?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      payment_subscriptions: {
+        Row: {
+          amount: number
+          created_at: string
+          customer_email: string | null
+          customer_name: string | null
+          external_id: string | null
+          gateway: string | null
+          id: string
+          next_charge_at: string | null
+          plan_name: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          customer_email?: string | null
+          customer_name?: string | null
+          external_id?: string | null
+          gateway?: string | null
+          id?: string
+          next_charge_at?: string | null
+          plan_name: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          customer_email?: string | null
+          customer_name?: string | null
+          external_id?: string | null
+          gateway?: string | null
+          id?: string
+          next_charge_at?: string | null
+          plan_name?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

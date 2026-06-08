@@ -21,6 +21,7 @@ import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authentic
 import { Route as AuthenticatedProjetosRouteImport } from './routes/_authenticated/projetos'
 import { Route as AuthenticatedPortfolioRouteImport } from './routes/_authenticated/portfolio'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
+import { Route as AuthenticatedPagamentosRouteImport } from './routes/_authenticated/pagamentos'
 import { Route as AuthenticatedMensagensRouteImport } from './routes/_authenticated/mensagens'
 import { Route as AuthenticatedIaRouteImport } from './routes/_authenticated/ia'
 import { Route as AuthenticatedFinancasRouteImport } from './routes/_authenticated/financas'
@@ -89,6 +90,11 @@ const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
   path: '/perfil',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPagamentosRoute = AuthenticatedPagamentosRouteImport.update({
+  id: '/pagamentos',
+  path: '/pagamentos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMensagensRoute = AuthenticatedMensagensRouteImport.update({
   id: '/mensagens',
   path: '/mensagens',
@@ -147,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/financas': typeof AuthenticatedFinancasRoute
   '/ia': typeof AuthenticatedIaRoute
   '/mensagens': typeof AuthenticatedMensagensRoute
+  '/pagamentos': typeof AuthenticatedPagamentosRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/projetos': typeof AuthenticatedProjetosRoute
@@ -168,6 +175,7 @@ export interface FileRoutesByTo {
   '/financas': typeof AuthenticatedFinancasRoute
   '/ia': typeof AuthenticatedIaRoute
   '/mensagens': typeof AuthenticatedMensagensRoute
+  '/pagamentos': typeof AuthenticatedPagamentosRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/projetos': typeof AuthenticatedProjetosRoute
@@ -191,6 +199,7 @@ export interface FileRoutesById {
   '/_authenticated/financas': typeof AuthenticatedFinancasRoute
   '/_authenticated/ia': typeof AuthenticatedIaRoute
   '/_authenticated/mensagens': typeof AuthenticatedMensagensRoute
+  '/_authenticated/pagamentos': typeof AuthenticatedPagamentosRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/portfolio': typeof AuthenticatedPortfolioRoute
   '/_authenticated/projetos': typeof AuthenticatedProjetosRoute
@@ -214,6 +223,7 @@ export interface FileRouteTypes {
     | '/financas'
     | '/ia'
     | '/mensagens'
+    | '/pagamentos'
     | '/perfil'
     | '/portfolio'
     | '/projetos'
@@ -235,6 +245,7 @@ export interface FileRouteTypes {
     | '/financas'
     | '/ia'
     | '/mensagens'
+    | '/pagamentos'
     | '/perfil'
     | '/portfolio'
     | '/projetos'
@@ -257,6 +268,7 @@ export interface FileRouteTypes {
     | '/_authenticated/financas'
     | '/_authenticated/ia'
     | '/_authenticated/mensagens'
+    | '/_authenticated/pagamentos'
     | '/_authenticated/perfil'
     | '/_authenticated/portfolio'
     | '/_authenticated/projetos'
@@ -363,6 +375,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPerfilRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/pagamentos': {
+      id: '/_authenticated/pagamentos'
+      path: '/pagamentos'
+      fullPath: '/pagamentos'
+      preLoaderRoute: typeof AuthenticatedPagamentosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/mensagens': {
       id: '/_authenticated/mensagens'
       path: '/mensagens'
@@ -430,6 +449,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFinancasRoute: typeof AuthenticatedFinancasRoute
   AuthenticatedIaRoute: typeof AuthenticatedIaRoute
   AuthenticatedMensagensRoute: typeof AuthenticatedMensagensRoute
+  AuthenticatedPagamentosRoute: typeof AuthenticatedPagamentosRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedPortfolioRoute: typeof AuthenticatedPortfolioRoute
   AuthenticatedProjetosRoute: typeof AuthenticatedProjetosRoute
@@ -444,6 +464,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFinancasRoute: AuthenticatedFinancasRoute,
   AuthenticatedIaRoute: AuthenticatedIaRoute,
   AuthenticatedMensagensRoute: AuthenticatedMensagensRoute,
+  AuthenticatedPagamentosRoute: AuthenticatedPagamentosRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedPortfolioRoute: AuthenticatedPortfolioRoute,
   AuthenticatedProjetosRoute: AuthenticatedProjetosRoute,

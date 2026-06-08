@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, FolderKanban, Wallet, Calendar, MessageSquare,
   Image as ImageIcon, BarChart3, Sparkles, GraduationCap, User, Settings, LogOut,
+  CreditCard,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -14,6 +15,7 @@ const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "Projetos", url: "/projetos", icon: FolderKanban },
   { title: "Finanças", url: "/financas", icon: Wallet },
+  { title: "Central de Pagamentos", url: "/pagamentos", icon: CreditCard },
   { title: "Agendamentos", url: "/agendamentos", icon: Calendar },
   { title: "Mensagens", url: "/mensagens", icon: MessageSquare },
   { title: "Portfólio", url: "/portfolio", icon: ImageIcon },

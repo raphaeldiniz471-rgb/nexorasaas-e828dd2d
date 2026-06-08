@@ -16,31 +16,49 @@ export type Database = {
     Tables: {
       appointments: {
         Row: {
+          all_day: boolean
+          category: string | null
+          completed_at: string | null
           created_at: string
           description: string | null
+          ends_at: string | null
           id: string
           location: string | null
+          priority: string
           starts_at: string
+          status: string
           title: string
           updated_at: string
           user_id: string
         }
         Insert: {
+          all_day?: boolean
+          category?: string | null
+          completed_at?: string | null
           created_at?: string
           description?: string | null
+          ends_at?: string | null
           id?: string
           location?: string | null
+          priority?: string
           starts_at: string
+          status?: string
           title: string
           updated_at?: string
           user_id: string
         }
         Update: {
+          all_day?: boolean
+          category?: string | null
+          completed_at?: string | null
           created_at?: string
           description?: string | null
+          ends_at?: string | null
           id?: string
           location?: string | null
+          priority?: string
           starts_at?: string
+          status?: string
           title?: string
           updated_at?: string
           user_id?: string
@@ -78,6 +96,30 @@ export type Database = {
           id?: string
           last_synced_at?: string | null
           provider?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      calendar_feeds: {
+        Row: {
+          created_at: string
+          id: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          token?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          token?: string
           updated_at?: string
           user_id?: string
         }

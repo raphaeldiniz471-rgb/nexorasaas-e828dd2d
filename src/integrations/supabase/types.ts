@@ -252,6 +252,7 @@ export type Database = {
           status: string
           updated_at: string
           user_id: string
+          webhook_secret: string | null
           webhook_url: string | null
         }
         Insert: {
@@ -265,6 +266,7 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id: string
+          webhook_secret?: string | null
           webhook_url?: string | null
         }
         Update: {
@@ -278,6 +280,7 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id?: string
+          webhook_secret?: string | null
           webhook_url?: string | null
         }
         Relationships: []
@@ -416,6 +419,36 @@ export type Database = {
           plan_name?: string
           status?: string
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      payment_webhook_events: {
+        Row: {
+          event_id: string
+          event_type: string | null
+          gateway: string
+          id: string
+          payload: Json | null
+          processed_at: string
+          user_id: string
+        }
+        Insert: {
+          event_id: string
+          event_type?: string | null
+          gateway: string
+          id?: string
+          payload?: Json | null
+          processed_at?: string
+          user_id: string
+        }
+        Update: {
+          event_id?: string
+          event_type?: string | null
+          gateway?: string
+          id?: string
+          payload?: Json | null
+          processed_at?: string
           user_id?: string
         }
         Relationships: []

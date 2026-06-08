@@ -1,7 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
-import { WhatsAppButton } from "@/components/whatsapp-button";
 import { NexoraAssistantButton } from "@/components/assistant/nexora-assistant-button";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -29,7 +28,6 @@ function AuthedLayout() {
             <Outlet />
           </main>
         </SidebarInset>
-        <WhatsAppButton />
         <NexoraAssistantButton />
       </div>
     </SidebarProvider>

@@ -45,7 +45,7 @@ export const Route = createFileRoute('/api/public/webhooks/monetizze/$gatewayId'
         const produto = (payload.produto as Record<string, string>) ?? {};
 
         const codigo = String((venda as { codigo?: string }).codigo ?? payload.id ?? '');
-        const eventId = String(payload.evento_id ?? codigo ?? crypto.randomUUID());
+        const eventId = String(payload.evento_id ?? codigo);
         const eventType = String(payload.evento ?? (venda as { status?: string }).status ?? '');
 
         const fresh = await recordEvent(gateway.user_id, 'monetizze', eventId, eventType, payload);

@@ -39,7 +39,7 @@ export const Route = createFileRoute('/api/public/webhooks/eduzz/$gatewayId')({
         }
 
         const transCod = String(payload.trans_cod ?? payload.id ?? '');
-        const eventId = String(payload.event_id ?? transCod ?? crypto.randomUUID());
+        const eventId = String(payload.event_id ?? transCod);
         const eventType = String(payload.trans_status ?? payload.event ?? '');
 
         const fresh = await recordEvent(gateway.user_id, 'eduzz', eventId, eventType, payload);

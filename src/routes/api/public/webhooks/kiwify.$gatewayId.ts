@@ -31,7 +31,7 @@ export const Route = createFileRoute('/api/public/webhooks/kiwify/$gatewayId')({
         try { payload = JSON.parse(body); } catch { return jsonResponse({ error: 'invalid json' }, 400); }
 
         const orderId = String((payload.order_id as string) ?? (payload.id as string) ?? '');
-        const eventId = String((payload.webhook_event_id as string) ?? orderId ?? crypto.randomUUID());
+        const eventId = String((payload.webhook_event_id as string) ?? orderId);
         const eventType = String(payload.webhook_event_type ?? payload.order_status ?? '');
 
         const fresh = await recordEvent(gateway.user_id, 'kiwify', eventId, eventType, payload);

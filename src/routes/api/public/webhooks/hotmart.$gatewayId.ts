@@ -34,7 +34,7 @@ export const Route = createFileRoute('/api/public/webhooks/hotmart/$gatewayId')(
         const buyer = (data.buyer as Record<string, string>) ?? {};
         const product = (data.product as Record<string, string>) ?? {};
         const transaction = String((purchase.transaction as string) ?? (payload.id as string) ?? '');
-        const eventId = String((payload.id as string) ?? transaction ?? crypto.randomUUID());
+        const eventId = String((payload.id as string) ?? transaction);
         const eventType = String(payload.event ?? '');
 
         const fresh = await recordEvent(gateway.user_id, 'hotmart', eventId, eventType, payload);

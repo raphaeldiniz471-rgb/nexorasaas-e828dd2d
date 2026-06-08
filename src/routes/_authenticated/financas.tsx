@@ -342,14 +342,14 @@ function BankList() {
               </div>
             </div>
             <Button size="sm" variant="ghost" onClick={async () => {
-              toast.loading("Sincronizando...");
+              const tid = toast.loading("Sincronizando...");
               try {
                 const r = await sync({ data: { itemId: b.api_key } });
-                toast.dismiss();
+                toast.dismiss(tid);
                 toast.success(`${r.imported} novas transações`);
                 qc.invalidateQueries({ queryKey: ["transactions"] });
                 qc.invalidateQueries({ queryKey: ["bank_connections"] });
-              } catch (e: any) { toast.dismiss(); toast.error(e.message); }
+              } catch (e: any) { toast.dismiss(tid); toast.error(e.message); }
             }}>Sincronizar</Button>
           </div>
         ))}

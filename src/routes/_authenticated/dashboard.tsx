@@ -27,6 +27,16 @@ function brl(v: number) {
 }
 
 function Dashboard() {
+  const { data: profile } = useQuery({
+    queryKey: ["profile-greeting"],
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return null;
+      const { data } = await supabase.from("profiles").select("full_name").eq("id", u.user.id).maybeSingle();
+      return { name: (data?.full_name ?? u.user.email?.split("@")[0] ?? "").split(" ")[0] };
+    },
+    staleTime: 5 * 60 * 1000,
+  });
   const { data: txs = [] } = useQuery({
     queryKey: ["transactions"],
     queryFn: async () => {
@@ -66,10 +76,10 @@ function Dashboard() {
   const chartData = Array.from(byDate.values());
 
   return (
-    <div className="space-y-6 max-w-[1600px] mx-auto">
+    <div className="space-y-5 sm:space-y-6 max-w-[1600px] mx-auto">
       <header>
-        <h1 className="text-3xl font-bold tracking-tight">Olá! 👋</h1>
-        <p className="text-muted-foreground mt-1">Sua central de gestão Nexora.</p>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Olá{profile?.name ? `, ${profile.name}` : ""}! 👋</h1>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">Sua central de gestão Nexora.</p>
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

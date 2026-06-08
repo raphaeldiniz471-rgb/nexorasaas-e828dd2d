@@ -29,6 +29,12 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedCursosRouteImport } from './routes/_authenticated/cursos'
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
 import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
+import { Route as ApiPublicWebhooksStripeGatewayIdRouteImport } from './routes/api/public/webhooks/stripe.$gatewayId'
+import { Route as ApiPublicWebhooksMonetizzeGatewayIdRouteImport } from './routes/api/public/webhooks/monetizze.$gatewayId'
+import { Route as ApiPublicWebhooksMercadopagoGatewayIdRouteImport } from './routes/api/public/webhooks/mercadopago.$gatewayId'
+import { Route as ApiPublicWebhooksKiwifyGatewayIdRouteImport } from './routes/api/public/webhooks/kiwify.$gatewayId'
+import { Route as ApiPublicWebhooksHotmartGatewayIdRouteImport } from './routes/api/public/webhooks/hotmart.$gatewayId'
+import { Route as ApiPublicWebhooksEduzzGatewayIdRouteImport } from './routes/api/public/webhooks/eduzz.$gatewayId'
 import { Route as ApiPublicCalendarTokenIcsRouteImport } from './routes/api/public/calendar.$token.ics'
 
 const GeradorRoute = GeradorRouteImport.update({
@@ -132,6 +138,42 @@ const AuthenticatedAgendamentosRoute =
     path: '/agendamentos',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicWebhooksStripeGatewayIdRoute =
+  ApiPublicWebhooksStripeGatewayIdRouteImport.update({
+    id: '/api/public/webhooks/stripe/$gatewayId',
+    path: '/api/public/webhooks/stripe/$gatewayId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebhooksMonetizzeGatewayIdRoute =
+  ApiPublicWebhooksMonetizzeGatewayIdRouteImport.update({
+    id: '/api/public/webhooks/monetizze/$gatewayId',
+    path: '/api/public/webhooks/monetizze/$gatewayId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebhooksMercadopagoGatewayIdRoute =
+  ApiPublicWebhooksMercadopagoGatewayIdRouteImport.update({
+    id: '/api/public/webhooks/mercadopago/$gatewayId',
+    path: '/api/public/webhooks/mercadopago/$gatewayId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebhooksKiwifyGatewayIdRoute =
+  ApiPublicWebhooksKiwifyGatewayIdRouteImport.update({
+    id: '/api/public/webhooks/kiwify/$gatewayId',
+    path: '/api/public/webhooks/kiwify/$gatewayId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebhooksHotmartGatewayIdRoute =
+  ApiPublicWebhooksHotmartGatewayIdRouteImport.update({
+    id: '/api/public/webhooks/hotmart/$gatewayId',
+    path: '/api/public/webhooks/hotmart/$gatewayId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebhooksEduzzGatewayIdRoute =
+  ApiPublicWebhooksEduzzGatewayIdRouteImport.update({
+    id: '/api/public/webhooks/eduzz/$gatewayId',
+    path: '/api/public/webhooks/eduzz/$gatewayId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCalendarTokenIcsRoute =
   ApiPublicCalendarTokenIcsRouteImport.update({
     id: '/api/public/calendar/$token/ics',
@@ -160,6 +202,12 @@ export interface FileRoutesByFullPath {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/s/$slug': typeof SSlugRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
+  '/api/public/webhooks/eduzz/$gatewayId': typeof ApiPublicWebhooksEduzzGatewayIdRoute
+  '/api/public/webhooks/hotmart/$gatewayId': typeof ApiPublicWebhooksHotmartGatewayIdRoute
+  '/api/public/webhooks/kiwify/$gatewayId': typeof ApiPublicWebhooksKiwifyGatewayIdRoute
+  '/api/public/webhooks/mercadopago/$gatewayId': typeof ApiPublicWebhooksMercadopagoGatewayIdRoute
+  '/api/public/webhooks/monetizze/$gatewayId': typeof ApiPublicWebhooksMonetizzeGatewayIdRoute
+  '/api/public/webhooks/stripe/$gatewayId': typeof ApiPublicWebhooksStripeGatewayIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -182,6 +230,12 @@ export interface FileRoutesByTo {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/s/$slug': typeof SSlugRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
+  '/api/public/webhooks/eduzz/$gatewayId': typeof ApiPublicWebhooksEduzzGatewayIdRoute
+  '/api/public/webhooks/hotmart/$gatewayId': typeof ApiPublicWebhooksHotmartGatewayIdRoute
+  '/api/public/webhooks/kiwify/$gatewayId': typeof ApiPublicWebhooksKiwifyGatewayIdRoute
+  '/api/public/webhooks/mercadopago/$gatewayId': typeof ApiPublicWebhooksMercadopagoGatewayIdRoute
+  '/api/public/webhooks/monetizze/$gatewayId': typeof ApiPublicWebhooksMonetizzeGatewayIdRoute
+  '/api/public/webhooks/stripe/$gatewayId': typeof ApiPublicWebhooksStripeGatewayIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -206,6 +260,12 @@ export interface FileRoutesById {
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/s/$slug': typeof SSlugRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
+  '/api/public/webhooks/eduzz/$gatewayId': typeof ApiPublicWebhooksEduzzGatewayIdRoute
+  '/api/public/webhooks/hotmart/$gatewayId': typeof ApiPublicWebhooksHotmartGatewayIdRoute
+  '/api/public/webhooks/kiwify/$gatewayId': typeof ApiPublicWebhooksKiwifyGatewayIdRoute
+  '/api/public/webhooks/mercadopago/$gatewayId': typeof ApiPublicWebhooksMercadopagoGatewayIdRoute
+  '/api/public/webhooks/monetizze/$gatewayId': typeof ApiPublicWebhooksMonetizzeGatewayIdRoute
+  '/api/public/webhooks/stripe/$gatewayId': typeof ApiPublicWebhooksStripeGatewayIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -230,6 +290,12 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/s/$slug'
     | '/api/public/calendar/$token/ics'
+    | '/api/public/webhooks/eduzz/$gatewayId'
+    | '/api/public/webhooks/hotmart/$gatewayId'
+    | '/api/public/webhooks/kiwify/$gatewayId'
+    | '/api/public/webhooks/mercadopago/$gatewayId'
+    | '/api/public/webhooks/monetizze/$gatewayId'
+    | '/api/public/webhooks/stripe/$gatewayId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -252,6 +318,12 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/s/$slug'
     | '/api/public/calendar/$token/ics'
+    | '/api/public/webhooks/eduzz/$gatewayId'
+    | '/api/public/webhooks/hotmart/$gatewayId'
+    | '/api/public/webhooks/kiwify/$gatewayId'
+    | '/api/public/webhooks/mercadopago/$gatewayId'
+    | '/api/public/webhooks/monetizze/$gatewayId'
+    | '/api/public/webhooks/stripe/$gatewayId'
   id:
     | '__root__'
     | '/'
@@ -275,6 +347,12 @@ export interface FileRouteTypes {
     | '/_authenticated/relatorios'
     | '/s/$slug'
     | '/api/public/calendar/$token/ics'
+    | '/api/public/webhooks/eduzz/$gatewayId'
+    | '/api/public/webhooks/hotmart/$gatewayId'
+    | '/api/public/webhooks/kiwify/$gatewayId'
+    | '/api/public/webhooks/mercadopago/$gatewayId'
+    | '/api/public/webhooks/monetizze/$gatewayId'
+    | '/api/public/webhooks/stripe/$gatewayId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -287,6 +365,12 @@ export interface RootRouteChildren {
   GeradorRoute: typeof GeradorRoute
   SSlugRoute: typeof SSlugRoute
   ApiPublicCalendarTokenIcsRoute: typeof ApiPublicCalendarTokenIcsRoute
+  ApiPublicWebhooksEduzzGatewayIdRoute: typeof ApiPublicWebhooksEduzzGatewayIdRoute
+  ApiPublicWebhooksHotmartGatewayIdRoute: typeof ApiPublicWebhooksHotmartGatewayIdRoute
+  ApiPublicWebhooksKiwifyGatewayIdRoute: typeof ApiPublicWebhooksKiwifyGatewayIdRoute
+  ApiPublicWebhooksMercadopagoGatewayIdRoute: typeof ApiPublicWebhooksMercadopagoGatewayIdRoute
+  ApiPublicWebhooksMonetizzeGatewayIdRoute: typeof ApiPublicWebhooksMonetizzeGatewayIdRoute
+  ApiPublicWebhooksStripeGatewayIdRoute: typeof ApiPublicWebhooksStripeGatewayIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -431,6 +515,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAgendamentosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/webhooks/stripe/$gatewayId': {
+      id: '/api/public/webhooks/stripe/$gatewayId'
+      path: '/api/public/webhooks/stripe/$gatewayId'
+      fullPath: '/api/public/webhooks/stripe/$gatewayId'
+      preLoaderRoute: typeof ApiPublicWebhooksStripeGatewayIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/monetizze/$gatewayId': {
+      id: '/api/public/webhooks/monetizze/$gatewayId'
+      path: '/api/public/webhooks/monetizze/$gatewayId'
+      fullPath: '/api/public/webhooks/monetizze/$gatewayId'
+      preLoaderRoute: typeof ApiPublicWebhooksMonetizzeGatewayIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/mercadopago/$gatewayId': {
+      id: '/api/public/webhooks/mercadopago/$gatewayId'
+      path: '/api/public/webhooks/mercadopago/$gatewayId'
+      fullPath: '/api/public/webhooks/mercadopago/$gatewayId'
+      preLoaderRoute: typeof ApiPublicWebhooksMercadopagoGatewayIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/kiwify/$gatewayId': {
+      id: '/api/public/webhooks/kiwify/$gatewayId'
+      path: '/api/public/webhooks/kiwify/$gatewayId'
+      fullPath: '/api/public/webhooks/kiwify/$gatewayId'
+      preLoaderRoute: typeof ApiPublicWebhooksKiwifyGatewayIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/hotmart/$gatewayId': {
+      id: '/api/public/webhooks/hotmart/$gatewayId'
+      path: '/api/public/webhooks/hotmart/$gatewayId'
+      fullPath: '/api/public/webhooks/hotmart/$gatewayId'
+      preLoaderRoute: typeof ApiPublicWebhooksHotmartGatewayIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/eduzz/$gatewayId': {
+      id: '/api/public/webhooks/eduzz/$gatewayId'
+      path: '/api/public/webhooks/eduzz/$gatewayId'
+      fullPath: '/api/public/webhooks/eduzz/$gatewayId'
+      preLoaderRoute: typeof ApiPublicWebhooksEduzzGatewayIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/calendar/$token/ics': {
       id: '/api/public/calendar/$token/ics'
       path: '/api/public/calendar/$token/ics'
@@ -484,6 +610,15 @@ const rootRouteChildren: RootRouteChildren = {
   GeradorRoute: GeradorRoute,
   SSlugRoute: SSlugRoute,
   ApiPublicCalendarTokenIcsRoute: ApiPublicCalendarTokenIcsRoute,
+  ApiPublicWebhooksEduzzGatewayIdRoute: ApiPublicWebhooksEduzzGatewayIdRoute,
+  ApiPublicWebhooksHotmartGatewayIdRoute:
+    ApiPublicWebhooksHotmartGatewayIdRoute,
+  ApiPublicWebhooksKiwifyGatewayIdRoute: ApiPublicWebhooksKiwifyGatewayIdRoute,
+  ApiPublicWebhooksMercadopagoGatewayIdRoute:
+    ApiPublicWebhooksMercadopagoGatewayIdRoute,
+  ApiPublicWebhooksMonetizzeGatewayIdRoute:
+    ApiPublicWebhooksMonetizzeGatewayIdRoute,
+  ApiPublicWebhooksStripeGatewayIdRoute: ApiPublicWebhooksStripeGatewayIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

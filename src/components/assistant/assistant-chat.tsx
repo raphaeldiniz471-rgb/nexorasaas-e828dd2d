@@ -17,7 +17,7 @@ export function AssistantChat({ suggestions = [] }: { suggestions?: string[] }) 
 
   const transport = new DefaultChatTransport({
     api: "/api/assistant-chat",
-    headers: () => (token ? { Authorization: `Bearer ${token}` } : {}),
+    headers: () => (token ? { Authorization: `Bearer ${token}` } : {}) as Record<string, string>,
   });
 
   const { messages, sendMessage, status } = useChat({ id: "nexora-assistant", transport });

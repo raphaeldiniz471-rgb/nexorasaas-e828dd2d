@@ -38,7 +38,7 @@ export const Route = createFileRoute('/api/public/webhooks/mercadopago/$gatewayI
           if (!safeEqual(expected, parts.v1)) return jsonResponse({ error: 'invalid signature' }, 401);
         }
 
-        const eventId = String(payload.id ?? `${parts.ts}-${dataId}` ?? crypto.randomUUID());
+        const eventId = String(payload.id ?? `${parts.ts ?? ''}-${dataId}` ?? crypto.randomUUID());
         const fresh = await recordEvent(gateway.user_id, 'mercadopago', eventId, String(payload.type ?? ''), payload);
         if (!fresh) return jsonResponse({ ok: true, duplicate: true });
 

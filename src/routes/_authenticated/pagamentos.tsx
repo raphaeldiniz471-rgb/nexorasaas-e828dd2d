@@ -34,12 +34,12 @@ export const Route = createFileRoute("/_authenticated/pagamentos")({
 });
 
 const PROVIDERS = [
-  { id: "mercadopago", name: "Mercado Pago", brand: "#00B1EA", logo: "https://cdn.simpleicons.org/mercadopago/00B1EA", description: "Pix, boleto e cartão para o Brasil e LatAm." },
-  { id: "stripe", name: "Stripe", brand: "#635BFF", logo: "https://cdn.simpleicons.org/stripe/635BFF", description: "Pagamentos globais com cartão e assinaturas." },
-  { id: "kiwify", name: "Kiwify", brand: "#00C36A", logo: null, description: "Infoprodutos, afiliados e área de membros." },
-  { id: "hotmart", name: "Hotmart", brand: "#EF4E23", logo: "https://cdn.simpleicons.org/hotmart/EF4E23", description: "Cursos, ebooks e produtos digitais." },
-  { id: "eduzz", name: "Eduzz", brand: "#FFC629", logo: null, description: "Vendas de produtos digitais e físicos." },
-  { id: "monetizze", name: "Monetizze", brand: "#E91E63", logo: null, description: "Plataforma de vendas e afiliados." },
+  { id: "mercadopago", name: "Mercado Pago", brand: "#00B1EA", logo: "https://logo.clearbit.com/mercadopago.com.br?size=128", description: "Pix, boleto e cartão para o Brasil e LatAm." },
+  { id: "stripe", name: "Stripe", brand: "#635BFF", logo: "https://logo.clearbit.com/stripe.com?size=128", description: "Pagamentos globais com cartão e assinaturas." },
+  { id: "kiwify", name: "Kiwify", brand: "#00C36A", logo: "https://logo.clearbit.com/kiwify.com.br?size=128", description: "Infoprodutos, afiliados e área de membros." },
+  { id: "hotmart", name: "Hotmart", brand: "#EF4E23", logo: "https://logo.clearbit.com/hotmart.com?size=128", description: "Cursos, ebooks e produtos digitais." },
+  { id: "eduzz", name: "Eduzz", brand: "#FFC629", logo: "https://logo.clearbit.com/eduzz.com?size=128", description: "Vendas de produtos digitais e físicos." },
+  { id: "monetizze", name: "Monetizze", brand: "#E91E63", logo: "https://logo.clearbit.com/monetizze.com.br?size=128", description: "Plataforma de vendas e afiliados." },
 ] as const;
 
 type Gateway = { id: string; provider: string; access_token: string | null; public_key: string | null; webhook_url: string | null; environment: string; status: string; last_tested_at: string | null };
@@ -180,11 +180,21 @@ function GatewaysSection({ gateways }: { gateways: Gateway[] }) {
                   className="h-12 w-12 rounded-xl bg-white grid place-items-center overflow-hidden ring-1 ring-border/60 shrink-0"
                   style={{ boxShadow: `0 0 0 1px ${p.brand}22 inset` }}
                 >
-                  {p.logo ? (
-                    <img src={p.logo} alt={`${p.name} logo`} className="h-7 w-7 object-contain" loading="lazy" />
-                  ) : (
-                    <span className="font-bold text-sm" style={{ color: p.brand }}>{p.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>
-                  )}
+                  <img
+                    src={p.logo}
+                    alt={`${p.name} logo`}
+                    className="h-8 w-8 object-contain"
+                    loading="lazy"
+                    onError={(e) => {
+                      const t = e.currentTarget;
+                      t.onerror = null;
+                      t.replaceWith(Object.assign(document.createElement("span"), {
+                        className: "font-bold text-sm",
+                        style: `color:${p.brand}`,
+                        textContent: p.name.split(" ").map((w: string) => w[0]).join("").slice(0, 2),
+                      }));
+                    }}
+                  />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold truncate">{p.name}</div>

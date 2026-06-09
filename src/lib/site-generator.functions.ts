@@ -316,7 +316,8 @@ Retorne EXATAMENTE este JSON (mesmas chaves, mesma estrutura, sem chaves extras,
   "pricing": [],
   "faq": [{ "q": "", "a": "" }, ...3 a 5 itens],
   "cta": { "headline": "", "sub": "", "button": "" },
-  "footer": "© Marca. Todos os direitos reservados."
+  "footer": "© Marca. Todos os direitos reservados.",
+  "imageKeywords": ["3 a 5 termos de BUSCA em INGLÊS, ultra específicos do nicho, separados por palavras (ex: barbearia → 'barber shop haircut', 'mens fade haircut', 'beard grooming', 'vintage barber chair'). Imagens 4k ultrarrealistas reais do nicho."]
 }
 
 Vocabulário 100% do nicho do prompt, autoridade, prova social específica. Seed interno de variação: ${variationSeed} (não citar no conteúdo).`,

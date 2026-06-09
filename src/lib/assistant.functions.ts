@@ -8,14 +8,22 @@ async function buildSnapshot(supabase: any) {
   const now = new Date();
   const start = new Date(now.getTime() - 7 * 24 * 3600 * 1000).toISOString();
   const end = new Date(now.getTime() + 14 * 24 * 3600 * 1000).toISOString();
+  const inactiveCutoff = new Date(now.getTime() - 14 * 24 * 3600 * 1000).toISOString();
 
-  const [appts, projects, txs, sales, sites] = await Promise.all([
+  const [appts, projects, txs, sales, sites, crmClients, crmProjects, crmPayments] = await Promise.all([
     supabase.from("appointments").select("title,starts_at,ends_at,status,priority,category").gte("starts_at", start).lte("starts_at", end).order("starts_at").limit(40),
     supabase.from("projects").select("title,status,progress,deadline,created_at").order("created_at", { ascending: false }).limit(20),
     supabase.from("transactions").select("type,amount,description,occurred_at").gte("occurred_at", start.slice(0, 10)).limit(60),
     supabase.from("payment_sales").select("amount,status,created_at,gateway").order("created_at", { ascending: false }).limit(30),
     supabase.from("published_sites").select("slug,created_at").order("created_at", { ascending: false }).limit(20),
+    supabase.from("crm_clients").select("id,full_name,status,last_activity_at").order("last_activity_at", { ascending: false }).limit(50),
+    supabase.from("crm_projects").select("id,name,status,due_date,amount,client_id").order("due_date", { ascending: true }).limit(50),
+    supabase.from("crm_payments").select("amount_total,amount_paid,status,client_id").limit(100),
   ]);
+
+  const cClients = crmClients.data ?? [];
+  const cProjects = crmProjects.data ?? [];
+  const cPayments = crmPayments.data ?? [];
 
   return {
     now: now.toISOString(),
@@ -24,8 +32,22 @@ async function buildSnapshot(supabase: any) {
     transactions: txs.data ?? [],
     sales: sales.data ?? [],
     sites: sites.data ?? [],
+    crm: {
+      clients: cClients,
+      projects: cProjects,
+      payments: cPayments,
+      inactiveClients: cClients.filter((c: any) => c.last_activity_at < inactiveCutoff && c.status !== "finalizado"),
+      pendingPayments: cPayments.filter((p: any) => ["pendente", "atrasado", "parcial"].includes(p.status)),
+      projectsDueSoon: cProjects.filter((p: any) => {
+        if (!p.due_date) return false;
+        const days = (new Date(p.due_date).getTime() - now.getTime()) / 86400000;
+        return days >= 0 && days <= 7 && p.status !== "concluido" && p.status !== "cancelado";
+      }),
+    },
   };
 }
+
+
 
 type Tone = "info" | "success" | "warning" | "danger";
 type Card = { title: string; value: string; tone: Tone };
@@ -74,15 +96,20 @@ function computeInsights(snap: Awaited<ReturnType<typeof buildSnapshot>>) {
   const priorities: string[] = [];
   todays.slice(0, 3).forEach((a: any) => priorities.push(`Hoje: ${a.title}`));
   projectsDueSoon.slice(0, 2).forEach((p: any) => priorities.push(`Prazo próximo: ${p.title}`));
+  (snap as any).crm?.projectsDueSoon?.slice(0, 2).forEach((p: any) => priorities.push(`Entrega CRM: ${p.name}`));
 
   const alerts: string[] = [];
   overdue.slice(0, 5).forEach((a: any) => alerts.push(`Atrasado: ${a.title}`));
   if (expense > income && (income || expense)) alerts.push(`Despesas (${fmt(expense)}) superam receitas (${fmt(income)}) nos últimos 7 dias.`);
+  const crmSnap = (snap as any).crm;
+  if (crmSnap?.inactiveClients?.length) alerts.push(`Você possui ${crmSnap.inactiveClients.length} cliente(s) sem atividade recente.`);
+  if (crmSnap?.pendingPayments?.length) alerts.push(`Existem ${crmSnap.pendingPayments.length} pagamento(s) pendentes no CRM.`);
 
   const opportunities: string[] = [];
   if (snap.sites.length === 0) opportunities.push("Crie sua primeira página de vendas para começar a captar leads.");
   if (paidSales.length === 0 && snap.sites.length > 0) opportunities.push("Conecte um gateway de pagamento para registrar vendas reais.");
   if (activeProjects.length > 0 && projectsDueSoon.length === 0) opportunities.push("Defina prazos nos projetos ativos para acompanhar entregas.");
+  if ((crmSnap?.clients?.length ?? 0) === 0) opportunities.push("Cadastre seus primeiros clientes no CRM Nexora.");
 
   return { cards: cards.slice(0, 6), priorities: priorities.slice(0, 5), alerts: alerts.slice(0, 5), opportunities: opportunities.slice(0, 5) };
 }

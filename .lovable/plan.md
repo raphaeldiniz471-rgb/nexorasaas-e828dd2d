@@ -1,66 +1,88 @@
-# Assistente Nexora
+## CRM Nexora
 
-Copiloto de IA premium que acompanha o usuário dentro da Nexora, analisando dados já existentes (projetos, agenda, transações, pagamentos, páginas). **Sem CRM. Sem integrações externas.** Apenas dados internos + Lovable AI.
+Nova área completa de CRM integrada à Nexora, com clientes, projetos, financeiro, histórico, kanban e integrações com Agenda e Assistente.
 
-## Entregas
+### 1. Banco de dados (Lovable Cloud)
 
-### 1. Botão flutuante global (canto inferior **esquerdo**)
-- Componente `<NexoraAssistantButton />` montado no layout `_authenticated/route.tsx`.
-- Ícone IA futurista (Bot/Sparkles em gradiente), pulse sutil, animação framer-motion.
-- Não conflita com botão WhatsApp (direito).
+Novas tabelas em `public`, todas com RLS por `user_id = auth.uid()`:
 
-### 2. Painel lateral deslizante (esquerda)
-- `Sheet` shadcn `side="left"` — 420px desktop / 380px tablet / 100% mobile.
-- Tema dark premium, gradientes, animações suaves.
-- Conteúdo:
-  - **Saudação personalizada** ("Bom dia, {nome}") baseada em hora + perfil.
-  - **Resumo diário** (cards automáticos via query): tarefas hoje, atrasadas, páginas da semana, projetos recentes, tarefas concluídas no mês.
-  - **Chat inteligente** com a IA (input + histórico da sessão).
-  - **Prioridades / Alertas** em destaque.
+- **crm_clients** — `id, user_id, full_name, company, phone, whatsapp, email, city, notes, status` (lead/negociacao/projeto_iniciado/cliente_ativo/finalizado), `avatar_url, last_activity_at, created_at, updated_at`
+- **crm_projects** — `id, user_id, client_id, name, description, start_date, due_date, amount, status` (planejamento/em_andamento/aguardando_cliente/concluido/cancelado), `progress, created_at, updated_at`
+- **crm_payments** — `id, user_id, client_id, project_id, amount_total, amount_paid, payment_method, payment_date, status` (pago/parcial/pendente/atrasado), `notes, created_at, updated_at`
+- **crm_activities** — `id, user_id, client_id, project_id, type, title, description, created_at` (timeline automática)
 
-### 3. Página dedicada `/assistente`
-- Item no sidebar "Assistente Nexora" (ícone Bot, entre IA Nexora e Cursos — ou substituindo IA Nexora? **mantenho ambos**, são complementares).
-- Seções: Resumo diário, Prioridades, Próximas entregas (Agenda), Projetos em foco, Centro de Oportunidades, Alertas, Histórico de recomendações, Análise de páginas publicadas.
+Triggers:
+- `updated_at` automático em todas as tabelas
+- Atualizar `crm_clients.last_activity_at` quando houver mudança em projetos/pagamentos/atividades
+- Inserir registro em `crm_activities` em criação/alteração relevante (cliente criado, projeto criado/atualizado, pagamento registrado, status alterado)
+- Quando `crm_projects.due_date` for definida, criar/atualizar appointment em `appointments` (categoria `crm`) com o prazo
 
-### 4. Server functions de IA (`src/lib/assistant.functions.ts`)
-- `getAssistantContext` — agrega dados do usuário (appointments, projects, transactions, payment_sales, published_sites) em um snapshot.
-- `chatWithAssistant` — recebe mensagens UIMessage[] + contexto, chama Lovable AI Gateway (`google/gemini-3-flash-preview`) com system prompt da Nexora, streaming via `toUIMessageStreamResponse`. Endpoint via server route `/api/assistant-chat`.
-- `getDailyInsights` — gera resumo estruturado (cards, prioridades, alertas, oportunidades) com `Output.object`.
-- `analyzePage` — recebe um `published_sites` row e retorna nota 0-100 + pontos fortes/melhorias.
+### 2. Server functions (`src/lib/crm.functions.ts`)
 
-### 5. Cards contextuais espalhados
-- `<AssistantCard variant="dashboard|agenda|payments|pages" />` — busca insight contextual leve (cache 5min) e renderiza card discreto com ícone + texto + CTA opcional "Ver no Assistente".
-- Inserir em: `dashboard.tsx`, `agendamentos.tsx`, `pagamentos.tsx`, `projetos.tsx`.
+Todas com `requireSupabaseAuth`:
+- `listClients({ search?, status?, sort? })`, `getClient({ id })`, `upsertClient(data)`, `deleteClient({ id })`
+- `listProjects({ clientId? })`, `upsertProject(data)`, `deleteProject({ id })`
+- `listPayments({ clientId? })`, `upsertPayment(data)`, `deletePayment({ id })`
+- `listActivities({ clientId })`
+- `crmDashboardSummary()` — totais para os cards
+- `globalSearch({ q })` — busca em clientes/projetos
+- `updateClientStatus({ id, status })` — usado pelo Kanban
 
-### 6. Modo Copiloto Proativo
-- Switch em `/assistente` — salva preferência em `localStorage` (`nexora_copilot_active`).
-- Quando ativo, exibe toasts/notificações automáticas a cada N minutos com sugestões da IA (sem spam — debounce + máx 1 por sessão).
+### 3. Rotas (TanStack)
 
-## Detalhes técnicos
+Sob `src/routes/_authenticated/crm/`:
+- `crm.tsx` — layout com `<Outlet/>` + sub-nav (Dashboard, Clientes, Kanban)
+- `crm.index.tsx` — dashboard com cards de resumo
+- `crm.clientes.tsx` — lista + modal "Novo Cliente" + busca/filtros
+- `crm.kanban.tsx` — board drag & drop por status
+- `crm.cliente.$id.tsx` — perfil completo: dados, projetos, financeiro, timeline
 
-- **Backend**: TanStack `createServerFn` + 1 server route `/api/assistant-chat` para streaming.
-- **AI**: Lovable AI Gateway, modelo `google/gemini-3-flash-preview`, system prompt em PT-BR focado em produtividade.
-- **Schema do snapshot** passado para IA: JSON compacto com counts + listas truncadas (últimos 20 de cada).
-- **Chat UI**: AI Elements (`conversation`, `message`, `prompt-input`, `shimmer`) — instalar via `bunx ai-elements@latest add ...`.
-- **Persistência**: chat é por sessão (não persiste). Histórico de recomendações fica em memória da sessão atual — **sem nova tabela** (mantém escopo enxuto).
-- **Sem migrations** necessárias — usa tabelas existentes.
+### 4. UI/UX
 
-## Arquivos
+- Tema dark premium consistente com o resto da Nexora
+- Cards do dashboard com gradientes e ícones lucide
+- Tabela de clientes com shadcn `Table`, busca instantânea, filtros por status
+- Modal de criação/edição com shadcn `Dialog` + `react-hook-form` + zod
+- Kanban com `@dnd-kit/core` (já leve), colunas coloridas por status
+- Timeline vertical estilizada para histórico
+- Estados vazios amigáveis com CTA
 
-Criar:
-- `src/components/assistant/nexora-assistant-button.tsx`
-- `src/components/assistant/nexora-assistant-panel.tsx`
-- `src/components/assistant/assistant-chat.tsx`
-- `src/components/assistant/assistant-card.tsx`
-- `src/components/assistant/daily-summary.tsx`
-- `src/lib/assistant.functions.ts`
-- `src/lib/assistant-context.server.ts`
-- `src/routes/api/assistant-chat.ts`
-- `src/routes/_authenticated/assistente.tsx`
+### 5. Menu lateral
 
-Editar:
-- `src/routes/_authenticated/route.tsx` (montar botão flutuante)
-- `src/components/app-sidebar.tsx` (item "Assistente Nexora")
-- `src/routes/_authenticated/dashboard.tsx`, `agendamentos.tsx`, `pagamentos.tsx`, `projetos.tsx` (cards contextuais)
+Adicionar item "CRM Nexora" em `src/components/app-sidebar.tsx` com ícone `Users` (ou `Contact2`), apontando para `/crm`.
 
-Confirma para eu seguir?
+### 6. Integrações
+
+- **Agenda**: trigger no banco insere/atualiza `appointments` quando `due_date` muda
+- **Assistente Nexora**: estender `src/lib/assistant.functions.ts` para incluir contexto CRM (clientes sem atividade > 14 dias, pagamentos pendentes/atrasados, projetos com prazo próximo). Apenas dados reais do usuário.
+
+### 7. Segurança
+
+- RLS em todas as tabelas: `auth.uid() = user_id`
+- GRANTs corretos para `authenticated` e `service_role`
+- Sem grants para `anon`
+- Validação zod em todos os inputs das server functions
+
+### Técnico
+
+```text
+src/
+├── routes/_authenticated/crm/
+│   ├── route.tsx          (layout + sub-nav)
+│   ├── index.tsx          (dashboard)
+│   ├── clientes.tsx       (lista)
+│   ├── kanban.tsx         (board)
+│   └── cliente.$id.tsx    (perfil)
+├── lib/crm.functions.ts
+├── components/crm/
+│   ├── client-form-dialog.tsx
+│   ├── project-form-dialog.tsx
+│   ├── payment-form-dialog.tsx
+│   ├── client-kanban.tsx
+│   ├── activity-timeline.tsx
+│   └── crm-stat-card.tsx
+```
+
+Dependência nova: `@dnd-kit/core` + `@dnd-kit/sortable` para o Kanban.
+
+Implementação em ordem: migração SQL → server functions → rotas/UI → integração agenda → integração assistente → item do sidebar.

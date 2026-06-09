@@ -2,7 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, FolderKanban, Wallet, Calendar, MessageSquare,
   Image as ImageIcon, BarChart3, Sparkles, GraduationCap, User, Settings, LogOut,
-  CreditCard, Bot,
+  CreditCard, Bot, Users,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+  { title: "CRM Nexora", url: "/crm", icon: Users },
   { title: "Projetos", url: "/projetos", icon: FolderKanban },
   { title: "Finanças", url: "/financas", icon: Wallet },
   { title: "Central de Pagamentos", url: "/pagamentos", icon: CreditCard },

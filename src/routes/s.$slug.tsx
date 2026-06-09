@@ -25,19 +25,23 @@ function PublicSite() {
   const [spec, setSpec] = useState<SiteSpec | null>(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
+  const [showBadge, setShowBadge] = useState(true);
 
   useEffect(() => {
     supabase
       .from("published_sites")
-      .select("spec")
+      .select("spec, user_id")
       .eq("slug", slug)
       .maybeSingle()
-      .then(({ data }) => {
-        if (!data) setMissing(true);
-        else setSpec(data.spec as SiteSpec);
+      .then(async ({ data }) => {
+        if (!data) { setMissing(true); setLoading(false); return; }
+        setSpec(data.spec as SiteSpec);
+        const { data: prof } = await supabase.from("profiles").select("plan").eq("id", data.user_id).maybeSingle();
+        setShowBadge((prof as { plan?: string } | null)?.plan !== "pro");
         setLoading(false);
       });
   }, [slug]);
+
 
   if (loading) {
     return (

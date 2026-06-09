@@ -189,46 +189,6 @@ export function SitePreview({
         </div>
       </section>
 
-      <section className="px-8 py-28">
-        <div className="mx-auto max-w-6xl">
-          <h2 data-reveal className="text-center text-3xl font-bold tracking-tight md:text-5xl">Planos diretos ao ponto.</h2>
-          <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {spec.pricing.map((pl, i) => (
-              <div
-                key={i}
-                data-reveal
-                data-delay={i * 100}
-                className="nx-card relative rounded-2xl border p-8 backdrop-blur"
-                style={{
-                  background: pl.highlight ? `linear-gradient(160deg, ${p.accent}26, ${p.accent2}10, ${p.surface}cc)` : glass,
-                  borderColor: pl.highlight ? `${p.accent}88` : `${p.text}14`,
-                  boxShadow: pl.highlight ? `0 30px 80px -30px ${p.accent}` : undefined,
-                }}
-              >
-                {pl.highlight && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ background: accentGrad, color: p.bg }}>Mais popular</div>
-                )}
-                <div className="text-sm font-semibold" style={{ color: pl.highlight ? p.accent : p.muted }}>{pl.name}</div>
-                <div className="mt-3 text-4xl font-bold md:text-5xl">{pl.price}</div>
-                <ul className="mt-6 space-y-2.5 text-sm" style={{ color: p.muted }}>
-                  {pl.features.map((f, j) => (
-                    <li key={j} className="flex items-start gap-2">
-                      <span style={{ color: p.accent }}>✓</span>
-                      <span>{f}</span>
-                    </li>
-                  ))}
-                </ul>
-                <button className="nx-btn mt-8 w-full rounded-full px-5 py-3 text-sm font-semibold" style={{
-                  background: pl.highlight ? accentGrad : "transparent",
-                  color: pl.highlight ? p.bg : p.text,
-                  border: pl.highlight ? "none" : `1px solid ${p.text}22`,
-                  boxShadow: pl.highlight ? `0 14px 40px -12px ${p.accent}` : undefined,
-                }}>Escolher {pl.name}</button>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       <section className="px-8 py-28" style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}99)` }}>
         <div className="mx-auto max-w-3xl">

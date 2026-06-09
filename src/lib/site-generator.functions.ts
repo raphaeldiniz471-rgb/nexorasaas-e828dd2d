@@ -283,7 +283,7 @@ Retorne EXATAMENTE este JSON (mesmas chaves, mesma estrutura, sem chaves extras,
   "features": [{ "title": "", "desc": "", "icon": "emoji" }, ...4 a 6 itens],
   "stats": [{ "value": "+250", "label": "" }, ...2 a 4 itens],
   "testimonials": [{ "quote": "", "name": "", "role": "" }, ...2 a 4 itens],
-  "pricing": [{ "name": "", "price": "R$ X", "features": ["",""], "highlight": false }, ...2 a 3 itens, marque 1 com highlight:true],
+  "pricing": [],
   "faq": [{ "q": "", "a": "" }, ...3 a 5 itens],
   "cta": { "headline": "", "sub": "", "button": "" },
   "footer": "© Marca. Todos os direitos reservados."

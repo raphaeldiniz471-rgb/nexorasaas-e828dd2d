@@ -193,7 +193,7 @@ export function SitePreview({
         </div>
       </section>
 
-      <section className="relative px-8 py-28" style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}aa, ${p.surface}00)` }}>
+      <section id="testimonials" className="relative px-8 py-28" style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}aa, ${p.surface}00)` }}>
         <div className="mx-auto max-w-6xl">
           <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">Quem usa, recomenda.</h2>
           <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">

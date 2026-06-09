@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Bot, Send, Loader2, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export function AssistantChat({ suggestions = [] }: { suggestions?: string[] }) {
+export function AssistantChat({ suggestions = [], sessionId }: { suggestions?: string[]; sessionId?: string | number }) {
   const [token, setToken] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -20,7 +20,7 @@ export function AssistantChat({ suggestions = [] }: { suggestions?: string[] }) 
     headers: () => (token ? { Authorization: `Bearer ${token}` } : {}) as Record<string, string>,
   });
 
-  const { messages, sendMessage, status } = useChat({ id: "nexora-assistant", transport });
+  const { messages, sendMessage, status } = useChat({ id: `nexora-assistant-${sessionId ?? "default"}`, transport });
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });

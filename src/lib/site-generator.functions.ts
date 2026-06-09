@@ -253,12 +253,17 @@ export const generateSite = createServerFn({ method: "POST" })
 
     const gateway = createLovableAiGatewayProvider(key);
 
+    const variationSeed = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
     try {
       const { text } = await generateText({
         model: gateway("google/gemini-3-flash-preview"),
+        temperature: 1.1,
         system:
           "Você é diretor de arte sênior + copywriter de classe mundial (nível Apple, Linear, Stripe, Vercel, Framer, Arc). " +
           "Crie sites PREMIUM, futuristas, com autoridade absoluta e foco brutal em conversão. " +
+          "Cada site DEVE ser ÚNICO: nunca repita brand, headline, paleta, fonte, copy, depoimentos, preços ou estrutura de execuções anteriores. " +
+          "Varie SEMPRE: paleta (combinações distintas de accent + accent2), tipografia (alterne entre as opções), tom de voz, ângulo de copy e nomes próprios. " +
           "Copy em PORTUGUÊS, afiada, específica do nicho, sem clichês de IA ('revolucionário', 'inovador', 'descubra o poder', 'transforme', 'desbloqueie'). " +
           "Headlines curtas (até 9 palavras), específicas, com promessa concreta. Subheadlines com benefício mensurável. " +
           "CTAs verbais e diretos ('Começar agora', 'Falar com especialista'). Features com benefício real, não jargão. " +
@@ -266,7 +271,7 @@ export const generateSite = createServerFn({ method: "POST" })
           "Paleta DARK PREMIUM: fundo profundo (#08-#12), surface levemente acima, accent vibrante saturado + accent2 complementar para gradiente. " +
           "Tipografia: escolha entre Inter, Manrope, Plus Jakarta Sans, Space Grotesk, Sora conforme o nicho. " +
           "Retorne SOMENTE JSON válido, sem markdown, sem texto extra.",
-        prompt: `Gere a especificação completa de um site PREMIUM nível agência para: "${data.prompt}". Vocabulário 100% do nicho, autoridade, prova social específica, oferta clara.`,
+        prompt: `Gere a especificação completa de um site PREMIUM nível agência para: "${data.prompt}". Vocabulário 100% do nicho, autoridade, prova social específica, oferta clara. Use o seed [${variationSeed}] apenas como semente interna de variação criativa (paleta, copy, ângulo) — não inclua no conteúdo final.`,
       });
 
       const parsed = extractJsonObject(text);

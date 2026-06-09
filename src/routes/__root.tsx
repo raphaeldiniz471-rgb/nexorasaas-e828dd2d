@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -7,6 +8,9 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import { SitePreview } from "@/components/SitePreview";
+import type { SiteSpec } from "@/lib/site-generator.functions";
 
 import appCss from "../styles.css?url";
 
@@ -123,13 +127,10 @@ function getSubdomainSlug(): string | null {
 }
 
 function SubdomainSite({ slug }: { slug: string }) {
-  const [state, setState] = (require("react") as typeof import("react")).useState<{ loading: boolean; spec: unknown | null }>({ loading: true, spec: null });
-  const React = require("react") as typeof import("react");
-  React.useEffect(() => {
-    import("@/integrations/supabase/client").then(({ supabase }) => {
-      supabase.from("published_sites").select("spec").eq("slug", slug).maybeSingle()
-        .then(({ data }) => setState({ loading: false, spec: data?.spec ?? null }));
-    });
+  const [state, setState] = useState<{ loading: boolean; spec: SiteSpec | null }>({ loading: true, spec: null });
+  useEffect(() => {
+    supabase.from("published_sites").select("spec").eq("slug", slug).maybeSingle()
+      .then(({ data }) => setState({ loading: false, spec: (data?.spec ?? null) as SiteSpec | null }));
   }, [slug]);
   if (state.loading) {
     return <div className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground">Carregando…</div>;
@@ -144,8 +145,7 @@ function SubdomainSite({ slug }: { slug: string }) {
       </div>
     );
   }
-  const { SitePreview } = require("@/components/SitePreview") as typeof import("@/components/SitePreview");
-  return <SitePreview spec={state.spec as Parameters<typeof SitePreview>[0]["spec"]} showNexoraBadge />;
+  return <SitePreview spec={state.spec} showNexoraBadge />;
 }
 
 function RootComponent() {

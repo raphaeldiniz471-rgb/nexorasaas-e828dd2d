@@ -232,7 +232,7 @@ export function SitePreview({
         </div>
       </section>
 
-      <section className="px-8 py-28 text-center">
+      <section id="cta" className="px-8 py-28 text-center">
         <div data-reveal className="relative mx-auto max-w-3xl overflow-hidden rounded-3xl p-12 md:p-16" style={{
           background: `linear-gradient(135deg, ${p.accent}26, ${p.accent2}14, ${p.surface}cc)`,
           border: `1px solid ${p.accent}55`,
@@ -242,9 +242,14 @@ export function SitePreview({
           <div className="relative">
             <h2 className="text-3xl font-bold tracking-tight md:text-5xl">{spec.cta.headline}</h2>
             <p className="mx-auto mt-5 max-w-md text-sm md:text-base" style={{ color: p.muted }}>{spec.cta.sub}</p>
-            <button className="nx-btn nx-grad-anim mt-9 rounded-full px-8 py-4 text-sm font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}>
+            <a
+              href={`mailto:contato@${spec.brand.toLowerCase().replace(/[^a-z0-9]+/g, "") || "site"}.com?subject=${encodeURIComponent("Contato via site - " + spec.brand)}`}
+              className="nx-btn nx-grad-anim mt-9 inline-block rounded-full px-8 py-4 text-sm font-semibold"
+              style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}
+            >
               {spec.cta.button}
-            </button>
+            </a>
+          </div>
           </div>
         </div>
       </section>

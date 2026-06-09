@@ -345,6 +345,20 @@ function Gerador() {
             </div>
           </div>
 
+          {!publishedSlug && (
+            <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.02] p-3">
+              <Globe className="h-4 w-4 text-violet-300 shrink-0" />
+              <span className="text-xs text-muted-foreground shrink-0">Seu domínio:</span>
+              <Input
+                value={customSlug}
+                onChange={(e) => setCustomSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+                placeholder="meu-site"
+                className="h-8 flex-1 min-w-[140px] bg-transparent border-white/10 text-sm"
+              />
+              <span className="text-xs text-muted-foreground truncate">.nexora.app</span>
+            </div>
+          )}
+
           {publishedSlug && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.04] p-4">
               <div className="min-w-0">

@@ -4,7 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Sparkles, Wand2, Loader2, ArrowLeft, Pencil, Check, Rocket, Copy, ExternalLink } from "lucide-react";
+import { Sparkles, Wand2, Loader2, ArrowLeft, Pencil, Check, Rocket, Copy, ExternalLink, Globe } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { generateSite, clarifySite, type SiteSpec } from "@/lib/site-generator.functions";
 import { SitePreview } from "@/components/SitePreview";
@@ -41,9 +42,11 @@ function Gerador() {
   const [isPro, setIsPro] = useState(false);
   const run = useServerFn(generateSite);
   const askClarify = useServerFn(clarifySite);
-  const [questions, setQuestions] = useState<string[]>([]);
+  const [questions, setQuestions] = useState<{ q: string; options: string[] }[]>([]);
   const [answers, setAnswers] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[][]>([]);
   const [clarifying, setClarifying] = useState(false);
+  const [customSlug, setCustomSlug] = useState("");
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {

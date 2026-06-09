@@ -76,7 +76,7 @@ export function NexoraAssistantButton() {
               {open && <DailySummary compact />}
             </div>
             <div className="flex-1 min-h-0">
-              {open && <AssistantChat suggestions={SUGGESTIONS} />}
+              {open && <AssistantChat key={sessionKey} suggestions={SUGGESTIONS} />}
             </div>
           </Suspense>
         </SheetContent>

@@ -34,12 +34,12 @@ export const Route = createFileRoute("/_authenticated/pagamentos")({
 });
 
 const PROVIDERS = [
-  { id: "mercadopago", name: "Mercado Pago", color: "from-sky-500 to-blue-600", initials: "MP" },
-  { id: "stripe", name: "Stripe", color: "from-violet-500 to-indigo-600", initials: "S" },
-  { id: "kiwify", name: "Kiwify", color: "from-emerald-500 to-teal-600", initials: "K" },
-  { id: "hotmart", name: "Hotmart", color: "from-orange-500 to-red-600", initials: "H" },
-  { id: "eduzz", name: "Eduzz", color: "from-yellow-500 to-amber-600", initials: "E" },
-  { id: "monetizze", name: "Monetizze", color: "from-pink-500 to-rose-600", initials: "M" },
+  { id: "mercadopago", name: "Mercado Pago", brand: "#00B1EA", logo: "https://cdn.simpleicons.org/mercadopago/00B1EA", description: "Pix, boleto e cartão para o Brasil e LatAm." },
+  { id: "stripe", name: "Stripe", brand: "#635BFF", logo: "https://cdn.simpleicons.org/stripe/635BFF", description: "Pagamentos globais com cartão e assinaturas." },
+  { id: "kiwify", name: "Kiwify", brand: "#00C36A", logo: null, description: "Infoprodutos, afiliados e área de membros." },
+  { id: "hotmart", name: "Hotmart", brand: "#EF4E23", logo: "https://cdn.simpleicons.org/hotmart/EF4E23", description: "Cursos, ebooks e produtos digitais." },
+  { id: "eduzz", name: "Eduzz", brand: "#FFC629", logo: null, description: "Vendas de produtos digitais e físicos." },
+  { id: "monetizze", name: "Monetizze", brand: "#E91E63", logo: null, description: "Plataforma de vendas e afiliados." },
 ] as const;
 
 type Gateway = { id: string; provider: string; access_token: string | null; public_key: string | null; webhook_url: string | null; environment: string; status: string; last_tested_at: string | null };

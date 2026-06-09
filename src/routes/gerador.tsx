@@ -88,15 +88,30 @@ function Gerador() {
     };
   }, [navigate]);
 
+  const [savedId, setSavedId] = useState<string | null>(null);
+
   const generate = async (p: string) => {
     if (!p.trim()) return;
     setLoading(true);
     setSite(null);
     setPublishedSlug(null);
+    setSavedId(null);
     try {
       const spec = await run({ data: { prompt: p } });
       setSite(spec);
       toast.success("Site gerado!");
+      try {
+        const { data: sess } = await supabase.auth.getSession();
+        const uid = sess.session?.user.id;
+        if (uid) {
+          const { data: saved } = await supabase
+            .from("generated_sites")
+            .insert({ user_id: uid, prompt: p, spec: spec as never, brand: spec.brand })
+            .select("id")
+            .single();
+          if (saved?.id) setSavedId(saved.id);
+        }
+      } catch (err) { console.error("save history", err); }
     } catch (e) {
       console.error(e);
       toast.error("Falha ao gerar. Tente novamente.");
@@ -120,6 +135,9 @@ function Gerador() {
       });
       if (error) throw error;
       setPublishedSlug(slug);
+      if (savedId) {
+        await supabase.from("generated_sites").update({ published_slug: slug, spec: site as never }).eq("id", savedId);
+      }
       toast.success("Site publicado!");
     } catch (e) {
       console.error(e);
@@ -271,7 +289,7 @@ function Gerador() {
           )}
 
           <div className="overflow-hidden rounded-3xl border border-white/10 shadow-2xl">
-            <SitePreview spec={site} editMode={editMode} onChange={setSite} showNexoraBadge={!isPro} />
+            <SitePreview spec={site} editMode={editMode} onChange={setSite} showNexoraBadge={false} />
           </div>
         </section>
       )}

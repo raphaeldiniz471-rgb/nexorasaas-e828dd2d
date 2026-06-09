@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText, Output } from "ai";
+import { generateText } from "ai";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
@@ -27,78 +27,127 @@ async function buildSnapshot(supabase: any) {
   };
 }
 
-const InsightsSchema = z.object({
-  greeting: z.string(),
-  summary: z.string(),
-  cards: z.array(z.object({
-    title: z.string(),
-    value: z.string(),
-    tone: z.enum(["info", "success", "warning", "danger"]),
-  })).max(6),
-  priorities: z.array(z.string()).max(5),
-  alerts: z.array(z.string()).max(5),
-  opportunities: z.array(z.string()).max(5),
-  suggestion: z.string(),
-});
+type Tone = "info" | "success" | "warning" | "danger";
+type Card = { title: string; value: string; tone: Tone };
+
+function greet(d: Date) {
+  const h = d.getHours();
+  if (h < 12) return "Bom dia!";
+  if (h < 18) return "Boa tarde!";
+  return "Boa noite!";
+}
+
+function computeInsights(snap: Awaited<ReturnType<typeof buildSnapshot>>) {
+  const now = new Date(snap.now);
+  const todayStr = now.toISOString().slice(0, 10);
+
+  const todays = snap.appointments.filter((a: any) => (a.starts_at ?? "").slice(0, 10) === todayStr);
+  const overdue = snap.appointments.filter(
+    (a: any) => a.starts_at && new Date(a.starts_at) < now && a.status !== "done" && a.status !== "completed",
+  );
+  const upcoming = snap.appointments.filter((a: any) => a.starts_at && new Date(a.starts_at) > now);
+
+  const activeProjects = snap.projects.filter((p: any) => p.status !== "done" && p.status !== "archived");
+  const projectsDueSoon = activeProjects.filter((p: any) => {
+    if (!p.deadline) return false;
+    const days = (new Date(p.deadline).getTime() - now.getTime()) / 86400000;
+    return days >= 0 && days <= 7;
+  });
+
+  const income = snap.transactions.filter((t: any) => t.type === "income").reduce((s: number, t: any) => s + Number(t.amount || 0), 0);
+  const expense = snap.transactions.filter((t: any) => t.type === "expense").reduce((s: number, t: any) => s + Number(t.amount || 0), 0);
+
+  const paidSales = snap.sales.filter((s: any) => ["paid", "approved", "completed"].includes(String(s.status).toLowerCase()));
+  const salesTotal = paidSales.reduce((s: number, x: any) => s + Number(x.amount || 0), 0);
+
+  const fmt = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+  const cards: Card[] = [];
+  if (todays.length) cards.push({ title: "Hoje na agenda", value: `${todays.length} item(ns)`, tone: "info" });
+  if (overdue.length) cards.push({ title: "Atrasados", value: `${overdue.length}`, tone: "danger" });
+  if (upcoming.length) cards.push({ title: "Próximos compromissos", value: `${upcoming.length}`, tone: "info" });
+  if (activeProjects.length) cards.push({ title: "Projetos ativos", value: `${activeProjects.length}`, tone: "info" });
+  if (income || expense) cards.push({ title: "Saldo 7 dias", value: fmt(income - expense), tone: income - expense >= 0 ? "success" : "warning" });
+  if (paidSales.length) cards.push({ title: "Vendas pagas", value: `${paidSales.length} · ${fmt(salesTotal)}`, tone: "success" });
+  if (snap.sites.length) cards.push({ title: "Páginas publicadas", value: `${snap.sites.length}`, tone: "info" });
+
+  const priorities: string[] = [];
+  todays.slice(0, 3).forEach((a: any) => priorities.push(`Hoje: ${a.title}`));
+  projectsDueSoon.slice(0, 2).forEach((p: any) => priorities.push(`Prazo próximo: ${p.title}`));
+
+  const alerts: string[] = [];
+  overdue.slice(0, 5).forEach((a: any) => alerts.push(`Atrasado: ${a.title}`));
+  if (expense > income && (income || expense)) alerts.push(`Despesas (${fmt(expense)}) superam receitas (${fmt(income)}) nos últimos 7 dias.`);
+
+  const opportunities: string[] = [];
+  if (snap.sites.length === 0) opportunities.push("Crie sua primeira página de vendas para começar a captar leads.");
+  if (paidSales.length === 0 && snap.sites.length > 0) opportunities.push("Conecte um gateway de pagamento para registrar vendas reais.");
+  if (activeProjects.length > 0 && projectsDueSoon.length === 0) opportunities.push("Defina prazos nos projetos ativos para acompanhar entregas.");
+
+  return { cards: cards.slice(0, 6), priorities: priorities.slice(0, 5), alerts: alerts.slice(0, 5), opportunities: opportunities.slice(0, 5) };
+}
 
 export const getAssistantInsights = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase } = context;
     const snapshot = await buildSnapshot(supabase);
-
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
-    const gateway = createLovableAiGatewayProvider(key);
+    const now = new Date(snapshot.now);
 
     const hasData =
       snapshot.appointments.length + snapshot.projects.length + snapshot.transactions.length +
       snapshot.sales.length + snapshot.sites.length > 0;
 
-    const prompt = `Você é a Assistente Nexora — IA oficial integrada à conta deste usuário na plataforma Nexora SaaS.
+    const base = computeInsights(snapshot);
 
-REGRAS:
-- Use EXCLUSIVAMENTE os dados reais da conta abaixo. Nunca invente tarefas, projetos, números ou datas.
-- Se não houver dados suficientes em alguma seção, devolva arrays vazios e diga no summary que a conta ainda tem poucos dados.
-- Fale como assistente integrada: "suas tarefas", "seus projetos", "sua agenda", "sua conta da Nexora".
+    let summary = hasData
+      ? `Você tem ${snapshot.appointments.length} compromisso(s), ${snapshot.projects.length} projeto(s) e ${snapshot.sales.length} venda(s) recentes na sua conta.`
+      : "Sua conta ainda tem poucos dados. Cadastre tarefas, projetos ou agendamentos para receber insights personalizados.";
+    let suggestion = hasData
+      ? "Foque hoje nos itens marcados como prioridade."
+      : "Comece criando uma tarefa, um projeto ou publicando uma página.";
 
-DADOS REAIS DA CONTA (JSON):
-${JSON.stringify(snapshot, null, 2)}
+    const key = process.env.LOVABLE_API_KEY;
+    if (key && hasData) {
+      try {
+        const gateway = createLovableAiGatewayProvider(key);
+        const { text } = await generateText({
+          model: gateway("google/gemini-3-flash-preview"),
+          prompt: `Você é a Assistente Nexora. Com base nos dados reais da conta, escreva:
+RESUMO: 1 frase curta (máx 25 palavras) sobre o estado da conta hoje.
+SUGESTAO: 1 sugestão concreta e acionável (máx 20 palavras).
 
-Gere análise objetiva em português:
-- greeting: saudação curta conforme hora atual (Bom dia/Boa tarde/Boa noite).
-- summary: 1 frase resumindo o estado real da conta hoje${hasData ? "" : " (mencione que a conta ainda tem poucos dados)"}.
-- cards: até 6 cards baseados em dados reais (ex: "4 tarefas pendentes hoje"). Se não houver dados, devolva [].
-- priorities: até 5 prioridades acionáveis baseadas nos dados reais. [] se vazio.
-- alerts: até 5 alertas reais (atrasos, vencimentos). [] se vazio.
-- opportunities: até 5 oportunidades baseadas nos dados. [] se vazio.
-- suggestion: 1 sugestão concreta baseada nos dados, ou convite a popular a conta se vazia.`;
+Dados:
+${JSON.stringify({
+  appointments_today: base.priorities.length,
+  overdue: snapshot.appointments.filter((a: any) => a.starts_at && new Date(a.starts_at) < now).length,
+  active_projects: snapshot.projects.length,
+  sales: snapshot.sales.length,
+  sites: snapshot.sites.length,
+}, null, 2)}
 
-    const fallback = {
-      greeting: "Olá!",
-      summary: hasData
-        ? "Sua conta tem dados, mas a análise automática falhou. Tente novamente em instantes."
-        : "Sua conta ainda tem poucos dados. Cadastre tarefas, projetos ou agendamentos para receber insights.",
-      cards: [],
-      priorities: [],
-      alerts: [],
-      opportunities: [],
-      suggestion: hasData
-        ? "Atualize a análise em alguns segundos."
-        : "Comece criando uma tarefa ou agendamento.",
-    };
-
-    try {
-      const { output } = await generateText({
-        model: gateway("google/gemini-3-flash-preview"),
-        output: Output.object({ schema: InsightsSchema }),
-        prompt,
-      });
-      return output;
-    } catch (err) {
-      console.error("[assistant-insights] generation failed:", err);
-      return fallback;
+Responda EXATAMENTE neste formato:
+RESUMO: ...
+SUGESTAO: ...`,
+        });
+        const r = text.match(/RESUMO:\s*(.+)/i)?.[1]?.trim();
+        const s = text.match(/SUGESTAO:\s*(.+)/i)?.[1]?.trim();
+        if (r) summary = r;
+        if (s) suggestion = s;
+      } catch (err) {
+        console.error("[assistant-insights] AI text failed, using deterministic fallback:", err);
+      }
     }
+
+    return {
+      greeting: greet(now),
+      summary,
+      cards: base.cards,
+      priorities: base.priorities,
+      alerts: base.alerts,
+      opportunities: base.opportunities,
+      suggestion,
+    };
   });
 
 const PageSchema = z.object({

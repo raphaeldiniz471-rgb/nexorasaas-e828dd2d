@@ -215,7 +215,7 @@ export function SitePreview({
       </section>
 
 
-      <section className="px-8 py-28" style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}99)` }}>
+      <section id="faq" className="px-8 py-28" style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}99)` }}>
         <div className="mx-auto max-w-3xl">
           <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">Perguntas frequentes</h2>
           <div className="mt-10 space-y-3">

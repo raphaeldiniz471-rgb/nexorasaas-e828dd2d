@@ -167,7 +167,7 @@ export function SitePreview({
       ) : null}
 
 
-      <section className="px-8" data-reveal>
+      <section id="stats" className="px-8" data-reveal>
         <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden rounded-2xl md:grid-cols-3" style={{ background: `${p.text}10`, border: cardBorder }}>
           {spec.stats.map((s, i) => (
             <div key={i} className="px-6 py-10 text-center backdrop-blur" style={{ background: glass }}>

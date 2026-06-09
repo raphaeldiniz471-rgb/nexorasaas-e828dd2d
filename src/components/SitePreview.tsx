@@ -226,20 +226,21 @@ export function SitePreview({
 
       <footer className="px-8 py-10 text-center text-xs" style={{ color: p.muted, borderTop: `1px solid ${p.text}10` }}>
         <div>{spec.footer}</div>
-        {showNexoraBadge && (
-          <a
-            href="https://nexorasaas.lovable.app"
-            target="_blank"
-            rel="noreferrer"
-            className="nx-btn mt-4 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium backdrop-blur"
-            style={{ borderColor: `${p.text}22`, background: `${p.surface}66`, color: p.text }}
-          >
-            <span style={{ background: accentGrad, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>⚡</span>
-            <span>Criado com</span>
-            <span className="font-semibold" style={{ background: accentGrad, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>Nexora AI</span>
-          </a>
-        )}
       </footer>
+
+      {showNexoraBadge && (
+        <a
+          href="https://nexorasaas.lovable.app"
+          target="_blank"
+          rel="noreferrer"
+          className="nx-btn fixed bottom-4 right-4 z-[60] inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium shadow-2xl backdrop-blur-xl"
+          style={{ borderColor: `${p.text}22`, background: `${p.bg}cc`, color: p.text, boxShadow: `0 10px 30px -10px ${p.accent}` }}
+        >
+          <span style={{ background: accentGrad, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>⚡</span>
+          <span>Criado com</span>
+          <span className="font-semibold" style={{ background: accentGrad, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>Nexora AI</span>
+        </a>
+      )}
     </div>
   );
 }

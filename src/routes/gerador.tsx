@@ -257,14 +257,34 @@ function Gerador() {
         {questions.length > 0 && (
           <div className="card-premium mt-4 rounded-3xl p-5 space-y-3">
             <div className="text-xs uppercase tracking-wider text-violet-300">Refinamento da IA</div>
-            {questions.map((q, i) => (
-              <div key={i}>
-                <label className="block text-sm font-medium mb-1">{q}</label>
+            {questions.map((item, i) => (
+              <div key={i} className="space-y-2">
+                <label className="block text-sm font-medium">{item.q}</label>
+                {item.options.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {item.options.map((opt) => {
+                      const active = selected[i]?.includes(opt);
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setSelected((prev) => prev.map((arr, idx) => {
+                            if (idx !== i) return arr;
+                            return active ? arr.filter((o) => o !== opt) : [...arr, opt];
+                          }))}
+                          className={`rounded-full border px-3 py-1 text-xs transition ${active ? "border-violet-400 bg-violet-500/20 text-white" : "border-white/10 bg-white/[0.02] text-muted-foreground hover:text-foreground"}`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 <Textarea
                   value={answers[i] ?? ""}
                   onChange={(e) => setAnswers((prev) => prev.map((a, idx) => (idx === i ? e.target.value : a)))}
-                  className="min-h-[60px] bg-white/[0.02] border-white/10 text-sm"
-                  placeholder="Sua resposta..."
+                  className="min-h-[50px] bg-white/[0.02] border-white/10 text-sm"
+                  placeholder="Detalhes adicionais (opcional)..."
                 />
               </div>
             ))}

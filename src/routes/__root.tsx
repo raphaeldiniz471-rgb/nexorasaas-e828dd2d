@@ -109,8 +109,56 @@ function RootShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+function getSubdomainSlug(): string | null {
+  if (typeof window === "undefined") return null;
+  const host = window.location.hostname.toLowerCase();
+  const parts = host.split(".");
+  // nexora.app (2 parts) → apex, sem subdomínio
+  if (host === "nexora.app" || host === "www.nexora.app") return null;
+  if (parts.length >= 3 && parts.slice(-2).join(".") === "nexora.app") {
+    const sub = parts.slice(0, -2).join(".");
+    if (sub && sub !== "www" && sub !== "app") return sub;
+  }
+  return null;
+}
+
+function SubdomainSite({ slug }: { slug: string }) {
+  const [state, setState] = (require("react") as typeof import("react")).useState<{ loading: boolean; spec: unknown | null }>({ loading: true, spec: null });
+  const React = require("react") as typeof import("react");
+  React.useEffect(() => {
+    import("@/integrations/supabase/client").then(({ supabase }) => {
+      supabase.from("published_sites").select("spec").eq("slug", slug).maybeSingle()
+        .then(({ data }) => setState({ loading: false, spec: data?.spec ?? null }));
+    });
+  }, [slug]);
+  if (state.loading) {
+    return <div className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground">Carregando…</div>;
+  }
+  if (!state.spec) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-background text-foreground">
+        <div className="text-center">
+          <h1 className="text-2xl font-semibold">Site não encontrado</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Este endereço não corresponde a nenhum site publicado.</p>
+        </div>
+      </div>
+    );
+  }
+  const { SitePreview } = require("@/components/SitePreview") as typeof import("@/components/SitePreview");
+  return <SitePreview spec={state.spec as Parameters<typeof SitePreview>[0]["spec"]} showNexoraBadge />;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const slug = getSubdomainSlug();
+
+  if (slug) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <SubdomainSite slug={slug} />
+      </QueryClientProvider>
+    );
+  }
 
   return (
     <QueryClientProvider client={queryClient}>

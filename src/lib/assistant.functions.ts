@@ -74,13 +74,31 @@ Gere análise objetiva em português:
 - opportunities: até 5 oportunidades baseadas nos dados. [] se vazio.
 - suggestion: 1 sugestão concreta baseada nos dados, ou convite a popular a conta se vazia.`;
 
-    const { output } = await generateText({
-      model: gateway("google/gemini-3-flash-preview"),
-      output: Output.object({ schema: InsightsSchema }),
-      prompt,
-    });
+    const fallback = {
+      greeting: "Olá!",
+      summary: hasData
+        ? "Sua conta tem dados, mas a análise automática falhou. Tente novamente em instantes."
+        : "Sua conta ainda tem poucos dados. Cadastre tarefas, projetos ou agendamentos para receber insights.",
+      cards: [],
+      priorities: [],
+      alerts: [],
+      opportunities: [],
+      suggestion: hasData
+        ? "Atualize a análise em alguns segundos."
+        : "Comece criando uma tarefa ou agendamento.",
+    };
 
-    return output;
+    try {
+      const { output } = await generateText({
+        model: gateway("google/gemini-3-flash-preview"),
+        output: Output.object({ schema: InsightsSchema }),
+        prompt,
+      });
+      return output;
+    } catch (err) {
+      console.error("[assistant-insights] generation failed:", err);
+      return fallback;
+    }
   });
 
 const PageSchema = z.object({

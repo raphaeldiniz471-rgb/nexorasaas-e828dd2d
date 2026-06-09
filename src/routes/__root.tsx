@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -7,6 +8,9 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import { SitePreview } from "@/components/SitePreview";
+import type { SiteSpec } from "@/lib/site-generator.functions";
 
 import appCss from "../styles.css?url";
 
@@ -109,8 +113,52 @@ function RootShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+function getSubdomainSlug(): string | null {
+  if (typeof window === "undefined") return null;
+  const host = window.location.hostname.toLowerCase();
+  const parts = host.split(".");
+  // nexora.app (2 parts) → apex, sem subdomínio
+  if (host === "nexora.app" || host === "www.nexora.app") return null;
+  if (parts.length >= 3 && parts.slice(-2).join(".") === "nexora.app") {
+    const sub = parts.slice(0, -2).join(".");
+    if (sub && sub !== "www" && sub !== "app") return sub;
+  }
+  return null;
+}
+
+function SubdomainSite({ slug }: { slug: string }) {
+  const [state, setState] = useState<{ loading: boolean; spec: SiteSpec | null }>({ loading: true, spec: null });
+  useEffect(() => {
+    supabase.from("published_sites").select("spec").eq("slug", slug).maybeSingle()
+      .then(({ data }) => setState({ loading: false, spec: (data?.spec ?? null) as SiteSpec | null }));
+  }, [slug]);
+  if (state.loading) {
+    return <div className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground">Carregando…</div>;
+  }
+  if (!state.spec) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-background text-foreground">
+        <div className="text-center">
+          <h1 className="text-2xl font-semibold">Site não encontrado</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Este endereço não corresponde a nenhum site publicado.</p>
+        </div>
+      </div>
+    );
+  }
+  return <SitePreview spec={state.spec} showNexoraBadge />;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const slug = getSubdomainSlug();
+
+  if (slug) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <SubdomainSite slug={slug} />
+      </QueryClientProvider>
+    );
+  }
 
   return (
     <QueryClientProvider client={queryClient}>

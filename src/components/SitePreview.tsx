@@ -75,6 +75,7 @@ export function SitePreview({
         backgroundImage: `radial-gradient(1200px 600px at 50% -200px, ${p.accent}18, transparent 60%)`,
       }}
     >
+      <span id="top" />
       <link rel="stylesheet" href={fontUrl} />
       <style>{`
         @keyframes nx-float { 0%,100%{transform:translate3d(0,0,0)} 50%{transform:translate3d(0,-14px,0)} }
@@ -97,17 +98,21 @@ export function SitePreview({
         className="sticky top-0 z-50 flex items-center justify-between px-8 py-4 backdrop-blur-xl"
         style={{ background: `${p.bg}aa`, borderBottom: `1px solid ${p.text}10` }}
       >
-        <E value={spec.brand} onSet={(v) => set({ brand: v })} className="text-base font-bold tracking-tight" />
+        <a href="#top" className="text-base font-bold tracking-tight" style={{ color: p.text }}>
+          <E value={spec.brand} onSet={(v) => set({ brand: v })} className="text-base font-bold tracking-tight" />
+        </a>
         <div className="hidden gap-7 text-sm md:flex" style={{ color: p.muted }}>
-          <span className="nx-link cursor-pointer">Recursos</span>
-          <span className="nx-link cursor-pointer">Preços</span>
-          <span className="nx-link cursor-pointer">Sobre</span>
-          <span className="nx-link cursor-pointer">Contato</span>
+          <a href="#features" className="nx-link cursor-pointer">Recursos</a>
+          <a href="#stats" className="nx-link cursor-pointer">Resultados</a>
+          <a href="#testimonials" className="nx-link cursor-pointer">Depoimentos</a>
+          <a href="#faq" className="nx-link cursor-pointer">FAQ</a>
+          <a href="#cta" className="nx-link cursor-pointer">Contato</a>
         </div>
-        <button className="nx-btn nx-grad-anim rounded-full px-4 py-2 text-xs font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 8px 24px -8px ${p.accent}` }}>
+        <a href="#cta" className="nx-btn nx-grad-anim rounded-full px-4 py-2 text-xs font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 8px 24px -8px ${p.accent}` }}>
           {spec.hero.ctaPrimary}
-        </button>
+        </a>
       </nav>
+
 
       <header className="relative overflow-hidden px-8 py-28 text-center">
         <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
@@ -132,12 +137,12 @@ export function SitePreview({
             className="mx-auto mt-6 max-w-xl text-base md:text-lg"
           />
           <div className="mt-10 flex flex-wrap justify-center gap-3">
-            <button className="nx-btn nx-grad-anim rounded-full px-7 py-3.5 text-sm font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}>
+            <a href="#cta" className="nx-btn nx-grad-anim rounded-full px-7 py-3.5 text-sm font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}>
               {spec.hero.ctaPrimary}
-            </button>
-            <button className="nx-btn rounded-full border px-7 py-3.5 text-sm font-semibold backdrop-blur" style={{ borderColor: `${p.text}22`, color: p.text, background: `${p.surface}55` }}>
+            </a>
+            <a href="#features" className="nx-btn rounded-full border px-7 py-3.5 text-sm font-semibold backdrop-blur" style={{ borderColor: `${p.text}22`, color: p.text, background: `${p.surface}55` }}>
               {spec.hero.ctaSecondary}
-            </button>
+            </a>
           </div>
           {spec.images?.hero && (
             <div className="relative mx-auto mt-16 max-w-5xl overflow-hidden rounded-3xl border" style={{ borderColor: `${p.text}1f`, boxShadow: `0 40px 120px -30px ${p.accent}` }}>
@@ -162,7 +167,7 @@ export function SitePreview({
       ) : null}
 
 
-      <section className="px-8" data-reveal>
+      <section id="stats" className="px-8" data-reveal>
         <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden rounded-2xl md:grid-cols-3" style={{ background: `${p.text}10`, border: cardBorder }}>
           {spec.stats.map((s, i) => (
             <div key={i} className="px-6 py-10 text-center backdrop-blur" style={{ background: glass }}>
@@ -173,7 +178,7 @@ export function SitePreview({
         </div>
       </section>
 
-      <section className="px-8 py-28">
+      <section id="features" className="px-8 py-28">
         <div className="mx-auto max-w-6xl">
           <h2 data-reveal className="max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">Tudo o que você precisa. Nada que você não precisa.</h2>
           <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -188,7 +193,7 @@ export function SitePreview({
         </div>
       </section>
 
-      <section className="relative px-8 py-28" style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}aa, ${p.surface}00)` }}>
+      <section id="testimonials" className="relative px-8 py-28" style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}aa, ${p.surface}00)` }}>
         <div className="mx-auto max-w-6xl">
           <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">Quem usa, recomenda.</h2>
           <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -210,7 +215,7 @@ export function SitePreview({
       </section>
 
 
-      <section className="px-8 py-28" style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}99)` }}>
+      <section id="faq" className="px-8 py-28" style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}99)` }}>
         <div className="mx-auto max-w-3xl">
           <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">Perguntas frequentes</h2>
           <div className="mt-10 space-y-3">
@@ -227,7 +232,7 @@ export function SitePreview({
         </div>
       </section>
 
-      <section className="px-8 py-28 text-center">
+      <section id="cta" className="px-8 py-28 text-center">
         <div data-reveal className="relative mx-auto max-w-3xl overflow-hidden rounded-3xl p-12 md:p-16" style={{
           background: `linear-gradient(135deg, ${p.accent}26, ${p.accent2}14, ${p.surface}cc)`,
           border: `1px solid ${p.accent}55`,
@@ -237,12 +242,17 @@ export function SitePreview({
           <div className="relative">
             <h2 className="text-3xl font-bold tracking-tight md:text-5xl">{spec.cta.headline}</h2>
             <p className="mx-auto mt-5 max-w-md text-sm md:text-base" style={{ color: p.muted }}>{spec.cta.sub}</p>
-            <button className="nx-btn nx-grad-anim mt-9 rounded-full px-8 py-4 text-sm font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}>
+            <a
+              href={`mailto:contato@${spec.brand.toLowerCase().replace(/[^a-z0-9]+/g, "") || "site"}.com?subject=${encodeURIComponent("Contato via site - " + spec.brand)}`}
+              className="nx-btn nx-grad-anim mt-9 inline-block rounded-full px-8 py-4 text-sm font-semibold"
+              style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}
+            >
               {spec.cta.button}
-            </button>
+            </a>
           </div>
         </div>
       </section>
+
 
       <footer className="px-8 py-10 text-center text-xs" style={{ color: p.muted, borderTop: `1px solid ${p.text}10` }}>
         <div>{spec.footer}</div>

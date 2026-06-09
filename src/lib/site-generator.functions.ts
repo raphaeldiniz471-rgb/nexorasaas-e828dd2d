@@ -276,7 +276,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
 }
 
 export const generateSite = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3).max(500) }).parse(d))
+  .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3).max(10000) }).parse(d))
   .handler(async ({ data }) => {
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("LOVABLE_API_KEY missing");
@@ -348,3 +348,30 @@ Vocabulário 100% do nicho do prompt, autoridade, prova social específica. Seed
       throw new Error("Falha ao estruturar o site gerado. Tente novamente com um prompt mais específico.");
     }
   });
+
+export const clarifySite = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3).max(10000) }).parse(d))
+  .handler(async ({ data }) => {
+    const key = process.env.LOVABLE_API_KEY;
+    if (!key) throw new Error("LOVABLE_API_KEY missing");
+    const gateway = createLovableAiGatewayProvider(key);
+    try {
+      const { text } = await generateText({
+        model: gateway("google/gemini-3-flash-preview"),
+        temperature: 0.6,
+        system:
+          "Você é um estrategista de produto. Receba um briefing extenso de site e gere de 3 a 5 perguntas CURTAS, objetivas e específicas que removam ambiguidade antes de criar o site. " +
+          "Perguntas em PORTUGUÊS, diretas, sem repetir o que já foi dito, focadas em decisões reais (público, tom, oferta principal, cores/estilo, CTA principal, integrações). " +
+          "Retorne SOMENTE JSON válido no formato: { \"questions\": [\"...\", \"...\"] }.",
+        prompt: `Briefing recebido:\n\n${data.prompt}\n\nGere as perguntas.`,
+      });
+      const raw = text.match(/\{[\s\S]*\}/)?.[0] ?? "{}";
+      const parsed = JSON.parse(raw.replace(/```json|```/g, "")) as { questions?: unknown };
+      const list = Array.isArray(parsed.questions) ? parsed.questions.filter((q): q is string => typeof q === "string" && q.trim().length > 0) : [];
+      return { questions: list.slice(0, 5) };
+    } catch (e) {
+      console.error("clarifySite failed", e);
+      return { questions: [] as string[] };
+    }
+  });
+

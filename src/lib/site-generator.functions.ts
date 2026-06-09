@@ -276,7 +276,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
 }
 
 export const generateSite = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3).max(500) }).parse(d))
+  .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3).max(10000) }).parse(d))
   .handler(async ({ data }) => {
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("LOVABLE_API_KEY missing");

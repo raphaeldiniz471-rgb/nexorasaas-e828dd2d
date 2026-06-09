@@ -19,11 +19,17 @@ const SUGGESTIONS = [
 
 export function NexoraAssistantButton() {
   const [open, setOpen] = useState(false);
+  const [sessionKey, setSessionKey] = useState(0);
+
+  const handleOpenChange = (next: boolean) => {
+    if (next && !open) setSessionKey((k) => k + 1);
+    setOpen(next);
+  };
 
   return (
     <>
       <button
-        onClick={() => setOpen(true)}
+        onClick={() => handleOpenChange(true)}
         aria-label="Abrir Assistente Nexora"
         className="fixed bottom-6 left-6 z-50 group inline-flex items-center gap-2 rounded-full pl-3 pr-4 py-3 bg-gradient-to-br from-violet-600 to-blue-600 text-white shadow-xl shadow-violet-900/40 hover:scale-105 transition-transform"
       >
@@ -34,7 +40,7 @@ export function NexoraAssistantButton() {
         <span className="text-sm font-semibold hidden sm:inline">Assistente Nexora</span>
       </button>
 
-      <Sheet open={open} onOpenChange={setOpen}>
+      <Sheet open={open} onOpenChange={handleOpenChange}>
         <SheetContent
           side="left"
           className="p-0 w-full sm:w-[380px] lg:w-[420px] sm:max-w-[420px] flex flex-col gap-0 bg-gradient-to-b from-background via-background to-violet-950/20 border-r border-violet-500/20"

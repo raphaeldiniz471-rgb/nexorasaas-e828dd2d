@@ -38,7 +38,17 @@ function Gerador() {
   const [editMode, setEditMode] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
+  const [isPro, setIsPro] = useState(false);
   const run = useServerFn(generateSite);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(async ({ data }) => {
+      const uid = data.session?.user.id;
+      if (!uid) return;
+      const { data: prof } = await supabase.from("profiles").select("plan").eq("id", uid).maybeSingle();
+      setIsPro((prof as { plan?: string } | null)?.plan === "pro");
+    });
+  }, []);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {

@@ -40,6 +40,10 @@ function Gerador() {
   const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
   const [isPro, setIsPro] = useState(false);
   const run = useServerFn(generateSite);
+  const askClarify = useServerFn(clarifySite);
+  const [questions, setQuestions] = useState<string[]>([]);
+  const [answers, setAnswers] = useState<string[]>([]);
+  const [clarifying, setClarifying] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {

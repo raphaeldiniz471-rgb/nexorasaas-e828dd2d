@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Sparkles, Wand2, Loader2, ArrowLeft, Pencil, Check, Rocket, Copy, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
-import { generateSite, type SiteSpec } from "@/lib/site-generator.functions";
+import { generateSite, clarifySite, type SiteSpec } from "@/lib/site-generator.functions";
 import { SitePreview } from "@/components/SitePreview";
 
 export const Route = createFileRoute("/gerador")({

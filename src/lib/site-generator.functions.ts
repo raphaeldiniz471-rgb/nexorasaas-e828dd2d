@@ -116,7 +116,21 @@ const DEFAULT_SITE: SiteSpec = {
     button: "Quero meu site",
   },
   footer: "© Studio Prime. Todos os direitos reservados.",
+  imageKeywords: ["modern office", "creative team", "premium workspace"],
+  images: {
+    hero: "https://loremflickr.com/1600/900/modern,office,premium",
+    gallery: [
+      "https://loremflickr.com/800/600/creative,team",
+      "https://loremflickr.com/800/600/premium,workspace",
+      "https://loremflickr.com/800/600/modern,design",
+    ],
+  },
 };
+
+function imageUrl(keyword: string, w = 1600, h = 900) {
+  const slug = keyword.toLowerCase().replace(/[^a-z0-9\s,]/g, "").trim().split(/\s+/).slice(0, 4).join(",");
+  return `https://loremflickr.com/${w}/${h}/${encodeURIComponent(slug || "premium")}?lock=${Math.abs(slug.split("").reduce((a, c) => a + c.charCodeAt(0), 0))}`;
+}
 
 function cleanText(value: string | undefined, fallback: string) {
   const text = value?.replace(/```json|```/gi, "").replace(/\s+/g, " ").trim();

@@ -138,6 +138,7 @@ function Gerador() {
         if (res.questions.length > 0) {
           setQuestions(res.questions);
           setAnswers(new Array(res.questions.length).fill(""));
+          setSelected(res.questions.map(() => []));
           toast.info("Algumas perguntas para refinar o site.");
         } else {
           await generate(prompt);
@@ -151,7 +152,12 @@ function Gerador() {
       return;
     }
     if (questions.length > 0) {
-      const enriched = `${prompt}\n\nRespostas a perguntas de refinamento:\n${questions.map((q, i) => `- ${q}\n  Resposta: ${answers[i] || "(sem resposta)"}`).join("\n")}`;
+      const enriched = `${prompt}\n\nRespostas a perguntas de refinamento:\n${questions.map((item, i) => {
+        const chips = (selected[i] ?? []).join(", ");
+        const free = answers[i]?.trim() ?? "";
+        const resp = [chips, free].filter(Boolean).join(" | ") || "(sem resposta)";
+        return `- ${item.q}\n  Resposta: ${resp}`;
+      }).join("\n")}`;
       await generate(enriched);
       return;
     }

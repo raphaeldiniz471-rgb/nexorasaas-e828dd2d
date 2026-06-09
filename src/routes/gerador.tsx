@@ -4,7 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Sparkles, Wand2, Loader2, ArrowLeft, Pencil, Check, Rocket, Copy, ExternalLink } from "lucide-react";
+import { Sparkles, Wand2, Loader2, ArrowLeft, Pencil, Check, Rocket, Copy, ExternalLink, Globe } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { generateSite, clarifySite, type SiteSpec } from "@/lib/site-generator.functions";
 import { SitePreview } from "@/components/SitePreview";
@@ -41,9 +42,11 @@ function Gerador() {
   const [isPro, setIsPro] = useState(false);
   const run = useServerFn(generateSite);
   const askClarify = useServerFn(clarifySite);
-  const [questions, setQuestions] = useState<string[]>([]);
+  const [questions, setQuestions] = useState<{ q: string; options: string[] }[]>([]);
   const [answers, setAnswers] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[][]>([]);
   const [clarifying, setClarifying] = useState(false);
+  const [customSlug, setCustomSlug] = useState("");
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -105,6 +108,8 @@ function Gerador() {
       setSite(spec);
       setQuestions([]);
       setAnswers([]);
+      setSelected([]);
+      setCustomSlug(spec.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40));
       toast.success("Site gerado!");
       try {
         const { data: sess } = await supabase.auth.getSession();
@@ -135,6 +140,7 @@ function Gerador() {
         if (res.questions.length > 0) {
           setQuestions(res.questions);
           setAnswers(new Array(res.questions.length).fill(""));
+          setSelected(res.questions.map(() => []));
           toast.info("Algumas perguntas para refinar o site.");
         } else {
           await generate(prompt);
@@ -148,7 +154,12 @@ function Gerador() {
       return;
     }
     if (questions.length > 0) {
-      const enriched = `${prompt}\n\nRespostas a perguntas de refinamento:\n${questions.map((q, i) => `- ${q}\n  Resposta: ${answers[i] || "(sem resposta)"}`).join("\n")}`;
+      const enriched = `${prompt}\n\nRespostas a perguntas de refinamento:\n${questions.map((item, i) => {
+        const chips = (selected[i] ?? []).join(", ");
+        const free = answers[i]?.trim() ?? "";
+        const resp = [chips, free].filter(Boolean).join(" | ") || "(sem resposta)";
+        return `- ${item.q}\n  Resposta: ${resp}`;
+      }).join("\n")}`;
       await generate(enriched);
       return;
     }
@@ -163,9 +174,14 @@ function Gerador() {
       const { data: sess } = await supabase.auth.getSession();
       const uid = sess.session?.user.id;
       if (!uid) throw new Error("Sessão expirada");
-      const slug =
-        site.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) +
-        "-" + Math.random().toString(36).slice(2, 7);
+      const base = (customSlug.trim() || site.brand)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 40);
+      let slug = base || "site";
+      const { data: exists } = await supabase.from("published_sites").select("slug").eq("slug", slug).maybeSingle();
+      if (exists) slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
       const { error } = await supabase.from("published_sites").insert({
         slug, user_id: uid, spec: site as never,
       });
@@ -177,7 +193,7 @@ function Gerador() {
       toast.success("Site publicado!");
     } catch (e) {
       console.error(e);
-      toast.error("Falha ao publicar.");
+      toast.error("Falha ao publicar. Tente outro nome de domínio.");
     } finally {
       setPublishing(false);
     }
@@ -248,14 +264,34 @@ function Gerador() {
         {questions.length > 0 && (
           <div className="card-premium mt-4 rounded-3xl p-5 space-y-3">
             <div className="text-xs uppercase tracking-wider text-violet-300">Refinamento da IA</div>
-            {questions.map((q, i) => (
-              <div key={i}>
-                <label className="block text-sm font-medium mb-1">{q}</label>
+            {questions.map((item, i) => (
+              <div key={i} className="space-y-2">
+                <label className="block text-sm font-medium">{item.q}</label>
+                {item.options.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {item.options.map((opt) => {
+                      const active = selected[i]?.includes(opt);
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setSelected((prev) => prev.map((arr, idx) => {
+                            if (idx !== i) return arr;
+                            return active ? arr.filter((o) => o !== opt) : [...arr, opt];
+                          }))}
+                          className={`rounded-full border px-3 py-1 text-xs transition ${active ? "border-violet-400 bg-violet-500/20 text-white" : "border-white/10 bg-white/[0.02] text-muted-foreground hover:text-foreground"}`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 <Textarea
                   value={answers[i] ?? ""}
                   onChange={(e) => setAnswers((prev) => prev.map((a, idx) => (idx === i ? e.target.value : a)))}
-                  className="min-h-[60px] bg-white/[0.02] border-white/10 text-sm"
-                  placeholder="Sua resposta..."
+                  className="min-h-[50px] bg-white/[0.02] border-white/10 text-sm"
+                  placeholder="Detalhes adicionais (opcional)..."
                 />
               </div>
             ))}
@@ -308,6 +344,20 @@ function Gerador() {
               </Button>
             </div>
           </div>
+
+          {!publishedSlug && (
+            <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.02] p-3">
+              <Globe className="h-4 w-4 text-violet-300 shrink-0" />
+              <span className="text-xs text-muted-foreground shrink-0">Seu domínio:</span>
+              <Input
+                value={customSlug}
+                onChange={(e) => setCustomSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+                placeholder="meu-site"
+                className="h-8 flex-1 min-w-[140px] bg-transparent border-white/10 text-sm"
+              />
+              <span className="text-xs text-muted-foreground truncate">.nexora.app</span>
+            </div>
+          )}
 
           {publishedSlug && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.04] p-4">

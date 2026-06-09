@@ -62,5 +62,5 @@ function PublicSite() {
     );
   }
 
-  return <SitePreview spec={spec} />;
+  return <SitePreview spec={spec} showNexoraBadge={showBadge} />;
 }

@@ -31,6 +31,8 @@ const SiteSchema = z.object({
   faq: z.array(z.object({ q: z.string(), a: z.string() })).min(3).max(6),
   cta: z.object({ headline: z.string(), sub: z.string(), button: z.string() }),
   footer: z.string(),
+  imageKeywords: z.array(z.string()).min(3).max(6),
+  images: z.object({ hero: z.string(), gallery: z.array(z.string()).min(3).max(6) }),
 });
 
 const DraftSiteSchema = z.object({

@@ -172,9 +172,14 @@ function Gerador() {
       const { data: sess } = await supabase.auth.getSession();
       const uid = sess.session?.user.id;
       if (!uid) throw new Error("Sessão expirada");
-      const slug =
-        site.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) +
-        "-" + Math.random().toString(36).slice(2, 7);
+      const base = (customSlug.trim() || site.brand)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 40);
+      let slug = base || "site";
+      const { data: exists } = await supabase.from("published_sites").select("slug").eq("slug", slug).maybeSingle();
+      if (exists) slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
       const { error } = await supabase.from("published_sites").insert({
         slug, user_id: uid, spec: site as never,
       });
@@ -186,7 +191,7 @@ function Gerador() {
       toast.success("Site publicado!");
     } catch (e) {
       console.error(e);
-      toast.error("Falha ao publicar.");
+      toast.error("Falha ao publicar. Tente outro nome de domínio.");
     } finally {
       setPublishing(false);
     }

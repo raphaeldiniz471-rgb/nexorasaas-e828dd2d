@@ -419,6 +419,39 @@ export type Database = {
           },
         ]
       }
+      generated_sites: {
+        Row: {
+          brand: string | null
+          created_at: string
+          id: string
+          prompt: string
+          published_slug: string | null
+          spec: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          brand?: string | null
+          created_at?: string
+          id?: string
+          prompt: string
+          published_slug?: string | null
+          spec: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          brand?: string | null
+          created_at?: string
+          id?: string
+          prompt?: string
+          published_slug?: string | null
+          spec?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       modules: {
         Row: {
           created_at: string

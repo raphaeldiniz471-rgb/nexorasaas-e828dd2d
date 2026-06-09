@@ -137,12 +137,12 @@ export function SitePreview({
             className="mx-auto mt-6 max-w-xl text-base md:text-lg"
           />
           <div className="mt-10 flex flex-wrap justify-center gap-3">
-            <button className="nx-btn nx-grad-anim rounded-full px-7 py-3.5 text-sm font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}>
+            <a href="#cta" className="nx-btn nx-grad-anim rounded-full px-7 py-3.5 text-sm font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}>
               {spec.hero.ctaPrimary}
-            </button>
-            <button className="nx-btn rounded-full border px-7 py-3.5 text-sm font-semibold backdrop-blur" style={{ borderColor: `${p.text}22`, color: p.text, background: `${p.surface}55` }}>
+            </a>
+            <a href="#features" className="nx-btn rounded-full border px-7 py-3.5 text-sm font-semibold backdrop-blur" style={{ borderColor: `${p.text}22`, color: p.text, background: `${p.surface}55` }}>
               {spec.hero.ctaSecondary}
-            </button>
+            </a>
           </div>
           {spec.images?.hero && (
             <div className="relative mx-auto mt-16 max-w-5xl overflow-hidden rounded-3xl border" style={{ borderColor: `${p.text}1f`, boxShadow: `0 40px 120px -30px ${p.accent}` }}>

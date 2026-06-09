@@ -31,6 +31,8 @@ const SiteSchema = z.object({
   faq: z.array(z.object({ q: z.string(), a: z.string() })).min(3).max(6),
   cta: z.object({ headline: z.string(), sub: z.string(), button: z.string() }),
   footer: z.string(),
+  imageKeywords: z.array(z.string()).min(3).max(6),
+  images: z.object({ hero: z.string(), gallery: z.array(z.string()).min(3).max(6) }),
 });
 
 const DraftSiteSchema = z.object({
@@ -114,7 +116,21 @@ const DEFAULT_SITE: SiteSpec = {
     button: "Quero meu site",
   },
   footer: "© Studio Prime. Todos os direitos reservados.",
+  imageKeywords: ["modern office", "creative team", "premium workspace"],
+  images: {
+    hero: "https://loremflickr.com/1600/900/modern,office,premium",
+    gallery: [
+      "https://loremflickr.com/800/600/creative,team",
+      "https://loremflickr.com/800/600/premium,workspace",
+      "https://loremflickr.com/800/600/modern,design",
+    ],
+  },
 };
+
+function imageUrl(keyword: string, w = 1600, h = 900) {
+  const slug = keyword.toLowerCase().replace(/[^a-z0-9\s,]/g, "").trim().split(/\s+/).slice(0, 4).join(",");
+  return `https://loremflickr.com/${w}/${h}/${encodeURIComponent(slug || "premium")}?lock=${Math.abs(slug.split("").reduce((a, c) => a + c.charCodeAt(0), 0))}`;
+}
 
 function cleanText(value: string | undefined, fallback: string) {
   const text = value?.replace(/```json|```/gi, "").replace(/\s+/g, " ").trim();
@@ -242,6 +258,20 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
       button: cleanText(draft.cta?.button, DEFAULT_SITE.cta.button),
     },
     footer: cleanText(draft.footer, DEFAULT_SITE.footer),
+    imageKeywords: (() => {
+      const rawKw = (draft as { imageKeywords?: unknown }).imageKeywords;
+      const list = Array.isArray(rawKw) ? rawKw.filter((v): v is string => typeof v === "string" && v.trim().length > 0) : [];
+      return (list.length >= 3 ? list : [...list, ...DEFAULT_SITE.imageKeywords]).slice(0, 6);
+    })(),
+    images: (() => {
+      const rawKw = (draft as { imageKeywords?: unknown }).imageKeywords;
+      const list = Array.isArray(rawKw) ? rawKw.filter((v): v is string => typeof v === "string" && v.trim().length > 0) : [];
+      const kws = (list.length >= 3 ? list : [...list, ...DEFAULT_SITE.imageKeywords]).slice(0, 6);
+      return {
+        hero: imageUrl(kws[0], 1600, 900),
+        gallery: kws.slice(1, 4).concat(kws).slice(0, 3).map((k) => imageUrl(k, 800, 600)),
+      };
+    })(),
   });
 }
 
@@ -286,7 +316,8 @@ Retorne EXATAMENTE este JSON (mesmas chaves, mesma estrutura, sem chaves extras,
   "pricing": [],
   "faq": [{ "q": "", "a": "" }, ...3 a 5 itens],
   "cta": { "headline": "", "sub": "", "button": "" },
-  "footer": "© Marca. Todos os direitos reservados."
+  "footer": "© Marca. Todos os direitos reservados.",
+  "imageKeywords": ["3 a 5 termos de BUSCA em INGLÊS, ultra específicos do nicho, separados por palavras (ex: barbearia → 'barber shop haircut', 'mens fade haircut', 'beard grooming', 'vintage barber chair'). Imagens 4k ultrarrealistas reais do nicho."]
 }
 
 Vocabulário 100% do nicho do prompt, autoridade, prova social específica. Seed interno de variação: ${variationSeed} (não citar no conteúdo).`,

@@ -108,6 +108,8 @@ function Gerador() {
       setSite(spec);
       setQuestions([]);
       setAnswers([]);
+      setSelected([]);
+      setCustomSlug(spec.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40));
       toast.success("Site gerado!");
       try {
         const { data: sess } = await supabase.auth.getSession();

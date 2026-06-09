@@ -27,6 +27,7 @@ const items = [
 ] as const;
 
 const bottomItems = [
+  { title: "Planos", url: "/planos", icon: Sparkles },
   { title: "Perfil", url: "/perfil", icon: User },
   { title: "Configurações", url: "/configuracoes", icon: Settings },
 ] as const;

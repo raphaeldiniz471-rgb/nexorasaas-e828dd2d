@@ -271,7 +271,25 @@ export const generateSite = createServerFn({ method: "POST" })
           "Paleta DARK PREMIUM: fundo profundo (#08-#12), surface levemente acima, accent vibrante saturado + accent2 complementar para gradiente. " +
           "Tipografia: escolha entre Inter, Manrope, Plus Jakarta Sans, Space Grotesk, Sora conforme o nicho. " +
           "Retorne SOMENTE JSON válido, sem markdown, sem texto extra.",
-        prompt: `Gere a especificação completa de um site PREMIUM nível agência para: "${data.prompt}". Vocabulário 100% do nicho, autoridade, prova social específica, oferta clara. Use o seed [${variationSeed}] apenas como semente interna de variação criativa (paleta, copy, ângulo) — não inclua no conteúdo final.`,
+        prompt: `Gere a especificação de um site PREMIUM para: "${data.prompt}".
+
+Retorne EXATAMENTE este JSON (mesmas chaves, mesma estrutura, sem chaves extras, sem markdown):
+{
+  "brand": "nome curto da marca/empresa",
+  "tagline": "frase curta de posicionamento",
+  "palette": { "bg": "#hex", "surface": "#hex", "text": "#hex", "muted": "#hex", "accent": "#hex", "accent2": "#hex" },
+  "font": "Inter | Manrope | Plus Jakarta Sans | Space Grotesk | Sora",
+  "hero": { "eyebrow": "tag curta caps", "headline": "headline forte", "sub": "subheadline", "ctaPrimary": "CTA principal", "ctaSecondary": "CTA secundário" },
+  "features": [{ "title": "", "desc": "", "icon": "emoji" }, ...4 a 6 itens],
+  "stats": [{ "value": "+250", "label": "" }, ...2 a 4 itens],
+  "testimonials": [{ "quote": "", "name": "", "role": "" }, ...2 a 4 itens],
+  "pricing": [{ "name": "", "price": "R$ X", "features": ["",""], "highlight": false }, ...2 a 3 itens, marque 1 com highlight:true],
+  "faq": [{ "q": "", "a": "" }, ...3 a 5 itens],
+  "cta": { "headline": "", "sub": "", "button": "" },
+  "footer": "© Marca. Todos os direitos reservados."
+}
+
+Vocabulário 100% do nicho do prompt, autoridade, prova social específica. Seed interno de variação: ${variationSeed} (não citar no conteúdo).`,
       });
 
       const parsed = extractJsonObject(text);

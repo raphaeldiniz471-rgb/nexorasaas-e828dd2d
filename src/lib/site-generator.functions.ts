@@ -258,6 +258,20 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
       button: cleanText(draft.cta?.button, DEFAULT_SITE.cta.button),
     },
     footer: cleanText(draft.footer, DEFAULT_SITE.footer),
+    imageKeywords: (() => {
+      const rawKw = (draft as { imageKeywords?: unknown }).imageKeywords;
+      const list = Array.isArray(rawKw) ? rawKw.filter((v): v is string => typeof v === "string" && v.trim().length > 0) : [];
+      return (list.length >= 3 ? list : [...list, ...DEFAULT_SITE.imageKeywords]).slice(0, 6);
+    })(),
+    images: (() => {
+      const rawKw = (draft as { imageKeywords?: unknown }).imageKeywords;
+      const list = Array.isArray(rawKw) ? rawKw.filter((v): v is string => typeof v === "string" && v.trim().length > 0) : [];
+      const kws = (list.length >= 3 ? list : [...list, ...DEFAULT_SITE.imageKeywords]).slice(0, 6);
+      return {
+        hero: imageUrl(kws[0], 1600, 900),
+        gallery: kws.slice(1, 4).concat(kws).slice(0, 3).map((k) => imageUrl(k, 800, 600)),
+      };
+    })(),
   });
 }
 

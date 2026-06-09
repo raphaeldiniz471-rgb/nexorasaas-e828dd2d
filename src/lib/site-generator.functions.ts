@@ -358,18 +358,31 @@ export const clarifySite = createServerFn({ method: "POST" })
         model: gateway("google/gemini-3-flash-preview"),
         temperature: 0.6,
         system:
-          "Você é um estrategista de produto. Receba um briefing extenso de site e gere de 3 a 5 perguntas CURTAS, objetivas e específicas que removam ambiguidade antes de criar o site. " +
-          "Perguntas em PORTUGUÊS, diretas, sem repetir o que já foi dito, focadas em decisões reais (público, tom, oferta principal, cores/estilo, CTA principal, integrações). " +
-          "Retorne SOMENTE JSON válido no formato: { \"questions\": [\"...\", \"...\"] }.",
-        prompt: `Briefing recebido:\n\n${data.prompt}\n\nGere as perguntas.`,
+          "Você é estrategista de produto sênior. Receba um briefing extenso de site e gere de 3 a 5 perguntas CURTAS e específicas que removam ambiguidade. " +
+          "Para CADA pergunta gere também de 3 a 5 OPÇÕES curtas (até 4 palavras cada) que o usuário possa marcar rapidamente, cobrindo as escolhas mais comuns do nicho. " +
+          "Perguntas em PORTUGUÊS, sem repetir o que já foi dito, focadas em decisões reais (público, tom, oferta principal, estilo visual, CTA, integrações). " +
+          "Retorne SOMENTE JSON válido no formato: { \"questions\": [{ \"q\": \"...\", \"options\": [\"...\", \"...\"] }, ...] }.",
+        prompt: `Briefing recebido:\n\n${data.prompt}\n\nGere as perguntas com opções.`,
       });
       const raw = text.match(/\{[\s\S]*\}/)?.[0] ?? "{}";
       const parsed = JSON.parse(raw.replace(/```json|```/g, "")) as { questions?: unknown };
-      const list = Array.isArray(parsed.questions) ? parsed.questions.filter((q): q is string => typeof q === "string" && q.trim().length > 0) : [];
+      const list = Array.isArray(parsed.questions)
+        ? parsed.questions
+            .map((item) => {
+              if (typeof item === "string") return { q: item, options: [] as string[] };
+              const obj = item as { q?: unknown; options?: unknown };
+              const q = typeof obj.q === "string" ? obj.q : "";
+              const options = Array.isArray(obj.options)
+                ? obj.options.filter((o): o is string => typeof o === "string" && o.trim().length > 0).slice(0, 6)
+                : [];
+              return { q, options };
+            })
+            .filter((x) => x.q.trim().length > 0)
+        : [];
       return { questions: list.slice(0, 5) };
     } catch (e) {
       console.error("clarifySite failed", e);
-      return { questions: [] as string[] };
+      return { questions: [] as { q: string; options: string[] }[] };
     }
   });
 

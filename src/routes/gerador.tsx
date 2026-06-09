@@ -271,7 +271,7 @@ function Gerador() {
           )}
 
           <div className="overflow-hidden rounded-3xl border border-white/10 shadow-2xl">
-            <SitePreview spec={site} editMode={editMode} onChange={setSite} showNexoraBadge={!isPro} />
+            <SitePreview spec={site} editMode={editMode} onChange={setSite} showNexoraBadge={false} />
           </div>
         </section>
       )}

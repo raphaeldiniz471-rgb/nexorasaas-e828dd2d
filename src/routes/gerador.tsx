@@ -227,35 +227,54 @@ function Gerador() {
           <Textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Ex: crie um site premium para barbearia masculina em São Paulo, foco em corte e barba"
-            className="min-h-[110px] resize-none border-0 bg-transparent text-base placeholder:text-muted-foreground/60 focus-visible:ring-0"
-            disabled={loading}
+            maxLength={10000}
+            placeholder="Descreva seu site com o máximo de detalhes (nicho, público, oferta, tom, cores, CTA...)"
+            className="min-h-[160px] resize-y border-0 bg-transparent text-base placeholder:text-muted-foreground/60 focus-visible:ring-0"
+            disabled={loading || clarifying}
           />
           <div className="flex items-center justify-between gap-3 border-t border-white/5 px-3 pt-3">
-            <span className="text-[11px] text-muted-foreground">{prompt.length}/500</span>
+            <span className="text-[11px] text-muted-foreground">{prompt.length}/10000</span>
             <Button
-              onClick={() => generate(prompt)}
-              disabled={loading || !prompt.trim()}
+              onClick={handleSubmit}
+              disabled={loading || clarifying || !prompt.trim() || (questions.length > 0 && answers.some((a) => !a.trim()))}
               className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90"
             >
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-              {loading ? "Gerando..." : "Gerar site"}
+              {loading || clarifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+              {clarifying ? "Analisando..." : loading ? "Gerando..." : questions.length > 0 ? "Gerar com respostas" : "Gerar site"}
             </Button>
           </div>
         </div>
+
+        {questions.length > 0 && (
+          <div className="card-premium mt-4 rounded-3xl p-5 space-y-3">
+            <div className="text-xs uppercase tracking-wider text-violet-300">Refinamento da IA</div>
+            {questions.map((q, i) => (
+              <div key={i}>
+                <label className="block text-sm font-medium mb-1">{q}</label>
+                <Textarea
+                  value={answers[i] ?? ""}
+                  onChange={(e) => setAnswers((prev) => prev.map((a, idx) => (idx === i ? e.target.value : a)))}
+                  className="min-h-[60px] bg-white/[0.02] border-white/10 text-sm"
+                  placeholder="Sua resposta..."
+                />
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           {SUGGESTIONS.map((s) => (
             <button
               key={s}
-              onClick={() => { setPrompt(s); generate(s); }}
-              disabled={loading}
+              onClick={() => { setPrompt(s); setQuestions([]); setAnswers([]); generate(s); }}
+              disabled={loading || clarifying}
               className="rounded-full border border-white/10 bg-white/[0.02] px-3 py-1.5 text-xs text-muted-foreground transition hover:border-white/20 hover:text-foreground disabled:opacity-40"
             >
               {s}
             </button>
           ))}
         </div>
+
       </section>
 
       {loading && (

@@ -103,6 +103,8 @@ function Gerador() {
     try {
       const spec = await run({ data: { prompt: p } });
       setSite(spec);
+      setQuestions([]);
+      setAnswers([]);
       toast.success("Site gerado!");
       try {
         const { data: sess } = await supabase.auth.getSession();
@@ -123,6 +125,36 @@ function Gerador() {
       setLoading(false);
     }
   };
+
+  const handleSubmit = async () => {
+    if (!prompt.trim()) return;
+    if (prompt.trim().length > 800 && questions.length === 0) {
+      setClarifying(true);
+      try {
+        const res = await askClarify({ data: { prompt } });
+        if (res.questions.length > 0) {
+          setQuestions(res.questions);
+          setAnswers(new Array(res.questions.length).fill(""));
+          toast.info("Algumas perguntas para refinar o site.");
+        } else {
+          await generate(prompt);
+        }
+      } catch (e) {
+        console.error(e);
+        await generate(prompt);
+      } finally {
+        setClarifying(false);
+      }
+      return;
+    }
+    if (questions.length > 0) {
+      const enriched = `${prompt}\n\nRespostas a perguntas de refinamento:\n${questions.map((q, i) => `- ${q}\n  Resposta: ${answers[i] || "(sem resposta)"}`).join("\n")}`;
+      await generate(enriched);
+      return;
+    }
+    await generate(prompt);
+  };
+
 
   const publish = async () => {
     if (!site) return;

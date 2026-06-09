@@ -176,11 +176,18 @@ function GatewaysSection({ gateways }: { gateways: Gateway[] }) {
           return (
             <div key={p.id} className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur p-5 flex flex-col gap-4">
               <div className="flex items-center gap-3">
-                <div className={`h-11 w-11 rounded-xl bg-gradient-to-br ${p.color} grid place-items-center font-bold text-white`}>
-                  {p.initials}
+                <div
+                  className="h-12 w-12 rounded-xl bg-white grid place-items-center overflow-hidden ring-1 ring-border/60 shrink-0"
+                  style={{ boxShadow: `0 0 0 1px ${p.brand}22 inset` }}
+                >
+                  {p.logo ? (
+                    <img src={p.logo} alt={`${p.name} logo`} className="h-7 w-7 object-contain" loading="lazy" />
+                  ) : (
+                    <span className="font-bold text-sm" style={{ color: p.brand }}>{p.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold">{p.name}</div>
+                  <div className="font-semibold truncate">{p.name}</div>
                   {connected ? (
                     <Badge className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30 mt-1"><CheckCircle2 className="h-3 w-3 mr-1" />Conectado</Badge>
                   ) : (
@@ -188,6 +195,7 @@ function GatewaysSection({ gateways }: { gateways: Gateway[] }) {
                   )}
                 </div>
               </div>
+              <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>
               <GatewayActions provider={p.id} providerName={p.name} gateway={g} />
             </div>
           );

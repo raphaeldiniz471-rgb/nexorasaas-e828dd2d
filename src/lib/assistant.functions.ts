@@ -51,20 +51,28 @@ export const getAssistantInsights = createServerFn({ method: "POST" })
     if (!key) throw new Error("Missing LOVABLE_API_KEY");
     const gateway = createLovableAiGatewayProvider(key);
 
-    const prompt = `Você é o Assistente Nexora, copiloto executivo do usuário dentro da plataforma Nexora SaaS.
-Dados atuais do usuário (JSON):
+    const hasData =
+      snapshot.appointments.length + snapshot.projects.length + snapshot.transactions.length +
+      snapshot.sales.length + snapshot.sites.length > 0;
+
+    const prompt = `Você é a Assistente Nexora — IA oficial integrada à conta deste usuário na plataforma Nexora SaaS.
+
+REGRAS:
+- Use EXCLUSIVAMENTE os dados reais da conta abaixo. Nunca invente tarefas, projetos, números ou datas.
+- Se não houver dados suficientes em alguma seção, devolva arrays vazios e diga no summary que a conta ainda tem poucos dados.
+- Fale como assistente integrada: "suas tarefas", "seus projetos", "sua agenda", "sua conta da Nexora".
+
+DADOS REAIS DA CONTA (JSON):
 ${JSON.stringify(snapshot, null, 2)}
 
-Gere uma análise objetiva em português:
-- greeting: saudação curta de acordo com hora atual (Bom dia/Boa tarde/Boa noite).
-- summary: 1 frase resumindo como está o negócio hoje.
-- cards: até 6 cards inteligentes com title curto e value (ex: "4 tarefas pendentes hoje").
-- priorities: até 5 prioridades acionáveis para hoje.
-- alerts: até 5 alertas críticos (atrasos, vencimentos, sobrecarga).
-- opportunities: até 5 oportunidades de crescimento baseadas nos dados.
-- suggestion: 1 sugestão objetiva sobre o que fazer agora.
-
-Seja direto, profissional, sem firulas.`;
+Gere análise objetiva em português:
+- greeting: saudação curta conforme hora atual (Bom dia/Boa tarde/Boa noite).
+- summary: 1 frase resumindo o estado real da conta hoje${hasData ? "" : " (mencione que a conta ainda tem poucos dados)"}.
+- cards: até 6 cards baseados em dados reais (ex: "4 tarefas pendentes hoje"). Se não houver dados, devolva [].
+- priorities: até 5 prioridades acionáveis baseadas nos dados reais. [] se vazio.
+- alerts: até 5 alertas reais (atrasos, vencimentos). [] se vazio.
+- opportunities: até 5 oportunidades baseadas nos dados. [] se vazio.
+- suggestion: 1 sugestão concreta baseada nos dados, ou convite a popular a conta se vazia.`;
 
     const { output } = await generateText({
       model: gateway("google/gemini-3-flash-preview"),

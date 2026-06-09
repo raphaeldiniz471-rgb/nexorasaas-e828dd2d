@@ -22,7 +22,7 @@ function CrmLayout() {
           return (
             <Link
               key={t.to}
-              to={t.to}
+              to={t.to as "/crm"}
               className={cn(
                 "flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition",
                 active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-accent/40",

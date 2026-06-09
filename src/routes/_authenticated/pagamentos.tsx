@@ -180,11 +180,21 @@ function GatewaysSection({ gateways }: { gateways: Gateway[] }) {
                   className="h-12 w-12 rounded-xl bg-white grid place-items-center overflow-hidden ring-1 ring-border/60 shrink-0"
                   style={{ boxShadow: `0 0 0 1px ${p.brand}22 inset` }}
                 >
-                  {p.logo ? (
-                    <img src={p.logo} alt={`${p.name} logo`} className="h-7 w-7 object-contain" loading="lazy" />
-                  ) : (
-                    <span className="font-bold text-sm" style={{ color: p.brand }}>{p.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>
-                  )}
+                  <img
+                    src={p.logo}
+                    alt={`${p.name} logo`}
+                    className="h-8 w-8 object-contain"
+                    loading="lazy"
+                    onError={(e) => {
+                      const t = e.currentTarget;
+                      t.onerror = null;
+                      t.replaceWith(Object.assign(document.createElement("span"), {
+                        className: "font-bold text-sm",
+                        style: `color:${p.brand}`,
+                        textContent: p.name.split(" ").map((w: string) => w[0]).join("").slice(0, 2),
+                      }));
+                    }}
+                  />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold truncate">{p.name}</div>

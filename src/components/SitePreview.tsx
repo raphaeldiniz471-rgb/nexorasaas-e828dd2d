@@ -75,6 +75,7 @@ export function SitePreview({
         backgroundImage: `radial-gradient(1200px 600px at 50% -200px, ${p.accent}18, transparent 60%)`,
       }}
     >
+      <span id="top" />
       <link rel="stylesheet" href={fontUrl} />
       <style>{`
         @keyframes nx-float { 0%,100%{transform:translate3d(0,0,0)} 50%{transform:translate3d(0,-14px,0)} }

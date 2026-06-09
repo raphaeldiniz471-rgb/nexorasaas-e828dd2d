@@ -175,6 +175,221 @@ export type Database = {
           },
         ]
       }
+      crm_activities: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          description: string | null
+          id: string
+          project_id: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          project_id?: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          project_id?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_activities_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "crm_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_activities_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "crm_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_clients: {
+        Row: {
+          avatar_url: string | null
+          city: string | null
+          company: string | null
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          last_activity_at: string
+          notes: string | null
+          phone: string | null
+          status: Database["public"]["Enums"]["crm_client_status"]
+          updated_at: string
+          user_id: string
+          whatsapp: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          city?: string | null
+          company?: string | null
+          created_at?: string
+          email?: string | null
+          full_name: string
+          id?: string
+          last_activity_at?: string
+          notes?: string | null
+          phone?: string | null
+          status?: Database["public"]["Enums"]["crm_client_status"]
+          updated_at?: string
+          user_id: string
+          whatsapp?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          city?: string | null
+          company?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          last_activity_at?: string
+          notes?: string | null
+          phone?: string | null
+          status?: Database["public"]["Enums"]["crm_client_status"]
+          updated_at?: string
+          user_id?: string
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      crm_payments: {
+        Row: {
+          amount_paid: number
+          amount_total: number
+          client_id: string
+          created_at: string
+          id: string
+          notes: string | null
+          payment_date: string | null
+          payment_method: string | null
+          project_id: string | null
+          status: Database["public"]["Enums"]["crm_payment_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_paid?: number
+          amount_total?: number
+          client_id: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          payment_date?: string | null
+          payment_method?: string | null
+          project_id?: string | null
+          status?: Database["public"]["Enums"]["crm_payment_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_paid?: number
+          amount_total?: number
+          client_id?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          payment_date?: string | null
+          payment_method?: string | null
+          project_id?: string | null
+          status?: Database["public"]["Enums"]["crm_payment_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_payments_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "crm_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_payments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "crm_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_projects: {
+        Row: {
+          amount: number
+          appointment_id: string | null
+          client_id: string
+          created_at: string
+          description: string | null
+          due_date: string | null
+          id: string
+          name: string
+          progress: number
+          start_date: string | null
+          status: Database["public"]["Enums"]["crm_project_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          appointment_id?: string | null
+          client_id: string
+          created_at?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          name: string
+          progress?: number
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["crm_project_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          appointment_id?: string | null
+          client_id?: string
+          created_at?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          name?: string
+          progress?: number
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["crm_project_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_projects_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "crm_clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       favorites: {
         Row: {
           created_at: string
@@ -660,6 +875,19 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "user"
+      crm_client_status:
+        | "lead"
+        | "negociacao"
+        | "projeto_iniciado"
+        | "cliente_ativo"
+        | "finalizado"
+      crm_payment_status: "pago" | "parcial" | "pendente" | "atrasado"
+      crm_project_status:
+        | "planejamento"
+        | "em_andamento"
+        | "aguardando_cliente"
+        | "concluido"
+        | "cancelado"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -788,6 +1016,21 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "user"],
+      crm_client_status: [
+        "lead",
+        "negociacao",
+        "projeto_iniciado",
+        "cliente_ativo",
+        "finalizado",
+      ],
+      crm_payment_status: ["pago", "parcial", "pendente", "atrasado"],
+      crm_project_status: [
+        "planejamento",
+        "em_andamento",
+        "aguardando_cliente",
+        "concluido",
+        "cancelado",
+      ],
     },
   },
 } as const

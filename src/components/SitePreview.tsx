@@ -178,7 +178,7 @@ export function SitePreview({
         </div>
       </section>
 
-      <section className="px-8 py-28">
+      <section id="features" className="px-8 py-28">
         <div className="mx-auto max-w-6xl">
           <h2 data-reveal className="max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">Tudo o que você precisa. Nada que você não precisa.</h2>
           <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">

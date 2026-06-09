@@ -8,14 +8,22 @@ async function buildSnapshot(supabase: any) {
   const now = new Date();
   const start = new Date(now.getTime() - 7 * 24 * 3600 * 1000).toISOString();
   const end = new Date(now.getTime() + 14 * 24 * 3600 * 1000).toISOString();
+  const inactiveCutoff = new Date(now.getTime() - 14 * 24 * 3600 * 1000).toISOString();
 
-  const [appts, projects, txs, sales, sites] = await Promise.all([
+  const [appts, projects, txs, sales, sites, crmClients, crmProjects, crmPayments] = await Promise.all([
     supabase.from("appointments").select("title,starts_at,ends_at,status,priority,category").gte("starts_at", start).lte("starts_at", end).order("starts_at").limit(40),
     supabase.from("projects").select("title,status,progress,deadline,created_at").order("created_at", { ascending: false }).limit(20),
     supabase.from("transactions").select("type,amount,description,occurred_at").gte("occurred_at", start.slice(0, 10)).limit(60),
     supabase.from("payment_sales").select("amount,status,created_at,gateway").order("created_at", { ascending: false }).limit(30),
     supabase.from("published_sites").select("slug,created_at").order("created_at", { ascending: false }).limit(20),
+    supabase.from("crm_clients").select("id,full_name,status,last_activity_at").order("last_activity_at", { ascending: false }).limit(50),
+    supabase.from("crm_projects").select("id,name,status,due_date,amount,client_id").order("due_date", { ascending: true }).limit(50),
+    supabase.from("crm_payments").select("amount_total,amount_paid,status,client_id").limit(100),
   ]);
+
+  const cClients = crmClients.data ?? [];
+  const cProjects = crmProjects.data ?? [];
+  const cPayments = crmPayments.data ?? [];
 
   return {
     now: now.toISOString(),
@@ -24,8 +32,22 @@ async function buildSnapshot(supabase: any) {
     transactions: txs.data ?? [],
     sales: sales.data ?? [],
     sites: sites.data ?? [],
+    crm: {
+      clients: cClients,
+      projects: cProjects,
+      payments: cPayments,
+      inactiveClients: cClients.filter((c: any) => c.last_activity_at < inactiveCutoff && c.status !== "finalizado"),
+      pendingPayments: cPayments.filter((p: any) => ["pendente", "atrasado", "parcial"].includes(p.status)),
+      projectsDueSoon: cProjects.filter((p: any) => {
+        if (!p.due_date) return false;
+        const days = (new Date(p.due_date).getTime() - now.getTime()) / 86400000;
+        return days >= 0 && days <= 7 && p.status !== "concluido" && p.status !== "cancelado";
+      }),
+    },
   };
 }
+void end; // keep var referenced
+
 
 type Tone = "info" | "success" | "warning" | "danger";
 type Card = { title: string; value: string; tone: Tone };

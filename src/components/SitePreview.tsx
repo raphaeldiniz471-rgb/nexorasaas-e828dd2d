@@ -1,17 +1,50 @@
+import { useEffect, useRef } from "react";
 import type { SiteSpec } from "@/lib/site-generator.functions";
 
 export function SitePreview({
   spec,
   editMode = false,
   onChange,
+  showNexoraBadge = true,
 }: {
   spec: SiteSpec;
   editMode?: boolean;
   onChange?: (s: SiteSpec) => void;
+  showNexoraBadge?: boolean;
 }) {
   const p = spec.palette;
-  const fontUrl = `https://fonts.googleapis.com/css2?family=${spec.font.replace(/ /g, "+")}:wght@400;500;600;700;800&display=swap`;
+  const fontUrl = `https://fonts.googleapis.com/css2?family=${spec.font.replace(/ /g, "+")}:wght@400;500;600;700;800;900&display=swap`;
   const set = (patch: Partial<SiteSpec>) => onChange?.({ ...spec, ...patch });
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const els = root.querySelectorAll<HTMLElement>("[data-reveal]");
+    els.forEach((el) => {
+      el.style.opacity = "0";
+      el.style.transform = "translateY(24px)";
+      el.style.transition = "opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1)";
+    });
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            const el = e.target as HTMLElement;
+            const delay = Number(el.dataset.delay ?? 0);
+            setTimeout(() => {
+              el.style.opacity = "1";
+              el.style.transform = "translateY(0)";
+            }, delay);
+            io.unobserve(el);
+          }
+        });
+      },
+      { threshold: 0.12 },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [spec]);
 
   const E = ({ value, onSet, className, as = "span" }: { value: string; onSet: (v: string) => void; className?: string; as?: "span" | "h1" | "h2" | "h3" | "p" | "div" }) => {
     const Tag = as as keyof React.JSX.IntrinsicElements;
@@ -27,54 +60,107 @@ export function SitePreview({
     );
   };
 
-  return (
-    <div style={{ background: p.bg, color: p.text, fontFamily: `'${spec.font}', system-ui, sans-serif` }}>
-      <link rel="stylesheet" href={fontUrl} />
+  const glass = `linear-gradient(180deg, ${p.surface}cc, ${p.surface}66)`;
+  const cardBorder = `1px solid ${p.text}14`;
+  const accentGrad = `linear-gradient(135deg, ${p.accent}, ${p.accent2})`;
+  const heroGlow = `radial-gradient(60% 50% at 50% 0%, ${p.accent}33, transparent 70%), radial-gradient(40% 40% at 80% 30%, ${p.accent2}22, transparent 70%), radial-gradient(40% 40% at 15% 70%, ${p.accent}1a, transparent 70%)`;
 
-      <nav className="flex items-center justify-between px-8 py-5" style={{ borderBottom: `1px solid ${p.surface}` }}>
+  return (
+    <div
+      ref={rootRef}
+      style={{
+        background: p.bg,
+        color: p.text,
+        fontFamily: `'${spec.font}', system-ui, sans-serif`,
+        backgroundImage: `radial-gradient(1200px 600px at 50% -200px, ${p.accent}18, transparent 60%)`,
+      }}
+    >
+      <link rel="stylesheet" href={fontUrl} />
+      <style>{`
+        @keyframes nx-float { 0%,100%{transform:translate3d(0,0,0)} 50%{transform:translate3d(0,-14px,0)} }
+        @keyframes nx-pulse { 0%,100%{opacity:.55} 50%{opacity:.9} }
+        @keyframes nx-grad { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
+        @keyframes nx-fadein { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:none} }
+        .nx-grad-anim { background-size:200% 200%; animation: nx-grad 8s ease infinite; }
+        .nx-float { animation: nx-float 7s ease-in-out infinite; }
+        .nx-fadein { animation: nx-fadein .9s cubic-bezier(.2,.7,.2,1) both; }
+        .nx-card { transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s, border-color .35s; }
+        .nx-card:hover { transform: translateY(-6px); }
+        .nx-btn { transition: transform .2s ease, box-shadow .3s ease, filter .2s ease; }
+        .nx-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+        .nx-link { position: relative; }
+        .nx-link::after { content:""; position:absolute; left:0; bottom:-4px; width:100%; height:1px; background:currentColor; transform:scaleX(0); transform-origin:right; transition:transform .35s ease; }
+        .nx-link:hover::after { transform:scaleX(1); transform-origin:left; }
+      `}</style>
+
+      <nav
+        className="sticky top-0 z-50 flex items-center justify-between px-8 py-4 backdrop-blur-xl"
+        style={{ background: `${p.bg}aa`, borderBottom: `1px solid ${p.text}10` }}
+      >
         <E value={spec.brand} onSet={(v) => set({ brand: v })} className="text-base font-bold tracking-tight" />
         <div className="hidden gap-7 text-sm md:flex" style={{ color: p.muted }}>
-          <span>Recursos</span><span>Preços</span><span>Sobre</span><span>Contato</span>
+          <span className="nx-link cursor-pointer">Recursos</span>
+          <span className="nx-link cursor-pointer">Preços</span>
+          <span className="nx-link cursor-pointer">Sobre</span>
+          <span className="nx-link cursor-pointer">Contato</span>
         </div>
-        <button className="rounded-full px-4 py-2 text-xs font-semibold" style={{ background: `linear-gradient(135deg, ${p.accent}, ${p.accent2})`, color: p.bg }}>
+        <button className="nx-btn nx-grad-anim rounded-full px-4 py-2 text-xs font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 8px 24px -8px ${p.accent}` }}>
           {spec.hero.ctaPrimary}
         </button>
       </nav>
 
-      <header className="relative overflow-hidden px-8 py-24 text-center">
-        <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(60% 50% at 50% 0%, ${p.accent}22, transparent 70%)` }} />
-        <div className="relative">
-          <E value={spec.hero.eyebrow} onSet={(v) => set({ hero: { ...spec.hero, eyebrow: v } })} className="inline-block rounded-full px-3 py-1 text-[11px] uppercase tracking-[0.2em]" />
-          <E as="h1" value={spec.hero.headline} onSet={(v) => set({ hero: { ...spec.hero, headline: v } })} className="mx-auto mt-6 max-w-3xl text-5xl font-bold leading-[1.05] tracking-tight md:text-6xl" />
-          <E as="p" value={spec.hero.sub} onSet={(v) => set({ hero: { ...spec.hero, sub: v } })} className="mx-auto mt-6 max-w-xl text-base" />
-          <div className="mt-9 flex justify-center gap-3">
-            <button className="rounded-full px-6 py-3 text-sm font-semibold" style={{ background: `linear-gradient(135deg, ${p.accent}, ${p.accent2})`, color: p.bg, boxShadow: `0 10px 40px -10px ${p.accent}` }}>
+      <header className="relative overflow-hidden px-8 py-28 text-center">
+        <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
+        <div className="pointer-events-none absolute left-[10%] top-[20%] h-40 w-40 rounded-full blur-3xl nx-float" style={{ background: p.accent, opacity: .35 }} />
+        <div className="pointer-events-none absolute right-[12%] top-[40%] h-52 w-52 rounded-full blur-3xl nx-float" style={{ background: p.accent2, opacity: .25, animationDelay: "1.5s" }} />
+        <div className="relative nx-fadein">
+          <E
+            value={spec.hero.eyebrow}
+            onSet={(v) => set({ hero: { ...spec.hero, eyebrow: v } })}
+            className="inline-block rounded-full border px-3 py-1 text-[11px] uppercase tracking-[0.22em] backdrop-blur"
+          />
+          <E
+            as="h1"
+            value={spec.hero.headline}
+            onSet={(v) => set({ hero: { ...spec.hero, headline: v } })}
+            className="mx-auto mt-7 max-w-3xl text-5xl font-bold leading-[1.02] tracking-tight md:text-7xl"
+          />
+          <E
+            as="p"
+            value={spec.hero.sub}
+            onSet={(v) => set({ hero: { ...spec.hero, sub: v } })}
+            className="mx-auto mt-6 max-w-xl text-base md:text-lg"
+          />
+          <div className="mt-10 flex flex-wrap justify-center gap-3">
+            <button className="nx-btn nx-grad-anim rounded-full px-7 py-3.5 text-sm font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}>
               {spec.hero.ctaPrimary}
             </button>
-            <button className="rounded-full border px-6 py-3 text-sm font-semibold" style={{ borderColor: p.surface, color: p.text }}>
+            <button className="nx-btn rounded-full border px-7 py-3.5 text-sm font-semibold backdrop-blur" style={{ borderColor: `${p.text}22`, color: p.text, background: `${p.surface}55` }}>
               {spec.hero.ctaSecondary}
             </button>
           </div>
         </div>
       </header>
 
-      <section className="grid grid-cols-3 gap-px px-8" style={{ background: p.surface }}>
-        {spec.stats.map((s, i) => (
-          <div key={i} className="px-6 py-10 text-center" style={{ background: p.bg }}>
-            <div className="text-3xl font-bold md:text-4xl" style={{ color: p.accent }}>{s.value}</div>
-            <div className="mt-2 text-xs uppercase tracking-wider" style={{ color: p.muted }}>{s.label}</div>
-          </div>
-        ))}
+      <section className="px-8" data-reveal>
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden rounded-2xl md:grid-cols-3" style={{ background: `${p.text}10`, border: cardBorder }}>
+          {spec.stats.map((s, i) => (
+            <div key={i} className="px-6 py-10 text-center backdrop-blur" style={{ background: glass }}>
+              <div className="text-3xl font-bold md:text-5xl" style={{ background: accentGrad, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>{s.value}</div>
+              <div className="mt-2 text-xs uppercase tracking-[0.18em]" style={{ color: p.muted }}>{s.label}</div>
+            </div>
+          ))}
+        </div>
       </section>
 
-      <section className="px-8 py-24">
+      <section className="px-8 py-28">
         <div className="mx-auto max-w-6xl">
-          <h2 className="max-w-2xl text-3xl font-bold tracking-tight md:text-4xl">Tudo o que você precisa, nada que você não precisa.</h2>
-          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <h2 data-reveal className="max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">Tudo o que você precisa. Nada que você não precisa.</h2>
+          <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
             {spec.features.map((f, i) => (
-              <div key={i} className="rounded-2xl border p-6 transition hover:-translate-y-1" style={{ background: p.surface, borderColor: `${p.text}11` }}>
-                <div className="text-2xl">{f.icon}</div>
-                <h3 className="mt-4 text-lg font-semibold">{f.title}</h3>
+              <div key={i} data-reveal data-delay={i * 80} className="nx-card rounded-2xl border p-7 backdrop-blur" style={{ background: glass, borderColor: `${p.text}14` }}>
+                <div className="grid h-11 w-11 place-items-center rounded-xl text-xl" style={{ background: `linear-gradient(135deg, ${p.accent}33, ${p.accent2}22)`, border: `1px solid ${p.accent}33` }}>{f.icon}</div>
+                <h3 className="mt-5 text-lg font-semibold">{f.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed" style={{ color: p.muted }}>{f.desc}</p>
               </div>
             ))}
@@ -82,39 +168,61 @@ export function SitePreview({
         </div>
       </section>
 
-      <section className="px-8 py-24" style={{ background: p.surface }}>
+      <section className="relative px-8 py-28" style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}aa, ${p.surface}00)` }}>
         <div className="mx-auto max-w-6xl">
-          <h2 className="text-3xl font-bold tracking-tight md:text-4xl">Quem usa, recomenda.</h2>
-          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">Quem usa, recomenda.</h2>
+          <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
             {spec.testimonials.map((t, i) => (
-              <div key={i} className="rounded-2xl p-6" style={{ background: p.bg, border: `1px solid ${p.text}11` }}>
-                <p className="text-sm leading-relaxed">"{t.quote}"</p>
-                <div className="mt-4 text-sm font-semibold">{t.name}</div>
-                <div className="text-xs" style={{ color: p.muted }}>{t.role}</div>
+              <div key={i} data-reveal data-delay={i * 80} className="nx-card rounded-2xl p-7 backdrop-blur" style={{ background: glass, border: cardBorder }}>
+                <div className="text-3xl leading-none" style={{ color: p.accent }}>"</div>
+                <p className="mt-2 text-sm leading-relaxed">{t.quote}</p>
+                <div className="mt-5 flex items-center gap-3">
+                  <div className="grid h-9 w-9 place-items-center rounded-full text-xs font-bold" style={{ background: accentGrad, color: p.bg }}>{t.name.charAt(0)}</div>
+                  <div>
+                    <div className="text-sm font-semibold">{t.name}</div>
+                    <div className="text-xs" style={{ color: p.muted }}>{t.role}</div>
+                  </div>
+                </div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="px-8 py-24">
+      <section className="px-8 py-28">
         <div className="mx-auto max-w-6xl">
-          <h2 className="text-center text-3xl font-bold tracking-tight md:text-4xl">Planos diretos ao ponto.</h2>
-          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <h2 data-reveal className="text-center text-3xl font-bold tracking-tight md:text-5xl">Planos diretos ao ponto.</h2>
+          <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
             {spec.pricing.map((pl, i) => (
-              <div key={i} className="rounded-2xl border p-7" style={{
-                background: pl.highlight ? `linear-gradient(135deg, ${p.accent}1a, ${p.accent2}0a)` : p.surface,
-                borderColor: pl.highlight ? p.accent : `${p.text}11`,
-              }}>
+              <div
+                key={i}
+                data-reveal
+                data-delay={i * 100}
+                className="nx-card relative rounded-2xl border p-8 backdrop-blur"
+                style={{
+                  background: pl.highlight ? `linear-gradient(160deg, ${p.accent}26, ${p.accent2}10, ${p.surface}cc)` : glass,
+                  borderColor: pl.highlight ? `${p.accent}88` : `${p.text}14`,
+                  boxShadow: pl.highlight ? `0 30px 80px -30px ${p.accent}` : undefined,
+                }}
+              >
+                {pl.highlight && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ background: accentGrad, color: p.bg }}>Mais popular</div>
+                )}
                 <div className="text-sm font-semibold" style={{ color: pl.highlight ? p.accent : p.muted }}>{pl.name}</div>
-                <div className="mt-3 text-4xl font-bold">{pl.price}</div>
-                <ul className="mt-6 space-y-2 text-sm" style={{ color: p.muted }}>
-                  {pl.features.map((f, j) => <li key={j}>• {f}</li>)}
+                <div className="mt-3 text-4xl font-bold md:text-5xl">{pl.price}</div>
+                <ul className="mt-6 space-y-2.5 text-sm" style={{ color: p.muted }}>
+                  {pl.features.map((f, j) => (
+                    <li key={j} className="flex items-start gap-2">
+                      <span style={{ color: p.accent }}>✓</span>
+                      <span>{f}</span>
+                    </li>
+                  ))}
                 </ul>
-                <button className="mt-7 w-full rounded-full px-5 py-3 text-sm font-semibold" style={{
-                  background: pl.highlight ? `linear-gradient(135deg, ${p.accent}, ${p.accent2})` : "transparent",
+                <button className="nx-btn mt-8 w-full rounded-full px-5 py-3 text-sm font-semibold" style={{
+                  background: pl.highlight ? accentGrad : "transparent",
                   color: pl.highlight ? p.bg : p.text,
                   border: pl.highlight ? "none" : `1px solid ${p.text}22`,
+                  boxShadow: pl.highlight ? `0 14px 40px -12px ${p.accent}` : undefined,
                 }}>Escolher {pl.name}</button>
               </div>
             ))}
@@ -122,13 +230,16 @@ export function SitePreview({
         </div>
       </section>
 
-      <section className="px-8 py-24" style={{ background: p.surface }}>
+      <section className="px-8 py-28" style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}99)` }}>
         <div className="mx-auto max-w-3xl">
-          <h2 className="text-3xl font-bold tracking-tight md:text-4xl">Perguntas frequentes</h2>
-          <div className="mt-10 space-y-4">
+          <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">Perguntas frequentes</h2>
+          <div className="mt-10 space-y-3">
             {spec.faq.map((f, i) => (
-              <details key={i} className="rounded-xl p-5" style={{ background: p.bg, border: `1px solid ${p.text}11` }}>
-                <summary className="cursor-pointer text-sm font-semibold">{f.q}</summary>
+              <details key={i} data-reveal data-delay={i * 60} className="nx-card group rounded-2xl p-5 backdrop-blur" style={{ background: glass, border: cardBorder }}>
+                <summary className="cursor-pointer list-none text-sm font-semibold flex items-center justify-between">
+                  <span>{f.q}</span>
+                  <span className="ml-4 text-lg transition-transform group-open:rotate-45" style={{ color: p.accent }}>+</span>
+                </summary>
                 <p className="mt-3 text-sm leading-relaxed" style={{ color: p.muted }}>{f.a}</p>
               </details>
             ))}
@@ -136,18 +247,38 @@ export function SitePreview({
         </div>
       </section>
 
-      <section className="px-8 py-24 text-center">
-        <div className="mx-auto max-w-2xl rounded-3xl p-12" style={{ background: `linear-gradient(135deg, ${p.accent}22, ${p.accent2}11)`, border: `1px solid ${p.accent}44` }}>
-          <h2 className="text-3xl font-bold tracking-tight md:text-4xl">{spec.cta.headline}</h2>
-          <p className="mx-auto mt-4 max-w-md text-sm" style={{ color: p.muted }}>{spec.cta.sub}</p>
-          <button className="mt-8 rounded-full px-7 py-3 text-sm font-semibold" style={{ background: `linear-gradient(135deg, ${p.accent}, ${p.accent2})`, color: p.bg, boxShadow: `0 10px 40px -10px ${p.accent}` }}>
-            {spec.cta.button}
-          </button>
+      <section className="px-8 py-28 text-center">
+        <div data-reveal className="relative mx-auto max-w-3xl overflow-hidden rounded-3xl p-12 md:p-16" style={{
+          background: `linear-gradient(135deg, ${p.accent}26, ${p.accent2}14, ${p.surface}cc)`,
+          border: `1px solid ${p.accent}55`,
+          boxShadow: `0 40px 100px -30px ${p.accent}`,
+        }}>
+          <div className="pointer-events-none absolute -top-20 left-1/2 h-60 w-60 -translate-x-1/2 rounded-full blur-3xl" style={{ background: p.accent, opacity: .35, animation: "nx-pulse 4s ease-in-out infinite" }} />
+          <div className="relative">
+            <h2 className="text-3xl font-bold tracking-tight md:text-5xl">{spec.cta.headline}</h2>
+            <p className="mx-auto mt-5 max-w-md text-sm md:text-base" style={{ color: p.muted }}>{spec.cta.sub}</p>
+            <button className="nx-btn nx-grad-anim mt-9 rounded-full px-8 py-4 text-sm font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}>
+              {spec.cta.button}
+            </button>
+          </div>
         </div>
       </section>
 
-      <footer className="px-8 py-10 text-center text-xs" style={{ color: p.muted, borderTop: `1px solid ${p.surface}` }}>
-        {spec.footer}
+      <footer className="px-8 py-10 text-center text-xs" style={{ color: p.muted, borderTop: `1px solid ${p.text}10` }}>
+        <div>{spec.footer}</div>
+        {showNexoraBadge && (
+          <a
+            href="https://nexorasaas.lovable.app"
+            target="_blank"
+            rel="noreferrer"
+            className="nx-btn mt-4 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium backdrop-blur"
+            style={{ borderColor: `${p.text}22`, background: `${p.surface}66`, color: p.text }}
+          >
+            <span style={{ background: accentGrad, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>⚡</span>
+            <span>Criado com</span>
+            <span className="font-semibold" style={{ background: accentGrad, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>Nexora AI</span>
+          </a>
+        )}
       </footer>
     </div>
   );

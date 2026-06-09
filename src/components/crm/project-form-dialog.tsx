@@ -70,7 +70,7 @@ export function ProjectFormDialog({
         start_date: form.start_date || null,
         due_date: form.due_date || null,
         amount: Number(form.amount) || 0,
-        status: form.status,
+        status: form.status as "planejamento" | "em_andamento" | "aguardando_cliente" | "concluido" | "cancelado",
         progress: form.progress,
       };
       if (project) {

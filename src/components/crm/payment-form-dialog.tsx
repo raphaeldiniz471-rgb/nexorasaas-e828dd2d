@@ -70,7 +70,7 @@ export function PaymentFormDialog({
         amount_paid: Number(form.amount_paid) || 0,
         payment_method: form.payment_method || null,
         payment_date: form.payment_date || null,
-        status: form.status,
+        status: form.status as "pago" | "parcial" | "pendente" | "atrasado",
         notes: form.notes || null,
       };
       if (payment) {

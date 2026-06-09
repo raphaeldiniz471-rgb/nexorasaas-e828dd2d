@@ -6,11 +6,11 @@ export const Route = createFileRoute("/_authenticated/crm")({
   component: CrmLayout,
 });
 
-const tabs = [
+const tabs: { to: string; label: string; icon: typeof LayoutGrid; exact?: boolean }[] = [
   { to: "/crm", label: "Dashboard", icon: LayoutGrid, exact: true },
   { to: "/crm/clientes", label: "Clientes", icon: Users },
   { to: "/crm/kanban", label: "Kanban", icon: Kanban },
-] as const;
+];
 
 function CrmLayout() {
   const pathname = useRouterState({ select: (r) => r.location.pathname });

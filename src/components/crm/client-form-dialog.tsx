@@ -74,7 +74,7 @@ export function ClientFormDialog({
         email: form.email || null,
         city: form.city || null,
         notes: form.notes || null,
-        status: form.status,
+        status: form.status as "lead" | "negociacao" | "projeto_iniciado" | "cliente_ativo" | "finalizado",
       };
       if (client) {
         const { error } = await supabase.from("crm_clients").update(payload).eq("id", client.id);

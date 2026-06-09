@@ -31,6 +31,11 @@ import { Route as AuthenticatedCursosRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
 import { Route as AuthenticatedAssistenteRouteImport } from './routes/_authenticated/assistente'
 import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
+import { Route as AuthenticatedCrmRouteRouteImport } from './routes/_authenticated/crm/route'
+import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
+import { Route as AuthenticatedCrmKanbanRouteImport } from './routes/_authenticated/crm/kanban'
+import { Route as AuthenticatedCrmClientesRouteImport } from './routes/_authenticated/crm/clientes'
+import { Route as AuthenticatedCrmClienteIdRouteImport } from './routes/_authenticated/crm/cliente.$id'
 import { Route as ApiPublicWebhooksStripeGatewayIdRouteImport } from './routes/api/public/webhooks/stripe.$gatewayId'
 import { Route as ApiPublicWebhooksMonetizzeGatewayIdRouteImport } from './routes/api/public/webhooks/monetizze.$gatewayId'
 import { Route as ApiPublicWebhooksMercadopagoGatewayIdRouteImport } from './routes/api/public/webhooks/mercadopago.$gatewayId'
@@ -150,6 +155,33 @@ const AuthenticatedAgendamentosRoute =
     path: '/agendamentos',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedCrmRouteRoute = AuthenticatedCrmRouteRouteImport.update({
+  id: '/crm',
+  path: '/crm',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCrmIndexRoute = AuthenticatedCrmIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedCrmRouteRoute,
+} as any)
+const AuthenticatedCrmKanbanRoute = AuthenticatedCrmKanbanRouteImport.update({
+  id: '/kanban',
+  path: '/kanban',
+  getParentRoute: () => AuthenticatedCrmRouteRoute,
+} as any)
+const AuthenticatedCrmClientesRoute =
+  AuthenticatedCrmClientesRouteImport.update({
+    id: '/clientes',
+    path: '/clientes',
+    getParentRoute: () => AuthenticatedCrmRouteRoute,
+  } as any)
+const AuthenticatedCrmClienteIdRoute =
+  AuthenticatedCrmClienteIdRouteImport.update({
+    id: '/cliente/$id',
+    path: '/cliente/$id',
+    getParentRoute: () => AuthenticatedCrmRouteRoute,
+  } as any)
 const ApiPublicWebhooksStripeGatewayIdRoute =
   ApiPublicWebhooksStripeGatewayIdRouteImport.update({
     id: '/api/public/webhooks/stripe/$gatewayId',
@@ -200,6 +232,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/central': typeof CentralRoute
   '/gerador': typeof GeradorRoute
+  '/crm': typeof AuthenticatedCrmRouteRouteWithChildren
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
@@ -215,6 +248,10 @@ export interface FileRoutesByFullPath {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
+  '/crm/clientes': typeof AuthenticatedCrmClientesRoute
+  '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
+  '/crm/': typeof AuthenticatedCrmIndexRoute
+  '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/webhooks/eduzz/$gatewayId': typeof ApiPublicWebhooksEduzzGatewayIdRoute
   '/api/public/webhooks/hotmart/$gatewayId': typeof ApiPublicWebhooksHotmartGatewayIdRoute
@@ -245,6 +282,10 @@ export interface FileRoutesByTo {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
+  '/crm/clientes': typeof AuthenticatedCrmClientesRoute
+  '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
+  '/crm': typeof AuthenticatedCrmIndexRoute
+  '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/webhooks/eduzz/$gatewayId': typeof ApiPublicWebhooksEduzzGatewayIdRoute
   '/api/public/webhooks/hotmart/$gatewayId': typeof ApiPublicWebhooksHotmartGatewayIdRoute
@@ -262,6 +303,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/central': typeof CentralRoute
   '/gerador': typeof GeradorRoute
+  '/_authenticated/crm': typeof AuthenticatedCrmRouteRouteWithChildren
   '/_authenticated/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/_authenticated/assistente': typeof AuthenticatedAssistenteRoute
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRoute
@@ -277,6 +319,10 @@ export interface FileRoutesById {
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
+  '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
+  '/_authenticated/crm/kanban': typeof AuthenticatedCrmKanbanRoute
+  '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
+  '/_authenticated/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/webhooks/eduzz/$gatewayId': typeof ApiPublicWebhooksEduzzGatewayIdRoute
   '/api/public/webhooks/hotmart/$gatewayId': typeof ApiPublicWebhooksHotmartGatewayIdRoute
@@ -294,6 +340,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/central'
     | '/gerador'
+    | '/crm'
     | '/agendamentos'
     | '/assistente'
     | '/configuracoes'
@@ -309,6 +356,10 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/api/assistant-chat'
     | '/s/$slug'
+    | '/crm/clientes'
+    | '/crm/kanban'
+    | '/crm/'
+    | '/crm/cliente/$id'
     | '/api/public/calendar/$token/ics'
     | '/api/public/webhooks/eduzz/$gatewayId'
     | '/api/public/webhooks/hotmart/$gatewayId'
@@ -339,6 +390,10 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/api/assistant-chat'
     | '/s/$slug'
+    | '/crm/clientes'
+    | '/crm/kanban'
+    | '/crm'
+    | '/crm/cliente/$id'
     | '/api/public/calendar/$token/ics'
     | '/api/public/webhooks/eduzz/$gatewayId'
     | '/api/public/webhooks/hotmart/$gatewayId'
@@ -355,6 +410,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/central'
     | '/gerador'
+    | '/_authenticated/crm'
     | '/_authenticated/agendamentos'
     | '/_authenticated/assistente'
     | '/_authenticated/configuracoes'
@@ -370,6 +426,10 @@ export interface FileRouteTypes {
     | '/_authenticated/relatorios'
     | '/api/assistant-chat'
     | '/s/$slug'
+    | '/_authenticated/crm/clientes'
+    | '/_authenticated/crm/kanban'
+    | '/_authenticated/crm/'
+    | '/_authenticated/crm/cliente/$id'
     | '/api/public/calendar/$token/ics'
     | '/api/public/webhooks/eduzz/$gatewayId'
     | '/api/public/webhooks/hotmart/$gatewayId'
@@ -554,6 +614,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAgendamentosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/crm': {
+      id: '/_authenticated/crm'
+      path: '/crm'
+      fullPath: '/crm'
+      preLoaderRoute: typeof AuthenticatedCrmRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/crm/': {
+      id: '/_authenticated/crm/'
+      path: '/'
+      fullPath: '/crm/'
+      preLoaderRoute: typeof AuthenticatedCrmIndexRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
+    '/_authenticated/crm/kanban': {
+      id: '/_authenticated/crm/kanban'
+      path: '/kanban'
+      fullPath: '/crm/kanban'
+      preLoaderRoute: typeof AuthenticatedCrmKanbanRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
+    '/_authenticated/crm/clientes': {
+      id: '/_authenticated/crm/clientes'
+      path: '/clientes'
+      fullPath: '/crm/clientes'
+      preLoaderRoute: typeof AuthenticatedCrmClientesRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
+    '/_authenticated/crm/cliente/$id': {
+      id: '/_authenticated/crm/cliente/$id'
+      path: '/cliente/$id'
+      fullPath: '/crm/cliente/$id'
+      preLoaderRoute: typeof AuthenticatedCrmClienteIdRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
     '/api/public/webhooks/stripe/$gatewayId': {
       id: '/api/public/webhooks/stripe/$gatewayId'
       path: '/api/public/webhooks/stripe/$gatewayId'
@@ -606,7 +701,27 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedCrmRouteRouteChildren {
+  AuthenticatedCrmClientesRoute: typeof AuthenticatedCrmClientesRoute
+  AuthenticatedCrmKanbanRoute: typeof AuthenticatedCrmKanbanRoute
+  AuthenticatedCrmIndexRoute: typeof AuthenticatedCrmIndexRoute
+  AuthenticatedCrmClienteIdRoute: typeof AuthenticatedCrmClienteIdRoute
+}
+
+const AuthenticatedCrmRouteRouteChildren: AuthenticatedCrmRouteRouteChildren = {
+  AuthenticatedCrmClientesRoute: AuthenticatedCrmClientesRoute,
+  AuthenticatedCrmKanbanRoute: AuthenticatedCrmKanbanRoute,
+  AuthenticatedCrmIndexRoute: AuthenticatedCrmIndexRoute,
+  AuthenticatedCrmClienteIdRoute: AuthenticatedCrmClienteIdRoute,
+}
+
+const AuthenticatedCrmRouteRouteWithChildren =
+  AuthenticatedCrmRouteRoute._addFileChildren(
+    AuthenticatedCrmRouteRouteChildren,
+  )
+
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedCrmRouteRoute: typeof AuthenticatedCrmRouteRouteWithChildren
   AuthenticatedAgendamentosRoute: typeof AuthenticatedAgendamentosRoute
   AuthenticatedAssistenteRoute: typeof AuthenticatedAssistenteRoute
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRoute
@@ -623,6 +738,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedCrmRouteRoute: AuthenticatedCrmRouteRouteWithChildren,
   AuthenticatedAgendamentosRoute: AuthenticatedAgendamentosRoute,
   AuthenticatedAssistenteRoute: AuthenticatedAssistenteRoute,
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRoute,

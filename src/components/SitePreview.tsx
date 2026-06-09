@@ -250,9 +250,9 @@ export function SitePreview({
               {spec.cta.button}
             </a>
           </div>
-          </div>
         </div>
       </section>
+
 
       <footer className="px-8 py-10 text-center text-xs" style={{ color: p.muted, borderTop: `1px solid ${p.text}10` }}>
         <div>{spec.footer}</div>

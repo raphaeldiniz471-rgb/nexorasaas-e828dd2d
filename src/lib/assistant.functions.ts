@@ -96,15 +96,20 @@ function computeInsights(snap: Awaited<ReturnType<typeof buildSnapshot>>) {
   const priorities: string[] = [];
   todays.slice(0, 3).forEach((a: any) => priorities.push(`Hoje: ${a.title}`));
   projectsDueSoon.slice(0, 2).forEach((p: any) => priorities.push(`Prazo próximo: ${p.title}`));
+  (snap as any).crm?.projectsDueSoon?.slice(0, 2).forEach((p: any) => priorities.push(`Entrega CRM: ${p.name}`));
 
   const alerts: string[] = [];
   overdue.slice(0, 5).forEach((a: any) => alerts.push(`Atrasado: ${a.title}`));
   if (expense > income && (income || expense)) alerts.push(`Despesas (${fmt(expense)}) superam receitas (${fmt(income)}) nos últimos 7 dias.`);
+  const crmSnap = (snap as any).crm;
+  if (crmSnap?.inactiveClients?.length) alerts.push(`Você possui ${crmSnap.inactiveClients.length} cliente(s) sem atividade recente.`);
+  if (crmSnap?.pendingPayments?.length) alerts.push(`Existem ${crmSnap.pendingPayments.length} pagamento(s) pendentes no CRM.`);
 
   const opportunities: string[] = [];
   if (snap.sites.length === 0) opportunities.push("Crie sua primeira página de vendas para começar a captar leads.");
   if (paidSales.length === 0 && snap.sites.length > 0) opportunities.push("Conecte um gateway de pagamento para registrar vendas reais.");
   if (activeProjects.length > 0 && projectsDueSoon.length === 0) opportunities.push("Defina prazos nos projetos ativos para acompanhar entregas.");
+  if ((crmSnap?.clients?.length ?? 0) === 0) opportunities.push("Cadastre seus primeiros clientes no CRM Nexora.");
 
   return { cards: cards.slice(0, 6), priorities: priorities.slice(0, 5), alerts: alerts.slice(0, 5), opportunities: opportunities.slice(0, 5) };
 }

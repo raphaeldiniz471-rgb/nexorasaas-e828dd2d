@@ -1,9 +1,14 @@
-import { useState } from "react";
-import { Bot, X } from "lucide-react";
+import { useState, lazy, Suspense } from "react";
+import { Bot, X, Loader2 } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { AssistantChat } from "./assistant-chat";
-import { DailySummary } from "./daily-summary";
 import { Link } from "@tanstack/react-router";
+
+const AssistantChat = lazy(() =>
+  import("./assistant-chat").then((m) => ({ default: m.AssistantChat })),
+);
+const DailySummary = lazy(() =>
+  import("./daily-summary").then((m) => ({ default: m.DailySummary })),
+);
 
 const SUGGESTIONS = [
   "Quais tarefas tenho hoje?",
@@ -54,13 +59,20 @@ export function NexoraAssistantButton() {
             </button>
           </header>
 
-          <div className="px-4 py-3 border-b border-border/40 max-h-[42%] overflow-y-auto">
-            <DailySummary compact />
-          </div>
-
-          <div className="flex-1 min-h-0">
-            <AssistantChat suggestions={SUGGESTIONS} />
-          </div>
+          <Suspense
+            fallback={
+              <div className="flex-1 grid place-items-center text-muted-foreground text-sm">
+                <Loader2 className="h-4 w-4 animate-spin" />
+              </div>
+            }
+          >
+            <div className="px-4 py-3 border-b border-border/40 max-h-[42%] overflow-y-auto">
+              {open && <DailySummary compact />}
+            </div>
+            <div className="flex-1 min-h-0">
+              {open && <AssistantChat suggestions={SUGGESTIONS} />}
+            </div>
+          </Suspense>
         </SheetContent>
       </Sheet>
     </>

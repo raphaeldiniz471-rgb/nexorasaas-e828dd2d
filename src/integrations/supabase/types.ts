@@ -588,6 +588,48 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_admin_actions: {
+        Row: {
+          action: string
+          admin_id: string
+          bonus_after: number | null
+          bonus_delta: number
+          created_at: string
+          daily_after: number | null
+          daily_delta: number
+          id: string
+          note: string | null
+          reason: string | null
+          target_user_id: string
+        }
+        Insert: {
+          action: string
+          admin_id: string
+          bonus_after?: number | null
+          bonus_delta?: number
+          created_at?: string
+          daily_after?: number | null
+          daily_delta?: number
+          id?: string
+          note?: string | null
+          reason?: string | null
+          target_user_id: string
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          bonus_after?: number | null
+          bonus_delta?: number
+          created_at?: string
+          daily_after?: number | null
+          daily_delta?: number
+          id?: string
+          note?: string | null
+          reason?: string | null
+          target_user_id?: string
+        }
+        Relationships: []
+      }
       nexora_credit_ledger: {
         Row: {
           created_at: string
@@ -1144,6 +1186,52 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      nexora_admin_adjust: {
+        Args: {
+          _admin_id: string
+          _bonus_delta: number
+          _daily_delta: number
+          _note: string
+          _reason: string
+          _user_id: string
+        }
+        Returns: {
+          bonus_balance: number
+          daily_balance: number
+          daily_reset_at: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "nexora_credits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      nexora_admin_set_balance: {
+        Args: {
+          _admin_id: string
+          _bonus: number
+          _daily: number
+          _note: string
+          _reason: string
+          _user_id: string
+        }
+        Returns: {
+          bonus_balance: number
+          daily_balance: number
+          daily_reset_at: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "nexora_credits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       nexora_consume_credits: {
         Args: {

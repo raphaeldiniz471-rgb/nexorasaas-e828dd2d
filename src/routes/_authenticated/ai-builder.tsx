@@ -1,0 +1,339 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  Rocket, Plus, Trash2, Monitor, Tablet, Smartphone, Send, Loader2,
+  Sparkles, Zap, Download, History, Bot, User, ExternalLink, Clock,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  listProjects, createProject, deleteProject, getProject, chatBuilder, setActiveVersion,
+} from "@/lib/ai-builder.functions";
+import { getCreditsState } from "@/lib/credits.functions";
+
+export const Route = createFileRoute("/_authenticated/ai-builder")({
+  component: BuilderPage,
+  head: () => ({ meta: [{ title: "Nexora AI Builder" }] }),
+});
+
+const SUGGESTIONS = [
+  "Site para barbearia premium",
+  "Landing page para curso online",
+  "Site institucional para clínica",
+  "Página de vendas SaaS B2B",
+  "E-commerce moderno de moda",
+  "Portfólio de designer",
+];
+
+const VIEWPORTS = {
+  desktop: { w: "100%", icon: Monitor, label: "Desktop" },
+  tablet: { w: "768px", icon: Tablet, label: "Tablet" },
+  mobile: { w: "390px", icon: Smartphone, label: "Mobile" },
+} as const;
+type DeviceKey = keyof typeof VIEWPORTS;
+
+function formatCountdown(target?: string): string {
+  if (!target) return "—";
+  const diff = new Date(target).getTime() - Date.now();
+  if (diff <= 0) return "renovando…";
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  return `${h}h ${m}m`;
+}
+
+function BuilderPage() {
+  const qc = useQueryClient();
+  const listFn = useServerFn(listProjects);
+  const createFn = useServerFn(createProject);
+  const delFn = useServerFn(deleteProject);
+  const getFn = useServerFn(getProject);
+  const chatFn = useServerFn(chatBuilder);
+  const setVerFn = useServerFn(setActiveVersion);
+  const creditsFn = useServerFn(getCreditsState);
+
+  const projects = useQuery({ queryKey: ["aib-projects"], queryFn: () => listFn() });
+  const credits = useQuery({ queryKey: ["credits-state"], queryFn: () => creditsFn(), refetchInterval: 30000 });
+
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [device, setDevice] = useState<DeviceKey>("desktop");
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // Auto-select most recent
+  useEffect(() => {
+    if (!activeId && projects.data?.[0]) setActiveId(projects.data[0].id);
+  }, [projects.data, activeId]);
+
+  const detail = useQuery({
+    queryKey: ["aib-project", activeId],
+    queryFn: () => getFn({ data: { id: activeId! } }),
+    enabled: !!activeId,
+  });
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+  }, [detail.data?.messages?.length, sending]);
+
+  useEffect(() => { inputRef.current?.focus(); }, [activeId, sending]);
+
+  const handleCreate = async () => {
+    const row = await createFn({ data: { name: "Novo site" } });
+    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    setActiveId(row.id);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Excluir este projeto?")) return;
+    await delFn({ data: { id } });
+    if (activeId === id) setActiveId(null);
+    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+  };
+
+  const send = async (text: string) => {
+    const t = text.trim();
+    if (!t || sending) return;
+    let projectId = activeId;
+    if (!projectId) {
+      const row = await createFn({ data: { name: t.slice(0, 50) } });
+      projectId = row.id;
+      setActiveId(projectId);
+      await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    }
+    setInput("");
+    setSending(true);
+    try {
+      const res = await chatFn({ data: { projectId, message: t } });
+      toast.success(`Atualizado · -${res.cost} créditos`);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),
+        qc.invalidateQueries({ queryKey: ["credits-state"] }),
+        qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+      ]);
+    } catch (e) {
+      const msg = (e as Error).message;
+      if (msg.includes("NEXORA_NO_CREDITS")) {
+        toast.error("Você ficou sem Créditos Nexora.", {
+          action: { label: "Comprar", onClick: () => (window.location.href = "/creditos") },
+        });
+      } else toast.error(msg);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const switchVersion = async (versionId: string) => {
+    if (!activeId) return;
+    await setVerFn({ data: { projectId: activeId, versionId } });
+    await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+  };
+
+  const downloadHtml = () => {
+    const html = detail.data?.current?.html;
+    if (!html) return;
+    const blob = new Blob([html], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${detail.data?.project?.name ?? "site"}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const html = detail.data?.current?.html ?? "";
+  const messages = detail.data?.messages ?? [];
+  const vps = VIEWPORTS[device];
+
+  return (
+    <div className="-m-3 sm:-m-4 md:-m-6 h-[calc(100vh-3.5rem)] flex flex-col bg-background">
+      {/* Header */}
+      <div className="h-14 border-b border-border/40 px-4 flex items-center gap-3 bg-background/80 backdrop-blur shrink-0">
+        <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center">
+          <Rocket className="h-4 w-4 text-white" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="font-semibold leading-none">Nexora AI Builder</div>
+          <div className="text-xs text-muted-foreground">Crie sites premium conversando com a IA</div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge variant="outline" className="gap-1.5 border-violet-500/40">
+            <Zap className="h-3 w-3 text-violet-400" /> {credits.data ? credits.data.total : "—"} créditos
+          </Badge>
+          <Badge variant="outline" className="gap-1.5 hidden sm:flex">
+            <Clock className="h-3 w-3" /> {formatCountdown(credits.data?.nextResetAt)}
+          </Badge>
+          <Button asChild size="sm" className="bg-gradient-to-r from-violet-500 to-blue-500">
+            <Link to="/creditos">💎 Créditos</Link>
+          </Button>
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[320px_1fr] min-h-0">
+        {/* Left: projects + chat */}
+        <div className="border-r border-border/40 flex flex-col min-h-0">
+          {/* Projects list */}
+          <div className="p-3 border-b border-border/40 space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="text-xs uppercase text-muted-foreground font-medium">Seus projetos</div>
+              <Button size="sm" variant="ghost" onClick={handleCreate}><Plus className="h-3.5 w-3.5" /></Button>
+            </div>
+            <div className="max-h-32 overflow-y-auto space-y-1">
+              {projects.data?.map((p) => (
+                <div key={p.id} className={`group flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm cursor-pointer ${activeId === p.id ? "bg-violet-500/10 text-violet-200" : "hover:bg-muted/40"}`}>
+                  <button className="flex-1 text-left truncate" onClick={() => setActiveId(p.id)}>{p.name}</button>
+                  <button className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-rose-400" onClick={() => handleDelete(p.id)}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+              {!projects.data?.length && (
+                <div className="text-xs text-muted-foreground px-2">Nenhum projeto. Comece descrevendo seu site abaixo.</div>
+              )}
+            </div>
+          </div>
+
+          {/* Chat */}
+          <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
+            {messages.length === 0 && (
+              <div className="space-y-3">
+                <Card className="p-4 bg-gradient-to-br from-violet-500/10 to-transparent border-violet-500/30">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-violet-200">
+                    <Sparkles className="h-4 w-4" /> Comece descrevendo seu site
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">A IA Nexora atua como agência: design, copy, UX e conversão.</p>
+                </Card>
+                <div className="flex flex-wrap gap-1.5">
+                  {SUGGESTIONS.map((s) => (
+                    <button key={s} onClick={() => send(s)}
+                      className="text-xs px-3 py-1.5 rounded-full border border-border/60 hover:border-violet-500/60 hover:bg-violet-500/5">
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {messages.map((m) => {
+              const isUser = m.role === "user";
+              return (
+                <div key={m.id} className={`flex gap-2 ${isUser ? "justify-end" : "justify-start"}`}>
+                  {!isUser && (
+                    <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center shrink-0">
+                      <Bot className="h-3.5 w-3.5 text-white" />
+                    </div>
+                  )}
+                  <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap leading-relaxed ${
+                    isUser ? "bg-primary text-primary-foreground" : "bg-muted/60 text-foreground"
+                  }`}>{m.content}</div>
+                  {isUser && (
+                    <div className="h-7 w-7 rounded-lg bg-muted grid place-items-center shrink-0">
+                      <User className="h-3.5 w-3.5" />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {sending && (
+              <div className="flex gap-2">
+                <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center">
+                  <Bot className="h-3.5 w-3.5 text-white" />
+                </div>
+                <div className="rounded-2xl px-3.5 py-2 text-sm bg-muted/60 inline-flex items-center gap-2">
+                  <Loader2 className="h-3 w-3 animate-spin" /> Gerando site…
+                </div>
+              </div>
+            )}
+          </div>
+
+          <form
+            onSubmit={(e) => { e.preventDefault(); send(input); }}
+            className="border-t border-border/40 p-3 flex gap-2 items-end bg-background/50"
+          >
+            <textarea
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
+              placeholder="Descreva ou edite seu site…"
+              rows={1}
+              className="flex-1 resize-none bg-muted/40 border border-border/60 rounded-xl px-3 py-2 text-sm outline-none focus:border-violet-500/60 max-h-40"
+            />
+            <Button type="submit" size="icon" disabled={sending || !input.trim()} className="rounded-xl h-9 w-9 shrink-0">
+              {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            </Button>
+          </form>
+        </div>
+
+        {/* Right: preview */}
+        <div className="flex flex-col min-h-0 bg-gradient-to-br from-muted/30 to-background">
+          <div className="h-12 border-b border-border/40 px-3 flex items-center gap-2 shrink-0 flex-wrap">
+            <div className="flex gap-1 bg-muted/40 rounded-lg p-1">
+              {(Object.keys(VIEWPORTS) as DeviceKey[]).map((k) => {
+                const Icon = VIEWPORTS[k].icon;
+                return (
+                  <button key={k} onClick={() => setDevice(k)}
+                    className={`h-7 w-8 rounded grid place-items-center ${device === k ? "bg-background shadow text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                    title={VIEWPORTS[k].label}>
+                    <Icon className="h-3.5 w-3.5" />
+                  </button>
+                );
+              })}
+            </div>
+
+            {detail.data?.versions?.length ? (
+              <select
+                value={detail.data.current?.id ?? ""}
+                onChange={(e) => switchVersion(e.target.value)}
+                className="text-xs bg-muted/40 border border-border/60 rounded-lg px-2 py-1.5 outline-none"
+              >
+                {detail.data.versions.map((v) => (
+                  <option key={v.id} value={v.id}>v{v.version_number} · {new Date(v.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</option>
+                ))}
+              </select>
+            ) : null}
+
+            <div className="ml-auto flex gap-1.5">
+              <Button size="sm" variant="ghost" onClick={downloadHtml} disabled={!html}>
+                <Download className="h-3.5 w-3.5" />
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => {
+                if (!html) return;
+                const w = window.open("about:blank");
+                if (w) { w.document.open(); w.document.write(html); w.document.close(); }
+              }} disabled={!html}>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-auto p-3 grid place-items-start justify-center min-h-0">
+            {html ? (
+              <iframe
+                title="preview"
+                srcDoc={html}
+                style={{ width: vps.w, maxWidth: "100%" }}
+                className="h-[calc(100vh-9rem)] bg-white rounded-xl shadow-2xl border border-border/40 transition-all"
+                sandbox="allow-scripts allow-same-origin"
+              />
+            ) : (
+              <div className="h-full w-full grid place-items-center text-center text-muted-foreground p-10">
+                <div className="space-y-3 max-w-md">
+                  <div className="h-14 w-14 mx-auto rounded-2xl bg-gradient-to-br from-violet-500/20 to-blue-500/20 grid place-items-center">
+                    <History className="h-7 w-7 text-violet-400" />
+                  </div>
+                  <div className="text-lg font-semibold text-foreground">Seu site aparecerá aqui</div>
+                  <p className="text-sm">Descreva no chat à esquerda e a IA Nexora vai gerar um site premium em segundos.</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

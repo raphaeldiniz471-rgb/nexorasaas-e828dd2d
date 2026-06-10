@@ -21,10 +21,14 @@ const items = [
   { title: "Mensagens", url: "/mensagens", icon: MessageSquare },
   { title: "Portfólio", url: "/portfolio", icon: ImageIcon },
   { title: "Relatórios", url: "/relatorios", icon: BarChart3 },
+  { title: "Criador IA", url: "/ai-builder", icon: Rocket },
   { title: "IA Nexora", url: "/ia", icon: Sparkles },
   { title: "Assistente Nexora", url: "/assistente", icon: Bot },
   { title: "Cursos", url: "/cursos", icon: GraduationCap },
 ] as const;
+
+const bottomItems = [
+  { title: "Créditos Nexora", url: "/creditos", icon: Zap },
 
 const bottomItems = [
   { title: "Planos", url: "/planos", icon: Sparkles },

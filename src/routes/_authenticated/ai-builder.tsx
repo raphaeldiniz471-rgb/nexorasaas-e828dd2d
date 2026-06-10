@@ -111,19 +111,20 @@ function BuilderPage() {
     setSending(true);
     try {
       const res = await chatFn({ data: { projectId, message: t } });
-      toast.success(`Atualizado · -${res.cost} créditos`);
+      if ((res as { ok?: boolean }).ok === false && (res as { code?: string }).code === "NO_CREDITS") {
+        toast.error("Você ficou sem Créditos Nexora.", {
+          action: { label: "Comprar", onClick: () => (window.location.href = "/creditos") },
+        });
+      } else {
+        toast.success(`Atualizado · -${res.cost} créditos`);
+      }
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),
         qc.invalidateQueries({ queryKey: ["credits-state"] }),
         qc.invalidateQueries({ queryKey: ["aib-projects"] }),
       ]);
     } catch (e) {
-      const msg = (e as Error).message;
-      if (msg.includes("NEXORA_NO_CREDITS")) {
-        toast.error("Você ficou sem Créditos Nexora.", {
-          action: { label: "Comprar", onClick: () => (window.location.href = "/creditos") },
-        });
-      } else toast.error(msg);
+      toast.error((e as Error).message);
     } finally {
       setSending(false);
     }

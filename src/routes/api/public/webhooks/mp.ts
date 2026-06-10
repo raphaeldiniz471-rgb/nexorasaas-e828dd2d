@@ -3,11 +3,11 @@ import { createHmac, timingSafeEqual } from "crypto";
 
 function verifySignature(req: Request, dataId: string | null): boolean {
   const secret = process.env.MP_WEBHOOK_SECRET;
-  if (!secret) return true; // sem segredo configurado: não bloqueia
+  if (!secret) return true;
   const sig = req.headers.get("x-signature");
   const reqId = req.headers.get("x-request-id");
   if (!sig || !reqId || !dataId) return false;
-  const parts = Object.fromEntries(sig.split(",").map(p => p.trim().split("=")));
+  const parts = Object.fromEntries(sig.split(",").map((p) => p.trim().split("=")));
   const ts = parts.ts;
   const v1 = parts.v1;
   if (!ts || !v1) return false;
@@ -15,7 +15,9 @@ function verifySignature(req: Request, dataId: string | null): boolean {
   const expected = createHmac("sha256", secret).update(manifest).digest("hex");
   try {
     return timingSafeEqual(Buffer.from(v1, "hex"), Buffer.from(expected, "hex"));
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 export const Route = createFileRoute("/api/public/webhooks/mp")({
@@ -29,35 +31,123 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
         let payload: { type?: string; action?: string; data?: { id?: string }; id?: string | number } = {};
         try { payload = JSON.parse(raw); } catch { /* ignore */ }
         const url = new URL(request.url);
-        const type = payload.type || payload.action?.split(".")[0] || url.searchParams.get("type") || url.searchParams.get("topic") || "";
+        const type =
+          payload.type ||
+          payload.action?.split(".")[0] ||
+          url.searchParams.get("type") ||
+          url.searchParams.get("topic") ||
+          "";
         const dataId = payload.data?.id || url.searchParams.get("id") || url.searchParams.get("data.id") || null;
         const eventId = String(payload.id ?? `${type}:${dataId}`);
 
         if (!verifySignature(request, dataId)) {
           return new Response("invalid signature", { status: 401 });
         }
-        if (!dataId || !type.startsWith("preapproval")) return new Response("ok");
-
-        // Buscar preapproval para obter usuário (external_reference)
-        const r = await fetch(`https://api.mercadopago.com/preapproval/${dataId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const pa = (await r.json()) as { status?: string; external_reference?: string };
-        const userId = pa.external_reference;
-        if (!userId) return new Response("ok");
+        if (!dataId) return new Response("ok");
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-        // Idempotência (event_id único por user/gateway)
-        const { error: insErr } = await supabaseAdmin
-          .from("payment_webhook_events")
-          .insert({ user_id: userId, gateway: "mercadopago", event_id: eventId, event_type: type, payload: payload as never });
-        if (insErr && (insErr as { code?: string }).code === "23505") {
-          return new Response("duplicate");
+        // === preapproval (Plano Pro) ===
+        if (type.startsWith("preapproval")) {
+          const r = await fetch(`https://api.mercadopago.com/preapproval/${dataId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const pa = (await r.json()) as { status?: string; external_reference?: string };
+          const userId = pa.external_reference;
+          if (!userId) return new Response("ok");
+
+          const { error: insErr } = await supabaseAdmin
+            .from("payment_webhook_events")
+            .insert({ user_id: userId, gateway: "mercadopago", event_id: eventId, event_type: type, payload: payload as never });
+          if (insErr && (insErr as { code?: string }).code === "23505") {
+            return new Response("duplicate");
+          }
+
+          const plan = pa.status === "authorized" ? "pro" : "free";
+          await supabaseAdmin.from("profiles").update({ plan }).eq("id", userId);
+
+          if (pa.status === "authorized") {
+            // 200 créditos bônus por ciclo (no máximo 1x a cada 25 dias)
+            const { data: prof } = await supabaseAdmin
+              .from("profiles")
+              .select("pro_bonus_granted_at")
+              .eq("id", userId)
+              .maybeSingle();
+            const last = (prof as { pro_bonus_granted_at?: string } | null)?.pro_bonus_granted_at;
+            const eligible = !last || (Date.now() - new Date(last).getTime()) > 25 * 24 * 3600 * 1000;
+            if (eligible) {
+              await supabaseAdmin.rpc("nexora_grant_bonus" as never, {
+                _user_id: userId,
+                _amount: 200,
+                _description: "Bônus Plano Pro",
+              } as never);
+              await supabaseAdmin
+                .from("profiles")
+                .update({ pro_bonus_granted_at: new Date().toISOString() })
+                .eq("id", userId);
+            }
+          }
+          return new Response("ok");
         }
 
-        const plan = pa.status === "authorized" ? "pro" : "free";
-        await supabaseAdmin.from("profiles").update({ plan }).eq("id", userId);
+        // === payment (Pacotes de Créditos) ===
+        if (type === "payment") {
+          const r = await fetch(`https://api.mercadopago.com/v1/payments/${dataId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const pay = (await r.json()) as {
+            id?: number;
+            status?: string;
+            external_reference?: string;
+            payment_method_id?: string;
+            payment_type_id?: string;
+            transaction_amount?: number;
+          };
+          const ref = pay.external_reference ?? "";
+          if (!ref.startsWith("credits:")) return new Response("ok");
+          const purchaseId = ref.slice("credits:".length);
+
+          const { data: purchase } = await supabaseAdmin
+            .from("nexora_credit_purchases")
+            .select("id,user_id,credits,status,mp_payment_id")
+            .eq("id", purchaseId)
+            .maybeSingle();
+          if (!purchase) return new Response("ok");
+
+          // Idempotência: já creditado
+          if (purchase.status === "paid") return new Response("duplicate");
+
+          if (pay.status !== "approved") {
+            await supabaseAdmin
+              .from("nexora_credit_purchases")
+              .update({ status: pay.status ?? "pending" })
+              .eq("id", purchaseId);
+            return new Response("ok");
+          }
+
+          // Marca como pago de forma atômica via filtro de status
+          const { data: upd } = await supabaseAdmin
+            .from("nexora_credit_purchases")
+            .update({
+              status: "paid",
+              mp_payment_id: String(pay.id ?? dataId),
+              method: pay.payment_method_id ?? pay.payment_type_id ?? null,
+              paid_at: new Date().toISOString(),
+            })
+            .eq("id", purchaseId)
+            .neq("status", "paid")
+            .select("id")
+            .maybeSingle();
+          if (!upd) return new Response("duplicate");
+
+          await supabaseAdmin.rpc("nexora_grant_bonus" as never, {
+            _user_id: purchase.user_id,
+            _amount: purchase.credits,
+            _description: `Compra de ${purchase.credits} créditos`,
+          } as never);
+
+          return new Response("ok");
+        }
 
         return new Response("ok");
       },

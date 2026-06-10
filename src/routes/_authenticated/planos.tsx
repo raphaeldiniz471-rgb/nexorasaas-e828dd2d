@@ -26,6 +26,7 @@ const freeMissing = ["Domínio personalizado", "Remoção da marca Nexora", "Pá
 const proFeatures = [
   "Páginas ilimitadas", "Projetos ilimitados", "Tarefas ilimitadas",
   "Assistente Nexora ilimitada", "20 Créditos Nexora/dia",
+  "200 Créditos Nexora bônus de boas-vindas",
   "Templates premium", "Domínio personalizado",
   "Remoção da marca Nexora", "Agenda completa", "Central de pagamentos completa",
   "Prioridade em novas funcionalidades", "Melhor experiência e desempenho",

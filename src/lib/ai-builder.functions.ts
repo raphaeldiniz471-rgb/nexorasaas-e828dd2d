@@ -155,7 +155,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
     } as never);
     if (consumeErr) {
       if (consumeErr.message?.includes("NEXORA_NO_CREDITS")) {
-        throw new Error("NEXORA_NO_CREDITS");
+        return { ok: false as const, code: "NO_CREDITS", message: "Você ficou sem Créditos Nexora.", cost: 0, intent, versionId: null };
       }
       throw new Error(consumeErr.message);
     }

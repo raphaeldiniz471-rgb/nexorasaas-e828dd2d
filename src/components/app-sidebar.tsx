@@ -2,7 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, FolderKanban, Wallet, Calendar, MessageSquare,
   Image as ImageIcon, BarChart3, Sparkles, GraduationCap, User, Settings, LogOut,
-  CreditCard, Bot, Users,
+  CreditCard, Bot, Users, Rocket, Zap,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,

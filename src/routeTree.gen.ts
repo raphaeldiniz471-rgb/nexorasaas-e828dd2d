@@ -32,6 +32,7 @@ import { Route as AuthenticatedCursosRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedCreditosRouteImport } from './routes/_authenticated/creditos'
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
 import { Route as AuthenticatedAssistenteRouteImport } from './routes/_authenticated/assistente'
+import { Route as AuthenticatedAiBuilderRouteImport } from './routes/_authenticated/ai-builder'
 import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
 import { Route as AuthenticatedCrmRouteRouteImport } from './routes/_authenticated/crm/route'
 import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
@@ -162,6 +163,11 @@ const AuthenticatedAssistenteRoute = AuthenticatedAssistenteRouteImport.update({
   path: '/assistente',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAiBuilderRoute = AuthenticatedAiBuilderRouteImport.update({
+  id: '/ai-builder',
+  path: '/ai-builder',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAgendamentosRoute =
   AuthenticatedAgendamentosRouteImport.update({
     id: '/agendamentos',
@@ -252,6 +258,7 @@ export interface FileRoutesByFullPath {
   '/gerador': typeof GeradorRoute
   '/crm': typeof AuthenticatedCrmRouteRouteWithChildren
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
+  '/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/creditos': typeof AuthenticatedCreditosRoute
@@ -289,6 +296,7 @@ export interface FileRoutesByTo {
   '/central': typeof CentralRoute
   '/gerador': typeof GeradorRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
+  '/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/creditos': typeof AuthenticatedCreditosRoute
@@ -329,6 +337,7 @@ export interface FileRoutesById {
   '/gerador': typeof GeradorRoute
   '/_authenticated/crm': typeof AuthenticatedCrmRouteRouteWithChildren
   '/_authenticated/agendamentos': typeof AuthenticatedAgendamentosRoute
+  '/_authenticated/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/_authenticated/assistente': typeof AuthenticatedAssistenteRoute
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/_authenticated/creditos': typeof AuthenticatedCreditosRoute
@@ -369,6 +378,7 @@ export interface FileRouteTypes {
     | '/gerador'
     | '/crm'
     | '/agendamentos'
+    | '/ai-builder'
     | '/assistente'
     | '/configuracoes'
     | '/creditos'
@@ -406,6 +416,7 @@ export interface FileRouteTypes {
     | '/central'
     | '/gerador'
     | '/agendamentos'
+    | '/ai-builder'
     | '/assistente'
     | '/configuracoes'
     | '/creditos'
@@ -445,6 +456,7 @@ export interface FileRouteTypes {
     | '/gerador'
     | '/_authenticated/crm'
     | '/_authenticated/agendamentos'
+    | '/_authenticated/ai-builder'
     | '/_authenticated/assistente'
     | '/_authenticated/configuracoes'
     | '/_authenticated/creditos'
@@ -658,6 +670,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAssistenteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/ai-builder': {
+      id: '/_authenticated/ai-builder'
+      path: '/ai-builder'
+      fullPath: '/ai-builder'
+      preLoaderRoute: typeof AuthenticatedAiBuilderRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/agendamentos': {
       id: '/_authenticated/agendamentos'
       path: '/agendamentos'
@@ -781,6 +800,7 @@ const AuthenticatedCrmRouteRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCrmRouteRoute: typeof AuthenticatedCrmRouteRouteWithChildren
   AuthenticatedAgendamentosRoute: typeof AuthenticatedAgendamentosRoute
+  AuthenticatedAiBuilderRoute: typeof AuthenticatedAiBuilderRoute
   AuthenticatedAssistenteRoute: typeof AuthenticatedAssistenteRoute
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRoute
   AuthenticatedCreditosRoute: typeof AuthenticatedCreditosRoute
@@ -800,6 +820,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCrmRouteRoute: AuthenticatedCrmRouteRouteWithChildren,
   AuthenticatedAgendamentosRoute: AuthenticatedAgendamentosRoute,
+  AuthenticatedAiBuilderRoute: AuthenticatedAiBuilderRoute,
   AuthenticatedAssistenteRoute: AuthenticatedAssistenteRoute,
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRoute,
   AuthenticatedCreditosRoute: AuthenticatedCreditosRoute,

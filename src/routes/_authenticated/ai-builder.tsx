@@ -63,6 +63,7 @@ function BuilderPage() {
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [mobileTab, setMobileTab] = useState<"chat" | "preview">("chat");
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 

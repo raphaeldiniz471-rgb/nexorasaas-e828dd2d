@@ -254,6 +254,19 @@ export const chatBuilder = createServerFn({ method: "POST" })
         .eq("id", data.projectId);
     }
 
+    // Charge credits ONLY after successful generation (protection: never charge on failure)
+    let chargedCost = 0;
+    if (newVersionId) {
+      const { error: consumeErr } = await supabaseAdmin.rpc("nexora_consume_credits" as never, {
+        _user_id: userId,
+        _amount: cost,
+        _kind: "daily_consume",
+        _description: `AI Builder · ${INTENT_LABEL[intent]}`,
+        _project_id: data.projectId,
+      } as never);
+      if (!consumeErr) chargedCost = cost;
+    }
+
     await supabaseAdmin.from("ai_builder_messages").insert({
       project_id: data.projectId,
       user_id: userId,
@@ -261,5 +274,5 @@ export const chatBuilder = createServerFn({ method: "POST" })
       content: assistantMsg,
     });
 
-    return { ok: true, versionId: newVersionId, message: assistantMsg, cost, intent };
+    return { ok: true as const, versionId: newVersionId, message: assistantMsg, cost: chargedCost, intent };
   });

@@ -14,6 +14,106 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_builder_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          project_id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          project_id: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          project_id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_builder_messages_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_builder_projects: {
+        Row: {
+          created_at: string
+          current_version_id: string | null
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_version_id?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_version_id?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ai_builder_versions: {
+        Row: {
+          created_at: string
+          html: string
+          id: string
+          project_id: string
+          prompt: string | null
+          user_id: string
+          version_number: number
+        }
+        Insert: {
+          created_at?: string
+          html: string
+          id?: string
+          project_id: string
+          prompt?: string | null
+          user_id: string
+          version_number: number
+        }
+        Update: {
+          created_at?: string
+          html?: string
+          id?: string
+          project_id?: string
+          prompt?: string | null
+          user_id?: string
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_builder_versions_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointments: {
         Row: {
           all_day: boolean
@@ -488,6 +588,140 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_credit_ledger: {
+        Row: {
+          created_at: string
+          delta: number
+          description: string | null
+          id: string
+          kind: string
+          project_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          delta: number
+          description?: string | null
+          id?: string
+          kind: string
+          project_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          delta?: number
+          description?: string | null
+          id?: string
+          kind?: string
+          project_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      nexora_credit_packages: {
+        Row: {
+          active: boolean
+          created_at: string
+          credits: number
+          id: string
+          name: string
+          price_brl: number
+          sort_order: number
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          credits: number
+          id?: string
+          name: string
+          price_brl: number
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          credits?: number
+          id?: string
+          name?: string
+          price_brl?: number
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      nexora_credit_purchases: {
+        Row: {
+          amount: number
+          created_at: string
+          credits: number
+          id: string
+          method: string | null
+          mp_payment_id: string | null
+          mp_preference_id: string | null
+          package_id: string | null
+          paid_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          credits: number
+          id?: string
+          method?: string | null
+          mp_payment_id?: string | null
+          mp_preference_id?: string | null
+          package_id?: string | null
+          paid_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          credits?: number
+          id?: string
+          method?: string | null
+          mp_payment_id?: string | null
+          mp_preference_id?: string | null
+          package_id?: string | null
+          paid_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_credit_purchases_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_credit_packages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_credits: {
+        Row: {
+          bonus_balance: number
+          daily_balance: number
+          daily_reset_at: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bonus_balance?: number
+          daily_balance?: number
+          daily_reset_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bonus_balance?: number
+          daily_balance?: number
+          daily_reset_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       payment_gateways: {
         Row: {
           access_token: string | null
@@ -708,6 +942,7 @@ export type Database = {
           full_name: string | null
           id: string
           plan: string
+          pro_bonus_granted_at: string | null
           updated_at: string
         }
         Insert: {
@@ -716,6 +951,7 @@ export type Database = {
           full_name?: string | null
           id: string
           plan?: string
+          pro_bonus_granted_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -724,6 +960,7 @@ export type Database = {
           full_name?: string | null
           id?: string
           plan?: string
+          pro_bonus_granted_at?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -908,6 +1145,61 @@ export type Database = {
         }
         Returns: boolean
       }
+      nexora_consume_credits: {
+        Args: {
+          _amount: number
+          _description: string
+          _kind: string
+          _project_id: string
+          _user_id: string
+        }
+        Returns: {
+          bonus_balance: number
+          daily_balance: number
+          daily_reset_at: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "nexora_credits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      nexora_ensure_daily: {
+        Args: { _user_id: string }
+        Returns: {
+          bonus_balance: number
+          daily_balance: number
+          daily_reset_at: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "nexora_credits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      nexora_grant_bonus: {
+        Args: { _amount: number; _description: string; _user_id: string }
+        Returns: {
+          bonus_balance: number
+          daily_balance: number
+          daily_reset_at: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "nexora_credits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      nexora_next_reset: { Args: never; Returns: string }
     }
     Enums: {
       app_role: "admin" | "user"

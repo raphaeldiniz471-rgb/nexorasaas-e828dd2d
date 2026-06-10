@@ -2,7 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, FolderKanban, Wallet, Calendar, MessageSquare,
   Image as ImageIcon, BarChart3, Sparkles, GraduationCap, User, Settings, LogOut,
-  CreditCard, Bot, Users,
+  CreditCard, Bot, Users, Rocket, Zap,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -21,12 +21,14 @@ const items = [
   { title: "Mensagens", url: "/mensagens", icon: MessageSquare },
   { title: "Portfólio", url: "/portfolio", icon: ImageIcon },
   { title: "Relatórios", url: "/relatorios", icon: BarChart3 },
+  { title: "Criador IA", url: "/ai-builder", icon: Rocket },
   { title: "IA Nexora", url: "/ia", icon: Sparkles },
   { title: "Assistente Nexora", url: "/assistente", icon: Bot },
   { title: "Cursos", url: "/cursos", icon: GraduationCap },
 ] as const;
 
 const bottomItems = [
+  { title: "Créditos Nexora", url: "/creditos", icon: Zap },
   { title: "Planos", url: "/planos", icon: Sparkles },
   { title: "Perfil", url: "/perfil", icon: User },
   { title: "Configurações", url: "/configuracoes", icon: Settings },

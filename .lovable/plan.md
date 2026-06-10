@@ -1,88 +1,98 @@
-## CRM Nexora
+# Nexora AI Builder — Plano de Implementação
 
-Nova área completa de CRM integrada à Nexora, com clientes, projetos, financeiro, histórico, kanban e integrações com Agenda e Assistente.
+Escopo grande. Vou dividir em fases entregáveis para você validar à medida que avançamos. Cada fase já fica funcional ao final.
 
-### 1. Banco de dados (Lovable Cloud)
+## Visão geral
 
-Novas tabelas em `public`, todas com RLS por `user_id = auth.uid()`:
+Nova área `/_authenticated/ai-builder` com:
+- **Esquerda:** chat com IA Nexora (histórico, streaming).
+- **Direita:** preview ao vivo do site gerado (desktop/tablet/mobile).
+- IA gera/edita HTML+CSS+JS de um único site (single-file premium) usando Lovable AI (Gemini), em modo "agência" (design + UX + copy + conversão).
+- Cada geração consome **Créditos Nexora** com a tabela definida.
+- Sistema de **versões automáticas** (snapshots).
+- Marca "Powered by Nexora" no preview do Free; removível no Pro.
 
-- **crm_clients** — `id, user_id, full_name, company, phone, whatsapp, email, city, notes, status` (lead/negociacao/projeto_iniciado/cliente_ativo/finalizado), `avatar_url, last_activity_at, created_at, updated_at`
-- **crm_projects** — `id, user_id, client_id, name, description, start_date, due_date, amount, status` (planejamento/em_andamento/aguardando_cliente/concluido/cancelado), `progress, created_at, updated_at`
-- **crm_payments** — `id, user_id, client_id, project_id, amount_total, amount_paid, payment_method, payment_date, status` (pago/parcial/pendente/atrasado), `notes, created_at, updated_at`
-- **crm_activities** — `id, user_id, client_id, project_id, type, title, description, created_at` (timeline automática)
+## Fases
 
-Triggers:
-- `updated_at` automático em todas as tabelas
-- Atualizar `crm_clients.last_activity_at` quando houver mudança em projetos/pagamentos/atividades
-- Inserir registro em `crm_activities` em criação/alteração relevante (cliente criado, projeto criado/atualizado, pagamento registrado, status alterado)
-- Quando `crm_projects.due_date` for definida, criar/atualizar appointment em `appointments` (categoria `crm`) com o prazo
+### Fase 1 — Banco de dados (migração única)
+Novas tabelas:
+- `ai_builder_projects` (id, user_id, name, current_version_id, created_at, updated_at)
+- `ai_builder_versions` (id, project_id, user_id, version_number, html, prompt, created_at)
+- `ai_builder_messages` (id, project_id, user_id, role, content, created_at)
+- `nexora_credits` (user_id PK, daily_balance int, bonus_balance int, daily_reset_at timestamptz)
+- `nexora_credit_ledger` (id, user_id, delta int, kind text [daily_consume|bonus_consume|daily_reset|bonus_grant|purchase|admin], description, project_id null, created_at)
+- `nexora_credit_packages` (id, name, credits int, price_brl numeric, active bool, sort_order)
+- `nexora_credit_purchases` (id, user_id, package_id, credits int, amount numeric, method text, status text, mp_payment_id text unique, created_at, paid_at)
 
-### 2. Server functions (`src/lib/crm.functions.ts`)
+Funções DB:
+- `nexora_consume_credits(user_id, amount, kind, description, project_id)` — consome diário primeiro, depois bônus; retorna saldo.
+- `nexora_ensure_daily(user_id, plan text)` — se `daily_reset_at < now()`, zera/define 10 (free) ou 20 (pro), avança `daily_reset_at` para próximo 19:00 BRT.
+- `nexora_grant_bonus(user_id, amount, description)`.
+- Trigger em `profiles` para criar linha `nexora_credits` automaticamente.
 
-Todas com `requireSupabaseAuth`:
-- `listClients({ search?, status?, sort? })`, `getClient({ id })`, `upsertClient(data)`, `deleteClient({ id })`
-- `listProjects({ clientId? })`, `upsertProject(data)`, `deleteProject({ id })`
-- `listPayments({ clientId? })`, `upsertPayment(data)`, `deletePayment({ id })`
-- `listActivities({ clientId })`
-- `crmDashboardSummary()` — totais para os cards
-- `globalSearch({ q })` — busca em clientes/projetos
-- `updateClientStatus({ id, status })` — usado pelo Kanban
+RLS: usuário só vê os próprios; ledger/purchases somente leitura via API; pacotes leitura pública (authenticated).
+GRANTs padrão + service_role.
+Seeds: pacotes 50/100/250/500/1000 com preços definidos.
 
-### 3. Rotas (TanStack)
+### Fase 2 — Server functions de créditos
+`src/lib/credits.functions.ts`:
+- `getCreditsState()` → ensureDaily + retorna `{ daily, bonus, nextResetAt, plan }`.
+- `listLedger()`, `listPurchases()`, `listPackages()`.
 
-Sob `src/routes/_authenticated/crm/`:
-- `crm.tsx` — layout com `<Outlet/>` + sub-nav (Dashboard, Clientes, Kanban)
-- `crm.index.tsx` — dashboard com cards de resumo
-- `crm.clientes.tsx` — lista + modal "Novo Cliente" + busca/filtros
-- `crm.kanban.tsx` — board drag & drop por status
-- `crm.cliente.$id.tsx` — perfil completo: dados, projetos, financeiro, timeline
+### Fase 3 — Builder (chat + geração)
+`src/lib/ai-builder.functions.ts`:
+- `createProject({ name })`
+- `listProjects()`, `getProject(id)` (com versão atual + histórico de mensagens)
+- `chatBuilder({ projectId, message })`:
+  1. Define custo (full=5, page=2, big=3, medium=2, small=1) classificando intent via prompt curto OU heurística (se projeto sem versão → 5; senão 2 por padrão; comandos com "nova página"=2, "grande/refaça"=3, "pequena/troque cor"=1).
+  2. `nexora_consume_credits`; se falhar → erro 402-like.
+  3. Chama Gemini com system prompt "agência IA", contexto = versão atual + últimas mensagens.
+  4. Espera HTML completo (single file com Tailwind CDN, animações, responsivo, SEO básico). Se plano = free, injeta badge "Powered by Nexora" fixa.
+  5. Cria nova versão (version_number++), salva mensagens user+assistant.
 
-### 4. UI/UX
+Limite: mantemos as últimas 4 versões "ativas" como histórico visível (todas ficam no banco).
 
-- Tema dark premium consistente com o resto da Nexora
-- Cards do dashboard com gradientes e ícones lucide
-- Tabela de clientes com shadcn `Table`, busca instantânea, filtros por status
-- Modal de criação/edição com shadcn `Dialog` + `react-hook-form` + zod
-- Kanban com `@dnd-kit/core` (já leve), colunas coloridas por status
-- Timeline vertical estilizada para histórico
-- Estados vazios amigáveis com CTA
+### Fase 4 — UI `/ai-builder`
+- Sidebar item "🚀 Criador IA" (Nexora AI Builder).
+- Layout 2 colunas (stack em mobile):
+  - **Esq:** lista de projetos colapsável + chat (AI Elements style — bolhas, streaming via fetch para server fn, indicador "Gerando…").
+  - **Dir:** toolbar (Desktop/Tablet/Mobile, dropdown de versões, botão "Publicar"/"Baixar HTML"), `<iframe srcDoc={html}>` responsivo.
+- Header com badge **⚡ X Créditos · 🕖 renova em Hh Mm** + botão "💎 Comprar Créditos".
+- Modal "Sem créditos" com CTAs Comprar / Assinar Pro.
 
-### 5. Menu lateral
+### Fase 5 — Compra de créditos (Mercado Pago)
+`src/lib/mp.functions.ts` — adicionar:
+- `createCreditCheckout({ packageId })` → cria `preference` MP (PIX + cartão crédito + débito, sem boleto: `payment_methods.excluded_payment_types=[{id:"ticket"}]`), `external_reference = purchase.id`, salva `nexora_credit_purchases (status=pending)`, retorna `init_point`.
 
-Adicionar item "CRM Nexora" em `src/components/app-sidebar.tsx` com ícone `Users` (ou `Contact2`), apontando para `/crm`.
+Webhook (estender `src/routes/api/public/webhooks/mp.ts`):
+- Adicionar branch `type === "payment"`: busca pagamento, se `status=approved`, idempotência via `mp_payment_id`, marca purchase=paid, credita bônus via `nexora_grant_bonus`, registra ledger `purchase`.
+- Continua tratando `preapproval` (Pro) como hoje + **ao virar `authorized`** dispara `nexora_grant_bonus(user, 200, "Bônus Pro")` uma única vez por preapproval (idempotência via event_id).
 
-### 6. Integrações
+UI compra: página/modal `/_authenticated/creditos` listando pacotes, histórico de compras e ledger.
 
-- **Agenda**: trigger no banco insere/atualiza `appointments` quando `due_date` muda
-- **Assistente Nexora**: estender `src/lib/assistant.functions.ts` para incluir contexto CRM (clientes sem atividade > 14 dias, pagamentos pendentes/atrasados, projetos com prazo próximo). Apenas dados reais do usuário.
+### Fase 6 — Admin
+`/_authenticated/admin/creditos` (gate `has_role admin`):
+- CRUD pacotes, ajustar créditos de usuário (add/remove → ledger `admin`), tabela top consumidores, total vendido, lista de purchases.
 
-### 7. Segurança
+### Fase 7 — Polimento
+- Cron leve client-side: ao montar header, chamar `getCreditsState()` (que faz ensureDaily); contador countdown calculado no client.
+- Animações premium na landing do builder (Framer-like via CSS).
+- Mensagens de sucesso/erro toast.
 
-- RLS em todas as tabelas: `auth.uid() = user_id`
-- GRANTs corretos para `authenticated` e `service_role`
-- Sem grants para `anon`
-- Validação zod em todos os inputs das server functions
+## Detalhes técnicos
 
-### Técnico
+**Renovação 19:00:** ensureDaily calcula próximo 19:00 em `America/Sao_Paulo` (`date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') + interval '19 hours'`, se já passou +1 dia).
 
-```text
-src/
-├── routes/_authenticated/crm/
-│   ├── route.tsx          (layout + sub-nav)
-│   ├── index.tsx          (dashboard)
-│   ├── clientes.tsx       (lista)
-│   ├── kanban.tsx         (board)
-│   └── cliente.$id.tsx    (perfil)
-├── lib/crm.functions.ts
-├── components/crm/
-│   ├── client-form-dialog.tsx
-│   ├── project-form-dialog.tsx
-│   ├── payment-form-dialog.tsx
-│   ├── client-kanban.tsx
-│   ├── activity-timeline.tsx
-│   └── crm-stat-card.tsx
-```
+**Plano detection:** `profiles.plan` ('free'|'pro') — já existe.
 
-Dependência nova: `@dnd-kit/core` + `@dnd-kit/sortable` para o Kanban.
+**Bônus 200 Pro:** marcador `pro_bonus_granted_at` em `profiles` (nullable) — só concede 1x por ciclo; novo ciclo se `now() - pro_bonus_granted_at > 25 dias` E `preapproval.status=authorized`.
 
-Implementação em ordem: migração SQL → server functions → rotas/UI → integração agenda → integração assistente → item do sidebar.
+**Streaming:** chat usa AI SDK `useChat` apontando para `/api/ai-builder-chat` (server route) que faz `streamText` e ao final persiste versão + mensagens via `onFinish`.
+
+**Custos configuráveis:** tabela `nexora_settings` (key/value json) com defaults — admin edita.
+
+## Confirmações antes de começar
+
+1. **Posso seguir com todas as 7 fases em sequência** (vai gerar bastante código) ou prefere parar para revisar ao fim da Fase 4 (builder funcional sem compra de créditos ainda)?
+2. **Mercado Pago já está com `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET`** ✅ — só confirmo se posso usar o mesmo webhook URL atual (`/api/public/webhooks/mp`) para receber também eventos `payment` dos pacotes.
+3. **Plano Pro hoje custa R$ 29,90/mês** e dará **200 créditos bônus por ciclo de assinatura**, certo?

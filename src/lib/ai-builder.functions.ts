@@ -1,17 +1,27 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-type Intent = "full" | "page" | "big" | "medium" | "small";
-const COST: Record<Intent, number> = { full: 5, page: 2, big: 3, medium: 2, small: 1 };
+export type Intent = "micro" | "medium" | "big" | "full" | "premium" | "sales";
+export const COST: Record<Intent, number> = { micro: 1, medium: 2, big: 3, full: 5, premium: 8, sales: 2 };
+export const INTENT_LABEL: Record<Intent, string> = {
+  micro: "Micro alteração",
+  medium: "Alteração média",
+  big: "Grande alteração",
+  full: "Geração de site completo",
+  premium: "Geração premium avançada",
+  sales: "IA de Vendas Nexora",
+};
 
-function classify(message: string, hasVersion: boolean): Intent {
+export function classifyIntent(message: string, hasVersion: boolean): Intent {
   const m = message.toLowerCase();
-  if (!hasVersion) return "full";
-  if (/(nova p[áa]gina|adicionar p[áa]gina|criar p[áa]gina)/i.test(m)) return "page";
-  if (/(refa[çc]a|reescreva|reconstrua|do zero|grande mudan[çc]a|redesenh)/i.test(m)) return "big";
-  if (/(troque (a |as )?cor|mude (a |as )?cor|ajuste pequeno|pequena altera|corrija|t[íi]tulo|texto do|fonte)/i.test(m)) return "small";
-  return "medium";
+  if (/(vendas|convers[ãa]o|copy|otimiza[çc][ãa]o|analisar p[áa]gina|pontos fracos)/i.test(m)) return "sales";
+  if (/(3d|cinematogr|hiper[- ]?realista|anima[çc][õo]es complexas|premium avan[çc]ad|alto n[íi]vel)/i.test(m)) return "premium";
+  if (!hasVersion || /(criar site|landing page completa|site completo|saas completo|institucional completo|do zero)/i.test(m)) return "full";
+  if (/(redesenhar|refa[çc]a|reescreva|reconstrua|transformar|reestrutur|nova p[áa]gina|adicionar p[áa]gina|criar p[áa]gina|trocar.*estilo)/i.test(m)) return "big";
+  if (/(nova se[çc][ãa]o|criar se[çc][ãa]o|reformular|faq|depoimento|formul[áa]rio|galeria|pricing|hero novo)/i.test(m)) return "medium";
+  return "micro";
 }
+
 
 const SYSTEM_PROMPT = `Você é a Nexora AI — uma agência digital completa de elite (designer sênior, dev front-end principal, UX/UI, copywriter de conversão, diretor de arte). Você gera UM ARQUIVO HTML COMPLETO de site profissional de nível Apple/Linear/Stripe.
 
@@ -159,22 +169,19 @@ export const chatBuilder = createServerFn({ method: "POST" })
       : { data: null };
 
     const hasVersion = !!currentVersion;
-    const intent = classify(data.message, hasVersion);
+    const intent = classifyIntent(data.message, hasVersion);
     const cost = COST[intent];
 
-    // Consume credits
-    const { error: consumeErr } = await supabaseAdmin.rpc("nexora_consume_credits" as never, {
-      _user_id: userId,
-      _amount: cost,
-      _kind: "daily_consume",
-      _description: `AI Builder (${intent})`,
-      _project_id: data.projectId,
-    } as never);
-    if (consumeErr) {
-      if (consumeErr.message?.includes("NEXORA_NO_CREDITS")) {
-        return { ok: false as const, code: "NO_CREDITS", message: "Você ficou sem Créditos Nexora.", cost: 0, intent, versionId: null };
-      }
-      throw new Error(consumeErr.message);
+    // Pre-check balance (protection: don't charge if no credits)
+    await supabaseAdmin.rpc("nexora_ensure_daily" as never, { _user_id: userId } as never);
+    const { data: bal } = await supabaseAdmin
+      .from("nexora_credits")
+      .select("daily_balance,bonus_balance")
+      .eq("user_id", userId)
+      .maybeSingle();
+    const available = (bal?.daily_balance ?? 0) + (bal?.bonus_balance ?? 0);
+    if (available < cost) {
+      return { ok: false as const, code: "NO_CREDITS", message: "Você ficou sem Créditos Nexora.", cost, intent, versionId: null };
     }
 
     // Save user msg
@@ -184,6 +191,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
       role: "user",
       content: data.message,
     });
+
 
     // Build prompt
     const key = process.env.LOVABLE_API_KEY;
@@ -246,6 +254,19 @@ export const chatBuilder = createServerFn({ method: "POST" })
         .eq("id", data.projectId);
     }
 
+    // Charge credits ONLY after successful generation (protection: never charge on failure)
+    let chargedCost = 0;
+    if (newVersionId) {
+      const { error: consumeErr } = await supabaseAdmin.rpc("nexora_consume_credits" as never, {
+        _user_id: userId,
+        _amount: cost,
+        _kind: "daily_consume",
+        _description: `AI Builder · ${INTENT_LABEL[intent]}`,
+        _project_id: data.projectId,
+      } as never);
+      if (!consumeErr) chargedCost = cost;
+    }
+
     await supabaseAdmin.from("ai_builder_messages").insert({
       project_id: data.projectId,
       user_id: userId,
@@ -253,5 +274,5 @@ export const chatBuilder = createServerFn({ method: "POST" })
       content: assistantMsg,
     });
 
-    return { ok: true, versionId: newVersionId, message: assistantMsg, cost, intent };
+    return { ok: true as const, versionId: newVersionId, message: assistantMsg, cost: chargedCost, intent };
   });

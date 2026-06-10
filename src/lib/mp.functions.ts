@@ -13,21 +13,33 @@ export const createMpCheckout = createServerFn({ method: "POST" })
     const email = (claims as { email?: string })?.email ?? "";
     const origin = process.env.PUBLIC_SITE_URL ?? "https://nexorasaas.lovable.app";
 
+    // Checkout único mensal aceitando Pix, cartão de débito e crédito.
     const body = {
-      reason: PLAN_NAME,
-      external_reference: userId,
-      payer_email: email,
-      auto_recurring: {
-        frequency: 1,
-        frequency_type: "months",
-        transaction_amount: PRICE,
-        currency_id: "BRL",
+      items: [
+        {
+          title: PLAN_NAME,
+          quantity: 1,
+          unit_price: PRICE,
+          currency_id: "BRL",
+        },
+      ],
+      payer: { email },
+      external_reference: `plan_pro:${userId}`,
+      payment_methods: {
+        // Permite Pix + cartão de crédito + cartão de débito.
+        excluded_payment_types: [{ id: "ticket" }, { id: "atm" }],
+        installments: 12,
       },
-      back_url: `${origin}/planos?status=ok`,
-      status: "pending",
+      back_urls: {
+        success: `${origin}/planos?status=ok`,
+        failure: `${origin}/planos?status=fail`,
+        pending: `${origin}/planos?status=pending`,
+      },
+      auto_return: "approved",
+      notification_url: `${origin}/api/public/webhooks/mp`,
     };
 
-    const res = await fetch("https://api.mercadopago.com/preapproval", {
+    const res = await fetch("https://api.mercadopago.com/checkout/preferences", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,

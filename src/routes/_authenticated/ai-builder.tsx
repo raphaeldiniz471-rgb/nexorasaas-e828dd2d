@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   listProjects, createProject, deleteProject, getProject, chatBuilder, setActiveVersion,
+  classifyIntent, COST, INTENT_LABEL,
 } from "@/lib/ai-builder.functions";
 import { getCreditsState } from "@/lib/credits.functions";
 

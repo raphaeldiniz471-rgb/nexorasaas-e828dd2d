@@ -169,22 +169,19 @@ export const chatBuilder = createServerFn({ method: "POST" })
       : { data: null };
 
     const hasVersion = !!currentVersion;
-    const intent = classify(data.message, hasVersion);
+    const intent = classifyIntent(data.message, hasVersion);
     const cost = COST[intent];
 
-    // Consume credits
-    const { error: consumeErr } = await supabaseAdmin.rpc("nexora_consume_credits" as never, {
-      _user_id: userId,
-      _amount: cost,
-      _kind: "daily_consume",
-      _description: `AI Builder (${intent})`,
-      _project_id: data.projectId,
-    } as never);
-    if (consumeErr) {
-      if (consumeErr.message?.includes("NEXORA_NO_CREDITS")) {
-        return { ok: false as const, code: "NO_CREDITS", message: "Você ficou sem Créditos Nexora.", cost: 0, intent, versionId: null };
-      }
-      throw new Error(consumeErr.message);
+    // Pre-check balance (protection: don't charge if no credits)
+    await supabaseAdmin.rpc("nexora_ensure_daily" as never, { _user_id: userId } as never);
+    const { data: bal } = await supabaseAdmin
+      .from("nexora_credits")
+      .select("daily_balance,bonus_balance")
+      .eq("user_id", userId)
+      .maybeSingle();
+    const available = (bal?.daily_balance ?? 0) + (bal?.bonus_balance ?? 0);
+    if (available < cost) {
+      return { ok: false as const, code: "NO_CREDITS", message: "Você ficou sem Créditos Nexora.", cost, intent, versionId: null };
     }
 
     // Save user msg
@@ -194,6 +191,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
       role: "user",
       content: data.message,
     });
+
 
     // Build prompt
     const key = process.env.LOVABLE_API_KEY;

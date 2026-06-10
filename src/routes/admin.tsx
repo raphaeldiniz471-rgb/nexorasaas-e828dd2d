@@ -6,8 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { ArrowLeft, Loader2, Plus, Trash2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Loader2, Plus, Trash2, ShieldCheck, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { AdminCreditsPanel } from "@/components/admin/admin-credits-panel";
 
 export const Route = createFileRoute("/admin")({
   component: Admin,

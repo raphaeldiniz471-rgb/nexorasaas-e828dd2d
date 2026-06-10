@@ -29,8 +29,6 @@ const items = [
 
 const bottomItems = [
   { title: "Créditos Nexora", url: "/creditos", icon: Zap },
-
-const bottomItems = [
   { title: "Planos", url: "/planos", icon: Sparkles },
   { title: "Perfil", url: "/perfil", icon: User },
   { title: "Configurações", url: "/configuracoes", icon: Settings },

@@ -101,6 +101,13 @@ function BuilderPage() {
   const send = async (text: string) => {
     const t = text.trim();
     if (!t || sending) return;
+    const hasVersion = !!detail.data?.current;
+    const intent = classifyIntent(t, hasVersion);
+    const cost = COST[intent];
+    const ok = window.confirm(
+      `Esta ação consumirá ${cost} Crédito${cost > 1 ? "s" : ""} Nexora.\n\n${INTENT_LABEL[intent]}\n\nConfirmar?`,
+    );
+    if (!ok) return;
     let projectId = activeId;
     if (!projectId) {
       const row = await createFn({ data: { name: t.slice(0, 50) } });
@@ -116,8 +123,10 @@ function BuilderPage() {
         toast.error("Você ficou sem Créditos Nexora.", {
           action: { label: "Comprar", onClick: () => (window.location.href = "/creditos") },
         });
+      } else if (res.cost > 0) {
+        toast.success(`Atualizado · -${res.cost} crédito${res.cost > 1 ? "s" : ""}`);
       } else {
-        toast.success(`Atualizado · -${res.cost} créditos`);
+        toast.message("Resposta gerada sem consumo de créditos.");
       }
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),

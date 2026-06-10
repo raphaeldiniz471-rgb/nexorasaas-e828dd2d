@@ -72,12 +72,14 @@ function Admin() {
         </div>
       </header>
       <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8">
-        <Tabs defaultValue="modules">
-          <TabsList className="bg-white/[0.03] border border-white/5">
+        <Tabs defaultValue="credits">
+          <TabsList className="bg-white/[0.03] border border-white/5 flex-wrap">
+            <TabsTrigger value="credits"><Sparkles className="h-4 w-4 mr-1" /> Créditos Nexora</TabsTrigger>
             <TabsTrigger value="modules">Módulos</TabsTrigger>
             <TabsTrigger value="videos">Vídeos</TabsTrigger>
             <TabsTrigger value="resources">Recursos</TabsTrigger>
           </TabsList>
+          <TabsContent value="credits" className="mt-6"><AdminCreditsPanel /></TabsContent>
           <TabsContent value="modules" className="mt-6"><ModulesPanel /></TabsContent>
           <TabsContent value="videos" className="mt-6"><VideosPanel /></TabsContent>
           <TabsContent value="resources" className="mt-6"><ResourcesPanel /></TabsContent>

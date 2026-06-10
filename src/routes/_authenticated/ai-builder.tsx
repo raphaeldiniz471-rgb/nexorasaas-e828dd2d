@@ -154,48 +154,57 @@ function BuilderPage() {
   return (
     <div className="-m-3 sm:-m-4 md:-m-6 h-[calc(100vh-3.5rem)] flex flex-col bg-background">
       {/* Header */}
-      <div className="h-14 border-b border-border/40 px-4 flex items-center gap-3 bg-background/80 backdrop-blur shrink-0">
-        <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center">
-          <Rocket className="h-4 w-4 text-white" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="font-semibold leading-none">Nexora AI Builder</div>
-          <div className="text-xs text-muted-foreground">Crie sites premium conversando com a IA</div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="gap-1.5 border-violet-500/40">
-            <Zap className="h-3 w-3 text-violet-400" /> {credits.data ? credits.data.total : "—"} créditos
+      <div className="border-b border-border/40 bg-background/80 backdrop-blur shrink-0">
+        <div className="h-12 px-3 sm:px-4 flex items-center gap-2">
+          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center shrink-0">
+            <Rocket className="h-4 w-4 text-white" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold leading-none text-sm truncate">Nexora AI Builder</div>
+            <div className="text-[10px] text-muted-foreground hidden sm:block mt-0.5">Crie sites premium conversando com a IA</div>
+          </div>
+          <Badge variant="outline" className="gap-1 border-violet-500/40 h-7 px-2 text-xs shrink-0">
+            <Zap className="h-3 w-3 text-violet-400" /> {credits.data ? credits.data.total : "—"}
           </Badge>
-          <Badge variant="outline" className="gap-1.5 hidden sm:flex">
-            <Clock className="h-3 w-3" /> {formatCountdown(credits.data?.nextResetAt)}
-          </Badge>
-          <Button asChild size="sm" className="bg-gradient-to-r from-violet-500 to-blue-500">
-            <Link to="/creditos">💎 Créditos</Link>
+          <Button asChild size="sm" className="h-7 px-2.5 text-xs bg-gradient-to-r from-violet-500 to-blue-500 shrink-0">
+            <Link to="/creditos">💎</Link>
           </Button>
+        </div>
+
+        {/* Mobile tab switch */}
+        <div className="lg:hidden px-3 pb-2 flex gap-1">
+          <button onClick={() => setMobileTab("chat")}
+            className={`flex-1 h-8 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 ${mobileTab === "chat" ? "bg-violet-500/15 text-violet-200 border border-violet-500/30" : "bg-muted/40 text-muted-foreground"}`}>
+            <MessageSquare className="h-3.5 w-3.5" /> Chat
+          </button>
+          <button onClick={() => setMobileTab("preview")}
+            className={`flex-1 h-8 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 ${mobileTab === "preview" ? "bg-violet-500/15 text-violet-200 border border-violet-500/30" : "bg-muted/40 text-muted-foreground"}`}>
+            <Eye className="h-3.5 w-3.5" /> Preview
+          </button>
         </div>
       </div>
 
       {/* Body */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-[320px_1fr] min-h-0">
         {/* Left: projects + chat */}
-        <div className="border-r border-border/40 flex flex-col min-h-0">
+        <div className={`${mobileTab === "chat" ? "flex" : "hidden"} lg:flex border-r border-border/40 flex-col min-h-0`}>
           {/* Projects list */}
           <div className="p-3 border-b border-border/40 space-y-2">
             <div className="flex items-center justify-between">
-              <div className="text-xs uppercase text-muted-foreground font-medium">Seus projetos</div>
-              <Button size="sm" variant="ghost" onClick={handleCreate}><Plus className="h-3.5 w-3.5" /></Button>
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Seus projetos</div>
+              <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={handleCreate}><Plus className="h-3.5 w-3.5" /></Button>
             </div>
-            <div className="max-h-32 overflow-y-auto space-y-1">
+            <div className="max-h-28 overflow-y-auto space-y-1">
               {projects.data?.map((p) => (
                 <div key={p.id} className={`group flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm cursor-pointer ${activeId === p.id ? "bg-violet-500/10 text-violet-200" : "hover:bg-muted/40"}`}>
                   <button className="flex-1 text-left truncate" onClick={() => setActiveId(p.id)}>{p.name}</button>
-                  <button className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-rose-400" onClick={() => handleDelete(p.id)}>
+                  <button className="opacity-60 hover:opacity-100 text-muted-foreground hover:text-rose-400" onClick={() => handleDelete(p.id)}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ))}
               {!projects.data?.length && (
-                <div className="text-xs text-muted-foreground px-2">Nenhum projeto. Comece descrevendo seu site abaixo.</div>
+                <div className="text-xs text-muted-foreground px-2 py-1">Nenhum projeto ainda.</div>
               )}
             </div>
           </div>
@@ -204,7 +213,7 @@ function BuilderPage() {
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
             {messages.length === 0 && (
               <div className="space-y-3">
-                <Card className="p-4 bg-gradient-to-br from-violet-500/10 to-transparent border-violet-500/30">
+                <Card className="p-3 bg-gradient-to-br from-violet-500/10 to-transparent border-violet-500/30">
                   <div className="flex items-center gap-2 text-sm font-semibold text-violet-200">
                     <Sparkles className="h-4 w-4" /> Comece descrevendo seu site
                   </div>
@@ -269,12 +278,15 @@ function BuilderPage() {
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             </Button>
           </form>
+          <div className="px-3 pb-2 text-[10px] text-muted-foreground inline-flex items-center gap-1">
+            <Clock className="h-3 w-3" /> Renova em {formatCountdown(credits.data?.nextResetAt)}
+          </div>
         </div>
 
         {/* Right: preview */}
-        <div className="flex flex-col min-h-0 bg-gradient-to-br from-muted/30 to-background">
-          <div className="h-12 border-b border-border/40 px-3 flex items-center gap-2 shrink-0 flex-wrap">
-            <div className="flex gap-1 bg-muted/40 rounded-lg p-1">
+        <div className={`${mobileTab === "preview" ? "flex" : "hidden"} lg:flex flex-col min-h-0 bg-gradient-to-br from-muted/30 to-background`}>
+          <div className="h-11 border-b border-border/40 px-2 flex items-center gap-2 shrink-0">
+            <div className="flex gap-0.5 bg-muted/40 rounded-lg p-0.5">
               {(Object.keys(VIEWPORTS) as DeviceKey[]).map((k) => {
                 const Icon = VIEWPORTS[k].icon;
                 return (
@@ -291,7 +303,7 @@ function BuilderPage() {
               <select
                 value={detail.data.current?.id ?? ""}
                 onChange={(e) => switchVersion(e.target.value)}
-                className="text-xs bg-muted/40 border border-border/60 rounded-lg px-2 py-1.5 outline-none"
+                className="text-xs bg-muted/40 border border-border/60 rounded-lg px-2 py-1 outline-none min-w-0 max-w-[140px]"
               >
                 {detail.data.versions.map((v) => (
                   <option key={v.id} value={v.id}>v{v.version_number} · {new Date(v.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</option>
@@ -299,11 +311,11 @@ function BuilderPage() {
               </select>
             ) : null}
 
-            <div className="ml-auto flex gap-1.5">
-              <Button size="sm" variant="ghost" onClick={downloadHtml} disabled={!html}>
+            <div className="ml-auto flex gap-0.5">
+              <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={downloadHtml} disabled={!html}>
                 <Download className="h-3.5 w-3.5" />
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => {
+              <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => {
                 if (!html) return;
                 const w = window.open("about:blank");
                 if (w) { w.document.open(); w.document.write(html); w.document.close(); }
@@ -313,23 +325,23 @@ function BuilderPage() {
             </div>
           </div>
 
-          <div className="flex-1 overflow-auto p-3 grid place-items-start justify-center min-h-0">
+          <div className="flex-1 overflow-auto p-2 sm:p-3 flex items-start justify-center min-h-0">
             {html ? (
               <iframe
                 title="preview"
                 srcDoc={html}
                 style={{ width: vps.w, maxWidth: "100%" }}
-                className="h-[calc(100vh-9rem)] bg-white rounded-xl shadow-2xl border border-border/40 transition-all"
+                className="h-full min-h-[400px] bg-white rounded-xl shadow-2xl border border-border/40 transition-all"
                 sandbox="allow-scripts allow-same-origin"
               />
             ) : (
-              <div className="h-full w-full grid place-items-center text-center text-muted-foreground p-10">
+              <div className="h-full w-full grid place-items-center text-center text-muted-foreground p-6">
                 <div className="space-y-3 max-w-md">
                   <div className="h-14 w-14 mx-auto rounded-2xl bg-gradient-to-br from-violet-500/20 to-blue-500/20 grid place-items-center">
                     <History className="h-7 w-7 text-violet-400" />
                   </div>
-                  <div className="text-lg font-semibold text-foreground">Seu site aparecerá aqui</div>
-                  <p className="text-sm">Descreva no chat à esquerda e a IA Nexora vai gerar um site premium em segundos.</p>
+                  <div className="text-base sm:text-lg font-semibold text-foreground">Seu site aparecerá aqui</div>
+                  <p className="text-xs sm:text-sm">Descreva no chat e a IA Nexora vai gerar um site premium em segundos.</p>
                 </div>
               </div>
             )}

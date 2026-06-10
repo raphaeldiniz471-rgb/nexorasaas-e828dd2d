@@ -1,17 +1,27 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-type Intent = "full" | "page" | "big" | "medium" | "small";
-const COST: Record<Intent, number> = { full: 5, page: 2, big: 3, medium: 2, small: 1 };
+export type Intent = "micro" | "medium" | "big" | "full" | "premium" | "sales";
+export const COST: Record<Intent, number> = { micro: 1, medium: 2, big: 3, full: 5, premium: 8, sales: 2 };
+export const INTENT_LABEL: Record<Intent, string> = {
+  micro: "Micro alteração",
+  medium: "Alteração média",
+  big: "Grande alteração",
+  full: "Geração de site completo",
+  premium: "Geração premium avançada",
+  sales: "IA de Vendas Nexora",
+};
 
-function classify(message: string, hasVersion: boolean): Intent {
+export function classifyIntent(message: string, hasVersion: boolean): Intent {
   const m = message.toLowerCase();
-  if (!hasVersion) return "full";
-  if (/(nova p[áa]gina|adicionar p[áa]gina|criar p[áa]gina)/i.test(m)) return "page";
-  if (/(refa[çc]a|reescreva|reconstrua|do zero|grande mudan[çc]a|redesenh)/i.test(m)) return "big";
-  if (/(troque (a |as )?cor|mude (a |as )?cor|ajuste pequeno|pequena altera|corrija|t[íi]tulo|texto do|fonte)/i.test(m)) return "small";
-  return "medium";
+  if (/(vendas|convers[ãa]o|copy|otimiza[çc][ãa]o|analisar p[áa]gina|pontos fracos)/i.test(m)) return "sales";
+  if (/(3d|cinematogr|hiper[- ]?realista|anima[çc][õo]es complexas|premium avan[çc]ad|alto n[íi]vel)/i.test(m)) return "premium";
+  if (!hasVersion || /(criar site|landing page completa|site completo|saas completo|institucional completo|do zero)/i.test(m)) return "full";
+  if (/(redesenhar|refa[çc]a|reescreva|reconstrua|transformar|reestrutur|nova p[áa]gina|adicionar p[áa]gina|criar p[áa]gina|trocar.*estilo)/i.test(m)) return "big";
+  if (/(nova se[çc][ãa]o|criar se[çc][ãa]o|reformular|faq|depoimento|formul[áa]rio|galeria|pricing|hero novo)/i.test(m)) return "medium";
+  return "micro";
 }
+
 
 const SYSTEM_PROMPT = `Você é a Nexora AI — uma agência digital completa de elite (designer sênior, dev front-end principal, UX/UI, copywriter de conversão, diretor de arte). Você gera UM ARQUIVO HTML COMPLETO de site profissional de nível Apple/Linear/Stripe.
 

@@ -27,14 +27,21 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/dashboard" });
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session) navigate({ to: "/dashboard" });
-    });
+    const go = (session: import("@supabase/supabase-js").Session | null) => {
+      if (!session) return;
+      const mustChange = (session.user.user_metadata as { must_change_password?: boolean } | null)?.must_change_password;
+      if (mustChange) {
+        toast.warning("Defina uma nova senha forte para continuar.");
+        navigate({ to: "/perfil", search: { force_password: 1 } as never });
+      } else {
+        navigate({ to: "/dashboard" });
+      }
+    };
+    supabase.auth.getSession().then(({ data }) => go(data.session));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => go(session));
     return () => subscription.unsubscribe();
   }, [navigate]);
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   Rocket, Plus, Trash2, Monitor, Tablet, Smartphone, Send, Loader2,
   Sparkles, Zap, Download, History, Bot, User, ExternalLink, Clock,
+  MessageSquare, Eye,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

@@ -11,6 +11,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { SitePreview } from "@/components/SitePreview";
 import type { SiteSpec } from "@/lib/site-generator.functions";
+import { sanitizeSiteHtmlImages } from "@/lib/site-image-utils";
 
 import appCss from "../styles.css?url";
 
@@ -127,7 +128,7 @@ function getSubdomainSlug(): string | null {
 }
 
 function SubdomainSite({ slug }: { slug: string }) {
-  const [state, setState] = useState<{ loading: boolean; spec: SiteSpec | null }>({ loading: true, spec: null });
+  const [state, setState] = useState<{ loading: boolean; spec: any }>({ loading: true, spec: null });
   useEffect(() => {
     supabase.from("published_sites").select("spec").eq("slug", slug).maybeSingle()
       .then(({ data }) => setState({ loading: false, spec: (data?.spec ?? null) as SiteSpec | null }));
@@ -145,7 +146,11 @@ function SubdomainSite({ slug }: { slug: string }) {
       </div>
     );
   }
-  return <SitePreview spec={state.spec} showNexoraBadge />;
+  const aiHtml = state.spec as { kind?: string; html?: string };
+  if (aiHtml?.kind === "ai-builder" && aiHtml.html) {
+    return <iframe title="site" srcDoc={sanitizeSiteHtmlImages(aiHtml.html)} className="h-screen w-full border-0" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" />;
+  }
+  return <SitePreview spec={state.spec as SiteSpec} showNexoraBadge />;
 }
 
 function RootComponent() {

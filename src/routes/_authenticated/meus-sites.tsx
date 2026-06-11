@@ -55,7 +55,7 @@ function MySitesPage() {
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {sites.data.map((s) => {
-            const pubUrl = s.publication ? `/s/${s.publication.slug}` : null;
+            const pubUrl = s.publication ? `https://${s.publication.slug}.nexora.app` : null;
             return (
               <Card key={s.id} className="p-4 space-y-3">
                 <div className="flex items-start gap-3">

@@ -29,6 +29,16 @@ const SUGGESTIONS = [
   "E-commerce de petshop premium",
 ];
 
+function slugifySiteName(value?: string | null): string {
+  return (value ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+}
+
 function Gerador() {
   const navigate = useNavigate();
   const [authed, setAuthed] = useState(false);
@@ -109,7 +119,7 @@ function Gerador() {
       setQuestions([]);
       setAnswers([]);
       setSelected([]);
-      setCustomSlug(spec.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40));
+      setCustomSlug(slugifySiteName(spec.brand));
       toast.success("Site gerado!");
       try {
         const { data: sess } = await supabase.auth.getSession();
@@ -364,12 +374,12 @@ function Gerador() {
               <div className="min-w-0">
                 <div className="text-xs uppercase tracking-wider text-emerald-300">Site publicado</div>
                 <a
-                  href={`/s/${publishedSlug}`}
+                  href={`https://${publishedSlug}.nexora.app`}
                   target="_blank"
                   rel="noreferrer"
                   className="block truncate text-sm font-medium text-foreground hover:underline"
                 >
-                  {typeof window !== "undefined" ? window.location.origin : ""}/s/{publishedSlug}
+                  https://{publishedSlug}.nexora.app
                 </a>
               </div>
               <div className="flex gap-2">
@@ -377,14 +387,14 @@ function Gerador() {
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                    navigator.clipboard.writeText(`${window.location.origin}/s/${publishedSlug}`);
+                      navigator.clipboard.writeText(`https://${publishedSlug}.nexora.app`);
                     toast.success("Link copiado!");
                   }}
                   className="border-white/10 bg-white/[0.02]"
                 >
                   <Copy className="h-4 w-4" /> Copiar link
                 </Button>
-                <a href={`/s/${publishedSlug}`} target="_blank" rel="noreferrer">
+                <a href={`https://${publishedSlug}.nexora.app`} target="_blank" rel="noreferrer">
                   <Button size="sm" className="bg-white text-black hover:bg-white/90">
                     <ExternalLink className="h-4 w-4" /> Abrir
                   </Button>

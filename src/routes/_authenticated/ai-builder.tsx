@@ -111,7 +111,7 @@ function BuilderPage() {
   });
 
   const publishedSlug = publication.data?.slug ?? null;
-  const publicUrl = publishedSlug ? `https://nexorasaas.lovable.app/s/${publishedSlug}` : "";
+  const publicUrl = publishedSlug ? `https://${publishedSlug}.nexora.app` : "";
 
   const handlePublish = async () => {
     if (!activeId) return;

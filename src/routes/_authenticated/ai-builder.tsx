@@ -86,6 +86,39 @@ function BuilderPage() {
     enabled: !!activeId,
   });
 
+  const publication = useQuery({
+    queryKey: ["aib-publication", activeId],
+    queryFn: () => getPubFn({ data: { projectId: activeId! } }),
+    enabled: !!activeId,
+  });
+
+  const publishedSlug = publication.data?.slug ?? null;
+  const publicUrl = publishedSlug ? `${typeof window !== "undefined" ? window.location.origin : ""}/s/${publishedSlug}` : "";
+
+  const handlePublish = async () => {
+    if (!activeId) return;
+    const slug = (slugInput || detail.data?.project?.name || "").toString();
+    if (!slug.trim()) { toast.error("Informe um nome para o subdomínio."); return; }
+    setPublishing(true);
+    try {
+      const res = await publishFn({ data: { projectId: activeId, slug } });
+      toast.success(`Publicado em ${res.slug}.nexora.app`);
+      await qc.invalidateQueries({ queryKey: ["aib-publication", activeId] });
+      setSlugInput(res.slug);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const handleUnpublish = async () => {
+    if (!activeId || !confirm("Despublicar este site?")) return;
+    await unpubFn({ data: { projectId: activeId } });
+    await qc.invalidateQueries({ queryKey: ["aib-publication", activeId] });
+    toast.success("Site despublicado.");
+  };
+
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [detail.data?.messages?.length, sending]);

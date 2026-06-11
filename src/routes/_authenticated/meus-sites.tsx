@@ -55,7 +55,7 @@ function MySitesPage() {
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {sites.data.map((s) => {
-            const pubUrl = s.publication ? `https://${s.publication.slug}.nexora.app` : null;
+            const pubUrl = s.publication ? `https://${s.publication.slug}.mynexora.org` : null;
             return (
               <Card key={s.id} className="p-4 space-y-3">
                 <div className="flex items-start gap-3">
@@ -78,7 +78,7 @@ function MySitesPage() {
                 {s.publication && (
                   <div className="rounded-lg border border-border/40 bg-muted/20 p-2.5 text-xs flex items-center gap-2">
                     <Globe className="h-3.5 w-3.5 text-violet-400 shrink-0" />
-                    <span className="font-mono truncate flex-1">{s.publication.slug}.nexora.app</span>
+                    <span className="font-mono truncate flex-1">{s.publication.slug}.mynexora.org</span>
                     <a href={pubUrl!} target="_blank" rel="noopener" className="text-violet-300 hover:text-violet-200 shrink-0">
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>

@@ -210,13 +210,21 @@ export const chatBuilder = createServerFn({ method: "POST" })
         "Lovable-API-Key": key,
       },
       body: JSON.stringify({
-        model: "google/gemini-3.1-pro-preview",
+        model: "google/gemini-2.5-pro",
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
           { role: "user", content: userPrompt },
         ],
       }),
     });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      console.error("[ai-builder] gateway error", res.status, errText);
+      if (res.status === 429) throw new Error("Limite de IA atingido, tente em instantes.");
+      if (res.status === 402) throw new Error("Créditos de IA esgotados.");
+      throw new Error(`Falha IA (${res.status}): ${errText.slice(0, 200)}`);
+    }
 
     if (!res.ok) {
       if (res.status === 429) throw new Error("Limite de IA atingido, tente em instantes.");

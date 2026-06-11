@@ -15,6 +15,7 @@ import {
   listProjects, createProject, deleteProject, getProject, chatBuilder, setActiveVersion,
   classifyIntent, COST, INTENT_LABEL,
 } from "@/lib/ai-builder.functions";
+import { publishProject, getProjectPublication, unpublishProject } from "@/lib/site-publish.functions";
 import { getCreditsState } from "@/lib/credits.functions";
 
 export const Route = createFileRoute("/_authenticated/ai-builder")({

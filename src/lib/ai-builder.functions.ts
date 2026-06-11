@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { fallbackImageUrl, sanitizeSiteHtmlImages } from "./site-image-utils";
 
 export type Intent = "micro" | "medium" | "big" | "full" | "premium" | "sales";
 export const COST: Record<Intent, number> = { micro: 1, medium: 2, big: 3, full: 5, premium: 8, sales: 2 };
@@ -31,8 +32,8 @@ REGRAS OBRIGATÓRIAS:
 3) Estilização: use Tailwind via <script src="https://cdn.tailwindcss.com"></script> + customize via <script>tailwind.config={theme:{extend:{...}}}</script> com paleta de cores única e moderna para o nicho (não use roxo/azul genérico — escolha cores autorais).
 4) Fontes: importe 2 fontes premium do Google Fonts combinadas (ex: "Space Grotesk"+"Inter", "Bricolage Grotesque"+"DM Sans", "Fraunces"+"Manrope") — JAMAIS use só Inter ou Poppins.
 5) IMAGENS — GERE AS PRÓPRIAS IMAGENS:
-   - Para imagens conceituais únicas (hero, ilustrações, produtos fictícios, mockups): use https://image.pollinations.ai/prompt/{PROMPT_EM_INGLES_DETALHADO}?width=1280&height=720&nologo=true&enhance=true&model=flux — substitua {PROMPT_EM_INGLES_DETALHADO} por uma descrição visual em inglês com estilo (ex: "minimalist product photography, premium skincare bottle, soft beige background, studio lighting, 8k"). URL-encode espaços com %20.
-   - Para fotos realistas de pessoas/lugares: use https://images.unsplash.com/photo-XXXXX (Unsplash) OU pollinations com "photorealistic portrait...".
+   - Para imagens conceituais únicas (hero, ilustrações, produtos fictícios, mockups): use URLs diretas estáveis em JPG/PNG. Prefira https://loremflickr.com/1280/720/{tags-separadas-por-virgula}?lock=NUMERO com tags do nicho em inglês (ex: premium,skincare,product,studio). NÃO use pollinations.
+   - Para fotos realistas de pessoas/lugares: use https://loremflickr.com/1200/800/{tags}?lock=NUMERO com tags realistas do nicho. NÃO use placeholders como images.unsplash.com/photo-XXXXX.
    - Avatares: https://i.pravatar.cc/150?img=N (N entre 1-70) ou https://api.dicebear.com/9.x/avataaars/svg?seed=NOME.
    - SEMPRE gere 6-12 imagens diferentes no site (hero, features, depoimentos, galeria, etc) — NUNCA reuse a mesma imagem.
 6) Estrutura premium OBRIGATÓRIA (todas as seções, na ordem):
@@ -128,8 +129,9 @@ export const getProject = createServerFn({ method: "GET" })
       .select("id,role,content,created_at")
       .eq("project_id", data.id)
       .order("created_at");
-    const current = versions?.find((v) => v.id === project.current_version_id) ?? versions?.[0] ?? null;
-    return { project, versions: versions ?? [], messages: messages ?? [], current };
+    const normalizedVersions = (versions ?? []).map((version) => ({ ...version, html: sanitizeSiteHtmlImages(version.html ?? "") }));
+    const current = normalizedVersions.find((v) => v.id === project.current_version_id) ?? normalizedVersions[0] ?? null;
+    return { project, versions: normalizedVersions, messages: messages ?? [], current };
   });
 
 export const setActiveVersion = createServerFn({ method: "POST" })
@@ -235,7 +237,9 @@ export const chatBuilder = createServerFn({ method: "POST" })
     if (html) {
       // Determine plan to inject badge
       const { data: prof } = await supabaseAdmin.from("profiles").select("plan").eq("id", userId).maybeSingle();
-      const finalHtml = (prof as { plan?: string } | null)?.plan === "pro" ? html : injectBadge(html);
+      const repairedHtml = sanitizeSiteHtmlImages(html)
+        .replace(/https?:\/\/images\.unsplash\.com\/photo-[^"'\s)<>]*/gi, fallbackImageUrl("premium business website"));
+      const finalHtml = (prof as { plan?: string } | null)?.plan === "pro" ? repairedHtml : injectBadge(repairedHtml);
 
       const nextNumber = (currentVersion?.version_number ?? 0) + 1;
       const { data: v, error: vErr } = await supabaseAdmin

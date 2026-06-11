@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { generateText } from "ai";
 import { z } from "zod";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { fallbackImageUrl, sanitizeImageUrl } from "./site-image-utils";
 
 const FONT_OPTIONS = ["Inter", "Manrope", "Plus Jakarta Sans", "Space Grotesk", "Sora"] as const;
 
@@ -124,10 +125,7 @@ const DEFAULT_SITE: SiteSpec = {
 };
 
 function imageUrl(keyword: string, w = 1600, h = 900) {
-  const clean = (keyword || "premium modern").toLowerCase().replace(/[^a-z0-9\s]/g, " ").trim().replace(/\s+/g, " ");
-  const seed = Math.abs(clean.split("").reduce((a, c) => a + c.charCodeAt(0), 0)) % 100000;
-  const prompt = encodeURIComponent(`${clean}, ultra realistic, 4k, photography, cinematic lighting, professional`);
-  return `https://image.pollinations.ai/prompt/${prompt}?width=${w}&height=${h}&seed=${seed}&nologo=true&model=flux`;
+  return sanitizeImageUrl(fallbackImageUrl(keyword, w, h), keyword);
 }
 
 function cleanText(value: string | undefined, fallback: string) {

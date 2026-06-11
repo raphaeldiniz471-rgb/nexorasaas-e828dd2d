@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { SiteSpec } from "@/lib/site-generator.functions";
+import { sanitizeImageUrl } from "@/lib/site-image-utils";
 
 export function SitePreview({
   spec,
@@ -146,7 +147,7 @@ export function SitePreview({
           </div>
           {spec.images?.hero && (
             <div className="relative mx-auto mt-16 max-w-5xl overflow-hidden rounded-3xl border" style={{ borderColor: `${p.text}1f`, boxShadow: `0 40px 120px -30px ${p.accent}` }}>
-              <img src={spec.images.hero} alt={spec.hero.headline} loading="lazy" className="h-[380px] w-full object-cover md:h-[520px]" />
+              <img src={sanitizeImageUrl(spec.images.hero, spec.brand)} alt={spec.hero.headline} loading="lazy" className="h-[380px] w-full object-cover md:h-[520px]" />
               <div className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 40%, ${p.bg}cc)` }} />
             </div>
           )}
@@ -158,7 +159,7 @@ export function SitePreview({
           <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 md:grid-cols-3">
             {spec.images.gallery.map((src, i) => (
               <div key={i} data-reveal data-delay={i * 80} className="nx-card group relative overflow-hidden rounded-2xl border" style={{ borderColor: `${p.text}14` }}>
-                <img src={src} alt="" loading="lazy" className="h-64 w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                <img src={sanitizeImageUrl(src, `${spec.brand} ${spec.tagline}`)} alt="" loading="lazy" className="h-64 w-full object-cover transition-transform duration-700 group-hover:scale-105" />
                 <div className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 55%, ${p.bg}aa)` }} />
               </div>
             ))}

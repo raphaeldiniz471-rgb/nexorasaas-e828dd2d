@@ -104,6 +104,43 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
             transaction_amount?: number;
           };
           const ref = pay.external_reference ?? "";
+
+          // === Plano Pro via checkout único ===
+          if (ref.startsWith("plan_pro:")) {
+            const userId = ref.slice("plan_pro:".length);
+
+            const { error: insErr } = await supabaseAdmin
+              .from("payment_webhook_events")
+              .insert({ user_id: userId, gateway: "mercadopago", event_id: eventId, event_type: type, payload: payload as never });
+            if (insErr && (insErr as { code?: string }).code === "23505") {
+              return new Response("duplicate");
+            }
+
+            if (pay.status !== "approved") return new Response("ok");
+
+            await supabaseAdmin.from("profiles").update({ plan: "pro" }).eq("id", userId);
+
+            const { data: prof } = await supabaseAdmin
+              .from("profiles")
+              .select("pro_bonus_granted_at")
+              .eq("id", userId)
+              .maybeSingle();
+            const last = (prof as { pro_bonus_granted_at?: string } | null)?.pro_bonus_granted_at;
+            const eligible = !last || (Date.now() - new Date(last).getTime()) > 25 * 24 * 3600 * 1000;
+            if (eligible) {
+              await supabaseAdmin.rpc("nexora_grant_bonus" as never, {
+                _user_id: userId,
+                _amount: 200,
+                _description: "Bônus Plano Pro",
+              } as never);
+              await supabaseAdmin
+                .from("profiles")
+                .update({ pro_bonus_granted_at: new Date().toISOString() })
+                .eq("id", userId);
+            }
+            return new Response("ok");
+          }
+
           if (!ref.startsWith("credits:")) return new Response("ok");
           const purchaseId = ref.slice("credits:".length);
 

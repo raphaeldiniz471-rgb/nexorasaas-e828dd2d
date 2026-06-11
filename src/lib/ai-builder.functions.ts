@@ -129,8 +129,9 @@ export const getProject = createServerFn({ method: "GET" })
       .select("id,role,content,created_at")
       .eq("project_id", data.id)
       .order("created_at");
-    const current = versions?.find((v) => v.id === project.current_version_id) ?? versions?.[0] ?? null;
-    return { project, versions: versions ?? [], messages: messages ?? [], current };
+    const normalizedVersions = (versions ?? []).map((version) => ({ ...version, html: sanitizeSiteHtmlImages(version.html ?? "") }));
+    const current = normalizedVersions.find((v) => v.id === project.current_version_id) ?? normalizedVersions[0] ?? null;
+    return { project, versions: normalizedVersions, messages: messages ?? [], current };
   });
 
 export const setActiveVersion = createServerFn({ method: "POST" })

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { sanitizeSiteHtmlImages, sanitizeImageUrl } from "./site-image-utils";
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,40}$/;
 const DOMAIN_RE = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.[a-z]{2,})+$/i;
@@ -44,7 +45,7 @@ export const publishProject = createServerFn({ method: "POST" })
       throw new Error("Esse subdomínio já está em uso. Escolha outro.");
     }
 
-    const spec = { kind: "ai-builder", html: ver.html } as never;
+    const spec = { kind: "ai-builder", html: sanitizeSiteHtmlImages(ver.html) } as never;
 
     if (existing) {
       await supabase

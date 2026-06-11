@@ -49,6 +49,14 @@ function slugifySiteName(value?: string | null): string {
     .slice(0, 40);
 }
 
+function extractSiteNameFromHtml(html?: string | null): string {
+  if (!html) return "";
+  const title = html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim();
+  const ogTitle = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)?.[1]?.trim();
+  const h1 = html.match(/<h1[^>]*>(.*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  return title || ogTitle || h1 || "";
+}
+
 function formatCountdown(target?: string): string {
   if (!target) return "—";
   const diff = new Date(target).getTime() - Date.now();
@@ -385,7 +393,10 @@ function BuilderPage() {
               </Button>
               <Button
                 size="sm"
-                onClick={() => { setSlugInput(publishedSlug ?? slugifySiteName(detail.data?.project?.name)); setPublishOpen(true); }}
+                onClick={() => {
+                  setSlugInput(publishedSlug ?? slugifySiteName(extractSiteNameFromHtml(detail.data?.current?.html) || detail.data?.project?.name));
+                  setPublishOpen(true);
+                }}
                 disabled={!html}
                 className="h-7 px-2.5 text-xs gap-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
               >

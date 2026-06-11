@@ -27,6 +27,7 @@ import { Route as AuthenticatedPagamentosRouteImport } from './routes/_authentic
 import { Route as AuthenticatedMensagensRouteImport } from './routes/_authenticated/mensagens'
 import { Route as AuthenticatedIaRouteImport } from './routes/_authenticated/ia'
 import { Route as AuthenticatedFinancasRouteImport } from './routes/_authenticated/financas'
+import { Route as AuthenticatedDominiosRouteImport } from './routes/_authenticated/dominios'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCursosRouteImport } from './routes/_authenticated/cursos'
 import { Route as AuthenticatedCreditosRouteImport } from './routes/_authenticated/creditos'
@@ -135,6 +136,11 @@ const AuthenticatedIaRoute = AuthenticatedIaRouteImport.update({
 const AuthenticatedFinancasRoute = AuthenticatedFinancasRouteImport.update({
   id: '/financas',
   path: '/financas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDominiosRoute = AuthenticatedDominiosRouteImport.update({
+  id: '/dominios',
+  path: '/dominios',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -264,6 +270,7 @@ export interface FileRoutesByFullPath {
   '/creditos': typeof AuthenticatedCreditosRoute
   '/cursos': typeof AuthenticatedCursosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/dominios': typeof AuthenticatedDominiosRoute
   '/financas': typeof AuthenticatedFinancasRoute
   '/ia': typeof AuthenticatedIaRoute
   '/mensagens': typeof AuthenticatedMensagensRoute
@@ -302,6 +309,7 @@ export interface FileRoutesByTo {
   '/creditos': typeof AuthenticatedCreditosRoute
   '/cursos': typeof AuthenticatedCursosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/dominios': typeof AuthenticatedDominiosRoute
   '/financas': typeof AuthenticatedFinancasRoute
   '/ia': typeof AuthenticatedIaRoute
   '/mensagens': typeof AuthenticatedMensagensRoute
@@ -343,6 +351,7 @@ export interface FileRoutesById {
   '/_authenticated/creditos': typeof AuthenticatedCreditosRoute
   '/_authenticated/cursos': typeof AuthenticatedCursosRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/dominios': typeof AuthenticatedDominiosRoute
   '/_authenticated/financas': typeof AuthenticatedFinancasRoute
   '/_authenticated/ia': typeof AuthenticatedIaRoute
   '/_authenticated/mensagens': typeof AuthenticatedMensagensRoute
@@ -384,6 +393,7 @@ export interface FileRouteTypes {
     | '/creditos'
     | '/cursos'
     | '/dashboard'
+    | '/dominios'
     | '/financas'
     | '/ia'
     | '/mensagens'
@@ -422,6 +432,7 @@ export interface FileRouteTypes {
     | '/creditos'
     | '/cursos'
     | '/dashboard'
+    | '/dominios'
     | '/financas'
     | '/ia'
     | '/mensagens'
@@ -462,6 +473,7 @@ export interface FileRouteTypes {
     | '/_authenticated/creditos'
     | '/_authenticated/cursos'
     | '/_authenticated/dashboard'
+    | '/_authenticated/dominios'
     | '/_authenticated/financas'
     | '/_authenticated/ia'
     | '/_authenticated/mensagens'
@@ -635,6 +647,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFinancasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/dominios': {
+      id: '/_authenticated/dominios'
+      path: '/dominios'
+      fullPath: '/dominios'
+      preLoaderRoute: typeof AuthenticatedDominiosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -806,6 +825,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCreditosRoute: typeof AuthenticatedCreditosRoute
   AuthenticatedCursosRoute: typeof AuthenticatedCursosRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedDominiosRoute: typeof AuthenticatedDominiosRoute
   AuthenticatedFinancasRoute: typeof AuthenticatedFinancasRoute
   AuthenticatedIaRoute: typeof AuthenticatedIaRoute
   AuthenticatedMensagensRoute: typeof AuthenticatedMensagensRoute
@@ -826,6 +846,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCreditosRoute: AuthenticatedCreditosRoute,
   AuthenticatedCursosRoute: AuthenticatedCursosRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedDominiosRoute: AuthenticatedDominiosRoute,
   AuthenticatedFinancasRoute: AuthenticatedFinancasRoute,
   AuthenticatedIaRoute: AuthenticatedIaRoute,
   AuthenticatedMensagensRoute: AuthenticatedMensagensRoute,

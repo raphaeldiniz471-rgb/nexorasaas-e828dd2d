@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import {
   Rocket, Plus, Trash2, Monitor, Tablet, Smartphone, Send, Loader2,
   Sparkles, Zap, Download, History, Bot, User, ExternalLink, Clock,
-  MessageSquare, Eye,
+  MessageSquare, Eye, Globe, Check, Copy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import {
   listProjects, createProject, deleteProject, getProject, chatBuilder, setActiveVersion,
   classifyIntent, COST, INTENT_LABEL,
 } from "@/lib/ai-builder.functions";
+import { publishProject, getProjectPublication, unpublishProject } from "@/lib/site-publish.functions";
 import { getCreditsState } from "@/lib/credits.functions";
 
 export const Route = createFileRoute("/_authenticated/ai-builder")({
@@ -56,6 +57,9 @@ function BuilderPage() {
   const chatFn = useServerFn(chatBuilder);
   const setVerFn = useServerFn(setActiveVersion);
   const creditsFn = useServerFn(getCreditsState);
+  const publishFn = useServerFn(publishProject);
+  const getPubFn = useServerFn(getProjectPublication);
+  const unpubFn = useServerFn(unpublishProject);
 
   const projects = useQuery({ queryKey: ["aib-projects"], queryFn: () => listFn() });
   const credits = useQuery({ queryKey: ["credits-state"], queryFn: () => creditsFn(), refetchInterval: 30000 });
@@ -65,6 +69,9 @@ function BuilderPage() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [mobileTab, setMobileTab] = useState<"chat" | "preview">("chat");
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [slugInput, setSlugInput] = useState("");
+  const [publishing, setPublishing] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -78,6 +85,39 @@ function BuilderPage() {
     queryFn: () => getFn({ data: { id: activeId! } }),
     enabled: !!activeId,
   });
+
+  const publication = useQuery({
+    queryKey: ["aib-publication", activeId],
+    queryFn: () => getPubFn({ data: { projectId: activeId! } }),
+    enabled: !!activeId,
+  });
+
+  const publishedSlug = publication.data?.slug ?? null;
+  const publicUrl = publishedSlug ? `${typeof window !== "undefined" ? window.location.origin : ""}/s/${publishedSlug}` : "";
+
+  const handlePublish = async () => {
+    if (!activeId) return;
+    const slug = (slugInput || detail.data?.project?.name || "").toString();
+    if (!slug.trim()) { toast.error("Informe um nome para o subdomínio."); return; }
+    setPublishing(true);
+    try {
+      const res = await publishFn({ data: { projectId: activeId, slug } });
+      toast.success(`Publicado em ${res.slug}.nexora.app`);
+      await qc.invalidateQueries({ queryKey: ["aib-publication", activeId] });
+      setSlugInput(res.slug);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const handleUnpublish = async () => {
+    if (!activeId || !confirm("Despublicar este site?")) return;
+    await unpubFn({ data: { projectId: activeId } });
+    await qc.invalidateQueries({ queryKey: ["aib-publication", activeId] });
+    toast.success("Site despublicado.");
+  };
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -322,7 +362,7 @@ function BuilderPage() {
               </select>
             ) : null}
 
-            <div className="ml-auto flex gap-0.5">
+            <div className="ml-auto flex gap-1 items-center">
               <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={downloadHtml} disabled={!html}>
                 <Download className="h-3.5 w-3.5" />
               </Button>
@@ -332,6 +372,15 @@ function BuilderPage() {
                 if (w) { w.document.open(); w.document.write(html); w.document.close(); }
               }} disabled={!html}>
                 <ExternalLink className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => { setSlugInput(publishedSlug ?? ""); setPublishOpen(true); }}
+                disabled={!html}
+                className="h-7 px-2.5 text-xs gap-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
+              >
+                <Globe className="h-3.5 w-3.5" />
+                {publishedSlug ? "Publicado" : "Publicar"}
               </Button>
             </div>
           </div>
@@ -359,6 +408,70 @@ function BuilderPage() {
           </div>
         </div>
       </div>
+
+      {publishOpen && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setPublishOpen(false)}>
+          <Card className="w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-2">
+              <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 grid place-items-center">
+                <Globe className="h-4 w-4 text-white" />
+              </div>
+              <div>
+                <div className="font-semibold text-sm">Publicar site</div>
+                <div className="text-xs text-muted-foreground">Disponibilize seu site num subdomínio Nexora</div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-muted-foreground">Subdomínio</label>
+              <div className="flex items-center gap-1 bg-muted/40 border border-border/60 rounded-lg px-2 focus-within:border-emerald-500/60">
+                <input
+                  autoFocus
+                  value={slugInput}
+                  onChange={(e) => setSlugInput(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+                  placeholder="meusite"
+                  className="flex-1 bg-transparent py-2 text-sm outline-none min-w-0"
+                />
+                <span className="text-xs text-muted-foreground shrink-0">.nexora.app</span>
+              </div>
+              <p className="text-[11px] text-muted-foreground">Apenas letras, números e hífens (3-40 caracteres).</p>
+            </div>
+
+            {publishedSlug && (
+              <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-300">
+                  <Check className="h-3.5 w-3.5" /> Site ao vivo
+                </div>
+                <div className="flex items-center gap-1">
+                  <input readOnly value={publicUrl} className="flex-1 bg-background/60 border border-border/40 rounded px-2 py-1 text-xs min-w-0" />
+                  <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => { navigator.clipboard.writeText(publicUrl); toast.success("Link copiado"); }}>
+                    <Copy className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-7 w-7 p-0" asChild>
+                    <a href={publicUrl} target="_blank" rel="noopener"><ExternalLink className="h-3.5 w-3.5" /></a>
+                  </Button>
+                </div>
+                <p className="text-[10px] text-muted-foreground">{publishedSlug}.nexora.app é o nome amigável do seu site. Enquanto o domínio é configurado, use o link acima.</p>
+              </div>
+            )}
+
+            <div className="rounded-lg border border-border/40 p-3 text-xs">
+              <div className="font-medium flex items-center gap-1.5"><Globe className="h-3 w-3" /> Domínio próprio</div>
+              <p className="text-muted-foreground mt-1">Conecte seu domínio (exclusivo Pro) em <Link to="/dominios" className="text-violet-300 underline">Meus Domínios</Link>.</p>
+            </div>
+
+            <div className="flex gap-2 pt-1">
+              {publishedSlug && (
+                <Button variant="outline" size="sm" onClick={handleUnpublish} className="text-rose-400 hover:text-rose-300">Despublicar</Button>
+              )}
+              <Button variant="ghost" size="sm" onClick={() => setPublishOpen(false)} className="ml-auto">Fechar</Button>
+              <Button size="sm" onClick={handlePublish} disabled={publishing || !slugInput.trim()} className="bg-gradient-to-r from-emerald-500 to-teal-500">
+                {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : publishedSlug ? "Atualizar" : "Publicar"}
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

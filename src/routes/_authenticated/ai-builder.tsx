@@ -57,6 +57,9 @@ function BuilderPage() {
   const chatFn = useServerFn(chatBuilder);
   const setVerFn = useServerFn(setActiveVersion);
   const creditsFn = useServerFn(getCreditsState);
+  const publishFn = useServerFn(publishProject);
+  const getPubFn = useServerFn(getProjectPublication);
+  const unpubFn = useServerFn(unpublishProject);
 
   const projects = useQuery({ queryKey: ["aib-projects"], queryFn: () => listFn() });
   const credits = useQuery({ queryKey: ["credits-state"], queryFn: () => creditsFn(), refetchInterval: 30000 });

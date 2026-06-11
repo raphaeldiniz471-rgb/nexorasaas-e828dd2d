@@ -98,6 +98,35 @@ export const listMyDomains = createServerFn({ method: "GET" })
     return data ?? [];
   });
 
+/** Visão consolidada: projetos + publicação + domínios conectados. */
+export const listMySites = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const [projects, published, domains] = await Promise.all([
+      supabase.from("ai_builder_projects").select("id,name,updated_at,current_version_id").eq("user_id", userId).order("updated_at", { ascending: false }),
+      supabase.from("published_sites").select("project_id,slug,updated_at").eq("user_id", userId),
+      supabase.from("custom_domains").select("id,domain,status,project_id").eq("user_id", userId),
+    ]);
+    const pubMap = new Map((published.data ?? []).map((p) => [p.project_id as string, p]));
+    const domMap = new Map<string, Array<{ id: string; domain: string; status: string }>>();
+    for (const d of (domains.data ?? [])) {
+      if (!d.project_id) continue;
+      const arr = domMap.get(d.project_id) ?? [];
+      arr.push({ id: d.id, domain: d.domain, status: d.status });
+      domMap.set(d.project_id, arr);
+    }
+    return (projects.data ?? []).map((p) => ({
+      id: p.id,
+      name: p.name,
+      updated_at: p.updated_at,
+      hasVersion: !!p.current_version_id,
+      publication: pubMap.get(p.id) ?? null,
+      domains: domMap.get(p.id) ?? [],
+    }));
+  });
+
+
 /** Conecta um domínio próprio (apenas Plano Pro). */
 export const addCustomDomain = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

@@ -22,6 +22,7 @@ const items = [
   { title: "Portfólio", url: "/portfolio", icon: ImageIcon },
   { title: "Relatórios", url: "/relatorios", icon: BarChart3 },
   { title: "Criador IA", url: "/ai-builder", icon: Rocket },
+  { title: "Meus Sites", url: "/meus-sites", icon: FolderKanban },
   { title: "Meus Domínios", url: "/dominios", icon: Globe },
   { title: "IA Nexora", url: "/ia", icon: Sparkles },
   { title: "Assistente Nexora", url: "/assistente", icon: Bot },

@@ -118,7 +118,13 @@ function getSubdomainSlug(): string | null {
   if (typeof window === "undefined") return null;
   const host = window.location.hostname.toLowerCase();
   const parts = host.split(".");
-  // nexora.app (2 parts) → apex, sem subdomínio
+  // mynexora.org (2 parts) → apex, sem subdomínio
+  if (host === "mynexora.org" || host === "www.mynexora.org") return null;
+  if (parts.length >= 3 && parts.slice(-2).join(".") === "mynexora.org") {
+    const sub = parts.slice(0, -2).join(".");
+    if (sub && sub !== "www" && sub !== "app") return sub;
+  }
+  // legado: nexora.app
   if (host === "nexora.app" || host === "www.nexora.app") return null;
   if (parts.length >= 3 && parts.slice(-2).join(".") === "nexora.app") {
     const sub = parts.slice(0, -2).join(".");

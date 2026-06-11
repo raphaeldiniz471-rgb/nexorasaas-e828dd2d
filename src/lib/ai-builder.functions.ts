@@ -226,11 +226,6 @@ export const chatBuilder = createServerFn({ method: "POST" })
       throw new Error(`Falha IA (${res.status}): ${errText.slice(0, 200)}`);
     }
 
-    if (!res.ok) {
-      if (res.status === 429) throw new Error("Limite de IA atingido, tente em instantes.");
-      if (res.status === 402) throw new Error("Créditos de IA esgotados.");
-      throw new Error(`Falha IA: ${res.status}`);
-    }
     const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
     const raw = json.choices?.[0]?.message?.content ?? "";
     const { html, rest } = extractHtml(raw);

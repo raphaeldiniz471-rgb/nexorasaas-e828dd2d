@@ -362,7 +362,7 @@ function BuilderPage() {
               </select>
             ) : null}
 
-            <div className="ml-auto flex gap-0.5">
+            <div className="ml-auto flex gap-1 items-center">
               <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={downloadHtml} disabled={!html}>
                 <Download className="h-3.5 w-3.5" />
               </Button>
@@ -372,6 +372,15 @@ function BuilderPage() {
                 if (w) { w.document.open(); w.document.write(html); w.document.close(); }
               }} disabled={!html}>
                 <ExternalLink className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => { setSlugInput(publishedSlug ?? ""); setPublishOpen(true); }}
+                disabled={!html}
+                className="h-7 px-2.5 text-xs gap-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
+              >
+                <Globe className="h-3.5 w-3.5" />
+                {publishedSlug ? "Publicado" : "Publicar"}
               </Button>
             </div>
           </div>

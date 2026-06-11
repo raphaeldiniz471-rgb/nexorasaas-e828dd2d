@@ -69,6 +69,9 @@ function BuilderPage() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [mobileTab, setMobileTab] = useState<"chat" | "preview">("chat");
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [slugInput, setSlugInput] = useState("");
+  const [publishing, setPublishing] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 

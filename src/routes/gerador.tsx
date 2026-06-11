@@ -365,7 +365,7 @@ function Gerador() {
                 placeholder="meu-site"
                 className="h-8 flex-1 min-w-[140px] bg-transparent border-white/10 text-sm"
               />
-              <span className="text-xs text-muted-foreground truncate">.nexora.app</span>
+              <span className="text-xs text-muted-foreground truncate">/ URL pública</span>
             </div>
           )}
 
@@ -374,12 +374,12 @@ function Gerador() {
               <div className="min-w-0">
                 <div className="text-xs uppercase tracking-wider text-emerald-300">Site publicado</div>
                 <a
-                  href={`https://${publishedSlug}.nexora.app`}
+                  href={`https://nexorasaas.lovable.app/s/${publishedSlug}`}
                   target="_blank"
                   rel="noreferrer"
                   className="block truncate text-sm font-medium text-foreground hover:underline"
                 >
-                  https://{publishedSlug}.nexora.app
+                  https://nexorasaas.lovable.app/s/{publishedSlug}
                 </a>
               </div>
               <div className="flex gap-2">
@@ -387,14 +387,14 @@ function Gerador() {
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                      navigator.clipboard.writeText(`https://${publishedSlug}.nexora.app`);
+                      navigator.clipboard.writeText(`https://nexorasaas.lovable.app/s/${publishedSlug}`);
                     toast.success("Link copiado!");
                   }}
                   className="border-white/10 bg-white/[0.02]"
                 >
                   <Copy className="h-4 w-4" /> Copiar link
                 </Button>
-                <a href={`https://${publishedSlug}.nexora.app`} target="_blank" rel="noreferrer">
+                <a href={`https://nexorasaas.lovable.app/s/${publishedSlug}`} target="_blank" rel="noreferrer">
                   <Button size="sm" className="bg-white text-black hover:bg-white/90">
                     <ExternalLink className="h-4 w-4" /> Abrir
                   </Button>

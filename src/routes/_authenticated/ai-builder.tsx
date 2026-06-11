@@ -111,7 +111,7 @@ function BuilderPage() {
   });
 
   const publishedSlug = publication.data?.slug ?? null;
-  const publicUrl = publishedSlug ? `https://${publishedSlug}.nexora.app` : "";
+  const publicUrl = publishedSlug ? `https://nexorasaas.lovable.app/s/${publishedSlug}` : "";
 
   const handlePublish = async () => {
     if (!activeId) return;
@@ -120,7 +120,7 @@ function BuilderPage() {
     setPublishing(true);
     try {
       const res = await publishFn({ data: { projectId: activeId, slug } });
-      toast.success(`Publicado em ${res.slug}.nexora.app`);
+      toast.success(`Publicado em /s/${res.slug}`);
       await qc.invalidateQueries({ queryKey: ["aib-publication", activeId] });
       setSlugInput(res.slug);
     } catch (e) {
@@ -453,7 +453,7 @@ function BuilderPage() {
                   placeholder="meusite"
                   className="flex-1 bg-transparent py-2 text-sm outline-none min-w-0"
                 />
-                <span className="text-xs text-muted-foreground shrink-0">.nexora.app</span>
+                <span className="text-xs text-muted-foreground shrink-0">/ URL pública</span>
               </div>
               <p className="text-[11px] text-muted-foreground">Apenas letras, números e hífens (3-40 caracteres).</p>
             </div>
@@ -472,7 +472,7 @@ function BuilderPage() {
                     <a href={publicUrl} target="_blank" rel="noopener"><ExternalLink className="h-3.5 w-3.5" /></a>
                   </Button>
                 </div>
-                <p className="text-[10px] text-muted-foreground">{publishedSlug}.nexora.app é o nome amigável do seu site. Enquanto o domínio é configurado, use o link acima.</p>
+                <p className="text-[10px] text-muted-foreground">Slug público do site: {publishedSlug}. O link acima é o endereço real publicado na internet.</p>
               </div>
             )}
 

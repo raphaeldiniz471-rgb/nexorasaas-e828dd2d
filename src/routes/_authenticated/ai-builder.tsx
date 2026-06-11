@@ -408,6 +408,70 @@ function BuilderPage() {
           </div>
         </div>
       </div>
+
+      {publishOpen && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setPublishOpen(false)}>
+          <Card className="w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-2">
+              <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 grid place-items-center">
+                <Globe className="h-4 w-4 text-white" />
+              </div>
+              <div>
+                <div className="font-semibold text-sm">Publicar site</div>
+                <div className="text-xs text-muted-foreground">Disponibilize seu site num subdomínio Nexora</div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-muted-foreground">Subdomínio</label>
+              <div className="flex items-center gap-1 bg-muted/40 border border-border/60 rounded-lg px-2 focus-within:border-emerald-500/60">
+                <input
+                  autoFocus
+                  value={slugInput}
+                  onChange={(e) => setSlugInput(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+                  placeholder="meusite"
+                  className="flex-1 bg-transparent py-2 text-sm outline-none min-w-0"
+                />
+                <span className="text-xs text-muted-foreground shrink-0">.nexora.app</span>
+              </div>
+              <p className="text-[11px] text-muted-foreground">Apenas letras, números e hífens (3-40 caracteres).</p>
+            </div>
+
+            {publishedSlug && (
+              <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-300">
+                  <Check className="h-3.5 w-3.5" /> Site ao vivo
+                </div>
+                <div className="flex items-center gap-1">
+                  <input readOnly value={publicUrl} className="flex-1 bg-background/60 border border-border/40 rounded px-2 py-1 text-xs min-w-0" />
+                  <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => { navigator.clipboard.writeText(publicUrl); toast.success("Link copiado"); }}>
+                    <Copy className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-7 w-7 p-0" asChild>
+                    <a href={publicUrl} target="_blank" rel="noopener"><ExternalLink className="h-3.5 w-3.5" /></a>
+                  </Button>
+                </div>
+                <p className="text-[10px] text-muted-foreground">{publishedSlug}.nexora.app é o nome amigável do seu site. Enquanto o domínio é configurado, use o link acima.</p>
+              </div>
+            )}
+
+            <div className="rounded-lg border border-border/40 p-3 text-xs">
+              <div className="font-medium flex items-center gap-1.5"><Globe className="h-3 w-3" /> Domínio próprio</div>
+              <p className="text-muted-foreground mt-1">Conecte seu domínio (exclusivo Pro) em <Link to="/dominios" className="text-violet-300 underline">Meus Domínios</Link>.</p>
+            </div>
+
+            <div className="flex gap-2 pt-1">
+              {publishedSlug && (
+                <Button variant="outline" size="sm" onClick={handleUnpublish} className="text-rose-400 hover:text-rose-300">Despublicar</Button>
+              )}
+              <Button variant="ghost" size="sm" onClick={() => setPublishOpen(false)} className="ml-auto">Fechar</Button>
+              <Button size="sm" onClick={handlePublish} disabled={publishing || !slugInput.trim()} className="bg-gradient-to-r from-emerald-500 to-teal-500">
+                {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : publishedSlug ? "Atualizar" : "Publicar"}
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

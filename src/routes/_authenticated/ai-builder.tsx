@@ -111,7 +111,7 @@ function BuilderPage() {
   });
 
   const publishedSlug = publication.data?.slug ?? null;
-  const publicUrl = publishedSlug ? `https://${publishedSlug}.nexora.app` : "";
+  const publicUrl = publishedSlug ? `https://${publishedSlug}.mynexora.org` : "";
 
   const handlePublish = async () => {
     if (!activeId) return;

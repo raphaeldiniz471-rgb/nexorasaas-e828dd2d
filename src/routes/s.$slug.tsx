@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
 import { SitePreview } from "@/components/SitePreview";
 import type { SiteSpec } from "@/lib/site-generator.functions";
+import { sanitizeSiteHtmlImages } from "@/lib/site-image-utils";
 
 export const Route = createFileRoute("/s/$slug")({
   component: PublicSite,
@@ -65,12 +66,13 @@ function PublicSite() {
   // AI Builder publica spec.html (HTML completo); demais usam SitePreview
   const aiHtml = (spec as unknown as { kind?: string; html?: string });
   if (aiHtml?.kind === "ai-builder" && aiHtml.html) {
+    const safeHtml = sanitizeSiteHtmlImages(aiHtml.html);
     const html = showBadge
-      ? aiHtml.html.replace(
+      ? safeHtml.replace(
           /<\/body>/i,
           `<a href="https://nexorasaas.lovable.app" target="_blank" rel="noopener" style="position:fixed;bottom:12px;right:12px;background:#0b0b0b;color:#fff;padding:6px 10px;border-radius:999px;font:600 11px system-ui;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:99999">Feito com Nexora</a></body>`,
         )
-      : aiHtml.html;
+      : safeHtml;
     return <iframe title="site" srcDoc={html} className="w-full h-screen border-0" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" />;
   }
   return <SitePreview spec={spec} showNexoraBadge={showBadge} />;

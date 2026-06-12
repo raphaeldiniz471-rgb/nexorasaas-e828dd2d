@@ -61,11 +61,21 @@ Depois das marcações, escreva 1-2 frases curtas em PT-BR descrevendo o que foi
 const FREE_BADGE = `<a href="https://nexorasaas.lovable.app" target="_blank" style="position:fixed;bottom:14px;right:14px;background:#0a0a0a;color:#fff;padding:8px 14px;border-radius:999px;font:600 12px/1 system-ui;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:99999;display:inline-flex;align-items:center;gap:6px">⚡ Powered by Nexora</a>`;
 
 function extractHtml(text: string): { html: string | null; rest: string } {
-  const m = text.match(/<!--SITE_START-->([\s\S]*?)<!--SITE_END-->/);
-  if (!m) return { html: null, rest: text };
-  const rest = text.replace(m[0], "").trim();
-  return { html: m[1].trim(), rest };
+  // 1) Marcadores oficiais
+  let m = text.match(/<!--SITE_START-->([\s\S]*?)<!--SITE_END-->/);
+  if (m) return { html: m[1].trim(), rest: text.replace(m[0], "").trim() };
+  // 2) Bloco ```html ... ```
+  m = text.match(/```(?:html)?\s*([\s\S]*?<\/html>)\s*```/i);
+  if (m) return { html: m[1].trim(), rest: text.replace(m[0], "").trim() };
+  // 3) HTML completo solto
+  m = text.match(/(<!DOCTYPE[\s\S]*?<\/html>)/i);
+  if (m) return { html: m[1].trim(), rest: text.replace(m[0], "").trim() };
+  // 4) Fragmento <html>...</html>
+  m = text.match(/(<html[\s\S]*?<\/html>)/i);
+  if (m) return { html: "<!DOCTYPE html>" + m[1].trim(), rest: text.replace(m[0], "").trim() };
+  return { html: null, rest: text };
 }
+
 
 function injectBadge(html: string): string {
   if (html.includes("</body>")) return html.replace("</body>", `${FREE_BADGE}</body>`);

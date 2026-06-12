@@ -263,6 +263,59 @@ function BuilderPage() {
   const messages = detail.data?.messages ?? [];
   const vps = VIEWPORTS[device];
 
+  // ===== Visual editor script (injected into iframe when editMode on) =====
+  const EDITOR_SCRIPT = `<style>[data-nx-edit]:hover{outline:2px dashed #8b5cf6!important;outline-offset:2px;cursor:text}[data-nx-edit][contenteditable=true]:focus{outline:2px solid #8b5cf6!important}</style><script>(function(){var sel='h1,h2,h3,h4,h5,h6,p,span,a,li,button,strong,em,blockquote,td,th,label';document.querySelectorAll(sel).forEach(function(el){if(el.children.length===0||[].every.call(el.children,function(c){return['BR','STRONG','EM','SPAN','A','B','I','U'].indexOf(c.tagName)>=0})){el.setAttribute('data-nx-edit','1');el.setAttribute('contenteditable','true');el.addEventListener('click',function(e){e.preventDefault()});}});window.addEventListener('message',function(e){if(e.data&&e.data.type==='nx-get-html'){document.querySelectorAll('[data-nx-edit]').forEach(function(el){el.removeAttribute('data-nx-edit');el.removeAttribute('contenteditable')});parent.postMessage({type:'nx-html',html:'<!DOCTYPE html>'+document.documentElement.outerHTML},'*');}});})();</script>`;
+  const previewHtml = editMode && html ? html.replace(/<\/body>/i, EDITOR_SCRIPT + "</body>") : html;
+
+  const handleSaveEdit = async () => {
+    if (!activeId || !iframeRef.current) return;
+    setSavingEdit(true);
+    const handler = (e: MessageEvent) => {
+      if (e.data?.type !== "nx-html") return;
+      window.removeEventListener("message", handler);
+      saveEditFn({ data: { projectId: activeId, html: e.data.html } })
+        .then(() => qc.invalidateQueries({ queryKey: ["aib-project", activeId] }))
+        .then(() => { toast.success("Edições salvas como nova versão"); setEditMode(false); })
+        .catch((err) => toast.error((err as Error).message))
+        .finally(() => setSavingEdit(false));
+    };
+    window.addEventListener("message", handler);
+    iframeRef.current.contentWindow?.postMessage({ type: "nx-get-html" }, "*");
+    setTimeout(() => { window.removeEventListener("message", handler); setSavingEdit((s) => { if (s) toast.error("Tempo esgotado"); return false; }); }, 5000);
+  };
+
+  // ===== Health audit (client-side, sem créditos) =====
+  const audit = (() => {
+    if (!html) return null;
+    const has = (re: RegExp) => re.test(html);
+    const imgs = (html.match(/<img\b[^>]*>/gi) ?? []).length;
+    const imgsAlt = (html.match(/<img\b[^>]*\balt=/gi) ?? []).length;
+    const checks = [
+      { ok: has(/<title>[^<]{5,}<\/title>/i), label: "Título (SEO)" },
+      { ok: has(/<meta[^>]+name=["']description["'][^>]+content=["'][^"']{20,}/i), label: "Meta description" },
+      { ok: has(/<meta[^>]+property=["']og:image["']/i), label: "OG image (compartilhamento)" },
+      { ok: has(/<meta[^>]+name=["']viewport["']/i), label: "Viewport mobile" },
+      { ok: has(/<h1\b/i), label: "Headline H1 presente" },
+      { ok: imgs === 0 || imgsAlt / imgs >= 0.8, label: `Imagens com alt (${imgsAlt}/${imgs})` },
+      { ok: !has(/lorem ipsum/i), label: "Sem lorem ipsum" },
+      { ok: html.length < 250000, label: "Tamanho saudável (<250KB)" },
+    ];
+    const score = Math.round((checks.filter((c) => c.ok).length / checks.length) * 100);
+    return { score, checks };
+  })();
+
+  const exportReact = () => {
+    if (!html) return;
+    const escaped = html.replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+    const tsx = `// Exportado da Nexora — cole em pages/index.tsx (Next.js) ou app/page.tsx\nexport default function Page() {\n  const html = \`${escaped}\`;\n  return <div dangerouslySetInnerHTML={{ __html: html }} />;\n}\n`;
+    const blob = new Blob([tsx], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `${detail.data?.project?.name ?? "site"}.page.tsx`; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+
   return (
     <div className="-m-3 sm:-m-4 md:-m-6 h-[calc(100vh-3.5rem)] flex flex-col bg-background">
       {/* Header */}

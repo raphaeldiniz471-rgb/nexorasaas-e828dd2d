@@ -166,6 +166,33 @@ function BuilderPage() {
     await qc.invalidateQueries({ queryKey: ["aib-projects"] });
   };
 
+  const handleRename = async (id: string, current: string) => {
+    const name = window.prompt("Novo nome do projeto:", current);
+    if (!name?.trim()) return;
+    await renameFn({ data: { id, name } });
+    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    if (activeId === id) await qc.invalidateQueries({ queryKey: ["aib-project", id] });
+  };
+
+  const handleDuplicate = async (id: string) => {
+    const res = await dupFn({ data: { id } });
+    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    setActiveId(res.id);
+    toast.success("Projeto duplicado");
+  };
+
+  const handleArchive = async (id: string, archived: boolean) => {
+    await archiveFn({ data: { id, archived } });
+    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    toast.success(archived ? "Projeto arquivado" : "Projeto restaurado");
+  };
+
+  const improveSite = () =>
+    send(
+      "Melhore meu site: refine o design para um nível Apple/Linear, melhore hierarquia visual, responsividade, copy persuasiva, SEO (title/description/og), acessibilidade e performance. Mantenha o conteúdo e cores, apenas evolua a qualidade.",
+    );
+
+
   const send = async (text: string) => {
     const t = text.trim();
     if (!t || sending) return;

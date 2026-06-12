@@ -18,6 +18,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
+import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 import { Route as AuthenticatedProjetosRouteImport } from './routes/_authenticated/projetos'
 import { Route as AuthenticatedPortfolioRouteImport } from './routes/_authenticated/portfolio'
@@ -94,6 +95,12 @@ const ApiAssistantChatRoute = ApiAssistantChatRouteImport.update({
   path: '/api/assistant-chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedSaudeNexoraRoute =
+  AuthenticatedSaudeNexoraRouteImport.update({
+    id: '/saude-nexora',
+    path: '/saude-nexora',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedRelatoriosRoute = AuthenticatedRelatoriosRouteImport.update({
   id: '/relatorios',
   path: '/relatorios',
@@ -287,6 +294,7 @@ export interface FileRoutesByFullPath {
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/projetos': typeof AuthenticatedProjetosRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
@@ -327,6 +335,7 @@ export interface FileRoutesByTo {
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/projetos': typeof AuthenticatedProjetosRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
@@ -370,6 +379,7 @@ export interface FileRoutesById {
   '/_authenticated/portfolio': typeof AuthenticatedPortfolioRoute
   '/_authenticated/projetos': typeof AuthenticatedProjetosRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/_authenticated/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
   '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
@@ -413,6 +423,7 @@ export interface FileRouteTypes {
     | '/portfolio'
     | '/projetos'
     | '/relatorios'
+    | '/saude-nexora'
     | '/api/assistant-chat'
     | '/s/$slug'
     | '/crm/clientes'
@@ -453,6 +464,7 @@ export interface FileRouteTypes {
     | '/portfolio'
     | '/projetos'
     | '/relatorios'
+    | '/saude-nexora'
     | '/api/assistant-chat'
     | '/s/$slug'
     | '/crm/clientes'
@@ -495,6 +507,7 @@ export interface FileRouteTypes {
     | '/_authenticated/portfolio'
     | '/_authenticated/projetos'
     | '/_authenticated/relatorios'
+    | '/_authenticated/saude-nexora'
     | '/api/assistant-chat'
     | '/s/$slug'
     | '/_authenticated/crm/clientes'
@@ -595,6 +608,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/assistant-chat'
       preLoaderRoute: typeof ApiAssistantChatRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/saude-nexora': {
+      id: '/_authenticated/saude-nexora'
+      path: '/saude-nexora'
+      fullPath: '/saude-nexora'
+      preLoaderRoute: typeof AuthenticatedSaudeNexoraRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/relatorios': {
       id: '/_authenticated/relatorios'
@@ -855,6 +875,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPortfolioRoute: typeof AuthenticatedPortfolioRoute
   AuthenticatedProjetosRoute: typeof AuthenticatedProjetosRoute
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
+  AuthenticatedSaudeNexoraRoute: typeof AuthenticatedSaudeNexoraRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -877,6 +898,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPortfolioRoute: AuthenticatedPortfolioRoute,
   AuthenticatedProjetosRoute: AuthenticatedProjetosRoute,
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
+  AuthenticatedSaudeNexoraRoute: AuthenticatedSaudeNexoraRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -907,13 +929,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

@@ -1,8 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard, FolderKanban, Wallet, Calendar, MessageSquare,
   Image as ImageIcon, BarChart3, Sparkles, GraduationCap, User, Settings, LogOut,
-  CreditCard, Bot, Users, Rocket, Zap, Globe,
+  CreditCard, Bot, Users, Rocket, Zap, Globe, Activity,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -41,11 +42,22 @@ export function AppSidebar() {
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const isActive = (url: string) => pathname === url || pathname.startsWith(url + "/");
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const { data: s } = await supabase.auth.getSession();
+      if (!s.session) return;
+      const { data } = await supabase.from("user_roles").select("role").eq("user_id", s.session.user.id).eq("role", "admin").maybeSingle();
+      setIsAdmin(!!data);
+    })();
+  }, []);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
     window.location.href = "/auth";
   };
+
 
   return (
     <Sidebar collapsible="icon">
@@ -81,6 +93,26 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {isAdmin && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Admin</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isActive("/saude-nexora")}>
+                    <Link to="/saude-nexora" className="flex items-center gap-2">
+                      <Activity className="h-4 w-4" />
+                      {!collapsed && <span>🩺 Saúde da Nexora</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+
+
 
         <SidebarGroup>
           <SidebarGroupLabel>Conta</SidebarGroupLabel>

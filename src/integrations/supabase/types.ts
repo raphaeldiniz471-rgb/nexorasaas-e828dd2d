@@ -805,6 +805,217 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_health_backups: {
+        Row: {
+          admin_id: string
+          created_at: string
+          error_id: string | null
+          id: string
+          note: string | null
+          restored_at: string | null
+          scope: string
+          snapshot: Json
+        }
+        Insert: {
+          admin_id: string
+          created_at?: string
+          error_id?: string | null
+          id?: string
+          note?: string | null
+          restored_at?: string | null
+          scope: string
+          snapshot: Json
+        }
+        Update: {
+          admin_id?: string
+          created_at?: string
+          error_id?: string | null
+          id?: string
+          note?: string | null
+          restored_at?: string | null
+          scope?: string
+          snapshot?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_health_backups_error_id_fkey"
+            columns: ["error_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_health_errors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_health_errors: {
+        Row: {
+          auto_fixable: boolean
+          created_at: string
+          details: Json | null
+          file_path: string | null
+          function_name: string | null
+          id: string
+          impact: string | null
+          message: string | null
+          module_key: string | null
+          occurred_at: string
+          occurrences: number
+          resolved_at: string | null
+          resolved_by: string | null
+          severity: string
+          stack: string | null
+          status: string
+          suggested_cause: string | null
+          suggested_fix: string | null
+          title: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          auto_fixable?: boolean
+          created_at?: string
+          details?: Json | null
+          file_path?: string | null
+          function_name?: string | null
+          id?: string
+          impact?: string | null
+          message?: string | null
+          module_key?: string | null
+          occurred_at?: string
+          occurrences?: number
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity: string
+          stack?: string | null
+          status?: string
+          suggested_cause?: string | null
+          suggested_fix?: string | null
+          title: string
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          auto_fixable?: boolean
+          created_at?: string
+          details?: Json | null
+          file_path?: string | null
+          function_name?: string | null
+          id?: string
+          impact?: string | null
+          message?: string | null
+          module_key?: string | null
+          occurred_at?: string
+          occurrences?: number
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string
+          stack?: string | null
+          status?: string
+          suggested_cause?: string | null
+          suggested_fix?: string | null
+          title?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_health_errors_module_key_fkey"
+            columns: ["module_key"]
+            isOneToOne: false
+            referencedRelation: "nexora_health_modules"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
+      nexora_health_fix_log: {
+        Row: {
+          action: string
+          admin_id: string
+          backup_id: string | null
+          created_at: string
+          details: Json | null
+          error_id: string | null
+          id: string
+          module_key: string | null
+          result: string
+          tests: Json | null
+        }
+        Insert: {
+          action: string
+          admin_id: string
+          backup_id?: string | null
+          created_at?: string
+          details?: Json | null
+          error_id?: string | null
+          id?: string
+          module_key?: string | null
+          result: string
+          tests?: Json | null
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          backup_id?: string | null
+          created_at?: string
+          details?: Json | null
+          error_id?: string | null
+          id?: string
+          module_key?: string | null
+          result?: string
+          tests?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_health_fix_log_backup_id_fkey"
+            columns: ["backup_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_health_backups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nexora_health_fix_log_error_id_fkey"
+            columns: ["error_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_health_errors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_health_modules: {
+        Row: {
+          category: string
+          created_at: string
+          details: Json | null
+          key: string
+          last_check_at: string | null
+          latency_ms: number | null
+          name: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          details?: Json | null
+          key: string
+          last_check_at?: string | null
+          latency_ms?: number | null
+          name: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          details?: Json | null
+          key?: string
+          last_check_at?: string | null
+          latency_ms?: number | null
+          name?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       payment_gateways: {
         Row: {
           access_token: string | null

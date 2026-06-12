@@ -7,6 +7,7 @@ import {
   Rocket, Plus, Trash2, Monitor, Tablet, Smartphone, Send, Loader2,
   Sparkles, Zap, Download, History, Bot, User, ExternalLink, Clock,
   MessageSquare, Eye, Globe, Check, Copy, MoreVertical, Pencil, Files, Archive, ArchiveRestore, Wand2, FolderOpen,
+  MousePointerClick, Save, Activity, Code2, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,7 +16,7 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/componen
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   listProjects, createProject, deleteProject, getProject, chatBuilder, setActiveVersion,
-  renameProject, duplicateProject, setProjectArchived,
+  renameProject, duplicateProject, setProjectArchived, saveVisualEdit,
   classifyIntent, COST, INTENT_LABEL,
 } from "@/lib/ai-builder.functions";
 import { publishProject, getProjectPublication, unpublishProject } from "@/lib/site-publish.functions";

@@ -54,6 +54,7 @@ export type Database = {
           created_at: string
           current_version_id: string | null
           id: string
+          is_archived: boolean
           name: string
           updated_at: string
           user_id: string
@@ -62,6 +63,7 @@ export type Database = {
           created_at?: string
           current_version_id?: string | null
           id?: string
+          is_archived?: boolean
           name?: string
           updated_at?: string
           user_id: string
@@ -70,6 +72,7 @@ export type Database = {
           created_at?: string
           current_version_id?: string | null
           id?: string
+          is_archived?: boolean
           name?: string
           updated_at?: string
           user_id?: string

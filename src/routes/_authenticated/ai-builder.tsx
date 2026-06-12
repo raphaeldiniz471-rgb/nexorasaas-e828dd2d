@@ -669,6 +669,37 @@ function BuilderPage() {
           </Card>
         </div>
       )}
+      {healthOpen && audit && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setHealthOpen(false)}>
+          <Card className="w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-3">
+              <div className={`h-12 w-12 rounded-xl grid place-items-center ${audit.score >= 80 ? "bg-emerald-500/15 text-emerald-300" : audit.score >= 50 ? "bg-amber-500/15 text-amber-300" : "bg-rose-500/15 text-rose-300"}`}>
+                <Activity className="h-5 w-5" />
+              </div>
+              <div className="flex-1">
+                <div className="font-semibold text-sm">Saúde deste site</div>
+                <div className="text-2xl font-bold">{audit.score}<span className="text-sm text-muted-foreground">/100</span></div>
+              </div>
+              <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setHealthOpen(false)}><X className="h-4 w-4" /></Button>
+            </div>
+            <div className="space-y-1.5">
+              {audit.checks.map((c, i) => (
+                <div key={i} className="flex items-center gap-2 text-xs">
+                  <div className={`h-4 w-4 rounded-full grid place-items-center ${c.ok ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}`}>
+                    {c.ok ? <Check className="h-2.5 w-2.5" /> : <X className="h-2.5 w-2.5" />}
+                  </div>
+                  <span className={c.ok ? "text-foreground" : "text-muted-foreground"}>{c.label}</span>
+                </div>
+              ))}
+            </div>
+            {audit.score < 100 && (
+              <Button size="sm" onClick={() => { setHealthOpen(false); improveSite(); }} className="w-full gap-1 bg-gradient-to-r from-violet-500 to-blue-500">
+                <Wand2 className="h-3.5 w-3.5" /> Corrigir com IA
+              </Button>
+            )}
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

@@ -74,14 +74,17 @@ function injectBadge(html: string): string {
 
 export const listProjects = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((d: { includeArchived?: boolean } | undefined) => d ?? {})
+  .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data } = await supabaseAdmin
+    let q = supabaseAdmin
       .from("ai_builder_projects")
-      .select("id,name,updated_at")
+      .select("id,name,updated_at,created_at,current_version_id,is_archived")
       .eq("user_id", context.userId)
       .order("updated_at", { ascending: false });
-    return data ?? [];
+    if (!data.includeArchived) q = q.eq("is_archived", false);
+    const { data: rows } = await q;
+    return rows ?? [];
   });
 
 export const createProject = createServerFn({ method: "POST" })
@@ -98,6 +101,60 @@ export const createProject = createServerFn({ method: "POST" })
     return row;
   });
 
+export const renameProject = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string; name: string }) => ({ id: d.id, name: d.name.trim().slice(0, 80) }))
+  .handler(async ({ data, context }) => {
+    if (!data.name) throw new Error("Nome obrigatório");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("ai_builder_projects")
+      .update({ name: data.name, updated_at: new Date().toISOString() })
+      .eq("id", data.id).eq("user_id", context.userId);
+    return { ok: true };
+  });
+
+export const setProjectArchived = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string; archived: boolean }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("ai_builder_projects")
+      .update({ is_archived: data.archived, updated_at: new Date().toISOString() })
+      .eq("id", data.id).eq("user_id", context.userId);
+    return { ok: true };
+  });
+
+export const duplicateProject = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: src } = await supabaseAdmin
+      .from("ai_builder_projects")
+      .select("name,current_version_id")
+      .eq("id", data.id).eq("user_id", context.userId).maybeSingle();
+    if (!src) throw new Error("Projeto não encontrado");
+    const { data: newProj, error } = await supabaseAdmin
+      .from("ai_builder_projects")
+      .insert({ user_id: context.userId, name: `${src.name} (cópia)` })
+      .select("id").single();
+    if (error) throw new Error(error.message);
+    if (src.current_version_id) {
+      const { data: v } = await supabaseAdmin
+        .from("ai_builder_versions")
+        .select("html,prompt")
+        .eq("id", src.current_version_id).maybeSingle();
+      if (v?.html) {
+        const { data: nv } = await supabaseAdmin
+          .from("ai_builder_versions")
+          .insert({ project_id: newProj.id, user_id: context.userId, version_number: 1, html: v.html, prompt: v.prompt ?? "Duplicado" })
+          .select("id").single();
+        if (nv) await supabaseAdmin.from("ai_builder_projects").update({ current_version_id: nv.id }).eq("id", newProj.id);
+      }
+    }
+    return { id: newProj.id };
+  });
+
 export const deleteProject = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { id: string }) => d)
@@ -106,6 +163,7 @@ export const deleteProject = createServerFn({ method: "POST" })
     await supabaseAdmin.from("ai_builder_projects").delete().eq("id", data.id).eq("user_id", context.userId);
     return { ok: true };
   });
+
 
 export const getProject = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

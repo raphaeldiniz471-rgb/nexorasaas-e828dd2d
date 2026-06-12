@@ -155,6 +155,30 @@ export const duplicateProject = createServerFn({ method: "POST" })
     return { id: newProj.id };
   });
 
+export const saveVisualEdit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { projectId: string; html: string }) => d)
+  .handler(async ({ data, context }) => {
+    if (!data.html || data.html.length < 100) throw new Error("HTML inválido");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: proj } = await supabaseAdmin
+      .from("ai_builder_projects").select("current_version_id")
+      .eq("id", data.projectId).eq("user_id", context.userId).maybeSingle();
+    if (!proj) throw new Error("Projeto não encontrado");
+    const { data: cur } = proj.current_version_id
+      ? await supabaseAdmin.from("ai_builder_versions").select("version_number").eq("id", proj.current_version_id).maybeSingle()
+      : { data: null };
+    const nextNumber = ((cur as { version_number?: number } | null)?.version_number ?? 0) + 1;
+    const { data: v, error } = await supabaseAdmin.from("ai_builder_versions")
+      .insert({ project_id: data.projectId, user_id: context.userId, version_number: nextNumber, html: data.html, prompt: "Edição visual" })
+      .select("id").single();
+    if (error) throw new Error(error.message);
+    await supabaseAdmin.from("ai_builder_projects")
+      .update({ current_version_id: v.id, updated_at: new Date().toISOString() })
+      .eq("id", data.projectId);
+    return { versionId: v.id };
+  });
+
 export const deleteProject = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { id: string }) => d)

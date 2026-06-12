@@ -494,7 +494,7 @@ function BuilderPage() {
           <div className="flex-1 min-h-0">
             {/* Desktop: resizable 3 panels */}
             <div className="hidden lg:block h-full">
-              <ResizablePanelGroup direction="horizontal">
+              <ResizablePanelGroup orientation="horizontal">
                 <ResizablePanel defaultSize={20} minSize={14} maxSize={32}>{ProjectsPanel}</ResizablePanel>
                 <ResizableHandle withHandle />
                 <ResizablePanel defaultSize={38} minSize={24}>{ChatPanel}</ResizablePanel>

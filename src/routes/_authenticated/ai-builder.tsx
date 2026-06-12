@@ -7,6 +7,7 @@ import {
   Rocket, Plus, Trash2, Monitor, Tablet, Smartphone, Send, Loader2,
   Sparkles, Zap, Download, History, Bot, User, ExternalLink, Clock,
   MessageSquare, Eye, Globe, Check, Copy, MoreVertical, Pencil, Files, Archive, ArchiveRestore, Wand2, FolderOpen,
+  MousePointerClick, Save, Activity, Code2, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,7 +16,7 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/componen
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   listProjects, createProject, deleteProject, getProject, chatBuilder, setActiveVersion,
-  renameProject, duplicateProject, setProjectArchived,
+  renameProject, duplicateProject, setProjectArchived, saveVisualEdit,
   classifyIntent, COST, INTENT_LABEL,
 } from "@/lib/ai-builder.functions";
 import { publishProject, getProjectPublication, unpublishProject } from "@/lib/site-publish.functions";
@@ -85,6 +86,7 @@ function BuilderPage() {
   const publishFn = useServerFn(publishProject);
   const getPubFn = useServerFn(getProjectPublication);
   const unpubFn = useServerFn(unpublishProject);
+  const saveEditFn = useServerFn(saveVisualEdit);
 
   const [showArchived, setShowArchived] = useState(false);
   const projects = useQuery({ queryKey: ["aib-projects", showArchived], queryFn: () => listFn({ data: { includeArchived: showArchived } }) });
@@ -98,8 +100,12 @@ function BuilderPage() {
   const [publishOpen, setPublishOpen] = useState(false);
   const [slugInput, setSlugInput] = useState("");
   const [publishing, setPublishing] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [healthOpen, setHealthOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const touchStartX = useRef<number | null>(null);
 
 
@@ -256,6 +262,59 @@ function BuilderPage() {
   const html = detail.data?.current?.html ?? "";
   const messages = detail.data?.messages ?? [];
   const vps = VIEWPORTS[device];
+
+  // ===== Visual editor script (injected into iframe when editMode on) =====
+  const EDITOR_SCRIPT = `<style>[data-nx-edit]:hover{outline:2px dashed #8b5cf6!important;outline-offset:2px;cursor:text}[data-nx-edit][contenteditable=true]:focus{outline:2px solid #8b5cf6!important}</style><script>(function(){var sel='h1,h2,h3,h4,h5,h6,p,span,a,li,button,strong,em,blockquote,td,th,label';document.querySelectorAll(sel).forEach(function(el){if(el.children.length===0||[].every.call(el.children,function(c){return['BR','STRONG','EM','SPAN','A','B','I','U'].indexOf(c.tagName)>=0})){el.setAttribute('data-nx-edit','1');el.setAttribute('contenteditable','true');el.addEventListener('click',function(e){e.preventDefault()});}});window.addEventListener('message',function(e){if(e.data&&e.data.type==='nx-get-html'){document.querySelectorAll('[data-nx-edit]').forEach(function(el){el.removeAttribute('data-nx-edit');el.removeAttribute('contenteditable')});parent.postMessage({type:'nx-html',html:'<!DOCTYPE html>'+document.documentElement.outerHTML},'*');}});})();</script>`;
+  const previewHtml = editMode && html ? html.replace(/<\/body>/i, EDITOR_SCRIPT + "</body>") : html;
+
+  const handleSaveEdit = async () => {
+    if (!activeId || !iframeRef.current) return;
+    setSavingEdit(true);
+    const handler = (e: MessageEvent) => {
+      if (e.data?.type !== "nx-html") return;
+      window.removeEventListener("message", handler);
+      saveEditFn({ data: { projectId: activeId, html: e.data.html } })
+        .then(() => qc.invalidateQueries({ queryKey: ["aib-project", activeId] }))
+        .then(() => { toast.success("Edições salvas como nova versão"); setEditMode(false); })
+        .catch((err) => toast.error((err as Error).message))
+        .finally(() => setSavingEdit(false));
+    };
+    window.addEventListener("message", handler);
+    iframeRef.current.contentWindow?.postMessage({ type: "nx-get-html" }, "*");
+    setTimeout(() => { window.removeEventListener("message", handler); setSavingEdit((s) => { if (s) toast.error("Tempo esgotado"); return false; }); }, 5000);
+  };
+
+  // ===== Health audit (client-side, sem créditos) =====
+  const audit = (() => {
+    if (!html) return null;
+    const has = (re: RegExp) => re.test(html);
+    const imgs = (html.match(/<img\b[^>]*>/gi) ?? []).length;
+    const imgsAlt = (html.match(/<img\b[^>]*\balt=/gi) ?? []).length;
+    const checks = [
+      { ok: has(/<title>[^<]{5,}<\/title>/i), label: "Título (SEO)" },
+      { ok: has(/<meta[^>]+name=["']description["'][^>]+content=["'][^"']{20,}/i), label: "Meta description" },
+      { ok: has(/<meta[^>]+property=["']og:image["']/i), label: "OG image (compartilhamento)" },
+      { ok: has(/<meta[^>]+name=["']viewport["']/i), label: "Viewport mobile" },
+      { ok: has(/<h1\b/i), label: "Headline H1 presente" },
+      { ok: imgs === 0 || imgsAlt / imgs >= 0.8, label: `Imagens com alt (${imgsAlt}/${imgs})` },
+      { ok: !has(/lorem ipsum/i), label: "Sem lorem ipsum" },
+      { ok: html.length < 250000, label: "Tamanho saudável (<250KB)" },
+    ];
+    const score = Math.round((checks.filter((c) => c.ok).length / checks.length) * 100);
+    return { score, checks };
+  })();
+
+  const exportReact = () => {
+    if (!html) return;
+    const escaped = html.replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+    const tsx = `// Exportado da Nexora — cole em pages/index.tsx (Next.js) ou app/page.tsx\nexport default function Page() {\n  const html = \`${escaped}\`;\n  return <div dangerouslySetInnerHTML={{ __html: html }} />;\n}\n`;
+    const blob = new Blob([tsx], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `${detail.data?.project?.name ?? "site"}.page.tsx`; a.click();
+    URL.revokeObjectURL(url);
+  };
+
 
   return (
     <div className="-m-3 sm:-m-4 md:-m-6 h-[calc(100vh-3.5rem)] flex flex-col bg-background">
@@ -451,29 +510,52 @@ function BuilderPage() {
                 </select>
               ) : null}
               <div className="ml-auto flex gap-1 items-center">
-                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={downloadHtml} disabled={!html} title="Exportar HTML">
-                  <Download className="h-3.5 w-3.5" />
-                </Button>
-                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" disabled={!html} title="Abrir em nova aba" onClick={() => {
-                  if (!html) return;
-                  const w = window.open("about:blank");
-                  if (w) { w.document.open(); w.document.write(html); w.document.close(); }
-                }}>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Button>
-                <Button size="sm" onClick={() => {
-                  setSlugInput(publishedSlug ?? slugifySiteName(extractSiteNameFromHtml(detail.data?.current?.html) || detail.data?.project?.name));
-                  setPublishOpen(true);
-                }} disabled={!html}
-                  className="h-7 px-2.5 text-xs gap-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600">
-                  <Globe className="h-3.5 w-3.5" /> {publishedSlug ? "Publicado" : "Publicar"}
-                </Button>
+                {editMode ? (
+                  <>
+                    <Button size="sm" onClick={handleSaveEdit} disabled={savingEdit} className="h-7 px-2.5 text-xs gap-1 bg-violet-500 hover:bg-violet-600">
+                      {savingEdit ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Salvar
+                    </Button>
+                    <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setEditMode(false)}><X className="h-3.5 w-3.5" /></Button>
+                  </>
+                ) : (
+                  <>
+                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setEditMode(true)} disabled={!html} title="Editar texto no preview">
+                      <MousePointerClick className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setHealthOpen(true)} disabled={!html} title="Saúde do site">
+                      <Activity className="h-3.5 w-3.5" />
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" disabled={!html} title="Exportar"><Download className="h-3.5 w-3.5" /></Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={downloadHtml}><Code2 className="h-3.5 w-3.5 mr-2" />HTML</DropdownMenuItem>
+                        <DropdownMenuItem onClick={exportReact}><Code2 className="h-3.5 w-3.5 mr-2" />React / Next.js (.tsx)</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0" disabled={!html} title="Abrir em nova aba" onClick={() => {
+                      if (!html) return;
+                      const w = window.open("about:blank");
+                      if (w) { w.document.open(); w.document.write(html); w.document.close(); }
+                    }}>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button size="sm" onClick={() => {
+                      setSlugInput(publishedSlug ?? slugifySiteName(extractSiteNameFromHtml(detail.data?.current?.html) || detail.data?.project?.name));
+                      setPublishOpen(true);
+                    }} disabled={!html}
+                      className="h-7 px-2.5 text-xs gap-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600">
+                      <Globe className="h-3.5 w-3.5" /> {publishedSlug ? "Publicado" : "Publicar"}
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
             <div className="flex-1 overflow-auto p-2 sm:p-3 flex items-start justify-center min-h-0">
               {html ? (
-                <iframe title="preview" srcDoc={html} style={{ width: vps.w, maxWidth: "100%" }}
-                  className="h-full min-h-[400px] bg-white rounded-xl shadow-2xl border border-border/40 transition-all"
+                <iframe ref={iframeRef} title="preview" srcDoc={previewHtml} style={{ width: vps.w, maxWidth: "100%" }}
+                  className={`h-full min-h-[400px] bg-white rounded-xl shadow-2xl border transition-all ${editMode ? "border-violet-500/60 ring-2 ring-violet-500/30" : "border-border/40"}`}
                   sandbox="allow-scripts allow-same-origin" />
               ) : (
                 <div className="h-full w-full grid place-items-center text-center text-muted-foreground p-6">
@@ -584,6 +666,37 @@ function BuilderPage() {
                 {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : publishedSlug ? "Atualizar" : "Publicar"}
               </Button>
             </div>
+          </Card>
+        </div>
+      )}
+      {healthOpen && audit && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setHealthOpen(false)}>
+          <Card className="w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-3">
+              <div className={`h-12 w-12 rounded-xl grid place-items-center ${audit.score >= 80 ? "bg-emerald-500/15 text-emerald-300" : audit.score >= 50 ? "bg-amber-500/15 text-amber-300" : "bg-rose-500/15 text-rose-300"}`}>
+                <Activity className="h-5 w-5" />
+              </div>
+              <div className="flex-1">
+                <div className="font-semibold text-sm">Saúde deste site</div>
+                <div className="text-2xl font-bold">{audit.score}<span className="text-sm text-muted-foreground">/100</span></div>
+              </div>
+              <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setHealthOpen(false)}><X className="h-4 w-4" /></Button>
+            </div>
+            <div className="space-y-1.5">
+              {audit.checks.map((c, i) => (
+                <div key={i} className="flex items-center gap-2 text-xs">
+                  <div className={`h-4 w-4 rounded-full grid place-items-center ${c.ok ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}`}>
+                    {c.ok ? <Check className="h-2.5 w-2.5" /> : <X className="h-2.5 w-2.5" />}
+                  </div>
+                  <span className={c.ok ? "text-foreground" : "text-muted-foreground"}>{c.label}</span>
+                </div>
+              ))}
+            </div>
+            {audit.score < 100 && (
+              <Button size="sm" onClick={() => { setHealthOpen(false); improveSite(); }} className="w-full gap-1 bg-gradient-to-r from-violet-500 to-blue-500">
+                <Wand2 className="h-3.5 w-3.5" /> Corrigir com IA
+              </Button>
+            )}
           </Card>
         </div>
       )}

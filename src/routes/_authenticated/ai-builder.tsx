@@ -6,17 +6,21 @@ import { toast } from "sonner";
 import {
   Rocket, Plus, Trash2, Monitor, Tablet, Smartphone, Send, Loader2,
   Sparkles, Zap, Download, History, Bot, User, ExternalLink, Clock,
-  MessageSquare, Eye, Globe, Check, Copy,
+  MessageSquare, Eye, Globe, Check, Copy, MoreVertical, Pencil, Files, Archive, ArchiveRestore, Wand2, FolderOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   listProjects, createProject, deleteProject, getProject, chatBuilder, setActiveVersion,
+  renameProject, duplicateProject, setProjectArchived,
   classifyIntent, COST, INTENT_LABEL,
 } from "@/lib/ai-builder.functions";
 import { publishProject, getProjectPublication, unpublishProject } from "@/lib/site-publish.functions";
 import { getCreditsState } from "@/lib/credits.functions";
+
 
 export const Route = createFileRoute("/_authenticated/ai-builder")({
   component: BuilderPage,

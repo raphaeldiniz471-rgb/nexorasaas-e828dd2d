@@ -510,29 +510,52 @@ function BuilderPage() {
                 </select>
               ) : null}
               <div className="ml-auto flex gap-1 items-center">
-                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={downloadHtml} disabled={!html} title="Exportar HTML">
-                  <Download className="h-3.5 w-3.5" />
-                </Button>
-                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" disabled={!html} title="Abrir em nova aba" onClick={() => {
-                  if (!html) return;
-                  const w = window.open("about:blank");
-                  if (w) { w.document.open(); w.document.write(html); w.document.close(); }
-                }}>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Button>
-                <Button size="sm" onClick={() => {
-                  setSlugInput(publishedSlug ?? slugifySiteName(extractSiteNameFromHtml(detail.data?.current?.html) || detail.data?.project?.name));
-                  setPublishOpen(true);
-                }} disabled={!html}
-                  className="h-7 px-2.5 text-xs gap-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600">
-                  <Globe className="h-3.5 w-3.5" /> {publishedSlug ? "Publicado" : "Publicar"}
-                </Button>
+                {editMode ? (
+                  <>
+                    <Button size="sm" onClick={handleSaveEdit} disabled={savingEdit} className="h-7 px-2.5 text-xs gap-1 bg-violet-500 hover:bg-violet-600">
+                      {savingEdit ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Salvar
+                    </Button>
+                    <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setEditMode(false)}><X className="h-3.5 w-3.5" /></Button>
+                  </>
+                ) : (
+                  <>
+                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setEditMode(true)} disabled={!html} title="Editar texto no preview">
+                      <MousePointerClick className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setHealthOpen(true)} disabled={!html} title="Saúde do site">
+                      <Activity className="h-3.5 w-3.5" />
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" disabled={!html} title="Exportar"><Download className="h-3.5 w-3.5" /></Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={downloadHtml}><Code2 className="h-3.5 w-3.5 mr-2" />HTML</DropdownMenuItem>
+                        <DropdownMenuItem onClick={exportReact}><Code2 className="h-3.5 w-3.5 mr-2" />React / Next.js (.tsx)</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0" disabled={!html} title="Abrir em nova aba" onClick={() => {
+                      if (!html) return;
+                      const w = window.open("about:blank");
+                      if (w) { w.document.open(); w.document.write(html); w.document.close(); }
+                    }}>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button size="sm" onClick={() => {
+                      setSlugInput(publishedSlug ?? slugifySiteName(extractSiteNameFromHtml(detail.data?.current?.html) || detail.data?.project?.name));
+                      setPublishOpen(true);
+                    }} disabled={!html}
+                      className="h-7 px-2.5 text-xs gap-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600">
+                      <Globe className="h-3.5 w-3.5" /> {publishedSlug ? "Publicado" : "Publicar"}
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
             <div className="flex-1 overflow-auto p-2 sm:p-3 flex items-start justify-center min-h-0">
               {html ? (
-                <iframe title="preview" srcDoc={html} style={{ width: vps.w, maxWidth: "100%" }}
-                  className="h-full min-h-[400px] bg-white rounded-xl shadow-2xl border border-border/40 transition-all"
+                <iframe ref={iframeRef} title="preview" srcDoc={previewHtml} style={{ width: vps.w, maxWidth: "100%" }}
+                  className={`h-full min-h-[400px] bg-white rounded-xl shadow-2xl border transition-all ${editMode ? "border-violet-500/60 ring-2 ring-violet-500/30" : "border-border/40"}`}
                   sandbox="allow-scripts allow-same-origin" />
               ) : (
                 <div className="h-full w-full grid place-items-center text-center text-muted-foreground p-6">

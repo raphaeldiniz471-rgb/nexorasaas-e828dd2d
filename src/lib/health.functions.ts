@@ -16,9 +16,10 @@ type Probe = {
   run: () => Promise<{ status: ModuleStatus; latency: number; details?: unknown; error?: { type: string; severity: Severity; title: string; message?: string; suggested_cause?: string; impact?: string; suggested_fix?: string; auto_fixable?: boolean } }>;
 };
 
-function timed<T>(fn: () => Promise<T>): Promise<{ value: T; ms: number }> {
+async function timed<T>(fn: () => PromiseLike<T>): Promise<{ value: T; ms: number }> {
   const t = Date.now();
-  return fn().then((value) => ({ value, ms: Date.now() - t }));
+  const value = await fn();
+  return { value, ms: Date.now() - t };
 }
 
 async function runProbes() {

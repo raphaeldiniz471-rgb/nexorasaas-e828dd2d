@@ -1,0 +1,2 @@
+ALTER TABLE public.ai_builder_projects ADD COLUMN IF NOT EXISTS is_archived boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS ai_builder_projects_user_archived_idx ON public.ai_builder_projects(user_id, is_archived, updated_at DESC);

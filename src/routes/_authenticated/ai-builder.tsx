@@ -6,17 +6,21 @@ import { toast } from "sonner";
 import {
   Rocket, Plus, Trash2, Monitor, Tablet, Smartphone, Send, Loader2,
   Sparkles, Zap, Download, History, Bot, User, ExternalLink, Clock,
-  MessageSquare, Eye, Globe, Check, Copy,
+  MessageSquare, Eye, Globe, Check, Copy, MoreVertical, Pencil, Files, Archive, ArchiveRestore, Wand2, FolderOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   listProjects, createProject, deleteProject, getProject, chatBuilder, setActiveVersion,
+  renameProject, duplicateProject, setProjectArchived,
   classifyIntent, COST, INTENT_LABEL,
 } from "@/lib/ai-builder.functions";
 import { publishProject, getProjectPublication, unpublishProject } from "@/lib/site-publish.functions";
 import { getCreditsState } from "@/lib/credits.functions";
+
 
 export const Route = createFileRoute("/_authenticated/ai-builder")({
   component: BuilderPage,
@@ -71,6 +75,9 @@ function BuilderPage() {
   const listFn = useServerFn(listProjects);
   const createFn = useServerFn(createProject);
   const delFn = useServerFn(deleteProject);
+  const renameFn = useServerFn(renameProject);
+  const dupFn = useServerFn(duplicateProject);
+  const archiveFn = useServerFn(setProjectArchived);
   const getFn = useServerFn(getProject);
   const chatFn = useServerFn(chatBuilder);
   const setVerFn = useServerFn(setActiveVersion);
@@ -79,19 +86,22 @@ function BuilderPage() {
   const getPubFn = useServerFn(getProjectPublication);
   const unpubFn = useServerFn(unpublishProject);
 
-  const projects = useQuery({ queryKey: ["aib-projects"], queryFn: () => listFn() });
+  const [showArchived, setShowArchived] = useState(false);
+  const projects = useQuery({ queryKey: ["aib-projects", showArchived], queryFn: () => listFn({ data: { includeArchived: showArchived } }) });
   const credits = useQuery({ queryKey: ["credits-state"], queryFn: () => creditsFn(), refetchInterval: 30000 });
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const [mobileTab, setMobileTab] = useState<"chat" | "preview">("chat");
+  const [mobilePane, setMobilePane] = useState<0 | 1 | 2>(1); // 0 projetos · 1 chat · 2 preview
   const [publishOpen, setPublishOpen] = useState(false);
   const [slugInput, setSlugInput] = useState("");
   const [publishing, setPublishing] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const touchStartX = useRef<number | null>(null);
+
 
   // Auto-select most recent
   useEffect(() => {
@@ -155,6 +165,33 @@ function BuilderPage() {
     if (activeId === id) setActiveId(null);
     await qc.invalidateQueries({ queryKey: ["aib-projects"] });
   };
+
+  const handleRename = async (id: string, current: string) => {
+    const name = window.prompt("Novo nome do projeto:", current);
+    if (!name?.trim()) return;
+    await renameFn({ data: { id, name } });
+    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    if (activeId === id) await qc.invalidateQueries({ queryKey: ["aib-project", id] });
+  };
+
+  const handleDuplicate = async (id: string) => {
+    const res = await dupFn({ data: { id } });
+    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    setActiveId(res.id);
+    toast.success("Projeto duplicado");
+  };
+
+  const handleArchive = async (id: string, archived: boolean) => {
+    await archiveFn({ data: { id, archived } });
+    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    toast.success(archived ? "Projeto arquivado" : "Projeto restaurado");
+  };
+
+  const improveSite = () =>
+    send(
+      "Melhore meu site: refine o design para um nível Apple/Linear, melhore hierarquia visual, responsividade, copy persuasiva, SEO (title/description/og), acessibilidade e performance. Mantenha o conteúdo e cores, apenas evolua a qualidade.",
+    );
+
 
   const send = async (text: string) => {
     const t = text.trim();
@@ -240,195 +277,252 @@ function BuilderPage() {
           </Button>
         </div>
 
-        {/* Mobile tab switch */}
+        {/* Mobile pane tabs */}
         <div className="lg:hidden px-3 pb-2 flex gap-1">
-          <button onClick={() => setMobileTab("chat")}
-            className={`flex-1 h-8 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 ${mobileTab === "chat" ? "bg-violet-500/15 text-violet-200 border border-violet-500/30" : "bg-muted/40 text-muted-foreground"}`}>
-            <MessageSquare className="h-3.5 w-3.5" /> Chat
-          </button>
-          <button onClick={() => setMobileTab("preview")}
-            className={`flex-1 h-8 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 ${mobileTab === "preview" ? "bg-violet-500/15 text-violet-200 border border-violet-500/30" : "bg-muted/40 text-muted-foreground"}`}>
-            <Eye className="h-3.5 w-3.5" /> Preview
-          </button>
+          {([
+            { k: 0, label: "Projetos", Icon: FolderOpen },
+            { k: 1, label: "Chat", Icon: MessageSquare },
+            { k: 2, label: "Preview", Icon: Eye },
+          ] as const).map(({ k, label, Icon }) => (
+            <button key={k} onClick={() => setMobilePane(k)}
+              className={`flex-1 h-8 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${mobilePane === k ? "bg-violet-500/15 text-violet-200 border border-violet-500/30" : "bg-muted/40 text-muted-foreground"}`}>
+              <Icon className="h-3.5 w-3.5" /> {label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Body */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[320px_1fr] min-h-0">
-        {/* Left: projects + chat */}
-        <div className={`${mobileTab === "chat" ? "flex" : "hidden"} lg:flex border-r border-border/40 flex-col min-h-0`}>
-          {/* Projects list */}
-          <div className="p-3 border-b border-border/40 space-y-2">
-            <div className="flex items-center justify-between">
+      {/* ===== Panels ===== */}
+      {(() => {
+        const ProjectsPanel = (
+          <div className="h-full flex flex-col min-h-0 border-r border-border/40">
+            <div className="p-3 border-b border-border/40 flex items-center justify-between gap-2">
               <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Seus projetos</div>
-              <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={handleCreate}><Plus className="h-3.5 w-3.5" /></Button>
+              <div className="flex items-center gap-1">
+                <button onClick={() => setShowArchived((v) => !v)}
+                  className={`text-[10px] px-2 py-1 rounded-md border ${showArchived ? "bg-violet-500/10 border-violet-500/40 text-violet-200" : "border-border/60 text-muted-foreground"}`}>
+                  {showArchived ? "Arquivados" : "Ativos"}
+                </button>
+                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={handleCreate}><Plus className="h-4 w-4" /></Button>
+              </div>
             </div>
-            <div className="max-h-28 overflow-y-auto space-y-1">
-              {projects.data?.map((p) => (
-                <div key={p.id} className={`group flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm cursor-pointer ${activeId === p.id ? "bg-violet-500/10 text-violet-200" : "hover:bg-muted/40"}`}>
-                  <button className="flex-1 text-left truncate" onClick={() => setActiveId(p.id)}>{p.name}</button>
-                  <button className="opacity-60 hover:opacity-100 text-muted-foreground hover:text-rose-400" onClick={() => handleDelete(p.id)}>
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))}
+            <div className="flex-1 overflow-y-auto p-2 space-y-1 min-h-0">
+              {projects.data?.map((p) => {
+                const pp = p as { id: string; name: string; updated_at: string; created_at?: string; current_version_id?: string | null; is_archived?: boolean };
+                return (
+                  <div key={pp.id}
+                    onClick={() => { setActiveId(pp.id); setMobilePane(1); }}
+                    className={`group flex items-center gap-1 rounded-lg px-2 py-2 text-sm cursor-pointer ${activeId === pp.id ? "bg-violet-500/10 text-violet-200 border border-violet-500/30" : "hover:bg-muted/40 border border-transparent"}`}>
+                    <div className="flex-1 min-w-0">
+                      <div className="truncate font-medium">{pp.name}</div>
+                      <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                        <Clock className="h-2.5 w-2.5" />
+                        {new Date(pp.updated_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
+                        {pp.current_version_id ? <span className="text-emerald-400">• rascunho</span> : <span>• vazio</span>}
+                      </div>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                        <button className="opacity-60 group-hover:opacity-100 h-7 w-7 rounded-md grid place-items-center hover:bg-muted/60 text-muted-foreground"><MoreVertical className="h-3.5 w-3.5" /></button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                        <DropdownMenuItem onClick={() => handleRename(pp.id, pp.name)}><Pencil className="h-3.5 w-3.5 mr-2" />Renomear</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleDuplicate(pp.id)}><Files className="h-3.5 w-3.5 mr-2" />Duplicar</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleArchive(pp.id, !pp.is_archived)}>
+                          {pp.is_archived ? <><ArchiveRestore className="h-3.5 w-3.5 mr-2" />Restaurar</> : <><Archive className="h-3.5 w-3.5 mr-2" />Arquivar</>}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-rose-400 focus:text-rose-400" onClick={() => handleDelete(pp.id)}><Trash2 className="h-3.5 w-3.5 mr-2" />Excluir</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                );
+              })}
               {!projects.data?.length && (
-                <div className="text-xs text-muted-foreground px-2 py-1">Nenhum projeto ainda.</div>
+                <div className="text-xs text-muted-foreground px-2 py-4 text-center">
+                  {showArchived ? "Nenhum projeto arquivado." : "Nenhum projeto. Clique em + para criar."}
+                </div>
               )}
             </div>
           </div>
+        );
 
-          {/* Chat */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
-            {messages.length === 0 && (
-              <div className="space-y-3">
-                <Card className="p-3 bg-gradient-to-br from-violet-500/10 to-transparent border-violet-500/30">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-violet-200">
-                    <Sparkles className="h-4 w-4" /> Comece descrevendo seu site
+        const ChatPanel = (
+          <div className="h-full flex flex-col min-h-0">
+            <div className="h-11 border-b border-border/40 px-3 flex items-center gap-2 shrink-0">
+              <div className="text-xs font-medium truncate flex-1">{detail.data?.project?.name ?? "Chat IA"}</div>
+              <Button size="sm" variant="outline" disabled={!html || sending} onClick={improveSite}
+                className="h-7 px-2.5 text-xs gap-1 border-violet-500/40 hover:bg-violet-500/10">
+                <Wand2 className="h-3.5 w-3.5 text-violet-400" /> Melhorar
+              </Button>
+            </div>
+            <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
+              {messages.length === 0 && (
+                <div className="space-y-3">
+                  <Card className="p-3 bg-gradient-to-br from-violet-500/10 to-transparent border-violet-500/30">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-violet-200">
+                      <Sparkles className="h-4 w-4" /> Comece descrevendo seu site
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">A IA Nexora atua como agência: design, copy, UX e conversão.</p>
+                  </Card>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SUGGESTIONS.map((s) => (
+                      <button key={s} onClick={() => send(s)}
+                        className="text-xs px-3 py-1.5 rounded-full border border-border/60 hover:border-violet-500/60 hover:bg-violet-500/5">
+                        {s}
+                      </button>
+                    ))}
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">A IA Nexora atua como agência: design, copy, UX e conversão.</p>
-                </Card>
-                <div className="flex flex-wrap gap-1.5">
-                  {SUGGESTIONS.map((s) => (
-                    <button key={s} onClick={() => send(s)}
-                      className="text-xs px-3 py-1.5 rounded-full border border-border/60 hover:border-violet-500/60 hover:bg-violet-500/5">
-                      {s}
-                    </button>
-                  ))}
                 </div>
-              </div>
-            )}
-            {messages.map((m) => {
-              const isUser = m.role === "user";
-              return (
-                <div key={m.id} className={`flex gap-2 ${isUser ? "justify-end" : "justify-start"}`}>
-                  {!isUser && (
-                    <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center shrink-0">
-                      <Bot className="h-3.5 w-3.5 text-white" />
-                    </div>
-                  )}
-                  <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap leading-relaxed ${
-                    isUser ? "bg-primary text-primary-foreground" : "bg-muted/60 text-foreground"
-                  }`}>{m.content}</div>
-                  {isUser && (
-                    <div className="h-7 w-7 rounded-lg bg-muted grid place-items-center shrink-0">
-                      <User className="h-3.5 w-3.5" />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            {sending && (
-              <div className="flex gap-2">
-                <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center">
-                  <Bot className="h-3.5 w-3.5 text-white" />
-                </div>
-                <div className="rounded-2xl px-3.5 py-2 text-sm bg-muted/60 inline-flex items-center gap-2">
-                  <Loader2 className="h-3 w-3 animate-spin" /> Gerando site…
-                </div>
-              </div>
-            )}
-          </div>
-
-          <form
-            onSubmit={(e) => { e.preventDefault(); send(input); }}
-            className="border-t border-border/40 p-3 flex gap-2 items-end bg-background/50"
-          >
-            <textarea
-              ref={inputRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
-              placeholder="Descreva ou edite seu site…"
-              rows={1}
-              className="flex-1 resize-none bg-muted/40 border border-border/60 rounded-xl px-3 py-2 text-sm outline-none focus:border-violet-500/60 max-h-40"
-            />
-            <Button type="submit" size="icon" disabled={sending || !input.trim()} className="rounded-xl h-9 w-9 shrink-0">
-              {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            </Button>
-          </form>
-          <div className="px-3 pb-2 text-[10px] text-muted-foreground inline-flex items-center gap-1">
-            <Clock className="h-3 w-3" /> Renova em {formatCountdown(credits.data?.nextResetAt)}
-          </div>
-        </div>
-
-        {/* Right: preview */}
-        <div className={`${mobileTab === "preview" ? "flex" : "hidden"} lg:flex flex-col min-h-0 bg-gradient-to-br from-muted/30 to-background`}>
-          <div className="h-11 border-b border-border/40 px-2 flex items-center gap-2 shrink-0">
-            <div className="flex gap-0.5 bg-muted/40 rounded-lg p-0.5">
-              {(Object.keys(VIEWPORTS) as DeviceKey[]).map((k) => {
-                const Icon = VIEWPORTS[k].icon;
+              )}
+              {messages.map((m) => {
+                const isUser = m.role === "user";
                 return (
-                  <button key={k} onClick={() => setDevice(k)}
-                    className={`h-7 w-8 rounded grid place-items-center ${device === k ? "bg-background shadow text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                    title={VIEWPORTS[k].label}>
-                    <Icon className="h-3.5 w-3.5" />
-                  </button>
+                  <div key={m.id} className={`flex gap-2 animate-fade-in ${isUser ? "justify-end" : "justify-start"}`}>
+                    {!isUser && (
+                      <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center shrink-0">
+                        <Bot className="h-3.5 w-3.5 text-white" />
+                      </div>
+                    )}
+                    <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap leading-relaxed ${
+                      isUser ? "bg-primary text-primary-foreground" : "bg-muted/60 text-foreground"
+                    }`}>{m.content}</div>
+                    {isUser && (
+                      <div className="h-7 w-7 rounded-lg bg-muted grid place-items-center shrink-0">
+                        <User className="h-3.5 w-3.5" />
+                      </div>
+                    )}
+                  </div>
                 );
               })}
+              {sending && (
+                <div className="flex gap-2 animate-fade-in">
+                  <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center">
+                    <Bot className="h-3.5 w-3.5 text-white" />
+                  </div>
+                  <div className="rounded-2xl px-3.5 py-2 text-sm bg-muted/60 inline-flex items-center gap-2">
+                    <Loader2 className="h-3 w-3 animate-spin" /> Gerando site…
+                  </div>
+                </div>
+              )}
             </div>
-
-            {detail.data?.versions?.length ? (
-              <select
-                value={detail.data.current?.id ?? ""}
-                onChange={(e) => switchVersion(e.target.value)}
-                className="text-xs bg-muted/40 border border-border/60 rounded-lg px-2 py-1 outline-none min-w-0 max-w-[140px]"
-              >
-                {detail.data.versions.map((v) => (
-                  <option key={v.id} value={v.id}>v{v.version_number} · {new Date(v.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</option>
-                ))}
-              </select>
-            ) : null}
-
-            <div className="ml-auto flex gap-1 items-center">
-              <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={downloadHtml} disabled={!html}>
-                <Download className="h-3.5 w-3.5" />
+            <form onSubmit={(e) => { e.preventDefault(); send(input); }}
+              className="border-t border-border/40 p-3 flex gap-2 items-end bg-background/50">
+              <textarea
+                ref={inputRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
+                placeholder="Descreva ou edite seu site…"
+                rows={1}
+                className="flex-1 resize-none bg-muted/40 border border-border/60 rounded-xl px-3 py-2 text-sm outline-none focus:border-violet-500/60 max-h-40"
+              />
+              <Button type="submit" size="icon" disabled={sending || !input.trim()} className="rounded-xl h-9 w-9 shrink-0">
+                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </Button>
-              <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => {
-                if (!html) return;
-                const w = window.open("about:blank");
-                if (w) { w.document.open(); w.document.write(html); w.document.close(); }
-              }} disabled={!html}>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => {
+            </form>
+            <div className="px-3 pb-2 text-[10px] text-muted-foreground inline-flex items-center gap-1">
+              <Clock className="h-3 w-3" /> Renova em {formatCountdown(credits.data?.nextResetAt)}
+            </div>
+          </div>
+        );
+
+        const PreviewPanel = (
+          <div className="h-full flex flex-col min-h-0 bg-gradient-to-br from-muted/30 to-background">
+            <div className="h-11 border-b border-border/40 px-2 flex items-center gap-2 shrink-0">
+              <div className="flex gap-0.5 bg-muted/40 rounded-lg p-0.5">
+                {(Object.keys(VIEWPORTS) as DeviceKey[]).map((k) => {
+                  const Icon = VIEWPORTS[k].icon;
+                  return (
+                    <button key={k} onClick={() => setDevice(k)}
+                      className={`h-7 w-8 rounded grid place-items-center ${device === k ? "bg-background shadow text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                      title={VIEWPORTS[k].label}>
+                      <Icon className="h-3.5 w-3.5" />
+                    </button>
+                  );
+                })}
+              </div>
+              {detail.data?.versions?.length ? (
+                <select value={detail.data.current?.id ?? ""} onChange={(e) => switchVersion(e.target.value)}
+                  className="text-xs bg-muted/40 border border-border/60 rounded-lg px-2 py-1 outline-none min-w-0 max-w-[140px]">
+                  {detail.data.versions.map((v) => (
+                    <option key={v.id} value={v.id}>v{v.version_number} · {new Date(v.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</option>
+                  ))}
+                </select>
+              ) : null}
+              <div className="ml-auto flex gap-1 items-center">
+                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={downloadHtml} disabled={!html} title="Exportar HTML">
+                  <Download className="h-3.5 w-3.5" />
+                </Button>
+                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" disabled={!html} title="Abrir em nova aba" onClick={() => {
+                  if (!html) return;
+                  const w = window.open("about:blank");
+                  if (w) { w.document.open(); w.document.write(html); w.document.close(); }
+                }}>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </Button>
+                <Button size="sm" onClick={() => {
                   setSlugInput(publishedSlug ?? slugifySiteName(extractSiteNameFromHtml(detail.data?.current?.html) || detail.data?.project?.name));
                   setPublishOpen(true);
-                }}
-                disabled={!html}
-                className="h-7 px-2.5 text-xs gap-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
-              >
-                <Globe className="h-3.5 w-3.5" />
-                {publishedSlug ? "Publicado" : "Publicar"}
-              </Button>
+                }} disabled={!html}
+                  className="h-7 px-2.5 text-xs gap-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600">
+                  <Globe className="h-3.5 w-3.5" /> {publishedSlug ? "Publicado" : "Publicar"}
+                </Button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-auto p-2 sm:p-3 flex items-start justify-center min-h-0">
+              {html ? (
+                <iframe title="preview" srcDoc={html} style={{ width: vps.w, maxWidth: "100%" }}
+                  className="h-full min-h-[400px] bg-white rounded-xl shadow-2xl border border-border/40 transition-all"
+                  sandbox="allow-scripts allow-same-origin" />
+              ) : (
+                <div className="h-full w-full grid place-items-center text-center text-muted-foreground p-6">
+                  <div className="space-y-3 max-w-md">
+                    <div className="h-14 w-14 mx-auto rounded-2xl bg-gradient-to-br from-violet-500/20 to-blue-500/20 grid place-items-center">
+                      <History className="h-7 w-7 text-violet-400" />
+                    </div>
+                    <div className="text-base sm:text-lg font-semibold text-foreground">Seu site aparecerá aqui</div>
+                    <p className="text-xs sm:text-sm">Descreva no chat e a IA Nexora vai gerar um site premium em segundos.</p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
+        );
 
-          <div className="flex-1 overflow-auto p-2 sm:p-3 flex items-start justify-center min-h-0">
-            {html ? (
-              <iframe
-                title="preview"
-                srcDoc={html}
-                style={{ width: vps.w, maxWidth: "100%" }}
-                className="h-full min-h-[400px] bg-white rounded-xl shadow-2xl border border-border/40 transition-all"
-                sandbox="allow-scripts allow-same-origin"
-              />
-            ) : (
-              <div className="h-full w-full grid place-items-center text-center text-muted-foreground p-6">
-                <div className="space-y-3 max-w-md">
-                  <div className="h-14 w-14 mx-auto rounded-2xl bg-gradient-to-br from-violet-500/20 to-blue-500/20 grid place-items-center">
-                    <History className="h-7 w-7 text-violet-400" />
-                  </div>
-                  <div className="text-base sm:text-lg font-semibold text-foreground">Seu site aparecerá aqui</div>
-                  <p className="text-xs sm:text-sm">Descreva no chat e a IA Nexora vai gerar um site premium em segundos.</p>
-                </div>
+        return (
+          <div className="flex-1 min-h-0">
+            {/* Desktop: resizable 3 panels */}
+            <div className="hidden lg:block h-full">
+              <ResizablePanelGroup orientation="horizontal">
+                <ResizablePanel defaultSize={20} minSize={14} maxSize={32}>{ProjectsPanel}</ResizablePanel>
+                <ResizableHandle withHandle />
+                <ResizablePanel defaultSize={38} minSize={24}>{ChatPanel}</ResizablePanel>
+                <ResizableHandle withHandle />
+                <ResizablePanel defaultSize={42} minSize={24}>{PreviewPanel}</ResizablePanel>
+              </ResizablePanelGroup>
+            </div>
+
+            {/* Mobile: swipe between 3 panes */}
+            <div className="lg:hidden h-full overflow-hidden"
+              onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
+              onTouchEnd={(e) => {
+                if (touchStartX.current == null) return;
+                const dx = e.changedTouches[0].clientX - touchStartX.current;
+                touchStartX.current = null;
+                if (Math.abs(dx) < 50) return;
+                setMobilePane((p) => Math.max(0, Math.min(2, p + (dx < 0 ? 1 : -1))) as 0 | 1 | 2);
+              }}>
+              <div className="flex h-full transition-transform duration-300 ease-out" style={{ transform: `translateX(-${mobilePane * 100}%)`, width: "300%" }}>
+                <div className="w-1/3 h-full">{ProjectsPanel}</div>
+                <div className="w-1/3 h-full">{ChatPanel}</div>
+                <div className="w-1/3 h-full">{PreviewPanel}</div>
               </div>
-            )}
+            </div>
           </div>
-        </div>
-      </div>
+        );
+      })()}
+
 
       {publishOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setPublishOpen(false)}>

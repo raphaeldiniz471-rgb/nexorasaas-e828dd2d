@@ -75,6 +75,9 @@ function BuilderPage() {
   const listFn = useServerFn(listProjects);
   const createFn = useServerFn(createProject);
   const delFn = useServerFn(deleteProject);
+  const renameFn = useServerFn(renameProject);
+  const dupFn = useServerFn(duplicateProject);
+  const archiveFn = useServerFn(setProjectArchived);
   const getFn = useServerFn(getProject);
   const chatFn = useServerFn(chatBuilder);
   const setVerFn = useServerFn(setActiveVersion);
@@ -83,19 +86,22 @@ function BuilderPage() {
   const getPubFn = useServerFn(getProjectPublication);
   const unpubFn = useServerFn(unpublishProject);
 
-  const projects = useQuery({ queryKey: ["aib-projects"], queryFn: () => listFn() });
+  const [showArchived, setShowArchived] = useState(false);
+  const projects = useQuery({ queryKey: ["aib-projects", showArchived], queryFn: () => listFn({ data: { includeArchived: showArchived } }) });
   const credits = useQuery({ queryKey: ["credits-state"], queryFn: () => creditsFn(), refetchInterval: 30000 });
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const [mobileTab, setMobileTab] = useState<"chat" | "preview">("chat");
+  const [mobilePane, setMobilePane] = useState<0 | 1 | 2>(1); // 0 projetos · 1 chat · 2 preview
   const [publishOpen, setPublishOpen] = useState(false);
   const [slugInput, setSlugInput] = useState("");
   const [publishing, setPublishing] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const touchStartX = useRef<number | null>(null);
+
 
   // Auto-select most recent
   useEffect(() => {

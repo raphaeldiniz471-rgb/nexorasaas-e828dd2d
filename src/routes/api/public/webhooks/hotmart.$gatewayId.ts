@@ -1,5 +1,5 @@
 // Hotmart webhook — validates `x-hotmart-hottok` header against webhook_secret (Hottok).
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute } from "@tanstack/react-router";
 import {
   jsonResponse,
   loadGateway,
@@ -8,56 +8,64 @@ import {
   recordEvent,
   safeEqual,
   upsertSale,
-} from '@/lib/payment-webhooks.server';
+} from "@/lib/payment-webhooks.server";
 
-export const Route = createFileRoute('/api/public/webhooks/hotmart/$gatewayId')({
+export const Route = createFileRoute("/api/public/webhooks/hotmart/$gatewayId")({
   server: {
     handlers: {
       OPTIONS: async () => optionsResponse(),
       POST: async ({ request, params }) => {
         const body = await request.text();
-        const gateway = await loadGateway(params.gatewayId, 'hotmart');
-        if (!gateway) return jsonResponse({ error: 'unknown gateway' }, 404);
+        const gateway = await loadGateway(params.gatewayId, "hotmart");
+        if (!gateway) return jsonResponse({ error: "unknown gateway" }, 404);
 
-        if (!gateway.webhook_secret) return jsonResponse({ error: 'webhook secret not configured' }, 401);
+        if (!gateway.webhook_secret)
+          return jsonResponse({ error: "webhook secret not configured" }, 401);
         {
-          const hottok = request.headers.get('x-hotmart-hottok') ?? '';
+          const hottok = request.headers.get("x-hotmart-hottok") ?? "";
           if (!safeEqual(hottok, gateway.webhook_secret)) {
-            return jsonResponse({ error: 'invalid hottok' }, 401);
+            return jsonResponse({ error: "invalid hottok" }, 401);
           }
         }
 
         let payload: Record<string, unknown> = {};
-        try { payload = JSON.parse(body); } catch { return jsonResponse({ error: 'invalid json' }, 400); }
+        try {
+          payload = JSON.parse(body);
+        } catch {
+          return jsonResponse({ error: "invalid json" }, 400);
+        }
 
         const data = (payload.data as Record<string, unknown>) ?? {};
         const purchase = (data.purchase as Record<string, unknown>) ?? {};
         const buyer = (data.buyer as Record<string, string>) ?? {};
         const product = (data.product as Record<string, string>) ?? {};
-        const transaction = String((purchase.transaction as string) ?? (payload.id as string) ?? '');
+        const transaction = String(
+          (purchase.transaction as string) ?? (payload.id as string) ?? "",
+        );
         const eventId = String((payload.id as string) ?? transaction);
-        const eventType = String(payload.event ?? '');
+        const eventType = String(payload.event ?? "");
 
-        const fresh = await recordEvent(gateway.user_id, 'hotmart', eventId, eventType, payload);
+        const fresh = await recordEvent(gateway.user_id, "hotmart", eventId, eventType, payload);
         if (!fresh) return jsonResponse({ ok: true, duplicate: true });
 
         const price = (purchase.price as Record<string, number>) ?? {};
         const amount = Number(price.value ?? 0);
 
-        await upsertSale(gateway.user_id, 'hotmart', {
+        await upsertSale(gateway.user_id, "hotmart", {
           external_id: transaction || eventId,
           event_id: eventId,
           event_type: eventType,
-          status: eventType.toUpperCase().includes('REFUND')
-            ? 'refunded'
-            : eventType.toUpperCase().includes('CHARGEBACK')
-              ? 'chargeback'
-              : mapStatus(String(purchase.status ?? '')),
+          status: eventType.toUpperCase().includes("REFUND")
+            ? "refunded"
+            : eventType.toUpperCase().includes("CHARGEBACK")
+              ? "chargeback"
+              : mapStatus(String(purchase.status ?? "")),
           amount: isFinite(amount) ? amount : 0,
-          product_name: product.name ?? 'Hotmart product',
+          product_name: product.name ?? "Hotmart product",
           customer_name: buyer.name,
           customer_email: buyer.email,
-          payment_method: String((purchase.payment as Record<string, string>)?.type ?? '') || undefined,
+          payment_method:
+            String((purchase.payment as Record<string, string>)?.type ?? "") || undefined,
         });
 
         return jsonResponse({ ok: true });

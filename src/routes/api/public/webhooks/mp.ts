@@ -28,8 +28,17 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
         if (!token) return new Response("no token", { status: 500 });
 
         const raw = await request.text();
-        let payload: { type?: string; action?: string; data?: { id?: string }; id?: string | number } = {};
-        try { payload = JSON.parse(raw); } catch { /* ignore */ }
+        let payload: {
+          type?: string;
+          action?: string;
+          data?: { id?: string };
+          id?: string | number;
+        } = {};
+        try {
+          payload = JSON.parse(raw);
+        } catch {
+          /* ignore */
+        }
         const url = new URL(request.url);
         const type =
           payload.type ||
@@ -37,7 +46,8 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
           url.searchParams.get("type") ||
           url.searchParams.get("topic") ||
           "";
-        const dataId = payload.data?.id || url.searchParams.get("id") || url.searchParams.get("data.id") || null;
+        const dataId =
+          payload.data?.id || url.searchParams.get("id") || url.searchParams.get("data.id") || null;
         const eventId = String(payload.id ?? `${type}:${dataId}`);
 
         if (!verifySignature(request, dataId)) {
@@ -56,9 +66,13 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
           const userId = pa.external_reference;
           if (!userId) return new Response("ok");
 
-          const { error: insErr } = await supabaseAdmin
-            .from("payment_webhook_events")
-            .insert({ user_id: userId, gateway: "mercadopago", event_id: eventId, event_type: type, payload: payload as never });
+          const { error: insErr } = await supabaseAdmin.from("payment_webhook_events").insert({
+            user_id: userId,
+            gateway: "mercadopago",
+            event_id: eventId,
+            event_type: type,
+            payload: payload as never,
+          });
           if (insErr && (insErr as { code?: string }).code === "23505") {
             return new Response("duplicate");
           }
@@ -74,13 +88,16 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
               .eq("id", userId)
               .maybeSingle();
             const last = (prof as { pro_bonus_granted_at?: string } | null)?.pro_bonus_granted_at;
-            const eligible = !last || (Date.now() - new Date(last).getTime()) > 25 * 24 * 3600 * 1000;
+            const eligible = !last || Date.now() - new Date(last).getTime() > 25 * 24 * 3600 * 1000;
             if (eligible) {
-              await supabaseAdmin.rpc("nexora_grant_bonus" as never, {
-                _user_id: userId,
-                _amount: 200,
-                _description: "Bônus Plano Pro",
-              } as never);
+              await supabaseAdmin.rpc(
+                "nexora_grant_bonus" as never,
+                {
+                  _user_id: userId,
+                  _amount: 200,
+                  _description: "Bônus Plano Pro",
+                } as never,
+              );
               await supabaseAdmin
                 .from("profiles")
                 .update({ pro_bonus_granted_at: new Date().toISOString() })
@@ -109,9 +126,13 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
           if (ref.startsWith("plan_pro:")) {
             const userId = ref.slice("plan_pro:".length);
 
-            const { error: insErr } = await supabaseAdmin
-              .from("payment_webhook_events")
-              .insert({ user_id: userId, gateway: "mercadopago", event_id: eventId, event_type: type, payload: payload as never });
+            const { error: insErr } = await supabaseAdmin.from("payment_webhook_events").insert({
+              user_id: userId,
+              gateway: "mercadopago",
+              event_id: eventId,
+              event_type: type,
+              payload: payload as never,
+            });
             if (insErr && (insErr as { code?: string }).code === "23505") {
               return new Response("duplicate");
             }
@@ -126,13 +147,16 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
               .eq("id", userId)
               .maybeSingle();
             const last = (prof as { pro_bonus_granted_at?: string } | null)?.pro_bonus_granted_at;
-            const eligible = !last || (Date.now() - new Date(last).getTime()) > 25 * 24 * 3600 * 1000;
+            const eligible = !last || Date.now() - new Date(last).getTime() > 25 * 24 * 3600 * 1000;
             if (eligible) {
-              await supabaseAdmin.rpc("nexora_grant_bonus" as never, {
-                _user_id: userId,
-                _amount: 200,
-                _description: "Bônus Plano Pro",
-              } as never);
+              await supabaseAdmin.rpc(
+                "nexora_grant_bonus" as never,
+                {
+                  _user_id: userId,
+                  _amount: 200,
+                  _description: "Bônus Plano Pro",
+                } as never,
+              );
               await supabaseAdmin
                 .from("profiles")
                 .update({ pro_bonus_granted_at: new Date().toISOString() })
@@ -177,11 +201,14 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
             .maybeSingle();
           if (!upd) return new Response("duplicate");
 
-          await supabaseAdmin.rpc("nexora_grant_bonus" as never, {
-            _user_id: purchase.user_id,
-            _amount: purchase.credits,
-            _description: `Compra de ${purchase.credits} créditos`,
-          } as never);
+          await supabaseAdmin.rpc(
+            "nexora_grant_bonus" as never,
+            {
+              _user_id: purchase.user_id,
+              _amount: purchase.credits,
+              _description: `Compra de ${purchase.credits} créditos`,
+            } as never,
+          );
 
           return new Response("ok");
         }

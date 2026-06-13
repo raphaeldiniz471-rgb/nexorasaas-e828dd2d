@@ -23,13 +23,33 @@ async function buildContext(token: string) {
   const start = new Date(now.getTime() - 7 * 24 * 3600 * 1000).toISOString();
   const end = new Date(now.getTime() + 14 * 24 * 3600 * 1000).toISOString();
   const [appts, projects, txs, sales, sites] = await Promise.all([
-    supabase.from("appointments").select("title,starts_at,status,priority").gte("starts_at", start).lte("starts_at", end).limit(40),
+    supabase
+      .from("appointments")
+      .select("title,starts_at,status,priority")
+      .gte("starts_at", start)
+      .lte("starts_at", end)
+      .limit(40),
     supabase.from("projects").select("title,status,progress,deadline").limit(20),
-    supabase.from("transactions").select("type,amount,description,occurred_at").gte("occurred_at", start.slice(0, 10)).limit(40),
-    supabase.from("payment_sales").select("amount,status,created_at,gateway").order("created_at", { ascending: false }).limit(20),
+    supabase
+      .from("transactions")
+      .select("type,amount,description,occurred_at")
+      .gte("occurred_at", start.slice(0, 10))
+      .limit(40),
+    supabase
+      .from("payment_sales")
+      .select("amount,status,created_at,gateway")
+      .order("created_at", { ascending: false })
+      .limit(20),
     supabase.from("published_sites").select("slug,created_at").limit(20),
   ]);
-  return { now: now.toISOString(), appointments: appts.data ?? [], projects: projects.data ?? [], transactions: txs.data ?? [], sales: sales.data ?? [], sites: sites.data ?? [] };
+  return {
+    now: now.toISOString(),
+    appointments: appts.data ?? [],
+    projects: projects.data ?? [],
+    transactions: txs.data ?? [],
+    sales: sales.data ?? [],
+    sites: sites.data ?? [],
+  };
 }
 
 export const Route = createFileRoute("/api/assistant-chat")({
@@ -44,7 +64,8 @@ export const Route = createFileRoute("/api/assistant-chat")({
         if (authError || !identity.user) return new Response("Unauthorized", { status: 401 });
 
         const { messages } = (await request.json()) as { messages?: UIMessage[] };
-        if (!Array.isArray(messages) || messages.length > 50) return new Response("Messages required", { status: 400 });
+        if (!Array.isArray(messages) || messages.length > 50)
+          return new Response("Messages required", { status: 400 });
 
         const key = process.env.LOVABLE_API_KEY;
         if (!key) return new Response("Missing LOVABLE_API_KEY", { status: 500 });
@@ -53,8 +74,12 @@ export const Route = createFileRoute("/api/assistant-chat")({
         const gateway = createLovableAiGatewayProvider(key);
 
         const hasData =
-          snapshot.appointments.length + snapshot.projects.length + snapshot.transactions.length +
-          snapshot.sales.length + snapshot.sites.length > 0;
+          snapshot.appointments.length +
+            snapshot.projects.length +
+            snapshot.transactions.length +
+            snapshot.sales.length +
+            snapshot.sites.length >
+          0;
 
         const system = `Você é a Assistente Nexora — IA oficial integrada à conta deste usuário específico na plataforma Nexora SaaS.
 

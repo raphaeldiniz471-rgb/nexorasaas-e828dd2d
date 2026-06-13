@@ -31,7 +31,8 @@ export const Route = createFileRoute('/api/public/webhooks/eduzz/$gatewayId')({
 
         const payload = await parseBody(request);
 
-        if (gateway.webhook_secret) {
+        if (!gateway.webhook_secret) return jsonResponse({ error: 'webhook secret not configured' }, 401);
+        {
           const apiKey = String(payload.api_key ?? payload.apiKey ?? '');
           if (!safeEqual(apiKey, gateway.webhook_secret)) {
             return jsonResponse({ error: 'invalid api_key' }, 401);

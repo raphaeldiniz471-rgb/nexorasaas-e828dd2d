@@ -484,8 +484,11 @@ function LessonContent({ moduleNumber, moduleTitle, parts }: { moduleNumber: str
 
   const renderRich = (text: string) =>
     text.split(/\n\s*\n/).map((para, i) => (
-      <p key={i} className="mt-3 text-sm leading-relaxed text-foreground/85"
-         dangerouslySetInnerHTML={{ __html: para.replace(/\*\*(.+?)\*\*/g, "<strong class=\"text-foreground\">$1</strong>").replace(/\n/g, "<br/>") }} />
+      <p key={i} className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground/85">
+        {para.split(/(\*\*.+?\*\*)/g).map((part, j) =>
+          part.startsWith("**") && part.endsWith("**") ? <strong key={j} className="text-foreground">{part.slice(2, -2)}</strong> : part,
+        )}
+      </p>
     ));
 
   return (

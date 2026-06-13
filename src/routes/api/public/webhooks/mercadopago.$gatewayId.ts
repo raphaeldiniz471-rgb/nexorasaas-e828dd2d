@@ -31,7 +31,8 @@ export const Route = createFileRoute('/api/public/webhooks/mercadopago/$gatewayI
         try { payload = JSON.parse(body); } catch { return jsonResponse({ error: 'invalid json' }, 400); }
         const dataId = (payload?.data as { id?: string | number })?.id ?? '';
 
-        if (gateway.webhook_secret) {
+        if (!gateway.webhook_secret) return jsonResponse({ error: 'webhook secret not configured' }, 401);
+        {
           if (!parts.ts || !parts.v1) return jsonResponse({ error: 'missing signature' }, 401);
           const manifest = `id:${dataId};request-id:${requestId};ts:${parts.ts};`;
           const expected = hmacHex(gateway.webhook_secret, manifest);

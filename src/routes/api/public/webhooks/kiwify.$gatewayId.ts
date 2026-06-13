@@ -22,7 +22,8 @@ export const Route = createFileRoute('/api/public/webhooks/kiwify/$gatewayId')({
         const gateway = await loadGateway(params.gatewayId, 'kiwify');
         if (!gateway) return jsonResponse({ error: 'unknown gateway' }, 404);
 
-        if (gateway.webhook_secret) {
+        if (!gateway.webhook_secret) return jsonResponse({ error: 'webhook secret not configured' }, 401);
+        {
           const expected = hmacHex(gateway.webhook_secret, body, 'sha1');
           if (!safeEqual(expected, sigQuery)) return jsonResponse({ error: 'invalid signature' }, 401);
         }

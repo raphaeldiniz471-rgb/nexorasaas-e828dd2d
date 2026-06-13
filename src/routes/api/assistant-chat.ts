@@ -4,13 +4,21 @@ import { createClient } from "@supabase/supabase-js";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 import type { Database } from "@/integrations/supabase/types";
 
-async function buildContext(token: string) {
+function createAuthenticatedClient(token: string) {
   const SUPABASE_URL = process.env.SUPABASE_URL!;
   const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY!;
   const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+async function buildContext(token: string) {
+  const supabase = createAuthenticatedClient(token);
   const now = new Date();
   const start = new Date(now.getTime() - 7 * 24 * 3600 * 1000).toISOString();
   const end = new Date(now.getTime() + 14 * 24 * 3600 * 1000).toISOString();
@@ -31,9 +39,12 @@ export const Route = createFileRoute("/api/assistant-chat")({
         const auth = request.headers.get("authorization") ?? "";
         if (!auth.startsWith("Bearer ")) return new Response("Unauthorized", { status: 401 });
         const token = auth.slice(7);
+        const authClient = createAuthenticatedClient(token);
+        const { data: identity, error: authError } = await authClient.auth.getUser(token);
+        if (authError || !identity.user) return new Response("Unauthorized", { status: 401 });
 
         const { messages } = (await request.json()) as { messages?: UIMessage[] };
-        if (!Array.isArray(messages)) return new Response("Messages required", { status: 400 });
+        if (!Array.isArray(messages) || messages.length > 50) return new Response("Messages required", { status: 400 });
 
         const key = process.env.LOVABLE_API_KEY;
         if (!key) return new Response("Missing LOVABLE_API_KEY", { status: 500 });

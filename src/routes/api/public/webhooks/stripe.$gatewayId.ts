@@ -29,7 +29,8 @@ export const Route = createFileRoute('/api/public/webhooks/stripe/$gatewayId')({
           }),
         );
 
-        if (gateway.webhook_secret) {
+        if (!gateway.webhook_secret) return jsonResponse({ error: 'webhook secret not configured' }, 401);
+        {
           const t = parts.t;
           const v1 = parts.v1;
           if (!t || !v1) return jsonResponse({ error: 'missing signature' }, 401);

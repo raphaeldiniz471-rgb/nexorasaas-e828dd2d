@@ -19,7 +19,8 @@ export const Route = createFileRoute('/api/public/webhooks/hotmart/$gatewayId')(
         const gateway = await loadGateway(params.gatewayId, 'hotmart');
         if (!gateway) return jsonResponse({ error: 'unknown gateway' }, 404);
 
-        if (gateway.webhook_secret) {
+        if (!gateway.webhook_secret) return jsonResponse({ error: 'webhook secret not configured' }, 401);
+        {
           const hottok = request.headers.get('x-hotmart-hottok') ?? '';
           if (!safeEqual(hottok, gateway.webhook_secret)) {
             return jsonResponse({ error: 'invalid hottok' }, 401);

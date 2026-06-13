@@ -31,7 +31,8 @@ export const Route = createFileRoute('/api/public/webhooks/monetizze/$gatewayId'
 
         const payload = await parseBody(request);
 
-        if (gateway.webhook_secret) {
+        if (!gateway.webhook_secret) return jsonResponse({ error: 'webhook secret not configured' }, 401);
+        {
           const chave =
             String(payload.chave ?? '') ||
             (request.headers.get('verificador') ?? '');

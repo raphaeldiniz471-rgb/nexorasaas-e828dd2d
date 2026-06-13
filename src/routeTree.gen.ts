@@ -39,6 +39,7 @@ import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authen
 import { Route as AuthenticatedAssistenteRouteImport } from './routes/_authenticated/assistente'
 import { Route as AuthenticatedAiBuilderRouteImport } from './routes/_authenticated/ai-builder'
 import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
+import { Route as SRouteImport } from './routes/s.'
 import { Route as AuthenticatedCrmRouteRouteImport } from './routes/_authenticated/crm/route'
 import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
 import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
@@ -206,6 +207,11 @@ const AuthenticatedAgendamentosRoute =
     path: '/agendamentos',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const SRoute = SRouteImport.update({
+  id: '/s/',
+  path: '/s/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCrmRouteRoute = AuthenticatedCrmRouteRouteImport.update({
   id: '/crm',
   path: '/crm',
@@ -296,6 +302,7 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/crm': typeof AuthenticatedCrmRouteRouteWithChildren
+  '/s/': typeof SRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
@@ -340,6 +347,7 @@ export interface FileRoutesByTo {
   '/gerador': typeof GeradorRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/s': typeof SRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
@@ -387,6 +395,7 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/crm': typeof AuthenticatedCrmRouteRouteWithChildren
+  '/s/': typeof SRoute
   '/_authenticated/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/_authenticated/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/_authenticated/assistente': typeof AuthenticatedAssistenteRoute
@@ -434,6 +443,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/crm'
+    | '/s/'
     | '/agendamentos'
     | '/ai-builder'
     | '/assistente'
@@ -478,6 +488,7 @@ export interface FileRouteTypes {
     | '/gerador'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/s'
     | '/agendamentos'
     | '/ai-builder'
     | '/assistente'
@@ -524,6 +535,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/_authenticated/crm'
+    | '/s/'
     | '/_authenticated/agendamentos'
     | '/_authenticated/ai-builder'
     | '/_authenticated/assistente'
@@ -570,6 +582,7 @@ export interface RootRouteChildren {
   GeradorRoute: typeof GeradorRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SRoute: typeof SRoute
   ApiAssistantChatRoute: typeof ApiAssistantChatRoute
   SSlugRoute: typeof SSlugRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
@@ -795,6 +808,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAgendamentosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/s/': {
+      id: '/s/'
+      path: '/s'
+      fullPath: '/s/'
+      preLoaderRoute: typeof SRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/crm': {
       id: '/_authenticated/crm'
       path: '/crm'
@@ -974,6 +994,7 @@ const rootRouteChildren: RootRouteChildren = {
   GeradorRoute: GeradorRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SRoute: SRoute,
   ApiAssistantChatRoute: ApiAssistantChatRoute,
   SSlugRoute: SSlugRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
@@ -992,3 +1013,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

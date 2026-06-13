@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { preparePublishedHtml } from "@/lib/published-site.server";
+import { preparePublishedHtml } from "@/lib/published-site";
 
 export const Route = createFileRoute("/s/$slug")({
   server: { handlers: { GET: async ({ params }) => {

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeSiteHtmlImages } from "./site-image-utils";
+import { z } from "zod";
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,40}$/;
 const DOMAIN_RE = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.[a-z]{2,})+$/i;
@@ -12,7 +13,7 @@ function normalizeSlug(s: string): string {
 /** Publica o projeto do AI Builder em uma URL Nexora. */
 export const publishProject = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { projectId: string; slug: string }) => d)
+  .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid(), slug: z.string().trim().min(3).max(80) }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const slug = normalizeSlug(data.slug);
@@ -31,7 +32,7 @@ export const publishProject = createServerFn({ method: "POST" })
     const { data: ver } = await supabase
       .from("ai_builder_versions")
       .select("html")
-      .eq("id", proj.current_version_id)
+      .eq("id", proj.current_version_id).eq("project_id", proj.id).eq("user_id", userId)
       .maybeSingle();
     if (!ver?.html) throw new Error("Versão atual sem conteúdo.");
 
@@ -47,6 +48,7 @@ export const publishProject = createServerFn({ method: "POST" })
 
     const spec = { kind: "ai-builder", html: sanitizeSiteHtmlImages(ver.html) } as never;
 
+    if (existing && existing.project_id !== proj.id) throw new Error("Essa URL pertence a outro projeto.");
     if (existing) {
       await supabase
         .from("published_sites")
@@ -55,7 +57,11 @@ export const publishProject = createServerFn({ method: "POST" })
     } else {
       // Remove publicação anterior do mesmo projeto (1 slug por projeto)
       await supabase.from("published_sites").delete().eq("project_id", proj.id).eq("user_id", userId);
-      await supabase.from("published_sites").insert({ slug, user_id: userId, project_id: proj.id, spec });
+      const { error } = await supabase.from("published_sites").insert({ slug, user_id: userId, project_id: proj.id, spec });
+      if (error) {
+        if (error.code === "23505") throw new Error("Essa URL já está em uso. Escolha outra.");
+        throw new Error(error.message);
+      }
     }
     return { slug };
   });

@@ -17,9 +17,10 @@ export const Route = createFileRoute("/s/$slug")({
             { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } },
           );
         const spec = site.spec as { kind?: string; html?: string };
-        const html = spec.kind === "ai-builder" && spec.html
-          ? preparePublishedHtml(spec.html, params.slug)
-          : renderLegacySite(site.spec as Record<string, unknown>, params.slug);
+        const html =
+          spec.kind === "ai-builder" && spec.html
+            ? preparePublishedHtml(spec.html, params.slug)
+            : renderLegacySite(site.spec as Record<string, unknown>, params.slug);
         return new Response(html, {
           headers: {
             "Content-Type": "text/html; charset=utf-8",

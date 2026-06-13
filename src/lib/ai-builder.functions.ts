@@ -343,19 +343,25 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const intent = classifyIntent(data.message, hasVersion);
     const cost = COST[intent];
 
-    const { error: rateError } = await supabaseAdmin.rpc("ai_builder_check_rate_limit" as never, {
-      _user_id: userId,
-      _max_requests: 5,
-      _window_seconds: 60,
-    } as never);
+    const { error: rateError } = await supabaseAdmin.rpc(
+      "ai_builder_check_rate_limit" as never,
+      {
+        _user_id: userId,
+        _max_requests: 5,
+        _window_seconds: 60,
+      } as never,
+    );
     if (rateError) throw new Error("Muitas solicitações. Aguarde um minuto e tente novamente.");
 
-    const { error: reserveError } = await supabaseAdmin.rpc("ai_builder_reserve_credits" as never, {
-      _user_id: userId,
-      _amount: cost,
-      _project_id: data.projectId,
-      _description: `AI Builder · ${INTENT_LABEL[intent]}`,
-    } as never);
+    const { error: reserveError } = await supabaseAdmin.rpc(
+      "ai_builder_reserve_credits" as never,
+      {
+        _user_id: userId,
+        _amount: cost,
+        _project_id: data.projectId,
+        _description: `AI Builder · ${INTENT_LABEL[intent]}`,
+      } as never,
+    );
     if (reserveError) {
       return {
         ok: false as const,
@@ -386,9 +392,15 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const userPrompt = `Pedido do usuário: ${data.message}${contextHtml}`;
 
     const refund = async (reason: string) => {
-      await supabaseAdmin.rpc("ai_builder_refund_credits" as never, {
-        _user_id: userId, _amount: cost, _project_id: data.projectId, _description: reason,
-      } as never);
+      await supabaseAdmin.rpc(
+        "ai_builder_refund_credits" as never,
+        {
+          _user_id: userId,
+          _amount: cost,
+          _project_id: data.projectId,
+          _description: reason,
+        } as never,
+      );
     };
 
     let res: Response;
@@ -396,9 +408,13 @@ export const chatBuilder = createServerFn({ method: "POST" })
       res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
-        body: JSON.stringify({ model: "google/gemini-2.5-pro", messages: [
-          { role: "system", content: SYSTEM_PROMPT }, { role: "user", content: userPrompt },
-        ] }),
+        body: JSON.stringify({
+          model: "google/gemini-2.5-pro",
+          messages: [
+            { role: "system", content: SYSTEM_PROMPT },
+            { role: "user", content: userPrompt },
+          ],
+        }),
       });
     } catch (error) {
       await refund("Estorno · falha de conexão com a IA");
@@ -450,7 +466,10 @@ export const chatBuilder = createServerFn({ method: "POST" })
           _prompt: data.message,
         } as never,
       );
-      if (vErr) { await refund("Estorno · falha ao salvar versão"); throw new Error(vErr.message); }
+      if (vErr) {
+        await refund("Estorno · falha ao salvar versão");
+        throw new Error(vErr.message);
+      }
       newVersionId = versionId as string;
 
       const { data: publication } = await supabaseAdmin

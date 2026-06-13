@@ -50,19 +50,17 @@ export const Route = createFileRoute("/api/public/site-leads")({
             .gte("created_at", since);
           if ((count ?? 0) >= 5)
             return Response.json({ error: "Muitas tentativas" }, { status: 429, headers: cors });
-          const { error } = await supabaseAdmin
-            .from("site_leads")
-            .insert({
-              site_id: site.id,
-              owner_id: site.user_id,
-              name: parsed.data.name,
-              email: parsed.data.email || null,
-              phone: parsed.data.phone || null,
-              message: parsed.data.message || null,
-              page_url: parsed.data.pageUrl ?? null,
-              ip_hash: ipHash,
-              user_agent: request.headers.get("user-agent")?.slice(0, 500) ?? null,
-            });
+          const { error } = await supabaseAdmin.from("site_leads").insert({
+            site_id: site.id,
+            owner_id: site.user_id,
+            name: parsed.data.name,
+            email: parsed.data.email || null,
+            phone: parsed.data.phone || null,
+            message: parsed.data.message || null,
+            page_url: parsed.data.pageUrl ?? null,
+            ip_hash: ipHash,
+            user_agent: request.headers.get("user-agent")?.slice(0, 500) ?? null,
+          });
           if (error) throw error;
           return Response.json({ ok: true }, { status: 201, headers: cors });
         } catch {

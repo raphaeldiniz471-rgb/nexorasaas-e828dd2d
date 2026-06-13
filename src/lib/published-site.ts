@@ -8,12 +8,18 @@ export function preparePublishedHtml(html: string, slug: string) {
     .replace(/<meta[^>]+http-equiv=["'](?:content-security-policy|refresh)["'][^>]*>/gi, "");
   const seo = `<link rel="canonical" href="https://mynexora.org/s/${slug}"><meta property="og:url" content="https://mynexora.org/s/${slug}"><meta name="robots" content="index,follow">`;
   const withSeo = clean.replace(/<\/head>/i, `${seo}</head>`);
-  const withLeadCapture = withSeo.replace(/<form\b/gi, '<form data-nexora-lead="true"').replace(/<\/body>/i, `${LEAD_SCRIPT}</body>`);
+  const withLeadCapture = withSeo
+    .replace(/<form\b/gi, '<form data-nexora-lead="true"')
+    .replace(/<\/body>/i, `${LEAD_SCRIPT}</body>`);
   return withLeadCapture.includes("</body>") ? withLeadCapture : `${withLeadCapture}${LEAD_SCRIPT}`;
 }
 
 export function htmlMeta(html: string) {
-  const get = (pattern: RegExp) => html.match(pattern)?.[1]?.replace(/<[^>]+>/g, "").trim() ?? "";
+  const get = (pattern: RegExp) =>
+    html
+      .match(pattern)?.[1]
+      ?.replace(/<[^>]+>/g, "")
+      .trim() ?? "";
   return {
     title: get(/<title[^>]*>([\s\S]*?)<\/title>/i).slice(0, 60) || "Site criado com Nexora",
     description: get(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)/i).slice(0, 160),

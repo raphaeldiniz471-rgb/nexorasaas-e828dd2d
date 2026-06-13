@@ -367,31 +367,19 @@ function Gerador() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.04] p-4">
               <div className="min-w-0">
                 <div className="text-xs uppercase tracking-wider text-emerald-300">Site publicado</div>
-                <a
-                  href={`${SITE_URL}/s/${publishedSlug}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block truncate text-sm font-medium text-foreground hover:underline"
-                >
-                  {`${SITE_URL}/s/${publishedSlug}`}
+                <a href={`https://mynexora.org/s/${publishedSlug}`} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-foreground hover:underline">
+                  https://mynexora.org/s/{publishedSlug}
                 </a>
               </div>
               <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                      navigator.clipboard.writeText(`${SITE_URL}/s/${publishedSlug}`);
-                    toast.success("Link copiado!");
-                  }}
-                  className="border-white/10 bg-white/[0.02]"
-                >
+                <Button size="sm" variant="outline" onClick={() => {
+                  navigator.clipboard.writeText(`https://mynexora.org/s/${publishedSlug}`);
+                  toast.success("Link copiado!");
+                }} className="border-white/10 bg-white/[0.02]">
                   <Copy className="h-4 w-4" /> Copiar link
                 </Button>
-                <a href={`${SITE_URL}/s/${publishedSlug}`} target="_blank" rel="noreferrer">
-                  <Button size="sm" className="bg-white text-black hover:bg-white/90">
-                    <ExternalLink className="h-4 w-4" /> Abrir
-                  </Button>
+                <a href={`https://mynexora.org/s/${publishedSlug}`} target="_blank" rel="noreferrer">
+                  <Button size="sm" className="bg-white text-black hover:bg-white/90"><ExternalLink className="h-4 w-4" /> Abrir</Button>
                 </a>
               </div>
             </div>

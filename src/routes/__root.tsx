@@ -9,9 +9,6 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { SitePreview } from "@/components/SitePreview";
-import type { SiteSpec } from "@/lib/site-generator.functions";
-import { sanitizeSiteHtmlImages } from "@/lib/site-image-utils";
 
 import appCss from "../styles.css?url";
 
@@ -114,63 +111,8 @@ function RootShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function getSubdomainSlug(): string | null {
-  if (typeof window === "undefined") return null;
-  const host = window.location.hostname.toLowerCase();
-  const parts = host.split(".");
-  // mynexora.org (2 parts) → apex, sem subdomínio
-  if (host === "mynexora.org" || host === "www.mynexora.org") return null;
-  if (parts.length >= 3 && parts.slice(-2).join(".") === "mynexora.org") {
-    const sub = parts.slice(0, -2).join(".");
-    if (sub && sub !== "www" && sub !== "app") return sub;
-  }
-  // legado: nexora.app
-  if (host === "nexora.app" || host === "www.nexora.app") return null;
-  if (parts.length >= 3 && parts.slice(-2).join(".") === "nexora.app") {
-    const sub = parts.slice(0, -2).join(".");
-    if (sub && sub !== "www" && sub !== "app") return sub;
-  }
-  return null;
-}
-
-function SubdomainSite({ slug }: { slug: string }) {
-  const [state, setState] = useState<{ loading: boolean; spec: any }>({ loading: true, spec: null });
-  useEffect(() => {
-    supabase.from("published_sites").select("spec").eq("slug", slug).maybeSingle()
-      .then(({ data }) => setState({ loading: false, spec: (data?.spec ?? null) as SiteSpec | null }));
-  }, [slug]);
-  if (state.loading) {
-    return <div className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground">Carregando…</div>;
-  }
-  if (!state.spec) {
-    return (
-      <div className="grid min-h-screen place-items-center bg-background text-foreground">
-        <div className="text-center">
-          <h1 className="text-2xl font-semibold">Site não encontrado</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Este endereço não corresponde a nenhum site publicado.</p>
-        </div>
-      </div>
-    );
-  }
-  const aiHtml = state.spec as { kind?: string; html?: string };
-  if (aiHtml?.kind === "ai-builder" && aiHtml.html) {
-    return <iframe title="site" srcDoc={sanitizeSiteHtmlImages(aiHtml.html)} className="h-screen w-full border-0" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" />;
-  }
-  return <SitePreview spec={state.spec as SiteSpec} showNexoraBadge />;
-}
-
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const slug = getSubdomainSlug();
-
-  if (slug) {
-    return (
-      <QueryClientProvider client={queryClient}>
-        <SubdomainSite slug={slug} />
-      </QueryClientProvider>
-    );
-  }
-
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { preparePublishedHtml } from "@/lib/published-site";
+import { preparePublishedHtml, renderLegacySite } from "@/lib/published-site";
 
 export const Route = createFileRoute("/s/$slug")({
   server: {
@@ -17,9 +17,10 @@ export const Route = createFileRoute("/s/$slug")({
             { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } },
           );
         const spec = site.spec as { kind?: string; html?: string };
-        if (spec.kind !== "ai-builder" || !spec.html)
-          return new Response("Conteúdo incompatível", { status: 422 });
-        return new Response(preparePublishedHtml(spec.html, params.slug), {
+        const html = spec.kind === "ai-builder" && spec.html
+          ? preparePublishedHtml(spec.html, params.slug)
+          : renderLegacySite(site.spec as Record<string, unknown>, params.slug);
+        return new Response(html, {
           headers: {
             "Content-Type": "text/html; charset=utf-8",
             "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=86400",

@@ -424,9 +424,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
       await refund("Estorno · resposta da IA sem site válido");
       throw new Error("A IA não retornou um site válido. Seus créditos foram estornados.");
     }
-    const assistantMsg =
-      rest ||
-      "Pronto! Atualizei seu site.";
+    const assistantMsg = rest || "Pronto! Atualizei seu site.";
 
     let newVersionId: string | null = null;
     if (html) {
@@ -459,7 +457,6 @@ export const chatBuilder = createServerFn({ method: "POST" })
         throw new Error(vErr.message);
       }
       newVersionId = versionId as string;
-
     }
 
     const chargedCost = newVersionId ? cost : 0;

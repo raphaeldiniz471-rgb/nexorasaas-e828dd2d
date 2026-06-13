@@ -276,8 +276,8 @@ function Gerador() {
                 clarifying ||
                 !prompt.trim() ||
                 (questions.length > 0 &&
-                  questions.some((_, index) =>
-                    !(answers[index]?.trim() || (selected[index]?.length ?? 0) > 0),
+                  questions.some(
+                    (_, index) => !(answers[index]?.trim() || (selected[index]?.length ?? 0) > 0),
                   ))
               }
               className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90"

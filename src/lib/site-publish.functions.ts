@@ -61,10 +61,12 @@ export const publishProject = createServerFn({ method: "POST" })
     if (existing && existing.project_id !== proj.id)
       throw new Error("Essa URL pertence a outro projeto.");
     if (existing) {
-      await supabase
+      const { error } = await supabase
         .from("published_sites")
         .update({ spec, project_id: proj.id, updated_at: new Date().toISOString() })
-        .eq("id", existing.id);
+        .eq("id", existing.id)
+        .eq("user_id", userId);
+      if (error) throw new Error(error.message);
     } else {
       // Remove publicação anterior do mesmo projeto (1 slug por projeto)
       await supabase
@@ -86,7 +88,7 @@ export const publishProject = createServerFn({ method: "POST" })
 /** Retorna o slug publicado do projeto, se houver. */
 export const getProjectPublication = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { projectId: string }) => d)
+  .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: site } = await context.supabase
       .from("published_sites")
@@ -100,7 +102,7 @@ export const getProjectPublication = createServerFn({ method: "GET" })
 /** Despublica o projeto. */
 export const unpublishProject = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { projectId: string }) => d)
+  .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await context.supabase
       .from("published_sites")
@@ -242,7 +244,9 @@ export const fetchPublishedSite = createServerFn({ method: "GET" })
 /** Publica (ou republicaover) um SiteSpec gerado pelo gerador (requer auth). */
 export const publishGeneratedSite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { spec: unknown; slug: string }) => d)
+  .inputValidator((d: unknown) =>
+    z.object({ spec: z.record(z.unknown()), slug: z.string().trim().min(3).max(80) }).parse(d),
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const slug = normalizeSlug(data.slug);

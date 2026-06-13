@@ -3,6 +3,7 @@ import { generateText } from "ai";
 import { z } from "zod";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 import { fallbackImageUrl, sanitizeImageUrl } from "./site-image-utils";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const FONT_OPTIONS = ["Inter", "Manrope", "Plus Jakarta Sans", "Space Grotesk", "Sora"] as const;
 
@@ -25,44 +26,116 @@ const SiteSchema = z.object({
     ctaPrimary: z.string(),
     ctaSecondary: z.string(),
   }),
-  features: z.array(z.object({ title: z.string(), desc: z.string(), icon: z.string() })).min(4).max(8),
-  stats: z.array(z.object({ value: z.string(), label: z.string() })).min(2).max(4),
-  testimonials: z.array(z.object({ quote: z.string(), name: z.string(), role: z.string() })).min(2).max(4),
-  pricing: z.array(z.object({ name: z.string(), price: z.string(), features: z.array(z.string()).min(2).max(6), highlight: z.boolean() })).min(2).max(4),
-  faq: z.array(z.object({ q: z.string(), a: z.string() })).min(3).max(6),
+  features: z
+    .array(z.object({ title: z.string(), desc: z.string(), icon: z.string() }))
+    .min(4)
+    .max(8),
+  stats: z
+    .array(z.object({ value: z.string(), label: z.string() }))
+    .min(2)
+    .max(4),
+  testimonials: z
+    .array(z.object({ quote: z.string(), name: z.string(), role: z.string() }))
+    .min(2)
+    .max(4),
+  pricing: z
+    .array(
+      z.object({
+        name: z.string(),
+        price: z.string(),
+        features: z.array(z.string()).min(2).max(6),
+        highlight: z.boolean(),
+      }),
+    )
+    .min(2)
+    .max(4),
+  faq: z
+    .array(z.object({ q: z.string(), a: z.string() }))
+    .min(3)
+    .max(6),
   cta: z.object({ headline: z.string(), sub: z.string(), button: z.string() }),
   footer: z.string(),
   imageKeywords: z.array(z.string()).min(3).max(6),
   images: z.object({ hero: z.string(), gallery: z.array(z.string()).min(3).max(6) }),
 });
 
-const DraftSiteSchema = z.object({
-  brand: z.string().optional(),
-  tagline: z.string().optional(),
-  palette: z.object({
-    bg: z.string().optional(),
-    surface: z.string().optional(),
-    text: z.string().optional(),
-    muted: z.string().optional(),
-    accent: z.string().optional(),
-    accent2: z.string().optional(),
-  }).partial().optional(),
-  font: z.string().optional(),
-  hero: z.object({
-    eyebrow: z.string().optional(),
-    headline: z.string().optional(),
-    sub: z.string().optional(),
-    ctaPrimary: z.string().optional(),
-    ctaSecondary: z.string().optional(),
-  }).partial().optional(),
-  features: z.array(z.object({ title: z.string().optional(), desc: z.string().optional(), icon: z.string().optional() }).partial()).optional(),
-  stats: z.array(z.object({ value: z.string().optional(), label: z.string().optional() }).partial()).optional(),
-  testimonials: z.array(z.object({ quote: z.string().optional(), name: z.string().optional(), role: z.string().optional() }).partial()).optional(),
-  pricing: z.array(z.object({ name: z.string().optional(), price: z.string().optional(), features: z.array(z.string()).optional(), highlight: z.boolean().optional() }).partial()).optional(),
-  faq: z.array(z.object({ q: z.string().optional(), a: z.string().optional() }).partial()).optional(),
-  cta: z.object({ headline: z.string().optional(), sub: z.string().optional(), button: z.string().optional() }).partial().optional(),
-  footer: z.string().optional(),
-}).passthrough();
+const DraftSiteSchema = z
+  .object({
+    brand: z.string().optional(),
+    tagline: z.string().optional(),
+    palette: z
+      .object({
+        bg: z.string().optional(),
+        surface: z.string().optional(),
+        text: z.string().optional(),
+        muted: z.string().optional(),
+        accent: z.string().optional(),
+        accent2: z.string().optional(),
+      })
+      .partial()
+      .optional(),
+    font: z.string().optional(),
+    hero: z
+      .object({
+        eyebrow: z.string().optional(),
+        headline: z.string().optional(),
+        sub: z.string().optional(),
+        ctaPrimary: z.string().optional(),
+        ctaSecondary: z.string().optional(),
+      })
+      .partial()
+      .optional(),
+    features: z
+      .array(
+        z
+          .object({
+            title: z.string().optional(),
+            desc: z.string().optional(),
+            icon: z.string().optional(),
+          })
+          .partial(),
+      )
+      .optional(),
+    stats: z
+      .array(z.object({ value: z.string().optional(), label: z.string().optional() }).partial())
+      .optional(),
+    testimonials: z
+      .array(
+        z
+          .object({
+            quote: z.string().optional(),
+            name: z.string().optional(),
+            role: z.string().optional(),
+          })
+          .partial(),
+      )
+      .optional(),
+    pricing: z
+      .array(
+        z
+          .object({
+            name: z.string().optional(),
+            price: z.string().optional(),
+            features: z.array(z.string()).optional(),
+            highlight: z.boolean().optional(),
+          })
+          .partial(),
+      )
+      .optional(),
+    faq: z
+      .array(z.object({ q: z.string().optional(), a: z.string().optional() }).partial())
+      .optional(),
+    cta: z
+      .object({
+        headline: z.string().optional(),
+        sub: z.string().optional(),
+        button: z.string().optional(),
+      })
+      .partial()
+      .optional(),
+    footer: z.string().optional(),
+  })
+  .passthrough();
 
 export type SiteSpec = z.infer<typeof SiteSchema>;
 
@@ -86,10 +159,26 @@ const DEFAULT_SITE: SiteSpec = {
     ctaSecondary: "Ver proposta",
   },
   features: [
-    { title: "Posicionamento forte", desc: "Comunicação clara para mostrar valor logo no primeiro impacto.", icon: "✨" },
-    { title: "Oferta organizada", desc: "Serviços, diferenciais e provas apresentados de forma simples e objetiva.", icon: "📌" },
-    { title: "Visual premium", desc: "Paleta, tipografia e seções com cara de empresa consolidada.", icon: "🎯" },
-    { title: "Conversão direta", desc: "CTAs estratégicos para facilitar contato e fechamento.", icon: "🚀" },
+    {
+      title: "Posicionamento forte",
+      desc: "Comunicação clara para mostrar valor logo no primeiro impacto.",
+      icon: "✨",
+    },
+    {
+      title: "Oferta organizada",
+      desc: "Serviços, diferenciais e provas apresentados de forma simples e objetiva.",
+      icon: "📌",
+    },
+    {
+      title: "Visual premium",
+      desc: "Paleta, tipografia e seções com cara de empresa consolidada.",
+      icon: "🎯",
+    },
+    {
+      title: "Conversão direta",
+      desc: "CTAs estratégicos para facilitar contato e fechamento.",
+      icon: "🚀",
+    },
   ],
   stats: [
     { value: "+250", label: "projetos entregues" },
@@ -97,19 +186,60 @@ const DEFAULT_SITE: SiteSpec = {
     { value: "4.9/5", label: "avaliação média" },
   ],
   testimonials: [
-    { quote: "Nosso site passou a transmitir muito mais autoridade.", name: "Marcos Lima", role: "Empresário" },
-    { quote: "A estrutura ficou clara e começou a gerar mais contatos.", name: "Ana Souza", role: "Gestora comercial" },
-    { quote: "Visual profissional de verdade, sem cara genérica.", name: "Rafael Costa", role: "Fundador" },
+    {
+      quote: "Nosso site passou a transmitir muito mais autoridade.",
+      name: "Marcos Lima",
+      role: "Empresário",
+    },
+    {
+      quote: "A estrutura ficou clara e começou a gerar mais contatos.",
+      name: "Ana Souza",
+      role: "Gestora comercial",
+    },
+    {
+      quote: "Visual profissional de verdade, sem cara genérica.",
+      name: "Rafael Costa",
+      role: "Fundador",
+    },
   ],
   pricing: [
-    { name: "Essencial", price: "R$ 1.490", features: ["Página principal", "Seções estratégicas", "CTA de contato"], highlight: false },
-    { name: "Profissional", price: "R$ 2.490", features: ["Estrutura completa", "Copy premium", "Design responsivo", "Seções de prova social"], highlight: true },
-    { name: "Elite", price: "R$ 3.990", features: ["Tudo do Profissional", "Páginas extras", "Personalização avançada"], highlight: false },
+    {
+      name: "Essencial",
+      price: "R$ 1.490",
+      features: ["Página principal", "Seções estratégicas", "CTA de contato"],
+      highlight: false,
+    },
+    {
+      name: "Profissional",
+      price: "R$ 2.490",
+      features: [
+        "Estrutura completa",
+        "Copy premium",
+        "Design responsivo",
+        "Seções de prova social",
+      ],
+      highlight: true,
+    },
+    {
+      name: "Elite",
+      price: "R$ 3.990",
+      features: ["Tudo do Profissional", "Páginas extras", "Personalização avançada"],
+      highlight: false,
+    },
   ],
   faq: [
-    { q: "O site funciona no celular?", a: "Sim. A estrutura é ajustada para mobile, tablet e desktop." },
-    { q: "Posso editar depois?", a: "Sim. O conteúdo pode ser ajustado sem depender de reconstruir tudo." },
-    { q: "Serve para qualquer nicho?", a: "Sim. A base é adaptada conforme o tipo de negócio descrito no prompt." },
+    {
+      q: "O site funciona no celular?",
+      a: "Sim. A estrutura é ajustada para mobile, tablet e desktop.",
+    },
+    {
+      q: "Posso editar depois?",
+      a: "Sim. O conteúdo pode ser ajustado sem depender de reconstruir tudo.",
+    },
+    {
+      q: "Serve para qualquer nicho?",
+      a: "Sim. A base é adaptada conforme o tipo de negócio descrito no prompt.",
+    },
   ],
   cta: {
     headline: "Pronto para publicar algo à altura da sua marca?",
@@ -129,7 +259,10 @@ function imageUrl(keyword: string, w = 1600, h = 900) {
 }
 
 function cleanText(value: string | undefined, fallback: string) {
-  const text = value?.replace(/```json|```/gi, "").replace(/\s+/g, " ").trim();
+  const text = value
+    ?.replace(/```json|```/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
   return text && text.length > 0 ? text : fallback;
 }
 
@@ -154,6 +287,7 @@ function extractJsonObject(text: string) {
       const repaired = raw
         .replace(/,\s*}/g, "}")
         .replace(/,\s*]/g, "]")
+        // eslint-disable-next-line no-control-regex
         .replace(/[\x00-\x1F\x7F]/g, "");
       return DraftSiteSchema.parse(JSON.parse(repaired));
     } catch {
@@ -166,14 +300,34 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
   const raw = draft as Record<string, unknown>;
   const identity = (raw.identidade_visual ?? {}) as Record<string, unknown>;
   const rawHero = (draft.hero ?? raw.hero ?? {}) as Record<string, unknown>;
-  const rawPalette = (draft.palette ?? identity.palette ?? identity.paleta ?? {}) as Record<string, unknown>;
-  const rawArchitecture = Array.isArray(raw.arquitetura_paginas) ? raw.arquitetura_paginas as Array<Record<string, unknown>> : [];
+  const rawPalette = (draft.palette ?? identity.palette ?? identity.paleta ?? {}) as Record<
+    string,
+    unknown
+  >;
+  const rawArchitecture = Array.isArray(raw.arquitetura_paginas)
+    ? (raw.arquitetura_paginas as Array<Record<string, unknown>>)
+    : [];
   const rawFeatures = Array.isArray(draft.features) ? draft.features : [];
-  const premiumFeatures = Array.isArray(raw.funcionalidades_premium) ? raw.funcionalidades_premium : [];
-  const servicesPage = rawArchitecture.find((item) => String(item.nome ?? "").toLowerCase().includes("servi"));
-  const serviceItems = Array.isArray((servicesPage as { itens?: unknown })?.itens) ? (servicesPage as { itens: Array<Record<string, unknown>> }).itens : [];
-  const rawFont = typeof draft.font === "string" ? draft.font : typeof identity.tipografia === "string" ? identity.tipografia : "";
-  const paletteList = Array.isArray(identity.paleta_cores) ? identity.paleta_cores.filter((value): value is string => typeof value === "string") : [];
+  const premiumFeatures = Array.isArray(raw.funcionalidades_premium)
+    ? raw.funcionalidades_premium
+    : [];
+  const servicesPage = rawArchitecture.find((item) =>
+    String(item.nome ?? "")
+      .toLowerCase()
+      .includes("servi"),
+  );
+  const serviceItems = Array.isArray((servicesPage as { itens?: unknown })?.itens)
+    ? (servicesPage as { itens: Array<Record<string, unknown>> }).itens
+    : [];
+  const rawFont =
+    typeof draft.font === "string"
+      ? draft.font
+      : typeof identity.tipografia === "string"
+        ? identity.tipografia
+        : "";
+  const paletteList = Array.isArray(identity.paleta_cores)
+    ? identity.paleta_cores.filter((value): value is string => typeof value === "string")
+    : [];
   const fallbackFeatures = DEFAULT_SITE.features;
   const fallbackStats = DEFAULT_SITE.stats;
   const fallbackTestimonials = DEFAULT_SITE.testimonials;
@@ -181,30 +335,106 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
   const fallbackFaq = DEFAULT_SITE.faq;
 
   return SiteSchema.parse({
-    brand: cleanText(draft.brand ?? (typeof raw.projeto === "string" ? raw.projeto : undefined), DEFAULT_SITE.brand),
-    tagline: cleanText(draft.tagline ?? (typeof raw.objetivo === "string" ? raw.objetivo : undefined), DEFAULT_SITE.tagline),
+    brand: cleanText(
+      draft.brand ?? (typeof raw.projeto === "string" ? raw.projeto : undefined),
+      DEFAULT_SITE.brand,
+    ),
+    tagline: cleanText(
+      draft.tagline ?? (typeof raw.objetivo === "string" ? raw.objetivo : undefined),
+      DEFAULT_SITE.tagline,
+    ),
     palette: {
-      bg: cleanHex((rawPalette.bg as string | undefined) ?? (rawPalette.background as string | undefined) ?? paletteList[0], DEFAULT_SITE.palette.bg),
-      surface: cleanHex((rawPalette.surface as string | undefined) ?? (rawPalette.secondary as string | undefined) ?? paletteList[3], DEFAULT_SITE.palette.surface),
-      text: cleanHex((rawPalette.text as string | undefined) ?? (rawPalette.accent as string | undefined) ?? paletteList[2], DEFAULT_SITE.palette.text),
-      muted: cleanHex((rawPalette.muted as string | undefined) ?? paletteList[3], DEFAULT_SITE.palette.muted),
-      accent: cleanHex((rawPalette.accent as string | undefined) ?? (rawPalette.primary as string | undefined) ?? paletteList[1], DEFAULT_SITE.palette.accent),
-      accent2: cleanHex((rawPalette.accent2 as string | undefined) ?? (rawPalette.secondary as string | undefined) ?? paletteList[1], DEFAULT_SITE.palette.accent2),
+      bg: cleanHex(
+        (rawPalette.bg as string | undefined) ??
+          (rawPalette.background as string | undefined) ??
+          paletteList[0],
+        DEFAULT_SITE.palette.bg,
+      ),
+      surface: cleanHex(
+        (rawPalette.surface as string | undefined) ??
+          (rawPalette.secondary as string | undefined) ??
+          paletteList[3],
+        DEFAULT_SITE.palette.surface,
+      ),
+      text: cleanHex(
+        (rawPalette.text as string | undefined) ??
+          (rawPalette.accent as string | undefined) ??
+          paletteList[2],
+        DEFAULT_SITE.palette.text,
+      ),
+      muted: cleanHex(
+        (rawPalette.muted as string | undefined) ?? paletteList[3],
+        DEFAULT_SITE.palette.muted,
+      ),
+      accent: cleanHex(
+        (rawPalette.accent as string | undefined) ??
+          (rawPalette.primary as string | undefined) ??
+          paletteList[1],
+        DEFAULT_SITE.palette.accent,
+      ),
+      accent2: cleanHex(
+        (rawPalette.accent2 as string | undefined) ??
+          (rawPalette.secondary as string | undefined) ??
+          paletteList[1],
+        DEFAULT_SITE.palette.accent2,
+      ),
     },
     font: cleanFont(rawFont.split(/,|\s+para\s+/i)[0]),
     hero: {
-      eyebrow: cleanText((raw.estilo as string | undefined) ?? draft.hero?.eyebrow, DEFAULT_SITE.hero.eyebrow),
-      headline: cleanText(draft.hero?.headline ?? (rawHero.headline as string | undefined) ?? (rawHero.title as string | undefined), DEFAULT_SITE.hero.headline),
-      sub: cleanText(draft.hero?.sub ?? (rawHero.sub as string | undefined) ?? (rawHero.subtitle as string | undefined), DEFAULT_SITE.hero.sub),
-      ctaPrimary: cleanText(draft.hero?.ctaPrimary ?? (rawHero.ctaPrimary as string | undefined) ?? (rawHero.cta_primary as string | undefined), DEFAULT_SITE.hero.ctaPrimary),
-      ctaSecondary: cleanText(draft.hero?.ctaSecondary ?? (rawHero.ctaSecondary as string | undefined) ?? (rawHero.cta_secondary as string | undefined), DEFAULT_SITE.hero.ctaSecondary),
+      eyebrow: cleanText(
+        (raw.estilo as string | undefined) ?? draft.hero?.eyebrow,
+        DEFAULT_SITE.hero.eyebrow,
+      ),
+      headline: cleanText(
+        draft.hero?.headline ??
+          (rawHero.headline as string | undefined) ??
+          (rawHero.title as string | undefined),
+        DEFAULT_SITE.hero.headline,
+      ),
+      sub: cleanText(
+        draft.hero?.sub ??
+          (rawHero.sub as string | undefined) ??
+          (rawHero.subtitle as string | undefined),
+        DEFAULT_SITE.hero.sub,
+      ),
+      ctaPrimary: cleanText(
+        draft.hero?.ctaPrimary ??
+          (rawHero.ctaPrimary as string | undefined) ??
+          (rawHero.cta_primary as string | undefined),
+        DEFAULT_SITE.hero.ctaPrimary,
+      ),
+      ctaSecondary: cleanText(
+        draft.hero?.ctaSecondary ??
+          (rawHero.ctaSecondary as string | undefined) ??
+          (rawHero.cta_secondary as string | undefined),
+        DEFAULT_SITE.hero.ctaSecondary,
+      ),
     },
-    features: [...rawFeatures, ...premiumFeatures.map((feature) => ({ title: String(feature), desc: String(feature), icon: "✨" })), ...rawArchitecture.flatMap((page) => Array.isArray(page.secoes) ? page.secoes.map((section) => ({ title: String(section), desc: String(section), icon: "📌" })) : [])]
+    features: [
+      ...rawFeatures,
+      ...premiumFeatures.map((feature) => ({
+        title: String(feature),
+        desc: String(feature),
+        icon: "✨",
+      })),
+      ...rawArchitecture.flatMap((page) =>
+        Array.isArray(page.secoes)
+          ? page.secoes.map((section) => ({
+              title: String(section),
+              desc: String(section),
+              icon: "📌",
+            }))
+          : [],
+      ),
+    ]
       .filter((item) => item.title || item.desc || (item as { description?: string }).description)
       .slice(0, 8)
       .map((item, index) => ({
         title: cleanText(item.title, fallbackFeatures[index % fallbackFeatures.length].title),
-        desc: cleanText(item.desc ?? (item as { description?: string }).description, fallbackFeatures[index % fallbackFeatures.length].desc),
+        desc: cleanText(
+          item.desc ?? (item as { description?: string }).description,
+          fallbackFeatures[index % fallbackFeatures.length].desc,
+        ),
         icon: cleanText(item.icon, fallbackFeatures[index % fallbackFeatures.length].icon),
       }))
       .concat(fallbackFeatures)
@@ -222,19 +452,40 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
       .filter((item) => item.quote || item.name)
       .slice(0, 4)
       .map((item, index) => ({
-        quote: cleanText(item.quote, fallbackTestimonials[index % fallbackTestimonials.length].quote),
+        quote: cleanText(
+          item.quote,
+          fallbackTestimonials[index % fallbackTestimonials.length].quote,
+        ),
         name: cleanText(item.name, fallbackTestimonials[index % fallbackTestimonials.length].name),
         role: cleanText(item.role, fallbackTestimonials[index % fallbackTestimonials.length].role),
       }))
       .concat(fallbackTestimonials)
       .slice(0, 3),
-    pricing: [...(draft.pricing ?? []), ...serviceItems.map((item) => ({ name: String(item.nome ?? ""), price: String(item.preco ?? ""), features: [typeof raw.objetivo === "string" ? raw.objetivo : DEFAULT_SITE.tagline], highlight: false }))]
+    pricing: [
+      ...(draft.pricing ?? []),
+      ...serviceItems.map((item) => ({
+        name: String(item.nome ?? ""),
+        price: String(item.preco ?? ""),
+        features: [typeof raw.objetivo === "string" ? raw.objetivo : DEFAULT_SITE.tagline],
+        highlight: false,
+      })),
+    ]
       .filter((item) => item.name || item.price)
       .slice(0, 4)
       .map((item, index) => ({
-        name: cleanText(typeof item.name === "string" ? item.name : undefined, fallbackPricing[index % fallbackPricing.length].name),
-        price: cleanText(typeof item.price === "string" ? item.price : undefined, fallbackPricing[index % fallbackPricing.length].price),
-        features: [...(item.features ?? [])].filter(Boolean).slice(0, 6).concat(fallbackPricing[index % fallbackPricing.length].features).slice(0, 3),
+        name: cleanText(
+          typeof item.name === "string" ? item.name : undefined,
+          fallbackPricing[index % fallbackPricing.length].name,
+        ),
+        price: cleanText(
+          typeof item.price === "string" ? item.price : undefined,
+          fallbackPricing[index % fallbackPricing.length].price,
+        ),
+        features: [...(item.features ?? [])]
+          .filter(Boolean)
+          .slice(0, 6)
+          .concat(fallbackPricing[index % fallbackPricing.length].features)
+          .slice(0, 3),
         highlight: item.highlight ?? index === 1,
       }))
       .concat(fallbackPricing)
@@ -256,22 +507,31 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
     footer: cleanText(draft.footer, DEFAULT_SITE.footer),
     imageKeywords: (() => {
       const rawKw = (draft as { imageKeywords?: unknown }).imageKeywords;
-      const list = Array.isArray(rawKw) ? rawKw.filter((v): v is string => typeof v === "string" && v.trim().length > 0) : [];
+      const list = Array.isArray(rawKw)
+        ? rawKw.filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+        : [];
       return (list.length >= 3 ? list : [...list, ...DEFAULT_SITE.imageKeywords]).slice(0, 6);
     })(),
     images: (() => {
       const rawKw = (draft as { imageKeywords?: unknown }).imageKeywords;
-      const list = Array.isArray(rawKw) ? rawKw.filter((v): v is string => typeof v === "string" && v.trim().length > 0) : [];
+      const list = Array.isArray(rawKw)
+        ? rawKw.filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+        : [];
       const kws = (list.length >= 3 ? list : [...list, ...DEFAULT_SITE.imageKeywords]).slice(0, 6);
       return {
         hero: imageUrl(kws[0], 1600, 900),
-        gallery: kws.slice(1, 4).concat(kws).slice(0, 3).map((k) => imageUrl(k, 800, 600)),
+        gallery: kws
+          .slice(1, 4)
+          .concat(kws)
+          .slice(0, 3)
+          .map((k) => imageUrl(k, 800, 600)),
       };
     })(),
   });
 }
 
 export const generateSite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3).max(10000) }).parse(d))
   .handler(async ({ data }) => {
     const key = process.env.LOVABLE_API_KEY;
@@ -324,7 +584,10 @@ Vocabulário 100% do nicho do prompt, autoridade, prova social específica. Seed
 
       throw new Error("invalid-json");
     } catch (error) {
-      const rawText = error instanceof Error && "text" in error ? String((error as { text?: unknown }).text ?? "") : "";
+      const rawText =
+        error instanceof Error && "text" in error
+          ? String((error as { text?: unknown }).text ?? "")
+          : "";
       if (rawText) {
         const parsed = extractJsonObject(rawText);
         if (parsed) return normalizeSite(parsed);
@@ -341,11 +604,14 @@ Vocabulário 100% do nicho do prompt, autoridade, prova social específica. Seed
       if (reparsed) return normalizeSite(reparsed);
 
       console.error("generateSite failed", error);
-      throw new Error("Falha ao estruturar o site gerado. Tente novamente com um prompt mais específico.");
+      throw new Error(
+        "Falha ao estruturar o site gerado. Tente novamente com um prompt mais específico.",
+      );
     }
   });
 
 export const clarifySite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3).max(10000) }).parse(d))
   .handler(async ({ data }) => {
     const key = process.env.LOVABLE_API_KEY;
@@ -359,7 +625,7 @@ export const clarifySite = createServerFn({ method: "POST" })
           "Você é estrategista de produto sênior. Receba um briefing extenso de site e gere de 3 a 5 perguntas CURTAS e específicas que removam ambiguidade. " +
           "Para CADA pergunta gere também de 3 a 5 OPÇÕES curtas (até 4 palavras cada) que o usuário possa marcar rapidamente, cobrindo as escolhas mais comuns do nicho. " +
           "Perguntas em PORTUGUÊS, sem repetir o que já foi dito, focadas em decisões reais (público, tom, oferta principal, estilo visual, CTA, integrações). " +
-          "Retorne SOMENTE JSON válido no formato: { \"questions\": [{ \"q\": \"...\", \"options\": [\"...\", \"...\"] }, ...] }.",
+          'Retorne SOMENTE JSON válido no formato: { "questions": [{ "q": "...", "options": ["...", "..."] }, ...] }.',
         prompt: `Briefing recebido:\n\n${data.prompt}\n\nGere as perguntas com opções.`,
       });
       const raw = text.match(/\{[\s\S]*\}/)?.[0] ?? "{}";
@@ -371,7 +637,9 @@ export const clarifySite = createServerFn({ method: "POST" })
               const obj = item as { q?: unknown; options?: unknown };
               const q = typeof obj.q === "string" ? obj.q : "";
               const options = Array.isArray(obj.options)
-                ? obj.options.filter((o): o is string => typeof o === "string" && o.trim().length > 0).slice(0, 6)
+                ? obj.options
+                    .filter((o): o is string => typeof o === "string" && o.trim().length > 0)
+                    .slice(0, 6)
                 : [];
               return { q, options };
             })
@@ -383,4 +651,3 @@ export const clarifySite = createServerFn({ method: "POST" })
       return { questions: [] as { q: string; options: string[] }[] };
     }
   });
-

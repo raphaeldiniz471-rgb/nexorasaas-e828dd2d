@@ -9,6 +9,8 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as GeradorRouteImport } from './routes/gerador'
 import { Route as CentralRouteImport } from './routes/central'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -39,6 +41,7 @@ import { Route as AuthenticatedAiBuilderRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
 import { Route as AuthenticatedCrmRouteRouteImport } from './routes/_authenticated/crm/route'
 import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
+import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
 import { Route as AuthenticatedCrmKanbanRouteImport } from './routes/_authenticated/crm/kanban'
 import { Route as AuthenticatedCrmClientesRouteImport } from './routes/_authenticated/crm/clientes'
 import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
@@ -51,6 +54,16 @@ import { Route as ApiPublicWebhooksHotmartGatewayIdRouteImport } from './routes/
 import { Route as ApiPublicWebhooksEduzzGatewayIdRouteImport } from './routes/api/public/webhooks/eduzz.$gatewayId'
 import { Route as ApiPublicCalendarTokenIcsRouteImport } from './routes/api/public/calendar.$token.ics'
 
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GeradorRoute = GeradorRouteImport.update({
   id: '/gerador',
   path: '/gerador',
@@ -203,6 +216,11 @@ const AuthenticatedCrmIndexRoute = AuthenticatedCrmIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedCrmRouteRoute,
 } as any)
+const ApiPublicSiteLeadsRoute = ApiPublicSiteLeadsRouteImport.update({
+  id: '/api/public/site-leads',
+  path: '/api/public/site-leads',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCrmKanbanRoute = AuthenticatedCrmKanbanRouteImport.update({
   id: '/kanban',
   path: '/kanban',
@@ -275,6 +293,8 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/central': typeof CentralRoute
   '/gerador': typeof GeradorRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/crm': typeof AuthenticatedCrmRouteRouteWithChildren
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/ai-builder': typeof AuthenticatedAiBuilderRoute
@@ -299,6 +319,7 @@ export interface FileRoutesByFullPath {
   '/s/$slug': typeof SSlugRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
+  '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/crm/': typeof AuthenticatedCrmIndexRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
@@ -317,6 +338,8 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/central': typeof CentralRoute
   '/gerador': typeof GeradorRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
@@ -340,6 +363,7 @@ export interface FileRoutesByTo {
   '/s/$slug': typeof SSlugRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
+  '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/crm': typeof AuthenticatedCrmIndexRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
@@ -360,6 +384,8 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/central': typeof CentralRoute
   '/gerador': typeof GeradorRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/crm': typeof AuthenticatedCrmRouteRouteWithChildren
   '/_authenticated/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/_authenticated/ai-builder': typeof AuthenticatedAiBuilderRoute
@@ -384,6 +410,7 @@ export interface FileRoutesById {
   '/s/$slug': typeof SSlugRoute
   '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/_authenticated/crm/kanban': typeof AuthenticatedCrmKanbanRoute
+  '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
   '/_authenticated/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
@@ -404,6 +431,8 @@ export interface FileRouteTypes {
     | '/auth'
     | '/central'
     | '/gerador'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/crm'
     | '/agendamentos'
     | '/ai-builder'
@@ -428,6 +457,7 @@ export interface FileRouteTypes {
     | '/s/$slug'
     | '/crm/clientes'
     | '/crm/kanban'
+    | '/api/public/site-leads'
     | '/crm/'
     | '/crm/cliente/$id'
     | '/api/public/webhooks/mp'
@@ -446,6 +476,8 @@ export interface FileRouteTypes {
     | '/auth'
     | '/central'
     | '/gerador'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/agendamentos'
     | '/ai-builder'
     | '/assistente'
@@ -469,6 +501,7 @@ export interface FileRouteTypes {
     | '/s/$slug'
     | '/crm/clientes'
     | '/crm/kanban'
+    | '/api/public/site-leads'
     | '/crm'
     | '/crm/cliente/$id'
     | '/api/public/webhooks/mp'
@@ -488,6 +521,8 @@ export interface FileRouteTypes {
     | '/auth'
     | '/central'
     | '/gerador'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/_authenticated/crm'
     | '/_authenticated/agendamentos'
     | '/_authenticated/ai-builder'
@@ -512,6 +547,7 @@ export interface FileRouteTypes {
     | '/s/$slug'
     | '/_authenticated/crm/clientes'
     | '/_authenticated/crm/kanban'
+    | '/api/public/site-leads'
     | '/_authenticated/crm/'
     | '/_authenticated/crm/cliente/$id'
     | '/api/public/webhooks/mp'
@@ -532,8 +568,11 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CentralRoute: typeof CentralRoute
   GeradorRoute: typeof GeradorRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAssistantChatRoute: typeof ApiAssistantChatRoute
   SSlugRoute: typeof SSlugRoute
+  ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicWebhooksMpRoute: typeof ApiPublicWebhooksMpRoute
   ApiPublicCalendarTokenIcsRoute: typeof ApiPublicCalendarTokenIcsRoute
   ApiPublicWebhooksEduzzGatewayIdRoute: typeof ApiPublicWebhooksEduzzGatewayIdRoute
@@ -546,6 +585,20 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gerador': {
       id: '/gerador'
       path: '/gerador'
@@ -756,6 +809,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCrmIndexRouteImport
       parentRoute: typeof AuthenticatedCrmRouteRoute
     }
+    '/api/public/site-leads': {
+      id: '/api/public/site-leads'
+      path: '/api/public/site-leads'
+      fullPath: '/api/public/site-leads'
+      preLoaderRoute: typeof ApiPublicSiteLeadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/crm/kanban': {
       id: '/_authenticated/crm/kanban'
       path: '/kanban'
@@ -912,8 +972,11 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CentralRoute: CentralRoute,
   GeradorRoute: GeradorRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAssistantChatRoute: ApiAssistantChatRoute,
   SSlugRoute: SSlugRoute,
+  ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicWebhooksMpRoute: ApiPublicWebhooksMpRoute,
   ApiPublicCalendarTokenIcsRoute: ApiPublicCalendarTokenIcsRoute,
   ApiPublicWebhooksEduzzGatewayIdRoute: ApiPublicWebhooksEduzzGatewayIdRoute,

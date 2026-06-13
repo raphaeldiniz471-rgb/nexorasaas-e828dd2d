@@ -4,24 +4,72 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  Rocket, Plus, Trash2, Monitor, Tablet, Smartphone, Send, Loader2,
-  Sparkles, Zap, Download, History, Bot, User, ExternalLink, Clock,
-  MessageSquare, Eye, Globe, Check, Copy, MoreVertical, Pencil, Files, Archive, ArchiveRestore, Wand2, FolderOpen,
-  MousePointerClick, Save, Activity, Code2, X,
+  Rocket,
+  Plus,
+  Trash2,
+  Monitor,
+  Tablet,
+  Smartphone,
+  Send,
+  Loader2,
+  Sparkles,
+  Zap,
+  Download,
+  History,
+  Bot,
+  User,
+  ExternalLink,
+  Clock,
+  MessageSquare,
+  Eye,
+  Globe,
+  Check,
+  Copy,
+  MoreVertical,
+  Pencil,
+  Files,
+  Archive,
+  ArchiveRestore,
+  Wand2,
+  FolderOpen,
+  MousePointerClick,
+  Save,
+  Activity,
+  Code2,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
-  listProjects, createProject, deleteProject, getProject, chatBuilder, setActiveVersion,
-  renameProject, duplicateProject, setProjectArchived, saveVisualEdit,
-  classifyIntent, COST, INTENT_LABEL,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  listProjects,
+  createProject,
+  deleteProject,
+  getProject,
+  chatBuilder,
+  setActiveVersion,
+  renameProject,
+  duplicateProject,
+  setProjectArchived,
+  saveVisualEdit,
+  classifyIntent,
+  COST,
+  INTENT_LABEL,
 } from "@/lib/ai-builder.functions";
-import { publishProject, getProjectPublication, unpublishProject } from "@/lib/site-publish.functions";
+import {
+  publishProject,
+  getProjectPublication,
+  unpublishProject,
+} from "@/lib/site-publish.functions";
 import { getCreditsState } from "@/lib/credits.functions";
-
 
 export const Route = createFileRoute("/_authenticated/ai-builder")({
   component: BuilderPage,
@@ -57,8 +105,14 @@ function slugifySiteName(value?: string | null): string {
 function extractSiteNameFromHtml(html?: string | null): string {
   if (!html) return "";
   const title = html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim();
-  const ogTitle = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)?.[1]?.trim();
-  const h1 = html.match(/<h1[^>]*>(.*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const ogTitle = html
+    .match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)?.[1]
+    ?.trim();
+  const h1 = html
+    .match(/<h1[^>]*>(.*?)<\/h1>/i)?.[1]
+    ?.replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   return title || ogTitle || h1 || "";
 }
 
@@ -89,8 +143,15 @@ function BuilderPage() {
   const saveEditFn = useServerFn(saveVisualEdit);
 
   const [showArchived, setShowArchived] = useState(false);
-  const projects = useQuery({ queryKey: ["aib-projects", showArchived], queryFn: () => listFn({ data: { includeArchived: showArchived } }) });
-  const credits = useQuery({ queryKey: ["credits-state"], queryFn: () => creditsFn(), refetchInterval: 30000 });
+  const projects = useQuery({
+    queryKey: ["aib-projects", showArchived],
+    queryFn: () => listFn({ data: { includeArchived: showArchived } }),
+  });
+  const credits = useQuery({
+    queryKey: ["credits-state"],
+    queryFn: () => creditsFn(),
+    refetchInterval: 30000,
+  });
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [device, setDevice] = useState<DeviceKey>("desktop");
@@ -107,7 +168,6 @@ function BuilderPage() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const touchStartX = useRef<number | null>(null);
-
 
   // Auto-select most recent
   useEffect(() => {
@@ -132,7 +192,10 @@ function BuilderPage() {
   const handlePublish = async () => {
     if (!activeId) return;
     const slug = (slugInput || detail.data?.project?.name || "").toString();
-    if (!slug.trim()) { toast.error("Informe um nome para a URL."); return; }
+    if (!slug.trim()) {
+      toast.error("Informe um nome para a URL.");
+      return;
+    }
     setPublishing(true);
     try {
       const res = await publishFn({ data: { projectId: activeId, slug } });
@@ -157,7 +220,9 @@ function BuilderPage() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [detail.data?.messages?.length, sending]);
 
-  useEffect(() => { inputRef.current?.focus(); }, [activeId, sending]);
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, [activeId, sending]);
 
   const handleCreate = async () => {
     const row = await createFn({ data: { name: "Novo site" } });
@@ -198,7 +263,6 @@ function BuilderPage() {
       "Melhore meu site: refine o design para um nível Apple/Linear, melhore hierarquia visual, responsividade, copy persuasiva, SEO (title/description/og), acessibilidade e performance. Mantenha o conteúdo e cores, apenas evolua a qualidade.",
     );
 
-
   const send = async (text: string) => {
     const t = text.trim();
     if (!t || sending) return;
@@ -220,7 +284,10 @@ function BuilderPage() {
     setSending(true);
     try {
       const res = await chatFn({ data: { projectId, message: t } });
-      if ((res as { ok?: boolean }).ok === false && (res as { code?: string }).code === "NO_CREDITS") {
+      if (
+        (res as { ok?: boolean }).ok === false &&
+        (res as { code?: string }).code === "NO_CREDITS"
+      ) {
         toast.error("Você ficou sem Créditos Nexora.", {
           action: { label: "Comprar", onClick: () => (window.location.href = "/creditos") },
         });
@@ -265,24 +332,40 @@ function BuilderPage() {
   const vps = VIEWPORTS[device];
 
   // ===== Visual editor script (injected into iframe when editMode on) =====
-  const EDITOR_SCRIPT = `<style>[data-nx-edit]:hover{outline:2px dashed #8b5cf6!important;outline-offset:2px;cursor:text}[data-nx-edit][contenteditable=true]:focus{outline:2px solid #8b5cf6!important}</style><script>(function(){var sel='h1,h2,h3,h4,h5,h6,p,span,a,li,button,strong,em,blockquote,td,th,label';document.querySelectorAll(sel).forEach(function(el){if(el.children.length===0||[].every.call(el.children,function(c){return['BR','STRONG','EM','SPAN','A','B','I','U'].indexOf(c.tagName)>=0})){el.setAttribute('data-nx-edit','1');el.setAttribute('contenteditable','true');el.addEventListener('click',function(e){e.preventDefault()});}});window.addEventListener('message',function(e){if(e.data&&e.data.type==='nx-get-html'){document.querySelectorAll('[data-nx-edit]').forEach(function(el){el.removeAttribute('data-nx-edit');el.removeAttribute('contenteditable')});parent.postMessage({type:'nx-html',html:'<!DOCTYPE html>'+document.documentElement.outerHTML},'*');}});})();</script>`;
-  const previewHtml = editMode && html ? html.replace(/<\/body>/i, EDITOR_SCRIPT + "</body>") : html;
+  const EDITOR_SCRIPT = `<style>[data-nx-edit]:hover{outline:2px dashed #8b5cf6!important;outline-offset:2px;cursor:text}[data-nx-edit][contenteditable=true]:focus{outline:2px solid #8b5cf6!important}</style><script>(function(){var sel='h1,h2,h3,h4,h5,h6,p,span,a,li,button,strong,em,blockquote,td,th,label';document.querySelectorAll(sel).forEach(function(el){if(el.children.length===0||[].every.call(el.children,function(c){return['BR','STRONG','EM','SPAN','A','B','I','U'].indexOf(c.tagName)>=0})){el.setAttribute('data-nx-edit','1');el.setAttribute('contenteditable','true');el.addEventListener('click',function(e){e.preventDefault()});}});window.addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.type!=='nx-get-html')return;document.querySelectorAll('[data-nx-edit]').forEach(function(el){el.removeAttribute('data-nx-edit');el.removeAttribute('contenteditable')});parent.postMessage({type:'nx-html',html:'<!DOCTYPE html>'+document.documentElement.outerHTML},e.origin);});})();</script>`;
+  const previewHtml =
+    editMode && html ? html.replace(/<\/body>/i, EDITOR_SCRIPT + "</body>") : html;
 
   const handleSaveEdit = async () => {
     if (!activeId || !iframeRef.current) return;
     setSavingEdit(true);
     const handler = (e: MessageEvent) => {
-      if (e.data?.type !== "nx-html") return;
+      if (
+        e.source !== iframeRef.current?.contentWindow ||
+        e.origin !== "null" ||
+        e.data?.type !== "nx-html" ||
+        typeof e.data.html !== "string"
+      )
+        return;
       window.removeEventListener("message", handler);
       saveEditFn({ data: { projectId: activeId, html: e.data.html } })
         .then(() => qc.invalidateQueries({ queryKey: ["aib-project", activeId] }))
-        .then(() => { toast.success("Edições salvas como nova versão"); setEditMode(false); })
+        .then(() => {
+          toast.success("Edições salvas como nova versão");
+          setEditMode(false);
+        })
         .catch((err) => toast.error((err as Error).message))
         .finally(() => setSavingEdit(false));
     };
     window.addEventListener("message", handler);
     iframeRef.current.contentWindow?.postMessage({ type: "nx-get-html" }, "*");
-    setTimeout(() => { window.removeEventListener("message", handler); setSavingEdit((s) => { if (s) toast.error("Tempo esgotado"); return false; }); }, 5000);
+    setTimeout(() => {
+      window.removeEventListener("message", handler);
+      setSavingEdit((s) => {
+        if (s) toast.error("Tempo esgotado");
+        return false;
+      });
+    }, 5000);
   };
 
   // ===== Health audit (client-side, sem créditos) =====
@@ -293,7 +376,10 @@ function BuilderPage() {
     const imgsAlt = (html.match(/<img\b[^>]*\balt=/gi) ?? []).length;
     const checks = [
       { ok: has(/<title>[^<]{5,}<\/title>/i), label: "Título (SEO)" },
-      { ok: has(/<meta[^>]+name=["']description["'][^>]+content=["'][^"']{20,}/i), label: "Meta description" },
+      {
+        ok: has(/<meta[^>]+name=["']description["'][^>]+content=["'][^"']{20,}/i),
+        label: "Meta description",
+      },
       { ok: has(/<meta[^>]+property=["']og:image["']/i), label: "OG image (compartilhamento)" },
       { ok: has(/<meta[^>]+name=["']viewport["']/i), label: "Viewport mobile" },
       { ok: has(/<h1\b/i), label: "Headline H1 presente" },
@@ -312,10 +398,11 @@ function BuilderPage() {
     const blob = new Blob([tsx], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = `${detail.data?.project?.name ?? "site"}.page.tsx`; a.click();
+    a.href = url;
+    a.download = `${detail.data?.project?.name ?? "site"}.page.tsx`;
+    a.click();
     URL.revokeObjectURL(url);
   };
-
 
   return (
     <div className="-m-3 sm:-m-4 md:-m-6 h-[calc(100vh-3.5rem)] flex flex-col bg-background">
@@ -327,25 +414,36 @@ function BuilderPage() {
           </div>
           <div className="flex-1 min-w-0">
             <div className="font-semibold leading-none text-sm truncate">Nexora AI Builder</div>
-            <div className="text-[10px] text-muted-foreground hidden sm:block mt-0.5">Crie sites premium conversando com a IA</div>
+            <div className="text-[10px] text-muted-foreground hidden sm:block mt-0.5">
+              Crie sites premium conversando com a IA
+            </div>
           </div>
           <Badge variant="outline" className="gap-1 border-violet-500/40 h-7 px-2 text-xs shrink-0">
             <Zap className="h-3 w-3 text-violet-400" /> {credits.data ? credits.data.total : "—"}
           </Badge>
-          <Button asChild size="sm" className="h-7 px-2.5 text-xs bg-gradient-to-r from-violet-500 to-blue-500 shrink-0">
+          <Button
+            asChild
+            size="sm"
+            className="h-7 px-2.5 text-xs bg-gradient-to-r from-violet-500 to-blue-500 shrink-0"
+          >
             <Link to="/creditos">💎</Link>
           </Button>
         </div>
 
         {/* Mobile pane tabs */}
         <div className="lg:hidden px-3 pb-2 flex gap-1">
-          {([
-            { k: 0, label: "Projetos", Icon: FolderOpen },
-            { k: 1, label: "Chat", Icon: MessageSquare },
-            { k: 2, label: "Preview", Icon: Eye },
-          ] as const).map(({ k, label, Icon }) => (
-            <button key={k} onClick={() => setMobilePane(k)}
-              className={`flex-1 h-8 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${mobilePane === k ? "bg-violet-500/15 text-violet-200 border border-violet-500/30" : "bg-muted/40 text-muted-foreground"}`}>
+          {(
+            [
+              { k: 0, label: "Projetos", Icon: FolderOpen },
+              { k: 1, label: "Chat", Icon: MessageSquare },
+              { k: 2, label: "Preview", Icon: Eye },
+            ] as const
+          ).map(({ k, label, Icon }) => (
+            <button
+              key={k}
+              onClick={() => setMobilePane(k)}
+              className={`flex-1 h-8 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${mobilePane === k ? "bg-violet-500/15 text-violet-200 border border-violet-500/30" : "bg-muted/40 text-muted-foreground"}`}
+            >
               <Icon className="h-3.5 w-3.5" /> {label}
             </button>
           ))}
@@ -357,42 +455,91 @@ function BuilderPage() {
         const ProjectsPanel = (
           <div className="h-full flex flex-col min-h-0 border-r border-border/40">
             <div className="p-3 border-b border-border/40 flex items-center justify-between gap-2">
-              <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Seus projetos</div>
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                Seus projetos
+              </div>
               <div className="flex items-center gap-1">
-                <button onClick={() => setShowArchived((v) => !v)}
-                  className={`text-[10px] px-2 py-1 rounded-md border ${showArchived ? "bg-violet-500/10 border-violet-500/40 text-violet-200" : "border-border/60 text-muted-foreground"}`}>
+                <button
+                  onClick={() => setShowArchived((v) => !v)}
+                  className={`text-[10px] px-2 py-1 rounded-md border ${showArchived ? "bg-violet-500/10 border-violet-500/40 text-violet-200" : "border-border/60 text-muted-foreground"}`}
+                >
                   {showArchived ? "Arquivados" : "Ativos"}
                 </button>
-                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={handleCreate}><Plus className="h-4 w-4" /></Button>
+                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={handleCreate}>
+                  <Plus className="h-4 w-4" />
+                </Button>
               </div>
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-1 min-h-0">
               {projects.data?.map((p) => {
-                const pp = p as { id: string; name: string; updated_at: string; created_at?: string; current_version_id?: string | null; is_archived?: boolean };
+                const pp = p as {
+                  id: string;
+                  name: string;
+                  updated_at: string;
+                  created_at?: string;
+                  current_version_id?: string | null;
+                  is_archived?: boolean;
+                };
                 return (
-                  <div key={pp.id}
-                    onClick={() => { setActiveId(pp.id); setMobilePane(1); }}
-                    className={`group flex items-center gap-1 rounded-lg px-2 py-2 text-sm cursor-pointer ${activeId === pp.id ? "bg-violet-500/10 text-violet-200 border border-violet-500/30" : "hover:bg-muted/40 border border-transparent"}`}>
+                  <div
+                    key={pp.id}
+                    onClick={() => {
+                      setActiveId(pp.id);
+                      setMobilePane(1);
+                    }}
+                    className={`group flex items-center gap-1 rounded-lg px-2 py-2 text-sm cursor-pointer ${activeId === pp.id ? "bg-violet-500/10 text-violet-200 border border-violet-500/30" : "hover:bg-muted/40 border border-transparent"}`}
+                  >
                     <div className="flex-1 min-w-0">
                       <div className="truncate font-medium">{pp.name}</div>
                       <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 mt-0.5">
                         <Clock className="h-2.5 w-2.5" />
-                        {new Date(pp.updated_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
-                        {pp.current_version_id ? <span className="text-emerald-400">• rascunho</span> : <span>• vazio</span>}
+                        {new Date(pp.updated_at).toLocaleDateString("pt-BR", {
+                          day: "2-digit",
+                          month: "short",
+                        })}
+                        {pp.current_version_id ? (
+                          <span className="text-emerald-400">• rascunho</span>
+                        ) : (
+                          <span>• vazio</span>
+                        )}
                       </div>
                     </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                        <button className="opacity-60 group-hover:opacity-100 h-7 w-7 rounded-md grid place-items-center hover:bg-muted/60 text-muted-foreground"><MoreVertical className="h-3.5 w-3.5" /></button>
+                        <button className="opacity-60 group-hover:opacity-100 h-7 w-7 rounded-md grid place-items-center hover:bg-muted/60 text-muted-foreground">
+                          <MoreVertical className="h-3.5 w-3.5" />
+                        </button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                        <DropdownMenuItem onClick={() => handleRename(pp.id, pp.name)}><Pencil className="h-3.5 w-3.5 mr-2" />Renomear</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleDuplicate(pp.id)}><Files className="h-3.5 w-3.5 mr-2" />Duplicar</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleRename(pp.id, pp.name)}>
+                          <Pencil className="h-3.5 w-3.5 mr-2" />
+                          Renomear
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleDuplicate(pp.id)}>
+                          <Files className="h-3.5 w-3.5 mr-2" />
+                          Duplicar
+                        </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleArchive(pp.id, !pp.is_archived)}>
-                          {pp.is_archived ? <><ArchiveRestore className="h-3.5 w-3.5 mr-2" />Restaurar</> : <><Archive className="h-3.5 w-3.5 mr-2" />Arquivar</>}
+                          {pp.is_archived ? (
+                            <>
+                              <ArchiveRestore className="h-3.5 w-3.5 mr-2" />
+                              Restaurar
+                            </>
+                          ) : (
+                            <>
+                              <Archive className="h-3.5 w-3.5 mr-2" />
+                              Arquivar
+                            </>
+                          )}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-rose-400 focus:text-rose-400" onClick={() => handleDelete(pp.id)}><Trash2 className="h-3.5 w-3.5 mr-2" />Excluir</DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="text-rose-400 focus:text-rose-400"
+                          onClick={() => handleDelete(pp.id)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 mr-2" />
+                          Excluir
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
@@ -400,7 +547,9 @@ function BuilderPage() {
               })}
               {!projects.data?.length && (
                 <div className="text-xs text-muted-foreground px-2 py-4 text-center">
-                  {showArchived ? "Nenhum projeto arquivado." : "Nenhum projeto. Clique em + para criar."}
+                  {showArchived
+                    ? "Nenhum projeto arquivado."
+                    : "Nenhum projeto. Clique em + para criar."}
                 </div>
               )}
             </div>
@@ -410,9 +559,16 @@ function BuilderPage() {
         const ChatPanel = (
           <div className="h-full flex flex-col min-h-0">
             <div className="h-11 border-b border-border/40 px-3 flex items-center gap-2 shrink-0">
-              <div className="text-xs font-medium truncate flex-1">{detail.data?.project?.name ?? "Chat IA"}</div>
-              <Button size="sm" variant="outline" disabled={!html || sending} onClick={improveSite}
-                className="h-7 px-2.5 text-xs gap-1 border-violet-500/40 hover:bg-violet-500/10">
+              <div className="text-xs font-medium truncate flex-1">
+                {detail.data?.project?.name ?? "Chat IA"}
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!html || sending}
+                onClick={improveSite}
+                className="h-7 px-2.5 text-xs gap-1 border-violet-500/40 hover:bg-violet-500/10"
+              >
                 <Wand2 className="h-3.5 w-3.5 text-violet-400" /> Melhorar
               </Button>
             </div>
@@ -423,12 +579,17 @@ function BuilderPage() {
                     <div className="flex items-center gap-2 text-sm font-semibold text-violet-200">
                       <Sparkles className="h-4 w-4" /> Comece descrevendo seu site
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">A IA Nexora atua como agência: design, copy, UX e conversão.</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      A IA Nexora atua como agência: design, copy, UX e conversão.
+                    </p>
                   </Card>
                   <div className="flex flex-wrap gap-1.5">
                     {SUGGESTIONS.map((s) => (
-                      <button key={s} onClick={() => send(s)}
-                        className="text-xs px-3 py-1.5 rounded-full border border-border/60 hover:border-violet-500/60 hover:bg-violet-500/5">
+                      <button
+                        key={s}
+                        onClick={() => send(s)}
+                        className="text-xs px-3 py-1.5 rounded-full border border-border/60 hover:border-violet-500/60 hover:bg-violet-500/5"
+                      >
                         {s}
                       </button>
                     ))}
@@ -438,15 +599,24 @@ function BuilderPage() {
               {messages.map((m) => {
                 const isUser = m.role === "user";
                 return (
-                  <div key={m.id} className={`flex gap-2 animate-fade-in ${isUser ? "justify-end" : "justify-start"}`}>
+                  <div
+                    key={m.id}
+                    className={`flex gap-2 animate-fade-in ${isUser ? "justify-end" : "justify-start"}`}
+                  >
                     {!isUser && (
                       <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center shrink-0">
                         <Bot className="h-3.5 w-3.5 text-white" />
                       </div>
                     )}
-                    <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap leading-relaxed ${
-                      isUser ? "bg-primary text-primary-foreground" : "bg-muted/60 text-foreground"
-                    }`}>{m.content}</div>
+                    <div
+                      className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap leading-relaxed ${
+                        isUser
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted/60 text-foreground"
+                      }`}
+                    >
+                      {m.content}
+                    </div>
                     {isUser && (
                       <div className="h-7 w-7 rounded-lg bg-muted grid place-items-center shrink-0">
                         <User className="h-3.5 w-3.5" />
@@ -466,19 +636,38 @@ function BuilderPage() {
                 </div>
               )}
             </div>
-            <form onSubmit={(e) => { e.preventDefault(); send(input); }}
-              className="border-t border-border/40 p-3 flex gap-2 items-end bg-background/50">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                send(input);
+              }}
+              className="border-t border-border/40 p-3 flex gap-2 items-end bg-background/50"
+            >
               <textarea
                 ref={inputRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    send(input);
+                  }
+                }}
                 placeholder="Descreva ou edite seu site…"
                 rows={1}
                 className="flex-1 resize-none bg-muted/40 border border-border/60 rounded-xl px-3 py-2 text-sm outline-none focus:border-violet-500/60 max-h-40"
               />
-              <Button type="submit" size="icon" disabled={sending || !input.trim()} className="rounded-xl h-9 w-9 shrink-0">
-                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              <Button
+                type="submit"
+                size="icon"
+                disabled={sending || !input.trim()}
+                className="rounded-xl h-9 w-9 shrink-0"
+              >
+                {sending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
               </Button>
             </form>
             <div className="px-3 pb-2 text-[10px] text-muted-foreground inline-flex items-center gap-1">
@@ -494,59 +683,137 @@ function BuilderPage() {
                 {(Object.keys(VIEWPORTS) as DeviceKey[]).map((k) => {
                   const Icon = VIEWPORTS[k].icon;
                   return (
-                    <button key={k} onClick={() => setDevice(k)}
+                    <button
+                      key={k}
+                      onClick={() => setDevice(k)}
                       className={`h-7 w-8 rounded grid place-items-center ${device === k ? "bg-background shadow text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                      title={VIEWPORTS[k].label}>
+                      title={VIEWPORTS[k].label}
+                    >
                       <Icon className="h-3.5 w-3.5" />
                     </button>
                   );
                 })}
               </div>
               {detail.data?.versions?.length ? (
-                <select value={detail.data.current?.id ?? ""} onChange={(e) => switchVersion(e.target.value)}
-                  className="text-xs bg-muted/40 border border-border/60 rounded-lg px-2 py-1 outline-none min-w-0 max-w-[140px]">
+                <select
+                  value={detail.data.current?.id ?? ""}
+                  onChange={(e) => switchVersion(e.target.value)}
+                  className="text-xs bg-muted/40 border border-border/60 rounded-lg px-2 py-1 outline-none min-w-0 max-w-[140px]"
+                >
                   {detail.data.versions.map((v) => (
-                    <option key={v.id} value={v.id}>v{v.version_number} · {new Date(v.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</option>
+                    <option key={v.id} value={v.id}>
+                      v{v.version_number} ·{" "}
+                      {new Date(v.created_at).toLocaleTimeString("pt-BR", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </option>
                   ))}
                 </select>
               ) : null}
               <div className="ml-auto flex gap-1 items-center">
                 {editMode ? (
                   <>
-                    <Button size="sm" onClick={handleSaveEdit} disabled={savingEdit} className="h-7 px-2.5 text-xs gap-1 bg-violet-500 hover:bg-violet-600">
-                      {savingEdit ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Salvar
+                    <Button
+                      size="sm"
+                      onClick={handleSaveEdit}
+                      disabled={savingEdit}
+                      className="h-7 px-2.5 text-xs gap-1 bg-violet-500 hover:bg-violet-600"
+                    >
+                      {savingEdit ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Save className="h-3.5 w-3.5" />
+                      )}{" "}
+                      Salvar
                     </Button>
-                    <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setEditMode(false)}><X className="h-3.5 w-3.5" /></Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => setEditMode(false)}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
                   </>
                 ) : (
                   <>
-                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setEditMode(true)} disabled={!html} title="Editar texto no preview">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 w-7 p-0"
+                      onClick={() => setEditMode(true)}
+                      disabled={!html}
+                      title="Editar texto no preview"
+                    >
                       <MousePointerClick className="h-3.5 w-3.5" />
                     </Button>
-                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setHealthOpen(true)} disabled={!html} title="Saúde do site">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 w-7 p-0"
+                      onClick={() => setHealthOpen(true)}
+                      disabled={!html}
+                      title="Saúde do site"
+                    >
                       <Activity className="h-3.5 w-3.5" />
                     </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" disabled={!html} title="Exportar"><Download className="h-3.5 w-3.5" /></Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 w-7 p-0"
+                          disabled={!html}
+                          title="Exportar"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                        </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={downloadHtml}><Code2 className="h-3.5 w-3.5 mr-2" />HTML</DropdownMenuItem>
-                        <DropdownMenuItem onClick={exportReact}><Code2 className="h-3.5 w-3.5 mr-2" />React / Next.js (.tsx)</DropdownMenuItem>
+                        <DropdownMenuItem onClick={downloadHtml}>
+                          <Code2 className="h-3.5 w-3.5 mr-2" />
+                          HTML
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={exportReact}>
+                          <Code2 className="h-3.5 w-3.5 mr-2" />
+                          React / Next.js (.tsx)
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0" disabled={!html} title="Abrir em nova aba" onClick={() => {
-                      if (!html) return;
-                      const w = window.open("about:blank");
-                      if (w) { w.document.open(); w.document.write(html); w.document.close(); }
-                    }}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 w-7 p-0"
+                      disabled={!html}
+                      title="Abrir em nova aba"
+                      onClick={() => {
+                        if (!html) return;
+                        const w = window.open("about:blank");
+                        if (w) {
+                          w.document.open();
+                          w.document.write(html);
+                          w.document.close();
+                        }
+                      }}
+                    >
                       <ExternalLink className="h-3.5 w-3.5" />
                     </Button>
-                    <Button size="sm" onClick={() => {
-                      setSlugInput(publishedSlug ?? slugifySiteName(extractSiteNameFromHtml(detail.data?.current?.html) || detail.data?.project?.name));
-                      setPublishOpen(true);
-                    }} disabled={!html}
-                      className="h-7 px-2.5 text-xs gap-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600">
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setSlugInput(
+                          publishedSlug ??
+                            slugifySiteName(
+                              extractSiteNameFromHtml(detail.data?.current?.html) ||
+                                detail.data?.project?.name,
+                            ),
+                        );
+                        setPublishOpen(true);
+                      }}
+                      disabled={!html}
+                      className="h-7 px-2.5 text-xs gap-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
+                    >
                       <Globe className="h-3.5 w-3.5" /> {publishedSlug ? "Publicado" : "Publicar"}
                     </Button>
                   </>
@@ -555,17 +822,26 @@ function BuilderPage() {
             </div>
             <div className="flex-1 overflow-auto p-2 sm:p-3 flex items-start justify-center min-h-0">
               {html ? (
-                <iframe ref={iframeRef} title="preview" srcDoc={previewHtml} style={{ width: vps.w, maxWidth: "100%" }}
+                <iframe
+                  ref={iframeRef}
+                  title="preview"
+                  srcDoc={previewHtml}
+                  style={{ width: vps.w, maxWidth: "100%" }}
                   className={`h-full min-h-[400px] bg-white rounded-xl shadow-2xl border transition-all ${editMode ? "border-violet-500/60 ring-2 ring-violet-500/30" : "border-border/40"}`}
-                  sandbox="allow-scripts allow-same-origin" />
+                  sandbox="allow-scripts"
+                />
               ) : (
                 <div className="h-full w-full grid place-items-center text-center text-muted-foreground p-6">
                   <div className="space-y-3 max-w-md">
                     <div className="h-14 w-14 mx-auto rounded-2xl bg-gradient-to-br from-violet-500/20 to-blue-500/20 grid place-items-center">
                       <History className="h-7 w-7 text-violet-400" />
                     </div>
-                    <div className="text-base sm:text-lg font-semibold text-foreground">Seu site aparecerá aqui</div>
-                    <p className="text-xs sm:text-sm">Descreva no chat e a IA Nexora vai gerar um site premium em segundos.</p>
+                    <div className="text-base sm:text-lg font-semibold text-foreground">
+                      Seu site aparecerá aqui
+                    </div>
+                    <p className="text-xs sm:text-sm">
+                      Descreva no chat e a IA Nexora vai gerar um site premium em segundos.
+                    </p>
                   </div>
                 </div>
               )}
@@ -578,25 +854,38 @@ function BuilderPage() {
             {/* Desktop: resizable 3 panels */}
             <div className="hidden lg:block h-full">
               <ResizablePanelGroup orientation="horizontal">
-                <ResizablePanel defaultSize={20} minSize={14} maxSize={32}>{ProjectsPanel}</ResizablePanel>
+                <ResizablePanel defaultSize={20} minSize={14} maxSize={32}>
+                  {ProjectsPanel}
+                </ResizablePanel>
                 <ResizableHandle withHandle />
-                <ResizablePanel defaultSize={38} minSize={24}>{ChatPanel}</ResizablePanel>
+                <ResizablePanel defaultSize={38} minSize={24}>
+                  {ChatPanel}
+                </ResizablePanel>
                 <ResizableHandle withHandle />
-                <ResizablePanel defaultSize={42} minSize={24}>{PreviewPanel}</ResizablePanel>
+                <ResizablePanel defaultSize={42} minSize={24}>
+                  {PreviewPanel}
+                </ResizablePanel>
               </ResizablePanelGroup>
             </div>
 
             {/* Mobile: swipe between 3 panes */}
-            <div className="lg:hidden h-full overflow-hidden"
-              onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
+            <div
+              className="lg:hidden h-full overflow-hidden"
+              onTouchStart={(e) => {
+                touchStartX.current = e.touches[0].clientX;
+              }}
               onTouchEnd={(e) => {
                 if (touchStartX.current == null) return;
                 const dx = e.changedTouches[0].clientX - touchStartX.current;
                 touchStartX.current = null;
                 if (Math.abs(dx) < 50) return;
                 setMobilePane((p) => Math.max(0, Math.min(2, p + (dx < 0 ? 1 : -1))) as 0 | 1 | 2);
-              }}>
-              <div className="flex h-full transition-transform duration-300 ease-out" style={{ transform: `translateX(-${mobilePane * 100}%)`, width: "300%" }}>
+              }}
+            >
+              <div
+                className="flex h-full transition-transform duration-300 ease-out"
+                style={{ transform: `translateX(-${mobilePane * 100}%)`, width: "300%" }}
+              >
                 <div className="w-1/3 h-full">{ProjectsPanel}</div>
                 <div className="w-1/3 h-full">{ChatPanel}</div>
                 <div className="w-1/3 h-full">{PreviewPanel}</div>
@@ -606,9 +895,11 @@ function BuilderPage() {
         );
       })()}
 
-
       {publishOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setPublishOpen(false)}>
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => setPublishOpen(false)}
+        >
           <Card className="w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2">
               <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 grid place-items-center">
@@ -616,7 +907,9 @@ function BuilderPage() {
               </div>
               <div>
                 <div className="font-semibold text-sm">Publicar site</div>
-                <div className="text-xs text-muted-foreground">Disponibilize seu site em uma URL Nexora</div>
+                <div className="text-xs text-muted-foreground">
+                  Disponibilize seu site em uma URL Nexora
+                </div>
               </div>
             </div>
 
@@ -626,13 +919,17 @@ function BuilderPage() {
                 <input
                   autoFocus
                   value={slugInput}
-                  onChange={(e) => setSlugInput(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+                  onChange={(e) =>
+                    setSlugInput(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
+                  }
                   placeholder="meusite"
                   className="flex-1 bg-transparent py-2 text-sm outline-none min-w-0"
                 />
                 <span className="text-xs text-muted-foreground shrink-0">/ URL pública</span>
               </div>
-              <p className="text-[11px] text-muted-foreground">Apenas letras, números e hífens (3-40 caracteres).</p>
+              <p className="text-[11px] text-muted-foreground">
+                Apenas letras, números e hífens (3-40 caracteres).
+              </p>
             </div>
 
             {publishedSlug && (
@@ -641,60 +938,136 @@ function BuilderPage() {
                   <Check className="h-3.5 w-3.5" /> Site ao vivo
                 </div>
                 <div className="flex items-center gap-1">
-                  <input readOnly value={publicUrl} className="flex-1 bg-background/60 border border-border/40 rounded px-2 py-1 text-xs min-w-0" />
-                  <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => { navigator.clipboard.writeText(publicUrl); toast.success("Link copiado"); }}>
+                  <input
+                    readOnly
+                    value={publicUrl}
+                    className="flex-1 bg-background/60 border border-border/40 rounded px-2 py-1 text-xs min-w-0"
+                  />
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 w-7 p-0"
+                    onClick={() => {
+                      navigator.clipboard.writeText(publicUrl);
+                      toast.success("Link copiado");
+                    }}
+                  >
                     <Copy className="h-3.5 w-3.5" />
                   </Button>
                   <Button size="sm" variant="ghost" className="h-7 w-7 p-0" asChild>
-                    <a href={publicUrl} target="_blank" rel="noopener"><ExternalLink className="h-3.5 w-3.5" /></a>
+                    <a href={publicUrl} target="_blank" rel="noopener">
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
                   </Button>
                 </div>
-                <p className="text-[10px] text-muted-foreground">Slug público do site: {publishedSlug}. O link acima é o endereço real publicado na internet.</p>
+                <p className="text-[10px] text-muted-foreground">
+                  Slug público do site: {publishedSlug}. O link acima é o endereço real publicado na
+                  internet.
+                </p>
               </div>
             )}
 
             <div className="rounded-lg border border-border/40 p-3 text-xs">
-              <div className="font-medium flex items-center gap-1.5"><Globe className="h-3 w-3" /> Domínio próprio</div>
-              <p className="text-muted-foreground mt-1">Conecte seu domínio (exclusivo Pro) em <Link to="/dominios" className="text-violet-300 underline">Meus Domínios</Link>.</p>
+              <div className="font-medium flex items-center gap-1.5">
+                <Globe className="h-3 w-3" /> Domínio próprio
+              </div>
+              <p className="text-muted-foreground mt-1">
+                Conecte seu domínio (exclusivo Pro) em{" "}
+                <Link to="/dominios" className="text-violet-300 underline">
+                  Meus Domínios
+                </Link>
+                .
+              </p>
             </div>
 
             <div className="flex gap-2 pt-1">
               {publishedSlug && (
-                <Button variant="outline" size="sm" onClick={handleUnpublish} className="text-rose-400 hover:text-rose-300">Despublicar</Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleUnpublish}
+                  className="text-rose-400 hover:text-rose-300"
+                >
+                  Despublicar
+                </Button>
               )}
-              <Button variant="ghost" size="sm" onClick={() => setPublishOpen(false)} className="ml-auto">Fechar</Button>
-              <Button size="sm" onClick={handlePublish} disabled={publishing || !slugInput.trim()} className="bg-gradient-to-r from-emerald-500 to-teal-500">
-                {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : publishedSlug ? "Atualizar" : "Publicar"}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setPublishOpen(false)}
+                className="ml-auto"
+              >
+                Fechar
+              </Button>
+              <Button
+                size="sm"
+                onClick={handlePublish}
+                disabled={publishing || !slugInput.trim()}
+                className="bg-gradient-to-r from-emerald-500 to-teal-500"
+              >
+                {publishing ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : publishedSlug ? (
+                  "Atualizar"
+                ) : (
+                  "Publicar"
+                )}
               </Button>
             </div>
           </Card>
         </div>
       )}
       {healthOpen && audit && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setHealthOpen(false)}>
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => setHealthOpen(false)}
+        >
           <Card className="w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-3">
-              <div className={`h-12 w-12 rounded-xl grid place-items-center ${audit.score >= 80 ? "bg-emerald-500/15 text-emerald-300" : audit.score >= 50 ? "bg-amber-500/15 text-amber-300" : "bg-rose-500/15 text-rose-300"}`}>
+              <div
+                className={`h-12 w-12 rounded-xl grid place-items-center ${audit.score >= 80 ? "bg-emerald-500/15 text-emerald-300" : audit.score >= 50 ? "bg-amber-500/15 text-amber-300" : "bg-rose-500/15 text-rose-300"}`}
+              >
                 <Activity className="h-5 w-5" />
               </div>
               <div className="flex-1">
                 <div className="font-semibold text-sm">Saúde deste site</div>
-                <div className="text-2xl font-bold">{audit.score}<span className="text-sm text-muted-foreground">/100</span></div>
+                <div className="text-2xl font-bold">
+                  {audit.score}
+                  <span className="text-sm text-muted-foreground">/100</span>
+                </div>
               </div>
-              <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setHealthOpen(false)}><X className="h-4 w-4" /></Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 w-7 p-0"
+                onClick={() => setHealthOpen(false)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
             </div>
             <div className="space-y-1.5">
               {audit.checks.map((c, i) => (
                 <div key={i} className="flex items-center gap-2 text-xs">
-                  <div className={`h-4 w-4 rounded-full grid place-items-center ${c.ok ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}`}>
+                  <div
+                    className={`h-4 w-4 rounded-full grid place-items-center ${c.ok ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}`}
+                  >
                     {c.ok ? <Check className="h-2.5 w-2.5" /> : <X className="h-2.5 w-2.5" />}
                   </div>
-                  <span className={c.ok ? "text-foreground" : "text-muted-foreground"}>{c.label}</span>
+                  <span className={c.ok ? "text-foreground" : "text-muted-foreground"}>
+                    {c.label}
+                  </span>
                 </div>
               ))}
             </div>
             {audit.score < 100 && (
-              <Button size="sm" onClick={() => { setHealthOpen(false); improveSite(); }} className="w-full gap-1 bg-gradient-to-r from-violet-500 to-blue-500">
+              <Button
+                size="sm"
+                onClick={() => {
+                  setHealthOpen(false);
+                  improveSite();
+                }}
+                className="w-full gap-1 bg-gradient-to-r from-violet-500 to-blue-500"
+              >
                 <Wand2 className="h-3.5 w-3.5" /> Corrigir com IA
               </Button>
             )}

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const Input = z.object({
   moduleNumber: z.number().int().min(1).max(200),
@@ -90,7 +90,10 @@ Responda APENAS JSON: {"queries":[{"topic":"...","query":"..."}]}`;
       response_format: { type: "json_object" },
     }),
   });
-  if (!res.ok) return topics.slice(0, count).map((t) => ({ topic: t, query: `${t} ${moduleTitle} aula português` }));
+  if (!res.ok)
+    return topics
+      .slice(0, count)
+      .map((t) => ({ topic: t, query: `${t} ${moduleTitle} aula português` }));
   const j = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
   try {
     const parsed = JSON.parse(j.choices?.[0]?.message?.content ?? "{}") as {
@@ -98,13 +101,22 @@ Responda APENAS JSON: {"queries":[{"topic":"...","query":"..."}]}`;
     };
     return (parsed.queries ?? []).filter((q) => q.query && q.topic).slice(0, count);
   } catch {
-    return topics.slice(0, count).map((t) => ({ topic: t, query: `${t} ${moduleTitle} aula português` }));
+    return topics
+      .slice(0, count)
+      .map((t) => ({ topic: t, query: `${t} ${moduleTitle} aula português` }));
   }
 }
 
 export const ensureModuleVideos = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => Input.parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!isAdmin) throw new Error("Acesso negado");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const apiKey = process.env.LOVABLE_API_KEY;
     if (!apiKey) throw new Error("LOVABLE_API_KEY missing");
 
@@ -119,7 +131,12 @@ export const ensureModuleVideos = createServerFn({ method: "POST" })
     if (!moduleId) {
       const { data: created, error: cErr } = await supabaseAdmin
         .from("modules")
-        .insert({ number: data.moduleNumber, title: data.title, position: data.moduleNumber, published: true })
+        .insert({
+          number: data.moduleNumber,
+          title: data.title,
+          position: data.moduleNumber,
+          published: true,
+        })
         .select("id")
         .single();
       if (cErr || !created) throw new Error(cErr?.message ?? "module create failed");
@@ -202,10 +219,14 @@ export const ensureModuleVideos = createServerFn({ method: "POST" })
 // ===== Expand lesson texts =====
 const ExpandInput = z.object({
   moduleTitle: z.string().min(1).max(200),
-  parts: z.array(z.object({ title: z.string().min(1).max(200), body: z.string().min(1).max(2000) })).min(1).max(30),
+  parts: z
+    .array(z.object({ title: z.string().min(1).max(200), body: z.string().min(1).max(2000) }))
+    .min(1)
+    .max(30),
 });
 
 export const expandModuleLessons = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => ExpandInput.parse(d))
   .handler(async ({ data }) => {
     const apiKey = process.env.LOVABLE_API_KEY;

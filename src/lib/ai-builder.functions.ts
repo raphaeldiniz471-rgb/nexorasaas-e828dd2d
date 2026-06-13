@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { fallbackImageUrl, sanitizeSiteHtmlImages } from "./site-image-utils";
+import { z } from "zod";
 
 export type Intent = "micro" | "medium" | "big" | "full" | "premium" | "sales";
 export const COST: Record<Intent, number> = { micro: 1, medium: 2, big: 3, full: 5, premium: 8, sales: 2 };
@@ -172,26 +173,15 @@ export const duplicateProject = createServerFn({ method: "POST" })
 
 export const saveVisualEdit = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { projectId: string; html: string }) => d)
+  .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid(), html: z.string().min(100).max(500000) }).parse(d))
   .handler(async ({ data, context }) => {
     if (!data.html || data.html.length < 100) throw new Error("HTML inválido");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: proj } = await supabaseAdmin
-      .from("ai_builder_projects").select("current_version_id")
-      .eq("id", data.projectId).eq("user_id", context.userId).maybeSingle();
-    if (!proj) throw new Error("Projeto não encontrado");
-    const { data: cur } = proj.current_version_id
-      ? await supabaseAdmin.from("ai_builder_versions").select("version_number").eq("id", proj.current_version_id).maybeSingle()
-      : { data: null };
-    const nextNumber = ((cur as { version_number?: number } | null)?.version_number ?? 0) + 1;
-    const { data: v, error } = await supabaseAdmin.from("ai_builder_versions")
-      .insert({ project_id: data.projectId, user_id: context.userId, version_number: nextNumber, html: data.html, prompt: "Edição visual" })
-      .select("id").single();
+    const { data: versionId, error } = await supabaseAdmin.rpc("ai_builder_create_version" as never, {
+      _user_id: context.userId, _project_id: data.projectId, _html: data.html, _prompt: "Edição visual",
+    } as never);
     if (error) throw new Error(error.message);
-    await supabaseAdmin.from("ai_builder_projects")
-      .update({ current_version_id: v.id, updated_at: new Date().toISOString() })
-      .eq("id", data.projectId);
-    return { versionId: v.id };
+    return { versionId: versionId as string };
   });
 
 export const deleteProject = createServerFn({ method: "POST" })
@@ -233,20 +223,19 @@ export const getProject = createServerFn({ method: "GET" })
 
 export const setActiveVersion = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { projectId: string; versionId: string }) => d)
+  .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid(), versionId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin
-      .from("ai_builder_projects")
-      .update({ current_version_id: data.versionId })
-      .eq("id", data.projectId)
-      .eq("user_id", context.userId);
+    const { error } = await supabaseAdmin.rpc("ai_builder_set_active_version" as never, {
+      _user_id: context.userId, _project_id: data.projectId, _version_id: data.versionId,
+    } as never);
+    if (error) throw new Error("Versão não pertence a este projeto.");
     return { ok: true };
   });
 
 export const chatBuilder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { projectId: string; message: string }) => d)
+  .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid(), message: z.string().trim().min(2).max(10000) }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const userId = context.userId;
@@ -338,24 +327,11 @@ export const chatBuilder = createServerFn({ method: "POST" })
         .replace(/https?:\/\/images\.unsplash\.com\/photo-[^"'\s)<>]*/gi, fallbackImageUrl("premium business website"));
       const finalHtml = (prof as { plan?: string } | null)?.plan === "pro" ? repairedHtml : injectBadge(repairedHtml);
 
-      const nextNumber = (currentVersion?.version_number ?? 0) + 1;
-      const { data: v, error: vErr } = await supabaseAdmin
-        .from("ai_builder_versions")
-        .insert({
-          project_id: data.projectId,
-          user_id: userId,
-          version_number: nextNumber,
-          html: finalHtml,
-          prompt: data.message,
-        })
-        .select("id")
-        .single();
+      const { data: versionId, error: vErr } = await supabaseAdmin.rpc("ai_builder_create_version" as never, {
+        _user_id: userId, _project_id: data.projectId, _html: finalHtml, _prompt: data.message,
+      } as never);
       if (vErr) throw new Error(vErr.message);
-      newVersionId = v.id;
-      await supabaseAdmin
-        .from("ai_builder_projects")
-        .update({ current_version_id: newVersionId, updated_at: new Date().toISOString() })
-        .eq("id", data.projectId);
+      newVersionId = versionId as string;
 
       const { data: publication } = await supabaseAdmin
         .from("published_sites").select("id").eq("project_id", data.projectId).maybeSingle();
@@ -370,7 +346,8 @@ export const chatBuilder = createServerFn({ method: "POST" })
           if (!taken) break;
           slug = `${base.slice(0, 36 - String(suffix).length)}-${suffix}`;
         }
-        await supabaseAdmin.from("published_sites").insert({ slug, user_id: userId, project_id: data.projectId, spec });
+        const { error: publishError } = await supabaseAdmin.from("published_sites").insert({ slug, user_id: userId, project_id: data.projectId, spec });
+        if (publishError) throw new Error(publishError.code === "23505" ? "Não foi possível reservar uma URL única. Tente novamente." : publishError.message);
       }
     }
 

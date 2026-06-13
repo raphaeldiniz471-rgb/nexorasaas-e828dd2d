@@ -127,12 +127,12 @@ function BuilderPage() {
   });
 
   const publishedSlug = publication.data?.slug ?? null;
-  const publicUrl = publishedSlug ? `https://${publishedSlug}.mynexora.org` : "";
+  const publicUrl = publishedSlug ? `https://mynexora.org/s/${publishedSlug}` : "";
 
   const handlePublish = async () => {
     if (!activeId) return;
     const slug = (slugInput || detail.data?.project?.name || "").toString();
-    if (!slug.trim()) { toast.error("Informe um nome para o subdomínio."); return; }
+    if (!slug.trim()) { toast.error("Informe um nome para a URL."); return; }
     setPublishing(true);
     try {
       const res = await publishFn({ data: { projectId: activeId, slug } });
@@ -616,12 +616,12 @@ function BuilderPage() {
               </div>
               <div>
                 <div className="font-semibold text-sm">Publicar site</div>
-                <div className="text-xs text-muted-foreground">Disponibilize seu site num subdomínio Nexora</div>
+                <div className="text-xs text-muted-foreground">Disponibilize seu site em uma URL Nexora</div>
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground">Subdomínio</label>
+              <label className="text-xs font-medium text-muted-foreground">Nome da URL</label>
               <div className="flex items-center gap-1 bg-muted/40 border border-border/60 rounded-lg px-2 focus-within:border-emerald-500/60">
                 <input
                   autoFocus

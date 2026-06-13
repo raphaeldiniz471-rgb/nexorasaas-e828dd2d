@@ -9,7 +9,7 @@ function normalizeSlug(s: string): string {
   return s.toLowerCase().trim().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 }
 
-/** Publica o projeto do AI Builder em um slug (subdomínio Nexora). */
+/** Publica o projeto do AI Builder em uma URL Nexora. */
 export const publishProject = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { projectId: string; slug: string }) => d)
@@ -42,7 +42,7 @@ export const publishProject = createServerFn({ method: "POST" })
       .eq("slug", slug)
       .maybeSingle();
     if (existing && existing.user_id !== userId) {
-      throw new Error("Esse subdomínio já está em uso. Escolha outro.");
+      throw new Error("Essa URL já está em uso. Escolha outra.");
     }
 
     const spec = { kind: "ai-builder", html: sanitizeSiteHtmlImages(ver.html) } as never;

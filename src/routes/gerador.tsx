@@ -373,7 +373,7 @@ function Gerador() {
                   rel="noreferrer"
                   className="block truncate text-sm font-medium text-foreground hover:underline"
                 >
-                  `${SITE_URL}/s/${publishedSlug}`
+                  {`${SITE_URL}/s/${publishedSlug}`}
                 </a>
               </div>
               <div className="flex gap-2">

@@ -233,6 +233,7 @@ function BuilderPage() {
         qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),
         qc.invalidateQueries({ queryKey: ["credits-state"] }),
         qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+        qc.invalidateQueries({ queryKey: ["aib-publication", projectId] }),
       ]);
     } catch (e) {
       toast.error((e as Error).message);

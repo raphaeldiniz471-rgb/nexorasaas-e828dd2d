@@ -82,6 +82,11 @@ function injectBadge(html: string): string {
   return html + FREE_BADGE;
 }
 
+function publicationSlug(value: string): string {
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "site";
+}
+
 export const listProjects = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { includeArchived?: boolean } | undefined) => d ?? {})
@@ -248,7 +253,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
 
     const { data: project } = await supabaseAdmin
       .from("ai_builder_projects")
-      .select("id,current_version_id")
+      .select("id,name,current_version_id")
       .eq("id", data.projectId)
       .eq("user_id", userId)
       .maybeSingle();
@@ -351,6 +356,22 @@ export const chatBuilder = createServerFn({ method: "POST" })
         .from("ai_builder_projects")
         .update({ current_version_id: newVersionId, updated_at: new Date().toISOString() })
         .eq("id", data.projectId);
+
+      const { data: publication } = await supabaseAdmin
+        .from("published_sites").select("id").eq("project_id", data.projectId).maybeSingle();
+      const spec = { kind: "ai-builder", html: finalHtml } as never;
+      if (publication) {
+        await supabaseAdmin.from("published_sites").update({ spec, updated_at: new Date().toISOString() }).eq("id", publication.id);
+      } else {
+        const base = publicationSlug(project.name === "Novo site" ? data.message : project.name);
+        let slug = base;
+        for (let suffix = 2; suffix < 100; suffix += 1) {
+          const { data: taken } = await supabaseAdmin.from("published_sites").select("id").eq("slug", slug).maybeSingle();
+          if (!taken) break;
+          slug = `${base.slice(0, 36 - String(suffix).length)}-${suffix}`;
+        }
+        await supabaseAdmin.from("published_sites").insert({ slug, user_id: userId, project_id: data.projectId, spec });
+      }
     }
 
     // Charge credits ONLY after successful generation (protection: never charge on failure)

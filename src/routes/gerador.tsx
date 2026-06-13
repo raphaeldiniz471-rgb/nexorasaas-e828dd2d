@@ -8,6 +8,7 @@ import { Sparkles, Wand2, Loader2, ArrowLeft, Pencil, Check, Rocket, Copy, Exter
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { generateSite, clarifySite, type SiteSpec } from "@/lib/site-generator.functions";
+import { publishGeneratedSite } from "@/lib/site-publish.functions";
 import { SitePreview } from "@/components/SitePreview";
 
 export const Route = createFileRoute("/gerador")({
@@ -51,6 +52,7 @@ function Gerador() {
   const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
   const [isPro, setIsPro] = useState(false);
   const run = useServerFn(generateSite);
+  const runPublish = useServerFn(publishGeneratedSite);
   const askClarify = useServerFn(clarifySite);
   const [questions, setQuestions] = useState<{ q: string; options: string[] }[]>([]);
   const [answers, setAnswers] = useState<string[]>([]);
@@ -181,21 +183,12 @@ function Gerador() {
     if (!site) return;
     setPublishing(true);
     try {
-      const { data: sess } = await supabase.auth.getSession();
-      const uid = sess.session?.user.id;
-      if (!uid) throw new Error("Sessão expirada");
-      const base = (customSlug.trim() || site.brand)
+      const slugBase = (customSlug.trim() || site.brand)
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "")
-        .slice(0, 40);
-      let slug = base || "site";
-      const { data: exists } = await supabase.from("published_sites").select("slug").eq("slug", slug).maybeSingle();
-      if (exists) slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
-      const { error } = await supabase.from("published_sites").insert({
-        slug, user_id: uid, spec: site as never,
-      });
-      if (error) throw error;
+        .slice(0, 40) || "site";
+      const { slug } = await runPublish({ data: { spec: site as never, slug: slugBase } });
       setPublishedSlug(slug);
       if (savedId) {
         await supabase.from("generated_sites").update({ published_slug: slug, spec: site as never }).eq("id", savedId);
@@ -203,7 +196,7 @@ function Gerador() {
       toast.success("Site publicado!");
     } catch (e) {
       console.error(e);
-      toast.error("Falha ao publicar. Tente outro nome de domínio.");
+      toast.error((e as Error).message || "Falha ao publicar. Tente outro nome de domínio.");
     } finally {
       setPublishing(false);
     }

@@ -77,7 +77,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "ai_builder_projects_current_version_fkey"
+            columns: ["current_version_id", "id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_versions"
+            referencedColumns: ["id", "project_id"]
+          },
+        ]
       }
       ai_builder_versions: {
         Row: {
@@ -1509,6 +1517,62 @@ export type Database = {
         }
         Relationships: []
       }
+      site_leads: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          ip_hash: string | null
+          message: string | null
+          name: string
+          owner_id: string
+          page_url: string | null
+          phone: string | null
+          site_id: string
+          source: string
+          updated_at: string
+          user_agent: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          ip_hash?: string | null
+          message?: string | null
+          name: string
+          owner_id: string
+          page_url?: string | null
+          phone?: string | null
+          site_id: string
+          source?: string
+          updated_at?: string
+          user_agent?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          ip_hash?: string | null
+          message?: string | null
+          name?: string
+          owner_id?: string
+          page_url?: string | null
+          phone?: string | null
+          site_id?: string
+          source?: string
+          updated_at?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_leads_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "published_sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transactions: {
         Row: {
           amount: number
@@ -1574,6 +1638,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ai_builder_create_version: {
+        Args: {
+          _html: string
+          _project_id: string
+          _prompt: string
+          _user_id: string
+        }
+        Returns: string
+      }
+      ai_builder_set_active_version: {
+        Args: { _project_id: string; _user_id: string; _version_id: string }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

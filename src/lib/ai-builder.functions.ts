@@ -343,15 +343,20 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const intent = classifyIntent(data.message, hasVersion);
     const cost = COST[intent];
 
-    // Pre-check balance (protection: don't charge if no credits)
-    await supabaseAdmin.rpc("nexora_ensure_daily" as never, { _user_id: userId } as never);
-    const { data: bal } = await supabaseAdmin
-      .from("nexora_credits")
-      .select("daily_balance,bonus_balance")
-      .eq("user_id", userId)
-      .maybeSingle();
-    const available = (bal?.daily_balance ?? 0) + (bal?.bonus_balance ?? 0);
-    if (available < cost) {
+    const { error: rateError } = await supabaseAdmin.rpc("ai_builder_check_rate_limit" as never, {
+      _user_id: userId,
+      _max_requests: 5,
+      _window_seconds: 60,
+    } as never);
+    if (rateError) throw new Error("Muitas solicitações. Aguarde um minuto e tente novamente.");
+
+    const { error: reserveError } = await supabaseAdmin.rpc("ai_builder_reserve_credits" as never, {
+      _user_id: userId,
+      _amount: cost,
+      _project_id: data.projectId,
+      _description: `AI Builder · ${INTENT_LABEL[intent]}`,
+    } as never);
+    if (reserveError) {
       return {
         ok: false as const,
         code: "NO_CREDITS",
@@ -380,23 +385,29 @@ export const chatBuilder = createServerFn({ method: "POST" })
 
     const userPrompt = `Pedido do usuário: ${data.message}${contextHtml}`;
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Lovable-API-Key": key,
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-pro",
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: userPrompt },
-        ],
-      }),
-    });
+    const refund = async (reason: string) => {
+      await supabaseAdmin.rpc("ai_builder_refund_credits" as never, {
+        _user_id: userId, _amount: cost, _project_id: data.projectId, _description: reason,
+      } as never);
+    };
+
+    let res: Response;
+    try {
+      res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
+        body: JSON.stringify({ model: "google/gemini-2.5-pro", messages: [
+          { role: "system", content: SYSTEM_PROMPT }, { role: "user", content: userPrompt },
+        ] }),
+      });
+    } catch (error) {
+      await refund("Estorno · falha de conexão com a IA");
+      throw error;
+    }
 
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
+      await refund(`Estorno · falha da IA (${res.status})`);
       console.error("[ai-builder] gateway error", res.status, errText);
       if (res.status === 429) throw new Error("Limite de IA atingido, tente em instantes.");
       if (res.status === 402) throw new Error("Créditos de IA esgotados.");
@@ -406,6 +417,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
     const raw = json.choices?.[0]?.message?.content ?? "";
     const { html, rest } = extractHtml(raw);
+    if (!html) await refund("Estorno · resposta da IA sem site válido");
     const assistantMsg =
       rest ||
       (html
@@ -438,7 +450,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
           _prompt: data.message,
         } as never,
       );
-      if (vErr) throw new Error(vErr.message);
+      if (vErr) { await refund("Estorno · falha ao salvar versão"); throw new Error(vErr.message); }
       newVersionId = versionId as string;
 
       const { data: publication } = await supabaseAdmin
@@ -467,30 +479,18 @@ export const chatBuilder = createServerFn({ method: "POST" })
         const { error: publishError } = await supabaseAdmin
           .from("published_sites")
           .insert({ slug, user_id: userId, project_id: data.projectId, spec });
-        if (publishError)
+        if (publishError) {
+          await refund("Estorno · falha ao publicar site");
           throw new Error(
             publishError.code === "23505"
               ? "Não foi possível reservar uma URL única. Tente novamente."
               : publishError.message,
           );
+        }
       }
     }
 
-    // Charge credits ONLY after successful generation (protection: never charge on failure)
-    let chargedCost = 0;
-    if (newVersionId) {
-      const { error: consumeErr } = await supabaseAdmin.rpc(
-        "nexora_consume_credits" as never,
-        {
-          _user_id: userId,
-          _amount: cost,
-          _kind: "daily_consume",
-          _description: `AI Builder · ${INTENT_LABEL[intent]}`,
-          _project_id: data.projectId,
-        } as never,
-      );
-      if (!consumeErr) chargedCost = cost;
-    }
+    const chargedCost = newVersionId ? cost : 0;
 
     await supabaseAdmin.from("ai_builder_messages").insert({
       project_id: data.projectId,

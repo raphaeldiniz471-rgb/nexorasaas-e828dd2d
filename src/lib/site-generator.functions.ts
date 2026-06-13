@@ -287,6 +287,7 @@ function extractJsonObject(text: string) {
       const repaired = raw
         .replace(/,\s*}/g, "}")
         .replace(/,\s*]/g, "]")
+        // eslint-disable-next-line no-control-regex
         .replace(/[\x00-\x1F\x7F]/g, "");
       return DraftSiteSchema.parse(JSON.parse(repaired));
     } catch {

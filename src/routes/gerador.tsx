@@ -4,7 +4,18 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Sparkles, Wand2, Loader2, ArrowLeft, Pencil, Check, Rocket, Copy, ExternalLink, Globe } from "lucide-react";
+import {
+  Sparkles,
+  Wand2,
+  Loader2,
+  ArrowLeft,
+  Pencil,
+  Check,
+  Rocket,
+  Copy,
+  ExternalLink,
+  Globe,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { generateSite, clarifySite, type SiteSpec } from "@/lib/site-generator.functions";
@@ -41,7 +52,8 @@ function slugifySiteName(value?: string | null): string {
 }
 
 function Gerador() {
-  const SITE_URL = (import.meta.env.VITE_PUBLIC_URL as string | undefined) ?? "https://mynexora.org";
+  const SITE_URL =
+    (import.meta.env.VITE_PUBLIC_URL as string | undefined) ?? "https://mynexora.org";
   const navigate = useNavigate();
   const [authed, setAuthed] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
@@ -65,7 +77,11 @@ function Gerador() {
     supabase.auth.getSession().then(async ({ data }) => {
       const uid = data.session?.user.id;
       if (!uid) return;
-      const { data: prof } = await supabase.from("profiles").select("plan").eq("id", uid).maybeSingle();
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("plan")
+        .eq("id", uid)
+        .maybeSingle();
       setIsPro((prof as { plan?: string } | null)?.plan === "pro");
     });
   }, []);
@@ -76,7 +92,9 @@ function Gerador() {
       navigate({ to: "/auth" });
     }, 2500);
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session) {
         setAuthed(false);
         setCheckingAuth(false);
@@ -135,7 +153,9 @@ function Gerador() {
             .single();
           if (saved?.id) setSavedId(saved.id);
         }
-      } catch (err) { console.error("save history", err); }
+      } catch (err) {
+        console.error("save history", err);
+      }
     } catch (e) {
       console.error(e);
       toast.error("Falha ao gerar. Tente novamente.");
@@ -167,32 +187,37 @@ function Gerador() {
       return;
     }
     if (questions.length > 0) {
-      const enriched = `${prompt}\n\nRespostas a perguntas de refinamento:\n${questions.map((item, i) => {
-        const chips = (selected[i] ?? []).join(", ");
-        const free = answers[i]?.trim() ?? "";
-        const resp = [chips, free].filter(Boolean).join(" | ") || "(sem resposta)";
-        return `- ${item.q}\n  Resposta: ${resp}`;
-      }).join("\n")}`;
+      const enriched = `${prompt}\n\nRespostas a perguntas de refinamento:\n${questions
+        .map((item, i) => {
+          const chips = (selected[i] ?? []).join(", ");
+          const free = answers[i]?.trim() ?? "";
+          const resp = [chips, free].filter(Boolean).join(" | ") || "(sem resposta)";
+          return `- ${item.q}\n  Resposta: ${resp}`;
+        })
+        .join("\n")}`;
       await generate(enriched);
       return;
     }
     await generate(prompt);
   };
 
-
   const publish = async () => {
     if (!site) return;
     setPublishing(true);
     try {
-      const slugBase = (customSlug.trim() || site.brand)
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "")
-        .slice(0, 40) || "site";
+      const slugBase =
+        (customSlug.trim() || site.brand)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")
+          .slice(0, 40) || "site";
       const { slug } = await runPublish({ data: { spec: site as never, slug: slugBase } });
       setPublishedSlug(slug);
       if (savedId) {
-        await supabase.from("generated_sites").update({ published_slug: slug, spec: site as never }).eq("id", savedId);
+        await supabase
+          .from("generated_sites")
+          .update({ published_slug: slug, spec: site as never })
+          .eq("id", savedId);
       }
       toast.success("Site publicado!");
     } catch (e) {
@@ -218,7 +243,10 @@ function Gerador() {
 
       <header className="relative z-10 border-b border-white/5 bg-background/70 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-4">
-          <Link to="/area" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          <Link
+            to="/area"
+            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+          >
             <ArrowLeft className="h-4 w-4" /> Área do Aluno
           </Link>
           <div className="flex items-center gap-2 text-sm font-semibold">
@@ -239,7 +267,8 @@ function Gerador() {
             Descreva uma ideia. <span className="text-gradient">Receba um site de milhões.</span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-sm text-muted-foreground">
-            Identidade visual, copy, layout e estrutura geradas com qualidade de agência. Sem aparência de IA.
+            Identidade visual, copy, layout e estrutura geradas com qualidade de agência. Sem
+            aparência de IA.
           </p>
         </div>
 
@@ -256,18 +285,35 @@ function Gerador() {
             <span className="text-[11px] text-muted-foreground">{prompt.length}/10000</span>
             <Button
               onClick={handleSubmit}
-              disabled={loading || clarifying || !prompt.trim() || (questions.length > 0 && answers.some((a) => !a.trim()))}
+              disabled={
+                loading ||
+                clarifying ||
+                !prompt.trim() ||
+                (questions.length > 0 && answers.some((a) => !a.trim()))
+              }
               className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90"
             >
-              {loading || clarifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-              {clarifying ? "Analisando..." : loading ? "Gerando..." : questions.length > 0 ? "Gerar com respostas" : "Gerar site"}
+              {loading || clarifying ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Wand2 className="h-4 w-4" />
+              )}
+              {clarifying
+                ? "Analisando..."
+                : loading
+                  ? "Gerando..."
+                  : questions.length > 0
+                    ? "Gerar com respostas"
+                    : "Gerar site"}
             </Button>
           </div>
         </div>
 
         {questions.length > 0 && (
           <div className="card-premium mt-4 rounded-3xl p-5 space-y-3">
-            <div className="text-xs uppercase tracking-wider text-violet-300">Refinamento da IA</div>
+            <div className="text-xs uppercase tracking-wider text-violet-300">
+              Refinamento da IA
+            </div>
             {questions.map((item, i) => (
               <div key={i} className="space-y-2">
                 <label className="block text-sm font-medium">{item.q}</label>
@@ -279,10 +325,14 @@ function Gerador() {
                         <button
                           key={opt}
                           type="button"
-                          onClick={() => setSelected((prev) => prev.map((arr, idx) => {
-                            if (idx !== i) return arr;
-                            return active ? arr.filter((o) => o !== opt) : [...arr, opt];
-                          }))}
+                          onClick={() =>
+                            setSelected((prev) =>
+                              prev.map((arr, idx) => {
+                                if (idx !== i) return arr;
+                                return active ? arr.filter((o) => o !== opt) : [...arr, opt];
+                              }),
+                            )
+                          }
                           className={`rounded-full border px-3 py-1 text-xs transition ${active ? "border-violet-400 bg-violet-500/20 text-white" : "border-white/10 bg-white/[0.02] text-muted-foreground hover:text-foreground"}`}
                         >
                           {opt}
@@ -293,7 +343,9 @@ function Gerador() {
                 )}
                 <Textarea
                   value={answers[i] ?? ""}
-                  onChange={(e) => setAnswers((prev) => prev.map((a, idx) => (idx === i ? e.target.value : a)))}
+                  onChange={(e) =>
+                    setAnswers((prev) => prev.map((a, idx) => (idx === i ? e.target.value : a)))
+                  }
                   className="min-h-[50px] bg-white/[0.02] border-white/10 text-sm"
                   placeholder="Detalhes adicionais (opcional)..."
                 />
@@ -306,7 +358,12 @@ function Gerador() {
           {SUGGESTIONS.map((s) => (
             <button
               key={s}
-              onClick={() => { setPrompt(s); setQuestions([]); setAnswers([]); generate(s); }}
+              onClick={() => {
+                setPrompt(s);
+                setQuestions([]);
+                setAnswers([]);
+                generate(s);
+              }}
               disabled={loading || clarifying}
               className="rounded-full border border-white/10 bg-white/[0.02] px-3 py-1.5 text-xs text-muted-foreground transition hover:border-white/20 hover:text-foreground disabled:opacity-40"
             >
@@ -314,13 +371,14 @@ function Gerador() {
             </button>
           ))}
         </div>
-
       </section>
 
       {loading && (
         <div className="relative z-10 mx-auto mt-16 max-w-4xl px-4 sm:px-6 text-center">
           <Loader2 className="mx-auto h-6 w-6 animate-spin text-violet-300" />
-          <p className="mt-3 text-sm text-muted-foreground">Designer sênior + copywriter trabalhando...</p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Designer sênior + copywriter trabalhando...
+          </p>
         </div>
       )}
 
@@ -335,7 +393,15 @@ function Gerador() {
                 onClick={() => setEditMode(!editMode)}
                 className="border-white/10 bg-white/[0.02]"
               >
-                {editMode ? <><Check className="h-4 w-4" /> Concluir</> : <><Pencil className="h-4 w-4" /> Editar</>}
+                {editMode ? (
+                  <>
+                    <Check className="h-4 w-4" /> Concluir
+                  </>
+                ) : (
+                  <>
+                    <Pencil className="h-4 w-4" /> Editar
+                  </>
+                )}
               </Button>
               <Button
                 size="sm"
@@ -343,7 +409,11 @@ function Gerador() {
                 disabled={publishing}
                 className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90"
               >
-                {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
+                {publishing ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Rocket className="h-4 w-4" />
+                )}
                 {publishing ? "Publicando..." : "Publicar site"}
               </Button>
             </div>
@@ -355,7 +425,9 @@ function Gerador() {
               <span className="text-xs text-muted-foreground shrink-0">Seu domínio:</span>
               <Input
                 value={customSlug}
-                onChange={(e) => setCustomSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+                onChange={(e) =>
+                  setCustomSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))
+                }
                 placeholder="meu-site"
                 className="h-8 flex-1 min-w-[140px] bg-transparent border-white/10 text-sm"
               />
@@ -366,27 +438,50 @@ function Gerador() {
           {publishedSlug && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.04] p-4">
               <div className="min-w-0">
-                <div className="text-xs uppercase tracking-wider text-emerald-300">Site publicado</div>
-                <a href={`https://mynexora.org/s/${publishedSlug}`} target="_blank" rel="noreferrer" className="block truncate text-sm font-medium text-foreground hover:underline">
+                <div className="text-xs uppercase tracking-wider text-emerald-300">
+                  Site publicado
+                </div>
+                <a
+                  href={`https://mynexora.org/s/${publishedSlug}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block truncate text-sm font-medium text-foreground hover:underline"
+                >
                   https://mynexora.org/s/{publishedSlug}
                 </a>
               </div>
               <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => {
-                  navigator.clipboard.writeText(`https://mynexora.org/s/${publishedSlug}`);
-                  toast.success("Link copiado!");
-                }} className="border-white/10 bg-white/[0.02]">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    navigator.clipboard.writeText(`https://mynexora.org/s/${publishedSlug}`);
+                    toast.success("Link copiado!");
+                  }}
+                  className="border-white/10 bg-white/[0.02]"
+                >
                   <Copy className="h-4 w-4" /> Copiar link
                 </Button>
-                <a href={`https://mynexora.org/s/${publishedSlug}`} target="_blank" rel="noreferrer">
-                  <Button size="sm" className="bg-white text-black hover:bg-white/90"><ExternalLink className="h-4 w-4" /> Abrir</Button>
+                <a
+                  href={`https://mynexora.org/s/${publishedSlug}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Button size="sm" className="bg-white text-black hover:bg-white/90">
+                    <ExternalLink className="h-4 w-4" /> Abrir
+                  </Button>
                 </a>
               </div>
             </div>
           )}
 
           <div className="overflow-hidden rounded-3xl border border-white/10 shadow-2xl">
-            <SitePreview spec={site} editMode={editMode} onChange={setSite} showNexoraBadge={false} />
+            <SitePreview
+              spec={site}
+              editMode={editMode}
+              onChange={setSite}
+              showNexoraBadge={false}
+            />
           </div>
         </section>
       )}

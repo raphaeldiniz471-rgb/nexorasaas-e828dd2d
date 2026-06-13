@@ -87,6 +87,24 @@ export type Database = {
           },
         ]
       }
+      ai_builder_rate_limits: {
+        Row: {
+          request_count: number
+          user_id: string
+          window_started_at: string
+        }
+        Insert: {
+          request_count?: number
+          user_id: string
+          window_started_at?: string
+        }
+        Update: {
+          request_count?: number
+          user_id?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       ai_builder_versions: {
         Row: {
           created_at: string
@@ -1638,6 +1656,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ai_builder_check_rate_limit: {
+        Args: {
+          _max_requests?: number
+          _user_id: string
+          _window_seconds?: number
+        }
+        Returns: undefined
+      }
       ai_builder_create_version: {
         Args: {
           _html: string
@@ -1646,6 +1672,24 @@ export type Database = {
           _user_id: string
         }
         Returns: string
+      }
+      ai_builder_refund_credits: {
+        Args: {
+          _amount: number
+          _description: string
+          _project_id: string
+          _user_id: string
+        }
+        Returns: undefined
+      }
+      ai_builder_reserve_credits: {
+        Args: {
+          _amount: number
+          _description: string
+          _project_id: string
+          _user_id: string
+        }
+        Returns: undefined
       }
       ai_builder_set_active_version: {
         Args: { _project_id: string; _user_id: string; _version_id: string }

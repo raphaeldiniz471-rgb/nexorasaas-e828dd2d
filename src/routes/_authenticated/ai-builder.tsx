@@ -71,6 +71,10 @@ import {
 } from "@/lib/site-publish.functions";
 import { getCreditsState } from "@/lib/credits.functions";
 
+const PUBLIC_SITE_ORIGIN =
+  (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??
+  "https://mynexora.org";
+
 export const Route = createFileRoute("/_authenticated/ai-builder")({
   component: BuilderPage,
   head: () => ({ meta: [{ title: "Nexora AI Builder" }] }),
@@ -187,7 +191,7 @@ function BuilderPage() {
   });
 
   const publishedSlug = publication.data?.slug ?? null;
-  const publicUrl = publishedSlug ? `https://mynexora.org/s/${publishedSlug}` : "";
+  const publicUrl = publishedSlug ? `${PUBLIC_SITE_ORIGIN}/s/${publishedSlug}` : "";
 
   const handlePublish = async () => {
     if (!activeId) return;
@@ -211,9 +215,13 @@ function BuilderPage() {
 
   const handleUnpublish = async () => {
     if (!activeId || !confirm("Despublicar este site?")) return;
-    await unpubFn({ data: { projectId: activeId } });
-    await qc.invalidateQueries({ queryKey: ["aib-publication", activeId] });
-    toast.success("Site despublicado.");
+    try {
+      await unpubFn({ data: { projectId: activeId } });
+      await qc.invalidateQueries({ queryKey: ["aib-publication", activeId] });
+      toast.success("Site despublicado.");
+    } catch (error) {
+      toast.error((error as Error).message || "Não foi possível despublicar o site.");
+    }
   };
 
   useEffect(() => {

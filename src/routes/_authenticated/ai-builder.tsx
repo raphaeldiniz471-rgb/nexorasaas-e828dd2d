@@ -127,12 +127,12 @@ function BuilderPage() {
   });
 
   const publishedSlug = publication.data?.slug ?? null;
-  const publicUrl = publishedSlug ? `https://${publishedSlug}.mynexora.org` : "";
+  const publicUrl = publishedSlug ? `https://mynexora.org/s/${publishedSlug}` : "";
 
   const handlePublish = async () => {
     if (!activeId) return;
     const slug = (slugInput || detail.data?.project?.name || "").toString();
-    if (!slug.trim()) { toast.error("Informe um nome para o subdomínio."); return; }
+    if (!slug.trim()) { toast.error("Informe um nome para a URL."); return; }
     setPublishing(true);
     try {
       const res = await publishFn({ data: { projectId: activeId, slug } });

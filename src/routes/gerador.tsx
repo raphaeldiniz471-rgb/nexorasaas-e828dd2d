@@ -374,12 +374,12 @@ function Gerador() {
               <div className="min-w-0">
                 <div className="text-xs uppercase tracking-wider text-emerald-300">Site publicado</div>
                 <a
-                  href={`https://${publishedSlug}.mynexora.org`}
+                  href={`https://mynexora.org/s/${publishedSlug}`}
                   target="_blank"
                   rel="noreferrer"
                   className="block truncate text-sm font-medium text-foreground hover:underline"
                 >
-                  https://{publishedSlug}.mynexora.org
+                  https://mynexora.org/s/{publishedSlug}
                 </a>
               </div>
               <div className="flex gap-2">
@@ -387,14 +387,14 @@ function Gerador() {
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                      navigator.clipboard.writeText(`https://${publishedSlug}.mynexora.org`);
+                      navigator.clipboard.writeText(`https://mynexora.org/s/${publishedSlug}`);
                     toast.success("Link copiado!");
                   }}
                   className="border-white/10 bg-white/[0.02]"
                 >
                   <Copy className="h-4 w-4" /> Copiar link
                 </Button>
-                <a href={`https://${publishedSlug}.mynexora.org`} target="_blank" rel="noreferrer">
+                <a href={`https://mynexora.org/s/${publishedSlug}`} target="_blank" rel="noreferrer">
                   <Button size="sm" className="bg-white text-black hover:bg-white/90">
                     <ExternalLink className="h-4 w-4" /> Abrir
                   </Button>

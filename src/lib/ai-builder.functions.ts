@@ -109,18 +109,6 @@ function injectBadge(html: string): string {
   return html + FREE_BADGE;
 }
 
-function publicationSlug(value: string): string {
-  return (
-    value
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 32) || "site"
-  );
-}
-
 export const listProjects = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { includeArchived?: boolean } | undefined) => d ?? {})
@@ -342,6 +330,8 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const hasVersion = !!currentVersion;
     const intent = classifyIntent(data.message, hasVersion);
     const cost = COST[intent];
+    const key = process.env.LOVABLE_API_KEY;
+    if (!key) throw new Error("Serviço de IA temporariamente indisponível.");
 
     const { error: rateError } = await supabaseAdmin.rpc(
       "ai_builder_check_rate_limit" as never,
@@ -382,9 +372,6 @@ export const chatBuilder = createServerFn({ method: "POST" })
     });
 
     // Build prompt
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("LOVABLE_API_KEY ausente");
-
     const contextHtml = currentVersion?.html
       ? `\n\nHTML ATUAL DO SITE (modifique de acordo com a instrução, mantendo coesão):\n<!--CURRENT_START-->\n${currentVersion.html.slice(0, 60000)}\n<!--CURRENT_END-->`
       : "\n\n(Não há versão anterior — crie o site do zero.)";
@@ -433,12 +420,11 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
     const raw = json.choices?.[0]?.message?.content ?? "";
     const { html, rest } = extractHtml(raw);
-    if (!html) await refund("Estorno · resposta da IA sem site válido");
-    const assistantMsg =
-      rest ||
-      (html
-        ? "Pronto! Atualizei seu site."
-        : raw || "Não consegui gerar o site, tente reformular.");
+    if (!html) {
+      await refund("Estorno · resposta da IA sem site válido");
+      throw new Error("A IA não retornou um site válido. Seus créditos foram estornados.");
+    }
+    const assistantMsg = rest || "Pronto! Atualizei seu site.";
 
     let newVersionId: string | null = null;
     if (html) {
@@ -471,42 +457,6 @@ export const chatBuilder = createServerFn({ method: "POST" })
         throw new Error(vErr.message);
       }
       newVersionId = versionId as string;
-
-      const { data: publication } = await supabaseAdmin
-        .from("published_sites")
-        .select("id")
-        .eq("project_id", data.projectId)
-        .maybeSingle();
-      const spec = { kind: "ai-builder", html: finalHtml } as never;
-      if (publication) {
-        await supabaseAdmin
-          .from("published_sites")
-          .update({ spec, updated_at: new Date().toISOString() })
-          .eq("id", publication.id);
-      } else {
-        const base = publicationSlug(project.name === "Novo site" ? data.message : project.name);
-        let slug = base;
-        for (let suffix = 2; suffix < 100; suffix += 1) {
-          const { data: taken } = await supabaseAdmin
-            .from("published_sites")
-            .select("id")
-            .eq("slug", slug)
-            .maybeSingle();
-          if (!taken) break;
-          slug = `${base.slice(0, 36 - String(suffix).length)}-${suffix}`;
-        }
-        const { error: publishError } = await supabaseAdmin
-          .from("published_sites")
-          .insert({ slug, user_id: userId, project_id: data.projectId, spec });
-        if (publishError) {
-          await refund("Estorno · falha ao publicar site");
-          throw new Error(
-            publishError.code === "23505"
-              ? "Não foi possível reservar uma URL única. Tente novamente."
-              : publishError.message,
-          );
-        }
-      }
     }
 
     const chargedCost = newVersionId ? cost : 0;

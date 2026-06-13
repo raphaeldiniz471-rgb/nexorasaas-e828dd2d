@@ -63,7 +63,6 @@ function Gerador() {
   const [editMode, setEditMode] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
-  const [isPro, setIsPro] = useState(false);
   const run = useServerFn(generateSite);
   const runPublish = useServerFn(publishGeneratedSite);
   const askClarify = useServerFn(clarifySite);
@@ -72,19 +71,6 @@ function Gerador() {
   const [selected, setSelected] = useState<string[][]>([]);
   const [clarifying, setClarifying] = useState(false);
   const [customSlug, setCustomSlug] = useState("");
-
-  useEffect(() => {
-    supabase.auth.getSession().then(async ({ data }) => {
-      const uid = data.session?.user.id;
-      if (!uid) return;
-      const { data: prof } = await supabase
-        .from("profiles")
-        .select("plan")
-        .eq("id", uid)
-        .maybeSingle();
-      setIsPro((prof as { plan?: string } | null)?.plan === "pro");
-    });
-  }, []);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -289,7 +275,10 @@ function Gerador() {
                 loading ||
                 clarifying ||
                 !prompt.trim() ||
-                (questions.length > 0 && answers.some((a) => !a.trim()))
+                (questions.length > 0 &&
+                  questions.some(
+                    (_, index) => !(answers[index]?.trim() || (selected[index]?.length ?? 0) > 0),
+                  ))
               }
               className="bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90"
             >

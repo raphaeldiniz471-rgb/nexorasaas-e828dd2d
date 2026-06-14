@@ -382,6 +382,15 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
   const fallbackTestimonials = DEFAULT_SITE.testimonials;
   const fallbackPricing = DEFAULT_SITE.pricing;
   const fallbackFaq = DEFAULT_SITE.faq;
+  const promptSource =
+    typeof raw.prompt === "string"
+      ? raw.prompt
+      : typeof raw.briefing === "string"
+        ? raw.briefing
+        : typeof raw.prompt_original === "string"
+          ? raw.prompt_original
+          : "";
+  const extractedContact = extractContact(promptSource);
 
   return SiteSchema.parse({
     brand: cleanText(
@@ -554,6 +563,13 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
       button: cleanText(draft.cta?.button, DEFAULT_SITE.cta.button),
     },
     footer: cleanText(draft.footer, DEFAULT_SITE.footer),
+    contact: {
+      phone: cleanText(draft.contact?.phone, extractedContact.phone),
+      email: cleanText(draft.contact?.email, extractedContact.email),
+      address: cleanText(draft.contact?.address, extractedContact.address),
+      whatsapp: cleanText(draft.contact?.whatsapp, extractedContact.whatsapp),
+      instagram: cleanText(draft.contact?.instagram, extractedContact.instagram),
+    },
     imageKeywords: (() => {
       const rawKw = (draft as { imageKeywords?: unknown }).imageKeywords;
       const list = Array.isArray(rawKw)

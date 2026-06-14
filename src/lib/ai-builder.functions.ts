@@ -147,11 +147,15 @@ async function researchAndGenerateImages(
         method: "POST",
         headers: { "Content-Type": "application/json", "Lovable-API-Key": lovableKey },
         body: JSON.stringify({
-          model: "openai/gpt-image-2",
-          prompt: `Crie uma ${role} original para um site baseado neste briefing: ${brief}. Direção pesquisada na web:\n${referenceDirection || "Sem referências externas disponíveis."}\nUse apenas linguagem visual, composição, luz e atmosfera como inspiração; não copie marcas, pessoas ou layouts. Sem texto, sem logotipos, fotografia publicitária premium, coerente com o nicho.`,
-          quality: "low",
-          size: index === 0 ? "1536x1024" : "1024x1024",
-          n: 1,
+          model: "google/gemini-3.1-flash-image-preview",
+          messages: [{
+            role: "user",
+            content: [
+              { type: "text", text: `Crie uma ${role} original para um site baseado neste briefing: ${brief}. Direção pesquisada na web:\n${referenceDirection || "Sem referências externas disponíveis."}\nAnalise as referências anexadas apenas para composição, luz, atmosfera e linguagem visual; não copie marcas, pessoas ou layouts. Sem texto, sem logotipos, fotografia publicitária premium e coerente com o nicho.` },
+              ...references.slice(0, 3).flatMap((item) => item.imageUrl ? [{ type: "image_url", image_url: { url: item.imageUrl } }] : []),
+            ],
+          }],
+          modalities: ["image", "text"],
         }),
       });
       if (!response.ok) throw new Error(`Falha ao gerar imagem (${response.status})`);

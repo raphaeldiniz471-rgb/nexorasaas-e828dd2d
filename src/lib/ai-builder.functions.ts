@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { fallbackImageUrl, sanitizeSiteHtmlImages } from "./site-image-utils";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import { z } from "zod";
 
 export type Intent = "micro" | "medium" | "big" | "full" | "premium" | "sales";
@@ -115,7 +117,7 @@ async function researchAndGenerateImages(
   brief: string,
   projectId: string,
   lovableKey: string,
-  supabaseAdmin: any,
+  supabaseAdmin: SupabaseClient<Database>,
 ) {
   const firecrawlKey = process.env.FIRECRAWL_API_KEY;
   let references: VisualReference[] = [];

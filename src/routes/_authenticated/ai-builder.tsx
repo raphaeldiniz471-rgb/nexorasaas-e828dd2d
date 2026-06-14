@@ -84,14 +84,6 @@ export const Route = createFileRoute("/_authenticated/ai-builder")({
   head: () => ({ meta: [{ title: "Nexora AI Builder" }] }),
 });
 
-const SUGGESTIONS = [
-  "Site para barbearia premium",
-  "Landing page para curso online",
-  "Site institucional para clínica",
-  "Página de vendas SaaS B2B",
-  "E-commerce moderno de moda",
-  "Portfólio de designer",
-];
 
 const VIEWPORTS = {
   desktop: { w: "100%", icon: Monitor, label: "Desktop" },
@@ -593,16 +585,6 @@ function BuilderPage() {
                       A IA Nexora atua como agência: design, copy, UX e conversão.
                     </p>
                   </Card>
-                  <div className="flex flex-wrap gap-1.5">
-                    {SUGGESTIONS.map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => send(s)}
-                        className="text-xs px-3 py-1.5 rounded-full border border-border/60 hover:border-violet-500/60 hover:bg-violet-500/5"
-                      >
-                        {s}
-                      </button>
-                    ))}
                   </div>
                 </div>
               )}

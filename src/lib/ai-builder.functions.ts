@@ -109,6 +109,66 @@ function injectBadge(html: string): string {
   return html + FREE_BADGE;
 }
 
+type VisualReference = { title?: string; imageUrl?: string; url?: string };
+
+async function researchAndGenerateImages(
+  brief: string,
+  projectId: string,
+  lovableKey: string,
+  supabaseAdmin: Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"],
+) {
+  const firecrawlKey = process.env.FIRECRAWL_API_KEY;
+  let references: VisualReference[] = [];
+  if (firecrawlKey) {
+    const search = await fetch("https://api.firecrawl.dev/v2/search", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${firecrawlKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: `${brief.slice(0, 500)} premium website photography visual references`,
+        limit: 5,
+        sources: ["images"],
+      }),
+    }).catch(() => null);
+    if (search?.ok) {
+      const result = (await search.json()) as { data?: { images?: VisualReference[] } };
+      references = result.data?.images?.slice(0, 5) ?? [];
+    }
+  }
+
+  const referenceDirection = references
+    .map((item) => `${item.title ?? "Referência visual"} (${item.url ?? item.imageUrl ?? ""})`)
+    .join("\n");
+  const roles = ["hero principal cinematográfico", "imagem editorial de destaque", "imagem de galeria complementar"];
+  const generated = await Promise.all(
+    roles.map(async (role, index) => {
+      const response = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Lovable-API-Key": lovableKey },
+        body: JSON.stringify({
+          model: "openai/gpt-image-2",
+          prompt: `Crie uma ${role} original para um site baseado neste briefing: ${brief}. Direção pesquisada na web:\n${referenceDirection || "Sem referências externas disponíveis."}\nUse apenas linguagem visual, composição, luz e atmosfera como inspiração; não copie marcas, pessoas ou layouts. Sem texto, sem logotipos, fotografia publicitária premium, coerente com o nicho.`,
+          quality: "low",
+          size: index === 0 ? "1536x1024" : "1024x1024",
+          n: 1,
+        }),
+      });
+      if (!response.ok) throw new Error(`Falha ao gerar imagem (${response.status})`);
+      const json = (await response.json()) as { data?: Array<{ b64_json?: string }> };
+      const encoded = json.data?.[0]?.b64_json;
+      if (!encoded) throw new Error("Imagem não retornada");
+      const path = `${projectId}/site-${Date.now()}-${index}.png`;
+      const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+      const { error } = await supabaseAdmin.storage
+        .from("ai-site-images")
+        .upload(path, bytes, { contentType: "image/png", upsert: true });
+      if (error) throw error;
+      return `/api/public/site-image?path=${encodeURIComponent(path)}`;
+    }),
+  );
+
+  return { generated, references };
+}
+
 export const listProjects = createServerFn({ method: "GET" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: { includeArchived?: boolean } | undefined) => d ?? {})

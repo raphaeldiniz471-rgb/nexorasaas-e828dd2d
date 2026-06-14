@@ -55,6 +55,13 @@ const SiteSchema = z.object({
     .max(6),
   cta: z.object({ headline: z.string(), sub: z.string(), button: z.string() }),
   footer: z.string(),
+  contact: z.object({
+    phone: z.string(),
+    email: z.string(),
+    address: z.string(),
+    whatsapp: z.string(),
+    instagram: z.string(),
+  }),
   imageKeywords: z.array(z.string()).min(3).max(6),
   images: z.object({ hero: z.string(), gallery: z.array(z.string()).min(3).max(6) }),
 });
@@ -134,10 +141,22 @@ const DraftSiteSchema = z
       .partial()
       .optional(),
     footer: z.string().optional(),
+    contact: z
+      .object({
+        phone: z.string().optional(),
+        email: z.string().optional(),
+        address: z.string().optional(),
+        whatsapp: z.string().optional(),
+        instagram: z.string().optional(),
+      })
+      .partial()
+      .optional(),
   })
   .passthrough();
 
 export type SiteSpec = z.infer<typeof SiteSchema>;
+
+type SiteContact = SiteSpec["contact"];
 
 const DEFAULT_SITE: SiteSpec = {
   brand: "Studio Prime",
@@ -247,6 +266,13 @@ const DEFAULT_SITE: SiteSpec = {
     button: "Quero meu site",
   },
   footer: "© Studio Prime. Todos os direitos reservados.",
+  contact: {
+    phone: "",
+    email: "",
+    address: "",
+    whatsapp: "",
+    instagram: "",
+  },
   imageKeywords: ["modern office", "creative team", "premium workspace"],
   images: {
     hero: "",

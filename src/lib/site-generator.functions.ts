@@ -3,7 +3,7 @@ import { generateText } from "ai";
 import { z } from "zod";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 import { fallbackImageUrl, sanitizeImageUrl } from "./site-image-utils";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
 const FONT_OPTIONS = ["Inter", "Manrope", "Plus Jakarta Sans", "Space Grotesk", "Sora"] as const;
 
@@ -531,7 +531,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
 }
 
 export const generateSite = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3).max(10000) }).parse(d))
   .handler(async ({ data }) => {
     const key = process.env.LOVABLE_API_KEY;
@@ -611,7 +611,7 @@ Vocabulário 100% do nicho do prompt, autoridade, prova social específica. Seed
   });
 
 export const clarifySite = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3).max(10000) }).parse(d))
   .handler(async ({ data }) => {
     const key = process.env.LOVABLE_API_KEY;

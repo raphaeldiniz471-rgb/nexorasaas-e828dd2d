@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 
 const InsightSchema = z.object({
@@ -12,7 +12,7 @@ const InsightSchema = z.object({
 });
 
 export const getAgendaInsights = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const { supabase } = context;
     const now = new Date();

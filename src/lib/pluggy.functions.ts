@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
 const PLUGGY_API = "https://api.pluggy.ai";
 
@@ -18,7 +18,7 @@ async function getApiKey() {
 }
 
 export const createConnectToken = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { itemId?: string }) => d)
   .handler(async ({ data, context }) => {
     const apiKey = await getApiKey();
@@ -36,7 +36,7 @@ export const createConnectToken = createServerFn({ method: "POST" })
   });
 
 export const syncPluggyItem = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { itemId: string }) => d)
   .handler(async ({ data, context }) => {
     const apiKey = await getApiKey();
@@ -105,7 +105,7 @@ export const syncPluggyItem = createServerFn({ method: "POST" })
   });
 
 export const listBankConnections = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const { data } = await context.supabase
       .from("bank_connections").select("*").order("created_at", { ascending: false });

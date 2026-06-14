@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
 async function ensureAdmin(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -190,7 +190,7 @@ async function runProbes() {
 }
 
 export const healthRunCheck = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     await ensureAdmin(context.userId);
     const results = await runProbes();
@@ -202,7 +202,7 @@ export const healthRunCheck = createServerFn({ method: "POST" })
   });
 
 export const healthDashboard = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     await ensureAdmin(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -236,7 +236,7 @@ export const healthDashboard = createServerFn({ method: "GET" })
   });
 
 export const healthListErrors = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { status?: string; severity?: string; module?: string } | undefined) => d ?? {})
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.userId);
@@ -250,7 +250,7 @@ export const healthListErrors = createServerFn({ method: "GET" })
   });
 
 export const healthGetError = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.userId);
@@ -294,7 +294,7 @@ async function applySafeFix(err: { id: string; type: string; module_key: string 
 const FORBIDDEN_RULE = "Correções automáticas NUNCA tocam: profiles, auth.users, nexora_credits, nexora_credit_purchases, payment_sales, payment_subscriptions, user_roles, ou published_sites de outros usuários.";
 
 export const healthFixError = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.userId);
@@ -319,7 +319,7 @@ export const healthFixError = createServerFn({ method: "POST" })
   });
 
 export const healthFixAll = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { confirm: boolean }) => d)
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.userId);
@@ -351,7 +351,7 @@ export const healthFixAll = createServerFn({ method: "POST" })
   });
 
 export const healthRunTests = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     await ensureAdmin(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -380,7 +380,7 @@ export const healthRunTests = createServerFn({ method: "POST" })
   });
 
 export const healthListLog = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     await ensureAdmin(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -389,7 +389,7 @@ export const healthListLog = createServerFn({ method: "GET" })
   });
 
 export const healthListBackups = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     await ensureAdmin(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -398,7 +398,7 @@ export const healthListBackups = createServerFn({ method: "GET" })
   });
 
 export const healthRestoreBackup = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.userId);
@@ -420,7 +420,7 @@ export const healthRestoreBackup = createServerFn({ method: "POST" })
   });
 
 export const healthAmIAdmin = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", context.userId).eq("role", "admin").maybeSingle();

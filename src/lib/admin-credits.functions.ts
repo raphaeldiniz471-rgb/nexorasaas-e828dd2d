@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
 async function ensureAdmin(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -25,7 +25,7 @@ export type AdminUserRow = {
 };
 
 export const adminListUsers = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { q?: string; plan?: "all" | "free" | "pro"; page?: number } | undefined) => ({
     q: d?.q?.trim() ?? "",
     plan: d?.plan ?? "all",
@@ -79,7 +79,7 @@ export const adminListUsers = createServerFn({ method: "GET" })
   });
 
 export const adminGetUserDetail = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { userId: string }) => d)
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.userId);
@@ -103,7 +103,7 @@ export const adminGetUserDetail = createServerFn({ method: "GET" })
   });
 
 export const adminAdjustCredits = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { userId: string; dailyDelta?: number; bonusDelta?: number; reason?: string; note?: string }) => d)
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.userId);
@@ -121,7 +121,7 @@ export const adminAdjustCredits = createServerFn({ method: "POST" })
   });
 
 export const adminSetBalance = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { userId: string; daily: number; bonus: number; reason?: string; note?: string }) => d)
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.userId);
@@ -139,7 +139,7 @@ export const adminSetBalance = createServerFn({ method: "POST" })
   });
 
 export const adminBulkAdjust = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { userIds: string[]; dailyDelta?: number; bonusDelta?: number; reason?: string; note?: string }) => d)
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.userId);
@@ -160,7 +160,7 @@ export const adminBulkAdjust = createServerFn({ method: "POST" })
   });
 
 export const adminCreditMetrics = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     await ensureAdmin(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

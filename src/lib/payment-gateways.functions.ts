@@ -1,11 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
 const providerSchema = z.enum(["mercadopago", "stripe", "kiwify", "hotmart", "eduzz", "monetizze"]);
 
 export const listPaymentGateways = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin
@@ -18,7 +18,7 @@ export const listPaymentGateways = createServerFn({ method: "GET" })
   });
 
 export const savePaymentGateway = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((input) => z.object({
     provider: providerSchema,
     accessToken: z.string().trim().min(1).max(4096),
@@ -43,7 +43,7 @@ export const savePaymentGateway = createServerFn({ method: "POST" })
   });
 
 export const deletePaymentGateway = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

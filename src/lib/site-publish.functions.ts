@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
 
@@ -17,7 +17,7 @@ function normalizeSlug(s: string): string {
 
 /** Publica o projeto do AI Builder em uma URL Nexora. */
 export const publishProject = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>
     z.object({ projectId: z.string().uuid(), slug: z.string().trim().min(3).max(80) }).parse(d),
   )
@@ -87,7 +87,7 @@ export const publishProject = createServerFn({ method: "POST" })
 
 /** Retorna o slug publicado do projeto, se houver. */
 export const getProjectPublication = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: site } = await context.supabase
@@ -101,7 +101,7 @@ export const getProjectPublication = createServerFn({ method: "GET" })
 
 /** Despublica o projeto. */
 export const unpublishProject = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await context.supabase
@@ -114,7 +114,7 @@ export const unpublishProject = createServerFn({ method: "POST" })
 
 /** Lista domínios do usuário. */
 export const listMyDomains = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const { data } = await context.supabase
       .from("custom_domains")
@@ -126,7 +126,7 @@ export const listMyDomains = createServerFn({ method: "GET" })
 
 /** Visão consolidada: projetos + publicação + domínios conectados. */
 export const listMySites = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
     const [projects, published, domains] = await Promise.all([
@@ -158,7 +158,7 @@ export const listMySites = createServerFn({ method: "GET" })
 
 /** Conecta um domínio próprio (apenas Plano Pro). */
 export const addCustomDomain = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { domain: string; projectId?: string | null }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -192,7 +192,7 @@ export const addCustomDomain = createServerFn({ method: "POST" })
   });
 
 export const removeCustomDomain = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
     await context.supabase
@@ -243,7 +243,7 @@ export const fetchPublishedSite = createServerFn({ method: "GET" })
 
 /** Publica (ou republicaover) um SiteSpec gerado pelo gerador (requer auth). */
 export const publishGeneratedSite = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>
     z.object({ spec: z.record(z.unknown()), slug: z.string().trim().min(3).max(80) }).parse(d),
   )

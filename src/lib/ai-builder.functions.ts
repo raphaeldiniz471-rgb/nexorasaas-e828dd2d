@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { fallbackImageUrl, sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
 
@@ -110,7 +110,7 @@ function injectBadge(html: string): string {
 }
 
 export const listProjects = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { includeArchived?: boolean } | undefined) => d ?? {})
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -125,7 +125,7 @@ export const listProjects = createServerFn({ method: "GET" })
   });
 
 export const createProject = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { name?: string }) => ({ name: d.name?.trim() || "Novo site" }))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -139,7 +139,7 @@ export const createProject = createServerFn({ method: "POST" })
   });
 
 export const renameProject = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { id: string; name: string }) => ({
     id: d.id,
     name: d.name.trim().slice(0, 80),
@@ -156,7 +156,7 @@ export const renameProject = createServerFn({ method: "POST" })
   });
 
 export const setProjectArchived = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { id: string; archived: boolean }) => d)
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -169,7 +169,7 @@ export const setProjectArchived = createServerFn({ method: "POST" })
   });
 
 export const duplicateProject = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -215,7 +215,7 @@ export const duplicateProject = createServerFn({ method: "POST" })
   });
 
 export const saveVisualEdit = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>
     z.object({ projectId: z.string().uuid(), html: z.string().min(100).max(500000) }).parse(d),
   )
@@ -236,7 +236,7 @@ export const saveVisualEdit = createServerFn({ method: "POST" })
   });
 
 export const deleteProject = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -249,7 +249,7 @@ export const deleteProject = createServerFn({ method: "POST" })
   });
 
 export const getProject = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -282,7 +282,7 @@ export const getProject = createServerFn({ method: "GET" })
   });
 
 export const setActiveVersion = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>
     z.object({ projectId: z.string().uuid(), versionId: z.string().uuid() }).parse(d),
   )
@@ -301,7 +301,7 @@ export const setActiveVersion = createServerFn({ method: "POST" })
   });
 
 export const chatBuilder = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>
     z
       .object({ projectId: z.string().uuid(), message: z.string().trim().min(2).max(10000) })

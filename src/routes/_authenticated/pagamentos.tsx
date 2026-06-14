@@ -19,6 +19,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { toast } from "sonner";
+import { deletePaymentGateway, listPaymentGateways, savePaymentGateway } from "@/lib/payment-gateways.functions";
 import {
   CreditCard, Plus, Copy, Link2, ShoppingCart, Repeat, TrendingUp, Wallet,
   CheckCircle2, XCircle, Settings as SettingsIcon, Trash2, Search, Download,
@@ -42,7 +43,7 @@ const PROVIDERS = [
   { id: "monetizze", name: "Monetizze", brand: "#E91E63", logo: "https://logo.clearbit.com/monetizze.com.br?size=128", description: "Plataforma de vendas e afiliados." },
 ] as const;
 
-type Gateway = { id: string; provider: string; access_token: string | null; public_key: string | null; webhook_url: string | null; environment: string; status: string; last_tested_at: string | null };
+type Gateway = { id: string; provider: string; public_key: string | null; webhook_url: string | null; environment: string; status: string; last_tested_at: string | null };
 type PaymentLink = { id: string; product_name: string; description: string | null; image_url: string | null; amount: number; type: string; gateway: string | null; slug: string; url: string | null; active: boolean; created_at: string };
 type Sale = { id: string; customer_name: string | null; customer_email: string | null; product_name: string; amount: number; gateway: string | null; status: string; payment_method: string | null; occurred_at: string };
 type Subscription = { id: string; customer_name: string | null; customer_email: string | null; plan_name: string; amount: number; gateway: string | null; status: string; next_charge_at: string | null };
@@ -51,9 +52,7 @@ function PagamentosPage() {
   const { data: gateways = [] } = useQuery<Gateway[]>({
     queryKey: ["payment_gateways"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("payment_gateways").select("*").order("created_at");
-      if (error) throw error;
-      return data as Gateway[];
+      return await listPaymentGateways() as Gateway[];
     },
   });
   const { data: links = [] } = useQuery<PaymentLink[]>({
@@ -218,21 +217,15 @@ function GatewaysSection({ gateways }: { gateways: Gateway[] }) {
 function GatewayActions({ provider, providerName, gateway }: { provider: string; providerName: string; gateway?: Gateway }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [token, setToken] = useState(gateway?.access_token || "");
+  const [token, setToken] = useState("");
   const [publicKey, setPublicKey] = useState(gateway?.public_key || "");
   const [webhook, setWebhook] = useState(gateway?.webhook_url || "");
   const [env, setEnv] = useState(gateway?.environment || "sandbox");
 
   const save = useMutation({
     mutationFn: async (status: "connected" | "disconnected") => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) throw new Error("Sem usuário");
-      const payload = {
-        user_id: u.user.id, provider, access_token: token || null, public_key: publicKey || null,
-        webhook_url: webhook || null, environment: env, status, last_tested_at: new Date().toISOString(),
-      };
-      const { error } = await supabase.from("payment_gateways").upsert(payload, { onConflict: "user_id,provider" });
-      if (error) throw error;
+      if (status !== "connected") return;
+      await savePaymentGateway({ data: { provider: provider as "mercadopago" | "stripe" | "kiwify" | "hotmart" | "eduzz" | "monetizze", accessToken: token, publicKey, webhookUrl: webhook, environment: env as "sandbox" | "production" } });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["payment_gateways"] });
@@ -250,8 +243,7 @@ function GatewayActions({ provider, providerName, gateway }: { provider: string;
   const disconnect = useMutation({
     mutationFn: async () => {
       if (!gateway) return;
-      const { error } = await supabase.from("payment_gateways").delete().eq("id", gateway.id);
-      if (error) throw error;
+      await deletePaymentGateway({ data: { id: gateway.id } });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["payment_gateways"] });
@@ -271,7 +263,7 @@ function GatewayActions({ provider, providerName, gateway }: { provider: string;
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Configurar {providerName}</DialogTitle>
-            <DialogDescription>Suas credenciais ficam criptografadas e visíveis somente para você.</DialogDescription>
+            <DialogDescription>Suas credenciais ficam protegidas no servidor e nunca são exibidas novamente.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>

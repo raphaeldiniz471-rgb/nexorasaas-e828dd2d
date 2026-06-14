@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 
 async function buildSnapshot(supabase: any) {
@@ -115,7 +115,7 @@ function computeInsights(snap: Awaited<ReturnType<typeof buildSnapshot>>) {
 }
 
 export const getAssistantInsights = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const { supabase } = context;
     const snapshot = await buildSnapshot(supabase);
@@ -185,7 +185,7 @@ const PageSchema = z.object({
 });
 
 export const analyzePublishedSite = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) => z.object({ slug: z.string() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
@@ -206,5 +206,5 @@ ${JSON.stringify(site, null, 2)}`,
   });
 
 export const getAssistantSnapshot = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => buildSnapshot(context.supabase));

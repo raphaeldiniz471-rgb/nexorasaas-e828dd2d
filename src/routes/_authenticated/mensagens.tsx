@@ -85,15 +85,11 @@ function Mensagens() {
     },
   });
 
-  // Realtime conversations
+  // Atualização periódica protegida pelas políticas da tabela.
   useEffect(() => {
     if (!me) return;
-    const ch = supabase.channel("nx-conv")
-      .on("postgres_changes", { event: "*", schema: "public", table: "nx_conversations" }, () => {
-        qc.invalidateQueries({ queryKey: ["nx-conversations"] });
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    const id = setInterval(() => qc.invalidateQueries({ queryKey: ["nx-conversations"] }), 5000);
+    return () => clearInterval(id);
   }, [me, qc]);
 
   // Auto-select first for admin / own for user
@@ -218,19 +214,16 @@ function ChatPane({ conversation, me, onBack }: {
     },
   });
 
-  // Realtime messages + typing
+  // Atualização periódica protegida pelas políticas das tabelas.
   useEffect(() => {
-    const ch = supabase.channel(`nx-msg-${conversation.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "nx_messages", filter: `conversation_id=eq.${conversation.id}` }, () => {
-        qc.invalidateQueries({ queryKey: ["nx-messages", conversation.id] });
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "nx_typing", filter: `conversation_id=eq.${conversation.id}` }, async () => {
-        const { data } = await supabase.from("nx_typing").select("*").eq("conversation_id", conversation.id);
-        const other = (data ?? []).find((t: any) => t.user_id !== me.id && Date.now() - new Date(t.updated_at).getTime() < 5000);
-        setTyping(!!other);
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    const refresh = async () => {
+      qc.invalidateQueries({ queryKey: ["nx-messages", conversation.id] });
+      const { data } = await supabase.from("nx_typing").select("*").eq("conversation_id", conversation.id);
+      const other = (data ?? []).find((t: any) => t.user_id !== me.id && Date.now() - new Date(t.updated_at).getTime() < 5000);
+      setTyping(!!other);
+    };
+    const id = setInterval(refresh, 3000);
+    return () => clearInterval(id);
   }, [conversation.id, me.id, qc]);
 
   // Mark read + autoscroll

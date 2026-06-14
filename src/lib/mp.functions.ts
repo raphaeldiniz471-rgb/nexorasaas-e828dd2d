@@ -1,11 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
 const PRICE = 29.9;
 const PLAN_NAME = "Nexora Pro";
 
 export const createMpCheckout = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const token = process.env.MP_ACCESS_TOKEN;
     if (!token) throw new Error("MP_ACCESS_TOKEN não configurado");
@@ -55,7 +55,7 @@ export const createMpCheckout = createServerFn({ method: "POST" })
   });
 
 export const createCreditCheckout = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .inputValidator((d: { packageId: string }) => d)
   .handler(async ({ data, context }) => {
     const token = process.env.MP_ACCESS_TOKEN;

@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
 export const getMyCalendarFeed = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
     const { data: existing } = await supabase.from("calendar_feeds").select("token").eq("user_id", userId).maybeSingle();
@@ -13,7 +13,7 @@ export const getMyCalendarFeed = createServerFn({ method: "POST" })
   });
 
 export const rotateMyCalendarFeed = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
     await supabase.from("calendar_feeds").delete().eq("user_id", userId);

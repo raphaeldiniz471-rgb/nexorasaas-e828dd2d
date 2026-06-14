@@ -909,7 +909,7 @@ function BuilderPage() {
               </ResizablePanelGroup>
             </div>
 
-            {/* Mobile: swipe between 3 panes */}
+            {/* Mobile: one pane per selected tab */}
             <div
               className="lg:hidden h-full overflow-hidden"
               onTouchStart={(e) => {
@@ -923,13 +923,10 @@ function BuilderPage() {
                 setMobilePane((p) => Math.max(0, Math.min(2, p + (dx < 0 ? 1 : -1))) as 0 | 1 | 2);
               }}
             >
-              <div
-                className="flex h-full transition-transform duration-300 ease-out"
-                style={{ transform: `translateX(-${mobilePane * 100}%)`, width: "300%" }}
-              >
-                <div className="w-1/3 h-full">{ProjectsPanel}</div>
-                <div className="w-1/3 h-full">{ChatPanel}</div>
-                <div className="w-1/3 h-full">{PreviewPanel}</div>
+              <div className="h-full">
+                {mobilePane === 0 && ProjectsPanel}
+                {mobilePane === 1 && ChatPanel}
+                {mobilePane === 2 && PreviewPanel}
               </div>
             </div>
           </div>

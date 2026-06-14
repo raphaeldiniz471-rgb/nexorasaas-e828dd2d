@@ -124,15 +124,6 @@ function extractSiteNameFromHtml(html?: string | null): string {
   return title || ogTitle || h1 || "";
 }
 
-function formatCountdown(target?: string): string {
-  if (!target) return "—";
-  const diff = new Date(target).getTime() - Date.now();
-  if (diff <= 0) return "renovando…";
-  const h = Math.floor(diff / 3600000);
-  const m = Math.floor((diff % 3600000) / 60000);
-  return `${h}h ${m}m`;
-}
-
 function BuilderPage() {
   const qc = useQueryClient();
   const listFn = useServerFn(listProjects);
@@ -752,6 +743,31 @@ function BuilderPage() {
                     <Button
                       size="sm"
                       variant="ghost"
+                      className="h-7 w-7 p-0"
+                      disabled={!html}
+                      title="Tela cheia"
+                      onClick={() => iframeRef.current?.requestFullscreen()}
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 w-7 p-0"
+                      disabled={!publishedSlug}
+                      title="Compartilhar"
+                      onClick={async () => {
+                        if (!publicUrl) return;
+                        if (navigator.share) await navigator.share({ title: detail.data?.project?.name ?? "Site Nexora", url: publicUrl });
+                        else await navigator.clipboard.writeText(publicUrl);
+                        toast.success("Link pronto para compartilhar");
+                      }}
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
                       className="h-7 px-2 text-xs"
                       onClick={() => setEditMode(false)}
                     >
@@ -876,12 +892,15 @@ function BuilderPage() {
             {/* Desktop: resizable 3 panels */}
             <div className="hidden lg:block h-full">
               <ResizablePanelGroup orientation="horizontal">
-                <ResizablePanel defaultSize={20} minSize={14} maxSize={32}>
-                  {ProjectsPanel}
-                </ResizablePanel>
-                <ResizableHandle withHandle />
+                {!projectsCollapsed && <ResizablePanel defaultSize={20} minSize={14} maxSize={32}>{ProjectsPanel}</ResizablePanel>}
+                {!projectsCollapsed && <ResizableHandle withHandle />}
                 <ResizablePanel defaultSize={38} minSize={24}>
-                  {ChatPanel}
+                  <div className="relative h-full">
+                    <Button variant="ghost" size="sm" className="absolute left-1 top-1 z-20 h-8 w-8 p-0" onClick={() => setProjectsCollapsed((value) => !value)} title={projectsCollapsed ? "Abrir projetos" : "Fechar projetos"}>
+                      {projectsCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+                    </Button>
+                    {ChatPanel}
+                  </div>
                 </ResizablePanel>
                 <ResizableHandle withHandle />
                 <ResizablePanel defaultSize={42} minSize={24}>

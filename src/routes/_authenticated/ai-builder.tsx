@@ -585,7 +585,6 @@ function BuilderPage() {
                       A IA Nexora atua como agência: design, copy, UX e conversão.
                     </p>
                   </Card>
-                  </div>
                 </div>
               )}
               {messages.map((m) => {

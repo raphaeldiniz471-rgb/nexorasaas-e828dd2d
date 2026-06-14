@@ -418,16 +418,9 @@ function BuilderPage() {
               Crie sites premium conversando com a IA
             </div>
           </div>
-          <Badge variant="outline" className="gap-1 border-violet-500/40 h-7 px-2 text-xs shrink-0">
-            <Zap className="h-3 w-3 text-violet-400" /> {credits.data ? credits.data.total : "—"}
+          <Badge variant="outline" className="hidden sm:inline-flex h-7 border-primary/30 bg-primary/5 px-2.5 text-[10px] text-primary">
+            Workspace profissional
           </Badge>
-          <Button
-            asChild
-            size="sm"
-            className="h-7 px-2.5 text-xs bg-gradient-to-r from-violet-500 to-blue-500 shrink-0"
-          >
-            <Link to="/creditos">💎</Link>
-          </Button>
         </div>
 
         {/* Mobile pane tabs */}
@@ -470,8 +463,30 @@ function BuilderPage() {
                 </Button>
               </div>
             </div>
+            <div className="px-3 pb-2 space-y-2 border-b border-border/40">
+              <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/30 px-2.5 focus-within:border-primary/50">
+                <Search className="h-3.5 w-3.5 text-muted-foreground" />
+                <input
+                  value={projectSearch}
+                  onChange={(event) => setProjectSearch(event.target.value)}
+                  placeholder="Buscar projetos"
+                  className="min-w-0 flex-1 bg-transparent py-2 text-xs outline-hidden"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-1">
+                {[
+                  { label: "Recentes", Icon: Clock },
+                  { label: "Favoritos", Icon: Star },
+                  { label: "Templates", Icon: LayoutTemplate },
+                ].map(({ label, Icon }) => (
+                  <Button key={label} variant="ghost" size="sm" className="h-8 gap-1 px-1 text-[10px] text-muted-foreground" onClick={() => toast.message(`${label} em breve`)}>
+                    <Icon className="h-3 w-3" /> {label}
+                  </Button>
+                ))}
+              </div>
+            </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-1 min-h-0">
-              {projects.data?.map((p) => {
+              {projects.data?.filter((project) => project.name.toLowerCase().includes(projectSearch.toLowerCase())).map((p) => {
                 const pp = p as {
                   id: string;
                   name: string;
@@ -552,6 +567,10 @@ function BuilderPage() {
                     : "Nenhum projeto. Clique em + para criar."}
                 </div>
               )}
+            </div>
+            <div className="border-t border-border/40 p-2 grid grid-cols-2 gap-1">
+              <Button asChild variant="ghost" size="sm" className="justify-start gap-2 text-xs text-muted-foreground"><Link to="/configuracoes"><Settings className="h-3.5 w-3.5" /> Configurações</Link></Button>
+              <Button asChild variant="ghost" size="sm" className="justify-start gap-2 text-xs text-muted-foreground"><Link to="/perfil"><User className="h-3.5 w-3.5" /> Perfil</Link></Button>
             </div>
           </div>
         );
@@ -636,6 +655,7 @@ function BuilderPage() {
                 </div>
               )}
             </div>
+            {attachments.length > 0 && <div className="border-t border-border/40 px-3 pt-2 flex flex-wrap gap-1.5">{attachments.map((file) => <Badge key={`${file.name}-${file.type}`} variant="secondary" className="gap-1 text-[10px]"><Paperclip className="h-3 w-3" />{file.name}<button type="button" aria-label={`Remover ${file.name}`} onClick={() => setAttachments((current) => current.filter((item) => item !== file))}><X className="h-3 w-3" /></button></Badge>)}</div>}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -643,6 +663,10 @@ function BuilderPage() {
               }}
               className="border-t border-border/40 p-3 flex gap-2 items-end bg-background/50"
             >
+              <label className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-xl border border-border/60 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground" title="Anexar imagens, logos, PDFs, vídeos ou referências">
+                <Paperclip className="h-4 w-4" />
+                <input type="file" multiple accept="image/*,application/pdf,video/*" className="hidden" onChange={(event) => { const files = Array.from(event.target.files ?? []); setAttachments((current) => [...current, ...files.map((file) => ({ name: file.name, type: file.type }))]); event.target.value = ""; }} />
+              </label>
               <textarea
                 ref={inputRef}
                 value={input}
@@ -670,9 +694,7 @@ function BuilderPage() {
                 )}
               </Button>
             </form>
-            <div className="px-3 pb-2 text-[10px] text-muted-foreground inline-flex items-center gap-1">
-              <Clock className="h-3 w-3" /> Renova em {formatCountdown(credits.data?.nextResetAt)}
-            </div>
+            <div className="px-3 pb-2 text-[10px] text-muted-foreground">A IA mantém o contexto completo deste projeto.</div>
           </div>
         );
 

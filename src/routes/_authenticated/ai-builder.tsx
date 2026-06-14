@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import {
   Rocket,
   Plus,
+  Search,
+  Star,
   Trash2,
   Monitor,
   Tablet,
@@ -13,7 +15,6 @@ import {
   Send,
   Loader2,
   Sparkles,
-  Zap,
   Download,
   History,
   Bot,
@@ -37,6 +38,13 @@ import {
   Activity,
   Code2,
   X,
+  Paperclip,
+  Share2,
+  Maximize2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  LayoutTemplate,
+  Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -60,16 +68,12 @@ import {
   duplicateProject,
   setProjectArchived,
   saveVisualEdit,
-  classifyIntent,
-  COST,
-  INTENT_LABEL,
 } from "@/lib/ai-builder.functions";
 import {
   publishProject,
   getProjectPublication,
   unpublishProject,
 } from "@/lib/site-publish.functions";
-import { getCreditsState } from "@/lib/credits.functions";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??
@@ -140,7 +144,6 @@ function BuilderPage() {
   const getFn = useServerFn(getProject);
   const chatFn = useServerFn(chatBuilder);
   const setVerFn = useServerFn(setActiveVersion);
-  const creditsFn = useServerFn(getCreditsState);
   const publishFn = useServerFn(publishProject);
   const getPubFn = useServerFn(getProjectPublication);
   const unpubFn = useServerFn(unpublishProject);
@@ -151,12 +154,6 @@ function BuilderPage() {
     queryKey: ["aib-projects", showArchived],
     queryFn: () => listFn({ data: { includeArchived: showArchived } }),
   });
-  const credits = useQuery({
-    queryKey: ["credits-state"],
-    queryFn: () => creditsFn(),
-    refetchInterval: 30000,
-  });
-
   const [activeId, setActiveId] = useState<string | null>(null);
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
@@ -168,6 +165,9 @@ function BuilderPage() {
   const [editMode, setEditMode] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [healthOpen, setHealthOpen] = useState(false);
+  const [projectSearch, setProjectSearch] = useState("");
+  const [projectsCollapsed, setProjectsCollapsed] = useState(false);
+  const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -274,13 +274,6 @@ function BuilderPage() {
   const send = async (text: string) => {
     const t = text.trim();
     if (!t || sending) return;
-    const hasVersion = !!detail.data?.current;
-    const intent = classifyIntent(t, hasVersion);
-    const cost = COST[intent];
-    const ok = window.confirm(
-      `Esta ação consumirá ${cost} Crédito${cost > 1 ? "s" : ""} Nexora.\n\n${INTENT_LABEL[intent]}\n\nConfirmar?`,
-    );
-    if (!ok) return;
     let projectId = activeId;
     if (!projectId) {
       const row = await createFn({ data: { name: t.slice(0, 50) } });
@@ -291,22 +284,21 @@ function BuilderPage() {
     setInput("");
     setSending(true);
     try {
-      const res = await chatFn({ data: { projectId, message: t } });
+      const attachmentContext = attachments.length
+        ? `\n\nReferências anexadas: ${attachments.map((file) => `${file.name} (${file.type || "arquivo"})`).join(", ")}. Considere esses materiais como contexto do projeto.`
+        : "";
+      const res = await chatFn({ data: { projectId, message: `${t}${attachmentContext}` } });
       if (
         (res as { ok?: boolean }).ok === false &&
         (res as { code?: string }).code === "NO_CREDITS"
       ) {
-        toast.error("Você ficou sem Créditos Nexora.", {
-          action: { label: "Comprar", onClick: () => (window.location.href = "/creditos") },
-        });
-      } else if (res.cost > 0) {
-        toast.success(`Atualizado · -${res.cost} crédito${res.cost > 1 ? "s" : ""}`);
+        toast.error("Seu limite de uso foi atingido. Tente novamente mais tarde.");
       } else {
-        toast.message("Resposta gerada sem consumo de créditos.");
+        toast.success("Projeto atualizado");
       }
+      setAttachments([]);
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),
-        qc.invalidateQueries({ queryKey: ["credits-state"] }),
         qc.invalidateQueries({ queryKey: ["aib-projects"] }),
         qc.invalidateQueries({ queryKey: ["aib-publication", projectId] }),
       ]);

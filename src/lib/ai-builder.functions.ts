@@ -480,7 +480,9 @@ export const chatBuilder = createServerFn({ method: "POST" })
       }
     }
 
-    const userPrompt = `Pedido do usuário: ${data.message}${visualContext}${contextHtml}`;
+    const userPrompt = `Pedido do usuário: ${data.message}
+
+Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e demais informações comerciais. Não omita esses dados do HTML final.${visualContext}${contextHtml}`;
 
     const refund = async (reason: string) => {
       if (hasUnlimitedCredits) return;

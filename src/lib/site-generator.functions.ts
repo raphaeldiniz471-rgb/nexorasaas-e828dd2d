@@ -302,6 +302,29 @@ function cleanFont(value: string | undefined) {
   return match ?? DEFAULT_SITE.font;
 }
 
+function extractContact(prompt: string): SiteContact {
+  const email = prompt.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)?.[0] ?? "";
+  const phone =
+    prompt.match(/(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4}/)?.[0] ?? "";
+  const whatsapp =
+    prompt.match(/(?:whatsapp|zap)[:\s-]*((?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4})/i)?.[1] ??
+    phone;
+  const instagram =
+    prompt.match(/(?:instagram|insta|@)(?:[:\s-]*)?(@?[a-z0-9._]{2,30})/i)?.[1]?.replace(/^@?/, "@") ??
+    "";
+  const address =
+    prompt
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .find((line) =>
+        /(rua|avenida|av\.?|travessa|alameda|praça|rodovia|estrada|bairro|cep|n[ºo°]?|numero|número)/i.test(
+          line,
+        ),
+      ) ?? "";
+
+  return { phone, email, address, whatsapp, instagram };
+}
+
 function extractJsonObject(text: string) {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i)?.[1];
   const raw = fenced ?? text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);

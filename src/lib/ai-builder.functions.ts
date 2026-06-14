@@ -113,12 +113,20 @@ function injectBadge(html: string): string {
 
 type VisualReference = { title?: string; imageUrl?: string; url?: string };
 
+function stripSensitiveContext(value: string) {
+  return value
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
+    .replace(/(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4}/g, "[phone]")
+    .replace(/(?:rua|avenida|av\.?|travessa|alameda|praça|rodovia|estrada)[^\n,;]*/gi, "[address]");
+}
+
 async function researchAndGenerateImages(
   brief: string,
   projectId: string,
   lovableKey: string,
   supabaseAdmin: SupabaseClient<Database>,
 ) {
+  const safeBrief = stripSensitiveContext(brief).slice(0, 900);
   const firecrawlKey = process.env.FIRECRAWL_API_KEY;
   let references: VisualReference[] = [];
   if (firecrawlKey) {
@@ -126,7 +134,7 @@ async function researchAndGenerateImages(
       method: "POST",
       headers: { Authorization: `Bearer ${firecrawlKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        query: `${brief.slice(0, 500)} premium website photography visual references`,
+        query: `${safeBrief.slice(0, 500)} premium website photography visual references`,
         limit: 5,
         sources: ["images"],
       }),
@@ -147,27 +155,17 @@ async function researchAndGenerateImages(
         method: "POST",
         headers: { "Content-Type": "application/json", "Lovable-API-Key": lovableKey },
         body: JSON.stringify({
-          model: "google/gemini-3.1-flash-image-preview",
-          messages: [
-            {
-              role: "user",
-              content: [
-                {
-                  type: "text",
-                  text: `Crie uma ${role} original para um site baseado neste briefing: ${brief}. Direção pesquisada na web:\n${referenceDirection || "Sem referências externas disponíveis."}\nAnalise as referências anexadas apenas para composição, luz, atmosfera e linguagem visual; não copie marcas, pessoas ou layouts. Sem texto, sem logotipos, fotografia publicitária premium e coerente com o nicho.`,
-                },
-                ...references
-                  .slice(0, 3)
-                  .flatMap((item) =>
-                    item.imageUrl ? [{ type: "image_url", image_url: { url: item.imageUrl } }] : [],
-                  ),
-              ],
-            },
-          ],
-          modalities: ["image", "text"],
+          model: "openai/gpt-image-2",
+          prompt: `Crie uma ${role} original para um site baseado neste briefing: ${safeBrief}. Direção visual pesquisada na web: ${referenceDirection || "Sem referências externas disponíveis."} Use isso só como inspiração de composição, luz, enquadramento e atmosfera. Gere imagem publicitária profissional, ultrarrealista, aparência 4k, sem texto, sem logotipos, sem marcas d'água.`,
+          size: "1536x1024",
+          quality: "low",
+          n: 1,
         }),
       });
-      if (!response.ok) throw new Error(`Falha ao gerar imagem (${response.status})`);
+      if (!response.ok) {
+        const reason = await response.text().catch(() => "");
+        throw new Error(`Falha ao gerar imagem (${response.status}) ${reason.slice(0, 300)}`);
+      }
       const json = (await response.json()) as { data?: Array<{ b64_json?: string }> };
       const encoded = json.data?.[0]?.b64_json;
       if (!encoded) throw new Error("Imagem não retornada");
@@ -482,7 +480,9 @@ export const chatBuilder = createServerFn({ method: "POST" })
       }
     }
 
-    const userPrompt = `Pedido do usuário: ${data.message}${visualContext}${contextHtml}`;
+    const userPrompt = `Pedido do usuário: ${data.message}
+
+Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e demais informações comerciais. Não omita esses dados do HTML final.${visualContext}${contextHtml}`;
 
     const refund = async (reason: string) => {
       if (hasUnlimitedCredits) return;

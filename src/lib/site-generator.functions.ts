@@ -55,6 +55,13 @@ const SiteSchema = z.object({
     .max(6),
   cta: z.object({ headline: z.string(), sub: z.string(), button: z.string() }),
   footer: z.string(),
+  contact: z.object({
+    phone: z.string(),
+    email: z.string(),
+    address: z.string(),
+    whatsapp: z.string(),
+    instagram: z.string(),
+  }),
   imageKeywords: z.array(z.string()).min(3).max(6),
   images: z.object({ hero: z.string(), gallery: z.array(z.string()).min(3).max(6) }),
 });
@@ -134,10 +141,22 @@ const DraftSiteSchema = z
       .partial()
       .optional(),
     footer: z.string().optional(),
+    contact: z
+      .object({
+        phone: z.string().optional(),
+        email: z.string().optional(),
+        address: z.string().optional(),
+        whatsapp: z.string().optional(),
+        instagram: z.string().optional(),
+      })
+      .partial()
+      .optional(),
   })
   .passthrough();
 
 export type SiteSpec = z.infer<typeof SiteSchema>;
+
+type SiteContact = SiteSpec["contact"];
 
 const DEFAULT_SITE: SiteSpec = {
   brand: "Studio Prime",
@@ -247,6 +266,13 @@ const DEFAULT_SITE: SiteSpec = {
     button: "Quero meu site",
   },
   footer: "© Studio Prime. Todos os direitos reservados.",
+  contact: {
+    phone: "",
+    email: "",
+    address: "",
+    whatsapp: "",
+    instagram: "",
+  },
   imageKeywords: ["modern office", "creative team", "premium workspace"],
   images: {
     hero: "",
@@ -274,6 +300,30 @@ function cleanHex(value: string | undefined, fallback: string) {
 function cleanFont(value: string | undefined) {
   const match = FONT_OPTIONS.find((font) => font.toLowerCase() === value?.trim().toLowerCase());
   return match ?? DEFAULT_SITE.font;
+}
+
+function extractContact(prompt: string): SiteContact {
+  const email = prompt.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)?.[0] ?? "";
+  const phone = prompt.match(/(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4}/)?.[0] ?? "";
+  const whatsapp =
+    prompt.match(
+      /(?:whatsapp|zap)[:\s-]*((?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4})/i,
+    )?.[1] ?? phone;
+  const instagram =
+    prompt
+      .match(/(?:instagram|insta|@)(?:[:\s-]*)?(@?[a-z0-9._]{2,30})/i)?.[1]
+      ?.replace(/^@?/, "@") ?? "";
+  const address =
+    prompt
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .find((line) =>
+        /(rua|avenida|av\.?|travessa|alameda|praça|rodovia|estrada|bairro|cep|n[ºo°]?|numero|número)/i.test(
+          line,
+        ),
+      ) ?? "";
+
+  return { phone, email, address, whatsapp, instagram };
 }
 
 function extractJsonObject(text: string) {
@@ -333,6 +383,15 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
   const fallbackTestimonials = DEFAULT_SITE.testimonials;
   const fallbackPricing = DEFAULT_SITE.pricing;
   const fallbackFaq = DEFAULT_SITE.faq;
+  const promptSource =
+    typeof raw.prompt === "string"
+      ? raw.prompt
+      : typeof raw.briefing === "string"
+        ? raw.briefing
+        : typeof raw.prompt_original === "string"
+          ? raw.prompt_original
+          : "";
+  const extractedContact = extractContact(promptSource);
 
   return SiteSchema.parse({
     brand: cleanText(
@@ -505,6 +564,13 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
       button: cleanText(draft.cta?.button, DEFAULT_SITE.cta.button),
     },
     footer: cleanText(draft.footer, DEFAULT_SITE.footer),
+    contact: {
+      phone: cleanText(draft.contact?.phone, extractedContact.phone),
+      email: cleanText(draft.contact?.email, extractedContact.email),
+      address: cleanText(draft.contact?.address, extractedContact.address),
+      whatsapp: cleanText(draft.contact?.whatsapp, extractedContact.whatsapp),
+      instagram: cleanText(draft.contact?.instagram, extractedContact.instagram),
+    },
     imageKeywords: (() => {
       const rawKw = (draft as { imageKeywords?: unknown }).imageKeywords;
       const list = Array.isArray(rawKw)
@@ -519,12 +585,12 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
         : [];
       const kws = (list.length >= 3 ? list : [...list, ...DEFAULT_SITE.imageKeywords]).slice(0, 6);
       return {
-        hero: imageUrl(kws[0], 1600, 900),
+        hero: imageUrl(kws[0], 3840, 2160),
         gallery: kws
           .slice(1, 4)
           .concat(kws)
           .slice(0, 3)
-          .map((k) => imageUrl(k, 800, 600)),
+          .map((k) => imageUrl(k, 2160, 1440)),
       };
     })(),
   });
@@ -559,6 +625,8 @@ export const generateSite = createServerFn({ method: "POST" })
           "Retorne SOMENTE JSON válido, sem markdown, sem texto extra.",
         prompt: `Gere a especificação de um site PREMIUM para: "${data.prompt}".
 
+Use TODAS as informações do prompt, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e detalhes comerciais quando forem fornecidos. Não descarte dados de contato por serem pessoais; incorpore-os ao site.
+
 Retorne EXATAMENTE este JSON (mesmas chaves, mesma estrutura, sem chaves extras, sem markdown):
 {
   "brand": "nome curto da marca/empresa",
@@ -573,6 +641,8 @@ Retorne EXATAMENTE este JSON (mesmas chaves, mesma estrutura, sem chaves extras,
   "faq": [{ "q": "", "a": "" }, ...3 a 5 itens],
   "cta": { "headline": "", "sub": "", "button": "" },
   "footer": "© Marca. Todos os direitos reservados.",
+  "contact": { "phone": "", "email": "", "address": "", "whatsapp": "", "instagram": "" },
+  "prompt_original": "repita integralmente o briefing recebido para preservar contexto e contato",
   "imageKeywords": ["3 a 5 termos de BUSCA em INGLÊS, ultra específicos do nicho, separados por palavras (ex: barbearia → 'barber shop haircut', 'mens fade haircut', 'beard grooming', 'vintage barber chair'). Imagens 4k ultrarrealistas reais do nicho."]
 }
 

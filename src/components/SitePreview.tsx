@@ -25,7 +25,8 @@ export function SitePreview({
     els.forEach((el) => {
       el.style.opacity = "0";
       el.style.transform = "translateY(24px)";
-      el.style.transition = "opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1)";
+      el.style.transition =
+        "opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1)";
     });
     const io = new IntersectionObserver(
       (entries) => {
@@ -47,7 +48,17 @@ export function SitePreview({
     return () => io.disconnect();
   }, [spec]);
 
-  const E = ({ value, onSet, className, as = "span" }: { value: string; onSet: (v: string) => void; className?: string; as?: "span" | "h1" | "h2" | "h3" | "p" | "div" }) => {
+  const E = ({
+    value,
+    onSet,
+    className,
+    as = "span",
+  }: {
+    value: string;
+    onSet: (v: string) => void;
+    className?: string;
+    as?: "span" | "h1" | "h2" | "h3" | "p" | "div";
+  }) => {
     const Tag = as as keyof React.JSX.IntrinsicElements;
     return (
       <Tag
@@ -65,6 +76,12 @@ export function SitePreview({
   const cardBorder = `1px solid ${p.text}14`;
   const accentGrad = `linear-gradient(135deg, ${p.accent}, ${p.accent2})`;
   const heroGlow = `radial-gradient(60% 50% at 50% 0%, ${p.accent}33, transparent 70%), radial-gradient(40% 40% at 80% 30%, ${p.accent2}22, transparent 70%), radial-gradient(40% 40% at 15% 70%, ${p.accent}1a, transparent 70%)`;
+  const contactHref =
+    spec.contact.whatsapp || spec.contact.phone
+      ? `https://wa.me/${(spec.contact.whatsapp || spec.contact.phone).replace(/\D/g, "")}`
+      : spec.contact.email
+        ? `mailto:${spec.contact.email}`
+        : `mailto:contato@${spec.brand.toLowerCase().replace(/[^a-z0-9]+/g, "") || "site"}.com?subject=${encodeURIComponent("Contato via site - " + spec.brand)}`;
 
   return (
     <div
@@ -100,25 +117,48 @@ export function SitePreview({
         style={{ background: `${p.bg}aa`, borderBottom: `1px solid ${p.text}10` }}
       >
         <a href="#top" className="text-base font-bold tracking-tight" style={{ color: p.text }}>
-          <E value={spec.brand} onSet={(v) => set({ brand: v })} className="text-base font-bold tracking-tight" />
+          <E
+            value={spec.brand}
+            onSet={(v) => set({ brand: v })}
+            className="text-base font-bold tracking-tight"
+          />
         </a>
         <div className="hidden gap-7 text-sm md:flex" style={{ color: p.muted }}>
-          <a href="#features" className="nx-link cursor-pointer">Recursos</a>
-          <a href="#stats" className="nx-link cursor-pointer">Resultados</a>
-          <a href="#testimonials" className="nx-link cursor-pointer">Depoimentos</a>
-          <a href="#faq" className="nx-link cursor-pointer">FAQ</a>
-          <a href="#cta" className="nx-link cursor-pointer">Contato</a>
+          <a href="#features" className="nx-link cursor-pointer">
+            Recursos
+          </a>
+          <a href="#stats" className="nx-link cursor-pointer">
+            Resultados
+          </a>
+          <a href="#testimonials" className="nx-link cursor-pointer">
+            Depoimentos
+          </a>
+          <a href="#faq" className="nx-link cursor-pointer">
+            FAQ
+          </a>
+          <a href="#cta" className="nx-link cursor-pointer">
+            Contato
+          </a>
         </div>
-        <a href="#cta" className="nx-btn nx-grad-anim rounded-full px-4 py-2 text-xs font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 8px 24px -8px ${p.accent}` }}>
+        <a
+          href="#cta"
+          className="nx-btn nx-grad-anim rounded-full px-4 py-2 text-xs font-semibold"
+          style={{ background: accentGrad, color: p.bg, boxShadow: `0 8px 24px -8px ${p.accent}` }}
+        >
           {spec.hero.ctaPrimary}
         </a>
       </nav>
 
-
       <header className="relative overflow-hidden px-8 py-28 text-center">
         <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
-        <div className="pointer-events-none absolute left-[10%] top-[20%] h-40 w-40 rounded-full blur-3xl nx-float" style={{ background: p.accent, opacity: .35 }} />
-        <div className="pointer-events-none absolute right-[12%] top-[40%] h-52 w-52 rounded-full blur-3xl nx-float" style={{ background: p.accent2, opacity: .25, animationDelay: "1.5s" }} />
+        <div
+          className="pointer-events-none absolute left-[10%] top-[20%] h-40 w-40 rounded-full blur-3xl nx-float"
+          style={{ background: p.accent, opacity: 0.35 }}
+        />
+        <div
+          className="pointer-events-none absolute right-[12%] top-[40%] h-52 w-52 rounded-full blur-3xl nx-float"
+          style={{ background: p.accent2, opacity: 0.25, animationDelay: "1.5s" }}
+        />
         <div className="relative nx-fadein">
           <E
             value={spec.hero.eyebrow}
@@ -138,17 +178,40 @@ export function SitePreview({
             className="mx-auto mt-6 max-w-xl text-base md:text-lg"
           />
           <div className="mt-10 flex flex-wrap justify-center gap-3">
-            <a href="#cta" className="nx-btn nx-grad-anim rounded-full px-7 py-3.5 text-sm font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}>
+            <a
+              href="#cta"
+              className="nx-btn nx-grad-anim rounded-full px-7 py-3.5 text-sm font-semibold"
+              style={{
+                background: accentGrad,
+                color: p.bg,
+                boxShadow: `0 20px 60px -15px ${p.accent}`,
+              }}
+            >
               {spec.hero.ctaPrimary}
             </a>
-            <a href="#features" className="nx-btn rounded-full border px-7 py-3.5 text-sm font-semibold backdrop-blur" style={{ borderColor: `${p.text}22`, color: p.text, background: `${p.surface}55` }}>
+            <a
+              href="#features"
+              className="nx-btn rounded-full border px-7 py-3.5 text-sm font-semibold backdrop-blur"
+              style={{ borderColor: `${p.text}22`, color: p.text, background: `${p.surface}55` }}
+            >
               {spec.hero.ctaSecondary}
             </a>
           </div>
           {spec.images?.hero && (
-            <div className="relative mx-auto mt-16 max-w-5xl overflow-hidden rounded-3xl border" style={{ borderColor: `${p.text}1f`, boxShadow: `0 40px 120px -30px ${p.accent}` }}>
-              <img src={sanitizeImageUrl(spec.images.hero, spec.brand)} alt={spec.hero.headline} loading="lazy" className="h-[380px] w-full object-cover md:h-[520px]" />
-              <div className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 40%, ${p.bg}cc)` }} />
+            <div
+              className="relative mx-auto mt-16 max-w-5xl overflow-hidden rounded-3xl border"
+              style={{ borderColor: `${p.text}1f`, boxShadow: `0 40px 120px -30px ${p.accent}` }}
+            >
+              <img
+                src={sanitizeImageUrl(spec.images.hero, spec.brand)}
+                alt={spec.hero.headline}
+                loading="lazy"
+                className="h-[380px] w-full object-cover md:h-[520px]"
+              />
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{ background: `linear-gradient(180deg, transparent 40%, ${p.bg}cc)` }}
+              />
             </div>
           )}
         </div>
@@ -158,22 +221,54 @@ export function SitePreview({
         <section className="px-8 py-20" data-reveal>
           <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 md:grid-cols-3">
             {spec.images.gallery.map((src, i) => (
-              <div key={i} data-reveal data-delay={i * 80} className="nx-card group relative overflow-hidden rounded-2xl border" style={{ borderColor: `${p.text}14` }}>
-                <img src={sanitizeImageUrl(src, `${spec.brand} ${spec.tagline}`)} alt="" loading="lazy" className="h-64 w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                <div className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 55%, ${p.bg}aa)` }} />
+              <div
+                key={i}
+                data-reveal
+                data-delay={i * 80}
+                className="nx-card group relative overflow-hidden rounded-2xl border"
+                style={{ borderColor: `${p.text}14` }}
+              >
+                <img
+                  src={sanitizeImageUrl(src, `${spec.brand} ${spec.tagline}`)}
+                  alt=""
+                  loading="lazy"
+                  className="h-64 w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+                <div
+                  className="pointer-events-none absolute inset-0"
+                  style={{ background: `linear-gradient(180deg, transparent 55%, ${p.bg}aa)` }}
+                />
               </div>
             ))}
           </div>
         </section>
       ) : null}
 
-
       <section id="stats" className="px-8" data-reveal>
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden rounded-2xl md:grid-cols-3" style={{ background: `${p.text}10`, border: cardBorder }}>
+        <div
+          className="mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden rounded-2xl md:grid-cols-3"
+          style={{ background: `${p.text}10`, border: cardBorder }}
+        >
           {spec.stats.map((s, i) => (
-            <div key={i} className="px-6 py-10 text-center backdrop-blur" style={{ background: glass }}>
-              <div className="text-3xl font-bold md:text-5xl" style={{ background: accentGrad, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>{s.value}</div>
-              <div className="mt-2 text-xs uppercase tracking-[0.18em]" style={{ color: p.muted }}>{s.label}</div>
+            <div
+              key={i}
+              className="px-6 py-10 text-center backdrop-blur"
+              style={{ background: glass }}
+            >
+              <div
+                className="text-3xl font-bold md:text-5xl"
+                style={{
+                  background: accentGrad,
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                  backgroundClip: "text",
+                }}
+              >
+                {s.value}
+              </div>
+              <div className="mt-2 text-xs uppercase tracking-[0.18em]" style={{ color: p.muted }}>
+                {s.label}
+              </div>
             </div>
           ))}
         </div>
@@ -181,32 +276,73 @@ export function SitePreview({
 
       <section id="features" className="px-8 py-28">
         <div className="mx-auto max-w-6xl">
-          <h2 data-reveal className="max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">Tudo o que você precisa. Nada que você não precisa.</h2>
+          <h2 data-reveal className="max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">
+            Tudo o que você precisa. Nada que você não precisa.
+          </h2>
           <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
             {spec.features.map((f, i) => (
-              <div key={i} data-reveal data-delay={i * 80} className="nx-card rounded-2xl border p-7 backdrop-blur" style={{ background: glass, borderColor: `${p.text}14` }}>
-                <div className="grid h-11 w-11 place-items-center rounded-xl text-xl" style={{ background: `linear-gradient(135deg, ${p.accent}33, ${p.accent2}22)`, border: `1px solid ${p.accent}33` }}>{f.icon}</div>
+              <div
+                key={i}
+                data-reveal
+                data-delay={i * 80}
+                className="nx-card rounded-2xl border p-7 backdrop-blur"
+                style={{ background: glass, borderColor: `${p.text}14` }}
+              >
+                <div
+                  className="grid h-11 w-11 place-items-center rounded-xl text-xl"
+                  style={{
+                    background: `linear-gradient(135deg, ${p.accent}33, ${p.accent2}22)`,
+                    border: `1px solid ${p.accent}33`,
+                  }}
+                >
+                  {f.icon}
+                </div>
                 <h3 className="mt-5 text-lg font-semibold">{f.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed" style={{ color: p.muted }}>{f.desc}</p>
+                <p className="mt-2 text-sm leading-relaxed" style={{ color: p.muted }}>
+                  {f.desc}
+                </p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="testimonials" className="relative px-8 py-28" style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}aa, ${p.surface}00)` }}>
+      <section
+        id="testimonials"
+        className="relative px-8 py-28"
+        style={{
+          background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}aa, ${p.surface}00)`,
+        }}
+      >
         <div className="mx-auto max-w-6xl">
-          <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">Quem usa, recomenda.</h2>
+          <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">
+            Quem usa, recomenda.
+          </h2>
           <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
             {spec.testimonials.map((t, i) => (
-              <div key={i} data-reveal data-delay={i * 80} className="nx-card rounded-2xl p-7 backdrop-blur" style={{ background: glass, border: cardBorder }}>
-                <div className="text-3xl leading-none" style={{ color: p.accent }}>"</div>
+              <div
+                key={i}
+                data-reveal
+                data-delay={i * 80}
+                className="nx-card rounded-2xl p-7 backdrop-blur"
+                style={{ background: glass, border: cardBorder }}
+              >
+                <div className="text-3xl leading-none" style={{ color: p.accent }}>
+                  "
+                </div>
                 <p className="mt-2 text-sm leading-relaxed">{t.quote}</p>
                 <div className="mt-5 flex items-center gap-3">
-                  <div className="grid h-9 w-9 place-items-center rounded-full text-xs font-bold" style={{ background: accentGrad, color: p.bg }}>{t.name.charAt(0)}</div>
+                  <div
+                    className="grid h-9 w-9 place-items-center rounded-full text-xs font-bold"
+                    style={{ background: accentGrad, color: p.bg }}
+                  >
+                    {t.name.charAt(0)}
+                  </div>
                   <div>
                     <div className="text-sm font-semibold">{t.name}</div>
-                    <div className="text-xs" style={{ color: p.muted }}>{t.role}</div>
+                    <div className="text-xs" style={{ color: p.muted }}>
+                      {t.role}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -215,18 +351,36 @@ export function SitePreview({
         </div>
       </section>
 
-
-      <section id="faq" className="px-8 py-28" style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}99)` }}>
+      <section
+        id="faq"
+        className="px-8 py-28"
+        style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}99)` }}
+      >
         <div className="mx-auto max-w-3xl">
-          <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">Perguntas frequentes</h2>
+          <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">
+            Perguntas frequentes
+          </h2>
           <div className="mt-10 space-y-3">
             {spec.faq.map((f, i) => (
-              <details key={i} data-reveal data-delay={i * 60} className="nx-card group rounded-2xl p-5 backdrop-blur" style={{ background: glass, border: cardBorder }}>
+              <details
+                key={i}
+                data-reveal
+                data-delay={i * 60}
+                className="nx-card group rounded-2xl p-5 backdrop-blur"
+                style={{ background: glass, border: cardBorder }}
+              >
                 <summary className="cursor-pointer list-none text-sm font-semibold flex items-center justify-between">
                   <span>{f.q}</span>
-                  <span className="ml-4 text-lg transition-transform group-open:rotate-45" style={{ color: p.accent }}>+</span>
+                  <span
+                    className="ml-4 text-lg transition-transform group-open:rotate-45"
+                    style={{ color: p.accent }}
+                  >
+                    +
+                  </span>
                 </summary>
-                <p className="mt-3 text-sm leading-relaxed" style={{ color: p.muted }}>{f.a}</p>
+                <p className="mt-3 text-sm leading-relaxed" style={{ color: p.muted }}>
+                  {f.a}
+                </p>
               </details>
             ))}
           </div>
@@ -234,28 +388,54 @@ export function SitePreview({
       </section>
 
       <section id="cta" className="px-8 py-28 text-center">
-        <div data-reveal className="relative mx-auto max-w-3xl overflow-hidden rounded-3xl p-12 md:p-16" style={{
-          background: `linear-gradient(135deg, ${p.accent}26, ${p.accent2}14, ${p.surface}cc)`,
-          border: `1px solid ${p.accent}55`,
-          boxShadow: `0 40px 100px -30px ${p.accent}`,
-        }}>
-          <div className="pointer-events-none absolute -top-20 left-1/2 h-60 w-60 -translate-x-1/2 rounded-full blur-3xl" style={{ background: p.accent, opacity: .35, animation: "nx-pulse 4s ease-in-out infinite" }} />
+        <div
+          data-reveal
+          className="relative mx-auto max-w-3xl overflow-hidden rounded-3xl p-12 md:p-16"
+          style={{
+            background: `linear-gradient(135deg, ${p.accent}26, ${p.accent2}14, ${p.surface}cc)`,
+            border: `1px solid ${p.accent}55`,
+            boxShadow: `0 40px 100px -30px ${p.accent}`,
+          }}
+        >
+          <div
+            className="pointer-events-none absolute -top-20 left-1/2 h-60 w-60 -translate-x-1/2 rounded-full blur-3xl"
+            style={{
+              background: p.accent,
+              opacity: 0.35,
+              animation: "nx-pulse 4s ease-in-out infinite",
+            }}
+          />
           <div className="relative">
             <h2 className="text-3xl font-bold tracking-tight md:text-5xl">{spec.cta.headline}</h2>
-            <p className="mx-auto mt-5 max-w-md text-sm md:text-base" style={{ color: p.muted }}>{spec.cta.sub}</p>
+            <p className="mx-auto mt-5 max-w-md text-sm md:text-base" style={{ color: p.muted }}>
+              {spec.cta.sub}
+            </p>
             <a
-              href={`mailto:contato@${spec.brand.toLowerCase().replace(/[^a-z0-9]+/g, "") || "site"}.com?subject=${encodeURIComponent("Contato via site - " + spec.brand)}`}
+              href={contactHref}
               className="nx-btn nx-grad-anim mt-9 inline-block rounded-full px-8 py-4 text-sm font-semibold"
-              style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}
+              style={{
+                background: accentGrad,
+                color: p.bg,
+                boxShadow: `0 20px 60px -15px ${p.accent}`,
+              }}
             >
               {spec.cta.button}
             </a>
+            {(spec.contact.phone || spec.contact.email || spec.contact.address) && (
+              <div className="mt-6 space-y-1 text-sm" style={{ color: p.muted }}>
+                {spec.contact.phone ? <div>{spec.contact.phone}</div> : null}
+                {spec.contact.email ? <div>{spec.contact.email}</div> : null}
+                {spec.contact.address ? <div>{spec.contact.address}</div> : null}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-
-      <footer className="px-8 py-10 text-center text-xs" style={{ color: p.muted, borderTop: `1px solid ${p.text}10` }}>
+      <footer
+        className="px-8 py-10 text-center text-xs"
+        style={{ color: p.muted, borderTop: `1px solid ${p.text}10` }}
+      >
         <div>{spec.footer}</div>
       </footer>
 
@@ -265,11 +445,35 @@ export function SitePreview({
           target="_blank"
           rel="noreferrer"
           className="nx-btn fixed bottom-4 right-4 z-[60] inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium shadow-2xl backdrop-blur-xl"
-          style={{ borderColor: `${p.text}22`, background: `${p.bg}cc`, color: p.text, boxShadow: `0 10px 30px -10px ${p.accent}` }}
+          style={{
+            borderColor: `${p.text}22`,
+            background: `${p.bg}cc`,
+            color: p.text,
+            boxShadow: `0 10px 30px -10px ${p.accent}`,
+          }}
         >
-          <span style={{ background: accentGrad, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>⚡</span>
+          <span
+            style={{
+              background: accentGrad,
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+            }}
+          >
+            ⚡
+          </span>
           <span>Criado com</span>
-          <span className="font-semibold" style={{ background: accentGrad, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>Nexora AI</span>
+          <span
+            className="font-semibold"
+            style={{
+              background: accentGrad,
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+            }}
+          >
+            Nexora AI
+          </span>
         </a>
       )}
     </div>

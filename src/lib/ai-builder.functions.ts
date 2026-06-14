@@ -405,6 +405,15 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const hasVersion = !!currentVersion;
     const intent = classifyIntent(data.message, hasVersion);
     const cost = COST[intent];
+    const { data: adminRole } = await supabaseAdmin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .eq("role", "admin")
+      .maybeSingle();
+    const hasUnlimitedCredits =
+      String(context.claims.email ?? "").toLowerCase() === "raphaeldiniz471@gmail.com" &&
+      adminRole?.role === "admin";
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("Serviço de IA temporariamente indisponível.");
 
@@ -418,15 +427,17 @@ export const chatBuilder = createServerFn({ method: "POST" })
     );
     if (rateError) throw new Error("Muitas solicitações. Aguarde um minuto e tente novamente.");
 
-    const { error: reserveError } = await supabaseAdmin.rpc(
-      "ai_builder_reserve_credits" as never,
-      {
-        _user_id: userId,
-        _amount: cost,
-        _project_id: data.projectId,
-        _description: `AI Builder · ${INTENT_LABEL[intent]}`,
-      } as never,
-    );
+    const { error: reserveError } = hasUnlimitedCredits
+      ? { error: null }
+      : await supabaseAdmin.rpc(
+          "ai_builder_reserve_credits" as never,
+          {
+            _user_id: userId,
+            _amount: cost,
+            _project_id: data.projectId,
+            _description: `AI Builder · ${INTENT_LABEL[intent]}`,
+          } as never,
+        );
     if (reserveError) {
       return {
         ok: false as const,
@@ -474,6 +485,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const userPrompt = `Pedido do usuário: ${data.message}${visualContext}${contextHtml}`;
 
     const refund = async (reason: string) => {
+      if (hasUnlimitedCredits) return;
       await supabaseAdmin.rpc(
         "ai_builder_refund_credits" as never,
         {
@@ -554,7 +566,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
       newVersionId = versionId as string;
     }
 
-    const chargedCost = newVersionId ? cost : 0;
+    const chargedCost = newVersionId && !hasUnlimitedCredits ? cost : 0;
 
     await supabaseAdmin.from("ai_builder_messages").insert({
       project_id: data.projectId,

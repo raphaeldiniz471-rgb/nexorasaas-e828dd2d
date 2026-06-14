@@ -147,27 +147,17 @@ async function researchAndGenerateImages(
         method: "POST",
         headers: { "Content-Type": "application/json", "Lovable-API-Key": lovableKey },
         body: JSON.stringify({
-          model: "google/gemini-3.1-flash-image-preview",
-          messages: [
-            {
-              role: "user",
-              content: [
-                {
-                  type: "text",
-                  text: `Crie uma ${role} original para um site baseado neste briefing: ${brief}. Direção pesquisada na web:\n${referenceDirection || "Sem referências externas disponíveis."}\nAnalise as referências anexadas apenas para composição, luz, atmosfera e linguagem visual; não copie marcas, pessoas ou layouts. Sem texto, sem logotipos, fotografia publicitária premium e coerente com o nicho.`,
-                },
-                ...references
-                  .slice(0, 3)
-                  .flatMap((item) =>
-                    item.imageUrl ? [{ type: "image_url", image_url: { url: item.imageUrl } }] : [],
-                  ),
-              ],
-            },
-          ],
-          modalities: ["image", "text"],
+          model: "openai/gpt-image-2",
+          prompt: `Crie uma ${role} original para um site baseado neste briefing: ${brief}. Direção visual pesquisada na web: ${referenceDirection || "Sem referências externas disponíveis."} Use isso só como inspiração de composição, luz, enquadramento e atmosfera. Gere imagem publicitária profissional, ultrarrealista, aparência 4k, sem texto, sem logotipos, sem marcas d'água.`,
+          size: "1536x1024",
+          quality: "low",
+          n: 1,
         }),
       });
-      if (!response.ok) throw new Error(`Falha ao gerar imagem (${response.status})`);
+      if (!response.ok) {
+        const reason = await response.text().catch(() => "");
+        throw new Error(`Falha ao gerar imagem (${response.status}) ${reason.slice(0, 300)}`);
+      }
       const json = (await response.json()) as { data?: Array<{ b64_json?: string }> };
       const encoded = json.data?.[0]?.b64_json;
       if (!encoded) throw new Error("Imagem não retornada");

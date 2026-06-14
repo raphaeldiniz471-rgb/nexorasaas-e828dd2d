@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import {
   Rocket,
   Plus,
+  Search,
+  Star,
   Trash2,
   Monitor,
   Tablet,
@@ -13,7 +15,6 @@ import {
   Send,
   Loader2,
   Sparkles,
-  Zap,
   Download,
   History,
   Bot,
@@ -37,6 +38,13 @@ import {
   Activity,
   Code2,
   X,
+  Paperclip,
+  Share2,
+  Maximize2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  LayoutTemplate,
+  Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -60,16 +68,12 @@ import {
   duplicateProject,
   setProjectArchived,
   saveVisualEdit,
-  classifyIntent,
-  COST,
-  INTENT_LABEL,
 } from "@/lib/ai-builder.functions";
 import {
   publishProject,
   getProjectPublication,
   unpublishProject,
 } from "@/lib/site-publish.functions";
-import { getCreditsState } from "@/lib/credits.functions";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??
@@ -120,15 +124,6 @@ function extractSiteNameFromHtml(html?: string | null): string {
   return title || ogTitle || h1 || "";
 }
 
-function formatCountdown(target?: string): string {
-  if (!target) return "—";
-  const diff = new Date(target).getTime() - Date.now();
-  if (diff <= 0) return "renovando…";
-  const h = Math.floor(diff / 3600000);
-  const m = Math.floor((diff % 3600000) / 60000);
-  return `${h}h ${m}m`;
-}
-
 function BuilderPage() {
   const qc = useQueryClient();
   const listFn = useServerFn(listProjects);
@@ -140,7 +135,6 @@ function BuilderPage() {
   const getFn = useServerFn(getProject);
   const chatFn = useServerFn(chatBuilder);
   const setVerFn = useServerFn(setActiveVersion);
-  const creditsFn = useServerFn(getCreditsState);
   const publishFn = useServerFn(publishProject);
   const getPubFn = useServerFn(getProjectPublication);
   const unpubFn = useServerFn(unpublishProject);
@@ -151,12 +145,6 @@ function BuilderPage() {
     queryKey: ["aib-projects", showArchived],
     queryFn: () => listFn({ data: { includeArchived: showArchived } }),
   });
-  const credits = useQuery({
-    queryKey: ["credits-state"],
-    queryFn: () => creditsFn(),
-    refetchInterval: 30000,
-  });
-
   const [activeId, setActiveId] = useState<string | null>(null);
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
@@ -168,6 +156,9 @@ function BuilderPage() {
   const [editMode, setEditMode] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [healthOpen, setHealthOpen] = useState(false);
+  const [projectSearch, setProjectSearch] = useState("");
+  const [projectsCollapsed, setProjectsCollapsed] = useState(false);
+  const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -274,13 +265,6 @@ function BuilderPage() {
   const send = async (text: string) => {
     const t = text.trim();
     if (!t || sending) return;
-    const hasVersion = !!detail.data?.current;
-    const intent = classifyIntent(t, hasVersion);
-    const cost = COST[intent];
-    const ok = window.confirm(
-      `Esta ação consumirá ${cost} Crédito${cost > 1 ? "s" : ""} Nexora.\n\n${INTENT_LABEL[intent]}\n\nConfirmar?`,
-    );
-    if (!ok) return;
     let projectId = activeId;
     if (!projectId) {
       const row = await createFn({ data: { name: t.slice(0, 50) } });
@@ -291,22 +275,21 @@ function BuilderPage() {
     setInput("");
     setSending(true);
     try {
-      const res = await chatFn({ data: { projectId, message: t } });
+      const attachmentContext = attachments.length
+        ? `\n\nReferências anexadas: ${attachments.map((file) => `${file.name} (${file.type || "arquivo"})`).join(", ")}. Considere esses materiais como contexto do projeto.`
+        : "";
+      const res = await chatFn({ data: { projectId, message: `${t}${attachmentContext}` } });
       if (
         (res as { ok?: boolean }).ok === false &&
         (res as { code?: string }).code === "NO_CREDITS"
       ) {
-        toast.error("Você ficou sem Créditos Nexora.", {
-          action: { label: "Comprar", onClick: () => (window.location.href = "/creditos") },
-        });
-      } else if (res.cost > 0) {
-        toast.success(`Atualizado · -${res.cost} crédito${res.cost > 1 ? "s" : ""}`);
+        toast.error("Seu limite de uso foi atingido. Tente novamente mais tarde.");
       } else {
-        toast.message("Resposta gerada sem consumo de créditos.");
+        toast.success("Projeto atualizado");
       }
+      setAttachments([]);
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),
-        qc.invalidateQueries({ queryKey: ["credits-state"] }),
         qc.invalidateQueries({ queryKey: ["aib-projects"] }),
         qc.invalidateQueries({ queryKey: ["aib-publication", projectId] }),
       ]);
@@ -426,16 +409,9 @@ function BuilderPage() {
               Crie sites premium conversando com a IA
             </div>
           </div>
-          <Badge variant="outline" className="gap-1 border-violet-500/40 h-7 px-2 text-xs shrink-0">
-            <Zap className="h-3 w-3 text-violet-400" /> {credits.data ? credits.data.total : "—"}
+          <Badge variant="outline" className="hidden sm:inline-flex h-7 border-primary/30 bg-primary/5 px-2.5 text-[10px] text-primary">
+            Workspace profissional
           </Badge>
-          <Button
-            asChild
-            size="sm"
-            className="h-7 px-2.5 text-xs bg-gradient-to-r from-violet-500 to-blue-500 shrink-0"
-          >
-            <Link to="/creditos">💎</Link>
-          </Button>
         </div>
 
         {/* Mobile pane tabs */}
@@ -478,8 +454,30 @@ function BuilderPage() {
                 </Button>
               </div>
             </div>
+            <div className="px-3 pb-2 space-y-2 border-b border-border/40">
+              <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/30 px-2.5 focus-within:border-primary/50">
+                <Search className="h-3.5 w-3.5 text-muted-foreground" />
+                <input
+                  value={projectSearch}
+                  onChange={(event) => setProjectSearch(event.target.value)}
+                  placeholder="Buscar projetos"
+                  className="min-w-0 flex-1 bg-transparent py-2 text-xs outline-hidden"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-1">
+                {[
+                  { label: "Recentes", Icon: Clock },
+                  { label: "Favoritos", Icon: Star },
+                  { label: "Templates", Icon: LayoutTemplate },
+                ].map(({ label, Icon }) => (
+                  <Button key={label} variant="ghost" size="sm" className="h-8 gap-1 px-1 text-[10px] text-muted-foreground" onClick={() => toast.message(`${label} em breve`)}>
+                    <Icon className="h-3 w-3" /> {label}
+                  </Button>
+                ))}
+              </div>
+            </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-1 min-h-0">
-              {projects.data?.map((p) => {
+              {projects.data?.filter((project) => project.name.toLowerCase().includes(projectSearch.toLowerCase())).map((p) => {
                 const pp = p as {
                   id: string;
                   name: string;
@@ -560,6 +558,10 @@ function BuilderPage() {
                     : "Nenhum projeto. Clique em + para criar."}
                 </div>
               )}
+            </div>
+            <div className="border-t border-border/40 p-2 grid grid-cols-2 gap-1">
+              <Button asChild variant="ghost" size="sm" className="justify-start gap-2 text-xs text-muted-foreground"><Link to="/configuracoes"><Settings className="h-3.5 w-3.5" /> Configurações</Link></Button>
+              <Button asChild variant="ghost" size="sm" className="justify-start gap-2 text-xs text-muted-foreground"><Link to="/perfil"><User className="h-3.5 w-3.5" /> Perfil</Link></Button>
             </div>
           </div>
         );
@@ -644,6 +646,7 @@ function BuilderPage() {
                 </div>
               )}
             </div>
+            {attachments.length > 0 && <div className="border-t border-border/40 px-3 pt-2 flex flex-wrap gap-1.5">{attachments.map((file) => <Badge key={`${file.name}-${file.type}`} variant="secondary" className="gap-1 text-[10px]"><Paperclip className="h-3 w-3" />{file.name}<button type="button" aria-label={`Remover ${file.name}`} onClick={() => setAttachments((current) => current.filter((item) => item !== file))}><X className="h-3 w-3" /></button></Badge>)}</div>}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -651,6 +654,10 @@ function BuilderPage() {
               }}
               className="border-t border-border/40 p-3 flex gap-2 items-end bg-background/50"
             >
+              <label className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-xl border border-border/60 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground" title="Anexar imagens, logos, PDFs, vídeos ou referências">
+                <Paperclip className="h-4 w-4" />
+                <input type="file" multiple accept="image/*,application/pdf,video/*" className="hidden" onChange={(event) => { const files = Array.from(event.target.files ?? []); setAttachments((current) => [...current, ...files.map((file) => ({ name: file.name, type: file.type }))]); event.target.value = ""; }} />
+              </label>
               <textarea
                 ref={inputRef}
                 value={input}
@@ -678,9 +685,7 @@ function BuilderPage() {
                 )}
               </Button>
             </form>
-            <div className="px-3 pb-2 text-[10px] text-muted-foreground inline-flex items-center gap-1">
-              <Clock className="h-3 w-3" /> Renova em {formatCountdown(credits.data?.nextResetAt)}
-            </div>
+            <div className="px-3 pb-2 text-[10px] text-muted-foreground">A IA mantém o contexto completo deste projeto.</div>
           </div>
         );
 
@@ -734,6 +739,31 @@ function BuilderPage() {
                         <Save className="h-3.5 w-3.5" />
                       )}{" "}
                       Salvar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 w-7 p-0"
+                      disabled={!html}
+                      title="Tela cheia"
+                      onClick={() => iframeRef.current?.requestFullscreen()}
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 w-7 p-0"
+                      disabled={!publishedSlug}
+                      title="Compartilhar"
+                      onClick={async () => {
+                        if (!publicUrl) return;
+                        if (navigator.share) await navigator.share({ title: detail.data?.project?.name ?? "Site Nexora", url: publicUrl });
+                        else await navigator.clipboard.writeText(publicUrl);
+                        toast.success("Link pronto para compartilhar");
+                      }}
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
                     </Button>
                     <Button
                       size="sm"
@@ -862,12 +892,15 @@ function BuilderPage() {
             {/* Desktop: resizable 3 panels */}
             <div className="hidden lg:block h-full">
               <ResizablePanelGroup orientation="horizontal">
-                <ResizablePanel defaultSize={20} minSize={14} maxSize={32}>
-                  {ProjectsPanel}
-                </ResizablePanel>
-                <ResizableHandle withHandle />
+                {!projectsCollapsed && <ResizablePanel defaultSize={20} minSize={14} maxSize={32}>{ProjectsPanel}</ResizablePanel>}
+                {!projectsCollapsed && <ResizableHandle withHandle />}
                 <ResizablePanel defaultSize={38} minSize={24}>
-                  {ChatPanel}
+                  <div className="relative h-full">
+                    <Button variant="ghost" size="sm" className="absolute left-1 top-1 z-20 h-8 w-8 p-0" onClick={() => setProjectsCollapsed((value) => !value)} title={projectsCollapsed ? "Abrir projetos" : "Fechar projetos"}>
+                      {projectsCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+                    </Button>
+                    {ChatPanel}
+                  </div>
                 </ResizablePanel>
                 <ResizableHandle withHandle />
                 <ResizablePanel defaultSize={42} minSize={24}>

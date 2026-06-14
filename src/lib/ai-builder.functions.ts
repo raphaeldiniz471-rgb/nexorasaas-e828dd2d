@@ -113,12 +113,20 @@ function injectBadge(html: string): string {
 
 type VisualReference = { title?: string; imageUrl?: string; url?: string };
 
+function stripSensitiveContext(value: string) {
+  return value
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
+    .replace(/(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4}/g, "[phone]")
+    .replace(/(?:rua|avenida|av\.?|travessa|alameda|praça|rodovia|estrada)[^\n,;]*/gi, "[address]");
+}
+
 async function researchAndGenerateImages(
   brief: string,
   projectId: string,
   lovableKey: string,
   supabaseAdmin: SupabaseClient<Database>,
 ) {
+  const safeBrief = stripSensitiveContext(brief).slice(0, 900);
   const firecrawlKey = process.env.FIRECRAWL_API_KEY;
   let references: VisualReference[] = [];
   if (firecrawlKey) {
@@ -126,7 +134,7 @@ async function researchAndGenerateImages(
       method: "POST",
       headers: { Authorization: `Bearer ${firecrawlKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        query: `${brief.slice(0, 500)} premium website photography visual references`,
+          query: `${safeBrief.slice(0, 500)} premium website photography visual references`,
         limit: 5,
         sources: ["images"],
       }),
@@ -148,7 +156,7 @@ async function researchAndGenerateImages(
         headers: { "Content-Type": "application/json", "Lovable-API-Key": lovableKey },
         body: JSON.stringify({
           model: "openai/gpt-image-2",
-          prompt: `Crie uma ${role} original para um site baseado neste briefing: ${brief}. Direção visual pesquisada na web: ${referenceDirection || "Sem referências externas disponíveis."} Use isso só como inspiração de composição, luz, enquadramento e atmosfera. Gere imagem publicitária profissional, ultrarrealista, aparência 4k, sem texto, sem logotipos, sem marcas d'água.`,
+          prompt: `Crie uma ${role} original para um site baseado neste briefing: ${safeBrief}. Direção visual pesquisada na web: ${referenceDirection || "Sem referências externas disponíveis."} Use isso só como inspiração de composição, luz, enquadramento e atmosfera. Gere imagem publicitária profissional, ultrarrealista, aparência 4k, sem texto, sem logotipos, sem marcas d'água.`,
           size: "1536x1024",
           quality: "low",
           n: 1,

@@ -134,7 +134,7 @@ async function researchAndGenerateImages(
       method: "POST",
       headers: { Authorization: `Bearer ${firecrawlKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-          query: `${safeBrief.slice(0, 500)} premium website photography visual references`,
+        query: `${safeBrief.slice(0, 500)} premium website photography visual references`,
         limit: 5,
         sources: ["images"],
       }),

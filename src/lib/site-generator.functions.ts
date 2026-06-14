@@ -304,14 +304,15 @@ function cleanFont(value: string | undefined) {
 
 function extractContact(prompt: string): SiteContact {
   const email = prompt.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)?.[0] ?? "";
-  const phone =
-    prompt.match(/(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4}/)?.[0] ?? "";
+  const phone = prompt.match(/(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4}/)?.[0] ?? "";
   const whatsapp =
-    prompt.match(/(?:whatsapp|zap)[:\s-]*((?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4})/i)?.[1] ??
-    phone;
+    prompt.match(
+      /(?:whatsapp|zap)[:\s-]*((?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4})/i,
+    )?.[1] ?? phone;
   const instagram =
-    prompt.match(/(?:instagram|insta|@)(?:[:\s-]*)?(@?[a-z0-9._]{2,30})/i)?.[1]?.replace(/^@?/, "@") ??
-    "";
+    prompt
+      .match(/(?:instagram|insta|@)(?:[:\s-]*)?(@?[a-z0-9._]{2,30})/i)?.[1]
+      ?.replace(/^@?/, "@") ?? "";
   const address =
     prompt
       .split(/\n+/)

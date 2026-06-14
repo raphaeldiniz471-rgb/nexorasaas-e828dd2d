@@ -624,6 +624,8 @@ export const generateSite = createServerFn({ method: "POST" })
           "Retorne SOMENTE JSON válido, sem markdown, sem texto extra.",
         prompt: `Gere a especificação de um site PREMIUM para: "${data.prompt}".
 
+Use TODAS as informações do prompt, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e detalhes comerciais quando forem fornecidos. Não descarte dados de contato por serem pessoais; incorpore-os ao site.
+
 Retorne EXATAMENTE este JSON (mesmas chaves, mesma estrutura, sem chaves extras, sem markdown):
 {
   "brand": "nome curto da marca/empresa",
@@ -638,6 +640,8 @@ Retorne EXATAMENTE este JSON (mesmas chaves, mesma estrutura, sem chaves extras,
   "faq": [{ "q": "", "a": "" }, ...3 a 5 itens],
   "cta": { "headline": "", "sub": "", "button": "" },
   "footer": "© Marca. Todos os direitos reservados.",
+  "contact": { "phone": "", "email": "", "address": "", "whatsapp": "", "instagram": "" },
+  "prompt_original": "repita integralmente o briefing recebido para preservar contexto e contato",
   "imageKeywords": ["3 a 5 termos de BUSCA em INGLÊS, ultra específicos do nicho, separados por palavras (ex: barbearia → 'barber shop haircut', 'mens fade haircut', 'beard grooming', 'vintage barber chair'). Imagens 4k ultrarrealistas reais do nicho."]
 }
 

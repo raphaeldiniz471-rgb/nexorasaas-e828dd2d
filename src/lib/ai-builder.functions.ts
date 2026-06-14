@@ -140,11 +140,7 @@ async function researchAndGenerateImages(
   const referenceDirection = references
     .map((item) => `${item.title ?? "Referência visual"} (${item.url ?? item.imageUrl ?? ""})`)
     .join("\n");
-  const roles = [
-    "hero principal cinematográfico",
-    "imagem editorial de destaque",
-    "imagem de galeria complementar",
-  ];
+  const roles = ["hero principal cinematográfico"];
   const generated = await Promise.all(
     roles.map(async (role, index) => {
       const response = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
@@ -495,7 +491,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
         method: "POST",
         headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
         body: JSON.stringify({
-          model: "google/gemini-2.5-pro",
+          model: "google/gemini-3-flash-preview",
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: userPrompt },

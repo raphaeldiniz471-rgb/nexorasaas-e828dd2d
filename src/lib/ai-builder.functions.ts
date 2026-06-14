@@ -140,7 +140,11 @@ async function researchAndGenerateImages(
   const referenceDirection = references
     .map((item) => `${item.title ?? "Referência visual"} (${item.url ?? item.imageUrl ?? ""})`)
     .join("\n");
-  const roles = ["hero principal cinematográfico", "imagem editorial de destaque", "imagem de galeria complementar"];
+  const roles = [
+    "hero principal cinematográfico",
+    "imagem editorial de destaque",
+    "imagem de galeria complementar",
+  ];
   const generated = await Promise.all(
     roles.map(async (role, index) => {
       const response = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
@@ -148,13 +152,22 @@ async function researchAndGenerateImages(
         headers: { "Content-Type": "application/json", "Lovable-API-Key": lovableKey },
         body: JSON.stringify({
           model: "google/gemini-3.1-flash-image-preview",
-          messages: [{
-            role: "user",
-            content: [
-              { type: "text", text: `Crie uma ${role} original para um site baseado neste briefing: ${brief}. Direção pesquisada na web:\n${referenceDirection || "Sem referências externas disponíveis."}\nAnalise as referências anexadas apenas para composição, luz, atmosfera e linguagem visual; não copie marcas, pessoas ou layouts. Sem texto, sem logotipos, fotografia publicitária premium e coerente com o nicho.` },
-              ...references.slice(0, 3).flatMap((item) => item.imageUrl ? [{ type: "image_url", image_url: { url: item.imageUrl } }] : []),
-            ],
-          }],
+          messages: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: `Crie uma ${role} original para um site baseado neste briefing: ${brief}. Direção pesquisada na web:\n${referenceDirection || "Sem referências externas disponíveis."}\nAnalise as referências anexadas apenas para composição, luz, atmosfera e linguagem visual; não copie marcas, pessoas ou layouts. Sem texto, sem logotipos, fotografia publicitária premium e coerente com o nicho.`,
+                },
+                ...references
+                  .slice(0, 3)
+                  .flatMap((item) =>
+                    item.imageUrl ? [{ type: "image_url", image_url: { url: item.imageUrl } }] : [],
+                  ),
+              ],
+            },
+          ],
           modalities: ["image", "text"],
         }),
       });
@@ -446,10 +459,17 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const needsImages = !hasVersion || /(imagem|foto|visual|hero|galeria)/i.test(data.message);
     if (needsImages) {
       try {
-        const visuals = await researchAndGenerateImages(data.message, data.projectId, key, supabaseAdmin);
+        const visuals = await researchAndGenerateImages(
+          data.message,
+          data.projectId,
+          key,
+          supabaseAdmin,
+        );
         visualContext = `\n\nIMAGENS ORIGINAIS JÁ GERADAS APÓS PESQUISA VISUAL NA WEB:\n${visuals.generated
           .map((url, index) => `${index === 0 ? "Hero" : `Galeria ${index}`}: ${url}`)
-          .join("\n")}\nUse obrigatoriamente estas URLs nos elementos <img>. Não substitua por placeholders. Referências foram usadas somente como direção visual, sem cópia.`;
+          .join(
+            "\n",
+          )}\nUse obrigatoriamente estas URLs nos elementos <img>. Não substitua por placeholders. Referências foram usadas somente como direção visual, sem cópia.`;
       } catch (error) {
         console.error("[ai-builder] visual research/generation failed", error);
       }

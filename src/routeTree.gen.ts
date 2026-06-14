@@ -42,6 +42,7 @@ import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authent
 import { Route as AuthenticatedCrmRouteRouteImport } from './routes/_authenticated/crm/route'
 import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
 import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
+import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
 import { Route as AuthenticatedCrmKanbanRouteImport } from './routes/_authenticated/crm/kanban'
 import { Route as AuthenticatedCrmClientesRouteImport } from './routes/_authenticated/crm/clientes'
 import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
@@ -221,6 +222,11 @@ const ApiPublicSiteLeadsRoute = ApiPublicSiteLeadsRouteImport.update({
   path: '/api/public/site-leads',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSiteImageRoute = ApiPublicSiteImageRouteImport.update({
+  id: '/api/public/site-image',
+  path: '/api/public/site-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCrmKanbanRoute = AuthenticatedCrmKanbanRouteImport.update({
   id: '/kanban',
   path: '/kanban',
@@ -319,6 +325,7 @@ export interface FileRoutesByFullPath {
   '/s/$slug': typeof SSlugRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
+  '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/crm/': typeof AuthenticatedCrmIndexRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
@@ -363,6 +370,7 @@ export interface FileRoutesByTo {
   '/s/$slug': typeof SSlugRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
+  '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/crm': typeof AuthenticatedCrmIndexRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
@@ -410,6 +418,7 @@ export interface FileRoutesById {
   '/s/$slug': typeof SSlugRoute
   '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/_authenticated/crm/kanban': typeof AuthenticatedCrmKanbanRoute
+  '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
   '/_authenticated/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
@@ -457,6 +466,7 @@ export interface FileRouteTypes {
     | '/s/$slug'
     | '/crm/clientes'
     | '/crm/kanban'
+    | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/crm/'
     | '/crm/cliente/$id'
@@ -501,6 +511,7 @@ export interface FileRouteTypes {
     | '/s/$slug'
     | '/crm/clientes'
     | '/crm/kanban'
+    | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/crm'
     | '/crm/cliente/$id'
@@ -547,6 +558,7 @@ export interface FileRouteTypes {
     | '/s/$slug'
     | '/_authenticated/crm/clientes'
     | '/_authenticated/crm/kanban'
+    | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/_authenticated/crm/'
     | '/_authenticated/crm/cliente/$id'
@@ -572,6 +584,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAssistantChatRoute: typeof ApiAssistantChatRoute
   SSlugRoute: typeof SSlugRoute
+  ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicWebhooksMpRoute: typeof ApiPublicWebhooksMpRoute
   ApiPublicCalendarTokenIcsRoute: typeof ApiPublicCalendarTokenIcsRoute
@@ -816,6 +829,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSiteLeadsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/site-image': {
+      id: '/api/public/site-image'
+      path: '/api/public/site-image'
+      fullPath: '/api/public/site-image'
+      preLoaderRoute: typeof ApiPublicSiteImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/crm/kanban': {
       id: '/_authenticated/crm/kanban'
       path: '/kanban'
@@ -976,6 +996,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAssistantChatRoute: ApiAssistantChatRoute,
   SSlugRoute: SSlugRoute,
+  ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicWebhooksMpRoute: ApiPublicWebhooksMpRoute,
   ApiPublicCalendarTokenIcsRoute: ApiPublicCalendarTokenIcsRoute,
@@ -992,13 +1013,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

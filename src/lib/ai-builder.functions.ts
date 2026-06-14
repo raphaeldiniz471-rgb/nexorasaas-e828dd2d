@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { fallbackImageUrl, sanitizeSiteHtmlImages } from "./site-image-utils";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import { z } from "zod";
 
 export type Intent = "micro" | "medium" | "big" | "full" | "premium" | "sales";
@@ -107,6 +109,83 @@ function extractHtml(text: string): { html: string | null; rest: string } {
 function injectBadge(html: string): string {
   if (html.includes("</body>")) return html.replace("</body>", `${FREE_BADGE}</body>`);
   return html + FREE_BADGE;
+}
+
+type VisualReference = { title?: string; imageUrl?: string; url?: string };
+
+async function researchAndGenerateImages(
+  brief: string,
+  projectId: string,
+  lovableKey: string,
+  supabaseAdmin: SupabaseClient<Database>,
+) {
+  const firecrawlKey = process.env.FIRECRAWL_API_KEY;
+  let references: VisualReference[] = [];
+  if (firecrawlKey) {
+    const search = await fetch("https://api.firecrawl.dev/v2/search", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${firecrawlKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: `${brief.slice(0, 500)} premium website photography visual references`,
+        limit: 5,
+        sources: ["images"],
+      }),
+    }).catch(() => null);
+    if (search?.ok) {
+      const result = (await search.json()) as { data?: { images?: VisualReference[] } };
+      references = result.data?.images?.slice(0, 5) ?? [];
+    }
+  }
+
+  const referenceDirection = references
+    .map((item) => `${item.title ?? "Referência visual"} (${item.url ?? item.imageUrl ?? ""})`)
+    .join("\n");
+  const roles = [
+    "hero principal cinematográfico",
+    "imagem editorial de destaque",
+    "imagem de galeria complementar",
+  ];
+  const generated = await Promise.all(
+    roles.map(async (role, index) => {
+      const response = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Lovable-API-Key": lovableKey },
+        body: JSON.stringify({
+          model: "google/gemini-3.1-flash-image-preview",
+          messages: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: `Crie uma ${role} original para um site baseado neste briefing: ${brief}. Direção pesquisada na web:\n${referenceDirection || "Sem referências externas disponíveis."}\nAnalise as referências anexadas apenas para composição, luz, atmosfera e linguagem visual; não copie marcas, pessoas ou layouts. Sem texto, sem logotipos, fotografia publicitária premium e coerente com o nicho.`,
+                },
+                ...references
+                  .slice(0, 3)
+                  .flatMap((item) =>
+                    item.imageUrl ? [{ type: "image_url", image_url: { url: item.imageUrl } }] : [],
+                  ),
+              ],
+            },
+          ],
+          modalities: ["image", "text"],
+        }),
+      });
+      if (!response.ok) throw new Error(`Falha ao gerar imagem (${response.status})`);
+      const json = (await response.json()) as { data?: Array<{ b64_json?: string }> };
+      const encoded = json.data?.[0]?.b64_json;
+      if (!encoded) throw new Error("Imagem não retornada");
+      const path = `${projectId}/site-${Date.now()}-${index}.png`;
+      const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+      const { error } = await supabaseAdmin.storage
+        .from("ai-site-images")
+        .upload(path, bytes, { contentType: "image/png", upsert: true });
+      if (error) throw error;
+      return `/api/public/site-image?path=${encodeURIComponent(path)}`;
+    }),
+  );
+
+  return { generated, references };
 }
 
 export const listProjects = createServerFn({ method: "GET" })
@@ -376,7 +455,27 @@ export const chatBuilder = createServerFn({ method: "POST" })
       ? `\n\nHTML ATUAL DO SITE (modifique de acordo com a instrução, mantendo coesão):\n<!--CURRENT_START-->\n${currentVersion.html.slice(0, 60000)}\n<!--CURRENT_END-->`
       : "\n\n(Não há versão anterior — crie o site do zero.)";
 
-    const userPrompt = `Pedido do usuário: ${data.message}${contextHtml}`;
+    let visualContext = "";
+    const needsImages = !hasVersion || /(imagem|foto|visual|hero|galeria)/i.test(data.message);
+    if (needsImages) {
+      try {
+        const visuals = await researchAndGenerateImages(
+          data.message,
+          data.projectId,
+          key,
+          supabaseAdmin,
+        );
+        visualContext = `\n\nIMAGENS ORIGINAIS JÁ GERADAS APÓS PESQUISA VISUAL NA WEB:\n${visuals.generated
+          .map((url, index) => `${index === 0 ? "Hero" : `Galeria ${index}`}: ${url}`)
+          .join(
+            "\n",
+          )}\nUse obrigatoriamente estas URLs nos elementos <img>. Não substitua por placeholders. Referências foram usadas somente como direção visual, sem cópia.`;
+      } catch (error) {
+        console.error("[ai-builder] visual research/generation failed", error);
+      }
+    }
+
+    const userPrompt = `Pedido do usuário: ${data.message}${visualContext}${contextHtml}`;
 
     const refund = async (reason: string) => {
       await supabaseAdmin.rpc(

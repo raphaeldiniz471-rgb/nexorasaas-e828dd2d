@@ -65,6 +65,12 @@ export function SitePreview({
   const cardBorder = `1px solid ${p.text}14`;
   const accentGrad = `linear-gradient(135deg, ${p.accent}, ${p.accent2})`;
   const heroGlow = `radial-gradient(60% 50% at 50% 0%, ${p.accent}33, transparent 70%), radial-gradient(40% 40% at 80% 30%, ${p.accent2}22, transparent 70%), radial-gradient(40% 40% at 15% 70%, ${p.accent}1a, transparent 70%)`;
+  const contactHref =
+    spec.contact.whatsapp || spec.contact.phone
+      ? `https://wa.me/${(spec.contact.whatsapp || spec.contact.phone).replace(/\D/g, "")}`
+      : spec.contact.email
+        ? `mailto:${spec.contact.email}`
+        : `mailto:contato@${spec.brand.toLowerCase().replace(/[^a-z0-9]+/g, "") || "site"}.com?subject=${encodeURIComponent("Contato via site - " + spec.brand)}`;
 
   return (
     <div
@@ -244,12 +250,19 @@ export function SitePreview({
             <h2 className="text-3xl font-bold tracking-tight md:text-5xl">{spec.cta.headline}</h2>
             <p className="mx-auto mt-5 max-w-md text-sm md:text-base" style={{ color: p.muted }}>{spec.cta.sub}</p>
             <a
-              href={`mailto:contato@${spec.brand.toLowerCase().replace(/[^a-z0-9]+/g, "") || "site"}.com?subject=${encodeURIComponent("Contato via site - " + spec.brand)}`}
+              href={contactHref}
               className="nx-btn nx-grad-anim mt-9 inline-block rounded-full px-8 py-4 text-sm font-semibold"
               style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}
             >
               {spec.cta.button}
             </a>
+            {(spec.contact.phone || spec.contact.email || spec.contact.address) && (
+              <div className="mt-6 space-y-1 text-sm" style={{ color: p.muted }}>
+                {spec.contact.phone ? <div>{spec.contact.phone}</div> : null}
+                {spec.contact.email ? <div>{spec.contact.email}</div> : null}
+                {spec.contact.address ? <div>{spec.contact.address}</div> : null}
+              </div>
+            )}
           </div>
         </div>
       </section>

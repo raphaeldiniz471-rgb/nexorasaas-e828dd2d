@@ -115,7 +115,7 @@ async function researchAndGenerateImages(
   brief: string,
   projectId: string,
   lovableKey: string,
-  supabaseAdmin: Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"],
+  supabaseAdmin: any,
 ) {
   const firecrawlKey = process.env.FIRECRAWL_API_KEY;
   let references: VisualReference[] = [];
@@ -436,7 +436,20 @@ export const chatBuilder = createServerFn({ method: "POST" })
       ? `\n\nHTML ATUAL DO SITE (modifique de acordo com a instrução, mantendo coesão):\n<!--CURRENT_START-->\n${currentVersion.html.slice(0, 60000)}\n<!--CURRENT_END-->`
       : "\n\n(Não há versão anterior — crie o site do zero.)";
 
-    const userPrompt = `Pedido do usuário: ${data.message}${contextHtml}`;
+    let visualContext = "";
+    const needsImages = !hasVersion || /(imagem|foto|visual|hero|galeria)/i.test(data.message);
+    if (needsImages) {
+      try {
+        const visuals = await researchAndGenerateImages(data.message, data.projectId, key, supabaseAdmin);
+        visualContext = `\n\nIMAGENS ORIGINAIS JÁ GERADAS APÓS PESQUISA VISUAL NA WEB:\n${visuals.generated
+          .map((url, index) => `${index === 0 ? "Hero" : `Galeria ${index}`}: ${url}`)
+          .join("\n")}\nUse obrigatoriamente estas URLs nos elementos <img>. Não substitua por placeholders. Referências foram usadas somente como direção visual, sem cópia.`;
+      } catch (error) {
+        console.error("[ai-builder] visual research/generation failed", error);
+      }
+    }
+
+    const userPrompt = `Pedido do usuário: ${data.message}${visualContext}${contextHtml}`;
 
     const refund = async (reason: string) => {
       await supabaseAdmin.rpc(

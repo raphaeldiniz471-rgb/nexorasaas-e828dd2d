@@ -679,8 +679,20 @@ function BuilderPage() {
         );
 
         const PreviewPanel = (
-          <div className="h-full flex flex-col min-h-0 bg-gradient-to-br from-muted/30 to-background">
-            <div className="h-11 border-b border-border/40 px-2 flex items-center gap-2 shrink-0">
+          <div className="flex h-full min-h-0 flex-col bg-gradient-to-br from-muted/30 to-background">
+            <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border/40 px-2">
+              <div className="hidden items-center gap-1 sm:flex" aria-hidden="true">
+                <span className="h-2.5 w-2.5 rounded-full bg-destructive/70" />
+                <span className="h-2.5 w-2.5 rounded-full bg-accent/70" />
+                <span className="h-2.5 w-2.5 rounded-full bg-primary/70" />
+              </div>
+              <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" disabled={!html} onClick={() => setPreviewKey((value) => value + 1)} title="Atualizar preview">
+                <RefreshCw className="h-3.5 w-3.5" />
+              </Button>
+              <div className="hidden min-w-0 flex-1 items-center rounded-lg border border-border/50 bg-background/70 px-3 py-1.5 text-[11px] text-muted-foreground md:flex">
+                <Globe className="mr-2 h-3 w-3 shrink-0" />
+                <span className="truncate">{publicUrl || `https://${slugifySiteName(detail.data?.project?.name) || "seu-site"}.nexora.site`}</span>
+              </div>
               <div className="flex gap-0.5 bg-muted/40 rounded-lg p-0.5">
                 {(Object.keys(VIEWPORTS) as DeviceKey[]).map((k) => {
                   const Icon = VIEWPORTS[k].icon;
@@ -850,6 +862,7 @@ function BuilderPage() {
             <div className="flex-1 overflow-auto p-2 sm:p-3 flex items-start justify-center min-h-0">
               {html ? (
                 <iframe
+                  key={previewKey}
                   ref={iframeRef}
                   title="preview"
                   srcDoc={previewHtml}
@@ -878,21 +891,14 @@ function BuilderPage() {
 
         return (
           <div className="flex-1 min-h-0">
-            {/* Desktop: resizable 3 panels */}
+            {/* Desktop: resizable chat + preview */}
             <div className="hidden lg:block h-full">
               <ResizablePanelGroup orientation="horizontal">
-                {!projectsCollapsed && <ResizablePanel defaultSize={20} minSize={14} maxSize={32}>{ProjectsPanel}</ResizablePanel>}
-                {!projectsCollapsed && <ResizableHandle withHandle />}
-                <ResizablePanel defaultSize={38} minSize={24}>
-                  <div className="relative h-full">
-                    <Button variant="ghost" size="sm" className="absolute left-1 top-1 z-20 h-8 w-8 p-0" onClick={() => setProjectsCollapsed((value) => !value)} title={projectsCollapsed ? "Abrir projetos" : "Fechar projetos"}>
-                      {projectsCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-                    </Button>
-                    {ChatPanel}
-                  </div>
+                <ResizablePanel defaultSize={35} minSize={25} maxSize={55}>
+                  {ChatPanel}
                 </ResizablePanel>
                 <ResizableHandle withHandle />
-                <ResizablePanel defaultSize={42} minSize={24}>
+                <ResizablePanel defaultSize={65} minSize={45}>
                   {PreviewPanel}
                 </ResizablePanel>
               </ResizablePanelGroup>
@@ -921,6 +927,28 @@ function BuilderPage() {
           </div>
         );
       })()}
+
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent side="left" className="flex w-[min(92vw,380px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[380px]">
+          <div className="border-b border-border/40 p-4 pr-12">
+            <SheetTitle className="flex items-center gap-2 text-base"><Rocket className="h-4 w-4 text-primary" /> Nexora Studio</SheetTitle>
+            <SheetDescription className="mt-1 text-xs">Projetos, histórico e atalhos do workspace.</SheetDescription>
+          </div>
+          <nav className="grid grid-cols-2 gap-1 border-b border-border/40 p-2">
+            {[
+              { label: "Área de trabalho", to: "/dashboard" as const, Icon: LayoutDashboard },
+              { label: "Configurações", to: "/configuracoes" as const, Icon: Settings },
+              { label: "Conta", to: "/perfil" as const, Icon: User },
+              { label: "Créditos", to: "/creditos" as const, Icon: CreditCard },
+            ].map(({ label, to, Icon }) => (
+              <Button key={to} asChild variant="ghost" size="sm" className="justify-start gap-2 text-xs text-muted-foreground">
+                <Link to={to}><Icon className="h-3.5 w-3.5" />{label}</Link>
+              </Button>
+            ))}
+          </nav>
+          <div className="min-h-0 flex-1">{ProjectsPanel}</div>
+        </SheetContent>
+      </Sheet>
 
       {publishOpen && (
         <div

@@ -4,7 +4,16 @@ import { z } from "zod";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
-const FONT_OPTIONS = ["Inter", "Manrope", "Plus Jakarta Sans", "Space Grotesk", "Sora"] as const;
+const FONT_OPTIONS = [
+  "Inter",
+  "Manrope",
+  "Plus Jakarta Sans",
+  "Space Grotesk",
+  "Sora",
+  "Outfit",
+  "Lexend",
+  "Bricolage Grotesque",
+] as const;
 
 const SiteSchema = z.object({
   brand: z.string(),
@@ -63,6 +72,13 @@ const SiteSchema = z.object({
   }),
   imageKeywords: z.array(z.string()).min(3).max(6),
   images: z.object({ hero: z.string(), gallery: z.array(z.string()).min(3).max(6) }),
+  style: z
+    .object({
+      layout: z.enum(["minimal", "bold", "classic"]),
+      density: z.enum(["compact", "spacious"]),
+      mood: z.string(),
+    })
+    .optional(),
 });
 
 const DraftSiteSchema = z
@@ -289,7 +305,7 @@ function cleanText(value: string | undefined, fallback: string) {
 
 function cleanHex(value: string | undefined, fallback: string) {
   const hex = value?.trim();
-  return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hex ?? "") ? hex! : fallback;
+  return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hex ?? "") && hex ? hex : fallback;
 }
 
 function cleanFont(value: string | undefined) {
@@ -388,6 +404,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
           : "";
   const extractedContact = extractContact(promptSource);
 
+  const style = (draft.style ?? {}) as Record<string, string>;
   return SiteSchema.parse({
     brand: cleanText(
       draft.brand ?? (typeof raw.projeto === "string" ? raw.projeto : undefined),
@@ -581,13 +598,29 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
       const kws = (list.length >= 3 ? list : [...list, ...DEFAULT_SITE.imageKeywords]).slice(0, 6);
       return { hero: "", gallery: kws.slice(0, 3).map(() => "") };
     })(),
+    style: {
+      layout: (["minimal", "bold", "classic"].includes(style.layout) ? style.layout : "bold") as
+        | "minimal"
+        | "bold"
+        | "classic",
+      density: (["compact", "spacious"].includes(style.density) ? style.density : "spacious") as
+        | "compact"
+        | "spacious",
+      mood: cleanText(style.mood, "professional"),
+    },
   });
 }
 
 async function addSearchedImages(site: SiteSpec, ownerId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { searchAndStoreSiteImages } = await import("./site-image-search.server");
-  const images = await searchAndStoreSiteImages(site.imageKeywords, ownerId, supabaseAdmin, 4);
+  const images = await searchAndStoreSiteImages(
+    site.imageKeywords,
+    site.style?.mood,
+    ownerId,
+    supabaseAdmin,
+    4,
+  );
   if (images.length < 4)
     throw new Error("Não foi possível encontrar fotos relevantes suficientes.");
   return { ...site, images: { hero: images[0], gallery: images.slice(1, 4) } };
@@ -601,7 +634,6 @@ export const generateSite = createServerFn({ method: "POST" })
     if (!key) throw new Error("LOVABLE_API_KEY missing");
 
     const gateway = createLovableAiGatewayProvider(key);
-
     const variationSeed = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
     try {
@@ -609,41 +641,41 @@ export const generateSite = createServerFn({ method: "POST" })
         model: gateway("google/gemini-3-flash-preview"),
         temperature: 1.1,
         system:
-          "Você é diretor de arte sênior + copywriter de classe mundial (nível Apple, Linear, Stripe, Vercel, Framer, Arc). " +
+          "Você é diretor de arte sênior + estrategista de conversão de classe mundial (nível Apple, Linear, Stripe, Framer). " +
           "Crie sites PREMIUM, futuristas, com autoridade absoluta e foco brutal em conversão. " +
-          "Cada site DEVE ser ÚNICO: nunca repita brand, headline, paleta, fonte, copy, depoimentos, preços ou estrutura de execuções anteriores. " +
-          "Varie SEMPRE: paleta (combinações distintas de accent + accent2), tipografia (alterne entre as opções), tom de voz, ângulo de copy e nomes próprios. " +
-          "Copy em PORTUGUÊS, afiada, específica do nicho, sem clichês de IA ('revolucionário', 'inovador', 'descubra o poder', 'transforme', 'desbloqueie'). " +
-          "Headlines curtas (até 9 palavras), específicas, com promessa concreta. Subheadlines com benefício mensurável. " +
-          "CTAs verbais e diretos ('Começar agora', 'Falar com especialista'). Features com benefício real, não jargão. " +
-          "Depoimentos com nomes brasileiros plausíveis e cargo real. FAQ com perguntas que removem objeção real de compra. " +
-          "Paleta DARK PREMIUM: fundo profundo (#08-#12), surface levemente acima, accent vibrante saturado + accent2 complementar para gradiente. " +
-          "Tipografia: escolha entre Inter, Manrope, Plus Jakarta Sans, Space Grotesk, Sora conforme o nicho. " +
-          "Retorne SOMENTE JSON válido, sem markdown, sem texto extra.",
+          "Cada site DEVE ser ÚNICO: nunca repita brand, headline, paleta, fonte, copy, depoimentos ou estrutura. " +
+          "Varie SEMPRE: paleta, tipografia, tom de voz, ângulo de copy e nomes próprios. " +
+          "Copy em PORTUGUÊS, afiada, específica do nicho, sem clichês de IA ('revolucionário', 'inovador', 'transforme'). " +
+          "Headlines curtas (5-9 palavras), específicas, com promessa concreta. Subheadlines com benefício mensurável. " +
+          "CTAs de alta conversão ('Agendar agora', 'Consultar especialista'). " +
+          "Depoimentos com nomes reais e cargos plausíveis. FAQ que remove objeções reais. " +
+          "Paleta DARK PREMIUM: fundo profundo (#08-#12), surface leve, accent vibrante + accent2 complementar. " +
+          "Layouts: minimal (limpo), bold (impactante), classic (corporativo). " +
+          "Retorne SOMENTE JSON válido, sem markdown.",
         prompt: `Gere a especificação de um site PREMIUM para: "${data.prompt}".
 
-Use TODAS as informações do prompt, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e detalhes comerciais quando forem fornecidos. Não descarte dados de contato por serem pessoais; incorpore-os ao site.
+Use TODAS as informações do prompt: contatos, links, números, nomes e detalhes comerciais.
 
-Retorne EXATAMENTE este JSON (mesmas chaves, mesma estrutura, sem chaves extras, sem markdown):
+Retorne EXATAMENTE este JSON:
 {
-  "brand": "nome curto da marca/empresa",
-  "tagline": "frase curta de posicionamento",
+  "brand": "nome curto",
+  "tagline": "posicionamento curto",
   "palette": { "bg": "#hex", "surface": "#hex", "text": "#hex", "muted": "#hex", "accent": "#hex", "accent2": "#hex" },
-  "font": "Inter | Manrope | Plus Jakarta Sans | Space Grotesk | Sora",
-  "hero": { "eyebrow": "tag curta caps", "headline": "headline forte", "sub": "subheadline", "ctaPrimary": "CTA principal", "ctaSecondary": "CTA secundário" },
+  "font": "Inter|Manrope|Plus Jakarta Sans|Space Grotesk|Sora|Outfit|Lexend",
+  "style": { "layout": "minimal|bold|classic", "density": "compact|spacious", "mood": "mood visual em inglês (ex: moody, airy, vibrant)" },
+  "hero": { "eyebrow": "tag caps", "headline": "headline 5-9 palavras", "sub": "subheadline com benefício", "ctaPrimary": "CTA conversão", "ctaSecondary": "CTA secundário" },
   "features": [{ "title": "", "desc": "", "icon": "emoji" }, ...4 a 6 itens],
-  "stats": [{ "value": "+250", "label": "" }, ...2 a 4 itens],
+  "stats": [{ "value": "", "label": "" }, ...2 a 4 itens],
   "testimonials": [{ "quote": "", "name": "", "role": "" }, ...2 a 4 itens],
-  "pricing": [],
+  "pricing": [{ "name": "", "price": "", "features": [], "highlight": boolean }],
   "faq": [{ "q": "", "a": "" }, ...3 a 5 itens],
-  "cta": { "headline": "", "sub": "", "button": "" },
+  "cta": { "headline": "oferta irresistível", "sub": "quebra de objeção", "button": "CTA final" },
   "footer": "© Marca. Todos os direitos reservados.",
   "contact": { "phone": "", "email": "", "address": "", "whatsapp": "", "instagram": "" },
-  "prompt_original": "repita integralmente o briefing recebido para preservar contexto e contato",
-  "imageKeywords": ["3 a 5 termos de BUSCA em INGLÊS, ultra específicos do nicho, separados por palavras (ex: barbearia → 'barber shop haircut', 'mens fade haircut', 'beard grooming', 'vintage barber chair'). Imagens 4k ultrarrealistas reais do nicho."]
+  "prompt_original": "briefing integral",
+  "imageKeywords": ["5 buscas em INGLÊS específicas (nicho + mood + 4k professional)."]
 }
-
-Vocabulário 100% do nicho do prompt, autoridade, prova social específica. Seed interno de variação: ${variationSeed} (não citar no conteúdo).`,
+Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`,
       });
 
       const parsed = extractJsonObject(text);

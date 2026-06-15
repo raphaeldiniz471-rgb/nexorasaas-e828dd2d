@@ -46,7 +46,7 @@ function isUsableResult(image: SearchImage) {
   } catch {
     return false;
   }
-  return (image.imageWidth ?? 0) >= 900 && (image.imageHeight ?? 0) >= 600;
+  return (image.imageWidth ?? 0) >= 1200 && (image.imageHeight ?? 0) >= 800;
 }
 
 function sourcePriority(image: SearchImage) {
@@ -82,6 +82,7 @@ async function storeRemoteImage(
 
 export async function searchAndStoreSiteImages(
   queries: string[],
+  mood: string | undefined,
   ownerId: string,
   supabaseAdmin: SupabaseClient<Database>,
   wanted = 4,
@@ -102,7 +103,7 @@ export async function searchAndStoreSiteImages(
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          query: `${query} fotografia profissional alta resolução 4k sem marca d'água`,
+          query: `${query} premium advertising campaign consistent cinematic color grading professional lighting ultra high resolution no text no logo no watermark`,
           limit: 16,
           sources: ["images"],
         }),

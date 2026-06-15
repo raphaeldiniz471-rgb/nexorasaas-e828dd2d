@@ -41,8 +41,6 @@ import {
   Paperclip,
   Share2,
   Maximize2,
-  PanelLeftClose,
-  PanelLeftOpen,
   LayoutTemplate,
   Settings,
   Menu,
@@ -146,7 +144,7 @@ function BuilderPage() {
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const [mobilePane, setMobilePane] = useState<0 | 1 | 2>(1); // 0 projetos · 1 chat · 2 preview
+  const [mobilePane, setMobilePane] = useState<1 | 2>(1); // 1 chat · 2 preview
   const [publishOpen, setPublishOpen] = useState(false);
   const [slugInput, setSlugInput] = useState("");
   const [publishing, setPublishing] = useState(false);
@@ -417,7 +415,6 @@ function BuilderPage() {
         <div className="lg:hidden px-3 pb-2 flex gap-1">
           {(
             [
-              { k: 0, label: "Projetos", Icon: FolderOpen },
               { k: 1, label: "Chat", Icon: MessageSquare },
               { k: 2, label: "Preview", Icon: Eye },
             ] as const
@@ -916,11 +913,10 @@ function BuilderPage() {
                 const dx = e.changedTouches[0].clientX - touchStartX.current;
                 touchStartX.current = null;
                 if (Math.abs(dx) < 50) return;
-                setMobilePane((p) => Math.max(0, Math.min(2, p + (dx < 0 ? 1 : -1))) as 0 | 1 | 2);
+                setMobilePane((pane) => (dx < 0 ? 2 : 1));
               }}
             >
               <div className="h-full">
-                {mobilePane === 0 && ProjectsPanel}
                 {mobilePane === 1 && ChatPanel}
                 {mobilePane === 2 && PreviewPanel}
               </div>

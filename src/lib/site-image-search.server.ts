@@ -21,7 +21,13 @@ const BLOCKED_HOSTS = [
   "stock.adobe.com",
 ];
 
-const PREFERRED_HOSTS = ["googleusercontent.com", "unsplash.com", "pexels.com", "pixabay.com", "freepik.com"];
+const PREFERRED_HOSTS = [
+  "googleusercontent.com",
+  "unsplash.com",
+  "pexels.com",
+  "pixabay.com",
+  "freepik.com",
+];
 
 function extensionFor(contentType: string) {
   if (contentType.includes("png")) return "png";

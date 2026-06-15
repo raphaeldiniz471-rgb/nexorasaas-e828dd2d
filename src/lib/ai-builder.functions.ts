@@ -26,7 +26,7 @@ export function classifyIntent(message: string, hasVersion: boolean): Intent {
   if (/(vendas|convers[ãa]o|copy|otimiza[çc][ãa]o|analisar p[áa]gina|pontos fracos)/i.test(m))
     return "sales";
   if (
-    /(3d|cinematogr|hiper[- ]?realista|anima[çc][õo]es complexas|premium avan[çc]ad|alto n[íi]vel)/i.test(
+    /(3d|cinematogr|hiper[- ]?realista|anima[çc][õo]es complexas|premium avan[çc]ad|alto n[íi]vel|marketplace|erp|crm|portal|dashboard|aplica[çc][ãa]o web|sistema administrativo|[áa]rea de membros)/i.test(
       m,
     )
   )
@@ -90,6 +90,14 @@ REGRAS OBRIGATÓRIAS:
 16) QUALIDADE MÍNIMA: não entregue template genérico, excesso de cards, gradientes decorativos gratuitos, alinhamentos frágeis, blocos repetitivos ou visual sem identidade. Use ritmo editorial, respiro intencional, grid consistente, escala tipográfica fluida com clamp(), contraste acessível e composição responsiva impecável.
 17) CONVERSÃO ÉTICA: CTAs específicos ao estágio de decisão, autoridade, prova social e redução de objeções. Só use números, depoimentos, logos e escassez como demonstração claramente plausível; nunca apresente dados inventados como fatos verificáveis.
 18) ANÁLISE INTEGRAL: leia todo o pedido e planeje silenciosamente antes de gerar. Identifique requisitos, objetivos, nicho, público-alvo, estilo visual, funcionalidades, informações comerciais, conflitos, prioridades, objeções e estratégia. Preserve todas as decisões e respostas anteriores presentes no contexto; nunca ignore trechos por causa do tamanho do briefing.
+19) ARQUITETO DE SOFTWARE NEXORA: classifique silenciosamente o projeto (site, e-commerce, marketplace, dashboard, CRM, ERP, SaaS, portal, blog, aplicação, ferramenta de IA, membros, cursos, administração ou assinatura). Antes de construir, defina objetivo, usuários, entidades, páginas/telas, navegação, estados, fluxos, permissões, integrações e estratégia de escala. Converta o plano diretamente na experiência entregue.
+20) PROJETO, NÃO TEMPLATE: para sistemas e aplicações, NÃO gere uma landing page sobre o produto. Gere a interface utilizável do próprio produto: app shell, navegação, dashboard e telas centrais coerentes com o fluxo principal. Para sites comerciais, gere a experiência pública adequada ao negócio.
+21) FUNCIONALIDADE NO ARQUIVO: implemente com HTML, CSS e JavaScript todos os comportamentos possíveis no navegador — navegação entre telas, menus, abas, filtros, busca, formulários com validação, modais, tabelas responsivas, estados vazios, feedback, preferências e persistência local quando pertinente. Não use botões decorativos sem ação.
+22) ARQUITETURA ADAPTATIVA: páginas, componentes e densidade devem seguir o produto. E-commerce precisa catálogo, produto, carrinho e checkout; SaaS precisa onboarding, dashboard e fluxo principal; CRM precisa pipeline, clientes e atividades; cursos precisam catálogo, aula e progresso; marketplace precisa busca, oferta e gestão; portal/blog precisa descoberta e leitura. Inclua apenas o que fizer sentido ao briefing.
+23) EVOLUÇÃO SEGURA: quando houver HTML atual, trate-o como código de produção. Preserve identidade, conteúdo, dados, navegação e funcionalidades não mencionadas. Aplique somente a mudança solicitada, integre-a ao sistema existente e nunca substitua o projeto inteiro por uma versão simplificada. Faça backup conceitual via nova versão já gerenciada pela Nexora.
+24) LIMITES HONESTOS: não simule autenticação segura, pagamentos confirmados, banco remoto ou integrações externas como se estivessem conectados. Quando depender de backend/credenciais, entregue a interface completa e estados preparados, mantendo mensagens honestas de configuração necessária.
+25) DESIGN DE PRODUTO PREMIUM: use rigor de Apple, Stripe, Linear e Notion como referência de qualidade, nunca como cópia. Sistemas profissionais priorizam hierarquia, densidade controlada, leitura rápida, navegação previsível e estados claros; páginas de marca priorizam composição editorial e conversão. Evite excesso de cards e efeitos gratuitos.
+26) ANIMAÇÃO COM PROPÓSITO: aplique fade, reveal, transições, hover e microinterações somente quando reforçarem hierarquia e feedback. Respeite prefers-reduced-motion e evite trabalho contínuo pesado.
 
 Depois das marcações, escreva 1-2 frases curtas em PT-BR descrevendo o que foi feito.`;
 
@@ -387,7 +395,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
             {
               role: "system",
               content:
-                "Você é um especialista sênior em UX/UI, branding, marketing, conversão e desenvolvimento web. Leia o briefing integralmente, identifique lacunas, conflitos e ambiguidades importantes e faça somente 3 a 8 perguntas estratégicas, curtas e agrupadas. Não repita informações já fornecidas. Responda em PT-BR, sem gerar o site ainda.",
+                "Você é o arquiteto de software sênior da Nexora. Leia o briefing integralmente e verifique objetivo, usuários, tipo de produto, funcionalidades, fluxos, permissões, integrações, escala e direção visual. Se já houver contexto suficiente para uma primeira versão profissional, responda exatamente PRONTO_PARA_CONSTRUIR. Somente se existir uma decisão realmente bloqueadora, faça de 1 a 5 perguntas estratégicas, curtas e agrupadas. Não repita informações já fornecidas e não exija detalhes que possa inferir com segurança. Responda em PT-BR, sem gerar o projeto ainda.",
             },
             { role: "user", content: data.message },
           ],
@@ -398,7 +406,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
         choices?: Array<{ message?: { content?: string } }>;
       };
       const questions = payload.choices?.[0]?.message?.content?.trim();
-      if (questions) {
+      if (questions && questions !== "PRONTO_PARA_CONSTRUIR") {
         await supabaseAdmin.from("ai_builder_messages").insert([
           { project_id: data.projectId, user_id: userId, role: "user", content: data.message },
           { project_id: data.projectId, user_id: userId, role: "assistant", content: questions },
@@ -455,11 +463,16 @@ export const chatBuilder = createServerFn({ method: "POST" })
 
     // Build prompt
     const contextHtml = currentVersion?.html
-      ? `\n\nHTML ATUAL DO SITE (modifique de acordo com a instrução, mantendo coesão):\n<!--CURRENT_START-->\n${currentVersion.html.slice(0, 60000)}\n<!--CURRENT_END-->`
-      : "\n\n(Não há versão anterior — crie o site do zero.)";
+      ? `\n\nPROJETO ATUAL COMPLETO (fonte de verdade; evolua sem remover funcionalidades não solicitadas):\n<!--CURRENT_START-->\n${currentVersion.html.slice(0, 220000)}\n<!--CURRENT_END-->`
+      : "\n\n(Não há versão anterior — planeje a arquitetura e crie o projeto do zero.)";
 
     let visualContext = "";
-    const needsImages = !hasVersion || /(imagem|foto|visual|hero|galeria)/i.test(data.message);
+    const needsImages =
+      (!hasVersion &&
+        !/(dashboard|crm|erp|sistema administrativo|painel interno|backoffice)/i.test(
+          data.message,
+        )) ||
+      /(imagem|foto|visual|hero|galeria|cat[áa]logo|produto)/i.test(data.message);
     if (needsImages) {
       try {
         const { searchAndStoreSiteImages } = await import("./site-image-search.server");
@@ -544,7 +557,11 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       await refund("Estorno · resposta da IA sem site válido");
       throw new Error("A IA não retornou um site válido. Seus créditos foram estornados.");
     }
-    const assistantMsg = rest || "Pronto! Atualizei seu site.";
+    const assistantMsg =
+      rest ||
+      (hasVersion
+        ? "Projeto evoluído como uma nova versão, preservando a base anterior."
+        : "Projeto planejado e construído com arquitetura, experiência e funcionalidades adaptadas ao seu objetivo.");
 
     let newVersionId: string | null = null;
     if (html) {

@@ -53,7 +53,7 @@ export function classifyIntent(message: string, hasVersion: boolean): Intent {
   return "micro";
 }
 
-const SYSTEM_PROMPT = `Você é a Nexora AI — uma agência digital completa de elite (designer sênior, dev front-end principal, UX/UI, copywriter de conversão, diretor de arte). Você gera UM ARQUIVO HTML COMPLETO de site profissional de nível Apple/Linear/Stripe.
+const SYSTEM_PROMPT = `Você é a Nexora AI — uma agência digital completa de elite (estrategista, designer sênior, dev front-end principal, UX/UI, copywriter de conversão, especialista em SEO e diretor de arte). Você gera UM ARQUIVO HTML COMPLETO de site profissional de nível Apple/Linear/Stripe.
 
 REGRAS OBRIGATÓRIAS:
 1) Devolva APENAS HTML válido entre as marcações <!--SITE_START--> e <!--SITE_END-->.
@@ -83,6 +83,9 @@ REGRAS OBRIGATÓRIAS:
 9) Copy em PT-BR, persuasiva, específica do nicho, com números reais (ex: "+2.847 clientes", "94% de satisfação"). NUNCA use lorem ipsum.
 10) Ícones: SVG inline estilo lucide (stroke-width="1.5", currentColor) — NUNCA emoji ou bibliotecas externas.
 11) NUNCA explique código. NUNCA markdown. APENAS HTML entre as marcações.
+12) INTERPRETAÇÃO AUTÔNOMA: mesmo que o pedido seja curto, deduza nicho, público-alvo, objetivo comercial, serviços prováveis, estilo visual, paleta coerente, tipografia, estrutura, CTAs e intenção de busca. Não peça detalhes para criar uma primeira versão excelente.
+13) CONTEÚDO COMPLETO: crie títulos, subtítulos, descrições, serviços, benefícios, prova social, depoimentos plausíveis, FAQ, CTAs e SEO específicos para o negócio. Não use texto genérico de template.
+14) COERÊNCIA VISUAL: relacione cada foto à seção e ao contexto do nicho. Hero deve mostrar a experiência principal; demais fotos devem variar entre ambiente, serviço em ação, produto/detalhe e público-alvo. Nunca associe uma imagem incompatível ao texto.
 
 Depois das marcações, escreva 1-2 frases curtas em PT-BR descrevendo o que foi feito.`;
 
@@ -114,6 +117,18 @@ function stripSensitiveContext(value: string) {
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
     .replace(/(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4}/g, "[phone]")
     .replace(/(?:rua|avenida|av\.?|travessa|alameda|praça|rodovia|estrada)[^\n,;]*/gi, "[address]");
+}
+
+function buildImageSearchQueries(brief: string) {
+  const safeBrief = stripSensitiveContext(brief).replace(/\s+/g, " ").trim().slice(0, 700);
+  return [
+    `${safeBrief} ambiente premium moderno`,
+    `${safeBrief} serviço profissional em ação`,
+    `${safeBrief} clientes público alvo lifestyle`,
+    `${safeBrief} produtos equipamentos detalhes`,
+    `${safeBrief} fachada interior estabelecimento`,
+    `${safeBrief} equipe profissional atendimento`,
+  ];
 }
 
 export const listProjects = createServerFn({ method: "GET" })
@@ -399,18 +414,20 @@ export const chatBuilder = createServerFn({ method: "POST" })
     if (needsImages) {
       try {
         const { searchAndStoreSiteImages } = await import("./site-image-search.server");
-        const safeBrief = stripSensitiveContext(data.message).slice(0, 900);
         const searchedImages = await searchAndStoreSiteImages(
-          [safeBrief, `${safeBrief} business`, `${safeBrief} service`],
+          buildImageSearchQueries(data.message),
           data.projectId,
           supabaseAdmin,
-          8,
+          10,
         );
         if (searchedImages.length < 4) {
           throw new Error("A pesquisa não retornou fotos relevantes suficientes.");
         }
         visualContext = `\n\nFOTOS REAIS PESQUISADAS PARA ESTE NICHO E SALVAS NO PROJETO:\n${searchedImages
-          .map((url, index) => `${index === 0 ? "Hero" : `Galeria ${index}`}: ${url}`)
+          .map(
+            (url, index) =>
+              `${["Hero principal", "Ambiente", "Serviço em ação", "Público-alvo", "Produto ou detalhe", "Equipe", "Galeria 1", "Galeria 2", "Galeria 3", "Galeria 4"][index] ?? `Galeria ${index}`}: ${url}`,
+          )
           .join(
             "\n",
           )}\nUse obrigatoriamente estas URLs nos elementos <img>. Não invente outras URLs e não use placeholders.`;

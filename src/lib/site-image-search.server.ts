@@ -17,6 +17,16 @@ const BLOCKED_HOSTS = [
   "instagram.com",
   "facebook.com",
   "pinterest.com",
+  "depositphotos.com",
+  "stock.adobe.com",
+];
+
+const PREFERRED_HOSTS = [
+  "googleusercontent.com",
+  "unsplash.com",
+  "pexels.com",
+  "pixabay.com",
+  "freepik.com",
 ];
 
 function extensionFor(contentType: string) {
@@ -28,6 +38,8 @@ function extensionFor(contentType: string) {
 
 function isUsableResult(image: SearchImage) {
   if (!image.imageUrl?.startsWith("http")) return false;
+  const searchableText = `${image.title ?? ""} ${image.imageUrl}`.toLowerCase();
+  if (/watermark|watermarked|preview|sample-image/.test(searchableText)) return false;
   try {
     const host = new URL(image.imageUrl).hostname.toLowerCase();
     if (BLOCKED_HOSTS.some((blocked) => host.includes(blocked))) return false;
@@ -35,6 +47,12 @@ function isUsableResult(image: SearchImage) {
     return false;
   }
   return (image.imageWidth ?? 0) >= 900 && (image.imageHeight ?? 0) >= 600;
+}
+
+function sourcePriority(image: SearchImage) {
+  const value = `${image.imageUrl ?? ""} ${image.url ?? ""}`.toLowerCase();
+  const preferredIndex = PREFERRED_HOSTS.findIndex((host) => value.includes(host));
+  return preferredIndex < 0 ? 0 : PREFERRED_HOSTS.length - preferredIndex;
 }
 
 async function storeRemoteImage(
@@ -73,7 +91,7 @@ export async function searchAndStoreSiteImages(
 
   const uniqueQueries = [...new Set(queries.map((query) => query.trim()).filter(Boolean))].slice(
     0,
-    4,
+    8,
   );
   const searches = await Promise.all(
     uniqueQueries.map(async (query) => {
@@ -84,8 +102,8 @@ export async function searchAndStoreSiteImages(
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          query: `${query} professional photography high resolution 4k`,
-          limit: 12,
+          query: `${query} fotografia profissional alta resolução 4k sem marca d'água`,
+          limit: 16,
           sources: ["images"],
         }),
       });
@@ -104,6 +122,7 @@ export async function searchAndStoreSiteImages(
     )
     .sort(
       (a, b) =>
+        sourcePriority(b) - sourcePriority(a) ||
         (b.imageWidth ?? 0) * (b.imageHeight ?? 0) - (a.imageWidth ?? 0) * (a.imageHeight ?? 0),
     );
 

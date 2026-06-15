@@ -32,7 +32,6 @@ import {
   Archive,
   ArchiveRestore,
   Wand2,
-  FolderOpen,
   MousePointerClick,
   Save,
   Activity,
@@ -41,15 +40,17 @@ import {
   Paperclip,
   Share2,
   Maximize2,
-  PanelLeftClose,
-  PanelLeftOpen,
   LayoutTemplate,
   Settings,
+  Menu,
+  RefreshCw,
+  LayoutDashboard,
+  CreditCard,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -83,7 +84,6 @@ export const Route = createFileRoute("/_authenticated/ai-builder")({
   component: BuilderPage,
   head: () => ({ meta: [{ title: "Nexora AI Builder" }] }),
 });
-
 
 const VIEWPORTS = {
   desktop: { w: "100%", icon: Monitor, label: "Desktop" },
@@ -141,7 +141,7 @@ function BuilderPage() {
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const [mobilePane, setMobilePane] = useState<0 | 1 | 2>(1); // 0 projetos · 1 chat · 2 preview
+  const [mobilePane, setMobilePane] = useState<1 | 2>(1); // 1 chat · 2 preview
   const [publishOpen, setPublishOpen] = useState(false);
   const [slugInput, setSlugInput] = useState("");
   const [publishing, setPublishing] = useState(false);
@@ -149,12 +149,32 @@ function BuilderPage() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [healthOpen, setHealthOpen] = useState(false);
   const [projectSearch, setProjectSearch] = useState("");
-  const [projectsCollapsed, setProjectsCollapsed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [previewKey, setPreviewKey] = useState(0);
+  const [chatWidth, setChatWidth] = useState(35);
   const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const touchStartX = useRef<number | null>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+
+  const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const workspace = workspaceRef.current;
+    if (!workspace) return;
+    const resize = (pointerEvent: PointerEvent) => {
+      const bounds = workspace.getBoundingClientRect();
+      const percentage = ((pointerEvent.clientX - bounds.left) / bounds.width) * 100;
+      setChatWidth(Math.min(55, Math.max(25, percentage)));
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", resize);
+      window.removeEventListener("pointerup", stop);
+    };
+    window.addEventListener("pointermove", resize);
+    window.addEventListener("pointerup", stop);
+  };
 
   // Auto-select most recent
   useEffect(() => {
@@ -388,21 +408,37 @@ function BuilderPage() {
   };
 
   return (
-    <div className="-m-3 sm:-m-4 md:-m-6 h-[calc(100vh-3.5rem)] flex flex-col bg-background">
+    <div className="flex h-dvh w-screen flex-col overflow-hidden bg-background">
       {/* Header */}
-      <div className="border-b border-border/40 bg-background/80 backdrop-blur shrink-0">
-        <div className="h-12 px-3 sm:px-4 flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center shrink-0">
-            <Rocket className="h-4 w-4 text-white" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="font-semibold leading-none text-sm truncate">Nexora AI Builder</div>
-            <div className="text-[10px] text-muted-foreground hidden sm:block mt-0.5">
-              Crie sites premium conversando com a IA
+      <div className="shrink-0 border-b border-border/40 bg-background/90 backdrop-blur-xl">
+        <div className="grid h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-2 sm:flex sm:px-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8 shrink-0"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Abrir menu do criador"
+            >
+              <Menu className="h-4 w-4" />
+            </Button>
+            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-primary to-accent">
+              <Rocket className="h-4 w-4 text-primary-foreground" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="truncate text-sm font-semibold leading-none">
+                {detail.data?.project?.name ?? "Nexora AI Builder"}
+              </div>
+              <div className="mt-0.5 hidden text-[10px] text-muted-foreground sm:block">
+                Workspace de criação em tempo real
+              </div>
             </div>
           </div>
-          <Badge variant="outline" className="hidden sm:inline-flex h-7 border-primary/30 bg-primary/5 px-2.5 text-[10px] text-primary">
-            Workspace profissional
+          <Badge
+            variant="outline"
+            className="hidden h-7 border-primary/30 bg-primary/5 px-2.5 text-[10px] text-primary sm:inline-flex"
+          >
+            Nexora Studio
           </Badge>
         </div>
 
@@ -410,7 +446,6 @@ function BuilderPage() {
         <div className="lg:hidden px-3 pb-2 flex gap-1">
           {(
             [
-              { k: 0, label: "Projetos", Icon: FolderOpen },
               { k: 1, label: "Chat", Icon: MessageSquare },
               { k: 2, label: "Preview", Icon: Eye },
             ] as const
@@ -462,87 +497,98 @@ function BuilderPage() {
                   { label: "Favoritos", Icon: Star },
                   { label: "Templates", Icon: LayoutTemplate },
                 ].map(({ label, Icon }) => (
-                  <Button key={label} variant="ghost" size="sm" className="h-8 gap-1 px-1 text-[10px] text-muted-foreground" onClick={() => toast.message(`${label} em breve`)}>
+                  <Button
+                    key={label}
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 gap-1 px-1 text-[10px] text-muted-foreground"
+                    onClick={() => toast.message(`${label} em breve`)}
+                  >
                     <Icon className="h-3 w-3" /> {label}
                   </Button>
                 ))}
               </div>
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-1 min-h-0">
-              {projects.data?.filter((project) => project.name.toLowerCase().includes(projectSearch.toLowerCase())).map((p) => {
-                const pp = p as {
-                  id: string;
-                  name: string;
-                  updated_at: string;
-                  created_at?: string;
-                  current_version_id?: string | null;
-                  is_archived?: boolean;
-                };
-                return (
-                  <div
-                    key={pp.id}
-                    onClick={() => {
-                      setActiveId(pp.id);
-                      setMobilePane(1);
-                    }}
-                    className={`group flex items-center gap-1 rounded-lg px-2 py-2 text-sm cursor-pointer ${activeId === pp.id ? "bg-violet-500/10 text-violet-200 border border-violet-500/30" : "hover:bg-muted/40 border border-transparent"}`}
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="truncate font-medium">{pp.name}</div>
-                      <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 mt-0.5">
-                        <Clock className="h-2.5 w-2.5" />
-                        {new Date(pp.updated_at).toLocaleDateString("pt-BR", {
-                          day: "2-digit",
-                          month: "short",
-                        })}
-                        {pp.current_version_id ? (
-                          <span className="text-emerald-400">• rascunho</span>
-                        ) : (
-                          <span>• vazio</span>
-                        )}
-                      </div>
-                    </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                        <button className="opacity-60 group-hover:opacity-100 h-7 w-7 rounded-md grid place-items-center hover:bg-muted/60 text-muted-foreground">
-                          <MoreVertical className="h-3.5 w-3.5" />
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                        <DropdownMenuItem onClick={() => handleRename(pp.id, pp.name)}>
-                          <Pencil className="h-3.5 w-3.5 mr-2" />
-                          Renomear
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleDuplicate(pp.id)}>
-                          <Files className="h-3.5 w-3.5 mr-2" />
-                          Duplicar
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleArchive(pp.id, !pp.is_archived)}>
-                          {pp.is_archived ? (
-                            <>
-                              <ArchiveRestore className="h-3.5 w-3.5 mr-2" />
-                              Restaurar
-                            </>
+              {projects.data
+                ?.filter((project) =>
+                  project.name.toLowerCase().includes(projectSearch.toLowerCase()),
+                )
+                .map((p) => {
+                  const pp = p as {
+                    id: string;
+                    name: string;
+                    updated_at: string;
+                    created_at?: string;
+                    current_version_id?: string | null;
+                    is_archived?: boolean;
+                  };
+                  return (
+                    <div
+                      key={pp.id}
+                      onClick={() => {
+                        setActiveId(pp.id);
+                        setMobilePane(1);
+                        setMenuOpen(false);
+                      }}
+                      className={`group flex items-center gap-1 rounded-lg px-2 py-2 text-sm cursor-pointer ${activeId === pp.id ? "bg-violet-500/10 text-violet-200 border border-violet-500/30" : "hover:bg-muted/40 border border-transparent"}`}
+                    >
+                      <div className="flex-1 min-w-0">
+                        <div className="truncate font-medium">{pp.name}</div>
+                        <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                          <Clock className="h-2.5 w-2.5" />
+                          {new Date(pp.updated_at).toLocaleDateString("pt-BR", {
+                            day: "2-digit",
+                            month: "short",
+                          })}
+                          {pp.current_version_id ? (
+                            <span className="text-emerald-400">• rascunho</span>
                           ) : (
-                            <>
-                              <Archive className="h-3.5 w-3.5 mr-2" />
-                              Arquivar
-                            </>
+                            <span>• vazio</span>
                           )}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          className="text-rose-400 focus:text-rose-400"
-                          onClick={() => handleDelete(pp.id)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5 mr-2" />
-                          Excluir
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                );
-              })}
+                        </div>
+                      </div>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                          <button className="opacity-60 group-hover:opacity-100 h-7 w-7 rounded-md grid place-items-center hover:bg-muted/60 text-muted-foreground">
+                            <MoreVertical className="h-3.5 w-3.5" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                          <DropdownMenuItem onClick={() => handleRename(pp.id, pp.name)}>
+                            <Pencil className="h-3.5 w-3.5 mr-2" />
+                            Renomear
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleDuplicate(pp.id)}>
+                            <Files className="h-3.5 w-3.5 mr-2" />
+                            Duplicar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleArchive(pp.id, !pp.is_archived)}>
+                            {pp.is_archived ? (
+                              <>
+                                <ArchiveRestore className="h-3.5 w-3.5 mr-2" />
+                                Restaurar
+                              </>
+                            ) : (
+                              <>
+                                <Archive className="h-3.5 w-3.5 mr-2" />
+                                Arquivar
+                              </>
+                            )}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            className="text-rose-400 focus:text-rose-400"
+                            onClick={() => handleDelete(pp.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 mr-2" />
+                            Excluir
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  );
+                })}
               {!projects.data?.length && (
                 <div className="text-xs text-muted-foreground px-2 py-4 text-center">
                   {showArchived
@@ -552,8 +598,26 @@ function BuilderPage() {
               )}
             </div>
             <div className="border-t border-border/40 p-2 grid grid-cols-2 gap-1">
-              <Button asChild variant="ghost" size="sm" className="justify-start gap-2 text-xs text-muted-foreground"><Link to="/configuracoes"><Settings className="h-3.5 w-3.5" /> Configurações</Link></Button>
-              <Button asChild variant="ghost" size="sm" className="justify-start gap-2 text-xs text-muted-foreground"><Link to="/perfil"><User className="h-3.5 w-3.5" /> Perfil</Link></Button>
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="justify-start gap-2 text-xs text-muted-foreground"
+              >
+                <Link to="/configuracoes">
+                  <Settings className="h-3.5 w-3.5" /> Configurações
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="justify-start gap-2 text-xs text-muted-foreground"
+              >
+                <Link to="/perfil">
+                  <User className="h-3.5 w-3.5" /> Perfil
+                </Link>
+              </Button>
             </div>
           </div>
         );
@@ -627,7 +691,29 @@ function BuilderPage() {
                 </div>
               )}
             </div>
-            {attachments.length > 0 && <div className="border-t border-border/40 px-3 pt-2 flex flex-wrap gap-1.5">{attachments.map((file) => <Badge key={`${file.name}-${file.type}`} variant="secondary" className="gap-1 text-[10px]"><Paperclip className="h-3 w-3" />{file.name}<button type="button" aria-label={`Remover ${file.name}`} onClick={() => setAttachments((current) => current.filter((item) => item !== file))}><X className="h-3 w-3" /></button></Badge>)}</div>}
+            {attachments.length > 0 && (
+              <div className="border-t border-border/40 px-3 pt-2 flex flex-wrap gap-1.5">
+                {attachments.map((file) => (
+                  <Badge
+                    key={`${file.name}-${file.type}`}
+                    variant="secondary"
+                    className="gap-1 text-[10px]"
+                  >
+                    <Paperclip className="h-3 w-3" />
+                    {file.name}
+                    <button
+                      type="button"
+                      aria-label={`Remover ${file.name}`}
+                      onClick={() =>
+                        setAttachments((current) => current.filter((item) => item !== file))
+                      }
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                ))}
+              </div>
+            )}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -635,9 +721,25 @@ function BuilderPage() {
               }}
               className="border-t border-border/40 p-3 flex gap-2 items-end bg-background/50"
             >
-              <label className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-xl border border-border/60 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground" title="Anexar imagens, logos, PDFs, vídeos ou referências">
+              <label
+                className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-xl border border-border/60 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                title="Anexar imagens, logos, PDFs, vídeos ou referências"
+              >
                 <Paperclip className="h-4 w-4" />
-                <input type="file" multiple accept="image/*,application/pdf,video/*" className="hidden" onChange={(event) => { const files = Array.from(event.target.files ?? []); setAttachments((current) => [...current, ...files.map((file) => ({ name: file.name, type: file.type }))]); event.target.value = ""; }} />
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*,application/pdf,video/*"
+                  className="hidden"
+                  onChange={(event) => {
+                    const files = Array.from(event.target.files ?? []);
+                    setAttachments((current) => [
+                      ...current,
+                      ...files.map((file) => ({ name: file.name, type: file.type })),
+                    ]);
+                    event.target.value = "";
+                  }}
+                />
               </label>
               <textarea
                 ref={inputRef}
@@ -666,13 +768,37 @@ function BuilderPage() {
                 )}
               </Button>
             </form>
-            <div className="px-3 pb-2 text-[10px] text-muted-foreground">A IA mantém o contexto completo deste projeto.</div>
+            <div className="px-3 pb-2 text-[10px] text-muted-foreground">
+              A IA mantém o contexto completo deste projeto.
+            </div>
           </div>
         );
 
         const PreviewPanel = (
-          <div className="h-full flex flex-col min-h-0 bg-gradient-to-br from-muted/30 to-background">
-            <div className="h-11 border-b border-border/40 px-2 flex items-center gap-2 shrink-0">
+          <div className="flex h-full min-h-0 flex-col bg-gradient-to-br from-muted/30 to-background">
+            <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border/40 px-2">
+              <div className="hidden items-center gap-1 sm:flex" aria-hidden="true">
+                <span className="h-2.5 w-2.5 rounded-full bg-destructive/70" />
+                <span className="h-2.5 w-2.5 rounded-full bg-accent/70" />
+                <span className="h-2.5 w-2.5 rounded-full bg-primary/70" />
+              </div>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7 shrink-0"
+                disabled={!html}
+                onClick={() => setPreviewKey((value) => value + 1)}
+                title="Atualizar preview"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+              </Button>
+              <div className="hidden min-w-0 flex-1 items-center rounded-lg border border-border/50 bg-background/70 px-3 py-1.5 text-[11px] text-muted-foreground md:flex">
+                <Globe className="mr-2 h-3 w-3 shrink-0" />
+                <span className="truncate">
+                  {publicUrl ||
+                    `https://${slugifySiteName(detail.data?.project?.name) || "seu-site"}.nexora.site`}
+                </span>
+              </div>
               <div className="flex gap-0.5 bg-muted/40 rounded-lg p-0.5">
                 {(Object.keys(VIEWPORTS) as DeviceKey[]).map((k) => {
                   const Icon = VIEWPORTS[k].icon;
@@ -739,7 +865,11 @@ function BuilderPage() {
                       title="Compartilhar"
                       onClick={async () => {
                         if (!publicUrl) return;
-                        if (navigator.share) await navigator.share({ title: detail.data?.project?.name ?? "Site Nexora", url: publicUrl });
+                        if (navigator.share)
+                          await navigator.share({
+                            title: detail.data?.project?.name ?? "Site Nexora",
+                            url: publicUrl,
+                          });
                         else await navigator.clipboard.writeText(publicUrl);
                         toast.success("Link pronto para compartilhar");
                       }}
@@ -842,6 +972,7 @@ function BuilderPage() {
             <div className="flex-1 overflow-auto p-2 sm:p-3 flex items-start justify-center min-h-0">
               {html ? (
                 <iframe
+                  key={previewKey}
                   ref={iframeRef}
                   title="preview"
                   srcDoc={previewHtml}
@@ -869,48 +1000,88 @@ function BuilderPage() {
         );
 
         return (
-          <div className="flex-1 min-h-0">
-            {/* Desktop: resizable 3 panels */}
-            <div className="hidden lg:block h-full">
-              <ResizablePanelGroup orientation="horizontal">
-                {!projectsCollapsed && <ResizablePanel defaultSize={20} minSize={14} maxSize={32}>{ProjectsPanel}</ResizablePanel>}
-                {!projectsCollapsed && <ResizableHandle withHandle />}
-                <ResizablePanel defaultSize={38} minSize={24}>
-                  <div className="relative h-full">
-                    <Button variant="ghost" size="sm" className="absolute left-1 top-1 z-20 h-8 w-8 p-0" onClick={() => setProjectsCollapsed((value) => !value)} title={projectsCollapsed ? "Abrir projetos" : "Fechar projetos"}>
-                      {projectsCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-                    </Button>
+          <>
+            <div className="flex-1 min-h-0">
+              {/* Desktop: resizable chat + preview */}
+              <div className="hidden lg:block h-full">
+                <div ref={workspaceRef} className="flex h-full w-full min-w-0 overflow-hidden">
+                  <div
+                    className="h-full min-w-0"
+                    style={{ flex: `0 0 ${chatWidth}%`, width: `${chatWidth}%` }}
+                  >
                     {ChatPanel}
                   </div>
-                </ResizablePanel>
-                <ResizableHandle withHandle />
-                <ResizablePanel defaultSize={42} minSize={24}>
-                  {PreviewPanel}
-                </ResizablePanel>
-              </ResizablePanelGroup>
-            </div>
+                  <div
+                    role="separator"
+                    aria-label="Redimensionar chat e preview"
+                    aria-orientation="vertical"
+                    onPointerDown={startResize}
+                    className="group relative z-20 flex h-full w-2 shrink-0 cursor-col-resize touch-none items-center justify-center border-x border-border/40 bg-background"
+                  >
+                    <span className="h-10 w-1 rounded-full bg-border transition-colors group-hover:bg-primary" />
+                  </div>
+                  <div className="h-full min-w-0 flex-1">{PreviewPanel}</div>
+                </div>
+              </div>
 
-            {/* Mobile: one pane per selected tab */}
-            <div
-              className="lg:hidden h-full overflow-hidden"
-              onTouchStart={(e) => {
-                touchStartX.current = e.touches[0].clientX;
-              }}
-              onTouchEnd={(e) => {
-                if (touchStartX.current == null) return;
-                const dx = e.changedTouches[0].clientX - touchStartX.current;
-                touchStartX.current = null;
-                if (Math.abs(dx) < 50) return;
-                setMobilePane((p) => Math.max(0, Math.min(2, p + (dx < 0 ? 1 : -1))) as 0 | 1 | 2);
-              }}
-            >
-              <div className="h-full">
-                {mobilePane === 0 && ProjectsPanel}
-                {mobilePane === 1 && ChatPanel}
-                {mobilePane === 2 && PreviewPanel}
+              {/* Mobile: one pane per selected tab */}
+              <div
+                className="lg:hidden h-full overflow-hidden"
+                onTouchStart={(e) => {
+                  touchStartX.current = e.touches[0].clientX;
+                }}
+                onTouchEnd={(e) => {
+                  if (touchStartX.current == null) return;
+                  const dx = e.changedTouches[0].clientX - touchStartX.current;
+                  touchStartX.current = null;
+                  if (Math.abs(dx) < 50) return;
+                  setMobilePane((pane) => (dx < 0 ? 2 : 1));
+                }}
+              >
+                <div className="h-full">
+                  {mobilePane === 1 && ChatPanel}
+                  {mobilePane === 2 && PreviewPanel}
+                </div>
               </div>
             </div>
-          </div>
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+              <SheetContent
+                side="left"
+                className="flex w-[min(92vw,380px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[380px]"
+              >
+                <div className="border-b border-border/40 p-4 pr-12">
+                  <SheetTitle className="flex items-center gap-2 text-base">
+                    <Rocket className="h-4 w-4 text-primary" /> Nexora Studio
+                  </SheetTitle>
+                  <SheetDescription className="mt-1 text-xs">
+                    Projetos, histórico e atalhos do workspace.
+                  </SheetDescription>
+                </div>
+                <nav className="grid grid-cols-2 gap-1 border-b border-border/40 p-2">
+                  {[
+                    { label: "Área de trabalho", to: "/dashboard" as const, Icon: LayoutDashboard },
+                    { label: "Configurações", to: "/configuracoes" as const, Icon: Settings },
+                    { label: "Conta", to: "/perfil" as const, Icon: User },
+                    { label: "Créditos", to: "/creditos" as const, Icon: CreditCard },
+                  ].map(({ label, to, Icon }) => (
+                    <Button
+                      key={to}
+                      asChild
+                      variant="ghost"
+                      size="sm"
+                      className="justify-start gap-2 text-xs text-muted-foreground"
+                    >
+                      <Link to={to}>
+                        <Icon className="h-3.5 w-3.5" />
+                        {label}
+                      </Link>
+                    </Button>
+                  ))}
+                </nav>
+                <div className="min-h-0 flex-1">{ProjectsPanel}</div>
+              </SheetContent>
+            </Sheet>
+          </>
         );
       })()}
 

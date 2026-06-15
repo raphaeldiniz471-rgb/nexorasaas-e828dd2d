@@ -267,7 +267,9 @@ function Gerador() {
             disabled={loading || clarifying}
           />
           <div className="flex items-center justify-between gap-3 border-t border-white/5 px-3 pt-3">
-            <span className="text-[11px] text-muted-foreground">Briefings detalhados são bem-vindos</span>
+            <span className="text-[11px] text-muted-foreground">
+              Briefings detalhados são bem-vindos
+            </span>
             <Button
               onClick={handleSubmit}
               disabled={

@@ -45,11 +45,16 @@ import {
   PanelLeftOpen,
   LayoutTemplate,
   Settings,
+  Menu,
+  RefreshCw,
+  LayoutDashboard,
+  CreditCard,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -149,7 +154,8 @@ function BuilderPage() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [healthOpen, setHealthOpen] = useState(false);
   const [projectSearch, setProjectSearch] = useState("");
-  const [projectsCollapsed, setProjectsCollapsed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [previewKey, setPreviewKey] = useState(0);
   const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);

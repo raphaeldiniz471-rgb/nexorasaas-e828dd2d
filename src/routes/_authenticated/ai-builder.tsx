@@ -986,12 +986,15 @@ function BuilderPage() {
             <div className="flex-1 min-h-0">
               {/* Desktop: resizable chat + preview */}
               <div className="hidden lg:block h-full">
-              <ResizablePanelGroup orientation="horizontal" defaultLayout={{ chat: 35, preview: 65 }}>
-                <ResizablePanel id="chat" defaultSize="35%" minSize="25%" maxSize="55%">
+                <ResizablePanelGroup
+                  orientation="horizontal"
+                  defaultLayout={{ chat: 35, preview: 65 }}
+                >
+                  <ResizablePanel id="chat" defaultSize="35%" minSize="25%" maxSize="55%">
                     {ChatPanel}
                   </ResizablePanel>
                   <ResizableHandle withHandle />
-                <ResizablePanel id="preview" defaultSize="65%" minSize="45%">
+                  <ResizablePanel id="preview" defaultSize="65%" minSize="45%">
                     {PreviewPanel}
                   </ResizablePanel>
                 </ResizablePanelGroup>

@@ -4,7 +4,16 @@ import { z } from "zod";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
-const FONT_OPTIONS = ["Inter", "Manrope", "Plus Jakarta Sans", "Space Grotesk", "Sora", "Outfit", "Lexend", "Bricolage Grotesque"] as const;
+const FONT_OPTIONS = [
+  "Inter",
+  "Manrope",
+  "Plus Jakarta Sans",
+  "Space Grotesk",
+  "Sora",
+  "Outfit",
+  "Lexend",
+  "Bricolage Grotesque",
+] as const;
 
 const SiteSchema = z.object({
   brand: z.string(),
@@ -63,7 +72,13 @@ const SiteSchema = z.object({
   }),
   imageKeywords: z.array(z.string()).min(3).max(6),
   images: z.object({ hero: z.string(), gallery: z.array(z.string()).min(3).max(6) }),
-  style: z.object({ layout: z.enum(["minimal", "bold", "classic"]), density: z.enum(["compact", "spacious"]), mood: z.string() }).optional(),
+  style: z
+    .object({
+      layout: z.enum(["minimal", "bold", "classic"]),
+      density: z.enum(["compact", "spacious"]),
+      mood: z.string(),
+    })
+    .optional(),
 });
 
 const DraftSiteSchema = z
@@ -584,8 +599,13 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
       return { hero: "", gallery: kws.slice(0, 3).map(() => "") };
     })(),
     style: {
-      layout: (["minimal", "bold", "classic"].includes(style.layout) ? style.layout : "bold") as "minimal" | "bold" | "classic",
-      density: (["compact", "spacious"].includes(style.density) ? style.density : "spacious") as "compact" | "spacious",
+      layout: (["minimal", "bold", "classic"].includes(style.layout) ? style.layout : "bold") as
+        | "minimal"
+        | "bold"
+        | "classic",
+      density: (["compact", "spacious"].includes(style.density) ? style.density : "spacious") as
+        | "compact"
+        | "spacious",
       mood: cleanText(style.mood, "professional"),
     },
   });
@@ -594,7 +614,13 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
 async function addSearchedImages(site: SiteSpec, ownerId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { searchAndStoreSiteImages } = await import("./site-image-search.server");
-  const images = await searchAndStoreSiteImages(site.imageKeywords, site.style?.mood, ownerId, supabaseAdmin, 4);
+  const images = await searchAndStoreSiteImages(
+    site.imageKeywords,
+    site.style?.mood,
+    ownerId,
+    supabaseAdmin,
+    4,
+  );
   if (images.length < 4)
     throw new Error("Não foi possível encontrar fotos relevantes suficientes.");
   return { ...site, images: { hero: images[0], gallery: images.slice(1, 4) } };

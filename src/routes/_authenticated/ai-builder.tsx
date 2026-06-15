@@ -890,6 +890,7 @@ function BuilderPage() {
         );
 
         return (
+          <>
           <div className="flex-1 min-h-0">
             {/* Desktop: resizable chat + preview */}
             <div className="hidden lg:block h-full">
@@ -925,30 +926,30 @@ function BuilderPage() {
               </div>
             </div>
           </div>
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+            <SheetContent side="left" className="flex w-[min(92vw,380px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[380px]">
+              <div className="border-b border-border/40 p-4 pr-12">
+                <SheetTitle className="flex items-center gap-2 text-base"><Rocket className="h-4 w-4 text-primary" /> Nexora Studio</SheetTitle>
+                <SheetDescription className="mt-1 text-xs">Projetos, histórico e atalhos do workspace.</SheetDescription>
+              </div>
+              <nav className="grid grid-cols-2 gap-1 border-b border-border/40 p-2">
+                {[
+                  { label: "Área de trabalho", to: "/dashboard" as const, Icon: LayoutDashboard },
+                  { label: "Configurações", to: "/configuracoes" as const, Icon: Settings },
+                  { label: "Conta", to: "/perfil" as const, Icon: User },
+                  { label: "Créditos", to: "/creditos" as const, Icon: CreditCard },
+                ].map(({ label, to, Icon }) => (
+                  <Button key={to} asChild variant="ghost" size="sm" className="justify-start gap-2 text-xs text-muted-foreground">
+                    <Link to={to}><Icon className="h-3.5 w-3.5" />{label}</Link>
+                  </Button>
+                ))}
+              </nav>
+              <div className="min-h-0 flex-1">{ProjectsPanel}</div>
+            </SheetContent>
+          </Sheet>
+          </>
         );
       })()}
-
-      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="left" className="flex w-[min(92vw,380px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[380px]">
-          <div className="border-b border-border/40 p-4 pr-12">
-            <SheetTitle className="flex items-center gap-2 text-base"><Rocket className="h-4 w-4 text-primary" /> Nexora Studio</SheetTitle>
-            <SheetDescription className="mt-1 text-xs">Projetos, histórico e atalhos do workspace.</SheetDescription>
-          </div>
-          <nav className="grid grid-cols-2 gap-1 border-b border-border/40 p-2">
-            {[
-              { label: "Área de trabalho", to: "/dashboard" as const, Icon: LayoutDashboard },
-              { label: "Configurações", to: "/configuracoes" as const, Icon: Settings },
-              { label: "Conta", to: "/perfil" as const, Icon: User },
-              { label: "Créditos", to: "/creditos" as const, Icon: CreditCard },
-            ].map(({ label, to, Icon }) => (
-              <Button key={to} asChild variant="ghost" size="sm" className="justify-start gap-2 text-xs text-muted-foreground">
-                <Link to={to}><Icon className="h-3.5 w-3.5" />{label}</Link>
-              </Button>
-            ))}
-          </nav>
-          <div className="min-h-0 flex-1">{ProjectsPanel}</div>
-        </SheetContent>
-      </Sheet>
 
       {publishOpen && (
         <div

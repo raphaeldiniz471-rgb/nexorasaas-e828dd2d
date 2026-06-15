@@ -634,7 +634,6 @@ export const generateSite = createServerFn({ method: "POST" })
     if (!key) throw new Error("LOVABLE_API_KEY missing");
 
     const gateway = createLovableAiGatewayProvider(key);
-
     const variationSeed = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
     try {
@@ -642,43 +641,41 @@ export const generateSite = createServerFn({ method: "POST" })
         model: gateway("google/gemini-3-flash-preview"),
         temperature: 1.1,
         system:
-          "Você é uma equipe de agência de elite: estrategista de marca, diretor de arte, UX lead, copywriter de resposta direta e especialista em SEO. " +
-          "Antes de responder, analise silenciosamente nicho, público, objetivo, faixa de preço, concorrentes prováveis, psicologia de cores, objeções e estratégia de conversão. " +
-          "Crie uma direção premium específica do nicho, com rigor visual comparável a Apple, Linear, Stripe e Notion sem copiar suas identidades. " +
-          "Cada site DEVE ser ÚNICO: nunca repita brand, headline, paleta, fonte, copy, depoimentos, preços ou estrutura de execuções anteriores. " +
-          "Varie SEMPRE: paleta (combinações distintas de accent + accent2), tipografia (alterne entre as opções), tom de voz, ângulo de copy e nomes próprios. " +
-          "Copy em PORTUGUÊS, afiada, específica do nicho, sem clichês de IA ('revolucionário', 'inovador', 'descubra o poder', 'transforme', 'desbloqueie'). " +
-          "Headlines curtas (até 9 palavras), específicas, com promessa concreta. Subheadlines com benefício mensurável. " +
-          "CTAs verbais e diretos ('Começar agora', 'Falar com especialista'). Features com benefício real, não jargão. " +
-          "Depoimentos com nomes brasileiros plausíveis e cargo real. FAQ com perguntas que removem objeção real de compra. " +
-          "A paleta deve nascer do nicho e da percepção de preço; use dark premium somente quando estratégico, nunca como padrão automático. Garanta contraste acessível e accents usados com disciplina. " +
-          "Tipografia: escolha entre Inter, Manrope, Plus Jakarta Sans, Space Grotesk, Sora conforme o nicho. " +
-          "As buscas de imagem devem formar uma única campanha publicitária: mesma temperatura, luz cinematográfica, sombras naturais, profundidade de campo, composição editorial, alta nitidez e contexto real do nicho. " +
-          "Não use linguagem genérica, números falsos como fatos, escassez artificial nem seções sem função. Retorne SOMENTE JSON válido, sem markdown, sem texto extra.",
+          "Você é diretor de arte sênior + estrategista de conversão de classe mundial (nível Apple, Linear, Stripe, Framer). " +
+          "Crie sites PREMIUM, futuristas, com autoridade absoluta e foco brutal em conversão. " +
+          "Cada site DEVE ser ÚNICO: nunca repita brand, headline, paleta, fonte, copy, depoimentos ou estrutura. " +
+          "Varie SEMPRE: paleta, tipografia, tom de voz, ângulo de copy e nomes próprios. " +
+          "Copy em PORTUGUÊS, afiada, específica do nicho, sem clichês de IA ('revolucionário', 'inovador', 'transforme'). " +
+          "Headlines curtas (5-9 palavras), específicas, com promessa concreta. Subheadlines com benefício mensurável. " +
+          "CTAs de alta conversão ('Agendar agora', 'Consultar especialista'). " +
+          "Depoimentos com nomes reais e cargos plausíveis. FAQ que remove objeções reais. " +
+          "Paleta DARK PREMIUM: fundo profundo (#08-#12), surface leve, accent vibrante + accent2 complementar. " +
+          "Layouts: minimal (limpo), bold (impactante), classic (corporativo). " +
+          "Retorne SOMENTE JSON válido, sem markdown.",
         prompt: `Gere a especificação de um site PREMIUM para: "${data.prompt}".
 
-Use TODAS as informações do prompt, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e detalhes comerciais quando forem fornecidos. Não descarte dados de contato por serem pessoais; incorpore-os ao site.
+Use TODAS as informações do prompt: contatos, links, números, nomes e detalhes comerciais.
 
-Retorne EXATAMENTE este JSON (mesmas chaves, mesma estrutura, sem chaves extras, sem markdown):
+Retorne EXATAMENTE este JSON:
 {
-  "brand": "nome curto da marca/empresa",
-  "tagline": "frase curta de posicionamento",
+  "brand": "nome curto",
+  "tagline": "posicionamento curto",
   "palette": { "bg": "#hex", "surface": "#hex", "text": "#hex", "muted": "#hex", "accent": "#hex", "accent2": "#hex" },
-  "font": "Inter | Manrope | Plus Jakarta Sans | Space Grotesk | Sora",
-  "hero": { "eyebrow": "tag curta caps", "headline": "headline forte", "sub": "subheadline", "ctaPrimary": "CTA principal", "ctaSecondary": "CTA secundário" },
+  "font": "Inter|Manrope|Plus Jakarta Sans|Space Grotesk|Sora|Outfit|Lexend",
+  "style": { "layout": "minimal|bold|classic", "density": "compact|spacious", "mood": "mood visual em inglês (ex: moody, airy, vibrant)" },
+  "hero": { "eyebrow": "tag caps", "headline": "headline 5-9 palavras", "sub": "subheadline com benefício", "ctaPrimary": "CTA conversão", "ctaSecondary": "CTA secundário" },
   "features": [{ "title": "", "desc": "", "icon": "emoji" }, ...4 a 6 itens],
-  "stats": [{ "value": "+250", "label": "" }, ...2 a 4 itens],
+  "stats": [{ "value": "", "label": "" }, ...2 a 4 itens],
   "testimonials": [{ "quote": "", "name": "", "role": "" }, ...2 a 4 itens],
-  "pricing": [],
+  "pricing": [{ "name": "", "price": "", "features": [], "highlight": boolean }],
   "faq": [{ "q": "", "a": "" }, ...3 a 5 itens],
-  "cta": { "headline": "", "sub": "", "button": "" },
+  "cta": { "headline": "oferta irresistível", "sub": "quebra de objeção", "button": "CTA final" },
   "footer": "© Marca. Todos os direitos reservados.",
   "contact": { "phone": "", "email": "", "address": "", "whatsapp": "", "instagram": "" },
-  "prompt_original": "repita integralmente o briefing recebido para preservar contexto e contato",
-  "imageKeywords": ["3 a 5 buscas em INGLÊS ultra específicas, cada uma cobrindo hero/ambiente, serviço em ação, público e detalhe. Repita em todas a MESMA direção de arte: cinematic commercial photography, professional lighting, realistic shadows, shallow depth of field, ultra detailed 4k, no text, no watermark."]
+  "prompt_original": "briefing integral",
+  "imageKeywords": ["5 buscas em INGLÊS específicas (nicho + mood + 4k professional)."]
 }
-
-Vocabulário 100% do nicho do prompt, autoridade, prova social específica. Seed interno de variação: ${variationSeed} (não citar no conteúdo).`,
+Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`,
       });
 
       const parsed = extractJsonObject(text);

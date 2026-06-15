@@ -1004,18 +1004,23 @@ function BuilderPage() {
             <div className="flex-1 min-h-0">
               {/* Desktop: resizable chat + preview */}
               <div className="hidden lg:block h-full">
-                <ResizablePanelGroup
-                  orientation="horizontal"
-                  defaultLayout={{ chat: 35, preview: 65 }}
-                >
-                  <ResizablePanel id="chat" defaultSize="35%" minSize="25%" maxSize="55%">
+              <div ref={workspaceRef} className="flex h-full w-full min-w-0 overflow-hidden">
+                <div className="h-full min-w-0 shrink-0" style={{ width: `${chatWidth}%` }}>
                     {ChatPanel}
-                  </ResizablePanel>
-                  <ResizableHandle withHandle />
-                  <ResizablePanel id="preview" defaultSize="65%" minSize="45%">
+                </div>
+                <div
+                  role="separator"
+                  aria-label="Redimensionar chat e preview"
+                  aria-orientation="vertical"
+                  onPointerDown={startResize}
+                  className="group relative z-20 flex h-full w-2 shrink-0 cursor-col-resize touch-none items-center justify-center border-x border-border/40 bg-background"
+                >
+                  <span className="h-10 w-1 rounded-full bg-border transition-colors group-hover:bg-primary" />
+                </div>
+                <div className="h-full min-w-0 flex-1">
                     {PreviewPanel}
-                  </ResizablePanel>
-                </ResizablePanelGroup>
+                </div>
+              </div>
               </div>
 
               {/* Mobile: one pane per selected tab */}

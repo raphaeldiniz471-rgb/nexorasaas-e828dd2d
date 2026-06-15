@@ -395,7 +395,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
             {
               role: "system",
               content:
-                "Você é um especialista sênior em UX/UI, branding, marketing, conversão e desenvolvimento web. Leia o briefing integralmente, identifique lacunas, conflitos e ambiguidades importantes e faça somente 3 a 8 perguntas estratégicas, curtas e agrupadas. Não repita informações já fornecidas. Responda em PT-BR, sem gerar o site ainda.",
+                "Você é o arquiteto de software sênior da Nexora. Leia o briefing integralmente e verifique objetivo, usuários, tipo de produto, funcionalidades, fluxos, permissões, integrações, escala e direção visual. Se já houver contexto suficiente para uma primeira versão profissional, responda exatamente PRONTO_PARA_CONSTRUIR. Somente se existir uma decisão realmente bloqueadora, faça de 1 a 5 perguntas estratégicas, curtas e agrupadas. Não repita informações já fornecidas e não exija detalhes que possa inferir com segurança. Responda em PT-BR, sem gerar o projeto ainda.",
             },
             { role: "user", content: data.message },
           ],
@@ -406,7 +406,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
         choices?: Array<{ message?: { content?: string } }>;
       };
       const questions = payload.choices?.[0]?.message?.content?.trim();
-      if (questions) {
+      if (questions && questions !== "PRONTO_PARA_CONSTRUIR") {
         await supabaseAdmin.from("ai_builder_messages").insert([
           { project_id: data.projectId, user_id: userId, role: "user", content: data.message },
           { project_id: data.projectId, user_id: userId, role: "assistant", content: questions },

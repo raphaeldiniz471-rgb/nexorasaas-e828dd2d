@@ -628,7 +628,7 @@ async function addSearchedImages(site: SiteSpec, ownerId: string) {
 
 export const generateSite = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
-  .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3).max(10000) }).parse(d))
+  .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3) }).parse(d))
   .handler(async ({ data, context }) => {
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("LOVABLE_API_KEY missing");
@@ -642,6 +642,7 @@ export const generateSite = createServerFn({ method: "POST" })
         temperature: 1.1,
         system:
           "Você é diretor de arte sênior + estrategista de conversão de classe mundial (nível Apple, Linear, Stripe, Framer). " +
+          "Leia integralmente o briefing e, antes de responder, planeje silenciosamente requisitos, objetivos, nicho, público, estilo visual, funcionalidades, conflitos, objeções e estratégia de conversão. " +
           "Crie sites PREMIUM, futuristas, com autoridade absoluta e foco brutal em conversão. " +
           "Cada site DEVE ser ÚNICO: nunca repita brand, headline, paleta, fonte, copy, depoimentos ou estrutura. " +
           "Varie SEMPRE: paleta, tipografia, tom de voz, ângulo de copy e nomes próprios. " +
@@ -711,7 +712,7 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`,
 
 export const clarifySite = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
-  .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3).max(10000) }).parse(d))
+  .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3) }).parse(d))
   .handler(async ({ data }) => {
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("LOVABLE_API_KEY missing");
@@ -721,7 +722,7 @@ export const clarifySite = createServerFn({ method: "POST" })
         model: gateway("google/gemini-3-flash-preview"),
         temperature: 0.6,
         system:
-          "Você é estrategista de produto sênior. Receba um briefing extenso de site e gere de 3 a 5 perguntas CURTAS e específicas que removam ambiguidade. " +
+          "Você é estrategista sênior de UX/UI, branding, marketing, conversão e desenvolvimento web. Leia o briefing integralmente, identifique requisitos, objetivos, nicho, público, estilo, funcionalidades, lacunas e conflitos. Gere de 3 a 8 perguntas CURTAS, agrupadas e altamente relevantes que removam apenas ambiguidades importantes. " +
           "Para CADA pergunta gere também de 3 a 5 OPÇÕES curtas (até 4 palavras cada) que o usuário possa marcar rapidamente, cobrindo as escolhas mais comuns do nicho. " +
           "Perguntas em PORTUGUÊS, sem repetir o que já foi dito, focadas em decisões reais (público, tom, oferta principal, estilo visual, CTA, integrações). " +
           'Retorne SOMENTE JSON válido no formato: { "questions": [{ "q": "...", "options": ["...", "..."] }, ...] }.',
@@ -744,7 +745,7 @@ export const clarifySite = createServerFn({ method: "POST" })
             })
             .filter((x) => x.q.trim().length > 0)
         : [];
-      return { questions: list.slice(0, 5) };
+      return { questions: list.slice(0, 8) };
     } catch (e) {
       console.error("clarifySite failed", e);
       return { questions: [] as { q: string; options: string[] }[] };

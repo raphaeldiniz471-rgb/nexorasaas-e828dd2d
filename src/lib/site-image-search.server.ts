@@ -71,7 +71,10 @@ export async function searchAndStoreSiteImages(
   const firecrawlKey = process.env.FIRECRAWL_API_KEY;
   if (!firecrawlKey) throw new Error("A busca de imagens não está configurada.");
 
-  const uniqueQueries = [...new Set(queries.map((query) => query.trim()).filter(Boolean))].slice(0, 4);
+  const uniqueQueries = [...new Set(queries.map((query) => query.trim()).filter(Boolean))].slice(
+    0,
+    4,
+  );
   const searches = await Promise.all(
     uniqueQueries.map(async (query) => {
       const response = await fetch("https://api.firecrawl.dev/v2/search", {
@@ -101,8 +104,7 @@ export async function searchAndStoreSiteImages(
     )
     .sort(
       (a, b) =>
-        (b.imageWidth ?? 0) * (b.imageHeight ?? 0) -
-        (a.imageWidth ?? 0) * (a.imageHeight ?? 0),
+        (b.imageWidth ?? 0) * (b.imageHeight ?? 0) - (a.imageWidth ?? 0) * (a.imageHeight ?? 0),
     );
 
   const stored: string[] = [];

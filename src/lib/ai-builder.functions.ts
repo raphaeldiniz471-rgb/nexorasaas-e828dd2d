@@ -413,7 +413,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
           .map((url, index) => `${index === 0 ? "Hero" : `Galeria ${index}`}: ${url}`)
           .join(
             "\n",
-           )}\nUse obrigatoriamente estas URLs nos elementos <img>. Não invente outras URLs e não use placeholders.`;
+          )}\nUse obrigatoriamente estas URLs nos elementos <img>. Não invente outras URLs e não use placeholders.`;
       } catch (error) {
         console.error("[ai-builder] visual research/generation failed", error);
       }

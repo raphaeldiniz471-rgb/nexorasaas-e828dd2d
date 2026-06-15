@@ -588,7 +588,8 @@ async function addSearchedImages(site: SiteSpec, ownerId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { searchAndStoreSiteImages } = await import("./site-image-search.server");
   const images = await searchAndStoreSiteImages(site.imageKeywords, ownerId, supabaseAdmin, 4);
-  if (images.length < 4) throw new Error("Não foi possível encontrar fotos relevantes suficientes.");
+  if (images.length < 4)
+    throw new Error("Não foi possível encontrar fotos relevantes suficientes.");
   return { ...site, images: { hero: images[0], gallery: images.slice(1, 4) } };
 }
 
@@ -646,7 +647,7 @@ Vocabulário 100% do nicho do prompt, autoridade, prova social específica. Seed
       });
 
       const parsed = extractJsonObject(text);
-       if (parsed) return await addSearchedImages(normalizeSite(parsed), context.userId);
+      if (parsed) return await addSearchedImages(normalizeSite(parsed), context.userId);
 
       throw new Error("invalid-json");
     } catch (error) {

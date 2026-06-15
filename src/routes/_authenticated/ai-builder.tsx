@@ -394,22 +394,23 @@ function BuilderPage() {
   };
 
   return (
-    <div className="-m-3 sm:-m-4 md:-m-6 h-[calc(100vh-3.5rem)] flex flex-col bg-background">
+    <div className="flex h-dvh w-screen flex-col overflow-hidden bg-background">
       {/* Header */}
-      <div className="border-b border-border/40 bg-background/80 backdrop-blur shrink-0">
-        <div className="h-12 px-3 sm:px-4 flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center shrink-0">
-            <Rocket className="h-4 w-4 text-white" />
-          </div>
+      <div className="shrink-0 border-b border-border/40 bg-background/90 backdrop-blur-xl">
+        <div className="grid h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-2 sm:flex sm:px-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => setMenuOpen(true)} aria-label="Abrir menu do criador">
+              <Menu className="h-4 w-4" />
+            </Button>
+            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-primary to-accent">
+              <Rocket className="h-4 w-4 text-primary-foreground" />
+            </div>
           <div className="flex-1 min-w-0">
-            <div className="font-semibold leading-none text-sm truncate">Nexora AI Builder</div>
-            <div className="text-[10px] text-muted-foreground hidden sm:block mt-0.5">
-              Crie sites premium conversando com a IA
+              <div className="truncate text-sm font-semibold leading-none">{detail.data?.project?.name ?? "Nexora AI Builder"}</div>
+              <div className="mt-0.5 hidden text-[10px] text-muted-foreground sm:block">Workspace de criação em tempo real</div>
             </div>
           </div>
-          <Badge variant="outline" className="hidden sm:inline-flex h-7 border-primary/30 bg-primary/5 px-2.5 text-[10px] text-primary">
-            Workspace profissional
-          </Badge>
+          <Badge variant="outline" className="hidden h-7 border-primary/30 bg-primary/5 px-2.5 text-[10px] text-primary sm:inline-flex">Nexora Studio</Badge>
         </div>
 
         {/* Mobile pane tabs */}
@@ -490,6 +491,7 @@ function BuilderPage() {
                     onClick={() => {
                       setActiveId(pp.id);
                       setMobilePane(1);
+                      setMenuOpen(false);
                     }}
                     className={`group flex items-center gap-1 rounded-lg px-2 py-2 text-sm cursor-pointer ${activeId === pp.id ? "bg-violet-500/10 text-violet-200 border border-violet-500/30" : "hover:bg-muted/40 border border-transparent"}`}
                   >

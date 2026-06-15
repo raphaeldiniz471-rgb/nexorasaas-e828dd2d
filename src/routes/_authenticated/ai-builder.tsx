@@ -46,6 +46,10 @@ import {
   RefreshCw,
   LayoutDashboard,
   CreditCard,
+  Blocks,
+  Database,
+  Workflow,
+  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -152,6 +156,7 @@ function BuilderPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
   const [chatWidth, setChatWidth] = useState(35);
+  const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
   const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -637,7 +642,32 @@ function BuilderPage() {
               >
                 <Wand2 className="h-3.5 w-3.5 text-violet-400" /> Melhorar
               </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setCapabilitiesOpen((open) => !open)}
+                className="h-7 px-2 text-xs gap-1 text-muted-foreground"
+              >
+                <Blocks className="h-3.5 w-3.5" /> Capacidades
+              </Button>
             </div>
+            {capabilitiesOpen && (
+              <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-border/40 bg-muted/20 p-3 sm:grid-cols-4">
+                {[
+                  { Icon: Workflow, label: "Fluxos completos", text: "Páginas, telas e jornadas" },
+                  { Icon: Database, label: "Arquitetura", text: "Dados, APIs e integrações" },
+                  { Icon: ShieldCheck, label: "Permissões", text: "Acessos e estados seguros" },
+                  { Icon: Sparkles, label: "Design premium", text: "UX, imagens e animações" },
+                ].map(({ Icon, label, text }) => (
+                  <div key={label} className="rounded-lg border border-border/50 bg-background/60 p-2">
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium">
+                      <Icon className="h-3.5 w-3.5 text-primary" /> {label}
+                    </div>
+                    <div className="mt-1 text-[10px] text-muted-foreground">{text}</div>
+                  </div>
+                ))}
+              </div>
+            )}
             <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
               {messages.length === 0 && (
                 <div className="space-y-3">
@@ -646,7 +676,7 @@ function BuilderPage() {
                       <Sparkles className="h-4 w-4" /> Comece descrevendo seu site
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      A IA Nexora atua como agência: design, copy, UX e conversão.
+                      A equipe Nexora planeja arquitetura, UX, dados, fluxos e design antes de construir.
                     </p>
                   </Card>
                 </div>
@@ -686,7 +716,7 @@ function BuilderPage() {
                     <Bot className="h-3.5 w-3.5 text-white" />
                   </div>
                   <div className="rounded-2xl px-3.5 py-2 text-sm bg-muted/60 inline-flex items-center gap-2">
-                    <Loader2 className="h-3 w-3 animate-spin" /> Gerando site…
+                    <Loader2 className="h-3 w-3 animate-spin" /> Planejando e construindo…
                   </div>
                 </div>
               )}
@@ -751,7 +781,7 @@ function BuilderPage() {
                     send(input);
                   }
                 }}
-                placeholder="Descreva ou edite seu site…"
+                placeholder="Descreva um site, SaaS, CRM, loja ou aplicação…"
                 rows={1}
                 className="flex-1 resize-none bg-muted/40 border border-border/60 rounded-xl px-3 py-2 text-sm outline-none focus:border-violet-500/60 max-h-40"
               />
@@ -769,7 +799,7 @@ function BuilderPage() {
               </Button>
             </form>
             <div className="px-3 pb-2 text-[10px] text-muted-foreground">
-              A IA mantém o contexto completo deste projeto.
+              O arquiteto Nexora mantém o contexto e evolui o projeto sem apagar o que já funciona.
             </div>
           </div>
         );
@@ -990,7 +1020,7 @@ function BuilderPage() {
                       Seu site aparecerá aqui
                     </div>
                     <p className="text-xs sm:text-sm">
-                      Descreva no chat e a IA Nexora vai gerar um site premium em segundos.
+                      Descreva sua ideia e a Nexora planejará arquitetura, experiência e funcionalidades antes de construir.
                     </p>
                   </div>
                 </div>

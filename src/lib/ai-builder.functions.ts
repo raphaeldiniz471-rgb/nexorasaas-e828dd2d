@@ -469,7 +469,9 @@ export const chatBuilder = createServerFn({ method: "POST" })
     let visualContext = "";
     const needsImages =
       (!hasVersion &&
-        !/(dashboard|crm|erp|sistema administrativo|painel interno|backoffice)/i.test(data.message)) ||
+        !/(dashboard|crm|erp|sistema administrativo|painel interno|backoffice)/i.test(
+          data.message,
+        )) ||
       /(imagem|foto|visual|hero|galeria|cat[áa]logo|produto)/i.test(data.message);
     if (needsImages) {
       try {

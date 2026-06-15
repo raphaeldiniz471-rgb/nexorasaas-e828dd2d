@@ -50,7 +50,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -152,11 +151,30 @@ function BuilderPage() {
   const [projectSearch, setProjectSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
+  const [chatWidth, setChatWidth] = useState(35);
   const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const touchStartX = useRef<number | null>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+
+  const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const workspace = workspaceRef.current;
+    if (!workspace) return;
+    const resize = (pointerEvent: PointerEvent) => {
+      const bounds = workspace.getBoundingClientRect();
+      const percentage = ((pointerEvent.clientX - bounds.left) / bounds.width) * 100;
+      setChatWidth(Math.min(55, Math.max(25, percentage)));
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", resize);
+      window.removeEventListener("pointerup", stop);
+    };
+    window.addEventListener("pointermove", resize);
+    window.addEventListener("pointerup", stop);
+  };
 
   // Auto-select most recent
   useEffect(() => {

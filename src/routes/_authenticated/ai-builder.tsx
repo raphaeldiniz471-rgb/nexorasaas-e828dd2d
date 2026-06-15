@@ -1004,23 +1004,21 @@ function BuilderPage() {
             <div className="flex-1 min-h-0">
               {/* Desktop: resizable chat + preview */}
               <div className="hidden lg:block h-full">
-              <div ref={workspaceRef} className="flex h-full w-full min-w-0 overflow-hidden">
-                <div className="h-full min-w-0 shrink-0" style={{ width: `${chatWidth}%` }}>
+                <div ref={workspaceRef} className="flex h-full w-full min-w-0 overflow-hidden">
+                  <div className="h-full min-w-0 shrink-0" style={{ width: `${chatWidth}%` }}>
                     {ChatPanel}
+                  </div>
+                  <div
+                    role="separator"
+                    aria-label="Redimensionar chat e preview"
+                    aria-orientation="vertical"
+                    onPointerDown={startResize}
+                    className="group relative z-20 flex h-full w-2 shrink-0 cursor-col-resize touch-none items-center justify-center border-x border-border/40 bg-background"
+                  >
+                    <span className="h-10 w-1 rounded-full bg-border transition-colors group-hover:bg-primary" />
+                  </div>
+                  <div className="h-full min-w-0 flex-1">{PreviewPanel}</div>
                 </div>
-                <div
-                  role="separator"
-                  aria-label="Redimensionar chat e preview"
-                  aria-orientation="vertical"
-                  onPointerDown={startResize}
-                  className="group relative z-20 flex h-full w-2 shrink-0 cursor-col-resize touch-none items-center justify-center border-x border-border/40 bg-background"
-                >
-                  <span className="h-10 w-1 rounded-full bg-border transition-colors group-hover:bg-primary" />
-                </div>
-                <div className="h-full min-w-0 flex-1">
-                    {PreviewPanel}
-                </div>
-              </div>
               </div>
 
               {/* Mobile: one pane per selected tab */}

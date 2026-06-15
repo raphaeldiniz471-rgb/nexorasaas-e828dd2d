@@ -414,18 +414,17 @@ export const chatBuilder = createServerFn({ method: "POST" })
     if (needsImages) {
       try {
         const { searchAndStoreSiteImages } = await import("./site-image-search.server");
-        const safeBrief = stripSensitiveContext(data.message).slice(0, 900);
         const searchedImages = await searchAndStoreSiteImages(
-          [safeBrief, `${safeBrief} business`, `${safeBrief} service`],
+          buildImageSearchQueries(data.message),
           data.projectId,
           supabaseAdmin,
-          8,
+          10,
         );
         if (searchedImages.length < 4) {
           throw new Error("A pesquisa não retornou fotos relevantes suficientes.");
         }
         visualContext = `\n\nFOTOS REAIS PESQUISADAS PARA ESTE NICHO E SALVAS NO PROJETO:\n${searchedImages
-          .map((url, index) => `${index === 0 ? "Hero" : `Galeria ${index}`}: ${url}`)
+          .map((url, index) => `${["Hero principal", "Ambiente", "Serviço em ação", "Público-alvo", "Produto ou detalhe", "Equipe", "Galeria 1", "Galeria 2", "Galeria 3", "Galeria 4"][index] ?? `Galeria ${index}`}: ${url}`)
           .join(
             "\n",
           )}\nUse obrigatoriamente estas URLs nos elementos <img>. Não invente outras URLs e não use placeholders.`;

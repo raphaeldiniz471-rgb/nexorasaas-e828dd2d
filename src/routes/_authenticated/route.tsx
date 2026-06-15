@@ -1,7 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
-import { NexoraAssistantButton } from "@/components/assistant/nexora-assistant-button";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -28,7 +27,6 @@ function AuthedLayout() {
             <Outlet />
           </main>
         </SidebarInset>
-        <NexoraAssistantButton />
       </div>
     </SidebarProvider>
   );

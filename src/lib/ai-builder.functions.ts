@@ -89,6 +89,7 @@ REGRAS OBRIGATÓRIAS:
 15) PADRÃO DE DIREÇÃO DE ARTE: todas as fotos devem compartilhar temperatura de cor, contraste, iluminação, acabamento e percepção de faixa de preço. Trate-as como uma única campanha publicitária cinematográfica: luz profissional, sombras e reflexos naturais, profundidade de campo, composição editorial e detalhe Ultra HD. Evite bancos de imagem óbvios, poses artificiais e mistura de estilos.
 16) QUALIDADE MÍNIMA: não entregue template genérico, excesso de cards, gradientes decorativos gratuitos, alinhamentos frágeis, blocos repetitivos ou visual sem identidade. Use ritmo editorial, respiro intencional, grid consistente, escala tipográfica fluida com clamp(), contraste acessível e composição responsiva impecável.
 17) CONVERSÃO ÉTICA: CTAs específicos ao estágio de decisão, autoridade, prova social e redução de objeções. Só use números, depoimentos, logos e escassez como demonstração claramente plausível; nunca apresente dados inventados como fatos verificáveis.
+18) ANÁLISE INTEGRAL: leia todo o pedido e planeje silenciosamente antes de gerar. Identifique requisitos, objetivos, nicho, público-alvo, estilo visual, funcionalidades, informações comerciais, conflitos, prioridades, objeções e estratégia. Preserve todas as decisões e respostas anteriores presentes no contexto; nunca ignore trechos por causa do tamanho do briefing.
 
 Depois das marcações, escreva 1-2 frases curtas em PT-BR descrevendo o que foi feito.`;
 
@@ -330,9 +331,7 @@ export const setActiveVersion = createServerFn({ method: "POST" })
 export const chatBuilder = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>
-    z
-      .object({ projectId: z.string().uuid(), message: z.string().trim().min(2).max(10000) })
-      .parse(d),
+    z.object({ projectId: z.string().uuid(), message: z.string().trim().min(2) }).parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -355,6 +354,11 @@ export const chatBuilder = createServerFn({ method: "POST" })
       : { data: null };
 
     const hasVersion = !!currentVersion;
+    const { data: previousMessages } = await supabaseAdmin
+      .from("ai_builder_messages")
+      .select("role,content")
+      .eq("project_id", data.projectId)
+      .order("created_at", { ascending: true });
     const intent = classifyIntent(data.message, hasVersion);
     const cost = COST[intent];
     const { data: adminRole } = await supabaseAdmin
@@ -368,6 +372,46 @@ export const chatBuilder = createServerFn({ method: "POST" })
       adminRole?.role === "admin";
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("Serviço de IA temporariamente indisponível.");
+
+    if (
+      data.message.length > 800 &&
+      !hasVersion &&
+      !(previousMessages ?? []).some((message) => message.role === "assistant")
+    ) {
+      const discovery = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
+        body: JSON.stringify({
+          model: "google/gemini-3-flash-preview",
+          messages: [
+            {
+              role: "system",
+              content:
+                "Você é um especialista sênior em UX/UI, branding, marketing, conversão e desenvolvimento web. Leia o briefing integralmente, identifique lacunas, conflitos e ambiguidades importantes e faça somente 3 a 8 perguntas estratégicas, curtas e agrupadas. Não repita informações já fornecidas. Responda em PT-BR, sem gerar o site ainda.",
+            },
+            { role: "user", content: data.message },
+          ],
+        }),
+      });
+      if (!discovery.ok) throw new Error("Não foi possível analisar o briefing agora.");
+      const payload = (await discovery.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const questions = payload.choices?.[0]?.message?.content?.trim();
+      if (questions) {
+        await supabaseAdmin.from("ai_builder_messages").insert([
+          { project_id: data.projectId, user_id: userId, role: "user", content: data.message },
+          { project_id: data.projectId, user_id: userId, role: "assistant", content: questions },
+        ]);
+        return {
+          ok: true as const,
+          versionId: null,
+          message: questions,
+          cost: 0,
+          intent,
+        };
+      }
+    }
 
     const { error: rateError } = await supabaseAdmin.rpc(
       "ai_builder_check_rate_limit" as never,
@@ -442,7 +486,14 @@ export const chatBuilder = createServerFn({ method: "POST" })
       }
     }
 
-    const userPrompt = `Pedido do usuário: ${data.message}
+    const sessionContext = (previousMessages ?? [])
+      .map((message) => `${message.role === "user" ? "Usuário" : "Nexora"}: ${message.content}`)
+      .join("\n\n");
+
+    const userPrompt = `CONTEXTO COMPLETO DA SESSÃO (não repita perguntas já respondidas):
+${sessionContext}
+
+Pedido atual do usuário: ${data.message}
 
 Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e demais informações comerciais. Não omita esses dados do HTML final.${visualContext}${contextHtml}`;
 

@@ -262,13 +262,14 @@ function Gerador() {
           <Textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            maxLength={10000}
             placeholder="Descreva seu site com o máximo de detalhes (nicho, público, oferta, tom, cores, CTA...)"
             className="min-h-[160px] resize-y border-0 bg-transparent text-base placeholder:text-muted-foreground/60 focus-visible:ring-0"
             disabled={loading || clarifying}
           />
           <div className="flex items-center justify-between gap-3 border-t border-white/5 px-3 pt-3">
-            <span className="text-[11px] text-muted-foreground">{prompt.length}/10000</span>
+            <span className="text-[11px] text-muted-foreground">
+              Briefings detalhados são bem-vindos
+            </span>
             <Button
               onClick={handleSubmit}
               disabled={

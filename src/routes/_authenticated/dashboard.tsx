@@ -8,6 +8,7 @@ import {
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
 } from "recharts";
+import { NexoraAssistantButton } from "@/components/assistant/nexora-assistant-button";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,

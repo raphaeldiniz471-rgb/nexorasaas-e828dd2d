@@ -203,7 +203,7 @@ export function SitePreview({
               style={{ borderColor: `${p.text}1f`, boxShadow: `0 40px 120px -30px ${p.accent}` }}
             >
               <img
-                src={sanitizeImageUrl(spec.images.hero, spec.brand)}
+                src={sanitizeImageUrl(spec.images.hero)}
                 alt={spec.hero.headline}
                 loading="lazy"
                 className="h-[380px] w-full object-cover md:h-[520px]"
@@ -229,7 +229,7 @@ export function SitePreview({
                 style={{ borderColor: `${p.text}14` }}
               >
                 <img
-                  src={sanitizeImageUrl(src, `${spec.brand} ${spec.tagline}`)}
+                  src={sanitizeImageUrl(src)}
                   alt=""
                   loading="lazy"
                   className="h-64 w-full object-cover transition-transform duration-700 group-hover:scale-105"

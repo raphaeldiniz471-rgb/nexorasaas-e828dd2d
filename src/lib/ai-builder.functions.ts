@@ -1,8 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
-import { fallbackImageUrl, sanitizeSiteHtmlImages } from "./site-image-utils";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
 
 export type Intent = "micro" | "medium" | "big" | "full" | "premium" | "sales";
@@ -62,9 +60,9 @@ REGRAS OBRIGATÓRIAS:
 2) HTML auto-contido: <!DOCTYPE html>, <html lang="pt-BR">, <head> com meta charset, viewport, title, description (SEO otimizado), og:title, og:description, og:image, favicon (use https://api.dicebear.com/9.x/shapes/svg?seed=NOME).
 3) Estilização: use Tailwind via <script src="https://cdn.tailwindcss.com"></script> + customize via <script>tailwind.config={theme:{extend:{...}}}</script> com paleta de cores única e moderna para o nicho (não use roxo/azul genérico — escolha cores autorais).
 4) Fontes: importe 2 fontes premium do Google Fonts combinadas (ex: "Space Grotesk"+"Inter", "Bricolage Grotesque"+"DM Sans", "Fraunces"+"Manrope") — JAMAIS use só Inter ou Poppins.
-5) IMAGENS — GERE AS PRÓPRIAS IMAGENS:
-   - Para imagens conceituais únicas (hero, ilustrações, produtos fictícios, mockups): use URLs diretas estáveis em JPG/PNG. Prefira https://loremflickr.com/1280/720/{tags-separadas-por-virgula}?lock=NUMERO com tags do nicho em inglês (ex: premium,skincare,product,studio). NÃO use pollinations.
-   - Para fotos realistas de pessoas/lugares: use https://loremflickr.com/1200/800/{tags}?lock=NUMERO com tags realistas do nicho. NÃO use placeholders como images.unsplash.com/photo-XXXXX.
+5) IMAGENS — USE SOMENTE AS URLs PESQUISADAS FORNECIDAS NO PEDIDO:
+   - As fotos foram pesquisadas especificamente para o nicho e salvas em URLs estáveis. Use-as nos elementos <img> exatamente como fornecidas.
+   - NÃO invente URLs, NÃO use LoremFlickr, Pollinations, Unsplash, placeholders ou imagens genéricas.
    - Avatares: https://i.pravatar.cc/150?img=N (N entre 1-70) ou https://api.dicebear.com/9.x/avataaars/svg?seed=NOME.
    - SEMPRE gere 6-12 imagens diferentes no site (hero, features, depoimentos, galeria, etc) — NUNCA reuse a mesma imagem.
 6) Estrutura premium OBRIGATÓRIA (todas as seções, na ordem):
@@ -111,75 +109,11 @@ function injectBadge(html: string): string {
   return html + FREE_BADGE;
 }
 
-type VisualReference = { title?: string; imageUrl?: string; url?: string };
-
 function stripSensitiveContext(value: string) {
   return value
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
     .replace(/(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4}/g, "[phone]")
     .replace(/(?:rua|avenida|av\.?|travessa|alameda|praça|rodovia|estrada)[^\n,;]*/gi, "[address]");
-}
-
-async function researchAndGenerateImages(
-  brief: string,
-  projectId: string,
-  lovableKey: string,
-  supabaseAdmin: SupabaseClient<Database>,
-) {
-  const safeBrief = stripSensitiveContext(brief).slice(0, 900);
-  const firecrawlKey = process.env.FIRECRAWL_API_KEY;
-  let references: VisualReference[] = [];
-  if (firecrawlKey) {
-    const search = await fetch("https://api.firecrawl.dev/v2/search", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${firecrawlKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        query: `${safeBrief.slice(0, 500)} premium website photography visual references`,
-        limit: 5,
-        sources: ["images"],
-      }),
-    }).catch(() => null);
-    if (search?.ok) {
-      const result = (await search.json()) as { data?: { images?: VisualReference[] } };
-      references = result.data?.images?.slice(0, 5) ?? [];
-    }
-  }
-
-  const referenceDirection = references
-    .map((item) => `${item.title ?? "Referência visual"} (${item.url ?? item.imageUrl ?? ""})`)
-    .join("\n");
-  const roles = ["hero principal cinematográfico"];
-  const generated = await Promise.all(
-    roles.map(async (role, index) => {
-      const response = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Lovable-API-Key": lovableKey },
-        body: JSON.stringify({
-          model: "openai/gpt-image-2",
-          prompt: `Crie uma ${role} original para um site baseado neste briefing: ${safeBrief}. Direção visual pesquisada na web: ${referenceDirection || "Sem referências externas disponíveis."} Use isso só como inspiração de composição, luz, enquadramento e atmosfera. Gere imagem publicitária profissional, ultrarrealista, aparência 4k, sem texto, sem logotipos, sem marcas d'água.`,
-          size: "1536x1024",
-          quality: "low",
-          n: 1,
-        }),
-      });
-      if (!response.ok) {
-        const reason = await response.text().catch(() => "");
-        throw new Error(`Falha ao gerar imagem (${response.status}) ${reason.slice(0, 300)}`);
-      }
-      const json = (await response.json()) as { data?: Array<{ b64_json?: string }> };
-      const encoded = json.data?.[0]?.b64_json;
-      if (!encoded) throw new Error("Imagem não retornada");
-      const path = `${projectId}/site-${Date.now()}-${index}.png`;
-      const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
-      const { error } = await supabaseAdmin.storage
-        .from("ai-site-images")
-        .upload(path, bytes, { contentType: "image/png", upsert: true });
-      if (error) throw error;
-      return `/api/public/site-image?path=${encodeURIComponent(path)}`;
-    }),
-  );
-
-  return { generated, references };
 }
 
 export const listProjects = createServerFn({ method: "GET" })

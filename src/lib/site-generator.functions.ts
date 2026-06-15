@@ -2,7 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { generateText } from "ai";
 import { z } from "zod";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
-import { fallbackImageUrl, sanitizeImageUrl } from "./site-image-utils";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
 const FONT_OPTIONS = ["Inter", "Manrope", "Plus Jakarta Sans", "Space Grotesk", "Sora"] as const;
@@ -279,10 +278,6 @@ const DEFAULT_SITE: SiteSpec = {
     gallery: ["", "", ""],
   },
 };
-
-function imageUrl(keyword: string, w = 1600, h = 900) {
-  return sanitizeImageUrl(fallbackImageUrl(keyword, w, h), keyword);
-}
 
 function cleanText(value: string | undefined, fallback: string) {
   const text = value
@@ -584,22 +579,23 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
         ? rawKw.filter((v): v is string => typeof v === "string" && v.trim().length > 0)
         : [];
       const kws = (list.length >= 3 ? list : [...list, ...DEFAULT_SITE.imageKeywords]).slice(0, 6);
-      return {
-        hero: imageUrl(kws[0], 3840, 2160),
-        gallery: kws
-          .slice(1, 4)
-          .concat(kws)
-          .slice(0, 3)
-          .map((k) => imageUrl(k, 2160, 1440)),
-      };
+      return { hero: "", gallery: kws.slice(0, 3).map(() => "") };
     })(),
   });
+}
+
+async function addSearchedImages(site: SiteSpec, ownerId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { searchAndStoreSiteImages } = await import("./site-image-search.server");
+  const images = await searchAndStoreSiteImages(site.imageKeywords, ownerId, supabaseAdmin, 4);
+  if (images.length < 4) throw new Error("Não foi possível encontrar fotos relevantes suficientes.");
+  return { ...site, images: { hero: images[0], gallery: images.slice(1, 4) } };
 }
 
 export const generateSite = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3).max(10000) }).parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("LOVABLE_API_KEY missing");
 
@@ -650,7 +646,7 @@ Vocabulário 100% do nicho do prompt, autoridade, prova social específica. Seed
       });
 
       const parsed = extractJsonObject(text);
-      if (parsed) return normalizeSite(parsed);
+       if (parsed) return await addSearchedImages(normalizeSite(parsed), context.userId);
 
       throw new Error("invalid-json");
     } catch (error) {
@@ -660,7 +656,7 @@ Vocabulário 100% do nicho do prompt, autoridade, prova social específica. Seed
           : "";
       if (rawText) {
         const parsed = extractJsonObject(rawText);
-        if (parsed) return normalizeSite(parsed);
+        if (parsed) return await addSearchedImages(normalizeSite(parsed), context.userId);
       }
 
       const { text } = await generateText({
@@ -671,7 +667,7 @@ Vocabulário 100% do nicho do prompt, autoridade, prova social específica. Seed
       });
 
       const reparsed = extractJsonObject(text);
-      if (reparsed) return normalizeSite(reparsed);
+      if (reparsed) return await addSearchedImages(normalizeSite(reparsed), context.userId);
 
       console.error("generateSite failed", error);
       throw new Error(

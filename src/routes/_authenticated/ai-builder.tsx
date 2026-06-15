@@ -1005,7 +1005,10 @@ function BuilderPage() {
               {/* Desktop: resizable chat + preview */}
               <div className="hidden lg:block h-full">
                 <div ref={workspaceRef} className="flex h-full w-full min-w-0 overflow-hidden">
-                  <div className="h-full min-w-0 shrink-0" style={{ width: `${chatWidth}%` }}>
+                <div
+                  className="h-full min-w-0"
+                  style={{ flex: `0 0 ${chatWidth}%`, width: `${chatWidth}%` }}
+                >
                     {ChatPanel}
                   </div>
                   <div

@@ -81,7 +81,7 @@ async function storeRemoteImage(
 }
 
 export async function searchAndStoreSiteImages(
-  queries: string[],
+  queries: string[], mood?: string,
   ownerId: string,
   supabaseAdmin: SupabaseClient<Database>,
   wanted = 4,

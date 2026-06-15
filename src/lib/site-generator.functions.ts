@@ -389,6 +389,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
           : "";
   const extractedContact = extractContact(promptSource);
 
+  const style = (draft.style ?? {}) as Record<string, string>;
   return SiteSchema.parse({
     brand: cleanText(
       draft.brand ?? (typeof raw.projeto === "string" ? raw.projeto : undefined),
@@ -582,13 +583,18 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
       const kws = (list.length >= 3 ? list : [...list, ...DEFAULT_SITE.imageKeywords]).slice(0, 6);
       return { hero: "", gallery: kws.slice(0, 3).map(() => "") };
     })(),
+    style: {
+      layout: (["minimal", "bold", "classic"].includes(style.layout) ? style.layout : "bold") as "minimal" | "bold" | "classic",
+      density: (["compact", "spacious"].includes(style.density) ? style.density : "spacious") as "compact" | "spacious",
+      mood: cleanText(style.mood, "professional"),
+    },
   });
 }
 
 async function addSearchedImages(site: SiteSpec, ownerId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { searchAndStoreSiteImages } = await import("./site-image-search.server");
-  const images = await searchAndStoreSiteImages(site.imageKeywords, ownerId, supabaseAdmin, 4);
+  const images = await searchAndStoreSiteImages(site.imageKeywords, site.style?.mood, ownerId, supabaseAdmin, 4);
   if (images.length < 4)
     throw new Error("Não foi possível encontrar fotos relevantes suficientes.");
   return { ...site, images: { hero: images[0], gallery: images.slice(1, 4) } };

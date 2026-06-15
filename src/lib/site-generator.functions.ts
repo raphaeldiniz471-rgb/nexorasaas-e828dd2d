@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
-const FONT_OPTIONS = ["Inter", "Manrope", "Plus Jakarta Sans", "Space Grotesk", "Sora"] as const;
+const FONT_OPTIONS = ["Inter", "Manrope", "Plus Jakarta Sans", "Space Grotesk", "Sora", "Outfit", "Lexend", "Bricolage Grotesque"] as const;
 
 const SiteSchema = z.object({
   brand: z.string(),

@@ -149,7 +149,7 @@ export function SitePreview({
         </a>
       </nav>
 
-      <header className="relative overflow-hidden px-8 py-28 text-center">
+      <header className={`relative overflow-hidden px-8 ${spec.style?.layout === "minimal" ? "text-left max-w-6xl mx-auto" : "text-center"} ${spec.style?.density === "compact" ? "py-16" : "py-28"}`}>
         <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
         <div
           className="pointer-events-none absolute left-[10%] top-[20%] h-40 w-40 rounded-full blur-3xl nx-float"
@@ -218,7 +218,7 @@ export function SitePreview({
       </header>
 
       {spec.images?.gallery?.length ? (
-        <section className="px-8 py-20" data-reveal>
+        <section className={`px-8 ${spec.style?.density === "compact" ? "py-10" : "py-20"}`} data-reveal>
           <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 md:grid-cols-3">
             {spec.images.gallery.map((src, i) => (
               <div
@@ -274,7 +274,7 @@ export function SitePreview({
         </div>
       </section>
 
-      <section id="features" className="px-8 py-28">
+      <section id="features" className={`px-8 ${spec.style?.density === "compact" ? "py-16" : "py-28"}`}>
         <div className="mx-auto max-w-6xl">
           <h2 data-reveal className="max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">
             Tudo o que você precisa. Nada que você não precisa.

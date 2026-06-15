@@ -987,11 +987,11 @@ function BuilderPage() {
               {/* Desktop: resizable chat + preview */}
               <div className="hidden lg:block h-full">
                 <ResizablePanelGroup orientation="horizontal">
-                  <ResizablePanel defaultSize={35} minSize={25} maxSize={55}>
+                <ResizablePanel defaultSize="35%" minSize="25%" maxSize="55%">
                     {ChatPanel}
                   </ResizablePanel>
                   <ResizableHandle withHandle />
-                  <ResizablePanel defaultSize={65} minSize={45}>
+                <ResizablePanel defaultSize="65%" minSize="45%">
                     {PreviewPanel}
                   </ResizablePanel>
                 </ResizablePanelGroup>

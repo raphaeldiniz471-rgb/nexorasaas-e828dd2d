@@ -354,6 +354,11 @@ export const chatBuilder = createServerFn({ method: "POST" })
       : { data: null };
 
     const hasVersion = !!currentVersion;
+    const { data: previousMessages } = await supabaseAdmin
+      .from("ai_builder_messages")
+      .select("role,content")
+      .eq("project_id", data.projectId)
+      .order("created_at", { ascending: true });
     const intent = classifyIntent(data.message, hasVersion);
     const cost = COST[intent];
     const { data: adminRole } = await supabaseAdmin
@@ -367,6 +372,46 @@ export const chatBuilder = createServerFn({ method: "POST" })
       adminRole?.role === "admin";
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("Serviço de IA temporariamente indisponível.");
+
+    if (
+      data.message.length > 800 &&
+      !hasVersion &&
+      !(previousMessages ?? []).some((message) => message.role === "assistant")
+    ) {
+      const discovery = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
+        body: JSON.stringify({
+          model: "google/gemini-3-flash-preview",
+          messages: [
+            {
+              role: "system",
+              content:
+                "Você é um especialista sênior em UX/UI, branding, marketing, conversão e desenvolvimento web. Leia o briefing integralmente, identifique lacunas, conflitos e ambiguidades importantes e faça somente 3 a 8 perguntas estratégicas, curtas e agrupadas. Não repita informações já fornecidas. Responda em PT-BR, sem gerar o site ainda.",
+            },
+            { role: "user", content: data.message },
+          ],
+        }),
+      });
+      if (!discovery.ok) throw new Error("Não foi possível analisar o briefing agora.");
+      const payload = (await discovery.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const questions = payload.choices?.[0]?.message?.content?.trim();
+      if (questions) {
+        await supabaseAdmin.from("ai_builder_messages").insert([
+          { project_id: data.projectId, user_id: userId, role: "user", content: data.message },
+          { project_id: data.projectId, user_id: userId, role: "assistant", content: questions },
+        ]);
+        return {
+          ok: true as const,
+          versionId: null,
+          message: questions,
+          cost: 0,
+          intent,
+        };
+      }
+    }
 
     const { error: rateError } = await supabaseAdmin.rpc(
       "ai_builder_check_rate_limit" as never,
@@ -441,11 +486,6 @@ export const chatBuilder = createServerFn({ method: "POST" })
       }
     }
 
-    const { data: previousMessages } = await supabaseAdmin
-      .from("ai_builder_messages")
-      .select("role,content")
-      .eq("project_id", data.projectId)
-      .order("created_at", { ascending: true });
     const sessionContext = (previousMessages ?? [])
       .map((message) => `${message.role === "user" ? "Usuário" : "Nexora"}: ${message.content}`)
       .join("\n\n");

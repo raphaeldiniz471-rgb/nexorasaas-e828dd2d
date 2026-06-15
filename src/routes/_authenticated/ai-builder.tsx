@@ -32,7 +32,6 @@ import {
   Archive,
   ArchiveRestore,
   Wand2,
-  FolderOpen,
   MousePointerClick,
   Save,
   Activity,

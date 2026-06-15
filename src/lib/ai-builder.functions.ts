@@ -421,6 +421,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
         const { searchAndStoreSiteImages } = await import("./site-image-search.server");
         const searchedImages = await searchAndStoreSiteImages(
           buildImageSearchQueries(data.message),
+          undefined,
           data.projectId,
           supabaseAdmin,
           10,

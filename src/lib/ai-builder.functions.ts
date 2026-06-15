@@ -398,17 +398,22 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const needsImages = !hasVersion || /(imagem|foto|visual|hero|galeria)/i.test(data.message);
     if (needsImages) {
       try {
-        const visuals = await researchAndGenerateImages(
-          data.message,
+        const { searchAndStoreSiteImages } = await import("./site-image-search.server");
+        const safeBrief = stripSensitiveContext(data.message).slice(0, 900);
+        const searchedImages = await searchAndStoreSiteImages(
+          [safeBrief, `${safeBrief} business`, `${safeBrief} service`],
           data.projectId,
-          key,
           supabaseAdmin,
+          8,
         );
-        visualContext = `\n\nIMAGENS ORIGINAIS JÁ GERADAS APÓS PESQUISA VISUAL NA WEB:\n${visuals.generated
+        if (searchedImages.length < 4) {
+          throw new Error("A pesquisa não retornou fotos relevantes suficientes.");
+        }
+        visualContext = `\n\nFOTOS REAIS PESQUISADAS PARA ESTE NICHO E SALVAS NO PROJETO:\n${searchedImages
           .map((url, index) => `${index === 0 ? "Hero" : `Galeria ${index}`}: ${url}`)
           .join(
             "\n",
-          )}\nUse obrigatoriamente estas URLs nos elementos <img>. Não substitua por placeholders. Referências foram usadas somente como direção visual, sem cópia.`;
+           )}\nUse obrigatoriamente estas URLs nos elementos <img>. Não invente outras URLs e não use placeholders.`;
       } catch (error) {
         console.error("[ai-builder] visual research/generation failed", error);
       }
@@ -475,10 +480,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         .select("plan")
         .eq("id", userId)
         .maybeSingle();
-      const repairedHtml = sanitizeSiteHtmlImages(html).replace(
-        /https?:\/\/images\.unsplash\.com\/photo-[^"'\s)<>]*/gi,
-        fallbackImageUrl("premium business website"),
-      );
+      const repairedHtml = sanitizeSiteHtmlImages(html);
       const finalHtml =
         (prof as { plan?: string } | null)?.plan === "pro"
           ? repairedHtml

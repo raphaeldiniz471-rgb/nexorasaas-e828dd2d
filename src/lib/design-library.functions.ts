@@ -47,11 +47,12 @@ export const getTopComponents = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { category: string; niche?: string; limit?: number }) => d)
   .handler(async ({ data, context }) => {
-    const { data: rows, error } = await context.supabase.rpc("nexora_design_top", {
+    const args: { _category: string; _niche?: string; _limit?: number } = {
       _category: data.category,
-      _niche: data.niche ?? null,
       _limit: data.limit ?? 5,
-    });
+    };
+    if (data.niche) args._niche = data.niche;
+    const { data: rows, error } = await context.supabase.rpc("nexora_design_top", args);
     if (error) throw new Error(error.message);
     return (rows ?? []) as DesignComponent[];
   });

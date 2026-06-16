@@ -1,0 +1,82 @@
+import { createServerFn } from "@tanstack/react-start";
+import { generateText, Output } from "ai";
+import { z } from "zod";
+import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
+import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+
+const CreativeSchema = z.object({
+  platform: z.enum(["tiktok", "instagram"]),
+  format: z.string(),
+  hook: z.string(),
+  script: z.array(z.object({ scene: z.string(), narration: z.string(), onScreenText: z.string() })),
+  caption: z.string(),
+  cta: z.string(),
+  hashtags: z.array(z.string()),
+});
+
+const OutputSchema = z.object({
+  bigIdea: z.string(),
+  audience: z.string(),
+  angle: z.string(),
+  creatives: z.array(CreativeSchema),
+});
+
+export const generateCreatives = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        product: z.string().min(3).max(2000),
+        platforms: z.array(z.enum(["tiktok", "instagram"])).min(1),
+        tone: z.string().optional(),
+        variations: z.number().int().min(1).max(6).default(3),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await supabase.rpc("nexora_consume_credits", {
+      _user_id: userId,
+      _amount: 1,
+      _kind: "creatives_generate",
+      _description: "Geração de criativos",
+      _project_id: undefined as unknown as string,
+    });
+
+    const key = process.env.LOVABLE_API_KEY;
+    if (!key) throw new Error("Missing LOVABLE_API_KEY");
+    const gateway = createLovableAiGatewayProvider(key);
+
+    const prompt = `Você é o Cérebro de Criativos da Nexora — diretor criativo sênior especialista em ads de alta conversão para TikTok e Instagram (Reels/Stories/Feed).
+
+PRODUTO/OFERTA:
+${data.product}
+
+PLATAFORMAS: ${data.platforms.join(", ")}
+TOM: ${data.tone || "moderno, direto, persuasivo"}
+VARIAÇÕES POR PLATAFORMA: ${data.variations}
+
+Crie ${data.variations} criativos COMPLETOS para CADA plataforma solicitada. Cada criativo deve conter:
+- platform: "tiktok" ou "instagram"
+- format: ex. "Reel 9:16 / 15s", "Stories 9:16 / 7s", "TikTok orgânico 9:16 / 20s", "Feed 4:5 estático"
+- hook: gancho dos primeiros 3 segundos (PT-BR, viral, padrão de interrupção, sem clickbait barato)
+- script: roteiro cena a cena (3 a 6 cenas) com {scene: descrição visual, narration: fala do narrador, onScreenText: texto na tela}
+- caption: legenda completa pronta para postar (PT-BR, com quebras de linha, emojis sutis)
+- cta: 1 CTA forte e específico
+- hashtags: 5-10 hashtags estratégicas (sem # no início, só a palavra)
+
+Também devolva:
+- bigIdea: conceito-mãe da campanha em 1 frase
+- audience: público-alvo em 1 frase
+- angle: ângulo de copywriting principal (dor, desejo, prova social, autoridade, etc.)
+
+Regras: sem clichês de IA, sem "imagine que…", sem "no mundo atual…". Linguagem brasileira real. Hooks específicos ao produto. Diferencie cada variação por ângulo (não repita ideia).`;
+
+    const { output } = await generateText({
+      model: gateway("google/gemini-3-flash-preview"),
+      output: Output.object({ schema: OutputSchema }),
+      prompt,
+    });
+
+    return output;
+  });

@@ -24,6 +24,7 @@ const items = [
   { title: "Relatórios", url: "/relatorios", icon: BarChart3 },
   { title: "Criador IA", url: "/ai-builder", icon: Rocket },
   { title: "Criativos IA", url: "/criativos", icon: Film },
+  { title: "Biblioteca Design", url: "/biblioteca", icon: Library },
   { title: "Meus Sites", url: "/meus-sites", icon: FolderKanban },
   { title: "Meus Domínios", url: "/dominios", icon: Globe },
   { title: "IA Nexora", url: "/ia", icon: Sparkles },

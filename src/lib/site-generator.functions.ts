@@ -612,18 +612,27 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
 }
 
 async function addSearchedImages(site: SiteSpec, ownerId: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { searchAndStoreSiteImages } = await import("./site-image-search.server");
-  const images = await searchAndStoreSiteImages(
-    site.imageKeywords,
-    site.style?.mood,
-    ownerId,
-    supabaseAdmin,
-    4,
-  );
-  if (images.length < 4)
-    throw new Error("Não foi possível encontrar fotos relevantes suficientes.");
-  return { ...site, images: { hero: images[0], gallery: images.slice(1, 4) } };
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { searchAndStoreSiteImages } = await import("./site-image-search.server");
+    const images = await searchAndStoreSiteImages(
+      site.imageKeywords,
+      site.style?.mood,
+      ownerId,
+      supabaseAdmin,
+      4,
+    );
+    return { ...site, images: { hero: images[0], gallery: images.slice(1, 4) } };
+  } catch (err) {
+    console.error("addSearchedImages failed, using fallback", err);
+    const fb = [
+      "https://images.unsplash.com/photo-1497366216548-37526070297c?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=1600&q=80&auto=format&fit=crop",
+    ];
+    return { ...site, images: { hero: fb[0], gallery: fb.slice(1, 4) } };
+  }
 }
 
 export const generateSite = createServerFn({ method: "POST" })

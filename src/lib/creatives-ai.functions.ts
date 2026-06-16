@@ -34,14 +34,21 @@ export const generateCreatives = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    await supabase.rpc("nexora_consume_credits", {
-      _user_id: userId,
-      _amount: 1,
-      _kind: "creatives_generate",
-      _description: "Geração de criativos",
-      _project_id: undefined as unknown as string,
-    });
+    const { supabase, userId, claims } = context;
+    const { data: adminRole } = await supabase
+      .from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
+    const unlimited =
+      adminRole?.role === "admin" ||
+      String(claims?.email ?? "").toLowerCase() === "raphaeldiniz471@gmail.com";
+    if (!unlimited) {
+      await supabase.rpc("nexora_consume_credits", {
+        _user_id: userId,
+        _amount: 1,
+        _kind: "creatives_generate",
+        _description: "Geração de criativos",
+        _project_id: undefined as unknown as string,
+      });
+    }
 
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("Missing LOVABLE_API_KEY");

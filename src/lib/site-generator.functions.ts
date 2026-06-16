@@ -612,18 +612,27 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
 }
 
 async function addSearchedImages(site: SiteSpec, ownerId: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { searchAndStoreSiteImages } = await import("./site-image-search.server");
-  const images = await searchAndStoreSiteImages(
-    site.imageKeywords,
-    site.style?.mood,
-    ownerId,
-    supabaseAdmin,
-    4,
-  );
-  if (images.length < 4)
-    throw new Error("Não foi possível encontrar fotos relevantes suficientes.");
-  return { ...site, images: { hero: images[0], gallery: images.slice(1, 4) } };
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { searchAndStoreSiteImages } = await import("./site-image-search.server");
+    const images = await searchAndStoreSiteImages(
+      site.imageKeywords,
+      site.style?.mood,
+      ownerId,
+      supabaseAdmin,
+      4,
+    );
+    return { ...site, images: { hero: images[0], gallery: images.slice(1, 4) } };
+  } catch (err) {
+    console.error("addSearchedImages failed, using fallback", err);
+    const fb = [
+      "https://images.unsplash.com/photo-1497366216548-37526070297c?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=1600&q=80&auto=format&fit=crop",
+    ];
+    return { ...site, images: { hero: fb[0], gallery: fb.slice(1, 4) } };
+  }
 }
 
 export const generateSite = createServerFn({ method: "POST" })
@@ -641,7 +650,9 @@ export const generateSite = createServerFn({ method: "POST" })
         model: gateway("google/gemini-3-flash-preview"),
         temperature: 1.1,
         system:
-          "Você é diretor de arte sênior + estrategista de conversão de classe mundial (nível Apple, Linear, Stripe, Framer). " +
+          "Você é diretor de arte sênior + estrategista de conversão de classe mundial. " +
+          "REFERÊNCIAS OBRIGATÓRIAS de qualidade visual e estrutural: Apple (apple.com), Linear (linear.app), Stripe (stripe.com), Framer (framer.com), Vercel (vercel.com), Arc (arc.net), Rauno, Rauchg. " +
+          "Inspire-se no rigor tipográfico da Apple, no minimalismo técnico do Linear, na clareza comercial do Stripe e nos gradientes/glow do Vercel. " +
           "Leia integralmente o briefing e, antes de responder, planeje silenciosamente requisitos, objetivos, nicho, público, estilo visual, funcionalidades, conflitos, objeções e estratégia de conversão. " +
           "Crie sites PREMIUM, futuristas, com autoridade absoluta e foco brutal em conversão. " +
           "Cada site DEVE ser ÚNICO: nunca repita brand, headline, paleta, fonte, copy, depoimentos ou estrutura. " +
@@ -650,8 +661,9 @@ export const generateSite = createServerFn({ method: "POST" })
           "Headlines curtas (5-9 palavras), específicas, com promessa concreta. Subheadlines com benefício mensurável. " +
           "CTAs de alta conversão ('Agendar agora', 'Consultar especialista'). " +
           "Depoimentos com nomes reais e cargos plausíveis. FAQ que remove objeções reais. " +
-          "Paleta DARK PREMIUM: fundo profundo (#08-#12), surface leve, accent vibrante + accent2 complementar. " +
-          "Layouts: minimal (limpo), bold (impactante), classic (corporativo). " +
+          "Paleta DARK PREMIUM (estilo Apple/Linear/Vercel): fundo profundo (#08-#12), surface leve, accent vibrante + accent2 complementar. " +
+          "Layouts: minimal (estilo Apple/Linear), bold (estilo Stripe/Framer), classic (corporativo). " +
+          "imageKeywords: 5 buscas em INGLÊS específicas do nicho + mood cinematográfico (ex: 'modern barbershop interior cinematic lighting', 'luxury watch macro editorial'). " +
           "Retorne SOMENTE JSON válido, sem markdown.",
         prompt: `Gere a especificação de um site PREMIUM para: "${data.prompt}".
 

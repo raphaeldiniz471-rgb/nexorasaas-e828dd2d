@@ -650,7 +650,9 @@ export const generateSite = createServerFn({ method: "POST" })
         model: gateway("google/gemini-3-flash-preview"),
         temperature: 1.1,
         system:
-          "Você é diretor de arte sênior + estrategista de conversão de classe mundial (nível Apple, Linear, Stripe, Framer). " +
+          "Você é diretor de arte sênior + estrategista de conversão de classe mundial. " +
+          "REFERÊNCIAS OBRIGATÓRIAS de qualidade visual e estrutural: Apple (apple.com), Linear (linear.app), Stripe (stripe.com), Framer (framer.com), Vercel (vercel.com), Arc (arc.net), Rauno, Rauchg. " +
+          "Inspire-se no rigor tipográfico da Apple, no minimalismo técnico do Linear, na clareza comercial do Stripe e nos gradientes/glow do Vercel. " +
           "Leia integralmente o briefing e, antes de responder, planeje silenciosamente requisitos, objetivos, nicho, público, estilo visual, funcionalidades, conflitos, objeções e estratégia de conversão. " +
           "Crie sites PREMIUM, futuristas, com autoridade absoluta e foco brutal em conversão. " +
           "Cada site DEVE ser ÚNICO: nunca repita brand, headline, paleta, fonte, copy, depoimentos ou estrutura. " +
@@ -659,8 +661,9 @@ export const generateSite = createServerFn({ method: "POST" })
           "Headlines curtas (5-9 palavras), específicas, com promessa concreta. Subheadlines com benefício mensurável. " +
           "CTAs de alta conversão ('Agendar agora', 'Consultar especialista'). " +
           "Depoimentos com nomes reais e cargos plausíveis. FAQ que remove objeções reais. " +
-          "Paleta DARK PREMIUM: fundo profundo (#08-#12), surface leve, accent vibrante + accent2 complementar. " +
-          "Layouts: minimal (limpo), bold (impactante), classic (corporativo). " +
+          "Paleta DARK PREMIUM (estilo Apple/Linear/Vercel): fundo profundo (#08-#12), surface leve, accent vibrante + accent2 complementar. " +
+          "Layouts: minimal (estilo Apple/Linear), bold (estilo Stripe/Framer), classic (corporativo). " +
+          "imageKeywords: 5 buscas em INGLÊS específicas do nicho + mood cinematográfico (ex: 'modern barbershop interior cinematic lighting', 'luxury watch macro editorial'). " +
           "Retorne SOMENTE JSON válido, sem markdown.",
         prompt: `Gere a especificação de um site PREMIUM para: "${data.prompt}".
 

@@ -852,6 +852,202 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_design_component_versions: {
+        Row: {
+          component_id: string
+          created_at: string
+          css: string | null
+          html: string
+          id: string
+          improvement_notes: string | null
+          ranking_score_at: number | null
+          version_number: number
+        }
+        Insert: {
+          component_id: string
+          created_at?: string
+          css?: string | null
+          html: string
+          id?: string
+          improvement_notes?: string | null
+          ranking_score_at?: number | null
+          version_number: number
+        }
+        Update: {
+          component_id?: string
+          created_at?: string
+          css?: string | null
+          html?: string
+          id?: string
+          improvement_notes?: string | null
+          ranking_score_at?: number | null
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_design_component_versions_component_id_fkey"
+            columns: ["component_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_design_components"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_design_components: {
+        Row: {
+          animation_class: string | null
+          category: string
+          created_at: string
+          css: string | null
+          description: string | null
+          html: string
+          id: string
+          name: string
+          niche: string | null
+          preview_image_url: string | null
+          priority: number
+          ranking_score: number | null
+          score_conversion: number
+          score_design: number
+          score_performance: number
+          score_responsive: number
+          score_usability: number
+          slug: string
+          status: string
+          tags: string[]
+          updated_at: string
+          usage_count: number
+          variant: string | null
+        }
+        Insert: {
+          animation_class?: string | null
+          category: string
+          created_at?: string
+          css?: string | null
+          description?: string | null
+          html: string
+          id?: string
+          name: string
+          niche?: string | null
+          preview_image_url?: string | null
+          priority?: number
+          ranking_score?: number | null
+          score_conversion?: number
+          score_design?: number
+          score_performance?: number
+          score_responsive?: number
+          score_usability?: number
+          slug: string
+          status?: string
+          tags?: string[]
+          updated_at?: string
+          usage_count?: number
+          variant?: string | null
+        }
+        Update: {
+          animation_class?: string | null
+          category?: string
+          created_at?: string
+          css?: string | null
+          description?: string | null
+          html?: string
+          id?: string
+          name?: string
+          niche?: string | null
+          preview_image_url?: string | null
+          priority?: number
+          ranking_score?: number | null
+          score_conversion?: number
+          score_design?: number
+          score_performance?: number
+          score_responsive?: number
+          score_usability?: number
+          slug?: string
+          status?: string
+          tags?: string[]
+          updated_at?: string
+          usage_count?: number
+          variant?: string | null
+        }
+        Relationships: []
+      }
+      nexora_design_references: {
+        Row: {
+          category: string | null
+          created_at: string
+          id: string
+          niche: string | null
+          notes: string | null
+          quality_score: number
+          screenshot_url: string | null
+          tags: string[]
+          title: string
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          niche?: string | null
+          notes?: string | null
+          quality_score?: number
+          screenshot_url?: string | null
+          tags?: string[]
+          title: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          niche?: string | null
+          notes?: string | null
+          quality_score?: number
+          screenshot_url?: string | null
+          tags?: string[]
+          title?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
+      nexora_design_usage: {
+        Row: {
+          component_id: string
+          created_at: string
+          id: string
+          outcome: string | null
+          project_id: string | null
+          user_id: string
+        }
+        Insert: {
+          component_id: string
+          created_at?: string
+          id?: string
+          outcome?: string | null
+          project_id?: string | null
+          user_id: string
+        }
+        Update: {
+          component_id?: string
+          created_at?: string
+          id?: string
+          outcome?: string | null
+          project_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_design_usage_component_id_fkey"
+            columns: ["component_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_design_components"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nexora_health_backups: {
         Row: {
           admin_id: string
@@ -1786,6 +1982,40 @@ export type Database = {
           to: "nexora_credits"
           isOneToOne: true
           isSetofReturn: false
+        }
+      }
+      nexora_design_top: {
+        Args: { _category: string; _limit?: number; _niche?: string }
+        Returns: {
+          animation_class: string | null
+          category: string
+          created_at: string
+          css: string | null
+          description: string | null
+          html: string
+          id: string
+          name: string
+          niche: string | null
+          preview_image_url: string | null
+          priority: number
+          ranking_score: number | null
+          score_conversion: number
+          score_design: number
+          score_performance: number
+          score_responsive: number
+          score_usability: number
+          slug: string
+          status: string
+          tags: string[]
+          updated_at: string
+          usage_count: number
+          variant: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "nexora_design_components"
+          isOneToOne: false
+          isSetofReturn: true
         }
       }
       nexora_ensure_daily: {

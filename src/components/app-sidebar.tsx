@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import {
   LayoutDashboard, FolderKanban, Wallet, Calendar, MessageSquare,
   Image as ImageIcon, BarChart3, Sparkles, GraduationCap, User, Settings, LogOut,
-  CreditCard, Bot, Users, Rocket, Zap, Globe, Activity, Film,
+  CreditCard, Bot, Users, Rocket, Zap, Globe, Activity, Film, Library,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -24,6 +24,7 @@ const items = [
   { title: "Relatórios", url: "/relatorios", icon: BarChart3 },
   { title: "Criador IA", url: "/ai-builder", icon: Rocket },
   { title: "Criativos IA", url: "/criativos", icon: Film },
+  { title: "Biblioteca Design", url: "/biblioteca", icon: Library },
   { title: "Meus Sites", url: "/meus-sites", icon: FolderKanban },
   { title: "Meus Domínios", url: "/dominios", icon: Globe },
   { title: "IA Nexora", url: "/ia", icon: Sparkles },

@@ -514,12 +514,35 @@ export const chatBuilder = createServerFn({ method: "POST" })
       ? `\n\nMEMÓRIA PERSISTENTE DO CLIENTE (projetos anteriores — use como referência de estilo, tom e padrões recorrentes; não copie literalmente):\n- ${memory.history.slice(-5).join("\n- ")}`
       : "";
 
+    let libraryContext = "";
+    if (!hasVersion) {
+      try {
+        const { data: libRows } = await supabaseAdmin
+          .from("nexora_design_components")
+          .select("name,category,niche,description,html,animation_class,ranking_score")
+          .eq("status", "active")
+          .in("category", ["hero", "benefits", "pricing", "faq", "footer", "navbar"])
+          .order("ranking_score", { ascending: false })
+          .limit(12);
+        if (libRows && libRows.length > 0) {
+          libraryContext = `\n\nNEXORA DESIGN LIBRARY — componentes premium validados (use como referência de estrutura, espaçamento e padrões de UX; adapte cores e copy à identidade do projeto):\n${libRows
+            .map(
+              (r) =>
+                `- [${r.category}/${r.niche ?? "generic"}] ${r.name} (nota ${Number(r.ranking_score).toFixed(1)}): ${r.description ?? ""}`,
+            )
+            .join("\n")}`;
+        }
+      } catch (e) {
+        console.error("[ai-builder] design library lookup failed", e);
+      }
+    }
+
     const userPrompt = `CONTEXTO COMPLETO DA SESSÃO (não repita perguntas já respondidas):
 ${sessionContext}
 
 Pedido atual do usuário: ${data.message}
 
-Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e demais informações comerciais. Não omita esses dados do HTML final.${memoryContext}${visualContext}${contextHtml}`;
+Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e demais informações comerciais. Não omita esses dados do HTML final.${memoryContext}${libraryContext}${visualContext}${contextHtml}`;
 
     const refund = async (reason: string) => {
       if (hasUnlimitedCredits) return;

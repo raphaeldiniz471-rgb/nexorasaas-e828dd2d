@@ -380,7 +380,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const hasUnlimitedCredits =
       adminRole?.role === "admin" ||
       String(context.claims.email ?? "").toLowerCase() === "raphaeldiniz471@gmail.com";
-    const key = process.env.LOVABLE_API_KEY;
+    const key = process.env.OPENAI_API_KEY;
     if (!key) throw new Error("Serviço de IA temporariamente indisponível.");
 
     if (
@@ -388,11 +388,11 @@ export const chatBuilder = createServerFn({ method: "POST" })
       !hasVersion &&
       !(previousMessages ?? []).some((message) => message.role === "assistant")
     ) {
-      const discovery = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      const discovery = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({
-          model: "google/gemini-3-flash-preview",
+          model: "gpt-4o-mini",
           messages: [
             {
               role: "system",
@@ -560,11 +560,11 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
 
     let res: Response;
     try {
-      res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      res = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({
-          model: "google/gemini-3-flash-preview",
+          model: "gpt-4o",
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: userPrompt },

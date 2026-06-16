@@ -67,12 +67,6 @@ export const recordComponentUsage = createServerFn({ method: "POST" })
       project_id: data.projectId ?? null,
       outcome: data.outcome ?? "used",
     });
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.rpc as unknown;
-    await supabaseAdmin
-      .from("nexora_design_components")
-      .update({ usage_count: 1 })
-      .eq("id", data.componentId);
     return { ok: true };
   });
 

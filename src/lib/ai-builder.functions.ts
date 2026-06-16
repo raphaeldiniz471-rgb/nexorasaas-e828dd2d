@@ -380,7 +380,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const hasUnlimitedCredits =
       adminRole?.role === "admin" ||
       String(context.claims.email ?? "").toLowerCase() === "raphaeldiniz471@gmail.com";
-    const key = process.env.LOVABLE_API_KEY;
+    const key = process.env.OPENAI_API_KEY;
     if (!key) throw new Error("Serviço de IA temporariamente indisponível.");
 
     if (

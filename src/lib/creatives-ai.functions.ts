@@ -40,7 +40,7 @@ export const generateCreatives = createServerFn({ method: "POST" })
       _amount: 1,
       _kind: "creatives_generate",
       _description: "Geração de criativos",
-      _project_id: null,
+      _project_id: undefined as unknown as string,
     });
 
     const key = process.env.LOVABLE_API_KEY;

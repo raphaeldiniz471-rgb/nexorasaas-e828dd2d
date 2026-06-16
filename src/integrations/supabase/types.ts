@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_builder_memory: {
+        Row: {
+          preferences: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          preferences?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          preferences?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_builder_messages: {
         Row: {
           content: string

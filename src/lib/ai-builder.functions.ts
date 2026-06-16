@@ -504,12 +504,22 @@ export const chatBuilder = createServerFn({ method: "POST" })
       .map((message) => `${message.role === "user" ? "Usuário" : "Nexora"}: ${message.content}`)
       .join("\n\n");
 
+    const { data: memoryRow } = await supabaseAdmin
+      .from("ai_builder_memory")
+      .select("preferences")
+      .eq("user_id", userId)
+      .maybeSingle();
+    const memory = (memoryRow?.preferences ?? {}) as { history?: string[] };
+    const memoryContext = memory.history?.length
+      ? `\n\nMEMÓRIA PERSISTENTE DO CLIENTE (projetos anteriores — use como referência de estilo, tom e padrões recorrentes; não copie literalmente):\n- ${memory.history.slice(-5).join("\n- ")}`
+      : "";
+
     const userPrompt = `CONTEXTO COMPLETO DA SESSÃO (não repita perguntas já respondidas):
 ${sessionContext}
 
 Pedido atual do usuário: ${data.message}
 
-Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e demais informações comerciais. Não omita esses dados do HTML final.${visualContext}${contextHtml}`;
+Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e demais informações comerciais. Não omita esses dados do HTML final.${memoryContext}${visualContext}${contextHtml}`;
 
     const refund = async (reason: string) => {
       if (hasUnlimitedCredits) return;

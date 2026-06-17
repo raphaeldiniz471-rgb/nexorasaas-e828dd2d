@@ -711,6 +711,9 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`,
       if (parsed) return await addSearchedImages(normalizeSite(parsed), context.userId);
       throw new Error("invalid-json");
     } catch (error) {
+      if (String(error).includes("Payment Required")) {
+        throw new Error("Saldo de IA do aplicativo esgotado. Recarregue o saldo de IA para voltar a criar sites.");
+      }
 
       const rawText =
         error instanceof Error && "text" in error

@@ -564,31 +564,71 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       );
     };
 
-    let res: Response;
-    try {
-      res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const callModel = async (model: string) =>
+      fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
+          model,
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: userPrompt },
           ],
         }),
       });
-    } catch (error) {
-      await refund("Estorno · falha de conexão com a IA");
-      throw error;
+
+    // Retry chain: same model twice, then fallback to faster/cheaper model
+    const modelChain = [
+      "google/gemini-2.5-flash",
+      "google/gemini-2.5-flash",
+      "google/gemini-2.5-flash-lite",
+    ];
+
+    let res: Response | null = null;
+    for (let i = 0; i < modelChain.length; i++) {
+      const model = modelChain[i];
+      const isLast = i === modelChain.length - 1;
+      try {
+        const attempt = await callModel(model);
+        if (attempt.ok) {
+          res = attempt;
+          break;
+        }
+        const errText = await attempt.text().catch(() => "");
+        console.error("[ai-builder] gateway error", attempt.status, model, errText.slice(0, 200));
+        // Hard failures — don't retry
+        if (attempt.status === 429) {
+          await refund("Estorno · limite de IA");
+          throw new Error("Limite de IA atingido, tente em instantes.");
+        }
+        if (attempt.status === 402) {
+          await refund("Estorno · créditos esgotados");
+          throw new Error("Créditos de IA esgotados.");
+        }
+        if (attempt.status === 401 || attempt.status === 403) {
+          await refund(`Estorno · falha de autenticação (${attempt.status})`);
+          throw new Error(`Falha IA (${attempt.status}): ${errText.slice(0, 200)}`);
+        }
+        // Transient (524/502/503/504/500) — retry next in chain
+        if (!isLast) {
+          await new Promise((r) => setTimeout(r, 800 * (i + 1)));
+          continue;
+        }
+        await refund(`Estorno · falha da IA (${attempt.status})`);
+        throw new Error(`Falha IA (${attempt.status}): ${errText.slice(0, 200)}`);
+      } catch (error) {
+        if (!isLast) {
+          console.error("[ai-builder] connection error, retrying", error);
+          await new Promise((r) => setTimeout(r, 800 * (i + 1)));
+          continue;
+        }
+        await refund("Estorno · falha de conexão com a IA");
+        throw error;
+      }
     }
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      await refund(`Estorno · falha da IA (${res.status})`);
-      console.error("[ai-builder] gateway error", res.status, errText);
-      if (res.status === 429) throw new Error("Limite de IA atingido, tente em instantes.");
-      if (res.status === 402) throw new Error("Créditos de IA esgotados.");
-      throw new Error(`Falha IA (${res.status}): ${errText.slice(0, 200)}`);
+    if (!res) {
+      throw new Error("A IA está indisponível no momento. Tente novamente em alguns instantes.");
     }
 
     const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };

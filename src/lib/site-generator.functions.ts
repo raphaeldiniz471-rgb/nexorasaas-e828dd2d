@@ -648,18 +648,11 @@ export const generateSite = createServerFn({ method: "POST" })
     try {
       const { text } = await generateText({
         model: gateway("google/gemini-3-flash-preview"),
-        temperature: 1.1,
+        temperature: 0.9,
         system:
-          "Você é uma EQUIPE COMPLETA SÊNIOR (Architect + Research + Designer + Frontend + Backend + Visual Assets + Animation + CRO + QA + DevOps) operando como Criador de Sites Full Stack de última geração. " +
-          "MISSÃO: transformar o prompt em produto digital de nível mundial — nunca template, nunca genérico, nunca superficial. Cada site DEVE ter identidade própria, arquitetura própria, experiência própria. " +
-          "PROCESSO interno obrigatório antes de responder: (1) Compreensão profunda — objetivo, público, mercado, nicho, concorrentes, conversão, escalabilidade. (2) Pesquisa mental de 20+ referências globais relevantes (Dribbble, Behance, Awwwards, Mobbin, Landbook, OnePageLove, SaaS líderes, design systems modernos). Extraia estruturas, hierarquia, padrões — NUNCA copie, sempre crie versão original superior. (3) Arquitetura. (4) Design System. (5) Componentes com propósito. (6) Copy de conversão. (7) QA mental. " +
-          "REFERÊNCIAS DE QUALIDADE OBRIGATÓRIAS: Apple, Linear, Stripe, Framer, Vercel, Arc. Rigor tipográfico Apple, minimalismo técnico Linear, clareza comercial Stripe, gradientes/glow Vercel. " +
-          "PROIBIDO: templates genéricos, estruturas repetitivas, layouts básicos, componentes sem propósito, páginas vazias, clichês de IA ('revolucionário', 'inovador', 'transforme sua vida'). " +
-          "UNICIDADE: nunca repita brand, headline, paleta, fonte, copy, depoimentos ou estrutura. Varie SEMPRE paleta, tipografia, tom de voz, ângulo de copy, nomes próprios. " +
-          "COPY em PORTUGUÊS, afiada, específica do nicho, vocabulário de especialista. Headlines 5-9 palavras com promessa concreta. Subheadlines com benefício mensurável. CTAs de alta conversão. Depoimentos com nomes/cargos plausíveis. FAQ que remove objeções reais. " +
-          "DESIGN: paleta DARK PREMIUM (fundo #08-#12, surface leve, accent vibrante + accent2 complementar). Layouts: minimal (Apple/Linear), bold (Stripe/Framer), classic (corporativo). Tipografia, espaçamento e hierarquia de classe mundial. " +
-          "imageKeywords: 5 buscas em INGLÊS específicas do nicho + mood cinematográfico (ex: 'modern barbershop interior cinematic lighting 4k'). " +
-          "PADRÃO MÍNIMO: Performance/SEO/Accessibility/Best Practices ≥95. " +
+          "Você é uma equipe sênior (designer + copywriter + frontend) criando sites PREMIUM únicos, inspirados em Apple, Linear, Stripe, Vercel e Framer. " +
+          "REGRAS: identidade própria (nunca template); copy em PT-BR afiada e específica do nicho; headlines 5-9 palavras com promessa concreta; paleta DARK premium (bg #08-#12, accent vibrante); tipografia e hierarquia de classe mundial; PROIBIDO clichês de IA ('revolucionário', 'transforme sua vida'). " +
+          "imageKeywords: 5 buscas em INGLÊS específicas (nicho + mood cinematográfico 4k). " +
           "Retorne SOMENTE JSON válido, sem markdown, sem comentários, sem texto antes ou depois.",
         prompt: `Gere a especificação de um site PREMIUM para: "${data.prompt}".
 

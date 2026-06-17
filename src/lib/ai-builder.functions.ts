@@ -403,7 +403,13 @@ export const chatBuilder = createServerFn({ method: "POST" })
           ],
         }),
       });
-      if (!discovery.ok) throw new Error("Não foi possível analisar o briefing agora.");
+      if (!discovery.ok) {
+        const detail = await discovery.text().catch(() => "");
+        console.error("OpenAI discovery failed", discovery.status, detail);
+        throw new Error(
+          `Não foi possível analisar o briefing (OpenAI ${discovery.status}). ${detail.slice(0, 200)}`,
+        );
+      }
       const payload = (await discovery.json()) as {
         choices?: Array<{ message?: { content?: string } }>;
       };

@@ -566,11 +566,11 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
 
     let res: Response;
     try {
-      res = await fetch("https://api.openai.com/v1/chat/completions", {
+      res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({
-          model: "gpt-4o",
+          model: "google/gemini-2.5-pro",
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: userPrompt },

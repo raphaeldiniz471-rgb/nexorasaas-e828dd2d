@@ -642,7 +642,41 @@ export const generateSite = createServerFn({ method: "POST" })
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("LOVABLE_API_KEY missing");
 
+    const SITE_COST = 20;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("hasUnlimitedCredits" as never)
+      .eq("id", context.userId)
+      .maybeSingle();
+    const unlimited = (profile as { hasUnlimitedCredits?: boolean } | null)?.hasUnlimitedCredits === true;
+
+    if (!unlimited) {
+      const { error: reserveErr } = await supabaseAdmin.rpc(
+        "ai_builder_reserve_credits" as never,
+        {
+          _user_id: context.userId,
+          _amount: SITE_COST,
+          _project_id: null,
+          _description: `Gerador de Site · ${SITE_COST} créditos`,
+        } as never,
+      );
+      if (reserveErr) {
+        throw new Error(`NO_CREDITS:Você não tem créditos Nexora suficientes (${SITE_COST} necessários).`);
+      }
+    }
+    const refund = async (reason: string) => {
+      if (unlimited) return;
+      await supabaseAdmin.rpc("ai_builder_refund_credits" as never, {
+        _user_id: context.userId,
+        _amount: SITE_COST,
+        _project_id: null,
+        _description: `Estorno Gerador · ${reason}`,
+      } as never);
+    };
+
     const gateway = createLovableAiGatewayProvider(key);
+
     const variationSeed = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
     const modelChain = [

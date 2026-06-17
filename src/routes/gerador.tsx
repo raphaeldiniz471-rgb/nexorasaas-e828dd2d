@@ -144,7 +144,15 @@ function Gerador() {
       }
     } catch (e) {
       console.error(e);
-      toast.error("Falha ao gerar. Tente novamente.");
+      const msg = (e as Error).message || "";
+      if (msg.startsWith("NO_CREDITS")) {
+        toast.error(msg.replace(/^NO_CREDITS:/, ""), {
+          action: { label: "Comprar créditos", onClick: () => navigate({ to: "/creditos" }) },
+          duration: 8000,
+        });
+      } else {
+        toast.error("Falha ao gerar. Tente novamente.");
+      }
     } finally {
       setLoading(false);
     }

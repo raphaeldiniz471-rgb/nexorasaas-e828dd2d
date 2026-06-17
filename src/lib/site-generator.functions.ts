@@ -645,16 +645,30 @@ export const generateSite = createServerFn({ method: "POST" })
     const gateway = createLovableAiGatewayProvider(key);
     const variationSeed = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-    try {
-      const { text } = await generateText({
-        model: gateway("google/gemini-3-flash-preview"),
-        temperature: 0.9,
-        system:
-          "Você é uma equipe sênior (designer + copywriter + frontend) criando sites PREMIUM únicos, inspirados em Apple, Linear, Stripe, Vercel e Framer. " +
-          "REGRAS: identidade própria (nunca template); copy em PT-BR afiada e específica do nicho; headlines 5-9 palavras com promessa concreta; paleta DARK premium (bg #08-#12, accent vibrante); tipografia e hierarquia de classe mundial; PROIBIDO clichês de IA ('revolucionário', 'transforme sua vida'). " +
-          "imageKeywords: 5 buscas em INGLÊS específicas (nicho + mood cinematográfico 4k). " +
-          "Retorne SOMENTE JSON válido, sem markdown, sem comentários, sem texto antes ou depois.",
-        prompt: `Gere a especificação de um site PREMIUM para: "${data.prompt}".
+    const modelChain = [
+      "google/gemini-3-flash-preview",
+      "google/gemini-2.5-flash",
+      "google/gemini-2.5-flash-lite",
+    ];
+
+    const isTransient = (err: unknown) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      return /\b(524|502|503|504|500|timeout|ETIMEDOUT|ECONNRESET|fetch failed)\b/i.test(msg);
+    };
+
+    const runGeneration = async () => {
+      let lastErr: unknown;
+      for (let i = 0; i < modelChain.length; i++) {
+        try {
+          return await generateText({
+            model: gateway(modelChain[i]),
+            temperature: 0.9,
+            system:
+              "Você é uma equipe sênior (designer + copywriter + frontend) criando sites PREMIUM únicos, inspirados em Apple, Linear, Stripe, Vercel e Framer. " +
+              "REGRAS: identidade própria (nunca template); copy em PT-BR afiada e específica do nicho; headlines 5-9 palavras com promessa concreta; paleta DARK premium (bg #08-#12, accent vibrante); tipografia e hierarquia de classe mundial; PROIBIDO clichês de IA ('revolucionário', 'transforme sua vida'). " +
+              "imageKeywords: 5 buscas em INGLÊS específicas (nicho + mood cinematográfico 4k). " +
+              "Retorne SOMENTE JSON válido, sem markdown, sem comentários, sem texto antes ou depois.",
+            prompt: `Gere a especificação de um site PREMIUM para: "${data.prompt}".
 
 Use TODAS as informações do prompt: contatos, links, números, nomes e detalhes comerciais.
 
@@ -678,12 +692,22 @@ Retorne EXATAMENTE este JSON:
   "imageKeywords": ["5 buscas em INGLÊS específicas (nicho + mood + 4k professional)."]
 }
 Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`,
-      });
+          });
+        } catch (err) {
+          lastErr = err;
+          console.error(`[site-generator] model ${modelChain[i]} failed:`, err);
+          if (!isTransient(err)) throw err;
+          if (i < modelChain.length - 1) {
+            await new Promise((r) => setTimeout(r, 600 * (i + 1)));
+          }
+        }
+      }
+      throw lastErr ?? new Error("all models failed");
+    };
 
-      const parsed = extractJsonObject(text);
-      if (parsed) return await addSearchedImages(normalizeSite(parsed), context.userId);
+    try {
+      const { text } = await runGeneration();
 
-      throw new Error("invalid-json");
     } catch (error) {
       const rawText =
         error instanceof Error && "text" in error

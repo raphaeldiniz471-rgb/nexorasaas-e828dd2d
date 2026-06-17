@@ -110,7 +110,7 @@ export async function searchAndStoreSiteImages(
   const firecrawlKey = process.env.FIRECRAWL_API_KEY;
   const stored: string[] = [];
 
-  const uniqueQueries = [...new Set(queries.map((q) => q.trim()).filter(Boolean))].slice(0, 8);
+  const uniqueQueries = [...new Set(queries.map((q) => q.trim()).filter(Boolean))].slice(0, 3);
 
   if (firecrawlKey && uniqueQueries.length > 0) {
     const searches = await Promise.all(
@@ -124,9 +124,10 @@ export async function searchAndStoreSiteImages(
             },
             body: JSON.stringify({
               query: `${query} ${mood ?? ""} editorial photography cinematic lighting no text no watermark`,
-              limit: 16,
+              limit: 8,
               sources: ["images"],
             }),
+            signal: AbortSignal.timeout(10_000),
           });
           if (!response.ok) return [] as SearchImage[];
           const result = (await response.json()) as { data?: { images?: SearchImage[] } };
@@ -149,28 +150,28 @@ export async function searchAndStoreSiteImages(
           sourcePriority(b) - sourcePriority(a) ||
           (b.imageWidth ?? 0) * (b.imageHeight ?? 0) -
             (a.imageWidth ?? 0) * (a.imageHeight ?? 0),
-      );
+      )
+      .slice(0, wanted * 2);
 
-    for (let i = 0; i < candidates.length && stored.length < wanted; i += 1) {
-      const url = await storeRemoteImage(
-        candidates[i].imageUrl!,
-        ownerId,
-        stored.length,
-        supabaseAdmin,
-      );
-      if (url) stored.push(url);
+    const downloads = await Promise.all(
+      candidates.map((c, i) => storeRemoteImage(c.imageUrl!, ownerId, i, supabaseAdmin)),
+    );
+    for (const url of downloads) {
+      if (url && stored.length < wanted) stored.push(url);
     }
   }
 
-  // Fallback: download curated Unsplash photos directly when search came up short.
-  for (let i = 0; stored.length < wanted && i < FALLBACK_IMAGES.length; i += 1) {
-    const url = await storeRemoteImage(
-      FALLBACK_IMAGES[i],
-      ownerId,
-      stored.length + 100,
-      supabaseAdmin,
+  // Fallback: download curated Unsplash photos in parallel when search came up short.
+  if (stored.length < wanted) {
+    const need = wanted - stored.length;
+    const fallbacks = await Promise.all(
+      FALLBACK_IMAGES.slice(0, need).map((src, i) =>
+        storeRemoteImage(src, ownerId, stored.length + 100 + i, supabaseAdmin),
+      ),
     );
-    if (url) stored.push(url);
+    for (const url of fallbacks) {
+      if (url && stored.length < wanted) stored.push(url);
+    }
   }
 
   // Absolute last resort: return the public Unsplash URLs directly so <img> still renders.

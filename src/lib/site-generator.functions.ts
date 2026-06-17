@@ -707,8 +707,11 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`,
 
     try {
       const { text } = await runGeneration();
-
+      const parsed = extractJsonObject(text);
+      if (parsed) return await addSearchedImages(normalizeSite(parsed), context.userId);
+      throw new Error("invalid-json");
     } catch (error) {
+
       const rawText =
         error instanceof Error && "text" in error
           ? String((error as { text?: unknown }).text ?? "")

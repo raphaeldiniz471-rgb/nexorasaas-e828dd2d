@@ -746,7 +746,8 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`,
       throw new Error("invalid-json");
     } catch (error) {
       if (String(error).includes("Payment Required")) {
-        throw new Error("Saldo de IA do aplicativo esgotado. Recarregue o saldo de IA para voltar a criar sites.");
+        await refund("saldo IA esgotado");
+        throw new Error("Saldo de IA do aplicativo esgotado. Tente novamente em instantes.");
       }
 
       const rawText =
@@ -758,21 +759,26 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`,
         if (parsed) return await addSearchedImages(normalizeSite(parsed), context.userId);
       }
 
-      const { text } = await generateText({
-        model: gateway("google/gemini-3-flash-preview"),
-        system:
-          "Converta o conteúdo recebido em um único JSON válido, sem markdown, sem explicações e sem texto antes ou depois do objeto.",
-        prompt: `Conserte e normalize este conteúdo para JSON válido seguindo a estrutura de site. Conteúdo:\n\n${rawText || String(error)}`,
-      });
-
-      const reparsed = extractJsonObject(text);
-      if (reparsed) return await addSearchedImages(normalizeSite(reparsed), context.userId);
+      try {
+        const { text } = await generateText({
+          model: gateway("google/gemini-3-flash-preview"),
+          system:
+            "Converta o conteúdo recebido em um único JSON válido, sem markdown, sem explicações e sem texto antes ou depois do objeto.",
+          prompt: `Conserte e normalize este conteúdo para JSON válido seguindo a estrutura de site. Conteúdo:\n\n${rawText || String(error)}`,
+        });
+        const reparsed = extractJsonObject(text);
+        if (reparsed) return await addSearchedImages(normalizeSite(reparsed), context.userId);
+      } catch (fixErr) {
+        console.error("generateSite fix-pass failed", fixErr);
+      }
 
       console.error("generateSite failed", error);
+      await refund("falha na geração");
       throw new Error(
         "Falha ao estruturar o site gerado. Tente novamente com um prompt mais específico.",
       );
     }
+
   });
 
 export const clarifySite = createServerFn({ method: "POST" })

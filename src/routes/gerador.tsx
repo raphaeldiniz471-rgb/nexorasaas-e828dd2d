@@ -195,10 +195,47 @@ function Gerador() {
     await generate(prompt);
   };
 
+  const runOverflowTests = async (): Promise<{ pass: boolean; failures: string[] }> => {
+    const root = document.querySelector<HTMLElement>('[data-nx-root="1"]');
+    if (!root) return { pass: true, failures: [] };
+    const wrapper = root.parentElement as HTMLElement | null;
+    if (!wrapper) return { pass: true, failures: [] };
+    const original = wrapper.style.cssText;
+    const breakpoints = [
+      { name: "mobile", w: 375 },
+      { name: "tablet", w: 768 },
+      { name: "desktop", w: 1280 },
+    ];
+    const failures: string[] = [];
+    for (const bp of breakpoints) {
+      wrapper.style.width = `${bp.w}px`;
+      wrapper.style.maxWidth = `${bp.w}px`;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await new Promise((r) => setTimeout(r, 250));
+      const overflowX = root.scrollWidth - root.clientWidth;
+      let clipped = 0;
+      root.querySelectorAll<HTMLElement>("h1,h2,h3,p,span,a,button").forEach((el) => {
+        if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow === "hidden")
+          clipped++;
+      });
+      if (overflowX > 2) failures.push(`${bp.name}: overflow-x ${overflowX}px`);
+      if (clipped > 0) failures.push(`${bp.name}: ${clipped} elemento(s) com texto cortado`);
+    }
+    wrapper.style.cssText = original;
+    await new Promise((r) => setTimeout(r, 50));
+    return { pass: failures.length === 0, failures };
+  };
+
   const publish = async () => {
     if (!site) return;
     setPublishing(true);
     try {
+      const test = await runOverflowTests();
+      if (!test.pass) {
+        toast.error("Layout com problemas: " + test.failures.join(" • "), { duration: 8000 });
+        setPublishing(false);
+        return;
+      }
       const slugBase =
         (customSlug.trim() || site.brand)
           .toLowerCase()

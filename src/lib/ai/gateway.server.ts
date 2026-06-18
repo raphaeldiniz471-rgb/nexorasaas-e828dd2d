@@ -110,7 +110,7 @@ export interface GenerateResult<T = string> {
   model: string;
   attempts: number;
   latencyMs: number;
-  raw: GenerateTextResult<never, never>;
+  raw: GenerateTextReturn;
 }
 
 /**

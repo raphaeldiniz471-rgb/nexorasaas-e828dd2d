@@ -103,9 +103,9 @@ export interface GenerateOptions {
   request: Omit<Parameters<typeof generateText>[0], "model">;
 }
 
-export interface GenerateResult<T = string> {
+export interface GenerateResult {
   text: string;
-  output?: T;
+  output?: unknown;
   provider: ProviderId;
   model: string;
   attempts: number;

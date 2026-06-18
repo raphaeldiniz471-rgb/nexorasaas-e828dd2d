@@ -738,11 +738,14 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`,
       }
 
       try {
-        const { text } = await generateText({
-          model: gateway("google/gemini-3-flash-preview"),
-          system:
-            "Converta o conteúdo recebido em um único JSON válido, sem markdown, sem explicações e sem texto antes ou depois do objeto.",
-          prompt: `Conserte e normalize este conteúdo para JSON válido seguindo a estrutura de site. Conteúdo:\n\n${rawText || String(error)}`,
+        const { text } = await aiGateway.generate({
+          userId: context.userId,
+          taskType: "simple",
+          request: {
+            system:
+              "Converta o conteúdo recebido em um único JSON válido, sem markdown, sem explicações e sem texto antes ou depois do objeto.",
+            prompt: `Conserte e normalize este conteúdo para JSON válido seguindo a estrutura de site. Conteúdo:\n\n${rawText || String(error)}`,
+          },
         });
         const reparsed = extractJsonObject(text);
         if (reparsed) return await addSearchedImages(normalizeSite(reparsed), context.userId);

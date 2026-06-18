@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText, Output } from "ai";
+import { Output } from "ai";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
-import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { aiGateway } from "./ai/gateway.server";
 
 const CreativeSchema = z.object({
   platform: z.enum(["tiktok", "instagram"]),

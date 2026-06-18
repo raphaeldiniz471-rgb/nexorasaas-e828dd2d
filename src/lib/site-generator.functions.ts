@@ -765,20 +765,20 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`,
 export const clarifySite = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3) }).parse(d))
-  .handler(async ({ data }) => {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("LOVABLE_API_KEY missing");
-    const gateway = createLovableAiGatewayProvider(key);
+  .handler(async ({ data, context }) => {
     try {
-      const { text } = await generateText({
-        model: gateway("google/gemini-3-flash-preview"),
-        temperature: 0.6,
-        system:
-          "Você é estrategista sênior de UX/UI, branding, marketing, conversão e desenvolvimento web. Leia o briefing integralmente, identifique requisitos, objetivos, nicho, público, estilo, funcionalidades, lacunas e conflitos. Gere de 3 a 8 perguntas CURTAS, agrupadas e altamente relevantes que removam apenas ambiguidades importantes. " +
-          "Para CADA pergunta gere também de 3 a 5 OPÇÕES curtas (até 4 palavras cada) que o usuário possa marcar rapidamente, cobrindo as escolhas mais comuns do nicho. " +
-          "Perguntas em PORTUGUÊS, sem repetir o que já foi dito, focadas em decisões reais (público, tom, oferta principal, estilo visual, CTA, integrações). " +
-          'Retorne SOMENTE JSON válido no formato: { "questions": [{ "q": "...", "options": ["...", "..."] }, ...] }.',
-        prompt: `Briefing recebido:\n\n${data.prompt}\n\nGere as perguntas com opções.`,
+      const { text } = await aiGateway.generate({
+        userId: context.userId,
+        taskType: "simple",
+        request: {
+          temperature: 0.6,
+          system:
+            "Você é estrategista sênior de UX/UI, branding, marketing, conversão e desenvolvimento web. Leia o briefing integralmente, identifique requisitos, objetivos, nicho, público, estilo, funcionalidades, lacunas e conflitos. Gere de 3 a 8 perguntas CURTAS, agrupadas e altamente relevantes que removam apenas ambiguidades importantes. " +
+            "Para CADA pergunta gere também de 3 a 5 OPÇÕES curtas (até 4 palavras cada) que o usuário possa marcar rapidamente, cobrindo as escolhas mais comuns do nicho. " +
+            "Perguntas em PORTUGUÊS, sem repetir o que já foi dito, focadas em decisões reais (público, tom, oferta principal, estilo visual, CTA, integrações). " +
+            'Retorne SOMENTE JSON válido no formato: { "questions": [{ "q": "...", "options": ["...", "..."] }, ...] }.',
+          prompt: `Briefing recebido:\n\n${data.prompt}\n\nGere as perguntas com opções.`,
+        },
       });
       const raw = text.match(/\{[\s\S]*\}/)?.[0] ?? "{}";
       const parsed = JSON.parse(raw.replace(/```json|```/g, "")) as { questions?: unknown };

@@ -161,6 +161,48 @@ export type Database = {
           },
         ]
       }
+      ai_gateway_calls: {
+        Row: {
+          attempt: number
+          cost_credits: number | null
+          created_at: string
+          error_code: string | null
+          id: string
+          latency_ms: number | null
+          model: string
+          provider: string
+          status: string
+          task_type: string
+          user_id: string | null
+        }
+        Insert: {
+          attempt?: number
+          cost_credits?: number | null
+          created_at?: string
+          error_code?: string | null
+          id?: string
+          latency_ms?: number | null
+          model: string
+          provider: string
+          status: string
+          task_type: string
+          user_id?: string | null
+        }
+        Update: {
+          attempt?: number
+          cost_credits?: number | null
+          created_at?: string
+          error_code?: string | null
+          id?: string
+          latency_ms?: number | null
+          model?: string
+          provider?: string
+          status?: string
+          task_type?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       appointments: {
         Row: {
           all_day: boolean

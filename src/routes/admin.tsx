@@ -6,9 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { ArrowLeft, Loader2, Plus, Trash2, ShieldCheck, Sparkles } from "lucide-react";
+import { Activity, ArrowLeft, Loader2, Plus, Trash2, ShieldCheck, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { AdminCreditsPanel } from "@/components/admin/admin-credits-panel";
+import { AdminAiGatewayPanel } from "@/components/admin/admin-ai-gateway-panel";
 
 export const Route = createFileRoute("/admin")({
   component: Admin,
@@ -75,11 +76,13 @@ function Admin() {
         <Tabs defaultValue="credits">
           <TabsList className="bg-white/[0.03] border border-white/5 flex-wrap">
             <TabsTrigger value="credits"><Sparkles className="h-4 w-4 mr-1" /> Créditos Nexora</TabsTrigger>
+            <TabsTrigger value="gateway"><Activity className="h-4 w-4 mr-1" /> AI Gateway</TabsTrigger>
             <TabsTrigger value="modules">Módulos</TabsTrigger>
             <TabsTrigger value="videos">Vídeos</TabsTrigger>
             <TabsTrigger value="resources">Recursos</TabsTrigger>
           </TabsList>
           <TabsContent value="credits" className="mt-6"><AdminCreditsPanel /></TabsContent>
+          <TabsContent value="gateway" className="mt-6"><AdminAiGatewayPanel /></TabsContent>
           <TabsContent value="modules" className="mt-6"><ModulesPanel /></TabsContent>
           <TabsContent value="videos" className="mt-6"><VideosPanel /></TabsContent>
           <TabsContent value="resources" className="mt-6"><ResourcesPanel /></TabsContent>

@@ -133,6 +133,7 @@ export function SitePreview({
   return (
     <div
       ref={rootRef}
+      data-nx-root="1"
       style={{
         background: p.bg,
         color: p.text,

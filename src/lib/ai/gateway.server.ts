@@ -12,8 +12,10 @@
  * Providers atuais: Lovable AI Gateway (Gemini família).
  * Stubs prontos para OpenAI/Claude/Gemini direto (basta plugar a key).
  */
-import { generateText, type LanguageModel, type GenerateTextResult } from "ai";
+import { generateText, type LanguageModel } from "ai";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
+
+type GenerateTextReturn = Awaited<ReturnType<typeof generateText>>;
 
 export type TaskType = "simple" | "medium" | "complex";
 export type ProviderId = "lovable";

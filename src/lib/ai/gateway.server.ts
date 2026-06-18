@@ -143,8 +143,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
       });
       return {
         text: result.text,
-        output: (result as unknown as { experimental_output?: unknown }).experimental_output as
-          | undefined,
+        output: (result as unknown as { output?: unknown }).output,
         provider,
         model,
         attempts: i + 1,

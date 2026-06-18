@@ -383,51 +383,6 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("Serviço de IA temporariamente indisponível.");
 
-    if (
-      data.message.length > 800 &&
-      !hasVersion &&
-      !(previousMessages ?? []).some((message) => message.role === "assistant")
-    ) {
-      const discovery = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
-          messages: [
-            {
-              role: "system",
-              content:
-                "Você é o arquiteto de software sênior da Nexora. Leia o briefing integralmente e verifique objetivo, usuários, tipo de produto, funcionalidades, fluxos, permissões, integrações, escala e direção visual. Se já houver contexto suficiente para uma primeira versão profissional, responda exatamente PRONTO_PARA_CONSTRUIR. Somente se existir uma decisão realmente bloqueadora, faça de 1 a 5 perguntas estratégicas, curtas e agrupadas. Não repita informações já fornecidas e não exija detalhes que possa inferir com segurança. Responda em PT-BR, sem gerar o projeto ainda.",
-            },
-            { role: "user", content: data.message },
-          ],
-        }),
-      });
-      if (!discovery.ok) {
-        const detail = await discovery.text().catch(() => "");
-        console.error("OpenAI discovery failed", discovery.status, detail);
-        throw new Error(
-          `Não foi possível analisar o briefing (OpenAI ${discovery.status}). ${detail.slice(0, 200)}`,
-        );
-      }
-      const payload = (await discovery.json()) as {
-        choices?: Array<{ message?: { content?: string } }>;
-      };
-      const questions = payload.choices?.[0]?.message?.content?.trim();
-      if (questions && questions !== "PRONTO_PARA_CONSTRUIR") {
-        await supabaseAdmin.from("ai_builder_messages").insert([
-          { project_id: data.projectId, user_id: userId, role: "user", content: data.message },
-          { project_id: data.projectId, user_id: userId, role: "assistant", content: questions },
-        ]);
-        return {
-          ok: true as const,
-          versionId: null,
-          message: questions,
-          cost: 0,
-          intent,
-        };
-      }
-    }
 
     const { error: rateError } = await supabaseAdmin.rpc(
       "ai_builder_check_rate_limit" as never,

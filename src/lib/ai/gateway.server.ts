@@ -126,10 +126,10 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
     const { provider, model } = chain[i];
     const attemptStart = Date.now();
     try {
-      const result = (await generateText({
+      const result = await generateText({
         ...opts.request,
         model: getModel(provider, model),
-      })) as GenerateTextResult<never, never>;
+      } as Parameters<typeof generateText>[0]);
       const latency = Date.now() - attemptStart;
       await logCall({
         userId: opts.userId,

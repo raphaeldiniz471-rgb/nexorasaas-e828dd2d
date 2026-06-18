@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText } from "ai";
 import { z } from "zod";
-import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { aiGateway } from "./ai/gateway.server";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
 const FONT_OPTIONS = [
@@ -639,9 +638,6 @@ export const generateSite = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3) }).parse(d))
   .handler(async ({ data, context }) => {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("LOVABLE_API_KEY missing");
-
     const SITE_COST = 20;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: profile } = await supabaseAdmin
@@ -675,34 +671,21 @@ export const generateSite = createServerFn({ method: "POST" })
       } as never);
     };
 
-    const gateway = createLovableAiGatewayProvider(key);
-
     const variationSeed = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-    const modelChain = [
-      "google/gemini-3-flash-preview",
-      "google/gemini-2.5-flash",
-      "google/gemini-2.5-flash-lite",
-    ];
-
-    const isTransient = (err: unknown) => {
-      const msg = err instanceof Error ? err.message : String(err);
-      return /\b(524|502|503|504|500|timeout|ETIMEDOUT|ECONNRESET|fetch failed)\b/i.test(msg);
-    };
-
-    const runGeneration = async () => {
-      let lastErr: unknown;
-      for (let i = 0; i < modelChain.length; i++) {
-        try {
-          return await generateText({
-            model: gateway(modelChain[i]),
-            temperature: 0.9,
-            system:
-              "Você é uma equipe sênior (designer + copywriter + frontend) criando sites PREMIUM únicos, inspirados em Apple, Linear, Stripe, Vercel e Framer. " +
-              "REGRAS: identidade própria (nunca template); copy em PT-BR afiada e específica do nicho; headlines 5-9 palavras com promessa concreta; paleta DARK premium (bg #08-#12, accent vibrante); tipografia e hierarquia de classe mundial; PROIBIDO clichês de IA ('revolucionário', 'transforme sua vida'). " +
-              "imageKeywords: 5 buscas em INGLÊS específicas (nicho + mood cinematográfico 4k). " +
-              "Retorne SOMENTE JSON válido, sem markdown, sem comentários, sem texto antes ou depois.",
-            prompt: `Gere a especificação de um site PREMIUM para: "${data.prompt}".
+    const runGeneration = () =>
+      aiGateway.generate({
+        userId: context.userId,
+        taskType: "medium",
+        costCredits: unlimited ? 0 : SITE_COST,
+        request: {
+          temperature: 0.9,
+          system:
+            "Você é uma equipe sênior (designer + copywriter + frontend) criando sites PREMIUM únicos, inspirados em Apple, Linear, Stripe, Vercel e Framer. " +
+            "REGRAS: identidade própria (nunca template); copy em PT-BR afiada e específica do nicho; headlines 5-9 palavras com promessa concreta; paleta DARK premium (bg #08-#12, accent vibrante); tipografia e hierarquia de classe mundial; PROIBIDO clichês de IA ('revolucionário', 'transforme sua vida'). " +
+            "imageKeywords: 5 buscas em INGLÊS específicas (nicho + mood cinematográfico 4k). " +
+            "Retorne SOMENTE JSON válido, sem markdown, sem comentários, sem texto antes ou depois.",
+          prompt: `Gere a especificação de um site PREMIUM para: "${data.prompt}".
 
 Use TODAS as informações do prompt: contatos, links, números, nomes e detalhes comerciais.
 
@@ -726,18 +709,8 @@ Retorne EXATAMENTE este JSON:
   "imageKeywords": ["5 buscas em INGLÊS específicas (nicho + mood + 4k professional)."]
 }
 Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`,
-          });
-        } catch (err) {
-          lastErr = err;
-          console.error(`[site-generator] model ${modelChain[i]} failed:`, err);
-          if (!isTransient(err)) throw err;
-          if (i < modelChain.length - 1) {
-            await new Promise((r) => setTimeout(r, 600 * (i + 1)));
-          }
-        }
-      }
-      throw lastErr ?? new Error("all models failed");
-    };
+        },
+      });
 
     try {
       const { text } = await runGeneration();
@@ -760,11 +733,14 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`,
       }
 
       try {
-        const { text } = await generateText({
-          model: gateway("google/gemini-3-flash-preview"),
-          system:
-            "Converta o conteúdo recebido em um único JSON válido, sem markdown, sem explicações e sem texto antes ou depois do objeto.",
-          prompt: `Conserte e normalize este conteúdo para JSON válido seguindo a estrutura de site. Conteúdo:\n\n${rawText || String(error)}`,
+        const { text } = await aiGateway.generate({
+          userId: context.userId,
+          taskType: "simple",
+          request: {
+            system:
+              "Converta o conteúdo recebido em um único JSON válido, sem markdown, sem explicações e sem texto antes ou depois do objeto.",
+            prompt: `Conserte e normalize este conteúdo para JSON válido seguindo a estrutura de site. Conteúdo:\n\n${rawText || String(error)}`,
+          },
         });
         const reparsed = extractJsonObject(text);
         if (reparsed) return await addSearchedImages(normalizeSite(reparsed), context.userId);
@@ -784,20 +760,20 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`,
 export const clarifySite = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3) }).parse(d))
-  .handler(async ({ data }) => {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("LOVABLE_API_KEY missing");
-    const gateway = createLovableAiGatewayProvider(key);
+  .handler(async ({ data, context }) => {
     try {
-      const { text } = await generateText({
-        model: gateway("google/gemini-3-flash-preview"),
-        temperature: 0.6,
-        system:
-          "Você é estrategista sênior de UX/UI, branding, marketing, conversão e desenvolvimento web. Leia o briefing integralmente, identifique requisitos, objetivos, nicho, público, estilo, funcionalidades, lacunas e conflitos. Gere de 3 a 8 perguntas CURTAS, agrupadas e altamente relevantes que removam apenas ambiguidades importantes. " +
-          "Para CADA pergunta gere também de 3 a 5 OPÇÕES curtas (até 4 palavras cada) que o usuário possa marcar rapidamente, cobrindo as escolhas mais comuns do nicho. " +
-          "Perguntas em PORTUGUÊS, sem repetir o que já foi dito, focadas em decisões reais (público, tom, oferta principal, estilo visual, CTA, integrações). " +
-          'Retorne SOMENTE JSON válido no formato: { "questions": [{ "q": "...", "options": ["...", "..."] }, ...] }.',
-        prompt: `Briefing recebido:\n\n${data.prompt}\n\nGere as perguntas com opções.`,
+      const { text } = await aiGateway.generate({
+        userId: context.userId,
+        taskType: "simple",
+        request: {
+          temperature: 0.6,
+          system:
+            "Você é estrategista sênior de UX/UI, branding, marketing, conversão e desenvolvimento web. Leia o briefing integralmente, identifique requisitos, objetivos, nicho, público, estilo, funcionalidades, lacunas e conflitos. Gere de 3 a 8 perguntas CURTAS, agrupadas e altamente relevantes que removam apenas ambiguidades importantes. " +
+            "Para CADA pergunta gere também de 3 a 5 OPÇÕES curtas (até 4 palavras cada) que o usuário possa marcar rapidamente, cobrindo as escolhas mais comuns do nicho. " +
+            "Perguntas em PORTUGUÊS, sem repetir o que já foi dito, focadas em decisões reais (público, tom, oferta principal, estilo visual, CTA, integrações). " +
+            'Retorne SOMENTE JSON válido no formato: { "questions": [{ "q": "...", "options": ["...", "..."] }, ...] }.',
+          prompt: `Briefing recebido:\n\n${data.prompt}\n\nGere as perguntas com opções.`,
+        },
       });
       const raw = text.match(/\{[\s\S]*\}/)?.[0] ?? "{}";
       const parsed = JSON.parse(raw.replace(/```json|```/g, "")) as { questions?: unknown };

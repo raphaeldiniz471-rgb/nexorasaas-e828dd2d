@@ -50,10 +50,6 @@ export const generateCreatives = createServerFn({ method: "POST" })
       });
     }
 
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
-    const gateway = createLovableAiGatewayProvider(key);
-
     const prompt = `Você é o Cérebro de Criativos da Nexora — diretor criativo sênior especialista em ads de alta conversão para TikTok e Instagram (Reels/Stories/Feed).
 
 PRODUTO/OFERTA:
@@ -79,11 +75,15 @@ Também devolva:
 
 Regras: sem clichês de IA, sem "imagine que…", sem "no mundo atual…". Linguagem brasileira real. Hooks específicos ao produto. Diferencie cada variação por ângulo (não repita ideia).`;
 
-    const { output } = await generateText({
-      model: gateway("google/gemini-3-flash-preview"),
-      output: Output.object({ schema: OutputSchema }),
-      prompt,
+    const { output } = await aiGateway.generate({
+      userId,
+      taskType: "medium",
+      costCredits: unlimited ? 0 : 1,
+      request: {
+        output: Output.object({ schema: OutputSchema }),
+        prompt,
+      } as Parameters<typeof aiGateway.generate>[0]["request"],
     });
 
-    return output;
+    return output as z.infer<typeof OutputSchema>;
   });

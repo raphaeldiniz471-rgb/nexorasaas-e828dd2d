@@ -48,6 +48,53 @@ export function SitePreview({
     return () => io.disconnect();
   }, [spec]);
 
+  // Auto-detect & fix layout overflow (X/Y). Runs after paint and on resize.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const fix = () => {
+      root.style.overflowX = "hidden";
+      root.style.maxWidth = "100%";
+      const rootW = root.clientWidth;
+      const all = root.querySelectorAll<HTMLElement>("*");
+      all.forEach((el) => {
+        const cs = getComputedStyle(el);
+        const tag = el.tagName;
+        if (el.scrollWidth - el.clientWidth > 1 || el.getBoundingClientRect().width > rootW + 1) {
+          el.style.maxWidth = "100%";
+          el.style.boxSizing = "border-box";
+          if (tag === "IMG" || tag === "VIDEO") {
+            el.style.width = "100%";
+            el.style.height = "auto";
+            if (!(el as HTMLElement).style.objectFit) (el as HTMLElement).style.objectFit = "cover";
+          } else {
+            el.style.overflowWrap = "anywhere";
+            el.style.wordBreak = "break-word";
+          }
+          if (cs.display.includes("flex")) el.style.flexWrap = "wrap";
+        }
+        if (
+          (tag === "H1" || tag === "H2" || tag === "H3" || tag === "P" || tag === "SPAN") &&
+          el.scrollHeight > el.clientHeight + 2 &&
+          cs.overflow === "hidden"
+        ) {
+          el.style.overflow = "visible";
+          el.style.height = "auto";
+        }
+      });
+    };
+    fix();
+    const ro = new ResizeObserver(fix);
+    ro.observe(root);
+    window.addEventListener("resize", fix);
+    const t = window.setTimeout(fix, 600);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", fix);
+      window.clearTimeout(t);
+    };
+  }, [spec]);
+
   const E = ({
     value,
     onSet,

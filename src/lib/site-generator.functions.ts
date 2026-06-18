@@ -1,7 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText } from "ai";
 import { z } from "zod";
-import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 import { aiGateway } from "./ai/gateway.server";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 

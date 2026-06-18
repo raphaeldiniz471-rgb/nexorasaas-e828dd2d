@@ -85,5 +85,5 @@ Regras: sem clichês de IA, sem "imagine que…", sem "no mundo atual…". Lingu
       } as Parameters<typeof aiGateway.generate>[0]["request"],
     });
 
-    return output as unknown as z.infer<typeof OutputSchema>;
+    return output as z.infer<typeof OutputSchema>;
   });

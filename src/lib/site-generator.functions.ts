@@ -634,9 +634,23 @@ async function addSearchedImages(site: SiteSpec, ownerId: string) {
   }
 }
 
+const ReferenceSchema = z.object({
+  kind: z.enum(["image", "video"]),
+  url: z.string().min(8),
+  name: z.string().optional(),
+  note: z.string().optional(),
+});
+
 export const generateSite = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
-  .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3) }).parse(d))
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        prompt: z.string().min(3),
+        references: z.array(ReferenceSchema).max(6).optional(),
+      })
+      .parse(d),
+  )
   .handler(async ({ data, context }) => {
     const SITE_COST = 20;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -673,31 +687,25 @@ export const generateSite = createServerFn({ method: "POST" })
 
     const variationSeed = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-    const runGeneration = () =>
-      aiGateway.generate({
-        userId: context.userId,
-        taskType: "medium",
-        costCredits: unlimited ? 0 : SITE_COST,
-        request: {
-          temperature: 0.9,
-          system:
-            "Você atua como uma EQUIPE SÊNIOR COMPLETA da Nexora (Diretor de Arte, UX/UI, Front-end, Motion, Conversão, Branding, Performance, Responsividade, Acessibilidade, QA). Padrão obrigatório: Stripe, Linear, Vercel, Apple, Framer, Notion, Webflow, Airbnb, Shopify, Arc, Raycast. PROIBIDO layout genérico, amador, com cara de IA. " +
-            "BIBLIOTECA DE REFERÊNCIAS (consulta mental obrigatória antes de gerar): UI — Aceternity, Magic UI, shadcn, Origin UI, Tailwind UI, HyperUI, Flowbite, NextUI, Mantine, Radix, Material 3. Inspiração — Mobbin, Awwwards, Landbook, Lapa Ninja, One Page Love, Godly, Collect UI, Dribbble, Behance. Motion — Framer Motion, GSAP, React Bits, Aceternity Effects, Magic UI Animations, padrões Linear/Stripe/Apple. NUNCA copiar; extrair conceitos, estrutura e padrões e elevar. " +
-            "PROCESSO MENTAL: (1) analise nicho, público e objetivos de conversão; (2) selecione padrões premium da biblioteca compatíveis com o nicho; (3) defina design system coeso (paleta, escala tipográfica, espaçamento, sombras, raios, motion) antes das seções; (4) hierarquia premium com hero forte, copy específica, CTA dominante; (5) microinterações e motion contextual sem exagero; (6) identidade única, nunca template. " +
-            "REGRAS DURAS: copy PT-BR afiada e específica do nicho; headlines 5-9 palavras com promessa concreta; paleta DARK premium (bg #08-#12, accent vibrante e coerente); tipografia world-class; ZERO clichês ('revolucionário', 'transforme sua vida', 'leve seu negócio ao próximo nível'); microcopy de conversão real. " +
-            "QA FINAL: avalie design, UX, UI, branding, conversão, performance, responsividade, modernidade. Se qualquer área < 95/100, refaça antes de responder. " +
-            "CÉREBRO DE DESIGN PREMIUM (Apple, Stripe, Linear, Framer, Vercel, Notion, Airbnb como referência mental — princípios, NUNCA cópia): " +
-            "(A) ELIMINAÇÃO DE ESPAÇOS VAZIOS — antes de finalizar, varra cada seção; nenhuma área pode parecer inacabada, vazia ou desbalanceada. Reduza espaços excessivos, melhore alinhamentos e proporções, distribua elementos com densidade visual rica sem poluir. Seções 'só título + texto + botão' são proibidas: enriqueça com estatísticas, ícones, cards, mockups, comparativos, benefícios visuais, indicadores de confiança, provas sociais, depoimentos, logos. " +
-            "(B) HIERARQUIA VISUAL — destaque inequívoco do elemento mais importante de cada seção; fluxo de leitura natural guiando o olho até o CTA; contraste forte entre headline/sub/CTA; escala tipográfica clara (display > h2 > h3 > body > caption); espaçamentos rítmicos (8/12/16/24/32/48/64/96). " +
-            "(C) PROFUNDIDADE VISUAL — aplique camadas: sombras sofisticadas multinível, glassmorphism quando apropriado, gradientes premium sutis, blur de fundo, bordas refinadas (1px com baixa opacidade), highlights luminosos discretos, ring/glow no accent. Resultado deve transmitir valor premium, nunca flat genérico. " +
-            "(D) ANIMAÇÕES PROFISSIONAIS — fade in, slide up, hover states, microinterações, scroll reveal, loading states; sempre suaves (ease-out 200-400ms), nunca exageradas. " +
-            "(E) AUDITORIA AUTOMÁTICA antes de responder: cheque espaços, alinhamento, responsividade, contraste, hierarquia, consistência, qualidade de imagens, conversão. Se algo abaixo de premium, refaça mentalmente até atingir nível de equipe sênior real. " +
-            "ESTABILIDADE VISUAL OBRIGATÓRIA (ZERO TOLERÂNCIA a quebras): PROIBIDO texto cortado, texto sobreposto, overflow horizontal, scroll-x involuntário, containers/cards quebrados, botões estourando largura, imagens deformadas. Tipografia fluida com clamp() — títulos clamp(2rem,5vw,5rem), subtítulos clamp(1rem,2vw,1.5rem); NUNCA tamanhos fixos que quebrem. Containers: width:100%, max-width definido, min-width:0, box-sizing:border-box, overflow-x:hidden no body/section. Cards: height:auto + min-height inteligente, nunca height fixa. Botões: width auto, padding proporcional, white-space adequado, sem texto cortado. Forms: campos full width, labels adaptáveis, suportar nomes/emails/URLs longos. Menus: colapso mobile, hamburger <768px, nunca itens fora da tela. Layout: CSS Grid/Flexbox responsivo, nada de posicionamento absoluto rígido. Imagens: object-fit cover/contain, aspect-ratio definido, width:100%, height:auto. Validar mentalmente em 320/375/414/768/1024/1440/1920px — todas devem renderizar perfeitas. Testar conteúdo extremo (textos longos, preços extensos, FAQs grandes) sem quebrar. Se houver risco de overflow, aplicar truncate/line-clamp/word-break:break-word/overflow-wrap:anywhere. " +
-            "imageKeywords: 5 buscas em INGLÊS ultraespecíficas (nicho + mood cinematográfico + 4k professional photography, sem texto, sem deformações). " +
-            "Retorne SOMENTE JSON válido, sem markdown, sem comentários, sem texto antes ou depois.",
-          prompt: `Gere a especificação de um site PREMIUM para: "${data.prompt}".
+    const refs = data.references ?? [];
+    const imageRefs = refs.filter((r) => r.kind === "image");
+    const videoRefs = refs.filter((r) => r.kind === "video");
 
-Use TODAS as informações do prompt: contatos, links, números, nomes e detalhes comerciais.
+    const refsBriefing = refs.length
+      ? `\n\nO usuário FIXOU ${refs.length} referência(s) visual(is) OBRIGATÓRIA(s) — analise atentamente: extraia paleta, mood, hierarquia, tipografia, estilo de imagens, atmosfera e estrutura. Inspire-se SEM copiar literalmente. Adapte ao nicho com qualidade premium.${
+          videoRefs.length
+            ? `\nReferências em VÍDEO (não anexadas como mídia, apenas citadas): ${videoRefs
+                .map((v, i) => `[${i + 1}] ${v.name ?? "vídeo"}${v.note ? ` — ${v.note}` : ""}`)
+                .join("; ")}.`
+            : ""
+        }${
+          imageRefs.length ? `\n${imageRefs.length} imagem(ns) anexada(s) abaixo como referência visual direta.` : ""
+        }`
+      : "";
+
+    const promptText = `Gere a especificação de um site PREMIUM para: "${data.prompt}".
+
+Use TODAS as informações do prompt: contatos, links, números, nomes e detalhes comerciais.${refsBriefing}
 
 Retorne EXATAMENTE este JSON:
 {
@@ -718,9 +726,44 @@ Retorne EXATAMENTE este JSON:
   "prompt_original": "briefing integral",
   "imageKeywords": ["5 buscas em INGLÊS específicas (nicho + mood + 4k professional)."]
 }
-Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`,
+Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`;
+
+    const userContent = imageRefs.length
+      ? [
+          { type: "text" as const, text: promptText },
+          ...imageRefs.map((r) => ({ type: "image" as const, image: r.url })),
+        ]
+      : promptText;
+
+    const runGeneration = () =>
+      aiGateway.generate({
+        userId: context.userId,
+        taskType: "medium",
+        costCredits: unlimited ? 0 : SITE_COST,
+        request: {
+          temperature: 0.9,
+          system:
+            "Você atua como uma EQUIPE SÊNIOR COMPLETA da Nexora (Diretor de Arte, UX/UI, Front-end, Motion, Conversão, Branding, Performance, Responsividade, Acessibilidade, QA). Padrão obrigatório: Stripe, Linear, Vercel, Apple, Framer, Notion, Webflow, Airbnb, Shopify, Arc, Raycast. PROIBIDO layout genérico, amador, com cara de IA. " +
+            "BIBLIOTECA DE REFERÊNCIAS (consulta mental obrigatória antes de gerar): UI — Aceternity, Magic UI, shadcn, Origin UI, Tailwind UI, HyperUI, Flowbite, NextUI, Mantine, Radix, Material 3. Inspiração — Mobbin, Awwwards, Landbook, Lapa Ninja, One Page Love, Godly, Collect UI, Dribbble, Behance. Motion — Framer Motion, GSAP, React Bits, Aceternity Effects, Magic UI Animations, padrões Linear/Stripe/Apple. NUNCA copiar; extrair conceitos, estrutura e padrões e elevar. " +
+            "PROCESSO MENTAL: (1) analise nicho, público e objetivos de conversão; (2) selecione padrões premium da biblioteca compatíveis com o nicho; (3) defina design system coeso (paleta, escala tipográfica, espaçamento, sombras, raios, motion) antes das seções; (4) hierarquia premium com hero forte, copy específica, CTA dominante; (5) microinterações e motion contextual sem exagero; (6) identidade única, nunca template. " +
+            "REGRAS DURAS: copy PT-BR afiada e específica do nicho; headlines 5-9 palavras com promessa concreta; paleta DARK premium (bg #08-#12, accent vibrante e coerente); tipografia world-class; ZERO clichês ('revolucionário', 'transforme sua vida', 'leve seu negócio ao próximo nível'); microcopy de conversão real. " +
+            "REFERÊNCIAS FIXADAS PELO USUÁRIO (quando enviadas) — tratamento OBRIGATÓRIO: extraia paleta dominante (bg/surface/accent), mood, atmosfera, estilo tipográfico sugerido, densidade visual, tratamento de imagens, estrutura/hierarquia. Reflita esses elementos na paleta retornada, no mood/style e no imageKeywords. NUNCA ignore as referências. " +
+            "QA FINAL: avalie design, UX, UI, branding, conversão, performance, responsividade, modernidade. Se qualquer área < 95/100, refaça antes de responder. " +
+            "CÉREBRO DE DESIGN PREMIUM (Apple, Stripe, Linear, Framer, Vercel, Notion, Airbnb como referência mental — princípios, NUNCA cópia): " +
+            "(A) ELIMINAÇÃO DE ESPAÇOS VAZIOS — antes de finalizar, varra cada seção; nenhuma área pode parecer inacabada, vazia ou desbalanceada. Reduza espaços excessivos, melhore alinhamentos e proporções, distribua elementos com densidade visual rica sem poluir. Seções 'só título + texto + botão' são proibidas: enriqueça com estatísticas, ícones, cards, mockups, comparativos, benefícios visuais, indicadores de confiança, provas sociais, depoimentos, logos. " +
+            "(B) HIERARQUIA VISUAL — destaque inequívoco do elemento mais importante de cada seção; fluxo de leitura natural guiando o olho até o CTA; contraste forte entre headline/sub/CTA; escala tipográfica clara (display > h2 > h3 > body > caption); espaçamentos rítmicos (8/12/16/24/32/48/64/96). " +
+            "(C) PROFUNDIDADE VISUAL — aplique camadas: sombras sofisticadas multinível, glassmorphism quando apropriado, gradientes premium sutis, blur de fundo, bordas refinadas (1px com baixa opacidade), highlights luminosos discretos, ring/glow no accent. Resultado deve transmitir valor premium, nunca flat genérico. " +
+            "(D) ANIMAÇÕES PROFISSIONAIS — fade in, slide up, hover states, microinterações, scroll reveal, loading states; sempre suaves (ease-out 200-400ms), nunca exageradas. " +
+            "(E) AUDITORIA AUTOMÁTICA antes de responder: cheque espaços, alinhamento, responsividade, contraste, hierarquia, consistência, qualidade de imagens, conversão. Se algo abaixo de premium, refaça mentalmente até atingir nível de equipe sênior real. " +
+            "ESTABILIDADE VISUAL OBRIGATÓRIA (ZERO TOLERÂNCIA a quebras): PROIBIDO texto cortado, texto sobreposto, overflow horizontal, scroll-x involuntário, containers/cards quebrados, botões estourando largura, imagens deformadas. Tipografia fluida com clamp() — títulos clamp(2rem,5vw,5rem), subtítulos clamp(1rem,2vw,1.5rem); NUNCA tamanhos fixos que quebrem. Containers: width:100%, max-width definido, min-width:0, box-sizing:border-box, overflow-x:hidden no body/section. Cards: height:auto + min-height inteligente, nunca height fixa. Botões: width auto, padding proporcional, white-space adequado, sem texto cortado. Forms: campos full width, labels adaptáveis, suportar nomes/emails/URLs longos. Menus: colapso mobile, hamburger <768px, nunca itens fora da tela. Layout: CSS Grid/Flexbox responsivo, nada de posicionamento absoluto rígido. Imagens: object-fit cover/contain, aspect-ratio definido, width:100%, height:auto. Validar mentalmente em 320/375/414/768/1024/1440/1920px — todas devem renderizar perfeitas. Testar conteúdo extremo (textos longos, preços extensos, FAQs grandes) sem quebrar. Se houver risco de overflow, aplicar truncate/line-clamp/word-break:break-word/overflow-wrap:anywhere. " +
+            "imageKeywords: 5 buscas em INGLÊS ultraespecíficas (nicho + mood cinematográfico + 4k professional photography, sem texto, sem deformações). " +
+            "Retorne SOMENTE JSON válido, sem markdown, sem comentários, sem texto antes ou depois.",
+          ...(typeof userContent === "string"
+            ? { prompt: userContent }
+            : { messages: [{ role: "user" as const, content: userContent }] }),
         },
       });
+
 
     try {
       const { text } = await runGeneration();

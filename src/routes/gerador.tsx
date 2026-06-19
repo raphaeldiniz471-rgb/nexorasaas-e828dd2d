@@ -641,6 +641,12 @@ function Gerador() {
           </div>
         </section>
       )}
+      <IntegrationsDialog
+        open={integrationsOpen}
+        onOpenChange={setIntegrationsOpen}
+        integrations={integrations}
+        setIntegrations={updateIntegrations}
+      />
     </main>
   );
 }

@@ -16,8 +16,10 @@ import {
   ExternalLink,
   Globe,
   Paperclip,
+  Plug,
   X,
 } from "lucide-react";
+import { IntegrationsDialog, type IntegrationConfig } from "@/components/IntegrationsDialog";
 
 
 import { Input } from "@/components/ui/input";
@@ -77,6 +79,21 @@ function Gerador() {
   const [customSlug, setCustomSlug] = useState("");
   type Reference = { kind: "image" | "video"; url: string; name: string };
   const [references, setReferences] = useState<Reference[]>([]);
+  const [integrations, setIntegrations] = useState<IntegrationConfig[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      return JSON.parse(localStorage.getItem("nx_integrations") ?? "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [integrationsOpen, setIntegrationsOpen] = useState(false);
+  const updateIntegrations = (v: IntegrationConfig[]) => {
+    setIntegrations(v);
+    try {
+      localStorage.setItem("nx_integrations", JSON.stringify(v));
+    } catch {}
+  };
 
   const addFiles = async (files: FileList | null) => {
     if (!files) return;
@@ -153,7 +170,7 @@ function Gerador() {
     setPublishedSlug(null);
     setSavedId(null);
     try {
-      const spec = await run({ data: { prompt: p, references: references.length ? references.map(({ kind, url, name }) => ({ kind, url, name })) : undefined } });
+      const spec = await run({ data: { prompt: p, references: references.length ? references.map(({ kind, url, name }) => ({ kind, url, name })) : undefined, integrations: integrations.length ? integrations.map((i) => ({ provider: i.provider, category: i.category, fields: Object.keys(i.fields) })) : undefined } });
       setSite(spec);
       setQuestions([]);
       setAnswers([]);
@@ -396,12 +413,28 @@ function Gerador() {
                   disabled={loading || clarifying || references.length >= 6}
                 />
               </label>
+              <button
+                type="button"
+                onClick={() => setIntegrationsOpen(true)}
+                disabled={loading || clarifying}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.02] px-3 py-1.5 text-xs text-muted-foreground transition hover:border-white/20 hover:text-foreground disabled:opacity-40"
+                title="Conectar serviços externos (pagamentos, IA, banco, marketing, comunicação, automação)"
+              >
+                <Plug className="h-3.5 w-3.5" />
+                Integrações
+                {integrations.length > 0 && (
+                  <span className="rounded-full bg-emerald-400/20 px-1.5 text-[10px] text-emerald-300">
+                    {integrations.length}
+                  </span>
+                )}
+              </button>
               <span className="text-[11px] text-muted-foreground">
                 {references.length > 0
                   ? `${references.length}/6 fixada(s)`
                   : "Briefings detalhados são bem-vindos"}
               </span>
             </div>
+
 
             <Button
               onClick={handleSubmit}
@@ -608,6 +641,12 @@ function Gerador() {
           </div>
         </section>
       )}
+      <IntegrationsDialog
+        open={integrationsOpen}
+        onOpenChange={setIntegrationsOpen}
+        integrations={integrations}
+        setIntegrations={updateIntegrations}
+      />
     </main>
   );
 }

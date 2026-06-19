@@ -641,6 +641,12 @@ const ReferenceSchema = z.object({
   note: z.string().optional(),
 });
 
+const IntegrationSchema = z.object({
+  provider: z.string().min(2).max(40),
+  category: z.string().min(2).max(40).optional(),
+  fields: z.array(z.string().max(40)).max(10).optional(),
+});
+
 export const generateSite = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>
@@ -648,6 +654,7 @@ export const generateSite = createServerFn({ method: "POST" })
       .object({
         prompt: z.string().min(3),
         references: z.array(ReferenceSchema).max(6).optional(),
+        integrations: z.array(IntegrationSchema).max(20).optional(),
       })
       .parse(d),
   )
@@ -703,9 +710,17 @@ export const generateSite = createServerFn({ method: "POST" })
         }`
       : "";
 
+    const integrations = data.integrations ?? [];
+    const integrationsBriefing = integrations.length
+      ? `\n\nINTEGRAÇÕES ATIVAS — o usuário conectou os seguintes serviços ao projeto. Estruture o site para suportá-los nativamente (seções, componentes visuais, fluxos, áreas dedicadas, painéis, CTAs e textos coerentes). NÃO exponha credenciais. Apenas prepare a UI/UX para o uso real:\n${integrations
+          .map((i) => `- ${i.provider}${i.category ? ` (${i.category})` : ""}`)
+          .join("\n")}\nExemplos automáticos: Mercado Pago/Stripe/PayPal → área de planos/checkout/assinatura/histórico; OpenAI/Gemini/Claude → painel de IA/chat/uso; WhatsApp → botão flutuante + CTAs; Meta Pixel/GA/GTM → eventos de conversão; Supabase/Firebase → áreas de auth/dados; Webhooks/Zapier/Make → blocos de automação.`
+      : "";
+
+
     const promptText = `Gere a especificação de um site PREMIUM para: "${data.prompt}".
 
-Use TODAS as informações do prompt: contatos, links, números, nomes e detalhes comerciais.${refsBriefing}
+Use TODAS as informações do prompt: contatos, links, números, nomes e detalhes comerciais.${refsBriefing}${integrationsBriefing}
 
 Retorne EXATAMENTE este JSON:
 {

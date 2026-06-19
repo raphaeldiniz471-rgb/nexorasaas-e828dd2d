@@ -213,7 +213,7 @@ function AdsIntelligencePage() {
                     ] as const).map(([k,label])=>(
                       <div key={k}>
                         <div className="text-[10px] text-muted-foreground">{label}</div>
-                        <Input type="number" value={(m as Record<string, number|undefined>)[k] ?? ""}
+                        <Input type="number" value={(m as unknown as Record<string, number|undefined>)[k] ?? ""}
                           onChange={(e)=>updateMetric(i,{[k]: e.target.value === "" ? undefined : Number(e.target.value)} as Partial<Metric>)}
                           className="h-8 text-sm"/>
                       </div>

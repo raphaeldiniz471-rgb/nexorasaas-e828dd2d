@@ -93,13 +93,13 @@ export const syncAdsAccount = createServerFn({ method: "POST" })
     }
 
     // Provider-specific basic probe (lists accounts/properties)
-    let summary: Record<string, unknown> = {};
+    let summary: Json = {};
     try {
       if (data.provider === "meta" || data.provider === "meta_pixel") {
         const r = await fetch(
           `https://graph.facebook.com/v21.0/me/adaccounts?fields=id,name,account_status,currency&access_token=${encodeURIComponent(accessToken)}`,
         );
-        summary = (await r.json()) as Record<string, unknown>;
+        summary = toJson(await r.json());
       } else if (data.provider === "google") {
         const r = await fetch("https://googleads.googleapis.com/v18/customers:listAccessibleCustomers", {
           headers: {
@@ -107,26 +107,28 @@ export const syncAdsAccount = createServerFn({ method: "POST" })
             "developer-token": process.env.GOOGLE_ADS_DEVELOPER_TOKEN || "",
           },
         });
-        summary = (await r.json()) as Record<string, unknown>;
+        summary = toJson(await r.json());
       } else if (data.provider === "ga4") {
         const r = await fetch("https://analyticsadmin.googleapis.com/v1beta/accountSummaries", {
           headers: { Authorization: `Bearer ${accessToken}` },
         });
-        summary = (await r.json()) as Record<string, unknown>;
+        summary = toJson(await r.json());
       } else if (data.provider === "gtm") {
         const r = await fetch("https://www.googleapis.com/tagmanager/v2/accounts", {
           headers: { Authorization: `Bearer ${accessToken}` },
         });
-        summary = (await r.json()) as Record<string, unknown>;
+        summary = toJson(await r.json());
       }
     } catch (e) {
       summary = { error: (e as Error).message };
     }
 
+    const prevMeta = (conn.metadata && typeof conn.metadata === "object" ? conn.metadata : {}) as Record<string, Json>;
     await context.supabase
       .from("ads_connections")
-      .update({ metadata: { ...(conn.metadata as object), last_sync: new Date().toISOString(), summary } })
+      .update({ metadata: { ...prevMeta, last_sync: new Date().toISOString(), summary } })
       .eq("id", conn.id);
 
     return { ok: true, summary };
   });
+

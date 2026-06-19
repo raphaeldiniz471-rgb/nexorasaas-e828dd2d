@@ -634,9 +634,23 @@ async function addSearchedImages(site: SiteSpec, ownerId: string) {
   }
 }
 
+const ReferenceSchema = z.object({
+  kind: z.enum(["image", "video"]),
+  url: z.string().min(8),
+  name: z.string().optional(),
+  note: z.string().optional(),
+});
+
 export const generateSite = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
-  .inputValidator((d: unknown) => z.object({ prompt: z.string().min(3) }).parse(d))
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        prompt: z.string().min(3),
+        references: z.array(ReferenceSchema).max(6).optional(),
+      })
+      .parse(d),
+  )
   .handler(async ({ data, context }) => {
     const SITE_COST = 20;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

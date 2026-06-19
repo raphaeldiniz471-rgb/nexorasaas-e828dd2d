@@ -413,12 +413,28 @@ function Gerador() {
                   disabled={loading || clarifying || references.length >= 6}
                 />
               </label>
+              <button
+                type="button"
+                onClick={() => setIntegrationsOpen(true)}
+                disabled={loading || clarifying}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.02] px-3 py-1.5 text-xs text-muted-foreground transition hover:border-white/20 hover:text-foreground disabled:opacity-40"
+                title="Conectar serviços externos (pagamentos, IA, banco, marketing, comunicação, automação)"
+              >
+                <Plug className="h-3.5 w-3.5" />
+                Integrações
+                {integrations.length > 0 && (
+                  <span className="rounded-full bg-emerald-400/20 px-1.5 text-[10px] text-emerald-300">
+                    {integrations.length}
+                  </span>
+                )}
+              </button>
               <span className="text-[11px] text-muted-foreground">
                 {references.length > 0
                   ? `${references.length}/6 fixada(s)`
                   : "Briefings detalhados são bem-vindos"}
               </span>
             </div>
+
 
             <Button
               onClick={handleSubmit}

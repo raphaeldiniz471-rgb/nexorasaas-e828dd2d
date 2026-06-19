@@ -154,7 +154,7 @@ function Gerador() {
     setPublishedSlug(null);
     setSavedId(null);
     try {
-      const spec = await run({ data: { prompt: p } });
+      const spec = await run({ data: { prompt: p, references: references.length ? references.map(({ kind, url, name }) => ({ kind, url, name })) : undefined } });
       setSite(spec);
       setQuestions([]);
       setAnswers([]);

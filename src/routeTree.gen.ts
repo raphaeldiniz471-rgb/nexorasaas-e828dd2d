@@ -56,6 +56,7 @@ import { Route as ApiPublicWebhooksMercadopagoGatewayIdRouteImport } from './rou
 import { Route as ApiPublicWebhooksKiwifyGatewayIdRouteImport } from './routes/api/public/webhooks/kiwify.$gatewayId'
 import { Route as ApiPublicWebhooksHotmartGatewayIdRouteImport } from './routes/api/public/webhooks/hotmart.$gatewayId'
 import { Route as ApiPublicWebhooksEduzzGatewayIdRouteImport } from './routes/api/public/webhooks/eduzz.$gatewayId'
+import { Route as ApiPublicOauthAdsCallbackRouteImport } from './routes/api/public/oauth/ads/callback'
 import { Route as ApiPublicCalendarTokenIcsRouteImport } from './routes/api/public/calendar.$token.ics'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -304,6 +305,12 @@ const ApiPublicWebhooksEduzzGatewayIdRoute =
     path: '/api/public/webhooks/eduzz/$gatewayId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicOauthAdsCallbackRoute =
+  ApiPublicOauthAdsCallbackRouteImport.update({
+    id: '/api/public/oauth/ads/callback',
+    path: '/api/public/oauth/ads/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCalendarTokenIcsRoute =
   ApiPublicCalendarTokenIcsRouteImport.update({
     id: '/api/public/calendar/$token/ics',
@@ -353,6 +360,7 @@ export interface FileRoutesByFullPath {
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
+  '/api/public/oauth/ads/callback': typeof ApiPublicOauthAdsCallbackRoute
   '/api/public/webhooks/eduzz/$gatewayId': typeof ApiPublicWebhooksEduzzGatewayIdRoute
   '/api/public/webhooks/hotmart/$gatewayId': typeof ApiPublicWebhooksHotmartGatewayIdRoute
   '/api/public/webhooks/kiwify/$gatewayId': typeof ApiPublicWebhooksKiwifyGatewayIdRoute
@@ -401,6 +409,7 @@ export interface FileRoutesByTo {
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
+  '/api/public/oauth/ads/callback': typeof ApiPublicOauthAdsCallbackRoute
   '/api/public/webhooks/eduzz/$gatewayId': typeof ApiPublicWebhooksEduzzGatewayIdRoute
   '/api/public/webhooks/hotmart/$gatewayId': typeof ApiPublicWebhooksHotmartGatewayIdRoute
   '/api/public/webhooks/kiwify/$gatewayId': typeof ApiPublicWebhooksKiwifyGatewayIdRoute
@@ -452,6 +461,7 @@ export interface FileRoutesById {
   '/_authenticated/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
+  '/api/public/oauth/ads/callback': typeof ApiPublicOauthAdsCallbackRoute
   '/api/public/webhooks/eduzz/$gatewayId': typeof ApiPublicWebhooksEduzzGatewayIdRoute
   '/api/public/webhooks/hotmart/$gatewayId': typeof ApiPublicWebhooksHotmartGatewayIdRoute
   '/api/public/webhooks/kiwify/$gatewayId': typeof ApiPublicWebhooksKiwifyGatewayIdRoute
@@ -503,6 +513,7 @@ export interface FileRouteTypes {
     | '/crm/cliente/$id'
     | '/api/public/webhooks/mp'
     | '/api/public/calendar/$token/ics'
+    | '/api/public/oauth/ads/callback'
     | '/api/public/webhooks/eduzz/$gatewayId'
     | '/api/public/webhooks/hotmart/$gatewayId'
     | '/api/public/webhooks/kiwify/$gatewayId'
@@ -551,6 +562,7 @@ export interface FileRouteTypes {
     | '/crm/cliente/$id'
     | '/api/public/webhooks/mp'
     | '/api/public/calendar/$token/ics'
+    | '/api/public/oauth/ads/callback'
     | '/api/public/webhooks/eduzz/$gatewayId'
     | '/api/public/webhooks/hotmart/$gatewayId'
     | '/api/public/webhooks/kiwify/$gatewayId'
@@ -601,6 +613,7 @@ export interface FileRouteTypes {
     | '/_authenticated/crm/cliente/$id'
     | '/api/public/webhooks/mp'
     | '/api/public/calendar/$token/ics'
+    | '/api/public/oauth/ads/callback'
     | '/api/public/webhooks/eduzz/$gatewayId'
     | '/api/public/webhooks/hotmart/$gatewayId'
     | '/api/public/webhooks/kiwify/$gatewayId'
@@ -625,6 +638,7 @@ export interface RootRouteChildren {
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicWebhooksMpRoute: typeof ApiPublicWebhooksMpRoute
   ApiPublicCalendarTokenIcsRoute: typeof ApiPublicCalendarTokenIcsRoute
+  ApiPublicOauthAdsCallbackRoute: typeof ApiPublicOauthAdsCallbackRoute
   ApiPublicWebhooksEduzzGatewayIdRoute: typeof ApiPublicWebhooksEduzzGatewayIdRoute
   ApiPublicWebhooksHotmartGatewayIdRoute: typeof ApiPublicWebhooksHotmartGatewayIdRoute
   ApiPublicWebhooksKiwifyGatewayIdRoute: typeof ApiPublicWebhooksKiwifyGatewayIdRoute
@@ -964,6 +978,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebhooksEduzzGatewayIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/oauth/ads/callback': {
+      id: '/api/public/oauth/ads/callback'
+      path: '/api/public/oauth/ads/callback'
+      fullPath: '/api/public/oauth/ads/callback'
+      preLoaderRoute: typeof ApiPublicOauthAdsCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/calendar/$token/ics': {
       id: '/api/public/calendar/$token/ics'
       path: '/api/public/calendar/$token/ics'
@@ -1064,6 +1085,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicWebhooksMpRoute: ApiPublicWebhooksMpRoute,
   ApiPublicCalendarTokenIcsRoute: ApiPublicCalendarTokenIcsRoute,
+  ApiPublicOauthAdsCallbackRoute: ApiPublicOauthAdsCallbackRoute,
   ApiPublicWebhooksEduzzGatewayIdRoute: ApiPublicWebhooksEduzzGatewayIdRoute,
   ApiPublicWebhooksHotmartGatewayIdRoute:
     ApiPublicWebhooksHotmartGatewayIdRoute,

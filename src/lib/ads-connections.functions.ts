@@ -57,6 +57,9 @@ export const disconnectAdsAccount = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+type Json = string | number | boolean | null | { [k: string]: Json } | Json[];
+const toJson = (v: unknown): Json => JSON.parse(JSON.stringify(v ?? null));
+
 export const syncAdsAccount = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>

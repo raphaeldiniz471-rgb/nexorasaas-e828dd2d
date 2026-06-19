@@ -720,7 +720,7 @@ export const generateSite = createServerFn({ method: "POST" })
 
     const promptText = `Gere a especificação de um site PREMIUM para: "${data.prompt}".
 
-Use TODAS as informações do prompt: contatos, links, números, nomes e detalhes comerciais.${refsBriefing}
+Use TODAS as informações do prompt: contatos, links, números, nomes e detalhes comerciais.${refsBriefing}${integrationsBriefing}
 
 Retorne EXATAMENTE este JSON:
 {

@@ -182,7 +182,8 @@ function AdsIntelligencePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {CONNECTORS.map((c) => {
                 const Icon = c.icon;
-                const on = !!connections[c.id];
+                const on = isConnected(c.id);
+                const busy = connBusy === c.id;
                 return (
                   <div key={c.id} className="flex items-center justify-between rounded-lg border bg-card/50 p-4">
                     <div className="flex items-center gap-3">
@@ -192,15 +193,23 @@ function AdsIntelligencePage() {
                         <div className="text-xs text-muted-foreground">{on ? "Conectado" : "Não conectado"}</div>
                       </div>
                     </div>
-                    <Button size="sm" variant={on ? "secondary" : "default"} onClick={() => toggleConn(c.id)}>
-                      {on ? "Desconectar" : "Conectar"}
-                    </Button>
+                    <div className="flex gap-2">
+                      {on && (
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => syncProvider(c.id)}>
+                          {busy ? <Loader2 className="h-3 w-3 animate-spin"/> : "Sincronizar"}
+                        </Button>
+                      )}
+                      <Button size="sm" variant={on ? "secondary" : "default"} disabled={busy}
+                        onClick={() => (on ? disconnectProvider(c.id) : connectProvider(c.id))}>
+                        {busy ? <Loader2 className="h-3 w-3 animate-spin"/> : on ? "Desconectar" : "Conectar"}
+                      </Button>
+                    </div>
                   </div>
                 );
               })}
             </div>
             <p className="text-xs text-muted-foreground mt-4">
-              Modo simulação: análises usam métricas inseridas manualmente. A sincronização real via OAuth oficial é ativada após autorização da sua conta.
+              Conexão OAuth real. Você será redirecionado ao login do provedor para autorizar acesso. Tokens são armazenados de forma segura e usados para sincronizar campanhas, públicos, eventos e métricas automaticamente.
             </p>
           </Card>
         </TabsContent>

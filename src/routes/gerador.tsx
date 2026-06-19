@@ -79,6 +79,21 @@ function Gerador() {
   const [customSlug, setCustomSlug] = useState("");
   type Reference = { kind: "image" | "video"; url: string; name: string };
   const [references, setReferences] = useState<Reference[]>([]);
+  const [integrations, setIntegrations] = useState<IntegrationConfig[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      return JSON.parse(localStorage.getItem("nx_integrations") ?? "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [integrationsOpen, setIntegrationsOpen] = useState(false);
+  const updateIntegrations = (v: IntegrationConfig[]) => {
+    setIntegrations(v);
+    try {
+      localStorage.setItem("nx_integrations", JSON.stringify(v));
+    } catch {}
+  };
 
   const addFiles = async (files: FileList | null) => {
     if (!files) return;

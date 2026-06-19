@@ -56,18 +56,54 @@ function AdsIntelligencePage() {
   const [chatBusy, setChatBusy] = useState(false);
   const [chat, setChat] = useState<{ role: "user" | "ai"; text: string }[]>([]);
 
-  const [connections, setConnections] = useState<Record<string, boolean>>(() => {
-    if (typeof window === "undefined") return {};
-    try { return JSON.parse(localStorage.getItem("nx_ads_conn") || "{}"); } catch { return {}; }
-  });
-  const toggleConn = (id: string) => {
-    setConnections((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
-      localStorage.setItem("nx_ads_conn", JSON.stringify(next));
-      toast.success(next[id] ? "Conectado (modo simulação)" : "Desconectado");
-      return next;
-    });
+  const fnStart = useServerFn(startAdsOAuth);
+  const fnList = useServerFn(listAdsConnections);
+  const fnDisconnect = useServerFn(disconnectAdsAccount);
+  const fnSync = useServerFn(syncAdsAccount);
+
+  type Conn = { provider: string; account_name: string | null; status: string; expires_at: string | null };
+  const [connections, setConnections] = useState<Conn[]>([]);
+  const [connBusy, setConnBusy] = useState<string | null>(null);
+
+  const refreshConns = async () => {
+    try {
+      const r = await fnList({});
+      setConnections(r.items as Conn[]);
+    } catch { /* unauth on first load is fine */ }
   };
+  useEffect(() => { refreshConns(); }, []);
+
+  const connectProvider = async (provider: string) => {
+    setConnBusy(provider);
+    try {
+      const r = await fnStart({ data: { provider: provider as never } });
+      window.location.href = r.url;
+    } catch (e) {
+      toast.error((e as Error).message);
+      setConnBusy(null);
+    }
+  };
+  const disconnectProvider = async (provider: string) => {
+    setConnBusy(provider);
+    try {
+      await fnDisconnect({ data: { provider: provider as never } });
+      toast.success("Desconectado");
+      await refreshConns();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally { setConnBusy(null); }
+  };
+  const syncProvider = async (provider: string) => {
+    setConnBusy(provider);
+    try {
+      await fnSync({ data: { provider: provider as never } });
+      toast.success("Sincronizado");
+      await refreshConns();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally { setConnBusy(null); }
+  };
+  const isConnected = (id: string) => connections.some((c) => c.provider === id && c.status === "connected");
 
   const updateMetric = (i: number, patch: Partial<Metric>) =>
     setMetrics((m) => m.map((x, k) => (k === i ? { ...x, ...patch } : x)));

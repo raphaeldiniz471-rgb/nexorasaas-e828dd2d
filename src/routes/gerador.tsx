@@ -344,10 +344,66 @@ function Gerador() {
             className="min-h-[160px] resize-y border-0 bg-transparent text-base placeholder:text-muted-foreground/60 focus-visible:ring-0"
             disabled={loading || clarifying}
           />
-          <div className="flex items-center justify-between gap-3 border-t border-white/5 px-3 pt-3">
-            <span className="text-[11px] text-muted-foreground">
-              Briefings detalhados são bem-vindos
-            </span>
+          {references.length > 0 && (
+            <div className="flex flex-wrap gap-2 px-3 pt-3">
+              {references.map((r, i) => (
+                <div
+                  key={i}
+                  className="group relative h-16 w-16 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]"
+                  title={r.name}
+                >
+                  {r.kind === "image" ? (
+                    <img src={r.url} alt={r.name} className="h-full w-full object-cover" />
+                  ) : (
+                    <video
+                      src={r.url}
+                      className="h-full w-full object-cover"
+                      muted
+                      playsInline
+                    />
+                  )}
+                  <span className="absolute bottom-0 left-0 right-0 bg-black/60 px-1 py-0.5 text-center text-[9px] uppercase tracking-wider text-white/80">
+                    {r.kind === "image" ? "img" : "vídeo"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setReferences((p) => p.filter((_, idx) => idx !== i))}
+                    className="absolute right-0.5 top-0.5 rounded-full bg-black/70 p-0.5 text-white opacity-0 transition group-hover:opacity-100"
+                    aria-label="Remover"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/5 px-3 pt-3 mt-3">
+            <div className="flex items-center gap-2">
+              <label
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.02] px-3 py-1.5 text-xs text-muted-foreground transition hover:border-white/20 hover:text-foreground"
+                title="Anexar imagens ou vídeos como referência de design (máx. 6)"
+              >
+                <Paperclip className="h-3.5 w-3.5" />
+                Fixar referência
+                <input
+                  type="file"
+                  accept="image/*,video/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    addFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                  disabled={loading || clarifying || references.length >= 6}
+                />
+              </label>
+              <span className="text-[11px] text-muted-foreground">
+                {references.length > 0
+                  ? `${references.length}/6 fixada(s)`
+                  : "Briefings detalhados são bem-vindos"}
+              </span>
+            </div>
+
             <Button
               onClick={handleSubmit}
               disabled={

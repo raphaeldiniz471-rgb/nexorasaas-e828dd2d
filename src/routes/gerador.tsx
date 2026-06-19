@@ -76,6 +76,34 @@ function Gerador() {
   const [selected, setSelected] = useState<string[][]>([]);
   const [clarifying, setClarifying] = useState(false);
   const [customSlug, setCustomSlug] = useState("");
+  type Reference = { kind: "image" | "video"; url: string; name: string };
+  const [references, setReferences] = useState<Reference[]>([]);
+
+  const addFiles = async (files: FileList | null) => {
+    if (!files) return;
+    const remaining = Math.max(0, 6 - references.length);
+    const list = Array.from(files).slice(0, remaining);
+    const next: Reference[] = [];
+    for (const f of list) {
+      const isImage = f.type.startsWith("image/");
+      const isVideo = f.type.startsWith("video/");
+      if (!isImage && !isVideo) continue;
+      const limitMB = isImage ? 6 : 12;
+      if (f.size > limitMB * 1024 * 1024) {
+        toast.error(`${f.name} excede ${limitMB}MB.`);
+        continue;
+      }
+      const url = await new Promise<string>((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(String(r.result ?? ""));
+        r.onerror = () => rej(r.error);
+        r.readAsDataURL(f);
+      });
+      next.push({ kind: isImage ? "image" : "video", url, name: f.name });
+    }
+    if (next.length) setReferences((p) => [...p, ...next]);
+  };
+
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {

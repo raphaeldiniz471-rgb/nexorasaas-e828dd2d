@@ -641,6 +641,12 @@ const ReferenceSchema = z.object({
   note: z.string().optional(),
 });
 
+const IntegrationSchema = z.object({
+  provider: z.string().min(2).max(40),
+  category: z.string().min(2).max(40).optional(),
+  fields: z.array(z.string().max(40)).max(10).optional(),
+});
+
 export const generateSite = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>
@@ -648,6 +654,7 @@ export const generateSite = createServerFn({ method: "POST" })
       .object({
         prompt: z.string().min(3),
         references: z.array(ReferenceSchema).max(6).optional(),
+        integrations: z.array(IntegrationSchema).max(20).optional(),
       })
       .parse(d),
   )

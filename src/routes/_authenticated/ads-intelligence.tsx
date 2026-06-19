@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { auditCampaign, adsConsult } from "@/lib/ads-intelligence.functions";
+import { startAdsOAuth, listAdsConnections, disconnectAdsAccount, syncAdsAccount } from "@/lib/ads-connections.functions";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/_authenticated/ads-intelligence")({
   component: AdsIntelligencePage,
@@ -54,18 +56,54 @@ function AdsIntelligencePage() {
   const [chatBusy, setChatBusy] = useState(false);
   const [chat, setChat] = useState<{ role: "user" | "ai"; text: string }[]>([]);
 
-  const [connections, setConnections] = useState<Record<string, boolean>>(() => {
-    if (typeof window === "undefined") return {};
-    try { return JSON.parse(localStorage.getItem("nx_ads_conn") || "{}"); } catch { return {}; }
-  });
-  const toggleConn = (id: string) => {
-    setConnections((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
-      localStorage.setItem("nx_ads_conn", JSON.stringify(next));
-      toast.success(next[id] ? "Conectado (modo simulação)" : "Desconectado");
-      return next;
-    });
+  const fnStart = useServerFn(startAdsOAuth);
+  const fnList = useServerFn(listAdsConnections);
+  const fnDisconnect = useServerFn(disconnectAdsAccount);
+  const fnSync = useServerFn(syncAdsAccount);
+
+  type Conn = { provider: string; account_name: string | null; status: string; expires_at: string | null };
+  const [connections, setConnections] = useState<Conn[]>([]);
+  const [connBusy, setConnBusy] = useState<string | null>(null);
+
+  const refreshConns = async () => {
+    try {
+      const r = await fnList({});
+      setConnections(r.items as Conn[]);
+    } catch { /* unauth on first load is fine */ }
   };
+  useEffect(() => { refreshConns(); }, []);
+
+  const connectProvider = async (provider: string) => {
+    setConnBusy(provider);
+    try {
+      const r = await fnStart({ data: { provider: provider as never } });
+      window.location.href = r.url;
+    } catch (e) {
+      toast.error((e as Error).message);
+      setConnBusy(null);
+    }
+  };
+  const disconnectProvider = async (provider: string) => {
+    setConnBusy(provider);
+    try {
+      await fnDisconnect({ data: { provider: provider as never } });
+      toast.success("Desconectado");
+      await refreshConns();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally { setConnBusy(null); }
+  };
+  const syncProvider = async (provider: string) => {
+    setConnBusy(provider);
+    try {
+      await fnSync({ data: { provider: provider as never } });
+      toast.success("Sincronizado");
+      await refreshConns();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally { setConnBusy(null); }
+  };
+  const isConnected = (id: string) => connections.some((c) => c.provider === id && c.status === "connected");
 
   const updateMetric = (i: number, patch: Partial<Metric>) =>
     setMetrics((m) => m.map((x, k) => (k === i ? { ...x, ...patch } : x)));
@@ -144,7 +182,8 @@ function AdsIntelligencePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {CONNECTORS.map((c) => {
                 const Icon = c.icon;
-                const on = !!connections[c.id];
+                const on = isConnected(c.id);
+                const busy = connBusy === c.id;
                 return (
                   <div key={c.id} className="flex items-center justify-between rounded-lg border bg-card/50 p-4">
                     <div className="flex items-center gap-3">
@@ -154,15 +193,23 @@ function AdsIntelligencePage() {
                         <div className="text-xs text-muted-foreground">{on ? "Conectado" : "Não conectado"}</div>
                       </div>
                     </div>
-                    <Button size="sm" variant={on ? "secondary" : "default"} onClick={() => toggleConn(c.id)}>
-                      {on ? "Desconectar" : "Conectar"}
-                    </Button>
+                    <div className="flex gap-2">
+                      {on && (
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => syncProvider(c.id)}>
+                          {busy ? <Loader2 className="h-3 w-3 animate-spin"/> : "Sincronizar"}
+                        </Button>
+                      )}
+                      <Button size="sm" variant={on ? "secondary" : "default"} disabled={busy}
+                        onClick={() => (on ? disconnectProvider(c.id) : connectProvider(c.id))}>
+                        {busy ? <Loader2 className="h-3 w-3 animate-spin"/> : on ? "Desconectar" : "Conectar"}
+                      </Button>
+                    </div>
                   </div>
                 );
               })}
             </div>
             <p className="text-xs text-muted-foreground mt-4">
-              Modo simulação: análises usam métricas inseridas manualmente. A sincronização real via OAuth oficial é ativada após autorização da sua conta.
+              Conexão OAuth real. Você será redirecionado ao login do provedor para autorizar acesso. Tokens são armazenados de forma segura e usados para sincronizar campanhas, públicos, eventos e métricas automaticamente.
             </p>
           </Card>
         </TabsContent>

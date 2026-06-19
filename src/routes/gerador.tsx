@@ -16,8 +16,10 @@ import {
   ExternalLink,
   Globe,
   Paperclip,
+  Plug,
   X,
 } from "lucide-react";
+import { IntegrationsDialog, type IntegrationConfig } from "@/components/IntegrationsDialog";
 
 
 import { Input } from "@/components/ui/input";

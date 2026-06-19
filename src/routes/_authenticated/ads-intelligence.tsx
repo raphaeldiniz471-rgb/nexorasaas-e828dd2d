@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { auditCampaign, adsConsult } from "@/lib/ads-intelligence.functions";
+import { startAdsOAuth, listAdsConnections, disconnectAdsAccount, syncAdsAccount } from "@/lib/ads-connections.functions";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/_authenticated/ads-intelligence")({
   component: AdsIntelligencePage,

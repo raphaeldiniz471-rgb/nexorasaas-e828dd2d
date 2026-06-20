@@ -15,7 +15,7 @@ export function validateSiteSpec(spec: SiteSpec | null | undefined): QAReport {
   const issues: string[] = [];
   if (!spec || typeof spec !== "object") {
     issues.push("spec_missing");
-    return { ok: false, issues, fixed: spec as SiteSpec };
+    return { ok: false, issues, fixed: spec as unknown as SiteSpec };
   }
   const fixed: SiteSpec = JSON.parse(JSON.stringify(spec));
 

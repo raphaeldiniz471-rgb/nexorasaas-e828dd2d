@@ -173,9 +173,21 @@ function Gerador() {
     setPublishedSlug(null);
     setSavedId(null);
     try {
-      const spec = localMode
-        ? await runLocal({ data: { prompt: p, seed: String(Date.now()) } })
-        : await run({ data: { prompt: p, references: references.length ? references.map(({ kind, url, name }) => ({ kind, url, name })) : undefined, integrations: integrations.length ? integrations.map((i) => ({ provider: i.provider, category: i.category, fields: Object.keys(i.fields) })) : undefined } });
+      const { validateSiteSpec, withRetry } = await import("@/lib/quality-agent");
+      const raw = await withRetry(
+        async (attempt) =>
+          localMode
+            ? await runLocal({ data: { prompt: p, seed: `${Date.now()}-${attempt}` } })
+            : await run({ data: { prompt: p, references: references.length ? references.map(({ kind, url, name }) => ({ kind, url, name })) : undefined, integrations: integrations.length ? integrations.map((i) => ({ provider: i.provider, category: i.category, fields: Object.keys(i.fields) })) : undefined } }),
+        {
+          tries: 3,
+          validate: (v) => validateSiteSpec(v).ok,
+          onRetry: (i, err) => console.warn(`[QualityAgent] tentativa ${i} falhou`, err),
+        },
+      );
+      const report = validateSiteSpec(raw);
+      if (report.issues.length) console.warn("[QualityAgent] auto-correções:", report.issues);
+      const spec = report.fixed;
       setSite(spec);
       setQuestions([]);
       setAnswers([]);

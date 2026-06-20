@@ -25,6 +25,7 @@ import { IntegrationsDialog, type IntegrationConfig } from "@/components/Integra
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { generateSite, clarifySite, type SiteSpec } from "@/lib/site-generator.functions";
+import { generateSiteLocal } from "@/lib/site-generator-local.functions";
 import { publishGeneratedSite } from "@/lib/site-publish.functions";
 import { SitePreview } from "@/components/SitePreview";
 

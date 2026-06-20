@@ -41,7 +41,6 @@ import { Route as AuthenticatedBibliotecaRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAssistenteRouteImport } from './routes/_authenticated/assistente'
 import { Route as AuthenticatedAiBuilderRouteImport } from './routes/_authenticated/ai-builder'
 import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
-import { Route as AuthenticatedAdsIntelligenceRouteImport } from './routes/_authenticated/ads-intelligence'
 import { Route as AuthenticatedCrmRouteRouteImport } from './routes/_authenticated/crm/route'
 import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
 import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
@@ -221,12 +220,6 @@ const AuthenticatedAgendamentosRoute =
     path: '/agendamentos',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedAdsIntelligenceRoute =
-  AuthenticatedAdsIntelligenceRouteImport.update({
-    id: '/ads-intelligence',
-    path: '/ads-intelligence',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedCrmRouteRoute = AuthenticatedCrmRouteRouteImport.update({
   id: '/crm',
   path: '/crm',
@@ -328,7 +321,6 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/crm': typeof AuthenticatedCrmRouteRouteWithChildren
-  '/ads-intelligence': typeof AuthenticatedAdsIntelligenceRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
@@ -377,7 +369,6 @@ export interface FileRoutesByTo {
   '/gerador': typeof GeradorRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/ads-intelligence': typeof AuthenticatedAdsIntelligenceRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
@@ -429,7 +420,6 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/crm': typeof AuthenticatedCrmRouteRouteWithChildren
-  '/_authenticated/ads-intelligence': typeof AuthenticatedAdsIntelligenceRoute
   '/_authenticated/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/_authenticated/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/_authenticated/assistente': typeof AuthenticatedAssistenteRoute
@@ -481,7 +471,6 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/crm'
-    | '/ads-intelligence'
     | '/agendamentos'
     | '/ai-builder'
     | '/assistente'
@@ -530,7 +519,6 @@ export interface FileRouteTypes {
     | '/gerador'
     | '/robots.txt'
     | '/sitemap.xml'
-    | '/ads-intelligence'
     | '/agendamentos'
     | '/ai-builder'
     | '/assistente'
@@ -581,7 +569,6 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/_authenticated/crm'
-    | '/_authenticated/ads-intelligence'
     | '/_authenticated/agendamentos'
     | '/_authenticated/ai-builder'
     | '/_authenticated/assistente'
@@ -873,13 +860,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAgendamentosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/ads-intelligence': {
-      id: '/_authenticated/ads-intelligence'
-      path: '/ads-intelligence'
-      fullPath: '/ads-intelligence'
-      preLoaderRoute: typeof AuthenticatedAdsIntelligenceRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/crm': {
       id: '/_authenticated/crm'
       path: '/crm'
@@ -1016,7 +996,6 @@ const AuthenticatedCrmRouteRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCrmRouteRoute: typeof AuthenticatedCrmRouteRouteWithChildren
-  AuthenticatedAdsIntelligenceRoute: typeof AuthenticatedAdsIntelligenceRoute
   AuthenticatedAgendamentosRoute: typeof AuthenticatedAgendamentosRoute
   AuthenticatedAiBuilderRoute: typeof AuthenticatedAiBuilderRoute
   AuthenticatedAssistenteRoute: typeof AuthenticatedAssistenteRoute
@@ -1042,7 +1021,6 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCrmRouteRoute: AuthenticatedCrmRouteRouteWithChildren,
-  AuthenticatedAdsIntelligenceRoute: AuthenticatedAdsIntelligenceRoute,
   AuthenticatedAgendamentosRoute: AuthenticatedAgendamentosRoute,
   AuthenticatedAiBuilderRoute: AuthenticatedAiBuilderRoute,
   AuthenticatedAssistenteRoute: AuthenticatedAssistenteRoute,

@@ -173,7 +173,9 @@ function Gerador() {
     setPublishedSlug(null);
     setSavedId(null);
     try {
-      const spec = await run({ data: { prompt: p, references: references.length ? references.map(({ kind, url, name }) => ({ kind, url, name })) : undefined, integrations: integrations.length ? integrations.map((i) => ({ provider: i.provider, category: i.category, fields: Object.keys(i.fields) })) : undefined } });
+      const spec = localMode
+        ? await runLocal({ data: { prompt: p, seed: String(Date.now()) } })
+        : await run({ data: { prompt: p, references: references.length ? references.map(({ kind, url, name }) => ({ kind, url, name })) : undefined, integrations: integrations.length ? integrations.map((i) => ({ provider: i.provider, category: i.category, fields: Object.keys(i.fields) })) : undefined } });
       setSite(spec);
       setQuestions([]);
       setAnswers([]);

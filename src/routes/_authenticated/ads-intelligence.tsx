@@ -268,7 +268,6 @@ function AdsIntelligencePage() {
             </div>
           </Card>
         </TabsContent>
-        </TabsContent>
 
         <TabsContent value="audit" className="space-y-4">
           <Card className="p-5 space-y-4">

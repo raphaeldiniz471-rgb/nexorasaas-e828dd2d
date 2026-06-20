@@ -36,7 +36,7 @@ export const listAdsConnections = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("ads_connections")
-      .select("id, provider, account_id, account_name, status, expires_at, updated_at")
+      .select("id, provider, account_id, account_name, status, expires_at, updated_at, metadata")
       .order("updated_at", { ascending: false });
     if (error) throw new Error(error.message);
     return { items: data ?? [] };

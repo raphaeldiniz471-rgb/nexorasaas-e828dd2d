@@ -214,7 +214,7 @@ function Gerador() {
 
   const handleSubmit = async () => {
     if (!prompt.trim()) return;
-    if (prompt.trim().length > 800 && questions.length === 0) {
+    if (!localMode && prompt.trim().length > 800 && questions.length === 0) {
       setClarifying(true);
       try {
         const res = await askClarify({ data: { prompt } });

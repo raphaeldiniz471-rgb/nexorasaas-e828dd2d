@@ -72,7 +72,7 @@ function AdsIntelligencePage() {
   const fnDisconnect = useServerFn(disconnectAdsAccount);
   const fnSync = useServerFn(syncAdsAccount);
 
-  type Conn = { provider: string; account_name: string | null; status: string; expires_at: string | null };
+  type Conn = { provider: string; account_name: string | null; status: string; expires_at: string | null; metadata?: unknown };
   const [connections, setConnections] = useState<Conn[]>([]);
   const [connBusy, setConnBusy] = useState<string | null>(null);
 

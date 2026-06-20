@@ -31,11 +31,22 @@ type Metric = {
 };
 
 const CONNECTORS = [
-  { id: "meta", name: "Meta Ads", icon: Facebook, color: "text-blue-400" },
-  { id: "google", name: "Google Ads", icon: Chrome, color: "text-yellow-400" },
-  { id: "ga4", name: "Google Analytics 4", icon: Activity, color: "text-orange-400" },
-  { id: "gtm", name: "Google Tag Manager", icon: Zap, color: "text-green-400" },
-  { id: "pixel", name: "Meta Pixel", icon: Target, color: "text-violet-400" },
+  {
+    id: "google",
+    name: "Google Ads",
+    icon: Chrome,
+    accent: "from-yellow-400/20 to-orange-500/10",
+    iconColor: "text-yellow-400",
+    description: "Campanhas, palavras-chave, públicos, conversões e métricas em tempo real.",
+  },
+  {
+    id: "meta",
+    name: "Meta Ads",
+    icon: Facebook,
+    accent: "from-blue-500/20 to-violet-500/10",
+    iconColor: "text-blue-400",
+    description: "Contas, páginas, pixels, criativos, públicos e performance unificada.",
+  },
 ] as const;
 
 function AdsIntelligencePage() {

@@ -185,44 +185,89 @@ function AdsIntelligencePage() {
         </TabsList>
 
         <TabsContent value="connections" className="space-y-3">
-          <Card className="p-5">
-            <h2 className="font-medium mb-1">Plataformas suportadas</h2>
-            <p className="text-sm text-muted-foreground mb-4">
-              Conecte suas contas para sincronizar campanhas, conjuntos, anúncios, públicos, eventos e criativos automaticamente.
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {CONNECTORS.map((c) => {
-                const Icon = c.icon;
-                const on = isConnected(c.id);
-                const busy = connBusy === c.id;
-                return (
-                  <div key={c.id} className="flex items-center justify-between rounded-lg border bg-card/50 p-4">
-                    <div className="flex items-center gap-3">
-                      <Icon className={`h-5 w-5 ${c.color}`}/>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {CONNECTORS.map((c) => {
+              const Icon = c.icon;
+              const conn = connections.find((x) => x.provider === c.id);
+              const on = !!conn && conn.status === "connected";
+              const busy = connBusy === c.id;
+              const lastSync = conn?.metadata && typeof conn.metadata === "object"
+                ? ((conn.metadata as Record<string, unknown>).last_sync as string | undefined)
+                : undefined;
+              const expSoon = conn?.expires_at && new Date(conn.expires_at).getTime() < Date.now() + 24 * 3600_000;
+              const health = !on ? "off" : expSoon ? "warn" : "ok";
+              return (
+                <Card key={c.id} className={`relative overflow-hidden p-5 bg-gradient-to-br ${c.accent}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <div className="rounded-lg bg-card/80 p-2 border">
+                        <Icon className={`h-6 w-6 ${c.iconColor}`} />
+                      </div>
                       <div>
-                        <div className="font-medium">{c.name}</div>
-                        <div className="text-xs text-muted-foreground">{on ? "Conectado" : "Não conectado"}</div>
+                        <div className="font-semibold flex items-center gap-2">
+                          {c.name}
+                          <span className={`inline-block h-2 w-2 rounded-full ${
+                            health === "ok" ? "bg-emerald-400" : health === "warn" ? "bg-yellow-400" : "bg-muted-foreground/40"
+                          }`} />
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-0.5">{c.description}</div>
                       </div>
                     </div>
-                    <div className="flex gap-2">
-                      {on && (
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => syncProvider(c.id)}>
-                          {busy ? <Loader2 className="h-3 w-3 animate-spin"/> : "Sincronizar"}
-                        </Button>
-                      )}
-                      <Button size="sm" variant={on ? "secondary" : "default"} disabled={busy}
-                        onClick={() => (on ? disconnectProvider(c.id) : connectProvider(c.id))}>
-                        {busy ? <Loader2 className="h-3 w-3 animate-spin"/> : on ? "Desconectar" : "Conectar"}
-                      </Button>
-                    </div>
+                    <Badge variant={on ? "default" : "outline"} className={on ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" : ""}>
+                      {on ? "Conectado" : "Desconectado"}
+                    </Badge>
                   </div>
-                );
-              })}
+
+                  {on && (
+                    <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
+                      <div className="rounded-md border bg-card/40 p-2">
+                        <div className="text-muted-foreground">Última sincronização</div>
+                        <div className="font-medium mt-0.5">
+                          {lastSync ? new Date(lastSync).toLocaleString("pt-BR") : "Nunca"}
+                        </div>
+                      </div>
+                      <div className="rounded-md border bg-card/40 p-2">
+                        <div className="text-muted-foreground">Saúde da conexão</div>
+                        <div className={`font-medium mt-0.5 ${health === "ok" ? "text-emerald-300" : "text-yellow-300"}`}>
+                          {health === "ok" ? "Saudável" : "Token próximo de expirar"}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {!on ? (
+                      <Button onClick={() => connectProvider(c.id)} disabled={busy} className="flex-1 min-w-[140px]">
+                        {busy ? <><Loader2 className="h-4 w-4 mr-2 animate-spin"/>Conectando…</> : <><Plug className="h-4 w-4 mr-2"/>Conectar {c.name}</>}
+                      </Button>
+                    ) : (
+                      <>
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => syncProvider(c.id)}>
+                          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin"/> : <><Activity className="h-3.5 w-3.5 mr-1"/>Sincronizar</>}
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => connectProvider(c.id)}>
+                          <Zap className="h-3.5 w-3.5 mr-1"/>Reconectar
+                        </Button>
+                        <Button size="sm" variant="ghost" disabled={busy} onClick={() => disconnectProvider(c.id)}>
+                          Desconectar
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+
+          <Card className="p-4 bg-card/40">
+            <div className="flex items-start gap-3">
+              <Sparkles className="h-4 w-4 text-violet-400 mt-0.5" />
+              <div className="text-xs text-muted-foreground">
+                <b className="text-foreground">Conexão segura.</b> Você é redirecionado ao login oficial do provedor para autorizar o acesso. Nenhuma credencial técnica precisa ser inserida — a Nexora cuida de tokens, renovação automática e sincronização periódica em segundo plano.
+              </div>
             </div>
-            <p className="text-xs text-muted-foreground mt-4">
-              Conexão OAuth real. Você será redirecionado ao login do provedor para autorizar acesso. Tokens são armazenados de forma segura e usados para sincronizar campanhas, públicos, eventos e métricas automaticamente.
-            </p>
           </Card>
+        </TabsContent>
         </TabsContent>
 
         <TabsContent value="audit" className="space-y-4">

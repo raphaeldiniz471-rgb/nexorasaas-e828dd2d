@@ -71,8 +71,10 @@ function Gerador() {
   const [publishing, setPublishing] = useState(false);
   const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
   const run = useServerFn(generateSite);
+  const runLocal = useServerFn(generateSiteLocal);
   const runPublish = useServerFn(publishGeneratedSite);
   const askClarify = useServerFn(clarifySite);
+  const [localMode, setLocalMode] = useState(true);
   const [questions, setQuestions] = useState<{ q: string; options: string[] }[]>([]);
   const [answers, setAnswers] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[][]>([]);

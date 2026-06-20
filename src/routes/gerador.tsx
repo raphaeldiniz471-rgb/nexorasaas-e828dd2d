@@ -25,6 +25,7 @@ import { IntegrationsDialog, type IntegrationConfig } from "@/components/Integra
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { generateSite, clarifySite, type SiteSpec } from "@/lib/site-generator.functions";
+import { generateSiteLocal } from "@/lib/site-generator-local.functions";
 import { publishGeneratedSite } from "@/lib/site-publish.functions";
 import { SitePreview } from "@/components/SitePreview";
 
@@ -70,8 +71,10 @@ function Gerador() {
   const [publishing, setPublishing] = useState(false);
   const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
   const run = useServerFn(generateSite);
+  const runLocal = useServerFn(generateSiteLocal);
   const runPublish = useServerFn(publishGeneratedSite);
   const askClarify = useServerFn(clarifySite);
+  const [localMode, setLocalMode] = useState(true);
   const [questions, setQuestions] = useState<{ q: string; options: string[] }[]>([]);
   const [answers, setAnswers] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[][]>([]);
@@ -170,7 +173,9 @@ function Gerador() {
     setPublishedSlug(null);
     setSavedId(null);
     try {
-      const spec = await run({ data: { prompt: p, references: references.length ? references.map(({ kind, url, name }) => ({ kind, url, name })) : undefined, integrations: integrations.length ? integrations.map((i) => ({ provider: i.provider, category: i.category, fields: Object.keys(i.fields) })) : undefined } });
+      const spec = localMode
+        ? await runLocal({ data: { prompt: p, seed: String(Date.now()) } })
+        : await run({ data: { prompt: p, references: references.length ? references.map(({ kind, url, name }) => ({ kind, url, name })) : undefined, integrations: integrations.length ? integrations.map((i) => ({ provider: i.provider, category: i.category, fields: Object.keys(i.fields) })) : undefined } });
       setSite(spec);
       setQuestions([]);
       setAnswers([]);
@@ -209,7 +214,7 @@ function Gerador() {
 
   const handleSubmit = async () => {
     if (!prompt.trim()) return;
-    if (prompt.trim().length > 800 && questions.length === 0) {
+    if (!localMode && prompt.trim().length > 800 && questions.length === 0) {
       setClarifying(true);
       try {
         const res = await askClarify({ data: { prompt } });
@@ -427,6 +432,15 @@ function Gerador() {
                     {integrations.length}
                   </span>
                 )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocalMode((v) => !v)}
+                disabled={loading || clarifying}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${localMode ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300" : "border-white/10 bg-white/[0.02] text-muted-foreground hover:border-white/20 hover:text-foreground"}`}
+                title="Modo local: usa apenas a biblioteca interna (1 crédito). Desligado usa IA externa (20 créditos)."
+              >
+                {localMode ? "⚡ Local · 1 crédito" : "🧠 IA · 20 créditos"}
               </button>
               <span className="text-[11px] text-muted-foreground">
                 {references.length > 0

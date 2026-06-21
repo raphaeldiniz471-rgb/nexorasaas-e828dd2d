@@ -12,7 +12,7 @@ const NEXORA_LOVABLE_BLOCKED =
   "[NEXORA_LOVABLE_BLOCKED] Lovable AI Gateway está proibido. " +
   "Use aiGateway.generate() de '@/lib/ai/gateway.server' (OpenAI/Gemini/Claude).";
 
-export const createLovableAiGatewayProvider = (_lovableApiKey?: string): never => {
+export const createLovableAiGatewayProvider = (_lovableApiKey?: string): ((model: string) => never) => {
   throw new Error(NEXORA_LOVABLE_BLOCKED);
 };
 

@@ -700,16 +700,14 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       newVersionId = versionId as string;
 
       const nextHistory = [...(memory.history ?? []), data.message.slice(0, 200)].slice(-10);
-      await supabaseAdmin
-        .from("ai_builder_memory")
-        .upsert(
-          {
-            user_id: userId,
-            preferences: { ...memory, history: nextHistory },
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id" },
-        );
+      await supabaseAdmin.from("ai_builder_memory").upsert(
+        {
+          user_id: userId,
+          preferences: { ...memory, history: nextHistory },
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id" },
+      );
     }
 
     const chargedCost = newVersionId && !hasUnlimitedCredits ? cost : 0;

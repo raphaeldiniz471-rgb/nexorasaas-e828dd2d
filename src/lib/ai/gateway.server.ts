@@ -18,42 +18,49 @@ import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 type GenerateTextReturn = Awaited<ReturnType<typeof generateText>>;
 
 export type TaskType = "simple" | "medium" | "complex";
-export type ProviderId = "lovable" | "openai" | "anthropic";
+export type ProviderId = "openai" | "gemini" | "anthropic" | "lovable";
 
 interface ChainEntry {
   provider: ProviderId;
   model: string;
 }
 
-// Chain padrão: Lovable Gemini (preferido) → OpenAI via Lovable → fallback direto OpenAI/Claude se chaves presentes.
+// Nexora — infraestrutura própria. Ordem: OpenAI → Gemini → Claude.
+// "lovable" mantido apenas como fallback de emergência se nenhuma chave própria estiver presente.
 const BASE_CHAINS: Record<TaskType, ChainEntry[]> = {
   simple: [
-    { provider: "lovable", model: "google/gemini-2.5-flash-lite" },
-    { provider: "lovable", model: "google/gemini-3-flash-preview" },
-    { provider: "lovable", model: "openai/gpt-5-nano" },
+    { provider: "openai", model: "gpt-4o-mini" },
+    { provider: "gemini", model: "gemini-2.0-flash" },
+    { provider: "anthropic", model: "claude-3-5-haiku-20241022" },
   ],
   medium: [
-    { provider: "lovable", model: "google/gemini-3-flash-preview" },
-    { provider: "lovable", model: "google/gemini-2.5-flash" },
-    { provider: "lovable", model: "openai/gpt-5-mini" },
+    { provider: "openai", model: "gpt-4o-mini" },
+    { provider: "gemini", model: "gemini-2.0-flash" },
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
   ],
   complex: [
-    { provider: "lovable", model: "google/gemini-2.5-pro" },
-    { provider: "lovable", model: "openai/gpt-5" },
-    { provider: "lovable", model: "google/gemini-3-flash-preview" },
+    { provider: "openai", model: "gpt-4o" },
+    { provider: "gemini", model: "gemini-1.5-pro" },
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
   ],
 };
 
 function buildChain(taskType: TaskType): ChainEntry[] {
   const hasOpenAI = !!process.env.OPENAI_API_KEY;
+  const hasGemini = !!process.env.GEMINI_API_KEY;
   const hasAnthropic = !!process.env.ANTHROPIC_API_KEY;
-  return BASE_CHAINS[taskType].filter((e) => {
+  const filtered = BASE_CHAINS[taskType].filter((e) => {
     if (e.provider === "openai") return hasOpenAI;
+    if (e.provider === "gemini") return hasGemini;
     if (e.provider === "anthropic") return hasAnthropic;
-    return true;
+    return false;
   });
+  if (filtered.length) return filtered;
+  // último recurso: Lovable AI (se disponível)
+  if (process.env.LOVABLE_API_KEY) {
+    return [{ provider: "lovable", model: "google/gemini-3-flash-preview" }];
+  }
+  return [];
 }
 
 function isTransient(err: unknown): boolean {
@@ -67,11 +74,6 @@ function isOutOfCredits(err: unknown): boolean {
 }
 
 function getModel(provider: ProviderId, model: string): LanguageModel {
-  if (provider === "lovable") {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("LOVABLE_API_KEY missing");
-    return createLovableAiGatewayProvider(key)(model);
-  }
   if (provider === "openai") {
     const key = process.env.OPENAI_API_KEY;
     if (!key) throw new Error("OPENAI_API_KEY missing");
@@ -81,15 +83,29 @@ function getModel(provider: ProviderId, model: string): LanguageModel {
       headers: { Authorization: `Bearer ${key}` },
     })(model);
   }
+  if (provider === "gemini") {
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) throw new Error("GEMINI_API_KEY missing");
+    // Google AI Studio expõe endpoint OpenAI-compatible.
+    return createOpenAICompatible({
+      name: "gemini",
+      baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
+      headers: { Authorization: `Bearer ${key}` },
+    })(model);
+  }
   if (provider === "anthropic") {
     const key = process.env.ANTHROPIC_API_KEY;
     if (!key) throw new Error("ANTHROPIC_API_KEY missing");
-    // Anthropic via OpenAI-compatible endpoint (suportado oficialmente).
     return createOpenAICompatible({
       name: "anthropic",
       baseURL: "https://api.anthropic.com/v1",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01" },
     })(model);
+  }
+  if (provider === "lovable") {
+    const key = process.env.LOVABLE_API_KEY;
+    if (!key) throw new Error("LOVABLE_API_KEY missing");
+    return createLovableAiGatewayProvider(key)(model);
   }
   throw new Error(`provider ${provider} não configurado`);
 }

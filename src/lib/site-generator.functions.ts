@@ -661,14 +661,38 @@ export const generateSite = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const SITE_COST = 20;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: profile } = await supabaseAdmin
-      .from("profiles")
-      .select("hasUnlimitedCredits" as never)
-      .eq("id", context.userId)
+
+    // Acesso ilimitado: admins (user_roles) ou e-mail do dono
+    const { data: adminRole } = await supabaseAdmin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .eq("role", "admin")
       .maybeSingle();
-    const unlimited = (profile as { hasUnlimitedCredits?: boolean } | null)?.hasUnlimitedCredits === true;
+    const ownerEmail = String(context.claims?.email ?? "").toLowerCase();
+    const unlimited =
+      adminRole?.role === "admin" || ownerEmail === "raphaeldiniz471@gmail.com";
+
+    console.log("[site-generator][credits]", {
+      userId: context.userId,
+      email: ownerEmail,
+      unlimited,
+      cost: SITE_COST,
+    });
 
     if (!unlimited) {
+      await supabaseAdmin.rpc("nexora_ensure_daily" as never, { _user_id: context.userId } as never);
+      const { data: c } = await supabaseAdmin
+        .from("nexora_credits")
+        .select("daily_balance,bonus_balance")
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      const total = (c?.daily_balance ?? 0) + (c?.bonus_balance ?? 0);
+      if (total < SITE_COST) {
+        throw new Error(
+          `NO_CREDITS:Saldo Nexora insuficiente. Você tem ${total} crédito(s) e a geração de site custa ${SITE_COST}.`,
+        );
+      }
       const { error: reserveErr } = await supabaseAdmin.rpc(
         "ai_builder_reserve_credits" as never,
         {
@@ -679,7 +703,8 @@ export const generateSite = createServerFn({ method: "POST" })
         } as never,
       );
       if (reserveErr) {
-        throw new Error(`NO_CREDITS:Você não tem créditos Nexora suficientes (${SITE_COST} necessários).`);
+        console.error("[site-generator][reserve_failed]", reserveErr);
+        throw new Error(`NO_CREDITS:Não foi possível reservar créditos: ${reserveErr.message}`);
       }
     }
     const refund = async (reason: string) => {

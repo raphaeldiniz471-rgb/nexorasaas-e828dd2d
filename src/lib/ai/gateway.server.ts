@@ -1,52 +1,64 @@
 /**
- * Nexora AI Gateway — núcleo central.
+ * Nexora AI Gateway — núcleo central universal.
  *
  * Toda chamada de IA do app deve passar por `aiGateway.generate(...)`.
- * Responsabilidades:
+ * Recursos:
  *  - Roteamento por taskType (simple | medium | complex)
- *  - Fallback automático entre modelos/providers
+ *  - Fallback multi-provider: Gemini → OpenAI → Claude (quando chave configurada)
  *  - Retry com backoff em erros transientes (5xx/429/timeout)
+ *  - Cache opcional em memória (TTL configurável)
+ *  - Rate limit por usuário (token bucket em memória)
  *  - Telemetria persistida em `ai_gateway_calls`
  *  - Tratamento uniforme de saldo esgotado (402)
- *
- * Providers atuais: Lovable AI Gateway (Gemini família).
- * Stubs prontos para OpenAI/Claude/Gemini direto (basta plugar a key).
  */
 import { generateText, type LanguageModel } from "ai";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 
 type GenerateTextReturn = Awaited<ReturnType<typeof generateText>>;
 
 export type TaskType = "simple" | "medium" | "complex";
-export type ProviderId = "lovable";
+export type ProviderId = "lovable" | "openai" | "anthropic";
 
 interface ChainEntry {
   provider: ProviderId;
   model: string;
 }
 
-const CHAINS: Record<TaskType, ChainEntry[]> = {
+// Chain padrão: Lovable Gemini (preferido) → OpenAI via Lovable → fallback direto OpenAI/Claude se chaves presentes.
+const BASE_CHAINS: Record<TaskType, ChainEntry[]> = {
   simple: [
     { provider: "lovable", model: "google/gemini-2.5-flash-lite" },
     { provider: "lovable", model: "google/gemini-3-flash-preview" },
+    { provider: "lovable", model: "openai/gpt-5-nano" },
   ],
   medium: [
     { provider: "lovable", model: "google/gemini-3-flash-preview" },
     { provider: "lovable", model: "google/gemini-2.5-flash" },
-    { provider: "lovable", model: "google/gemini-2.5-flash-lite" },
+    { provider: "lovable", model: "openai/gpt-5-mini" },
+    { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
   ],
   complex: [
     { provider: "lovable", model: "google/gemini-2.5-pro" },
+    { provider: "lovable", model: "openai/gpt-5" },
     { provider: "lovable", model: "google/gemini-3-flash-preview" },
-    { provider: "lovable", model: "google/gemini-2.5-flash" },
+    { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
   ],
 };
 
+function buildChain(taskType: TaskType): ChainEntry[] {
+  const hasOpenAI = !!process.env.OPENAI_API_KEY;
+  const hasAnthropic = !!process.env.ANTHROPIC_API_KEY;
+  return BASE_CHAINS[taskType].filter((e) => {
+    if (e.provider === "openai") return hasOpenAI;
+    if (e.provider === "anthropic") return hasAnthropic;
+    return true;
+  });
+}
+
 function isTransient(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
-  return /\b(524|502|503|504|500|429|timeout|ETIMEDOUT|ECONNRESET|fetch failed|overloaded)\b/i.test(
-    msg,
-  );
+  return /\b(524|502|503|504|500|429|timeout|ETIMEDOUT|ECONNRESET|fetch failed|overloaded)\b/i.test(msg);
 }
 
 function isOutOfCredits(err: unknown): boolean {
@@ -60,7 +72,78 @@ function getModel(provider: ProviderId, model: string): LanguageModel {
     if (!key) throw new Error("LOVABLE_API_KEY missing");
     return createLovableAiGatewayProvider(key)(model);
   }
+  if (provider === "openai") {
+    const key = process.env.OPENAI_API_KEY;
+    if (!key) throw new Error("OPENAI_API_KEY missing");
+    return createOpenAICompatible({
+      name: "openai",
+      baseURL: "https://api.openai.com/v1",
+      headers: { Authorization: `Bearer ${key}` },
+    })(model);
+  }
+  if (provider === "anthropic") {
+    const key = process.env.ANTHROPIC_API_KEY;
+    if (!key) throw new Error("ANTHROPIC_API_KEY missing");
+    // Anthropic via OpenAI-compatible endpoint (suportado oficialmente).
+    return createOpenAICompatible({
+      name: "anthropic",
+      baseURL: "https://api.anthropic.com/v1",
+      headers: { "x-api-key": key, "anthropic-version": "2023-06-01" },
+    })(model);
+  }
   throw new Error(`provider ${provider} não configurado`);
+}
+
+// ---------- Cache em memória (TTL) ----------
+type CacheEntry = { value: GenerateResult; expires: number };
+const cacheStore = new Map<string, CacheEntry>();
+const CACHE_MAX = 500;
+
+function cacheKey(taskType: TaskType, req: unknown): string {
+  // hash leve sem deps externas
+  const s = `${taskType}::${JSON.stringify(req)}`;
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return `k${h}`;
+}
+
+function cacheGet(key: string): GenerateResult | null {
+  const e = cacheStore.get(key);
+  if (!e) return null;
+  if (e.expires < Date.now()) {
+    cacheStore.delete(key);
+    return null;
+  }
+  return e.value;
+}
+
+function cacheSet(key: string, value: GenerateResult, ttlMs: number) {
+  if (cacheStore.size >= CACHE_MAX) {
+    const first = cacheStore.keys().next().value;
+    if (first) cacheStore.delete(first);
+  }
+  cacheStore.set(key, { value, expires: Date.now() + ttlMs });
+}
+
+// ---------- Rate limit por usuário (token bucket) ----------
+const buckets = new Map<string, { tokens: number; updated: number }>();
+const RATE_CAPACITY = 30; // 30 requisições
+const RATE_REFILL_PER_SEC = 0.5; // ~30 req/min
+
+function checkRate(userId: string | null | undefined): boolean {
+  if (!userId) return true;
+  const now = Date.now();
+  const b = buckets.get(userId) ?? { tokens: RATE_CAPACITY, updated: now };
+  const elapsed = (now - b.updated) / 1000;
+  b.tokens = Math.min(RATE_CAPACITY, b.tokens + elapsed * RATE_REFILL_PER_SEC);
+  b.updated = now;
+  if (b.tokens < 1) {
+    buckets.set(userId, b);
+    return false;
+  }
+  b.tokens -= 1;
+  buckets.set(userId, b);
+  return true;
 }
 
 async function logCall(entry: {
@@ -68,7 +151,7 @@ async function logCall(entry: {
   taskType: TaskType;
   provider: ProviderId;
   model: string;
-  status: "success" | "error" | "fallback";
+  status: "ok" | "error" | "fallback";
   latencyMs: number;
   attempt: number;
   errorCode?: string | null;
@@ -95,11 +178,14 @@ async function logCall(entry: {
 export interface GenerateOptions {
   userId?: string | null;
   taskType: TaskType;
-  /** Override completo da chain (raro). */
   chain?: ChainEntry[];
-  /** Custo em créditos Nexora já cobrado (só para telemetria). */
   costCredits?: number;
-  /** Args repassados ao `generateText` da AI SDK. */
+  /** Habilita cache em memória. */
+  cacheable?: boolean;
+  /** TTL do cache (ms). Default 1h. */
+  cacheTtlMs?: number;
+  /** Aplica rate limit por userId. Default true. */
+  rateLimit?: boolean;
   request: Omit<Parameters<typeof generateText>[0], "model">;
 }
 
@@ -110,15 +196,24 @@ export interface GenerateResult {
   model: string;
   attempts: number;
   latencyMs: number;
+  cached?: boolean;
   raw: GenerateTextReturn;
 }
 
-/**
- * Gera texto usando a chain de fallback configurada para o taskType.
- * Lança o último erro se todos os modelos falharem.
- */
 export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
-  const chain = opts.chain ?? CHAINS[opts.taskType];
+  if (opts.rateLimit !== false && !checkRate(opts.userId)) {
+    throw new Error("RATE_LIMIT: muitas requisições, tente em alguns segundos");
+  }
+
+  const ck = opts.cacheable ? cacheKey(opts.taskType, opts.request) : null;
+  if (ck) {
+    const hit = cacheGet(ck);
+    if (hit) return { ...hit, cached: true };
+  }
+
+  const chain = opts.chain ?? buildChain(opts.taskType);
+  if (!chain.length) throw new Error("ai-gateway: nenhum provider configurado");
+
   let lastErr: unknown;
   const startedAt = Date.now();
 
@@ -136,12 +231,12 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         taskType: opts.taskType,
         provider,
         model,
-        status: i === 0 ? "success" : "fallback",
+        status: i === 0 ? "ok" : "fallback",
         latencyMs: latency,
         attempt: i + 1,
         costCredits: opts.costCredits,
       });
-      return {
+      const out: GenerateResult = {
         text: result.text,
         output: (result as unknown as { output?: unknown }).output,
         provider,
@@ -150,6 +245,8 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         latencyMs: Date.now() - startedAt,
         raw: result,
       };
+      if (ck) cacheSet(ck, out, opts.cacheTtlMs ?? 3600_000);
+      return out;
     } catch (err) {
       lastErr = err;
       const latency = Date.now() - attemptStart;
@@ -168,7 +265,10 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
       });
 
       if (isOutOfCredits(err)) throw err;
-      if (!isTransient(err)) throw err;
+      if (!isTransient(err) && i < chain.length - 1) {
+        // erros não transientes (ex: schema inválido, modelo recusou) → tenta próximo provider
+        continue;
+      }
       if (i < chain.length - 1) {
         await new Promise((r) => setTimeout(r, 400 * (i + 1)));
       }

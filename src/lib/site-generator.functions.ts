@@ -754,6 +754,7 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`;
       aiGateway.generate({
         userId: context.userId,
         taskType: "medium",
+        rateLimit: false,
         costCredits: unlimited ? 0 : SITE_COST,
         request: {
           temperature: 0.9,

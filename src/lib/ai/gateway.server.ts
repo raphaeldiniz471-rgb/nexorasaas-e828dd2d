@@ -63,7 +63,9 @@ function buildChain(taskType: TaskType): ChainEntry[] {
 
 function isTransient(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
-  return /\b(524|502|503|504|500|429|timeout|ETIMEDOUT|ECONNRESET|fetch failed|overloaded)\b/i.test(msg);
+  return /\b(524|502|503|504|500|429|timeout|ETIMEDOUT|ECONNRESET|fetch failed|overloaded)\b/i.test(
+    msg,
+  );
 }
 
 function isProviderBillingError(err: unknown): boolean {
@@ -89,8 +91,6 @@ function getModel(provider: ProviderId, model: string): LanguageModel {
   }
   throw new Error(`provider ${provider} não configurado`);
 }
-
-
 
 // ---------- Cache em memória (TTL) ----------
 type CacheEntry = { value: GenerateResult; expires: number };

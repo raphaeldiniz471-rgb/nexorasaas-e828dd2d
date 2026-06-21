@@ -103,6 +103,10 @@ function getModel(provider: ProviderId, model: string): LanguageModel {
   if (provider === "lovable") {
     throw new Error("[NEXORA_LOVABLE_BLOCKED] provider 'lovable' está proibido.");
   }
+  throw new Error(`provider ${provider} não configurado`);
+}
+
+
 
 // ---------- Cache em memória (TTL) ----------
 type CacheEntry = { value: GenerateResult; expires: number };

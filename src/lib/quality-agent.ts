@@ -123,3 +123,63 @@ export async function withRetry<T>(
   }
   throw lastErr instanceof Error ? lastErr : new Error("retry_failed");
 }
+
+// --- Snapshots em memória (recuperação automática de modificações) ---
+const snapshots = new Map<string, unknown>();
+export function snapshot(key: string, value: unknown) {
+  try { snapshots.set(key, JSON.parse(JSON.stringify(value))); } catch { /* ignore */ }
+}
+export function restore<T = unknown>(key: string): T | null {
+  return (snapshots.get(key) as T) ?? null;
+}
+export function clearSnapshot(key: string) { snapshots.delete(key); }
+
+// --- Diagnóstico simples de erros ---
+export type DiagnosisKind =
+  | "no_credits" | "rate_limit" | "network" | "auth"
+  | "render" | "validation" | "integration" | "unknown";
+export function diagnose(err: unknown): { kind: DiagnosisKind; message: string } {
+  const msg = (err instanceof Error ? err.message : String(err ?? "")).slice(0, 300);
+  if (/NO_CREDITS/i.test(msg)) return { kind: "no_credits", message: msg };
+  if (/RATE_LIMIT|429/i.test(msg)) return { kind: "rate_limit", message: msg };
+  if (/(401|403|unauthor|forbidden)/i.test(msg)) return { kind: "auth", message: msg };
+  if (/(fetch failed|ECONNRESET|ETIMEDOUT|timeout|5\d\d)/i.test(msg)) return { kind: "network", message: msg };
+  if (/render|hydrat|component/i.test(msg)) return { kind: "render", message: msg };
+  if (/validation_failed|invalid|schema/i.test(msg)) return { kind: "validation", message: msg };
+  if (/integration|webhook|provider/i.test(msg)) return { kind: "integration", message: msg };
+  return { kind: "unknown", message: msg };
+}
+
+/**
+ * safeRun: executa uma operação com retry, validação, snapshot e rollback.
+ * - snapshotKey: salva o estado anterior antes da execução; em falha total, restaura.
+ * - prev: estado anterior (será salvo no snapshot).
+ */
+export async function safeRun<T>(opts: {
+  run: (attempt: number) => Promise<T>;
+  validate?: (v: T) => boolean;
+  tries?: number;
+  snapshotKey?: string;
+  prev?: unknown;
+  onRetry?: (attempt: number, err: unknown) => void;
+}): Promise<{ ok: true; value: T } | { ok: false; error: unknown; restored: unknown }> {
+  if (opts.snapshotKey && opts.prev !== undefined) snapshot(opts.snapshotKey, opts.prev);
+  try {
+    const value = await withRetry(opts.run, {
+      tries: opts.tries ?? 3,
+      validate: opts.validate,
+      onRetry: (i, e) => {
+        const d = diagnose(e);
+        console.warn(`[QualityAgent] retry ${i} (${d.kind}): ${d.message}`);
+        opts.onRetry?.(i, e);
+      },
+    });
+    return { ok: true, value };
+  } catch (error) {
+    const restored = opts.snapshotKey ? restore(opts.snapshotKey) : null;
+    console.error("[QualityAgent] falha final:", diagnose(error));
+    return { ok: false, error, restored };
+  }
+}
+
+export const QualityAgent = { validateSiteSpec, withRetry, safeRun, snapshot, restore, clearSnapshot, diagnose };

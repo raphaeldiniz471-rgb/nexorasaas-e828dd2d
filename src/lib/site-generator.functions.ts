@@ -786,9 +786,10 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`;
       if (parsed) return await addSearchedImages(normalizeSite(parsed), context.userId);
       throw new Error("invalid-json");
     } catch (error) {
-      if (String(error).includes("Payment Required")) {
-        await refund("saldo IA esgotado");
-        throw new Error("Saldo de IA do aplicativo esgotado. Tente novamente em instantes.");
+      if (String(error).includes("Payment Required") || String(error).includes("402") || /esgotad/i.test(String(error))) {
+        await refund("saldo IA esgotado · fallback local");
+        const { buildLocalSite } = await import("./site-generator-local.functions");
+        return await buildLocalSite(data.prompt, variationSeed, context.userId);
       }
 
       const rawText =

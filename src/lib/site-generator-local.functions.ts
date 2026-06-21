@@ -308,6 +308,43 @@ async function fetchImages(preset: NichePreset, ownerId: string): Promise<{ hero
   }
 }
 
+export async function buildLocalSite(prompt: string, seedKey: string, userId: string): Promise<SiteSpec> {
+  const preset = detectNiche(prompt);
+  const seed = seedFrom((seedKey ?? "") + prompt);
+  const palette = pick(preset.palettes, seed);
+  const font = pick(preset.fonts, seed, 1);
+  const hero = pick(preset.hero, seed, 2);
+  const brand = extractBrand(prompt, `${preset.brandSuffix}`);
+  const contact = extractContact(prompt);
+  const images = await fetchImages(preset, userId);
+  return {
+    brand,
+    tagline: preset.tagline,
+    palette,
+    font,
+    hero,
+    features: preset.features,
+    stats: [
+      { value: "+250", label: "clientes atendidos" },
+      { value: "4.9/5", label: "avaliação média" },
+      { value: "24h", label: "tempo de resposta" },
+    ],
+    testimonials: preset.testimonials,
+    pricing: preset.pricing,
+    faq: preset.faq,
+    cta: {
+      headline: "Pronto para dar o próximo passo?",
+      sub: "Fale com a gente e receba um atendimento sob medida.",
+      button: hero.ctaPrimary,
+    },
+    footer: `© ${brand}. Todos os direitos reservados.`,
+    contact,
+    imageKeywords: preset.imageKeywords,
+    images,
+    style: { layout: "bold", density: "spacious", mood: preset.mood },
+  };
+}
+
 export const generateSiteLocal = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>

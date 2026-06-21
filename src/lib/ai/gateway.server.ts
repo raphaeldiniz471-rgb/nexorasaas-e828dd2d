@@ -12,35 +12,35 @@
  *  - Tratamento uniforme de saldo esgotado (402)
  */
 import { generateText, type LanguageModel } from "ai";
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
+import { createOpenAI } from "@ai-sdk/openai";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { createAnthropic } from "@ai-sdk/anthropic";
 
 type GenerateTextReturn = Awaited<ReturnType<typeof generateText>>;
 
 export type TaskType = "simple" | "medium" | "complex";
-export type ProviderId = "openai" | "gemini" | "anthropic" | "lovable";
+export type ProviderId = "openai" | "gemini" | "anthropic";
 
-interface ChainEntry {
+export interface ChainEntry {
   provider: ProviderId;
   model: string;
 }
 
-// Nexora — infraestrutura própria. Ordem: OpenAI → Gemini → Claude.
-// "lovable" mantido apenas como fallback de emergência se nenhuma chave própria estiver presente.
+// Nexora — infraestrutura própria. Ordem prioriza Gemini porque é o provedor ativo do criador de sites.
 const BASE_CHAINS: Record<TaskType, ChainEntry[]> = {
   simple: [
-    { provider: "openai", model: "gpt-4o-mini" },
     { provider: "gemini", model: "gemini-2.0-flash" },
+    { provider: "openai", model: "gpt-4o-mini" },
     { provider: "anthropic", model: "claude-3-5-haiku-20241022" },
   ],
   medium: [
-    { provider: "openai", model: "gpt-4o-mini" },
     { provider: "gemini", model: "gemini-2.0-flash" },
+    { provider: "openai", model: "gpt-4o-mini" },
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
   ],
   complex: [
+    { provider: "gemini", model: "gemini-2.0-flash" },
     { provider: "openai", model: "gpt-4o" },
-    { provider: "gemini", model: "gemini-1.5-pro" },
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
   ],
 };
@@ -66,42 +66,26 @@ function isTransient(err: unknown): boolean {
   return /\b(524|502|503|504|500|429|timeout|ETIMEDOUT|ECONNRESET|fetch failed|overloaded)\b/i.test(msg);
 }
 
-function isOutOfCredits(err: unknown): boolean {
+function isProviderBillingError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
-  return /Payment Required|402/i.test(msg);
+  return /Payment Required|402|quota|billing|credit balance|not enough credits|too low/i.test(msg);
 }
 
 function getModel(provider: ProviderId, model: string): LanguageModel {
   if (provider === "openai") {
     const key = process.env.OPENAI_API_KEY;
     if (!key) throw new Error("OPENAI_API_KEY missing");
-    return createOpenAICompatible({
-      name: "openai",
-      baseURL: "https://api.openai.com/v1",
-      headers: { Authorization: `Bearer ${key}` },
-    })(model);
+    return createOpenAI({ apiKey: key })(model);
   }
   if (provider === "gemini") {
     const key = process.env.GEMINI_API_KEY;
     if (!key) throw new Error("GEMINI_API_KEY missing");
-    // Google AI Studio expõe endpoint OpenAI-compatible.
-    return createOpenAICompatible({
-      name: "gemini",
-      baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
-      headers: { Authorization: `Bearer ${key}` },
-    })(model);
+    return createGoogleGenerativeAI({ apiKey: key })(model);
   }
   if (provider === "anthropic") {
     const key = process.env.ANTHROPIC_API_KEY;
     if (!key) throw new Error("ANTHROPIC_API_KEY missing");
-    return createOpenAICompatible({
-      name: "anthropic",
-      baseURL: "https://api.anthropic.com/v1",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01" },
-    })(model);
-  }
-  if (provider === "lovable") {
-    throw new Error("[NEXORA_LOVABLE_BLOCKED] provider 'lovable' está proibido.");
+    return createAnthropic({ apiKey: key })(model);
   }
   throw new Error(`provider ${provider} não configurado`);
 }

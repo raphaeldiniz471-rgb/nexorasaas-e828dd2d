@@ -642,11 +642,17 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       console.error("[ai-builder][ai] failed", msg);
-      await refund("Estorno · falha da IA Nexora");
       if (/RATE_LIMIT/i.test(msg)) {
+        await refund("Estorno · limite temporário da IA Nexora");
         throw new Error("Limite de IA atingido, tente em instantes.");
       }
-      throw new Error("A IA Nexora está indisponível no momento. Tente novamente em instantes.");
+      raw = buildLocalBuilderHtml(data.message, project.name, currentVersion?.html);
+      console.warn("[ai-builder][fallback-local] provedores próprios indisponíveis; versão local gerada", {
+        userId,
+        projectId: data.projectId,
+        intent,
+        providerError: msg.slice(0, 220),
+      });
     }
 
     const { html, rest } = extractHtml(raw);

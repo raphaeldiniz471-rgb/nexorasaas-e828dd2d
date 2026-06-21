@@ -101,12 +101,8 @@ function getModel(provider: ProviderId, model: string): LanguageModel {
     })(model);
   }
   if (provider === "lovable") {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("LOVABLE_API_KEY missing");
-    return createLovableAiGatewayProvider(key)(model);
+    throw new Error("[NEXORA_LOVABLE_BLOCKED] provider 'lovable' está proibido.");
   }
-  throw new Error(`provider ${provider} não configurado`);
-}
 
 // ---------- Cache em memória (TTL) ----------
 type CacheEntry = { value: GenerateResult; expires: number };

@@ -786,8 +786,12 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`;
       if (parsed) return await addSearchedImages(normalizeSite(parsed), context.userId);
       throw new Error("invalid-json");
     } catch (error) {
-      if (String(error).includes("Payment Required") || String(error).includes("402") || /esgotad/i.test(String(error))) {
-        await refund("saldo IA esgotado · fallback local");
+      const errStr = String(error);
+      const isOutOfCredits = errStr.includes("Payment Required") || errStr.includes("402") || /esgotad/i.test(errStr);
+      const isRateLimit = errStr.includes("RATE_LIMIT") || errStr.includes("429");
+
+      if (isOutOfCredits || isRateLimit) {
+        await refund(isOutOfCredits ? "saldo IA esgotado · fallback local" : "rate limit · fallback local");
         const { buildLocalSite } = await import("./site-generator-local.functions");
         return await buildLocalSite(data.prompt, variationSeed, context.userId);
       }
@@ -817,11 +821,11 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`;
         console.error("generateSite fix-pass failed", fixErr);
       }
 
-      console.error("generateSite failed", error);
-      await refund("falha na geração");
-      throw new Error(
-        "Falha ao estruturar o site gerado. Tente novamente com um prompt mais específico.",
-      );
+      // Última linha de defesa: nunca falhar para o usuário — cair no engine local.
+      console.error("generateSite failed, falling back to local engine", error);
+      try { await refund("falha IA · fallback local"); } catch {}
+      const { buildLocalSite } = await import("./site-generator-local.functions");
+      return await buildLocalSite(data.prompt, variationSeed, context.userId);
     }
 
   });

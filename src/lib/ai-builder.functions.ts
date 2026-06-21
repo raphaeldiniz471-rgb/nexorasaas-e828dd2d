@@ -614,9 +614,11 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     // Nexora AI Gateway — infra própria (OpenAI/Gemini/Claude), zero dependência do Lovable.
     const { aiGateway } = await import("@/lib/ai/gateway.server");
     const taskType =
-      intent === "premium" || intent === "full" ? "complex"
-      : intent === "big" || intent === "medium" ? "medium"
-      : "simple";
+      intent === "premium" || intent === "full"
+        ? "complex"
+        : intent === "big" || intent === "medium"
+          ? "medium"
+          : "simple";
 
     let raw = "";
     try {
@@ -646,12 +648,15 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         throw new Error("Limite de IA atingido, tente em instantes.");
       }
       raw = buildLocalBuilderHtml(data.message, project.name, currentVersion?.html);
-      console.warn("[ai-builder][fallback-local] provedores próprios indisponíveis; versão local gerada", {
-        userId,
-        projectId: data.projectId,
-        intent,
-        providerError: msg.slice(0, 220),
-      });
+      console.warn(
+        "[ai-builder][fallback-local] provedores próprios indisponíveis; versão local gerada",
+        {
+          userId,
+          projectId: data.projectId,
+          intent,
+          providerError: msg.slice(0, 220),
+        },
+      );
     }
 
     const { html, rest } = extractHtml(raw);
@@ -698,7 +703,11 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       await supabaseAdmin
         .from("ai_builder_memory")
         .upsert(
-          { user_id: userId, preferences: { ...memory, history: nextHistory }, updated_at: new Date().toISOString() },
+          {
+            user_id: userId,
+            preferences: { ...memory, history: nextHistory },
+            updated_at: new Date().toISOString(),
+          },
           { onConflict: "user_id" },
         );
     }

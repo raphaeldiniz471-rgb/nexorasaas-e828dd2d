@@ -550,75 +550,43 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       );
     };
 
-    const callModel = async (model: string) =>
-      fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        body: JSON.stringify({
-          model,
+    // Nexora AI Gateway — infra própria (OpenAI/Gemini/Claude), zero dependência do Lovable.
+    const { aiGateway } = await import("@/lib/ai/gateway.server");
+    const taskType =
+      intent === "premium" || intent === "full" ? "complex"
+      : intent === "big" || intent === "medium" ? "medium"
+      : "simple";
+
+    let raw = "";
+    try {
+      const result = await aiGateway.generate({
+        userId,
+        taskType,
+        costCredits: cost,
+        request: {
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: userPrompt },
           ],
-        }),
+        },
       });
-
-    // Retry chain: same model twice, then fallback to faster/cheaper model
-    const modelChain = [
-      "google/gemini-2.5-flash",
-      "google/gemini-2.5-flash",
-      "google/gemini-2.5-flash-lite",
-    ];
-
-    let res: Response | null = null;
-    for (let i = 0; i < modelChain.length; i++) {
-      const model = modelChain[i];
-      const isLast = i === modelChain.length - 1;
-      try {
-        const attempt = await callModel(model);
-        if (attempt.ok) {
-          res = attempt;
-          break;
-        }
-        const errText = await attempt.text().catch(() => "");
-        console.error("[ai-builder] gateway error", attempt.status, model, errText.slice(0, 200));
-        // Hard failures — don't retry
-        if (attempt.status === 429) {
-          await refund("Estorno · limite de IA");
-          throw new Error("Limite de IA atingido, tente em instantes.");
-        }
-        if (attempt.status === 402) {
-          await refund("Estorno · créditos esgotados");
-          throw new Error("Créditos de IA esgotados.");
-        }
-        if (attempt.status === 401 || attempt.status === 403) {
-          await refund(`Estorno · falha de autenticação (${attempt.status})`);
-          throw new Error(`Falha IA (${attempt.status}): ${errText.slice(0, 200)}`);
-        }
-        // Transient (524/502/503/504/500) — retry next in chain
-        if (!isLast) {
-          await new Promise((r) => setTimeout(r, 800 * (i + 1)));
-          continue;
-        }
-        await refund(`Estorno · falha da IA (${attempt.status})`);
-        throw new Error(`Falha IA (${attempt.status}): ${errText.slice(0, 200)}`);
-      } catch (error) {
-        if (!isLast) {
-          console.error("[ai-builder] connection error, retrying", error);
-          await new Promise((r) => setTimeout(r, 800 * (i + 1)));
-          continue;
-        }
-        await refund("Estorno · falha de conexão com a IA");
-        throw error;
+      raw = result.text ?? "";
+      console.log("[ai-builder][ai] ok", {
+        provider: result.provider,
+        model: result.model,
+        attempts: result.attempts,
+        latencyMs: result.latencyMs,
+      });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error("[ai-builder][ai] failed", msg);
+      await refund("Estorno · falha da IA Nexora");
+      if (/RATE_LIMIT/i.test(msg)) {
+        throw new Error("Limite de IA atingido, tente em instantes.");
       }
+      throw new Error("A IA Nexora está indisponível no momento. Tente novamente em instantes.");
     }
 
-    if (!res) {
-      throw new Error("A IA está indisponível no momento. Tente novamente em alguns instantes.");
-    }
-
-    const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-    const raw = json.choices?.[0]?.message?.content ?? "";
     const { html, rest } = extractHtml(raw);
     if (!html) {
       await refund("Estorno · resposta da IA sem site válido");

@@ -56,11 +56,9 @@ function buildChain(taskType: TaskType): ChainEntry[] {
     return false;
   });
   if (filtered.length) return filtered;
-  // último recurso: Lovable AI (se disponível)
-  if (process.env.LOVABLE_API_KEY) {
-    return [{ provider: "lovable", model: "google/gemini-3-flash-preview" }];
-  }
-  return [];
+  throw new Error(
+    "[NEXORA] Nenhuma chave de IA configurada. Cadastre OPENAI_API_KEY, GEMINI_API_KEY ou ANTHROPIC_API_KEY.",
+  );
 }
 
 function isTransient(err: unknown): boolean {

@@ -262,7 +262,10 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         costCredits: opts.costCredits,
       });
 
-      if (isOutOfCredits(err)) throw err;
+      if (isProviderBillingError(err) && i < chain.length - 1) {
+        // Cota/saldo do provedor externo não é saldo Nexora do usuário; tenta o próximo provedor próprio.
+        continue;
+      }
       if (!isTransient(err) && i < chain.length - 1) {
         // erros não transientes (ex: schema inválido, modelo recusou) → tenta próximo provider
         continue;

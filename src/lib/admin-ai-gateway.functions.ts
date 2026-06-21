@@ -47,7 +47,7 @@ export const adminGatewayMetrics = createServerFn({ method: "GET" })
       .limit(10000);
 
     const calls = rows ?? [];
-    const ok = calls.filter(c => c.status === "ok").length;
+    const ok = calls.filter(c => c.status === "ok" || c.status === "success" || c.status === "fallback").length;
     const errors = calls.length - ok;
     const latencies = calls.map(c => c.latency_ms ?? 0).filter(n => n > 0);
 
@@ -60,13 +60,13 @@ export const adminGatewayMetrics = createServerFn({ method: "GET" })
       const pk = `${c.provider}::${c.model}`;
       const p = provMap.get(pk) ?? { provider: c.provider, model: c.model, calls: 0, errors: 0, lat: [], credits: 0 };
       p.calls++;
-      if (c.status !== "ok") p.errors++;
+      if (c.status === "error") p.errors++;
       if (c.latency_ms) p.lat.push(c.latency_ms);
       p.credits += c.cost_credits ?? 0;
       provMap.set(pk, p);
 
       const t = taskMap.get(c.task_type) ?? { calls: 0, errors: 0 };
-      t.calls++; if (c.status !== "ok") t.errors++;
+      t.calls++; if (c.status === "error") t.errors++;
       taskMap.set(c.task_type, t);
 
       if (c.user_id) {
@@ -97,7 +97,7 @@ export const adminGatewayMetrics = createServerFn({ method: "GET" })
         credits: p.credits,
       })).sort((a, b) => b.calls - a.calls),
       byTask: [...taskMap.entries()].map(([task_type, v]) => ({ task_type, ...v })).sort((a, b) => b.calls - a.calls),
-      recentErrors: calls.filter(c => c.status !== "ok").slice(0, 20).map(c => ({
+      recentErrors: calls.filter(c => c.status === "error").slice(0, 20).map(c => ({
         created_at: c.created_at, provider: c.provider, model: c.model,
         task_type: c.task_type, error_code: c.error_code, attempt: c.attempt,
       })),

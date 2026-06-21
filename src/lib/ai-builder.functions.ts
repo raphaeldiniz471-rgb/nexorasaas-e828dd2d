@@ -380,19 +380,44 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const hasUnlimitedCredits =
       adminRole?.role === "admin" ||
       String(context.claims.email ?? "").toLowerCase() === "raphaeldiniz471@gmail.com";
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Serviço de IA temporariamente indisponível.");
-
+    // Nexora — checa saldo real antes de reservar (somente para log; a fonte de verdade é a RPC).
+    await supabaseAdmin.rpc("nexora_ensure_daily" as never, { _user_id: userId } as never);
+    const { data: creditRow } = await supabaseAdmin
+      .from("nexora_credits")
+      .select("daily_balance,bonus_balance")
+      .eq("user_id", userId)
+      .maybeSingle();
+    const dailyBalance = Number(creditRow?.daily_balance ?? 0);
+    const bonusBalance = Number(creditRow?.bonus_balance ?? 0);
+    const totalBalance = dailyBalance + bonusBalance;
+    console.log("[ai-builder][credits]", {
+      userId,
+      intent,
+      cost,
+      dailyBalance,
+      bonusBalance,
+      totalBalance,
+      hasUnlimitedCredits,
+      sufficient: hasUnlimitedCredits || totalBalance >= cost,
+    });
 
     const { error: rateError } = await supabaseAdmin.rpc(
       "ai_builder_check_rate_limit" as never,
-      {
-        _user_id: userId,
-        _max_requests: 5,
-        _window_seconds: 60,
-      } as never,
+      { _user_id: userId, _max_requests: 5, _window_seconds: 60 } as never,
     );
     if (rateError) throw new Error("Muitas solicitações. Aguarde um minuto e tente novamente.");
+
+    if (!hasUnlimitedCredits && totalBalance < cost) {
+      console.warn("[ai-builder][credits] insuficiente", { userId, cost, totalBalance });
+      return {
+        ok: false as const,
+        code: "NO_CREDITS",
+        message: `Saldo Nexora insuficiente. Você tem ${totalBalance} crédito(s) e esta ação custa ${cost}.`,
+        cost,
+        intent,
+        versionId: null,
+      };
+    }
 
     const { error: reserveError } = hasUnlimitedCredits
       ? { error: null }
@@ -406,6 +431,12 @@ export const chatBuilder = createServerFn({ method: "POST" })
           } as never,
         );
     if (reserveError) {
+      console.error("[ai-builder][credits] reserve failed", {
+        userId,
+        cost,
+        totalBalance,
+        error: reserveError.message,
+      });
       return {
         ok: false as const,
         code: "NO_CREDITS",

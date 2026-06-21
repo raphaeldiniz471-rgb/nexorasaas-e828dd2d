@@ -143,7 +143,9 @@ function escapeHtml(value: string) {
 }
 
 function inferFallbackBrand(message: string, projectName: string) {
-  const explicit = message.match(/(?:marca|empresa|neg[óo]cio|site|nome)\s*(?:é|:|-)?\s*([A-ZÀ-Ú0-9][\wÀ-ÿ0-9& .'-]{2,48})/i)?.[1];
+  const explicit = message.match(
+    /(?:marca|empresa|neg[óo]cio|site|nome)\s*(?:é|:|-)?\s*([A-ZÀ-Ú0-9][\wÀ-ÿ0-9& .'-]{2,48})/i,
+  )?.[1];
   return (explicit || projectName || "Nexora Site").replace(/\s+/g, " ").trim().slice(0, 48);
 }
 
@@ -160,10 +162,7 @@ function buildLocalBuilderHtml(message: string, projectName: string, currentHtml
   const brand = escapeHtml(inferFallbackBrand(message, projectName));
   const brief = escapeHtml(message.trim().slice(0, 900));
   const niche = escapeHtml(
-    message
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 140) || "presença digital premium",
+    message.replace(/\s+/g, " ").trim().slice(0, 140) || "presença digital premium",
   );
   return `<!--SITE_START--><!DOCTYPE html>
 <html lang="pt-BR">

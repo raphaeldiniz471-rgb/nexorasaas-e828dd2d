@@ -123,6 +123,10 @@ export function SitePreview({
   const cardBorder = `1px solid ${p.text}14`;
   const accentGrad = `linear-gradient(135deg, ${p.accent}, ${p.accent2})`;
   const heroGlow = `radial-gradient(60% 50% at 50% 0%, ${p.accent}33, transparent 70%), radial-gradient(40% 40% at 80% 30%, ${p.accent2}22, transparent 70%), radial-gradient(40% 40% at 15% 70%, ${p.accent}1a, transparent 70%)`;
+  const heroVariant = spec.style?.heroVariant ?? "center";
+  const featuresVariant = spec.style?.featuresVariant ?? "grid";
+  const testimonialsVariant = spec.style?.testimonialsVariant ?? "grid";
+  const faqVariant = spec.style?.faqVariant ?? "accordion";
   const contactHref =
     spec.contact.whatsapp || spec.contact.phone
       ? `https://wa.me/${(spec.contact.whatsapp || spec.contact.phone).replace(/\D/g, "")}`

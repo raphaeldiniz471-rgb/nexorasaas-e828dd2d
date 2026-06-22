@@ -403,26 +403,21 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
   const fallbackTestimonials = DEFAULT_SITE.testimonials;
   const fallbackPricing = DEFAULT_SITE.pricing;
   const fallbackFaq = DEFAULT_SITE.faq;
-  const promptSource =
-    typeof raw.prompt === "string"
-      ? raw.prompt
-      : typeof raw.briefing === "string"
-        ? raw.briefing
-        : typeof raw.prompt_original === "string"
-          ? raw.prompt_original
-          : "";
-  const extractedContact = extractContact(promptSource);
+  // ❌ PROIBIDO ler raw.prompt/raw.briefing/raw.prompt_original/raw.projeto/raw.objetivo.
+  // Contato vem APENAS de campos estruturados do JSON da IA (ou de etapas externas).
+  const extractedContact: SiteContact = {
+    phone: "",
+    email: "",
+    address: "",
+    whatsapp: "",
+    instagram: "",
+  };
 
   const style = (draft.style ?? {}) as Record<string, string>;
   return SiteSchema.parse({
-    brand: cleanText(
-      draft.brand ?? (typeof raw.projeto === "string" ? raw.projeto : undefined),
-      DEFAULT_SITE.brand,
-    ),
-    tagline: cleanText(
-      draft.tagline ?? (typeof raw.objetivo === "string" ? raw.objetivo : undefined),
-      DEFAULT_SITE.tagline,
-    ),
+    brand: cleanText(draft.brand, DEFAULT_SITE.brand),
+    tagline: cleanText(draft.tagline, DEFAULT_SITE.tagline),
+
     palette: {
       bg: cleanHex(
         (rawPalette.bg as string | undefined) ??

@@ -2,6 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { aiGateway } from "./ai/gateway.server";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
+import {
+  analyzePrompt,
+  fetchNicheLibrary,
+  briefingForPrompt,
+  ensureBrand,
+  type PromptAnalysis,
+} from "./site-brain.server";
 
 const FONT_OPTIONS = [
   "Inter",

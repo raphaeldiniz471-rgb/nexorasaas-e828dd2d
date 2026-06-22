@@ -150,28 +150,72 @@ export async function analyzePrompt(prompt: string, userId: string): Promise<Pro
   return base;
 }
 
-/** Busca componentes da Biblioteca Nexora para o nicho. */
+export interface LibraryComponent {
+  name: string;
+  category: string;
+  niche: string | null;
+  description: string | null;
+  tags: string[] | null;
+  html: string;
+  css: string | null;
+  ranking_score: number | null;
+}
+
+export interface LibrarySkeleton {
+  /** Para cada categoria-chave, o melhor componente disponível. */
+  byCategory: Record<string, LibraryComponent | undefined>;
+  /** Lista ordenada de categorias na ordem em que devem aparecer no site. */
+  order: string[];
+}
+
+const SITE_CATEGORIES = [
+  "navbar", "hero", "features", "social_proof", "testimonials",
+  "pricing", "faq", "forms", "cta", "footer",
+] as const;
+
+/** Busca componentes da Biblioteca Nexora para o nicho — agora com HTML/CSS real. */
 export async function fetchNicheLibrary(niche: NicheKey) {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin
       .from("nexora_design_components")
-      .select("name, category, niche, description, tags, ranking_score")
+      .select("name, category, niche, description, tags, html, css, ranking_score")
       .eq("status", "active")
-      .or(`niche.eq.${niche},niche.eq.landing`)
+      .or(`niche.eq.${niche},niche.eq.landing,niche.is.null`)
       .order("ranking_score", { ascending: false })
-      .limit(40);
+      .limit(120);
     const { data: refs } = await supabaseAdmin
       .from("nexora_design_references")
       .select("title, niche, category, notes")
       .or(`niche.eq.${niche},niche.is.null`)
       .order("quality_score", { ascending: false })
       .limit(8);
-    return { components: data ?? [], references: refs ?? [] };
+    return {
+      components: (data ?? []) as LibraryComponent[],
+      references: refs ?? [],
+    };
   } catch (err) {
     console.warn("[site-brain] fetchNicheLibrary falhou", err);
-    return { components: [], references: [] };
+    return { components: [] as LibraryComponent[], references: [] as Array<Record<string, unknown>> };
   }
+}
+
+/**
+ * Monta o esqueleto do site escolhendo o melhor componente da biblioteca por categoria.
+ * Prioriza componentes do nicho exato; cai para landing/genérico.
+ */
+export function buildLibrarySkeleton(
+  components: LibraryComponent[],
+  niche: NicheKey,
+): LibrarySkeleton {
+  const byCategory: Record<string, LibraryComponent | undefined> = {};
+  for (const cat of SITE_CATEGORIES) {
+    const candidates = components.filter((c) => c.category === cat);
+    const exact = candidates.find((c) => c.niche === niche);
+    const generic = candidates.find((c) => c.niche === "landing" || c.niche == null);
+    byCategory[cat] = exact ?? generic ?? candidates[0];
+  }
+  return { byCategory, order: [...SITE_CATEGORIES] };
 }
 
 /** Estrutura obrigatória de seções por nicho. */
@@ -179,36 +223,70 @@ export function sectionPlan(niche: NicheKey): string[] {
   return NICHE_SECTIONS[niche] ?? NICHE_SECTIONS.landing;
 }
 
-/** Detecta se a marca proposta é apenas o prompt e sugere alternativa. */
+function normForBrand(s: string): string {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function brandTokenOverlap(brand: string, prompt: string): number {
+  const tok = (s: string) =>
+    new Set(normForBrand(s).split(/[^a-z0-9]+/).filter((t) => t.length >= 4));
+  const b = tok(brand);
+  const p = tok(prompt);
+  if (b.size === 0) return 1;
+  let overlap = 0;
+  for (const t of b) if (p.has(t)) overlap++;
+  return overlap / b.size;
+}
+
+/** Detecta se a marca proposta reusa o prompt. Retorna "" para o caller renomear. */
 export function ensureBrand(candidate: string, prompt: string, hints: string[]): string {
-  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
-  const c = norm(candidate);
-  const p = norm(prompt);
+  const c = normForBrand(candidate);
   const looksLikePrompt =
     !c ||
     c.length > 40 ||
-    c === p ||
-    p.startsWith(c) ||
     c.startsWith("crie ") ||
     c.startsWith("faça ") ||
     c.startsWith("preciso ") ||
-    /\b(site|landing|página|pagina|para uma?|de um|de uma)\b/.test(c);
+    c.startsWith("quero ") ||
+    /\b(site|landing|página|pagina|para uma?|de um|de uma|website|portfolio)\b/.test(c) ||
+    brandTokenOverlap(candidate, prompt) >= 0.5;
   if (!looksLikePrompt) return candidate;
-  const fromHints = hints.find((h) => h && h.length >= 3 && h.length <= 32);
+  const fromHints = (hints ?? []).find(
+    (h) => h && h.length >= 3 && h.length <= 32 && brandTokenOverlap(h, prompt) < 0.5,
+  );
   if (fromHints) return fromHints;
-  return ""; // sinaliza para o caller renomear via LLM
+  return ""; // sinaliza para o caller renomear via brand-engine
 }
 
-export function briefingForPrompt(a: PromptAnalysis, lib: Awaited<ReturnType<typeof fetchNicheLibrary>>): string {
-  const compSummary = lib.components
-    .slice(0, 16)
-    .map((c) => `- [${c.category}] ${c.name}${c.description ? `: ${c.description}` : ""}`)
-    .join("\n");
+/** Compacta o HTML de um componente para caber no contexto da IA sem perder estrutura. */
+function compactHtml(html: string, max = 600): string {
+  const cleaned = html.replace(/\s+/g, " ").trim();
+  return cleaned.length > max ? cleaned.slice(0, max) + "…" : cleaned;
+}
+
+export function briefingForPrompt(
+  a: PromptAnalysis,
+  lib: Awaited<ReturnType<typeof fetchNicheLibrary>>,
+  skeleton?: LibrarySkeleton,
+): string {
   const refSummary = lib.references
     .slice(0, 6)
-    .map((r) => `- ${r.title}${r.notes ? ` — ${r.notes}` : ""}`)
+    .map((r) => {
+      const rec = r as { title?: string; notes?: string };
+      return `- ${rec.title ?? "ref"}${rec.notes ? ` — ${rec.notes}` : ""}`;
+    })
     .join("\n");
   const sections = sectionPlan(a.niche).join(" → ");
+
+  const skeletonBlock = skeleton
+    ? skeleton.order
+        .map((cat) => {
+          const comp = skeleton.byCategory[cat];
+          if (!comp) return `- [${cat}] (sem componente — gerar seção padrão)`;
+          return `- [${cat}] ${comp.name}${comp.description ? ` — ${comp.description}` : ""}\n    HTML-base: ${compactHtml(comp.html)}`;
+        })
+        .join("\n")
+    : "(biblioteca indisponível)";
 
   return `
 ═══════════════════ BRIEFING ESTRATÉGICO NEXORA ═══════════════════
@@ -221,22 +299,22 @@ DIFERENCIAIS: ${a.differentials.join(", ") || "definir de forma plausível para 
 TOM: ${a.tone}
 ESTILO VISUAL: ${a.visualStyle}
 CTA PRINCIPAL: ${a.cta}
-SUGESTÕES DE NOME (use UMA ou crie similar — JAMAIS o prompt literal): ${a.brandHints.join(" · ") || "criar nome comercial plausível"}
 
 ESTRUTURA OBRIGATÓRIA (na ordem):
 ${sections}
 
-BIBLIOTECA NEXORA — COMPONENTES SELECIONADOS PARA ESTE NICHO (use como inspiração estrutural OBRIGATÓRIA, 70% das decisões visuais devem vir daqui):
-${compSummary || "(nenhum componente disponível — gerar do zero respeitando padrões premium)"}
+ESQUELETO DA BIBLIOTECA NEXORA (cada categoria já tem um componente real escolhido — sua tarefa é APENAS preencher textos coerentes com a estrutura abaixo, NÃO inventar layout novo):
+${skeletonBlock}
 
-REFERÊNCIAS DE DESIGN PARA O NICHO:
+REFERÊNCIAS DE DESIGN:
 ${refSummary || "(usar referências mentais: Stripe, Linear, Apple, Framer)"}
 
 REGRAS DURAS:
-- "brand" NUNCA pode ser o prompt. Use um nome comercial curto, memorável.
-- Estrutura deve seguir a lista acima na ordem.
-- Copy específica do nicho ${a.niche}, vocabulário real, sem genéricos.
+- Brand: nome comercial inventado, 1-3 palavras, SEM nenhuma palavra do pedido original.
+- Não copie frases do briefing como copy do site.
+- Copy específica do nicho ${a.niche}, vocabulário real.
 - Paleta e tipografia coerentes com: ${a.visualStyle}.
 ═══════════════════════════════════════════════════════════════════
 `.trim();
 }
+

@@ -392,6 +392,44 @@ export function SitePreview({
           <h2 data-reveal className="max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">
             Tudo o que você precisa. Nada que você não precisa.
           </h2>
+          {featuresVariant === "bento" ? (
+            <div className="mt-14 grid auto-rows-[180px] grid-cols-2 gap-4 md:grid-cols-4">
+              {spec.features.map((f, i) => {
+                const big = i % 5 === 0;
+                return (
+                  <div
+                    key={i}
+                    data-reveal
+                    data-delay={i * 70}
+                    className={`nx-card relative overflow-hidden rounded-3xl border p-6 backdrop-blur ${big ? "md:col-span-2 md:row-span-2" : "md:col-span-1"}`}
+                    style={{ background: glass, borderColor: `${p.text}14` }}
+                  >
+                    <div
+                      className="grid h-11 w-11 place-items-center rounded-xl text-xl"
+                      style={{ background: `linear-gradient(135deg, ${p.accent}33, ${p.accent2}22)`, border: `1px solid ${p.accent}33` }}
+                    >
+                      {f.icon}
+                    </div>
+                    <h3 className={`mt-4 font-semibold ${big ? "text-2xl" : "text-lg"}`}>{f.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed" style={{ color: p.muted }}>{f.desc}</p>
+                    <div className="pointer-events-none absolute -bottom-10 -right-10 h-32 w-32 rounded-full blur-3xl" style={{ background: p.accent, opacity: 0.18 }} />
+                  </div>
+                );
+              })}
+            </div>
+          ) : featuresVariant === "timeline" ? (
+            <div className="relative mt-14 space-y-6 border-l-2 pl-8" style={{ borderColor: `${p.accent}55` }}>
+              {spec.features.map((f, i) => (
+                <div key={i} data-reveal data-delay={i * 70} className="relative">
+                  <div className="absolute -left-[42px] grid h-9 w-9 place-items-center rounded-full text-sm font-bold" style={{ background: accentGrad, color: p.bg }}>{i + 1}</div>
+                  <div className="nx-card rounded-2xl border p-6 backdrop-blur" style={{ background: glass, borderColor: `${p.text}14` }}>
+                    <h3 className="text-lg font-semibold">{f.icon} {f.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed" style={{ color: p.muted }}>{f.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
           <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
             {spec.features.map((f, i) => (
               <div
@@ -417,6 +455,7 @@ export function SitePreview({
               </div>
             ))}
           </div>
+          )}
         </div>
       </section>
 

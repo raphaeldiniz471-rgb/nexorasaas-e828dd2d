@@ -872,7 +872,7 @@ SEED: ${variationSeed}.`;
           : "";
       if (rawText) {
         const parsed = extractJsonObject(rawText);
-        if (parsed) return await addSearchedImages(normalizeSite(parsed), context.userId);
+        if (parsed) return await finalize(normalizeSite(parsed));
       }
 
       try {
@@ -886,7 +886,7 @@ SEED: ${variationSeed}.`;
           },
         });
         const reparsed = extractJsonObject(text);
-        if (reparsed) return await addSearchedImages(normalizeSite(reparsed), context.userId);
+        if (reparsed) return await finalize(normalizeSite(reparsed));
       } catch (fixErr) {
         console.error("generateSite fix-pass failed", fixErr);
       }

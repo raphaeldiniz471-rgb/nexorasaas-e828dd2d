@@ -2,6 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import type { SiteSpec } from "./site-generator.functions";
+import { pickBrandFromPool } from "./site-brand-engine.server";
+import type { NicheKey } from "./site-brain.server";
+
 
 // Local Design Engine — gera SiteSpec sem nenhuma chamada de IA externa.
 // Usa presets por nicho + permutação determinística por seed.

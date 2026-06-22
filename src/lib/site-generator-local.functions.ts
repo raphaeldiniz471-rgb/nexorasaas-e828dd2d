@@ -4,6 +4,7 @@ import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import type { SiteSpec } from "./site-generator.functions";
 import { pickBrandFromPool } from "./site-brand-engine.server";
 import type { NicheKey } from "./site-brain.server";
+import { buildDesignPlan } from "./site-design-engine.server";
 
 
 // Local Design Engine — gera SiteSpec sem nenhuma chamada de IA externa.
@@ -345,7 +346,7 @@ export async function buildLocalSite(prompt: string, seedKey: string, userId: st
     contact,
     imageKeywords: preset.imageKeywords,
     images,
-    style: { layout: "bold", density: "spacious", mood: preset.mood },
+    style: ((): SiteSpec["style"] => { const pl = buildDesignPlan(preset.nicheKey, String(seed)); return { layout: pl.layout, density: pl.density, mood: preset.mood, heroVariant: pl.hero, featuresVariant: pl.features, testimonialsVariant: pl.testimonials, faqVariant: pl.faq }; })(),
   };
 }
 
@@ -409,7 +410,7 @@ export const generateSiteLocal = createServerFn({ method: "POST" })
         contact,
         imageKeywords: preset.imageKeywords,
         images,
-        style: { layout: "bold", density: "spacious", mood: preset.mood },
+        style: ((): SiteSpec["style"] => { const pl = buildDesignPlan(preset.nicheKey, String(seed)); return { layout: pl.layout, density: pl.density, mood: preset.mood, heroVariant: pl.hero, featuresVariant: pl.features, testimonialsVariant: pl.testimonials, faqVariant: pl.faq }; })(),
       };
       return site;
     } catch (e) {

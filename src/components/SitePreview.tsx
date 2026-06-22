@@ -123,6 +123,10 @@ export function SitePreview({
   const cardBorder = `1px solid ${p.text}14`;
   const accentGrad = `linear-gradient(135deg, ${p.accent}, ${p.accent2})`;
   const heroGlow = `radial-gradient(60% 50% at 50% 0%, ${p.accent}33, transparent 70%), radial-gradient(40% 40% at 80% 30%, ${p.accent2}22, transparent 70%), radial-gradient(40% 40% at 15% 70%, ${p.accent}1a, transparent 70%)`;
+  const heroVariant = spec.style?.heroVariant ?? "center";
+  const featuresVariant = spec.style?.featuresVariant ?? "grid";
+  const testimonialsVariant = spec.style?.testimonialsVariant ?? "grid";
+  const faqVariant = spec.style?.faqVariant ?? "accordion";
   const contactHref =
     spec.contact.whatsapp || spec.contact.phone
       ? `https://wa.me/${(spec.contact.whatsapp || spec.contact.phone).replace(/\D/g, "")}`
@@ -197,6 +201,66 @@ export function SitePreview({
         </a>
       </nav>
 
+      {heroVariant === "split" ? (
+        <header className={`relative overflow-hidden px-8 ${spec.style?.density === "compact" ? "py-14" : "py-24"}`}>
+          <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
+            <div className="nx-fadein">
+              <E
+                value={spec.hero.eyebrow}
+                onSet={(v) => set({ hero: { ...spec.hero, eyebrow: v } })}
+                className="inline-block rounded-full border px-3 py-1 text-[11px] uppercase tracking-[0.22em] backdrop-blur"
+              />
+              <E
+                as="h1"
+                value={spec.hero.headline}
+                onSet={(v) => set({ hero: { ...spec.hero, headline: v } })}
+                className="mt-6 text-5xl font-bold leading-[1.02] tracking-tight md:text-6xl"
+              />
+              <E
+                as="p"
+                value={spec.hero.sub}
+                onSet={(v) => set({ hero: { ...spec.hero, sub: v } })}
+                className="mt-5 max-w-md text-base md:text-lg"
+              />
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a href="#cta" className="nx-btn nx-grad-anim rounded-full px-7 py-3.5 text-sm font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}>{spec.hero.ctaPrimary}</a>
+                <a href="#features" className="nx-btn rounded-full border px-7 py-3.5 text-sm font-semibold backdrop-blur" style={{ borderColor: `${p.text}22`, color: p.text, background: `${p.surface}55` }}>{spec.hero.ctaSecondary}</a>
+              </div>
+            </div>
+            {spec.images?.hero && (
+              <div className="relative overflow-hidden rounded-3xl border" style={{ borderColor: `${p.text}1f`, boxShadow: `0 40px 120px -30px ${p.accent}` }}>
+                <img src={sanitizeImageUrl(spec.images.hero)} alt={spec.hero.headline} loading="lazy" className="h-[420px] w-full object-cover md:h-[540px]" />
+              </div>
+            )}
+          </div>
+        </header>
+      ) : heroVariant === "bento" ? (
+        <header className={`relative overflow-hidden px-8 ${spec.style?.density === "compact" ? "py-14" : "py-24"}`}>
+          <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
+          <div className="relative mx-auto max-w-6xl nx-fadein">
+            <E value={spec.hero.eyebrow} onSet={(v) => set({ hero: { ...spec.hero, eyebrow: v } })} className="inline-block rounded-full border px-3 py-1 text-[11px] uppercase tracking-[0.22em] backdrop-blur" />
+            <E as="h1" value={spec.hero.headline} onSet={(v) => set({ hero: { ...spec.hero, headline: v } })} className="mt-6 max-w-4xl text-5xl font-bold leading-[1.02] tracking-tight md:text-7xl" />
+            <E as="p" value={spec.hero.sub} onSet={(v) => set({ hero: { ...spec.hero, sub: v } })} className="mt-5 max-w-xl text-base md:text-lg" />
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="#cta" className="nx-btn nx-grad-anim rounded-full px-7 py-3.5 text-sm font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}>{spec.hero.ctaPrimary}</a>
+              <a href="#features" className="nx-btn rounded-full border px-7 py-3.5 text-sm font-semibold backdrop-blur" style={{ borderColor: `${p.text}22`, color: p.text, background: `${p.surface}55` }}>{spec.hero.ctaSecondary}</a>
+            </div>
+            {spec.images?.hero && (
+              <div className="mt-12 grid gap-4 md:grid-cols-3 md:grid-rows-2">
+                <div className="relative overflow-hidden rounded-3xl border md:col-span-2 md:row-span-2" style={{ borderColor: `${p.text}1f`, boxShadow: `0 40px 120px -30px ${p.accent}` }}>
+                  <img src={sanitizeImageUrl(spec.images.hero)} alt="" loading="lazy" className="h-full min-h-[320px] w-full object-cover" />
+                </div>
+                {(spec.images.gallery ?? []).slice(0, 2).map((src, i) => (
+                  <div key={i} className="relative overflow-hidden rounded-2xl border" style={{ borderColor: `${p.text}1f` }}>
+                    <img src={sanitizeImageUrl(src)} alt="" loading="lazy" className="h-full min-h-[150px] w-full object-cover" />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </header>
+      ) : (
       <header className={`relative overflow-hidden px-8 ${spec.style?.layout === "minimal" ? "text-left max-w-6xl mx-auto" : "text-center"} ${spec.style?.density === "compact" ? "py-16" : "py-28"}`}>
         <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
         <div
@@ -264,6 +328,7 @@ export function SitePreview({
           )}
         </div>
       </header>
+      )}
 
       {spec.images?.gallery?.length ? (
         <section className={`px-8 ${spec.style?.density === "compact" ? "py-10" : "py-20"}`} data-reveal>
@@ -327,6 +392,44 @@ export function SitePreview({
           <h2 data-reveal className="max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">
             Tudo o que você precisa. Nada que você não precisa.
           </h2>
+          {featuresVariant === "bento" ? (
+            <div className="mt-14 grid auto-rows-[180px] grid-cols-2 gap-4 md:grid-cols-4">
+              {spec.features.map((f, i) => {
+                const big = i % 5 === 0;
+                return (
+                  <div
+                    key={i}
+                    data-reveal
+                    data-delay={i * 70}
+                    className={`nx-card relative overflow-hidden rounded-3xl border p-6 backdrop-blur ${big ? "md:col-span-2 md:row-span-2" : "md:col-span-1"}`}
+                    style={{ background: glass, borderColor: `${p.text}14` }}
+                  >
+                    <div
+                      className="grid h-11 w-11 place-items-center rounded-xl text-xl"
+                      style={{ background: `linear-gradient(135deg, ${p.accent}33, ${p.accent2}22)`, border: `1px solid ${p.accent}33` }}
+                    >
+                      {f.icon}
+                    </div>
+                    <h3 className={`mt-4 font-semibold ${big ? "text-2xl" : "text-lg"}`}>{f.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed" style={{ color: p.muted }}>{f.desc}</p>
+                    <div className="pointer-events-none absolute -bottom-10 -right-10 h-32 w-32 rounded-full blur-3xl" style={{ background: p.accent, opacity: 0.18 }} />
+                  </div>
+                );
+              })}
+            </div>
+          ) : featuresVariant === "timeline" ? (
+            <div className="relative mt-14 space-y-6 border-l-2 pl-8" style={{ borderColor: `${p.accent}55` }}>
+              {spec.features.map((f, i) => (
+                <div key={i} data-reveal data-delay={i * 70} className="relative">
+                  <div className="absolute -left-[42px] grid h-9 w-9 place-items-center rounded-full text-sm font-bold" style={{ background: accentGrad, color: p.bg }}>{i + 1}</div>
+                  <div className="nx-card rounded-2xl border p-6 backdrop-blur" style={{ background: glass, borderColor: `${p.text}14` }}>
+                    <h3 className="text-lg font-semibold">{f.icon} {f.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed" style={{ color: p.muted }}>{f.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
           <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
             {spec.features.map((f, i) => (
               <div
@@ -352,6 +455,7 @@ export function SitePreview({
               </div>
             ))}
           </div>
+          )}
         </div>
       </section>
 
@@ -366,31 +470,25 @@ export function SitePreview({
           <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">
             Quem usa, recomenda.
           </h2>
-          <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className={`mt-14 gap-6 ${testimonialsVariant === "masonry" ? "columns-1 md:columns-3 space-y-6" : testimonialsVariant === "wall" ? "grid grid-cols-1 md:grid-cols-2" : "grid grid-cols-1 md:grid-cols-3"}`}>
             {spec.testimonials.map((t, i) => (
               <div
                 key={i}
                 data-reveal
                 data-delay={i * 80}
-                className="nx-card rounded-2xl p-7 backdrop-blur"
-                style={{ background: glass, border: cardBorder }}
+                className={`nx-card rounded-2xl backdrop-blur ${testimonialsVariant === "masonry" ? "break-inside-avoid mb-6 p-6" : testimonialsVariant === "wall" ? "p-10" : "p-7"}`}
+                style={{
+                  background: testimonialsVariant === "wall" && i % 2 === 0 ? `linear-gradient(135deg, ${p.accent}1a, ${p.accent2}11)` : glass,
+                  border: cardBorder,
+                }}
               >
-                <div className="text-3xl leading-none" style={{ color: p.accent }}>
-                  "
-                </div>
-                <p className="mt-2 text-sm leading-relaxed">{t.quote}</p>
+                <div className="text-3xl leading-none" style={{ color: p.accent }}>"</div>
+                <p className={`mt-2 leading-relaxed ${testimonialsVariant === "wall" ? "text-lg" : "text-sm"}`}>{t.quote}</p>
                 <div className="mt-5 flex items-center gap-3">
-                  <div
-                    className="grid h-9 w-9 place-items-center rounded-full text-xs font-bold"
-                    style={{ background: accentGrad, color: p.bg }}
-                  >
-                    {t.name.charAt(0)}
-                  </div>
+                  <div className="grid h-9 w-9 place-items-center rounded-full text-xs font-bold" style={{ background: accentGrad, color: p.bg }}>{t.name.charAt(0)}</div>
                   <div>
                     <div className="text-sm font-semibold">{t.name}</div>
-                    <div className="text-xs" style={{ color: p.muted }}>
-                      {t.role}
-                    </div>
+                    <div className="text-xs" style={{ color: p.muted }}>{t.role}</div>
                   </div>
                 </div>
               </div>
@@ -404,11 +502,11 @@ export function SitePreview({
         className="px-8 py-28"
         style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}99)` }}
       >
-        <div className="mx-auto max-w-3xl">
+        <div className={`mx-auto ${faqVariant === "two-col" ? "max-w-6xl" : "max-w-3xl"}`}>
           <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">
             Perguntas frequentes
           </h2>
-          <div className="mt-10 space-y-3">
+          <div className={`mt-10 ${faqVariant === "two-col" ? "grid gap-4 md:grid-cols-2" : "space-y-3"}`}>
             {spec.faq.map((f, i) => (
               <details
                 key={i}

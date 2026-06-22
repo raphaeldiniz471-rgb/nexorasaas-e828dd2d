@@ -957,49 +957,43 @@ SEED: ${variationSeed}.`;
 
 
     const finalize = async (site: SiteSpec) => {
-      // Sanitização dura — remove qualquer eco do prompt nos campos textuais
+      // Sanitização dura — remove qualquer eco do prompt em TODOS os campos textuais
       site = sanitizePromptEcho(site, data.prompt, analysis);
-      // Mescla contatos extraídos do prompt original (telefone/email/etc.)
-      const c = extractContact(data.prompt);
-      site = {
-        ...site,
-        contact: {
-          phone: site.contact.phone || c.phone,
-          email: site.contact.email || c.email,
-          address: site.contact.address || c.address,
-          whatsapp: site.contact.whatsapp || c.whatsapp,
-          instagram: site.contact.instagram || c.instagram,
-        },
-      };
-      // FASE 5 — título inteligente (nunca o prompt)
+      // ❌ Contato NUNCA é extraído do prompt. Permanece como veio do JSON (ou vazio).
+
+      // Brand engine — gera nome real, garantidamente diferente do prompt
       const safeBrand = ensureBrand(site.brand, data.prompt, analysis.brandHints);
-      if (!safeBrand) {
-        try {
-          const { text } = await aiGateway.generate({
-            userId: context.userId,
-            taskType: "simple",
-            rateLimit: false,
-            request: {
-              temperature: 0.9,
-              system: "Gere SOMENTE um nome comercial curto (1-3 palavras, PT-BR ou inglês), memorável, sem aspas, sem pontuação, sem frase. Apenas o nome.",
-              prompt: `Nicho: ${analysis.niche}. Estilo: ${analysis.visualStyle}. Cidade: ${analysis.city}. Sugestões: ${analysis.brandHints.join(", ")}.`,
-            },
-          });
-          const name = text.replace(/["'.\n]/g, "").trim().split(/\s+/).slice(0, 3).join(" ");
-          if (name) site = { ...site, brand: name, footer: `© ${name}. Todos os direitos reservados.` };
-        } catch { /* mantém */ }
-      } else if (safeBrand !== site.brand) {
-        site = { ...site, brand: safeBrand, footer: `© ${safeBrand}. Todos os direitos reservados.` };
+      let finalBrand = safeBrand || site.brand;
+      if (!safeBrand || brandLeaksPrompt(finalBrand, data.prompt)) {
+        finalBrand = await generateBrandName(analysis, data.prompt, context.userId, variationSeed);
+      }
+      if (finalBrand !== site.brand) {
+        site = { ...site, brand: finalBrand, footer: `© ${finalBrand}. Todos os direitos reservados.` };
       }
       return await addSearchedImages(site, context.userId);
     };
 
-    try {
+    const runAndFinalize = async () => {
       const { text } = await runGeneration();
       const parsed = extractJsonObject(text);
-      if (parsed) return await finalize(normalizeSite(parsed));
-      throw new Error("invalid-json");
+      if (!parsed) throw new Error("invalid-json");
+      let site = normalizeSite(parsed);
+      // Regeneração automática se a IA ainda ecoou o prompt em vários campos
+      const echoes = countEchoes(site, data.prompt);
+      console.log("[site-generator][echoes]", { count: echoes });
+      if (echoes >= 4) {
+        console.warn("[site-generator] muitos ecos do prompt, regenerando uma vez");
+        const retry = await runGeneration();
+        const reparsed = extractJsonObject(retry.text);
+        if (reparsed) site = normalizeSite(reparsed);
+      }
+      return await finalize(site);
+    };
+
+    try {
+      return await runAndFinalize();
     } catch (error) {
+
       const errStr = String(error);
       const isOutOfCredits = errStr.includes("Payment Required") || errStr.includes("402") || /esgotad/i.test(errStr);
       const isRateLimit = errStr.includes("RATE_LIMIT") || errStr.includes("429");

@@ -387,53 +387,87 @@ function escapeHtml(value: string) {
 }
 
 function inferFallbackBrand(message: string, projectName: string) {
+  // SOMENTE captura nome quando o usuário disser explicitamente "chamada/chamado/nome é/marca é X".
   const explicit = message.match(
-    /(?:marca|empresa|neg[óo]cio|site|nome)\s*(?:é|:|-)?\s*([A-ZÀ-Ú0-9][\wÀ-ÿ0-9& .'-]{2,48})/i,
+    /(?:chamad[oa]|nome\s*(?:é|e|:)|marca\s*(?:é|e|:)|empresa\s*(?:é|e|:))\s+([A-ZÀ-Ú][\wÀ-ÿ0-9& .'-]{2,40})/i,
   )?.[1];
-  return (explicit || projectName || "Nexora Site").replace(/\s+/g, " ").trim().slice(0, 48);
+  if (explicit) return explicit.replace(/\s+/g, " ").trim().slice(0, 40);
+  if (projectName && !/^novo site$/i.test(projectName)) {
+    return projectName.replace(/\s+/g, " ").trim().slice(0, 40);
+  }
+  // Fallback: pool determinístico por nicho (NUNCA o prompt).
+  const niche = detectNicheLocal(message);
+  return pickBrandFromPool(niche, message);
 }
 
 function buildLocalBuilderHtml(message: string, projectName: string, currentHtml?: string | null) {
   if (currentHtml && currentHtml.length > 200) {
     return `<!--SITE_START-->${currentHtml.replace(
       /<\/body>/i,
-      `\n<!-- Nexora: solicitação preservada em modo local após indisponibilidade temporária dos provedores próprios: ${escapeHtml(
-        message.slice(0, 300),
-      )} -->\n</body>`,
+      `\n<!-- Nexora: solicitação preservada em modo local após indisponibilidade temporária dos provedores próprios. -->\n</body>`,
     )}<!--SITE_END-->`;
   }
 
+  const niche = detectNicheLocal(message);
+  const plan = buildDesignPlan(niche, message);
+  const copy = NICHE_COPY[niche];
   const brand = escapeHtml(inferFallbackBrand(message, projectName));
-  const brief = escapeHtml(message.trim().slice(0, 900));
-  const niche = escapeHtml(
-    message.replace(/\s+/g, " ").trim().slice(0, 140) || "presença digital premium",
-  );
+  const p = plan.palette;
+  const fontHref = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(plan.font).replace(/%20/g, "+")}:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap`;
+  const heroTitle = escapeHtml(copy.heroTitle(brand));
+  const heroLayout = plan.hero === "center" ? "center" : "split";
+
   return `<!--SITE_START--><!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${brand} | Site premium</title>
-  <meta name="description" content="Site profissional da ${brand}, criado com estrutura responsiva, seções de conversão e identidade premium." />
+  <title>${brand} | Site oficial</title>
+  <meta name="description" content="${brand} — ${escapeHtml(copy.lead)}" />
   <meta property="og:title" content="${brand}" />
-  <meta property="og:description" content="Experiência digital premium, responsiva e pronta para conversão." />
+  <meta property="og:description" content="${escapeHtml(copy.lead)}" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="${fontHref}" rel="stylesheet">
   <style>
-    :root{color-scheme:dark;--bg:#080b12;--surface:#101827;--text:#f8fafc;--muted:#a8b3c7;--accent:#14f195;--accent2:#38bdf8;--line:rgba(255,255,255,.12)}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(circle at 20% 0%,rgba(20,241,149,.12),transparent 32%),linear-gradient(135deg,#070913,#101827 52%,#05070d);color:var(--text);font-family:Manrope,system-ui,sans-serif;overflow-x:hidden}a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 32px));margin:auto}.nav{position:sticky;top:0;z-index:10;background:rgba(8,11,18,.78);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}.navin{height:76px;display:flex;align-items:center;justify-content:space-between;gap:18px}.logo{display:flex;align-items:center;gap:10px;font-weight:800}.mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 16px 50px rgba(20,241,149,.25)}.links{display:flex;gap:22px;color:var(--muted);font-size:14px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#041016;font-weight:800;box-shadow:0 18px 45px rgba(20,241,149,.18);border:0}.ghost{background:transparent;color:var(--text);border:1px solid var(--line);box-shadow:none}.hero{padding:88px 0 70px}.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:42px;align-items:center}.eyebrow{color:var(--accent);font-weight:800;letter-spacing:.14em;font-size:12px;text-transform:uppercase}.h1{font-family:'Bricolage Grotesque',Manrope,sans-serif;font-size:clamp(42px,7vw,86px);line-height:.94;margin:18px 0 20px;letter-spacing:0}.lead{font-size:clamp(18px,2vw,22px);line-height:1.65;color:var(--muted);max-width:680px}.actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}.visual{min-height:460px;border:1px solid var(--line);border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.02));box-shadow:0 30px 90px rgba(0,0,0,.35);position:relative;overflow:hidden}.visual:before{content:"";position:absolute;inset:30px;border-radius:22px;background:linear-gradient(135deg,rgba(20,241,149,.22),rgba(56,189,248,.18));filter:blur(.2px)}.panel{position:absolute;left:34px;right:34px;bottom:34px;padding:24px;border:1px solid var(--line);border-radius:20px;background:rgba(8,11,18,.72);backdrop-filter:blur(14px)}.metric{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}.metric div{padding:14px;border-radius:14px;background:rgba(255,255,255,.06);color:var(--muted)}section{padding:70px 0;border-top:1px solid var(--line)}.section-title{font-family:'Bricolage Grotesque',Manrope,sans-serif;font-size:clamp(30px,4vw,52px);line-height:1.05;margin:0 0 16px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}.card{padding:28px;border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.055);min-width:0}.card h3{font-size:21px;margin:0 0 10px}.card p{color:var(--muted);line-height:1.65;margin:0}.tag{display:inline-flex;margin-bottom:18px;color:#041016;background:var(--accent);border-radius:999px;padding:7px 12px;font-weight:800;font-size:12px}.split{display:grid;grid-template-columns:.9fr 1.1fr;gap:32px;align-items:start}.brief{white-space:pre-wrap;overflow-wrap:anywhere}.footer{padding:44px 0;color:var(--muted)}@media(max-width:820px){.links{display:none}.grid,.split,.cards{grid-template-columns:1fr}.hero{padding-top:56px}.visual{min-height:340px}.navin{height:66px}.metric{grid-template-columns:1fr}.btn{width:100%}.actions{width:100%}}
+    :root{--bg:${p.bg};--surface:${p.surface};--text:${p.text};--muted:${p.muted};--accent:${p.accent};--accent2:${p.accent2};--line:rgba(255,255,255,.10)}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+    a{color:inherit;text-decoration:none}
+    .wrap{width:min(1180px,calc(100% - 32px));margin:auto}
+    .nav{position:sticky;top:0;z-index:10;background:color-mix(in oklab, var(--bg) 78%, transparent);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+    .navin{height:72px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .logo{display:flex;align-items:center;gap:10px;font-family:'${plan.font}',Inter,sans-serif;font-weight:800;letter-spacing:-.01em}
+    .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+    .links{display:flex;gap:24px;color:var(--muted);font-size:14px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;background:var(--accent);color:#0a0a0a;font-weight:700;border:0;cursor:pointer;transition:transform .15s}
+    .btn:hover{transform:translateY(-1px)}
+    .ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+    .hero{padding:${heroLayout === "center" ? "120px 0 100px" : "92px 0 76px"}}
+    .eyebrow{display:inline-block;color:var(--accent);font-weight:700;letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin-bottom:18px;padding:6px 12px;border:1px solid color-mix(in oklab, var(--accent) 35%, transparent);border-radius:999px}
+    h1.h1{font-family:'${plan.font}',Inter,sans-serif;font-size:clamp(40px,6.4vw,76px);line-height:1.02;letter-spacing:-.02em;margin:0 0 22px;font-weight:800}
+    .lead{font-size:clamp(17px,1.6vw,20px);line-height:1.6;color:var(--muted);max-width:620px${heroLayout === "center" ? ";margin-left:auto;margin-right:auto" : ""}}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px${heroLayout === "center" ? ";justify-content:center" : ""}}
+    ${heroLayout === "split" ? `.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}.visual{aspect-ratio:4/5;border-radius:24px;background:linear-gradient(145deg,color-mix(in oklab, var(--accent) 28%, var(--surface)),var(--surface));border:1px solid var(--line);position:relative;overflow:hidden}.visual:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 20%,color-mix(in oklab, var(--accent2) 40%, transparent),transparent 55%)}` : `.hero .wrap{text-align:center}`}
+    section.block{padding:96px 0;border-top:1px solid var(--line)}
+    .stag{display:inline-block;color:var(--accent);font-weight:700;letter-spacing:.16em;font-size:12px;text-transform:uppercase;margin-bottom:14px}
+    .section-title{font-family:'${plan.font}',Inter,sans-serif;font-size:clamp(28px,3.6vw,46px);line-height:1.08;letter-spacing:-.015em;margin:0 0 18px;font-weight:800;max-width:780px}
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:36px}
+    .card{padding:30px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
+    .card h3{font-family:'${plan.font}',Inter,sans-serif;font-size:20px;margin:0 0 10px;font-weight:700}
+    .card p{color:var(--muted);line-height:1.6;margin:0;font-size:15px}
+    .cta{padding:120px 0;text-align:center;background:linear-gradient(180deg,transparent,color-mix(in oklab, var(--accent) 8%, var(--bg)))}
+    .footer{padding:40px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+    @media(max-width:820px){.links{display:none}${heroLayout === "split" ? ".grid{grid-template-columns:1fr}.visual{aspect-ratio:3/2}" : ""}.cards{grid-template-columns:1fr}.hero{padding:64px 0 48px}section.block{padding:64px 0}.cta{padding:80px 0}}
   </style>
 </head>
 <body>
-  <nav class="nav"><div class="wrap navin"><div class="logo"><span class="mark"></span><span>${brand}</span></div><div class="links"><a href="#solucao">Solução</a><a href="#beneficios">Benefícios</a><a href="#contato">Contato</a></div><a class="btn" href="#contato">Começar agora</a></div></nav>
+  <nav class="nav"><div class="wrap navin"><div class="logo"><span class="mark"></span><span>${brand}</span></div><div class="links"><a href="#diferenciais">Diferenciais</a><a href="#contato">Contato</a></div><a class="btn" href="#contato">${escapeHtml(copy.cta1)}</a></div></nav>
   <main>
-    <section class="hero"><div class="wrap grid"><div><div class="eyebrow">SITE PREMIUM GERADO PELA NEXORA</div><h1 class="h1">${brand} com presença digital de alto impacto.</h1><p class="lead">Uma experiência responsiva, clara e focada em conversão para apresentar ${niche} com autoridade desde o primeiro acesso.</p><div class="actions"><a class="btn" href="#contato">Quero uma proposta</a><a class="btn ghost" href="#beneficios">Ver diferenciais</a></div></div><div class="visual" aria-label="Prévia visual do projeto"><div class="panel"><strong>Estrutura pronta para publicar</strong><div class="metric"><div><b>SEO</b><br/>Base otimizada</div><div><b>Mobile</b><br/>Responsivo</div><div><b>CTA</b><br/>Conversão</div></div></div></div></div></section>
-    <section id="solucao"><div class="wrap split"><div><span class="tag">ESTRATÉGIA</span><h2 class="section-title">Construído para explicar, convencer e gerar ação.</h2></div><p class="lead brief">${brief}</p></div></section>
-    <section id="beneficios"><div class="wrap"><span class="tag">DIFERENCIAIS</span><h2 class="section-title">Tudo que um site profissional precisa.</h2><div class="cards"><article class="card"><h3>Identidade premium</h3><p>Paleta, tipografia e composição visual com percepção de marca forte.</p></article><article class="card"><h3>Copy objetiva</h3><p>Mensagens diretas para deixar claro o valor da oferta e reduzir objeções.</p></article><article class="card"><h3>Pronto para evoluir</h3><p>Base em HTML responsivo, fácil de publicar, editar e expandir com novas seções.</p></article></div></div></section>
-    <section id="contato"><div class="wrap"><h2 class="section-title">Vamos transformar visitas em oportunidades.</h2><p class="lead">Use este espaço para telefone, WhatsApp, formulário, agenda ou checkout conforme o objetivo do negócio.</p><div class="actions"><a class="btn" href="mailto:contato@exemplo.com">Entrar em contato</a></div></div></section>
+    <section class="hero"><div class="wrap${heroLayout === "split" ? " grid" : ""}"><div><span class="eyebrow">${escapeHtml(copy.eyebrow)}</span><h1 class="h1">${heroTitle}</h1><p class="lead">${escapeHtml(copy.lead)}</p><div class="actions"><a class="btn" href="#contato">${escapeHtml(copy.cta1)}</a><a class="btn ghost" href="#diferenciais">${escapeHtml(copy.cta2)}</a></div></div>${heroLayout === "split" ? `<div class="visual" aria-hidden="true"></div>` : ""}</div></section>
+    <section class="block" id="diferenciais"><div class="wrap"><span class="stag">${escapeHtml(copy.benefitsTag)}</span><h2 class="section-title">${escapeHtml(copy.benefitsTitle)}</h2><div class="cards">${copy.cards.map((c) => `<article class="card"><h3>${escapeHtml(c.h)}</h3><p>${escapeHtml(c.p)}</p></article>`).join("")}</div></div></section>
+    <section class="cta" id="contato"><div class="wrap"><h2 class="section-title" style="margin-left:auto;margin-right:auto">${escapeHtml(copy.contactTitle)}</h2><p class="lead" style="margin-left:auto;margin-right:auto">${escapeHtml(copy.contactLead)}</p><div class="actions" style="justify-content:center"><a class="btn" href="mailto:contato@exemplo.com">${escapeHtml(copy.contactCta)}</a></div></div></section>
   </main>
-  <footer class="footer"><div class="wrap">© ${brand}. Todos os direitos reservados.</div></footer>
+  <footer class="footer"><div class="wrap">© ${brand} · Todos os direitos reservados.</div></footer>
 </body>
 </html><!--SITE_END-->`;
 }

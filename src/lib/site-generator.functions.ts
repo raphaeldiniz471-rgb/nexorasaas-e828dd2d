@@ -763,18 +763,24 @@ export const generateSite = createServerFn({ method: "POST" })
 
     const promptText = `${brainBriefing}
 
-PROMPT ORIGINAL DO USUÁRIO: "${data.prompt}"
-
-Use TODAS as informações de contato/links/números do prompt original.${refsBriefing}${integrationsBriefing}
+ATENÇÃO — REGRA INVIOLÁVEL DE CONTEÚDO:
+O prompt do usuário foi processado pelo módulo de análise (briefing acima) e NÃO está disponível para você.
+Você NÃO recebe o texto original e NÃO pode produzir frases que pareçam tradução literal de um pedido.
+Trabalhe SOMENTE a partir do briefing (nicho, público, objetivo, diferenciais, tom, estilo, CTA, sugestões de nome).
+PROIBIDO em QUALQUER campo de texto (brand, tagline, hero, cta, features, faq, footer):
+- frases como "crie um site...", "preciso de uma página...", "site sobre...", "landing para...", "página para...".
+- usar o nome do nicho cru como marca (ex.: "Barbearia", "Restaurante", "Clínica" isolados).
+- copiar o briefing como headline/sub/CTA — REESCREVA com copy comercial real.
+Dados de contato (telefone/email/whatsapp/instagram/endereço) virão de OUTRA etapa — devolva strings vazias.${refsBriefing}${integrationsBriefing}
 
 Retorne EXATAMENTE este JSON (sem markdown, sem comentários):
 {
-  "brand": "nome comercial curto e memorável — JAMAIS use o prompt como nome",
-  "tagline": "posicionamento específico do nicho ${analysis.niche}",
+  "brand": "nome comercial inventado, curto (1-3 palavras), memorável",
+  "tagline": "posicionamento autoral do nicho ${analysis.niche} (até 90 caracteres)",
   "palette": { "bg": "#hex", "surface": "#hex", "text": "#hex", "muted": "#hex", "accent": "#hex", "accent2": "#hex" },
   "font": "Inter|Manrope|Plus Jakarta Sans|Space Grotesk|Sora|Outfit|Lexend",
   "style": { "layout": "minimal|bold|classic", "density": "compact|spacious", "mood": "mood visual em inglês" },
-  "hero": { "eyebrow": "tag caps", "headline": "5-9 palavras com promessa concreta do nicho", "sub": "subheadline com benefício real", "ctaPrimary": "${analysis.cta}", "ctaSecondary": "CTA secundário" },
+  "hero": { "eyebrow": "tag caps", "headline": "5-9 palavras, promessa concreta, NÃO descreve o pedido", "sub": "subheadline com benefício real", "ctaPrimary": "${analysis.cta}", "ctaSecondary": "CTA secundário" },
   "features": [{ "title": "", "desc": "", "icon": "emoji" }, ...4 a 6 itens RELACIONADOS AO NICHO ${analysis.niche}],
   "stats": [{ "value": "", "label": "" }, ...2 a 4 itens plausíveis para o nicho],
   "testimonials": [{ "quote": "", "name": "", "role": "" }, ...2 a 4 itens com vocabulário do nicho],
@@ -783,7 +789,6 @@ Retorne EXATAMENTE este JSON (sem markdown, sem comentários):
   "cta": { "headline": "oferta irresistível do nicho", "sub": "quebra de objeção", "button": "CTA final" },
   "footer": "© Marca. Todos os direitos reservados.",
   "contact": { "phone": "", "email": "", "address": "", "whatsapp": "", "instagram": "" },
-  "prompt_original": "briefing integral",
   "imageKeywords": ["5 buscas em INGLÊS ultraespecíficas do nicho ${analysis.niche} + ${analysis.visualStyle} + 4k professional"]
 }
 SEED: ${variationSeed}.`;

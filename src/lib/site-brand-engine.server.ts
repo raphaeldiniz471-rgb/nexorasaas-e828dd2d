@@ -98,12 +98,14 @@ export function brandLeaksPrompt(brand: string, prompt: string): boolean {
   return overlap / b.size >= 0.5;
 }
 
-function pickFromPool(niche: NicheKey, seed: string): string {
+/** Escolhe um nome do pool de forma determinística (sem LLM). */
+export function pickBrandFromPool(niche: NicheKey, seed: string): string {
   const pool = POOLS[niche] ?? POOLS.landing;
   let h = 2166136261;
   for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
   return pool[Math.abs(h) % pool.length];
 }
+
 
 /**
  * Gera um nome comercial garantidamente diferente do prompt.

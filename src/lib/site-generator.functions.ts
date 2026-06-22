@@ -2,6 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { aiGateway } from "./ai/gateway.server";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
+import {
+  analyzePrompt,
+  fetchNicheLibrary,
+  briefingForPrompt,
+  ensureBrand,
+  type PromptAnalysis,
+} from "./site-brain.server";
 
 const FONT_OPTIONS = [
   "Inter",
@@ -743,30 +750,43 @@ export const generateSite = createServerFn({ method: "POST" })
       : "";
 
 
-    const promptText = `Gere a especificação de um site PREMIUM para: "${data.prompt}".
+    // ═══ FASE 1+2+3: ANÁLISE + BIBLIOTECA NEXORA + PLANEJAMENTO ═══
+    const analysis: PromptAnalysis = await analyzePrompt(data.prompt, context.userId);
+    const library = await fetchNicheLibrary(analysis.niche);
+    const brainBriefing = briefingForPrompt(analysis, library);
+    console.log("[site-generator][brain]", {
+      niche: analysis.niche,
+      city: analysis.city,
+      components: library.components.length,
+      refs: library.references.length,
+    });
 
-Use TODAS as informações do prompt: contatos, links, números, nomes e detalhes comerciais.${refsBriefing}${integrationsBriefing}
+    const promptText = `${brainBriefing}
 
-Retorne EXATAMENTE este JSON:
+PROMPT ORIGINAL DO USUÁRIO: "${data.prompt}"
+
+Use TODAS as informações de contato/links/números do prompt original.${refsBriefing}${integrationsBriefing}
+
+Retorne EXATAMENTE este JSON (sem markdown, sem comentários):
 {
-  "brand": "nome curto",
-  "tagline": "posicionamento curto",
+  "brand": "nome comercial curto e memorável — JAMAIS use o prompt como nome",
+  "tagline": "posicionamento específico do nicho ${analysis.niche}",
   "palette": { "bg": "#hex", "surface": "#hex", "text": "#hex", "muted": "#hex", "accent": "#hex", "accent2": "#hex" },
   "font": "Inter|Manrope|Plus Jakarta Sans|Space Grotesk|Sora|Outfit|Lexend",
-  "style": { "layout": "minimal|bold|classic", "density": "compact|spacious", "mood": "mood visual em inglês (ex: moody, airy, vibrant)" },
-  "hero": { "eyebrow": "tag caps", "headline": "headline 5-9 palavras", "sub": "subheadline com benefício", "ctaPrimary": "CTA conversão", "ctaSecondary": "CTA secundário" },
-  "features": [{ "title": "", "desc": "", "icon": "emoji" }, ...4 a 6 itens],
-  "stats": [{ "value": "", "label": "" }, ...2 a 4 itens],
-  "testimonials": [{ "quote": "", "name": "", "role": "" }, ...2 a 4 itens],
+  "style": { "layout": "minimal|bold|classic", "density": "compact|spacious", "mood": "mood visual em inglês" },
+  "hero": { "eyebrow": "tag caps", "headline": "5-9 palavras com promessa concreta do nicho", "sub": "subheadline com benefício real", "ctaPrimary": "${analysis.cta}", "ctaSecondary": "CTA secundário" },
+  "features": [{ "title": "", "desc": "", "icon": "emoji" }, ...4 a 6 itens RELACIONADOS AO NICHO ${analysis.niche}],
+  "stats": [{ "value": "", "label": "" }, ...2 a 4 itens plausíveis para o nicho],
+  "testimonials": [{ "quote": "", "name": "", "role": "" }, ...2 a 4 itens com vocabulário do nicho],
   "pricing": [{ "name": "", "price": "", "features": [], "highlight": boolean }],
-  "faq": [{ "q": "", "a": "" }, ...3 a 5 itens],
-  "cta": { "headline": "oferta irresistível", "sub": "quebra de objeção", "button": "CTA final" },
+  "faq": [{ "q": "", "a": "" }, ...3 a 5 itens REAIS do nicho ${analysis.niche}],
+  "cta": { "headline": "oferta irresistível do nicho", "sub": "quebra de objeção", "button": "CTA final" },
   "footer": "© Marca. Todos os direitos reservados.",
   "contact": { "phone": "", "email": "", "address": "", "whatsapp": "", "instagram": "" },
   "prompt_original": "briefing integral",
-  "imageKeywords": ["5 buscas em INGLÊS específicas (nicho + mood + 4k professional)."]
+  "imageKeywords": ["5 buscas em INGLÊS ultraespecíficas do nicho ${analysis.niche} + ${analysis.visualStyle} + 4k professional"]
 }
-Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`;
+SEED: ${variationSeed}.`;
 
     const userContent = imageRefs.length
       ? [
@@ -806,10 +826,34 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`;
       });
 
 
+    const finalize = async (site: SiteSpec) => {
+      // FASE 5 — título inteligente (nunca o prompt)
+      const safeBrand = ensureBrand(site.brand, data.prompt, analysis.brandHints);
+      if (!safeBrand) {
+        try {
+          const { text } = await aiGateway.generate({
+            userId: context.userId,
+            taskType: "simple",
+            rateLimit: false,
+            request: {
+              temperature: 0.9,
+              system: "Gere SOMENTE um nome comercial curto (1-3 palavras, PT-BR ou inglês), memorável, sem aspas, sem pontuação, sem frase. Apenas o nome.",
+              prompt: `Nicho: ${analysis.niche}. Estilo: ${analysis.visualStyle}. Cidade: ${analysis.city}. Prompt: ${data.prompt}.`,
+            },
+          });
+          const name = text.replace(/["'.\n]/g, "").trim().split(/\s+/).slice(0, 3).join(" ");
+          if (name) site = { ...site, brand: name, footer: `© ${name}. Todos os direitos reservados.` };
+        } catch { /* mantém */ }
+      } else if (safeBrand !== site.brand) {
+        site = { ...site, brand: safeBrand, footer: `© ${safeBrand}. Todos os direitos reservados.` };
+      }
+      return await addSearchedImages(site, context.userId);
+    };
+
     try {
       const { text } = await runGeneration();
       const parsed = extractJsonObject(text);
-      if (parsed) return await addSearchedImages(normalizeSite(parsed), context.userId);
+      if (parsed) return await finalize(normalizeSite(parsed));
       throw new Error("invalid-json");
     } catch (error) {
       const errStr = String(error);
@@ -828,7 +872,7 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`;
           : "";
       if (rawText) {
         const parsed = extractJsonObject(rawText);
-        if (parsed) return await addSearchedImages(normalizeSite(parsed), context.userId);
+        if (parsed) return await finalize(normalizeSite(parsed));
       }
 
       try {
@@ -842,7 +886,7 @@ Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`;
           },
         });
         const reparsed = extractJsonObject(text);
-        if (reparsed) return await addSearchedImages(normalizeSite(reparsed), context.userId);
+        if (reparsed) return await finalize(normalizeSite(reparsed));
       } catch (fixErr) {
         console.error("generateSite fix-pass failed", fixErr);
       }

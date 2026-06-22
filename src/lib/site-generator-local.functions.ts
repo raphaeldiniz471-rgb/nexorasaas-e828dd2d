@@ -241,7 +241,7 @@ const NICHES: NichePreset[] = [
 
 const GENERIC: NichePreset = {
   match: /.*/,
-    nicheKey: "landing",
+  nicheKey: "landing",
   brandSuffix: "Studio",
   tagline: "Presença digital com padrão premium.",
   mood: "moderno, profissional, premium",

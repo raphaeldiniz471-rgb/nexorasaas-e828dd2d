@@ -826,10 +826,34 @@ SEED: ${variationSeed}.`;
       });
 
 
+    const finalize = async (site: SiteSpec) => {
+      // FASE 5 — título inteligente (nunca o prompt)
+      const safeBrand = ensureBrand(site.brand, data.prompt, analysis.brandHints);
+      if (!safeBrand) {
+        try {
+          const { text } = await aiGateway.generate({
+            userId: context.userId,
+            taskType: "simple",
+            rateLimit: false,
+            request: {
+              temperature: 0.9,
+              system: "Gere SOMENTE um nome comercial curto (1-3 palavras, PT-BR ou inglês), memorável, sem aspas, sem pontuação, sem frase. Apenas o nome.",
+              prompt: `Nicho: ${analysis.niche}. Estilo: ${analysis.visualStyle}. Cidade: ${analysis.city}. Prompt: ${data.prompt}.`,
+            },
+          });
+          const name = text.replace(/["'.\n]/g, "").trim().split(/\s+/).slice(0, 3).join(" ");
+          if (name) site = { ...site, brand: name, footer: `© ${name}. Todos os direitos reservados.` };
+        } catch { /* mantém */ }
+      } else if (safeBrand !== site.brand) {
+        site = { ...site, brand: safeBrand, footer: `© ${safeBrand}. Todos os direitos reservados.` };
+      }
+      return await addSearchedImages(site, context.userId);
+    };
+
     try {
       const { text } = await runGeneration();
       const parsed = extractJsonObject(text);
-      if (parsed) return await addSearchedImages(normalizeSite(parsed), context.userId);
+      if (parsed) return await finalize(normalizeSite(parsed));
       throw new Error("invalid-json");
     } catch (error) {
       const errStr = String(error);

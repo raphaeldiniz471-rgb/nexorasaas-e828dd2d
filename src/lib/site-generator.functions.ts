@@ -6,9 +6,12 @@ import {
   analyzePrompt,
   fetchNicheLibrary,
   briefingForPrompt,
+  buildLibrarySkeleton,
   ensureBrand,
   type PromptAnalysis,
 } from "./site-brain.server";
+import { generateBrandName, brandLeaksPrompt } from "./site-brand-engine.server";
+
 
 const FONT_OPTIONS = [
   "Inter",

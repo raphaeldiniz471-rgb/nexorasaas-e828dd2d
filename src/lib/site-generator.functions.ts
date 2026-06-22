@@ -832,6 +832,20 @@ SEED: ${variationSeed}.`;
 
 
     const finalize = async (site: SiteSpec) => {
+      // Sanitização dura — remove qualquer eco do prompt nos campos textuais
+      site = sanitizePromptEcho(site, data.prompt, analysis);
+      // Mescla contatos extraídos do prompt original (telefone/email/etc.)
+      const c = extractContact(data.prompt);
+      site = {
+        ...site,
+        contact: {
+          phone: site.contact.phone || c.phone,
+          email: site.contact.email || c.email,
+          address: site.contact.address || c.address,
+          whatsapp: site.contact.whatsapp || c.whatsapp,
+          instagram: site.contact.instagram || c.instagram,
+        },
+      };
       // FASE 5 — título inteligente (nunca o prompt)
       const safeBrand = ensureBrand(site.brand, data.prompt, analysis.brandHints);
       if (!safeBrand) {
@@ -843,7 +857,7 @@ SEED: ${variationSeed}.`;
             request: {
               temperature: 0.9,
               system: "Gere SOMENTE um nome comercial curto (1-3 palavras, PT-BR ou inglês), memorável, sem aspas, sem pontuação, sem frase. Apenas o nome.",
-              prompt: `Nicho: ${analysis.niche}. Estilo: ${analysis.visualStyle}. Cidade: ${analysis.city}. Prompt: ${data.prompt}.`,
+              prompt: `Nicho: ${analysis.niche}. Estilo: ${analysis.visualStyle}. Cidade: ${analysis.city}. Sugestões: ${analysis.brandHints.join(", ")}.`,
             },
           });
           const name = text.replace(/["'.\n]/g, "").trim().split(/\s+/).slice(0, 3).join(" ");

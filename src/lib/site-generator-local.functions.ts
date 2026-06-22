@@ -34,8 +34,8 @@ const GENERIC_PRICING: SiteSpec["pricing"] = [
 
 const NICHES: NichePreset[] = [
   {
-    nicheKey: "barbearia",
     match: /barbear|barber/i,
+    nicheKey: "barbearia",
     brandSuffix: "Barber Club",
     tagline: "Estilo, navalha e atitude.",
     mood: "masculino e premium",
@@ -71,9 +71,9 @@ const NICHES: NichePreset[] = [
       { eyebrow: "DESDE 2015", headline: "O ritual de quem se cuida.", sub: "Corte, barba e estilo com acabamento impecável.", ctaPrimary: "Reservar agora", ctaSecondary: "Conhecer espaço" },
     ],
   },
-    nicheKey: "clinica",
   {
     match: /odonto|dentist|sorri|clinic[ao]/i,
+    nicheKey: "clinica",
     brandSuffix: "Odonto",
     tagline: "Sorriso saudável, atendimento humano.",
     mood: "clínico, leve e confiável",
@@ -103,10 +103,10 @@ const NICHES: NichePreset[] = [
     hero: [
       { eyebrow: "CLÍNICA ODONTOLÓGICA", headline: "Seu sorriso em mãos especialistas.", sub: "Tratamentos completos com tecnologia e cuidado humano.", ctaPrimary: "Agendar avaliação", ctaSecondary: "Conhecer tratamentos" },
     ],
-    nicheKey: "salao",
   },
   {
     match: /estetic|beleza|sal[aã]o|spa|skin/i,
+    nicheKey: "salao",
     brandSuffix: "Beauty",
     tagline: "Sua beleza no centro de tudo.",
     mood: "feminino, sofisticado, acolhedor",
@@ -135,11 +135,11 @@ const NICHES: NichePreset[] = [
     ],
     hero: [
       { eyebrow: "BELEZA & BEM-ESTAR", headline: "Cuide de você como merece.", sub: "Tratamentos de estética facial e corporal com resultados reais.", ctaPrimary: "Agendar agora", ctaSecondary: "Ver serviços" },
-    nicheKey: "imobiliaria",
     ],
   },
   {
     match: /imob|imovel|imóve|real ?estate|corretor/i,
+    nicheKey: "imobiliaria",
     brandSuffix: "Imóveis",
     tagline: "Encontre o lar perfeito.",
     mood: "elegante, confiável, premium",
@@ -166,12 +166,12 @@ const NICHES: NichePreset[] = [
       { q: "Atendem outras cidades?", a: "Sim, sob demanda em toda região metropolitana." },
     ],
     hero: [
-    nicheKey: "restaurante",
       { eyebrow: "IMÓVEIS DE ALTO PADRÃO", headline: "O imóvel ideal está aqui.", sub: "Curadoria exclusiva e atendimento sob medida.", ctaPrimary: "Ver imóveis", ctaSecondary: "Falar com consultor" },
     ],
   },
   {
     match: /restaurante|hamburg|pizza|comida|gastr/i,
+    nicheKey: "restaurante",
     brandSuffix: "Cozinha",
     tagline: "Sabor que marca.",
     mood: "acolhedor, saboroso, vibrante",
@@ -197,13 +197,13 @@ const NICHES: NichePreset[] = [
       { q: "Tem opções vegetarianas?", a: "Sim, cardápio amplo para todos os gostos." },
       { q: "Fazem eventos?", a: "Sim, eventos privados e fechamento de espaço." },
     ],
-    nicheKey: "academia",
     hero: [
       { eyebrow: "GASTRONOMIA AUTORAL", headline: "Sabores que contam histórias.", sub: "Cozinha apaixonada, ingredientes nobres, ambiente acolhedor.", ctaPrimary: "Fazer reserva", ctaSecondary: "Ver cardápio" },
     ],
   },
   {
     match: /academia|fitness|gym|treino|crossfit/i,
+    nicheKey: "academia",
     brandSuffix: "Fit",
     tagline: "Sua melhor versão começa aqui.",
     mood: "energético, forte, motivador",
@@ -234,7 +234,6 @@ const NICHES: NichePreset[] = [
       { q: "Funciona aos domingos?", a: "Sim, das 8h às 14h." },
     ],
     hero: [
-    nicheKey: "landing",
       { eyebrow: "ACADEMIA PREMIUM", headline: "Treine como um atleta.", sub: "Estrutura, método e equipe pra você atingir o próximo nível.", ctaPrimary: "Matricular agora", ctaSecondary: "Visitar a unidade" },
     ],
   },
@@ -242,6 +241,7 @@ const NICHES: NichePreset[] = [
 
 const GENERIC: NichePreset = {
   match: /.*/,
+    nicheKey: "landing",
   brandSuffix: "Studio",
   tagline: "Presença digital com padrão premium.",
   mood: "moderno, profissional, premium",

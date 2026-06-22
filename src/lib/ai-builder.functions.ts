@@ -2,6 +2,250 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
+import { pickBrandFromPool } from "./site-brand-engine.server";
+import { buildDesignPlan } from "./site-design-engine.server";
+import type { NicheKey } from "./site-brain.server";
+
+// Heurística local síncrona — detecta nicho a partir do prompt sem chamar LLM.
+const LOCAL_NICHE_HINTS: Array<[NicheKey, RegExp]> = [
+  ["barbearia",   /\bbarbearia|barber|barbeiro|corte\s+masculino/i],
+  ["salao",       /\bsal[ãa]o|cabeleireiro|est[ée]tica|manicure|beleza\b/i],
+  ["restaurante", /\brestaurante|bistr[ôo]|gastronom|pizzaria|hamb[úu]rguer|cafeteria|caf[ée]\b/i],
+  ["pet",         /\bpet\b|petshop|veterin|banho\s+e\s+tosa|cachorro|gato/i],
+  ["advogado",    /\badvogad|advocacia|jur[íi]dic|escrit[óo]rio\s+de\s+direito/i],
+  ["academia",    /\bacademia|crossfit|personal\b|treino|fitness|muscula/i],
+  ["clinica",     /\bcl[íi]nica|odontolog|dentista|m[ée]dic|fisioterap|psicolog/i],
+  ["ecommerce",   /\becommerce|e-commerce|loja\s+(?:online|virtual)|marketplace/i],
+  ["mercado",     /\bmercado|hortifruti|supermercado|atacad/i],
+  ["saas",        /\bsaas|plataforma|software|sistema|dashboard/i],
+  ["app",         /\bapp\b|aplicativo|mobile\s+app/i],
+  ["agencia",     /\bag[êe]ncia|marketing\s+digital|tr[áa]fego/i],
+  ["curso",       /\bcurso|infoprodut|treinamento|mentoria|ebook/i],
+  ["imobiliaria", /\bimobili|im[óo]v|corretor|aluguel/i],
+  ["influencer",  /\binfluencer|creator|podcast|youtuber|personal\s+brand/i],
+];
+
+function detectNicheLocal(message: string): NicheKey {
+  for (const [k, re] of LOCAL_NICHE_HINTS) if (re.test(message)) return k;
+  return "landing";
+}
+
+// Copy por nicho — substitui o hero/cards/CTA hard-coded genéricos.
+const NICHE_COPY: Record<NicheKey, {
+  eyebrow: string; heroTitle: (b: string) => string; lead: string;
+  cta1: string; cta2: string; benefitsTag: string; benefitsTitle: string;
+  cards: Array<{ h: string; p: string }>;
+  contactTitle: string; contactLead: string; contactCta: string;
+}> = {
+  barbearia: {
+    eyebrow: "BARBEARIA PREMIUM",
+    heroTitle: (b) => `${b}. Corte, barba e atitude no mais alto nível.`,
+    lead: "Ambiente reservado, profissionais autorais e ritual completo para quem leva o próprio estilo a sério.",
+    cta1: "Agendar horário", cta2: "Ver serviços",
+    benefitsTag: "DIFERENCIAIS", benefitsTitle: "A experiência que separa quem corta cabelo de quem cria estilo.",
+    cards: [
+      { h: "Barbeiros autorais", p: "Equipe treinada em técnicas clássicas e contemporâneas, com leitura individual de cada cliente." },
+      { h: "Ritual completo", p: "Toalha quente, navalha, finalização e cuidados pós-corte — não apenas mais um atendimento." },
+      { h: "Reserva ágil", p: "Agendamento direto sem fila, com confirmação e lembrete automáticos." },
+    ],
+    contactTitle: "Reserve o próximo horário.", contactLead: "Escolha o profissional, o serviço e o melhor horário em poucos toques.", contactCta: "Agendar agora",
+  },
+  salao: {
+    eyebrow: "BELEZA & CUIDADO",
+    heroTitle: (b) => `${b}. Beleza autoral com técnica e cuidado real.`,
+    lead: "Atendimento sob medida em coloração, cortes, tratamentos e estética — pensado para destacar o seu melhor.",
+    cta1: "Agendar", cta2: "Ver serviços",
+    benefitsTag: "POR QUE NÓS", benefitsTitle: "Resultado visível, cuidado de verdade.",
+    cards: [
+      { h: "Profissionais autorais", p: "Equipe especializada em cada técnica, do colorimetria a tratamentos avançados." },
+      { h: "Produtos premium", p: "Linhas profissionais de alto desempenho, escolhidas para cada tipo de cabelo e pele." },
+      { h: "Experiência completa", p: "Ambiente acolhedor, agenda organizada e acompanhamento próximo." },
+    ],
+    contactTitle: "Vamos cuidar de você.", contactLead: "Reserve seu horário e receba uma proposta personalizada.", contactCta: "Quero agendar",
+  },
+  restaurante: {
+    eyebrow: "GASTRONOMIA",
+    heroTitle: (b) => `${b}. Sabor, ambiente e hospitalidade em cada visita.`,
+    lead: "Pratos autorais, ingredientes selecionados e um ambiente pensado para encontros memoráveis.",
+    cta1: "Reservar mesa", cta2: "Ver cardápio",
+    benefitsTag: "EXPERIÊNCIA", benefitsTitle: "Uma cozinha que se importa com o detalhe.",
+    cards: [
+      { h: "Ingredientes selecionados", p: "Parcerias com produtores locais para frescor e qualidade em cada prato." },
+      { h: "Ambiente acolhedor", p: "Iluminação, música e serviço pensados para conversas longas e ocasiões especiais." },
+      { h: "Reserva fácil", p: "Garanta sua mesa em poucos toques, com confirmação imediata." },
+    ],
+    contactTitle: "Reserve sua mesa.", contactLead: "Informe data, horário e número de pessoas — entramos em contato para confirmar.", contactCta: "Fazer reserva",
+  },
+  pet: {
+    eyebrow: "CUIDADO PET",
+    heroTitle: (b) => `${b}. Cuidado, carinho e técnica para quem é da família.`,
+    lead: "Banho, tosa, veterinária e produtos premium — tudo num só lugar, com profissionais que amam animais.",
+    cta1: "Agendar serviço", cta2: "Ver pacotes",
+    benefitsTag: "POR QUE CONFIAR", benefitsTitle: "Cuidado completo, do banho à consulta.",
+    cards: [
+      { h: "Equipe especializada", p: "Veterinários, tosadores e cuidadores treinados em manejo de baixo estresse." },
+      { h: "Ambiente seguro", p: "Estrutura higienizada, climatizada e monitorada — pensada para o bem-estar dos pets." },
+      { h: "Linha completa", p: "Banho, tosa, consultas, vacinas e produtos premium em um único atendimento." },
+    ],
+    contactTitle: "Marque o próximo banho ou consulta.", contactLead: "Escolha o serviço, o horário e deixe o restante com a gente.", contactCta: "Agendar",
+  },
+  advogado: {
+    eyebrow: "ADVOCACIA",
+    heroTitle: (b) => `${b}. Defesa técnica, estratégica e próxima do cliente.`,
+    lead: "Atuação consultiva e contenciosa com foco em resultado, transparência e comunicação clara em cada etapa.",
+    cta1: "Agendar consulta", cta2: "Áreas de atuação",
+    benefitsTag: "DIFERENCIAIS", benefitsTitle: "Direito feito com método e proximidade.",
+    cards: [
+      { h: "Atuação multidisciplinar", p: "Equipe com domínio das principais áreas do Direito empresarial e civil." },
+      { h: "Estratégia clara", p: "Diagnóstico, plano e prognóstico realista — você sabe sempre onde está o caso." },
+      { h: "Sigilo e ética", p: "Confidencialidade absoluta e compromisso integral com a boa prática profissional." },
+    ],
+    contactTitle: "Agende uma conversa inicial.", contactLead: "Conte o caso de forma reservada e receba uma análise estratégica.", contactCta: "Falar com o escritório",
+  },
+  academia: {
+    eyebrow: "ALTA PERFORMANCE",
+    heroTitle: (b) => `${b}. Treine sério, evolua com método.`,
+    lead: "Estrutura completa, professores presentes e planos pensados para quem quer resultado real, não vitrine.",
+    cta1: "Aula experimental", cta2: "Ver planos",
+    benefitsTag: "POR QUE TREINAR AQUI", benefitsTitle: "Treino com método, professor e ritmo.",
+    cards: [
+      { h: "Avaliação inicial", p: "Diagnóstico de condicionamento, postura e objetivos antes do primeiro treino." },
+      { h: "Professores na sala", p: "Acompanhamento constante para corrigir execução e ajustar carga em tempo real." },
+      { h: "Equipamentos sérios", p: "Linha profissional para força, condicionamento, mobilidade e recuperação." },
+    ],
+    contactTitle: "Faça sua aula experimental.", contactLead: "Marque o melhor horário — sem compromisso, sem taxa de matrícula no primeiro contato.", contactCta: "Quero experimentar",
+  },
+  clinica: {
+    eyebrow: "SAÚDE & BEM-ESTAR",
+    heroTitle: (b) => `${b}. Cuidado clínico com escuta, técnica e tempo.`,
+    lead: "Especialidades integradas, equipamentos modernos e atendimento humano em cada consulta.",
+    cta1: "Agendar consulta", cta2: "Especialidades",
+    benefitsTag: "POR QUE NOS ESCOLHER", benefitsTitle: "Atendimento que respeita seu tempo e sua saúde.",
+    cards: [
+      { h: "Equipe multiprofissional", p: "Especialistas integrados para um cuidado contínuo e coordenado." },
+      { h: "Tecnologia atual", p: "Equipamentos modernos para diagnóstico preciso e procedimentos seguros." },
+      { h: "Atendimento humano", p: "Tempo de escuta adequado, retorno claro e acompanhamento próximo." },
+    ],
+    contactTitle: "Marque sua consulta.", contactLead: "Escolha a especialidade, o profissional e o melhor horário para você.", contactCta: "Agendar",
+  },
+  ecommerce: {
+    eyebrow: "LOJA OFICIAL",
+    heroTitle: (b) => `${b}. Produtos selecionados, entrega rápida, garantia real.`,
+    lead: "Catálogo curado, pagamento seguro e atendimento ágil em todas as etapas do pedido.",
+    cta1: "Comprar agora", cta2: "Ver coleção",
+    benefitsTag: "POR QUE COMPRAR AQUI", benefitsTitle: "Loja oficial, garantia oficial.",
+    cards: [
+      { h: "Curadoria", p: "Cada item passa por seleção rigorosa — só fica no catálogo o que entregamos com convicção." },
+      { h: "Logística ágil", p: "Despacho em até 24h úteis com rastreamento integrado." },
+      { h: "Garantia direta", p: "Troca facilitada e suporte por canais próprios, sem terceiros." },
+    ],
+    contactTitle: "Precisa de ajuda na escolha?", contactLead: "Fale com um especialista da loja e receba recomendação personalizada.", contactCta: "Falar com a loja",
+  },
+  mercado: {
+    eyebrow: "MERCADO DE BAIRRO",
+    heroTitle: (b) => `${b}. Frescor, preço justo e entrega rápida.`,
+    lead: "Hortifruti, mercearia e refrigerados com seleção diária e atendimento próximo.",
+    cta1: "Comprar com entrega", cta2: "Ver ofertas",
+    benefitsTag: "POR QUE COMPRAR AQUI", benefitsTitle: "Mercado completo, do hortifruti à entrega.",
+    cards: [
+      { h: "Hortifruti diário", p: "Reposição diária com fornecedores locais — frescor garantido em cada compra." },
+      { h: "Entrega rápida", p: "Receba o pedido no mesmo dia em raio de atendimento da loja." },
+      { h: "Atendimento próximo", p: "WhatsApp direto com o mercado para tirar dúvidas e fazer pedidos." },
+    ],
+    contactTitle: "Faça seu pedido.", contactLead: "Compre por WhatsApp ou app e receba em casa no mesmo dia.", contactCta: "Pedir agora",
+  },
+  app: {
+    eyebrow: "APP",
+    heroTitle: (b) => `${b}. A experiência que cabe no seu bolso.`,
+    lead: "Interface rápida, foco no essencial e funções que resolvem — sem ruído.",
+    cta1: "Baixar agora", cta2: "Como funciona",
+    benefitsTag: "FUNCIONALIDADES", benefitsTitle: "Tudo o que você precisa, na medida certa.",
+    cards: [
+      { h: "Rápido de verdade", p: "Arquitetura otimizada para abrir, navegar e concluir tarefas em poucos toques." },
+      { h: "Foco no essencial", p: "Funções que realmente importam, sem excesso de telas ou cliques." },
+      { h: "Sincronizado", p: "Dados disponíveis em qualquer dispositivo, com segurança e privacidade." },
+    ],
+    contactTitle: "Baixe e experimente.", contactLead: "Disponível nas principais lojas — instale gratuitamente em poucos segundos.", contactCta: "Quero baixar",
+  },
+  saas: {
+    eyebrow: "PLATAFORMA",
+    heroTitle: (b) => `${b}. A operação que cresce sem complicar.`,
+    lead: "Plataforma pensada para times que precisam de clareza, velocidade e dados confiáveis em um só lugar.",
+    cta1: "Começar grátis", cta2: "Ver demonstração",
+    benefitsTag: "POR QUE A PLATAFORMA", benefitsTitle: "Stack moderno, operação enxuta.",
+    cards: [
+      { h: "Onboarding rápido", p: "Time produtivo em horas — não em semanas. Setup guiado e templates prontos." },
+      { h: "Integrações nativas", p: "Conecta às ferramentas que você já usa, sem retrabalho ou planilhas paralelas." },
+      { h: "Suporte humano", p: "Atendimento por especialistas reais, com SLA claro e canal direto." },
+    ],
+    contactTitle: "Veja a plataforma em ação.", contactLead: "Agende uma demonstração de 20 minutos com um especialista do produto.", contactCta: "Agendar demo",
+  },
+  agencia: {
+    eyebrow: "AGÊNCIA",
+    heroTitle: (b) => `${b}. Estratégia, criação e mídia em um time só.`,
+    lead: "Posicionamento, performance e marca trabalhando juntos para gerar resultado mensurável.",
+    cta1: "Solicitar proposta", cta2: "Ver cases",
+    benefitsTag: "COMO ATUAMOS", benefitsTitle: "Time integrado, processo claro, resultado mensurável.",
+    cards: [
+      { h: "Estratégia primeiro", p: "Diagnóstico, posicionamento e plano antes da execução — nada de tática solta." },
+      { h: "Criação autoral", p: "Direção de arte e copy próprios, alinhados à marca e à audiência." },
+      { h: "Mídia com método", p: "Campanhas estruturadas, leitura constante e otimização baseada em dados." },
+    ],
+    contactTitle: "Vamos conversar sobre o seu projeto.", contactLead: "Conte o desafio em poucas linhas — retornamos com uma proposta inicial.", contactCta: "Solicitar proposta",
+  },
+  curso: {
+    eyebrow: "CURSO ONLINE",
+    heroTitle: (b) => `${b}. Aprenda com método, no seu ritmo.`,
+    lead: "Trilha completa, materiais aplicáveis e comunidade ativa para você transformar conhecimento em resultado.",
+    cta1: "Quero participar", cta2: "Ver módulos",
+    benefitsTag: "O QUE VOCÊ RECEBE", benefitsTitle: "Conteúdo aplicável, comunidade ativa, suporte real.",
+    cards: [
+      { h: "Trilha estruturada", p: "Aulas curtas e diretas, com exercícios práticos em cada etapa." },
+      { h: "Materiais aplicáveis", p: "Templates, checklists e estudos de caso prontos para usar." },
+      { h: "Comunidade ativa", p: "Grupo de alunos, encontros ao vivo e suporte direto com o instrutor." },
+    ],
+    contactTitle: "Garanta sua vaga.", contactLead: "Inscrições abertas pelo tempo necessário para manter a qualidade da turma.", contactCta: "Quero entrar",
+  },
+  imobiliaria: {
+    eyebrow: "IMOBILIÁRIA",
+    heroTitle: (b) => `${b}. O imóvel certo, com o atendimento certo.`,
+    lead: "Curadoria de imóveis, consultoria séria e atendimento dedicado em cada etapa da compra ou locação.",
+    cta1: "Falar com consultor", cta2: "Ver imóveis",
+    benefitsTag: "POR QUE COMPRAR CONOSCO", benefitsTitle: "Imóvel é decisão grande — exige atendimento à altura.",
+    cards: [
+      { h: "Curadoria de imóveis", p: "Listagens validadas, com fotos reais e informações conferidas pela equipe." },
+      { h: "Consultor dedicado", p: "Um único ponto de contato, do primeiro interesse à assinatura do contrato." },
+      { h: "Suporte jurídico", p: "Acompanhamento documental e contratual com profissionais especializados." },
+    ],
+    contactTitle: "Encontre o imóvel ideal.", contactLead: "Conte região, perfil e faixa de investimento — preparamos uma seleção sob medida.", contactCta: "Falar agora",
+  },
+  influencer: {
+    eyebrow: "MEDIA KIT",
+    heroTitle: (b) => `${b}. Audiência engajada, parcerias relevantes.`,
+    lead: "Conteúdo autoral, comunidade ativa e parcerias selecionadas com marcas que conversam com a audiência.",
+    cta1: "Quero fazer parceria", cta2: "Ver trabalhos",
+    benefitsTag: "PROPOSTA", benefitsTitle: "Mais que alcance: conversa real com a audiência.",
+    cards: [
+      { h: "Audiência qualificada", p: "Comunidade engajada em torno de temas autorais e conteúdos consistentes." },
+      { h: "Conteúdo autoral", p: "Formatos próprios, narrativa clara e direção de arte coerente em todos os canais." },
+      { h: "Parcerias selecionadas", p: "Curadoria rigorosa para preservar a relação de confiança com quem acompanha." },
+    ],
+    contactTitle: "Vamos conversar sobre a parceria.", contactLead: "Envie a marca, o objetivo e a janela de campanha — respondo pessoalmente.", contactCta: "Iniciar conversa",
+  },
+  landing: {
+    eyebrow: "SITE OFICIAL",
+    heroTitle: (b) => `${b}. Solução clara para o problema certo.`,
+    lead: "Experiência direta, focada em entregar valor e converter visitantes em clientes.",
+    cta1: "Começar agora", cta2: "Saber mais",
+    benefitsTag: "DIFERENCIAIS", benefitsTitle: "Por que escolher a gente.",
+    cards: [
+      { h: "Foco no resultado", p: "Cada decisão de produto e comunicação é orientada por uma métrica clara." },
+      { h: "Time especialista", p: "Profissionais com experiência comprovada na frente da operação." },
+      { h: "Suporte próximo", p: "Atendimento humano, ágil e disponível pelos canais que você já usa." },
+    ],
+    contactTitle: "Fale com o time.", contactLead: "Conte rapidamente sobre o seu objetivo — retornamos com os próximos passos.", contactCta: "Entrar em contato",
+  },
+};
 
 export type Intent = "micro" | "medium" | "big" | "full" | "premium" | "sales";
 export const COST: Record<Intent, number> = {

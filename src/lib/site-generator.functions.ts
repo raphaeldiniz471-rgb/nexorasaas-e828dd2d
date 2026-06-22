@@ -706,14 +706,17 @@ function sanitizePromptEcho(site: SiteSpec, prompt: string, analysis: PromptAnal
   const promptTokens = new Set(promptNorm.split(/[^a-z0-9]+/).filter((t) => t.length >= 4));
   const niche = analysis.niche;
 
+  const isEcho = (v: string) => looksLikePromptEcho(v, promptNorm, promptTokens);
   const fix = (field: string, val: string) =>
-    looksLikePromptEcho(val, promptNorm, promptTokens) ? fallbackFor(field, niche, analysis) || val : val;
+    isEcho(val) ? fallbackFor(field, niche, analysis) || `Excelência em ${niche}` : val;
 
   const hero = {
     ...site.hero,
     eyebrow: fix("hero.eyebrow", site.hero.eyebrow),
     headline: fix("hero.headline", site.hero.headline),
     sub: fix("hero.sub", site.hero.sub),
+    ctaPrimary: isEcho(site.hero.ctaPrimary) ? analysis.cta || "Fale com a gente" : site.hero.ctaPrimary,
+    ctaSecondary: isEcho(site.hero.ctaSecondary) ? "Saiba mais" : site.hero.ctaSecondary,
   };
   const cta = {
     headline: fix("cta.headline", site.cta.headline),
@@ -723,19 +726,56 @@ function sanitizePromptEcho(site: SiteSpec, prompt: string, analysis: PromptAnal
   const tagline = fix("tagline", site.tagline);
   const features = site.features.map((f) => ({
     ...f,
-    title: looksLikePromptEcho(f.title, promptNorm, promptTokens) ? `Diferencial em ${niche}` : f.title,
-    desc: looksLikePromptEcho(f.desc, promptNorm, promptTokens)
-      ? `Atendimento e qualidade pensados para o público de ${niche}.`
-      : f.desc,
+    title: isEcho(f.title) ? `Diferencial em ${niche}` : f.title,
+    desc: isEcho(f.desc) ? `Atendimento e qualidade pensados para o público de ${niche}.` : f.desc,
   }));
   const faq = site.faq.map((f) => ({
-    q: looksLikePromptEcho(f.q, promptNorm, promptTokens) ? `Como funciona o atendimento?` : f.q,
-    a: looksLikePromptEcho(f.a, promptNorm, promptTokens)
-      ? `Atendemos com agilidade e cuidado, adaptando cada solução à sua necessidade.`
-      : f.a,
+    q: isEcho(f.q) ? `Como funciona o atendimento?` : f.q,
+    a: isEcho(f.a) ? `Atendemos com agilidade e cuidado, adaptando cada solução à sua necessidade.` : f.a,
   }));
-  return { ...site, tagline, hero, cta, features, faq };
+  const testimonials = site.testimonials.map((t, i) => ({
+    quote: isEcho(t.quote) ? `Atendimento impecável, recomendo demais.` : t.quote,
+    name: isEcho(t.name) ? `Cliente ${i + 1}` : t.name,
+    role: isEcho(t.role) ? `Cliente ${niche}` : t.role,
+  }));
+  const pricing = site.pricing.map((p, i) => ({
+    name: isEcho(p.name) ? `Plano ${i + 1}` : p.name,
+    price: p.price,
+    features: p.features.map((f) => (isEcho(f) ? `Benefício incluso no plano` : f)),
+    highlight: p.highlight,
+  }));
+  const stats = site.stats.map((s) => ({
+    value: s.value,
+    label: isEcho(s.label) ? `clientes ${niche}` : s.label,
+  }));
+  const footer = isEcho(site.footer) ? `© ${site.brand}. Todos os direitos reservados.` : site.footer;
+  // Contato: NUNCA vem do prompt. Se vier sujo, zera.
+  const contact = {
+    phone: isEcho(site.contact.phone) ? "" : site.contact.phone,
+    email: isEcho(site.contact.email) ? "" : site.contact.email,
+    address: isEcho(site.contact.address) ? "" : site.contact.address,
+    whatsapp: isEcho(site.contact.whatsapp) ? "" : site.contact.whatsapp,
+    instagram: isEcho(site.contact.instagram) ? "" : site.contact.instagram,
+  };
+  return { ...site, tagline, hero, cta, features, faq, testimonials, pricing, stats, footer, contact };
 }
+
+/** Conta quantos campos do site ainda ecoam o prompt. Usado para decidir regeneração. */
+function countEchoes(site: SiteSpec, prompt: string): number {
+  const promptNorm = normalizeStr(prompt);
+  const promptTokens = new Set(promptNorm.split(/[^a-z0-9]+/).filter((t) => t.length >= 4));
+  const check = (v: string) => (looksLikePromptEcho(v, promptNorm, promptTokens) ? 1 : 0);
+  let n = 0;
+  n += check(site.brand) + check(site.tagline) + check(site.footer);
+  n += check(site.hero.headline) + check(site.hero.sub) + check(site.hero.eyebrow);
+  n += check(site.cta.headline) + check(site.cta.sub) + check(site.cta.button);
+  for (const f of site.features) n += check(f.title) + check(f.desc);
+  for (const f of site.faq) n += check(f.q) + check(f.a);
+  for (const t of site.testimonials) n += check(t.quote) + check(t.name);
+  for (const p of site.pricing) n += check(p.name) + p.features.reduce((a, x) => a + check(x), 0);
+  return n;
+}
+
 
 export const generateSite = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])

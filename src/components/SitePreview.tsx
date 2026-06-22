@@ -201,6 +201,66 @@ export function SitePreview({
         </a>
       </nav>
 
+      {heroVariant === "split" ? (
+        <header className={`relative overflow-hidden px-8 ${spec.style?.density === "compact" ? "py-14" : "py-24"}`}>
+          <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
+            <div className="nx-fadein">
+              <E
+                value={spec.hero.eyebrow}
+                onSet={(v) => set({ hero: { ...spec.hero, eyebrow: v } })}
+                className="inline-block rounded-full border px-3 py-1 text-[11px] uppercase tracking-[0.22em] backdrop-blur"
+              />
+              <E
+                as="h1"
+                value={spec.hero.headline}
+                onSet={(v) => set({ hero: { ...spec.hero, headline: v } })}
+                className="mt-6 text-5xl font-bold leading-[1.02] tracking-tight md:text-6xl"
+              />
+              <E
+                as="p"
+                value={spec.hero.sub}
+                onSet={(v) => set({ hero: { ...spec.hero, sub: v } })}
+                className="mt-5 max-w-md text-base md:text-lg"
+              />
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a href="#cta" className="nx-btn nx-grad-anim rounded-full px-7 py-3.5 text-sm font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}>{spec.hero.ctaPrimary}</a>
+                <a href="#features" className="nx-btn rounded-full border px-7 py-3.5 text-sm font-semibold backdrop-blur" style={{ borderColor: `${p.text}22`, color: p.text, background: `${p.surface}55` }}>{spec.hero.ctaSecondary}</a>
+              </div>
+            </div>
+            {spec.images?.hero && (
+              <div className="relative overflow-hidden rounded-3xl border" style={{ borderColor: `${p.text}1f`, boxShadow: `0 40px 120px -30px ${p.accent}` }}>
+                <img src={sanitizeImageUrl(spec.images.hero)} alt={spec.hero.headline} loading="lazy" className="h-[420px] w-full object-cover md:h-[540px]" />
+              </div>
+            )}
+          </div>
+        </header>
+      ) : heroVariant === "bento" ? (
+        <header className={`relative overflow-hidden px-8 ${spec.style?.density === "compact" ? "py-14" : "py-24"}`}>
+          <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
+          <div className="relative mx-auto max-w-6xl nx-fadein">
+            <E value={spec.hero.eyebrow} onSet={(v) => set({ hero: { ...spec.hero, eyebrow: v } })} className="inline-block rounded-full border px-3 py-1 text-[11px] uppercase tracking-[0.22em] backdrop-blur" />
+            <E as="h1" value={spec.hero.headline} onSet={(v) => set({ hero: { ...spec.hero, headline: v } })} className="mt-6 max-w-4xl text-5xl font-bold leading-[1.02] tracking-tight md:text-7xl" />
+            <E as="p" value={spec.hero.sub} onSet={(v) => set({ hero: { ...spec.hero, sub: v } })} className="mt-5 max-w-xl text-base md:text-lg" />
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="#cta" className="nx-btn nx-grad-anim rounded-full px-7 py-3.5 text-sm font-semibold" style={{ background: accentGrad, color: p.bg, boxShadow: `0 20px 60px -15px ${p.accent}` }}>{spec.hero.ctaPrimary}</a>
+              <a href="#features" className="nx-btn rounded-full border px-7 py-3.5 text-sm font-semibold backdrop-blur" style={{ borderColor: `${p.text}22`, color: p.text, background: `${p.surface}55` }}>{spec.hero.ctaSecondary}</a>
+            </div>
+            {spec.images?.hero && (
+              <div className="mt-12 grid gap-4 md:grid-cols-3 md:grid-rows-2">
+                <div className="relative overflow-hidden rounded-3xl border md:col-span-2 md:row-span-2" style={{ borderColor: `${p.text}1f`, boxShadow: `0 40px 120px -30px ${p.accent}` }}>
+                  <img src={sanitizeImageUrl(spec.images.hero)} alt="" loading="lazy" className="h-full min-h-[320px] w-full object-cover" />
+                </div>
+                {(spec.images.gallery ?? []).slice(0, 2).map((src, i) => (
+                  <div key={i} className="relative overflow-hidden rounded-2xl border" style={{ borderColor: `${p.text}1f` }}>
+                    <img src={sanitizeImageUrl(src)} alt="" loading="lazy" className="h-full min-h-[150px] w-full object-cover" />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </header>
+      ) : (
       <header className={`relative overflow-hidden px-8 ${spec.style?.layout === "minimal" ? "text-left max-w-6xl mx-auto" : "text-center"} ${spec.style?.density === "compact" ? "py-16" : "py-28"}`}>
         <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
         <div
@@ -268,6 +328,7 @@ export function SitePreview({
           )}
         </div>
       </header>
+      )}
 
       {spec.images?.gallery?.length ? (
         <section className={`px-8 ${spec.style?.density === "compact" ? "py-10" : "py-20"}`} data-reveal>

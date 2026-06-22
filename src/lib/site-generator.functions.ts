@@ -876,7 +876,9 @@ export const generateSite = createServerFn({ method: "POST" })
     // ═══ FASE 1+2+3: ANÁLISE + BIBLIOTECA NEXORA + PLANEJAMENTO ═══
     const analysis: PromptAnalysis = await analyzePrompt(data.prompt, context.userId);
     const library = await fetchNicheLibrary(analysis.niche);
-    const brainBriefing = briefingForPrompt(analysis, library);
+    const skeleton = buildLibrarySkeleton(library.components, analysis.niche);
+    const brainBriefing = briefingForPrompt(analysis, library, skeleton);
+
     console.log("[site-generator][brain]", {
       niche: analysis.niche,
       city: analysis.city,

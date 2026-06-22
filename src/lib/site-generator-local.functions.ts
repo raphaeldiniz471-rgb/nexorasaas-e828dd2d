@@ -317,8 +317,9 @@ export async function buildLocalSite(prompt: string, seedKey: string, userId: st
   const palette = pick(preset.palettes, seed);
   const font = pick(preset.fonts, seed, 1);
   const hero = pick(preset.hero, seed, 2);
-  const brand = extractBrand(prompt, `${preset.brandSuffix}`);
-  const contact = extractContact(prompt);
+  const brand = pickBrandFromPool(preset.nicheKey, seedKey + preset.nicheKey);
+  const contact = EMPTY_CONTACT;
+
   const images = await fetchImages(preset, userId);
   return {
     brand,
@@ -379,8 +380,9 @@ export const generateSiteLocal = createServerFn({ method: "POST" })
       const palette = pick(preset.palettes, seed);
       const font = pick(preset.fonts, seed, 1);
       const hero = pick(preset.hero, seed, 2);
-      const brand = extractBrand(data.prompt, `${preset.brandSuffix}`);
-      const contact = extractContact(data.prompt);
+      const brand = pickBrandFromPool(preset.nicheKey, (data.seed ?? "") + preset.nicheKey);
+      const contact = EMPTY_CONTACT;
+
       const images = await fetchImages(preset, context.userId);
 
       const site: SiteSpec = {

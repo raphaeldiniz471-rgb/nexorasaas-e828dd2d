@@ -142,5 +142,5 @@ export async function generateBrandName(
     console.warn("[brand-engine] LLM falhou", err);
   }
   // Fallback determinístico — pool por nicho
-  return pickFromPool(analysis.niche, seed + analysis.niche);
+  return pickBrandFromPool(analysis.niche, seed + analysis.niche);
 }

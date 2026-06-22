@@ -345,7 +345,7 @@ export async function buildLocalSite(prompt: string, seedKey: string, userId: st
     contact,
     imageKeywords: preset.imageKeywords,
     images,
-    style: { layout: "bold", density: "spacious", mood: preset.mood },
+    style: ((): SiteSpec["style"] => { const { buildDesignPlan } = require("./site-design-engine.server"); const pl = buildDesignPlan(preset.nicheKey, seedKey ?? String(seed)); return { layout: pl.layout, density: pl.density, mood: preset.mood, heroVariant: pl.hero, featuresVariant: pl.features, testimonialsVariant: pl.testimonials, faqVariant: pl.faq }; })(),
   };
 }
 
@@ -409,7 +409,7 @@ export const generateSiteLocal = createServerFn({ method: "POST" })
         contact,
         imageKeywords: preset.imageKeywords,
         images,
-        style: { layout: "bold", density: "spacious", mood: preset.mood },
+        style: ((): SiteSpec["style"] => { const { buildDesignPlan } = require("./site-design-engine.server"); const pl = buildDesignPlan(preset.nicheKey, seedKey ?? String(seed)); return { layout: pl.layout, density: pl.density, mood: preset.mood, heroVariant: pl.hero, featuresVariant: pl.features, testimonialsVariant: pl.testimonials, faqVariant: pl.faq }; })(),
       };
       return site;
     } catch (e) {

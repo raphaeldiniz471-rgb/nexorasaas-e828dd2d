@@ -278,20 +278,11 @@ function detectNiche(prompt: string): NichePreset {
   return NICHES.find((n) => n.match.test(prompt)) ?? GENERIC;
 }
 
-function extractBrand(prompt: string, fallback: string): string {
-  const m = prompt.match(/(?:chamad[ao]|nome|marca|empresa|loja|barbearia|cl[ií]nica|estúdio|studio)\s*[:\-]?\s*["']?([A-ZÀ-Ú][\wÀ-ÿ&\s.'-]{2,40})/i);
-  if (m) return m[1].trim().replace(/\s+/g, " ").slice(0, 40);
-  return fallback;
-}
+// ❌ extractBrand/extractContact REMOVIDOS — proibido derivar conteúdo do prompt.
+const EMPTY_CONTACT: SiteSpec["contact"] = {
+  phone: "", email: "", address: "", whatsapp: "", instagram: "",
+};
 
-function extractContact(prompt: string): SiteSpec["contact"] {
-  const email = prompt.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)?.[0] ?? "";
-  const phone = prompt.match(/(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4}/)?.[0] ?? "";
-  const whatsapp = prompt.match(/(?:whatsapp|zap)[:\s-]*((?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4})/i)?.[1] ?? phone;
-  const instagram = prompt.match(/(?:instagram|insta|@)(?:[:\s-]*)?(@?[a-z0-9._]{2,30})/i)?.[1]?.replace(/^@?/, "@") ?? "";
-  const address = prompt.split(/\n+/).map((l) => l.trim()).find((l) => /(rua|avenida|av\.?|travessa|alameda|praça|rodovia|estrada|bairro|cep|n[ºo°]?)/i.test(l)) ?? "";
-  return { phone, email, address, whatsapp, instagram };
-}
 
 function seedFrom(s: string): number {
   let h = 2166136261;

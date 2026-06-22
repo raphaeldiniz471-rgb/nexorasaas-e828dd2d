@@ -11,7 +11,9 @@ import type { NicheKey } from "./site-brain.server";
 
 type NichePreset = {
   match: RegExp;
+  nicheKey: NicheKey;
   brandSuffix: string;
+
   tagline: string;
   palettes: SiteSpec["palette"][];
   fonts: string[];

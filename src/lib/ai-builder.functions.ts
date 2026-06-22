@@ -2,6 +2,250 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
+import { pickBrandFromPool } from "./site-brand-engine.server";
+import { buildDesignPlan } from "./site-design-engine.server";
+import type { NicheKey } from "./site-brain.server";
+
+// Heurística local síncrona — detecta nicho a partir do prompt sem chamar LLM.
+const LOCAL_NICHE_HINTS: Array<[NicheKey, RegExp]> = [
+  ["barbearia",   /\bbarbearia|barber|barbeiro|corte\s+masculino/i],
+  ["salao",       /\bsal[ãa]o|cabeleireiro|est[ée]tica|manicure|beleza\b/i],
+  ["restaurante", /\brestaurante|bistr[ôo]|gastronom|pizzaria|hamb[úu]rguer|cafeteria|caf[ée]\b/i],
+  ["pet",         /\bpet\b|petshop|veterin|banho\s+e\s+tosa|cachorro|gato/i],
+  ["advogado",    /\badvogad|advocacia|jur[íi]dic|escrit[óo]rio\s+de\s+direito/i],
+  ["academia",    /\bacademia|crossfit|personal\b|treino|fitness|muscula/i],
+  ["clinica",     /\bcl[íi]nica|odontolog|dentista|m[ée]dic|fisioterap|psicolog/i],
+  ["ecommerce",   /\becommerce|e-commerce|loja\s+(?:online|virtual)|marketplace/i],
+  ["mercado",     /\bmercado|hortifruti|supermercado|atacad/i],
+  ["saas",        /\bsaas|plataforma|software|sistema|dashboard/i],
+  ["app",         /\bapp\b|aplicativo|mobile\s+app/i],
+  ["agencia",     /\bag[êe]ncia|marketing\s+digital|tr[áa]fego/i],
+  ["curso",       /\bcurso|infoprodut|treinamento|mentoria|ebook/i],
+  ["imobiliaria", /\bimobili|im[óo]v|corretor|aluguel/i],
+  ["influencer",  /\binfluencer|creator|podcast|youtuber|personal\s+brand/i],
+];
+
+function detectNicheLocal(message: string): NicheKey {
+  for (const [k, re] of LOCAL_NICHE_HINTS) if (re.test(message)) return k;
+  return "landing";
+}
+
+// Copy por nicho — substitui o hero/cards/CTA hard-coded genéricos.
+const NICHE_COPY: Record<NicheKey, {
+  eyebrow: string; heroTitle: (b: string) => string; lead: string;
+  cta1: string; cta2: string; benefitsTag: string; benefitsTitle: string;
+  cards: Array<{ h: string; p: string }>;
+  contactTitle: string; contactLead: string; contactCta: string;
+}> = {
+  barbearia: {
+    eyebrow: "BARBEARIA PREMIUM",
+    heroTitle: (b) => `${b}. Corte, barba e atitude no mais alto nível.`,
+    lead: "Ambiente reservado, profissionais autorais e ritual completo para quem leva o próprio estilo a sério.",
+    cta1: "Agendar horário", cta2: "Ver serviços",
+    benefitsTag: "DIFERENCIAIS", benefitsTitle: "A experiência que separa quem corta cabelo de quem cria estilo.",
+    cards: [
+      { h: "Barbeiros autorais", p: "Equipe treinada em técnicas clássicas e contemporâneas, com leitura individual de cada cliente." },
+      { h: "Ritual completo", p: "Toalha quente, navalha, finalização e cuidados pós-corte — não apenas mais um atendimento." },
+      { h: "Reserva ágil", p: "Agendamento direto sem fila, com confirmação e lembrete automáticos." },
+    ],
+    contactTitle: "Reserve o próximo horário.", contactLead: "Escolha o profissional, o serviço e o melhor horário em poucos toques.", contactCta: "Agendar agora",
+  },
+  salao: {
+    eyebrow: "BELEZA & CUIDADO",
+    heroTitle: (b) => `${b}. Beleza autoral com técnica e cuidado real.`,
+    lead: "Atendimento sob medida em coloração, cortes, tratamentos e estética — pensado para destacar o seu melhor.",
+    cta1: "Agendar", cta2: "Ver serviços",
+    benefitsTag: "POR QUE NÓS", benefitsTitle: "Resultado visível, cuidado de verdade.",
+    cards: [
+      { h: "Profissionais autorais", p: "Equipe especializada em cada técnica, do colorimetria a tratamentos avançados." },
+      { h: "Produtos premium", p: "Linhas profissionais de alto desempenho, escolhidas para cada tipo de cabelo e pele." },
+      { h: "Experiência completa", p: "Ambiente acolhedor, agenda organizada e acompanhamento próximo." },
+    ],
+    contactTitle: "Vamos cuidar de você.", contactLead: "Reserve seu horário e receba uma proposta personalizada.", contactCta: "Quero agendar",
+  },
+  restaurante: {
+    eyebrow: "GASTRONOMIA",
+    heroTitle: (b) => `${b}. Sabor, ambiente e hospitalidade em cada visita.`,
+    lead: "Pratos autorais, ingredientes selecionados e um ambiente pensado para encontros memoráveis.",
+    cta1: "Reservar mesa", cta2: "Ver cardápio",
+    benefitsTag: "EXPERIÊNCIA", benefitsTitle: "Uma cozinha que se importa com o detalhe.",
+    cards: [
+      { h: "Ingredientes selecionados", p: "Parcerias com produtores locais para frescor e qualidade em cada prato." },
+      { h: "Ambiente acolhedor", p: "Iluminação, música e serviço pensados para conversas longas e ocasiões especiais." },
+      { h: "Reserva fácil", p: "Garanta sua mesa em poucos toques, com confirmação imediata." },
+    ],
+    contactTitle: "Reserve sua mesa.", contactLead: "Informe data, horário e número de pessoas — entramos em contato para confirmar.", contactCta: "Fazer reserva",
+  },
+  pet: {
+    eyebrow: "CUIDADO PET",
+    heroTitle: (b) => `${b}. Cuidado, carinho e técnica para quem é da família.`,
+    lead: "Banho, tosa, veterinária e produtos premium — tudo num só lugar, com profissionais que amam animais.",
+    cta1: "Agendar serviço", cta2: "Ver pacotes",
+    benefitsTag: "POR QUE CONFIAR", benefitsTitle: "Cuidado completo, do banho à consulta.",
+    cards: [
+      { h: "Equipe especializada", p: "Veterinários, tosadores e cuidadores treinados em manejo de baixo estresse." },
+      { h: "Ambiente seguro", p: "Estrutura higienizada, climatizada e monitorada — pensada para o bem-estar dos pets." },
+      { h: "Linha completa", p: "Banho, tosa, consultas, vacinas e produtos premium em um único atendimento." },
+    ],
+    contactTitle: "Marque o próximo banho ou consulta.", contactLead: "Escolha o serviço, o horário e deixe o restante com a gente.", contactCta: "Agendar",
+  },
+  advogado: {
+    eyebrow: "ADVOCACIA",
+    heroTitle: (b) => `${b}. Defesa técnica, estratégica e próxima do cliente.`,
+    lead: "Atuação consultiva e contenciosa com foco em resultado, transparência e comunicação clara em cada etapa.",
+    cta1: "Agendar consulta", cta2: "Áreas de atuação",
+    benefitsTag: "DIFERENCIAIS", benefitsTitle: "Direito feito com método e proximidade.",
+    cards: [
+      { h: "Atuação multidisciplinar", p: "Equipe com domínio das principais áreas do Direito empresarial e civil." },
+      { h: "Estratégia clara", p: "Diagnóstico, plano e prognóstico realista — você sabe sempre onde está o caso." },
+      { h: "Sigilo e ética", p: "Confidencialidade absoluta e compromisso integral com a boa prática profissional." },
+    ],
+    contactTitle: "Agende uma conversa inicial.", contactLead: "Conte o caso de forma reservada e receba uma análise estratégica.", contactCta: "Falar com o escritório",
+  },
+  academia: {
+    eyebrow: "ALTA PERFORMANCE",
+    heroTitle: (b) => `${b}. Treine sério, evolua com método.`,
+    lead: "Estrutura completa, professores presentes e planos pensados para quem quer resultado real, não vitrine.",
+    cta1: "Aula experimental", cta2: "Ver planos",
+    benefitsTag: "POR QUE TREINAR AQUI", benefitsTitle: "Treino com método, professor e ritmo.",
+    cards: [
+      { h: "Avaliação inicial", p: "Diagnóstico de condicionamento, postura e objetivos antes do primeiro treino." },
+      { h: "Professores na sala", p: "Acompanhamento constante para corrigir execução e ajustar carga em tempo real." },
+      { h: "Equipamentos sérios", p: "Linha profissional para força, condicionamento, mobilidade e recuperação." },
+    ],
+    contactTitle: "Faça sua aula experimental.", contactLead: "Marque o melhor horário — sem compromisso, sem taxa de matrícula no primeiro contato.", contactCta: "Quero experimentar",
+  },
+  clinica: {
+    eyebrow: "SAÚDE & BEM-ESTAR",
+    heroTitle: (b) => `${b}. Cuidado clínico com escuta, técnica e tempo.`,
+    lead: "Especialidades integradas, equipamentos modernos e atendimento humano em cada consulta.",
+    cta1: "Agendar consulta", cta2: "Especialidades",
+    benefitsTag: "POR QUE NOS ESCOLHER", benefitsTitle: "Atendimento que respeita seu tempo e sua saúde.",
+    cards: [
+      { h: "Equipe multiprofissional", p: "Especialistas integrados para um cuidado contínuo e coordenado." },
+      { h: "Tecnologia atual", p: "Equipamentos modernos para diagnóstico preciso e procedimentos seguros." },
+      { h: "Atendimento humano", p: "Tempo de escuta adequado, retorno claro e acompanhamento próximo." },
+    ],
+    contactTitle: "Marque sua consulta.", contactLead: "Escolha a especialidade, o profissional e o melhor horário para você.", contactCta: "Agendar",
+  },
+  ecommerce: {
+    eyebrow: "LOJA OFICIAL",
+    heroTitle: (b) => `${b}. Produtos selecionados, entrega rápida, garantia real.`,
+    lead: "Catálogo curado, pagamento seguro e atendimento ágil em todas as etapas do pedido.",
+    cta1: "Comprar agora", cta2: "Ver coleção",
+    benefitsTag: "POR QUE COMPRAR AQUI", benefitsTitle: "Loja oficial, garantia oficial.",
+    cards: [
+      { h: "Curadoria", p: "Cada item passa por seleção rigorosa — só fica no catálogo o que entregamos com convicção." },
+      { h: "Logística ágil", p: "Despacho em até 24h úteis com rastreamento integrado." },
+      { h: "Garantia direta", p: "Troca facilitada e suporte por canais próprios, sem terceiros." },
+    ],
+    contactTitle: "Precisa de ajuda na escolha?", contactLead: "Fale com um especialista da loja e receba recomendação personalizada.", contactCta: "Falar com a loja",
+  },
+  mercado: {
+    eyebrow: "MERCADO DE BAIRRO",
+    heroTitle: (b) => `${b}. Frescor, preço justo e entrega rápida.`,
+    lead: "Hortifruti, mercearia e refrigerados com seleção diária e atendimento próximo.",
+    cta1: "Comprar com entrega", cta2: "Ver ofertas",
+    benefitsTag: "POR QUE COMPRAR AQUI", benefitsTitle: "Mercado completo, do hortifruti à entrega.",
+    cards: [
+      { h: "Hortifruti diário", p: "Reposição diária com fornecedores locais — frescor garantido em cada compra." },
+      { h: "Entrega rápida", p: "Receba o pedido no mesmo dia em raio de atendimento da loja." },
+      { h: "Atendimento próximo", p: "WhatsApp direto com o mercado para tirar dúvidas e fazer pedidos." },
+    ],
+    contactTitle: "Faça seu pedido.", contactLead: "Compre por WhatsApp ou app e receba em casa no mesmo dia.", contactCta: "Pedir agora",
+  },
+  app: {
+    eyebrow: "APP",
+    heroTitle: (b) => `${b}. A experiência que cabe no seu bolso.`,
+    lead: "Interface rápida, foco no essencial e funções que resolvem — sem ruído.",
+    cta1: "Baixar agora", cta2: "Como funciona",
+    benefitsTag: "FUNCIONALIDADES", benefitsTitle: "Tudo o que você precisa, na medida certa.",
+    cards: [
+      { h: "Rápido de verdade", p: "Arquitetura otimizada para abrir, navegar e concluir tarefas em poucos toques." },
+      { h: "Foco no essencial", p: "Funções que realmente importam, sem excesso de telas ou cliques." },
+      { h: "Sincronizado", p: "Dados disponíveis em qualquer dispositivo, com segurança e privacidade." },
+    ],
+    contactTitle: "Baixe e experimente.", contactLead: "Disponível nas principais lojas — instale gratuitamente em poucos segundos.", contactCta: "Quero baixar",
+  },
+  saas: {
+    eyebrow: "PLATAFORMA",
+    heroTitle: (b) => `${b}. A operação que cresce sem complicar.`,
+    lead: "Plataforma pensada para times que precisam de clareza, velocidade e dados confiáveis em um só lugar.",
+    cta1: "Começar grátis", cta2: "Ver demonstração",
+    benefitsTag: "POR QUE A PLATAFORMA", benefitsTitle: "Stack moderno, operação enxuta.",
+    cards: [
+      { h: "Onboarding rápido", p: "Time produtivo em horas — não em semanas. Setup guiado e templates prontos." },
+      { h: "Integrações nativas", p: "Conecta às ferramentas que você já usa, sem retrabalho ou planilhas paralelas." },
+      { h: "Suporte humano", p: "Atendimento por especialistas reais, com SLA claro e canal direto." },
+    ],
+    contactTitle: "Veja a plataforma em ação.", contactLead: "Agende uma demonstração de 20 minutos com um especialista do produto.", contactCta: "Agendar demo",
+  },
+  agencia: {
+    eyebrow: "AGÊNCIA",
+    heroTitle: (b) => `${b}. Estratégia, criação e mídia em um time só.`,
+    lead: "Posicionamento, performance e marca trabalhando juntos para gerar resultado mensurável.",
+    cta1: "Solicitar proposta", cta2: "Ver cases",
+    benefitsTag: "COMO ATUAMOS", benefitsTitle: "Time integrado, processo claro, resultado mensurável.",
+    cards: [
+      { h: "Estratégia primeiro", p: "Diagnóstico, posicionamento e plano antes da execução — nada de tática solta." },
+      { h: "Criação autoral", p: "Direção de arte e copy próprios, alinhados à marca e à audiência." },
+      { h: "Mídia com método", p: "Campanhas estruturadas, leitura constante e otimização baseada em dados." },
+    ],
+    contactTitle: "Vamos conversar sobre o seu projeto.", contactLead: "Conte o desafio em poucas linhas — retornamos com uma proposta inicial.", contactCta: "Solicitar proposta",
+  },
+  curso: {
+    eyebrow: "CURSO ONLINE",
+    heroTitle: (b) => `${b}. Aprenda com método, no seu ritmo.`,
+    lead: "Trilha completa, materiais aplicáveis e comunidade ativa para você transformar conhecimento em resultado.",
+    cta1: "Quero participar", cta2: "Ver módulos",
+    benefitsTag: "O QUE VOCÊ RECEBE", benefitsTitle: "Conteúdo aplicável, comunidade ativa, suporte real.",
+    cards: [
+      { h: "Trilha estruturada", p: "Aulas curtas e diretas, com exercícios práticos em cada etapa." },
+      { h: "Materiais aplicáveis", p: "Templates, checklists e estudos de caso prontos para usar." },
+      { h: "Comunidade ativa", p: "Grupo de alunos, encontros ao vivo e suporte direto com o instrutor." },
+    ],
+    contactTitle: "Garanta sua vaga.", contactLead: "Inscrições abertas pelo tempo necessário para manter a qualidade da turma.", contactCta: "Quero entrar",
+  },
+  imobiliaria: {
+    eyebrow: "IMOBILIÁRIA",
+    heroTitle: (b) => `${b}. O imóvel certo, com o atendimento certo.`,
+    lead: "Curadoria de imóveis, consultoria séria e atendimento dedicado em cada etapa da compra ou locação.",
+    cta1: "Falar com consultor", cta2: "Ver imóveis",
+    benefitsTag: "POR QUE COMPRAR CONOSCO", benefitsTitle: "Imóvel é decisão grande — exige atendimento à altura.",
+    cards: [
+      { h: "Curadoria de imóveis", p: "Listagens validadas, com fotos reais e informações conferidas pela equipe." },
+      { h: "Consultor dedicado", p: "Um único ponto de contato, do primeiro interesse à assinatura do contrato." },
+      { h: "Suporte jurídico", p: "Acompanhamento documental e contratual com profissionais especializados." },
+    ],
+    contactTitle: "Encontre o imóvel ideal.", contactLead: "Conte região, perfil e faixa de investimento — preparamos uma seleção sob medida.", contactCta: "Falar agora",
+  },
+  influencer: {
+    eyebrow: "MEDIA KIT",
+    heroTitle: (b) => `${b}. Audiência engajada, parcerias relevantes.`,
+    lead: "Conteúdo autoral, comunidade ativa e parcerias selecionadas com marcas que conversam com a audiência.",
+    cta1: "Quero fazer parceria", cta2: "Ver trabalhos",
+    benefitsTag: "PROPOSTA", benefitsTitle: "Mais que alcance: conversa real com a audiência.",
+    cards: [
+      { h: "Audiência qualificada", p: "Comunidade engajada em torno de temas autorais e conteúdos consistentes." },
+      { h: "Conteúdo autoral", p: "Formatos próprios, narrativa clara e direção de arte coerente em todos os canais." },
+      { h: "Parcerias selecionadas", p: "Curadoria rigorosa para preservar a relação de confiança com quem acompanha." },
+    ],
+    contactTitle: "Vamos conversar sobre a parceria.", contactLead: "Envie a marca, o objetivo e a janela de campanha — respondo pessoalmente.", contactCta: "Iniciar conversa",
+  },
+  landing: {
+    eyebrow: "SITE OFICIAL",
+    heroTitle: (b) => `${b}. Solução clara para o problema certo.`,
+    lead: "Experiência direta, focada em entregar valor e converter visitantes em clientes.",
+    cta1: "Começar agora", cta2: "Saber mais",
+    benefitsTag: "DIFERENCIAIS", benefitsTitle: "Por que escolher a gente.",
+    cards: [
+      { h: "Foco no resultado", p: "Cada decisão de produto e comunicação é orientada por uma métrica clara." },
+      { h: "Time especialista", p: "Profissionais com experiência comprovada na frente da operação." },
+      { h: "Suporte próximo", p: "Atendimento humano, ágil e disponível pelos canais que você já usa." },
+    ],
+    contactTitle: "Fale com o time.", contactLead: "Conte rapidamente sobre o seu objetivo — retornamos com os próximos passos.", contactCta: "Entrar em contato",
+  },
+};
 
 export type Intent = "micro" | "medium" | "big" | "full" | "premium" | "sales";
 export const COST: Record<Intent, number> = {
@@ -143,53 +387,87 @@ function escapeHtml(value: string) {
 }
 
 function inferFallbackBrand(message: string, projectName: string) {
+  // SOMENTE captura nome quando o usuário disser explicitamente "chamada/chamado/nome é/marca é X".
   const explicit = message.match(
-    /(?:marca|empresa|neg[óo]cio|site|nome)\s*(?:é|:|-)?\s*([A-ZÀ-Ú0-9][\wÀ-ÿ0-9& .'-]{2,48})/i,
+    /(?:chamad[oa]|nome\s*(?:é|e|:)|marca\s*(?:é|e|:)|empresa\s*(?:é|e|:))\s+([A-ZÀ-Ú][\wÀ-ÿ0-9& .'-]{2,40})/i,
   )?.[1];
-  return (explicit || projectName || "Nexora Site").replace(/\s+/g, " ").trim().slice(0, 48);
+  if (explicit) return explicit.replace(/\s+/g, " ").trim().slice(0, 40);
+  if (projectName && !/^novo site$/i.test(projectName)) {
+    return projectName.replace(/\s+/g, " ").trim().slice(0, 40);
+  }
+  // Fallback: pool determinístico por nicho (NUNCA o prompt).
+  const niche = detectNicheLocal(message);
+  return pickBrandFromPool(niche, message);
 }
 
 function buildLocalBuilderHtml(message: string, projectName: string, currentHtml?: string | null) {
   if (currentHtml && currentHtml.length > 200) {
     return `<!--SITE_START-->${currentHtml.replace(
       /<\/body>/i,
-      `\n<!-- Nexora: solicitação preservada em modo local após indisponibilidade temporária dos provedores próprios: ${escapeHtml(
-        message.slice(0, 300),
-      )} -->\n</body>`,
+      `\n<!-- Nexora: solicitação preservada em modo local após indisponibilidade temporária dos provedores próprios. -->\n</body>`,
     )}<!--SITE_END-->`;
   }
 
+  const niche = detectNicheLocal(message);
+  const plan = buildDesignPlan(niche, message);
+  const copy = NICHE_COPY[niche];
   const brand = escapeHtml(inferFallbackBrand(message, projectName));
-  const brief = escapeHtml(message.trim().slice(0, 900));
-  const niche = escapeHtml(
-    message.replace(/\s+/g, " ").trim().slice(0, 140) || "presença digital premium",
-  );
+  const p = plan.palette;
+  const fontHref = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(plan.font).replace(/%20/g, "+")}:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap`;
+  const heroTitle = escapeHtml(copy.heroTitle(brand));
+  const heroLayout = plan.hero === "center" ? "center" : "split";
+
   return `<!--SITE_START--><!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${brand} | Site premium</title>
-  <meta name="description" content="Site profissional da ${brand}, criado com estrutura responsiva, seções de conversão e identidade premium." />
+  <title>${brand} | Site oficial</title>
+  <meta name="description" content="${brand} — ${escapeHtml(copy.lead)}" />
   <meta property="og:title" content="${brand}" />
-  <meta property="og:description" content="Experiência digital premium, responsiva e pronta para conversão." />
+  <meta property="og:description" content="${escapeHtml(copy.lead)}" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="${fontHref}" rel="stylesheet">
   <style>
-    :root{color-scheme:dark;--bg:#080b12;--surface:#101827;--text:#f8fafc;--muted:#a8b3c7;--accent:#14f195;--accent2:#38bdf8;--line:rgba(255,255,255,.12)}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(circle at 20% 0%,rgba(20,241,149,.12),transparent 32%),linear-gradient(135deg,#070913,#101827 52%,#05070d);color:var(--text);font-family:Manrope,system-ui,sans-serif;overflow-x:hidden}a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 32px));margin:auto}.nav{position:sticky;top:0;z-index:10;background:rgba(8,11,18,.78);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}.navin{height:76px;display:flex;align-items:center;justify-content:space-between;gap:18px}.logo{display:flex;align-items:center;gap:10px;font-weight:800}.mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 16px 50px rgba(20,241,149,.25)}.links{display:flex;gap:22px;color:var(--muted);font-size:14px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#041016;font-weight:800;box-shadow:0 18px 45px rgba(20,241,149,.18);border:0}.ghost{background:transparent;color:var(--text);border:1px solid var(--line);box-shadow:none}.hero{padding:88px 0 70px}.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:42px;align-items:center}.eyebrow{color:var(--accent);font-weight:800;letter-spacing:.14em;font-size:12px;text-transform:uppercase}.h1{font-family:'Bricolage Grotesque',Manrope,sans-serif;font-size:clamp(42px,7vw,86px);line-height:.94;margin:18px 0 20px;letter-spacing:0}.lead{font-size:clamp(18px,2vw,22px);line-height:1.65;color:var(--muted);max-width:680px}.actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}.visual{min-height:460px;border:1px solid var(--line);border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.02));box-shadow:0 30px 90px rgba(0,0,0,.35);position:relative;overflow:hidden}.visual:before{content:"";position:absolute;inset:30px;border-radius:22px;background:linear-gradient(135deg,rgba(20,241,149,.22),rgba(56,189,248,.18));filter:blur(.2px)}.panel{position:absolute;left:34px;right:34px;bottom:34px;padding:24px;border:1px solid var(--line);border-radius:20px;background:rgba(8,11,18,.72);backdrop-filter:blur(14px)}.metric{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}.metric div{padding:14px;border-radius:14px;background:rgba(255,255,255,.06);color:var(--muted)}section{padding:70px 0;border-top:1px solid var(--line)}.section-title{font-family:'Bricolage Grotesque',Manrope,sans-serif;font-size:clamp(30px,4vw,52px);line-height:1.05;margin:0 0 16px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}.card{padding:28px;border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.055);min-width:0}.card h3{font-size:21px;margin:0 0 10px}.card p{color:var(--muted);line-height:1.65;margin:0}.tag{display:inline-flex;margin-bottom:18px;color:#041016;background:var(--accent);border-radius:999px;padding:7px 12px;font-weight:800;font-size:12px}.split{display:grid;grid-template-columns:.9fr 1.1fr;gap:32px;align-items:start}.brief{white-space:pre-wrap;overflow-wrap:anywhere}.footer{padding:44px 0;color:var(--muted)}@media(max-width:820px){.links{display:none}.grid,.split,.cards{grid-template-columns:1fr}.hero{padding-top:56px}.visual{min-height:340px}.navin{height:66px}.metric{grid-template-columns:1fr}.btn{width:100%}.actions{width:100%}}
+    :root{--bg:${p.bg};--surface:${p.surface};--text:${p.text};--muted:${p.muted};--accent:${p.accent};--accent2:${p.accent2};--line:rgba(255,255,255,.10)}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+    a{color:inherit;text-decoration:none}
+    .wrap{width:min(1180px,calc(100% - 32px));margin:auto}
+    .nav{position:sticky;top:0;z-index:10;background:color-mix(in oklab, var(--bg) 78%, transparent);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+    .navin{height:72px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .logo{display:flex;align-items:center;gap:10px;font-family:'${plan.font}',Inter,sans-serif;font-weight:800;letter-spacing:-.01em}
+    .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+    .links{display:flex;gap:24px;color:var(--muted);font-size:14px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;background:var(--accent);color:#0a0a0a;font-weight:700;border:0;cursor:pointer;transition:transform .15s}
+    .btn:hover{transform:translateY(-1px)}
+    .ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+    .hero{padding:${heroLayout === "center" ? "120px 0 100px" : "92px 0 76px"}}
+    .eyebrow{display:inline-block;color:var(--accent);font-weight:700;letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin-bottom:18px;padding:6px 12px;border:1px solid color-mix(in oklab, var(--accent) 35%, transparent);border-radius:999px}
+    h1.h1{font-family:'${plan.font}',Inter,sans-serif;font-size:clamp(40px,6.4vw,76px);line-height:1.02;letter-spacing:-.02em;margin:0 0 22px;font-weight:800}
+    .lead{font-size:clamp(17px,1.6vw,20px);line-height:1.6;color:var(--muted);max-width:620px${heroLayout === "center" ? ";margin-left:auto;margin-right:auto" : ""}}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px${heroLayout === "center" ? ";justify-content:center" : ""}}
+    ${heroLayout === "split" ? `.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}.visual{aspect-ratio:4/5;border-radius:24px;background:linear-gradient(145deg,color-mix(in oklab, var(--accent) 28%, var(--surface)),var(--surface));border:1px solid var(--line);position:relative;overflow:hidden}.visual:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 20%,color-mix(in oklab, var(--accent2) 40%, transparent),transparent 55%)}` : `.hero .wrap{text-align:center}`}
+    section.block{padding:96px 0;border-top:1px solid var(--line)}
+    .stag{display:inline-block;color:var(--accent);font-weight:700;letter-spacing:.16em;font-size:12px;text-transform:uppercase;margin-bottom:14px}
+    .section-title{font-family:'${plan.font}',Inter,sans-serif;font-size:clamp(28px,3.6vw,46px);line-height:1.08;letter-spacing:-.015em;margin:0 0 18px;font-weight:800;max-width:780px}
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:36px}
+    .card{padding:30px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
+    .card h3{font-family:'${plan.font}',Inter,sans-serif;font-size:20px;margin:0 0 10px;font-weight:700}
+    .card p{color:var(--muted);line-height:1.6;margin:0;font-size:15px}
+    .cta{padding:120px 0;text-align:center;background:linear-gradient(180deg,transparent,color-mix(in oklab, var(--accent) 8%, var(--bg)))}
+    .footer{padding:40px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+    @media(max-width:820px){.links{display:none}${heroLayout === "split" ? ".grid{grid-template-columns:1fr}.visual{aspect-ratio:3/2}" : ""}.cards{grid-template-columns:1fr}.hero{padding:64px 0 48px}section.block{padding:64px 0}.cta{padding:80px 0}}
   </style>
 </head>
 <body>
-  <nav class="nav"><div class="wrap navin"><div class="logo"><span class="mark"></span><span>${brand}</span></div><div class="links"><a href="#solucao">Solução</a><a href="#beneficios">Benefícios</a><a href="#contato">Contato</a></div><a class="btn" href="#contato">Começar agora</a></div></nav>
+  <nav class="nav"><div class="wrap navin"><div class="logo"><span class="mark"></span><span>${brand}</span></div><div class="links"><a href="#diferenciais">Diferenciais</a><a href="#contato">Contato</a></div><a class="btn" href="#contato">${escapeHtml(copy.cta1)}</a></div></nav>
   <main>
-    <section class="hero"><div class="wrap grid"><div><div class="eyebrow">SITE PREMIUM GERADO PELA NEXORA</div><h1 class="h1">${brand} com presença digital de alto impacto.</h1><p class="lead">Uma experiência responsiva, clara e focada em conversão para apresentar ${niche} com autoridade desde o primeiro acesso.</p><div class="actions"><a class="btn" href="#contato">Quero uma proposta</a><a class="btn ghost" href="#beneficios">Ver diferenciais</a></div></div><div class="visual" aria-label="Prévia visual do projeto"><div class="panel"><strong>Estrutura pronta para publicar</strong><div class="metric"><div><b>SEO</b><br/>Base otimizada</div><div><b>Mobile</b><br/>Responsivo</div><div><b>CTA</b><br/>Conversão</div></div></div></div></div></section>
-    <section id="solucao"><div class="wrap split"><div><span class="tag">ESTRATÉGIA</span><h2 class="section-title">Construído para explicar, convencer e gerar ação.</h2></div><p class="lead brief">${brief}</p></div></section>
-    <section id="beneficios"><div class="wrap"><span class="tag">DIFERENCIAIS</span><h2 class="section-title">Tudo que um site profissional precisa.</h2><div class="cards"><article class="card"><h3>Identidade premium</h3><p>Paleta, tipografia e composição visual com percepção de marca forte.</p></article><article class="card"><h3>Copy objetiva</h3><p>Mensagens diretas para deixar claro o valor da oferta e reduzir objeções.</p></article><article class="card"><h3>Pronto para evoluir</h3><p>Base em HTML responsivo, fácil de publicar, editar e expandir com novas seções.</p></article></div></div></section>
-    <section id="contato"><div class="wrap"><h2 class="section-title">Vamos transformar visitas em oportunidades.</h2><p class="lead">Use este espaço para telefone, WhatsApp, formulário, agenda ou checkout conforme o objetivo do negócio.</p><div class="actions"><a class="btn" href="mailto:contato@exemplo.com">Entrar em contato</a></div></div></section>
+    <section class="hero"><div class="wrap${heroLayout === "split" ? " grid" : ""}"><div><span class="eyebrow">${escapeHtml(copy.eyebrow)}</span><h1 class="h1">${heroTitle}</h1><p class="lead">${escapeHtml(copy.lead)}</p><div class="actions"><a class="btn" href="#contato">${escapeHtml(copy.cta1)}</a><a class="btn ghost" href="#diferenciais">${escapeHtml(copy.cta2)}</a></div></div>${heroLayout === "split" ? `<div class="visual" aria-hidden="true"></div>` : ""}</div></section>
+    <section class="block" id="diferenciais"><div class="wrap"><span class="stag">${escapeHtml(copy.benefitsTag)}</span><h2 class="section-title">${escapeHtml(copy.benefitsTitle)}</h2><div class="cards">${copy.cards.map((c) => `<article class="card"><h3>${escapeHtml(c.h)}</h3><p>${escapeHtml(c.p)}</p></article>`).join("")}</div></div></section>
+    <section class="cta" id="contato"><div class="wrap"><h2 class="section-title" style="margin-left:auto;margin-right:auto">${escapeHtml(copy.contactTitle)}</h2><p class="lead" style="margin-left:auto;margin-right:auto">${escapeHtml(copy.contactLead)}</p><div class="actions" style="justify-content:center"><a class="btn" href="mailto:contato@exemplo.com">${escapeHtml(copy.contactCta)}</a></div></div></section>
   </main>
-  <footer class="footer"><div class="wrap">© ${brand}. Todos os direitos reservados.</div></footer>
+  <footer class="footer"><div class="wrap">© ${brand} · Todos os direitos reservados.</div></footer>
 </body>
 </html><!--SITE_END-->`;
 }

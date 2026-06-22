@@ -502,11 +502,11 @@ export function SitePreview({
         className="px-8 py-28"
         style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}99)` }}
       >
-        <div className="mx-auto max-w-3xl">
+        <div className={`mx-auto ${faqVariant === "two-col" ? "max-w-6xl" : "max-w-3xl"}`}>
           <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">
             Perguntas frequentes
           </h2>
-          <div className="mt-10 space-y-3">
+          <div className={`mt-10 ${faqVariant === "two-col" ? "grid gap-4 md:grid-cols-2" : "space-y-3"}`}>
             {spec.faq.map((f, i) => (
               <details
                 key={i}

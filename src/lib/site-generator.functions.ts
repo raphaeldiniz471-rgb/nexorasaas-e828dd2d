@@ -86,6 +86,10 @@ const SiteSchema = z.object({
       layout: z.enum(["minimal", "bold", "classic"]),
       density: z.enum(["compact", "spacious"]),
       mood: z.string(),
+      heroVariant: z.enum(["center", "split", "bento"]).optional(),
+      featuresVariant: z.enum(["grid", "bento", "timeline"]).optional(),
+      testimonialsVariant: z.enum(["grid", "masonry", "wall"]).optional(),
+      faqVariant: z.enum(["accordion", "two-col"]).optional(),
     })
     .optional(),
 });

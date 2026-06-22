@@ -4,6 +4,7 @@ import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import type { SiteSpec } from "./site-generator.functions";
 import { pickBrandFromPool } from "./site-brand-engine.server";
 import type { NicheKey } from "./site-brain.server";
+import { buildDesignPlan } from "./site-design-engine.server";
 
 
 // Local Design Engine — gera SiteSpec sem nenhuma chamada de IA externa.

@@ -750,30 +750,43 @@ export const generateSite = createServerFn({ method: "POST" })
       : "";
 
 
-    const promptText = `Gere a especificação de um site PREMIUM para: "${data.prompt}".
+    // ═══ FASE 1+2+3: ANÁLISE + BIBLIOTECA NEXORA + PLANEJAMENTO ═══
+    const analysis: PromptAnalysis = await analyzePrompt(data.prompt, context.userId);
+    const library = await fetchNicheLibrary(analysis.niche);
+    const brainBriefing = briefingForPrompt(analysis, library);
+    console.log("[site-generator][brain]", {
+      niche: analysis.niche,
+      city: analysis.city,
+      components: library.components.length,
+      refs: library.references.length,
+    });
 
-Use TODAS as informações do prompt: contatos, links, números, nomes e detalhes comerciais.${refsBriefing}${integrationsBriefing}
+    const promptText = `${brainBriefing}
 
-Retorne EXATAMENTE este JSON:
+PROMPT ORIGINAL DO USUÁRIO: "${data.prompt}"
+
+Use TODAS as informações de contato/links/números do prompt original.${refsBriefing}${integrationsBriefing}
+
+Retorne EXATAMENTE este JSON (sem markdown, sem comentários):
 {
-  "brand": "nome curto",
-  "tagline": "posicionamento curto",
+  "brand": "nome comercial curto e memorável — JAMAIS use o prompt como nome",
+  "tagline": "posicionamento específico do nicho ${analysis.niche}",
   "palette": { "bg": "#hex", "surface": "#hex", "text": "#hex", "muted": "#hex", "accent": "#hex", "accent2": "#hex" },
   "font": "Inter|Manrope|Plus Jakarta Sans|Space Grotesk|Sora|Outfit|Lexend",
-  "style": { "layout": "minimal|bold|classic", "density": "compact|spacious", "mood": "mood visual em inglês (ex: moody, airy, vibrant)" },
-  "hero": { "eyebrow": "tag caps", "headline": "headline 5-9 palavras", "sub": "subheadline com benefício", "ctaPrimary": "CTA conversão", "ctaSecondary": "CTA secundário" },
-  "features": [{ "title": "", "desc": "", "icon": "emoji" }, ...4 a 6 itens],
-  "stats": [{ "value": "", "label": "" }, ...2 a 4 itens],
-  "testimonials": [{ "quote": "", "name": "", "role": "" }, ...2 a 4 itens],
+  "style": { "layout": "minimal|bold|classic", "density": "compact|spacious", "mood": "mood visual em inglês" },
+  "hero": { "eyebrow": "tag caps", "headline": "5-9 palavras com promessa concreta do nicho", "sub": "subheadline com benefício real", "ctaPrimary": "${analysis.cta}", "ctaSecondary": "CTA secundário" },
+  "features": [{ "title": "", "desc": "", "icon": "emoji" }, ...4 a 6 itens RELACIONADOS AO NICHO ${analysis.niche}],
+  "stats": [{ "value": "", "label": "" }, ...2 a 4 itens plausíveis para o nicho],
+  "testimonials": [{ "quote": "", "name": "", "role": "" }, ...2 a 4 itens com vocabulário do nicho],
   "pricing": [{ "name": "", "price": "", "features": [], "highlight": boolean }],
-  "faq": [{ "q": "", "a": "" }, ...3 a 5 itens],
-  "cta": { "headline": "oferta irresistível", "sub": "quebra de objeção", "button": "CTA final" },
+  "faq": [{ "q": "", "a": "" }, ...3 a 5 itens REAIS do nicho ${analysis.niche}],
+  "cta": { "headline": "oferta irresistível do nicho", "sub": "quebra de objeção", "button": "CTA final" },
   "footer": "© Marca. Todos os direitos reservados.",
   "contact": { "phone": "", "email": "", "address": "", "whatsapp": "", "instagram": "" },
   "prompt_original": "briefing integral",
-  "imageKeywords": ["5 buscas em INGLÊS específicas (nicho + mood + 4k professional)."]
+  "imageKeywords": ["5 buscas em INGLÊS ultraespecíficas do nicho ${analysis.niche} + ${analysis.visualStyle} + 4k professional"]
 }
-Vocabulário do nicho, autoridade total. Seed: ${variationSeed}.`;
+SEED: ${variationSeed}.`;
 
     const userContent = imageRefs.length
       ? [

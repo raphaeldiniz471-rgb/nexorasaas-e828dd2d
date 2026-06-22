@@ -974,6 +974,24 @@ SEED: ${variationSeed}.`;
       if (finalBrand !== site.brand) {
         site = { ...site, brand: finalBrand, footer: `© ${finalBrand}. Todos os direitos reservados.` };
       }
+
+      // Premium Design Engine V2 — variantes de layout/paleta/tipografia por nicho
+      const { buildDesignPlan } = await import("./site-design-engine.server");
+      const plan = buildDesignPlan(analysis.niche, variationSeed);
+      site = {
+        ...site,
+        palette: plan.palette,
+        font: plan.font,
+        style: {
+          layout: plan.layout,
+          density: plan.density,
+          mood: site.style?.mood ?? analysis.visualStyle,
+          heroVariant: plan.hero,
+          featuresVariant: plan.features,
+          testimonialsVariant: plan.testimonials,
+          faqVariant: plan.faq,
+        },
+      };
       return await addSearchedImages(site, context.userId);
     };
 

@@ -470,31 +470,25 @@ export function SitePreview({
           <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">
             Quem usa, recomenda.
           </h2>
-          <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className={`mt-14 gap-6 ${testimonialsVariant === "masonry" ? "columns-1 md:columns-3 space-y-6" : testimonialsVariant === "wall" ? "grid grid-cols-1 md:grid-cols-2" : "grid grid-cols-1 md:grid-cols-3"}`}>
             {spec.testimonials.map((t, i) => (
               <div
                 key={i}
                 data-reveal
                 data-delay={i * 80}
-                className="nx-card rounded-2xl p-7 backdrop-blur"
-                style={{ background: glass, border: cardBorder }}
+                className={`nx-card rounded-2xl backdrop-blur ${testimonialsVariant === "masonry" ? "break-inside-avoid mb-6 p-6" : testimonialsVariant === "wall" ? "p-10" : "p-7"}`}
+                style={{
+                  background: testimonialsVariant === "wall" && i % 2 === 0 ? `linear-gradient(135deg, ${p.accent}1a, ${p.accent2}11)` : glass,
+                  border: cardBorder,
+                }}
               >
-                <div className="text-3xl leading-none" style={{ color: p.accent }}>
-                  "
-                </div>
-                <p className="mt-2 text-sm leading-relaxed">{t.quote}</p>
+                <div className="text-3xl leading-none" style={{ color: p.accent }}>"</div>
+                <p className={`mt-2 leading-relaxed ${testimonialsVariant === "wall" ? "text-lg" : "text-sm"}`}>{t.quote}</p>
                 <div className="mt-5 flex items-center gap-3">
-                  <div
-                    className="grid h-9 w-9 place-items-center rounded-full text-xs font-bold"
-                    style={{ background: accentGrad, color: p.bg }}
-                  >
-                    {t.name.charAt(0)}
-                  </div>
+                  <div className="grid h-9 w-9 place-items-center rounded-full text-xs font-bold" style={{ background: accentGrad, color: p.bg }}>{t.name.charAt(0)}</div>
                   <div>
                     <div className="text-sm font-semibold">{t.name}</div>
-                    <div className="text-xs" style={{ color: p.muted }}>
-                      {t.role}
-                    </div>
+                    <div className="text-xs" style={{ color: p.muted }}>{t.role}</div>
                   </div>
                 </div>
               </div>

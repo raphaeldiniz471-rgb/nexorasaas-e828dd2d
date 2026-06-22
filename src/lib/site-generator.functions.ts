@@ -654,6 +654,91 @@ const IntegrationSchema = z.object({
   fields: z.array(z.string().max(40)).max(10).optional(),
 });
 
+// ─── Sanitizador: remove qualquer eco do prompt do usuário do conteúdo final ───
+const PROMPT_VERBS = [
+  "crie", "criar", "cria", "faça", "fazer", "faz", "preciso", "quero",
+  "gere", "gerar", "gera", "monte", "montar", "monta", "construa", "construir",
+  "desenvolva", "desenvolver", "desejo", "necessito",
+];
+const PROMPT_NOUNS = [
+  "site", "página", "pagina", "landing", "landing page", "website",
+  "portfólio", "portfolio", "loja virtual", "plataforma",
+];
+
+function normalizeStr(s: string) {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function looksLikePromptEcho(value: string, promptNorm: string, promptTokens: Set<string>): boolean {
+  if (!value) return false;
+  const v = normalizeStr(value);
+  if (!v) return false;
+  // 1) verbo de pedido + substantivo de pedido na mesma frase
+  if (PROMPT_VERBS.some((verb) => v.startsWith(verb + " ") || v.includes(" " + verb + " "))) {
+    if (PROMPT_NOUNS.some((n) => v.includes(n))) return true;
+  }
+  // 2) substring grande do prompt
+  if (v.length >= 12 && promptNorm.includes(v)) return true;
+  // 3) sobreposição de tokens significativos
+  const tokens = v.split(/[^a-z0-9]+/).filter((t) => t.length >= 4);
+  if (tokens.length >= 3) {
+    const overlap = tokens.filter((t) => promptTokens.has(t)).length;
+    if (overlap / tokens.length >= 0.7) return true;
+  }
+  return false;
+}
+
+function fallbackFor(field: string, niche: string, analysis: PromptAnalysis): string {
+  const map: Record<string, string> = {
+    "hero.headline": `Excelência em ${niche} com padrão premium`,
+    "hero.sub": analysis.tone
+      ? `Atendimento ${analysis.tone} e resultado que se vê desde o primeiro contato.`
+      : "Atendimento próximo e resultado que se vê desde o primeiro contato.",
+    "hero.eyebrow": "PREMIUM",
+    "tagline": `Referência em ${niche} para quem busca qualidade real.`,
+    "cta.headline": "Pronto para dar o próximo passo?",
+    "cta.sub": "Fale com a gente e receba uma proposta sob medida.",
+    "cta.button": analysis.cta || "Fale agora",
+  };
+  return map[field] ?? "";
+}
+
+function sanitizePromptEcho(site: SiteSpec, prompt: string, analysis: PromptAnalysis): SiteSpec {
+  const promptNorm = normalizeStr(prompt);
+  const promptTokens = new Set(promptNorm.split(/[^a-z0-9]+/).filter((t) => t.length >= 4));
+  const niche = analysis.niche;
+
+  const fix = (field: string, val: string) =>
+    looksLikePromptEcho(val, promptNorm, promptTokens) ? fallbackFor(field, niche, analysis) || val : val;
+
+  const hero = {
+    ...site.hero,
+    eyebrow: fix("hero.eyebrow", site.hero.eyebrow),
+    headline: fix("hero.headline", site.hero.headline),
+    sub: fix("hero.sub", site.hero.sub),
+  };
+  const cta = {
+    headline: fix("cta.headline", site.cta.headline),
+    sub: fix("cta.sub", site.cta.sub),
+    button: fix("cta.button", site.cta.button),
+  };
+  const tagline = fix("tagline", site.tagline);
+  const features = site.features.map((f) => ({
+    ...f,
+    title: looksLikePromptEcho(f.title, promptNorm, promptTokens) ? `Diferencial em ${niche}` : f.title,
+    desc: looksLikePromptEcho(f.desc, promptNorm, promptTokens)
+      ? `Atendimento e qualidade pensados para o público de ${niche}.`
+      : f.desc,
+  }));
+  const faq = site.faq.map((f) => ({
+    q: looksLikePromptEcho(f.q, promptNorm, promptTokens) ? `Como funciona o atendimento?` : f.q,
+    a: looksLikePromptEcho(f.a, promptNorm, promptTokens)
+      ? `Atendemos com agilidade e cuidado, adaptando cada solução à sua necessidade.`
+      : f.a,
+  }));
+  return { ...site, tagline, hero, cta, features, faq };
+}
+
 export const generateSite = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>

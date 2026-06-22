@@ -541,7 +541,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
       ...serviceItems.map((item) => ({
         name: String(item.nome ?? ""),
         price: String(item.preco ?? ""),
-        features: [typeof raw.objetivo === "string" ? raw.objetivo : DEFAULT_SITE.tagline],
+        features: [DEFAULT_SITE.tagline],
         highlight: false,
       })),
     ]

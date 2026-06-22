@@ -1,0 +1,146 @@
+/**
+ * Brand Engine — gera nomes comerciais reais por nicho.
+ * NUNCA usa palavras do prompt do usuário.
+ */
+import { aiGateway } from "./ai/gateway.server";
+import type { NicheKey, PromptAnalysis } from "./site-brain.server";
+
+const POOLS: Record<NicheKey, string[]> = {
+  barbearia: [
+    "Black Crown Barber", "Prime Barber Club", "Elite Barber House",
+    "Norte Barbearia", "Rua 13 Barber", "Lobo & Lâmina",
+    "Studio Navalha", "Sete Barber Co.", "Caminho dos Barbeiros",
+  ],
+  salao: [
+    "Atelier Belle", "Casa Lumière", "Studio Rosé",
+    "Maison Belíssima", "Avenida Beauty", "Lirio Studio",
+    "Nove e Meia Beauty", "Sala 7 Beleza",
+  ],
+  restaurante: [
+    "Mesa 9", "Forno & Sal", "Cantina dos Reis",
+    "Vermelho Restaurante", "Cozinha de Bairro", "Pátio Norte",
+    "Salgada Cozinha", "Casa Tomate",
+  ],
+  pet: [
+    "Au Au Club", "Patinhas Felizes", "Casa Pelúcia",
+    "Rua dos Cães", "Petit Pet", "Toca & Tosa",
+  ],
+  advogado: [
+    "Aliança Advocacia", "Norte Legal", "Marco & Associados",
+    "Diretiva Jurídico", "Mérito Sociedade de Advogados", "Pretório Legal",
+  ],
+  academia: [
+    "Forge Fit", "Box 27", "Norte Strong",
+    "Fábrica do Treino", "União Academia", "Aço & Suor",
+  ],
+  clinica: [
+    "Clínica Vértice", "Núcleo Saúde", "Atrium Clínica",
+    "Casa Saúde", "Mente & Corpo", "Vivo Centro Médico",
+  ],
+  ecommerce: [
+    "Loja Norte", "Casa Trezze", "Pátio Store",
+    "Maré Shop", "Ipê Comércio", "Avenida Treze",
+  ],
+  mercado: [
+    "Mercado Norte", "Praça do Bairro", "Feira & Cia",
+    "Hortifruti do Zé", "Mercado 7",
+  ],
+  app: [
+    "Orbit App", "Lumen", "Nodo",
+    "Carta App", "Vetor Mobile", "Praticus",
+  ],
+  saas: [
+    "Linear Flow", "Acuity Cloud", "Norte Cloud",
+    "Vetor SaaS", "Praxis", "Cortex Stack",
+  ],
+  agencia: [
+    "Estúdio Norte", "Coletivo Treze", "Marco Agência",
+    "Pulso Digital", "Casa Treze", "Linha Criativa",
+  ],
+  curso: [
+    "Academia Norte", "Método Treze", "Trilha Pro",
+    "Escola Pulso", "Curso Vértice",
+  ],
+  imobiliaria: [
+    "Casa Norte Imóveis", "Pátio Imóveis", "Marco Imóveis",
+    "Avenida Treze Imóveis", "Lar & Cia",
+  ],
+  influencer: [
+    "Estúdio Pessoal", "Marca Norte", "Voz Treze",
+    "Persona Studio",
+  ],
+  landing: [
+    "Norte", "Vértice", "Linear Studio",
+    "Praxis", "Pulso",
+  ],
+};
+
+function tokenize(s: string): Set<string> {
+  return new Set(
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((t) => t.length >= 4),
+  );
+}
+
+/** Retorna true se o "brand" reaproveita palavras significativas do prompt. */
+export function brandLeaksPrompt(brand: string, prompt: string): boolean {
+  if (!brand) return true;
+  const b = tokenize(brand);
+  const p = tokenize(prompt);
+  if (b.size === 0) return true;
+  let overlap = 0;
+  for (const t of b) if (p.has(t)) overlap++;
+  // se >=50% dos tokens significativos da marca vieram do prompt → vazou
+  return overlap / b.size >= 0.5;
+}
+
+/** Escolhe um nome do pool de forma determinística (sem LLM). */
+export function pickBrandFromPool(niche: NicheKey, seed: string): string {
+  const pool = POOLS[niche] ?? POOLS.landing;
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  return pool[Math.abs(h) % pool.length];
+}
+
+
+/**
+ * Gera um nome comercial garantidamente diferente do prompt.
+ * Tenta LLM primeiro; cai em pool determinístico se LLM ecoar o prompt.
+ */
+export async function generateBrandName(
+  analysis: PromptAnalysis,
+  prompt: string,
+  userId: string,
+  seed: string,
+): Promise<string> {
+  try {
+    const { text } = await aiGateway.generate({
+      userId,
+      taskType: "simple",
+      rateLimit: false,
+      request: {
+        temperature: 1.0,
+        system:
+          "Devolva SOMENTE um nome comercial curto (1-3 palavras), memorável, em PT-BR ou inglês. " +
+          "Sem aspas, sem pontuação, sem frase explicativa, sem o nome do nicho cru. " +
+          "PROIBIDO usar qualquer palavra do prompt do usuário (você não recebe o prompt — invente do zero).",
+        prompt: `Nicho: ${analysis.niche}. Estilo visual: ${analysis.visualStyle}. Cidade: ${analysis.city || "—"}. Sugestões aceitas: ${(analysis.brandHints ?? []).join(" · ") || "—"}.`,
+      },
+    });
+    const candidate = text
+      .replace(/["'.\n`]/g, "")
+      .trim()
+      .split(/\s+/)
+      .slice(0, 3)
+      .join(" ");
+    if (candidate && !brandLeaksPrompt(candidate, prompt)) return candidate;
+  } catch (err) {
+    console.warn("[brand-engine] LLM falhou", err);
+  }
+  // Fallback determinístico — pool por nicho
+  return pickBrandFromPool(analysis.niche, seed + analysis.niche);
+}

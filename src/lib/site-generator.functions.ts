@@ -6,9 +6,12 @@ import {
   analyzePrompt,
   fetchNicheLibrary,
   briefingForPrompt,
+  buildLibrarySkeleton,
   ensureBrand,
   type PromptAnalysis,
 } from "./site-brain.server";
+import { generateBrandName, brandLeaksPrompt } from "./site-brand-engine.server";
+
 
 const FONT_OPTIONS = [
   "Inter",
@@ -400,26 +403,21 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
   const fallbackTestimonials = DEFAULT_SITE.testimonials;
   const fallbackPricing = DEFAULT_SITE.pricing;
   const fallbackFaq = DEFAULT_SITE.faq;
-  const promptSource =
-    typeof raw.prompt === "string"
-      ? raw.prompt
-      : typeof raw.briefing === "string"
-        ? raw.briefing
-        : typeof raw.prompt_original === "string"
-          ? raw.prompt_original
-          : "";
-  const extractedContact = extractContact(promptSource);
+  // ❌ PROIBIDO ler raw.prompt/raw.briefing/raw.prompt_original/raw.projeto/raw.objetivo.
+  // Contato vem APENAS de campos estruturados do JSON da IA (ou de etapas externas).
+  const extractedContact: SiteContact = {
+    phone: "",
+    email: "",
+    address: "",
+    whatsapp: "",
+    instagram: "",
+  };
 
   const style = (draft.style ?? {}) as Record<string, string>;
   return SiteSchema.parse({
-    brand: cleanText(
-      draft.brand ?? (typeof raw.projeto === "string" ? raw.projeto : undefined),
-      DEFAULT_SITE.brand,
-    ),
-    tagline: cleanText(
-      draft.tagline ?? (typeof raw.objetivo === "string" ? raw.objetivo : undefined),
-      DEFAULT_SITE.tagline,
-    ),
+    brand: cleanText(draft.brand, DEFAULT_SITE.brand),
+    tagline: cleanText(draft.tagline, DEFAULT_SITE.tagline),
+
     palette: {
       bg: cleanHex(
         (rawPalette.bg as string | undefined) ??
@@ -543,7 +541,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
       ...serviceItems.map((item) => ({
         name: String(item.nome ?? ""),
         price: String(item.preco ?? ""),
-        features: [typeof raw.objetivo === "string" ? raw.objetivo : DEFAULT_SITE.tagline],
+        features: [DEFAULT_SITE.tagline],
         highlight: false,
       })),
     ]
@@ -708,14 +706,17 @@ function sanitizePromptEcho(site: SiteSpec, prompt: string, analysis: PromptAnal
   const promptTokens = new Set(promptNorm.split(/[^a-z0-9]+/).filter((t) => t.length >= 4));
   const niche = analysis.niche;
 
+  const isEcho = (v: string) => looksLikePromptEcho(v, promptNorm, promptTokens);
   const fix = (field: string, val: string) =>
-    looksLikePromptEcho(val, promptNorm, promptTokens) ? fallbackFor(field, niche, analysis) || val : val;
+    isEcho(val) ? fallbackFor(field, niche, analysis) || `Excelência em ${niche}` : val;
 
   const hero = {
     ...site.hero,
     eyebrow: fix("hero.eyebrow", site.hero.eyebrow),
     headline: fix("hero.headline", site.hero.headline),
     sub: fix("hero.sub", site.hero.sub),
+    ctaPrimary: isEcho(site.hero.ctaPrimary) ? analysis.cta || "Fale com a gente" : site.hero.ctaPrimary,
+    ctaSecondary: isEcho(site.hero.ctaSecondary) ? "Saiba mais" : site.hero.ctaSecondary,
   };
   const cta = {
     headline: fix("cta.headline", site.cta.headline),
@@ -725,19 +726,56 @@ function sanitizePromptEcho(site: SiteSpec, prompt: string, analysis: PromptAnal
   const tagline = fix("tagline", site.tagline);
   const features = site.features.map((f) => ({
     ...f,
-    title: looksLikePromptEcho(f.title, promptNorm, promptTokens) ? `Diferencial em ${niche}` : f.title,
-    desc: looksLikePromptEcho(f.desc, promptNorm, promptTokens)
-      ? `Atendimento e qualidade pensados para o público de ${niche}.`
-      : f.desc,
+    title: isEcho(f.title) ? `Diferencial em ${niche}` : f.title,
+    desc: isEcho(f.desc) ? `Atendimento e qualidade pensados para o público de ${niche}.` : f.desc,
   }));
   const faq = site.faq.map((f) => ({
-    q: looksLikePromptEcho(f.q, promptNorm, promptTokens) ? `Como funciona o atendimento?` : f.q,
-    a: looksLikePromptEcho(f.a, promptNorm, promptTokens)
-      ? `Atendemos com agilidade e cuidado, adaptando cada solução à sua necessidade.`
-      : f.a,
+    q: isEcho(f.q) ? `Como funciona o atendimento?` : f.q,
+    a: isEcho(f.a) ? `Atendemos com agilidade e cuidado, adaptando cada solução à sua necessidade.` : f.a,
   }));
-  return { ...site, tagline, hero, cta, features, faq };
+  const testimonials = site.testimonials.map((t, i) => ({
+    quote: isEcho(t.quote) ? `Atendimento impecável, recomendo demais.` : t.quote,
+    name: isEcho(t.name) ? `Cliente ${i + 1}` : t.name,
+    role: isEcho(t.role) ? `Cliente ${niche}` : t.role,
+  }));
+  const pricing = site.pricing.map((p, i) => ({
+    name: isEcho(p.name) ? `Plano ${i + 1}` : p.name,
+    price: p.price,
+    features: p.features.map((f) => (isEcho(f) ? `Benefício incluso no plano` : f)),
+    highlight: p.highlight,
+  }));
+  const stats = site.stats.map((s) => ({
+    value: s.value,
+    label: isEcho(s.label) ? `clientes ${niche}` : s.label,
+  }));
+  const footer = isEcho(site.footer) ? `© ${site.brand}. Todos os direitos reservados.` : site.footer;
+  // Contato: NUNCA vem do prompt. Se vier sujo, zera.
+  const contact = {
+    phone: isEcho(site.contact.phone) ? "" : site.contact.phone,
+    email: isEcho(site.contact.email) ? "" : site.contact.email,
+    address: isEcho(site.contact.address) ? "" : site.contact.address,
+    whatsapp: isEcho(site.contact.whatsapp) ? "" : site.contact.whatsapp,
+    instagram: isEcho(site.contact.instagram) ? "" : site.contact.instagram,
+  };
+  return { ...site, tagline, hero, cta, features, faq, testimonials, pricing, stats, footer, contact };
 }
+
+/** Conta quantos campos do site ainda ecoam o prompt. Usado para decidir regeneração. */
+function countEchoes(site: SiteSpec, prompt: string): number {
+  const promptNorm = normalizeStr(prompt);
+  const promptTokens = new Set(promptNorm.split(/[^a-z0-9]+/).filter((t) => t.length >= 4));
+  const check = (v: string) => (looksLikePromptEcho(v, promptNorm, promptTokens) ? 1 : 0);
+  let n = 0;
+  n += check(site.brand) + check(site.tagline) + check(site.footer);
+  n += check(site.hero.headline) + check(site.hero.sub) + check(site.hero.eyebrow);
+  n += check(site.cta.headline) + check(site.cta.sub) + check(site.cta.button);
+  for (const f of site.features) n += check(f.title) + check(f.desc);
+  for (const f of site.faq) n += check(f.q) + check(f.a);
+  for (const t of site.testimonials) n += check(t.quote) + check(t.name);
+  for (const p of site.pricing) n += check(p.name) + p.features.reduce((a, x) => a + check(x), 0);
+  return n;
+}
+
 
 export const generateSite = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
@@ -838,7 +876,9 @@ export const generateSite = createServerFn({ method: "POST" })
     // ═══ FASE 1+2+3: ANÁLISE + BIBLIOTECA NEXORA + PLANEJAMENTO ═══
     const analysis: PromptAnalysis = await analyzePrompt(data.prompt, context.userId);
     const library = await fetchNicheLibrary(analysis.niche);
-    const brainBriefing = briefingForPrompt(analysis, library);
+    const skeleton = buildLibrarySkeleton(library.components, analysis.niche);
+    const brainBriefing = briefingForPrompt(analysis, library, skeleton);
+
     console.log("[site-generator][brain]", {
       niche: analysis.niche,
       city: analysis.city,
@@ -917,49 +957,43 @@ SEED: ${variationSeed}.`;
 
 
     const finalize = async (site: SiteSpec) => {
-      // Sanitização dura — remove qualquer eco do prompt nos campos textuais
+      // Sanitização dura — remove qualquer eco do prompt em TODOS os campos textuais
       site = sanitizePromptEcho(site, data.prompt, analysis);
-      // Mescla contatos extraídos do prompt original (telefone/email/etc.)
-      const c = extractContact(data.prompt);
-      site = {
-        ...site,
-        contact: {
-          phone: site.contact.phone || c.phone,
-          email: site.contact.email || c.email,
-          address: site.contact.address || c.address,
-          whatsapp: site.contact.whatsapp || c.whatsapp,
-          instagram: site.contact.instagram || c.instagram,
-        },
-      };
-      // FASE 5 — título inteligente (nunca o prompt)
+      // ❌ Contato NUNCA é extraído do prompt. Permanece como veio do JSON (ou vazio).
+
+      // Brand engine — gera nome real, garantidamente diferente do prompt
       const safeBrand = ensureBrand(site.brand, data.prompt, analysis.brandHints);
-      if (!safeBrand) {
-        try {
-          const { text } = await aiGateway.generate({
-            userId: context.userId,
-            taskType: "simple",
-            rateLimit: false,
-            request: {
-              temperature: 0.9,
-              system: "Gere SOMENTE um nome comercial curto (1-3 palavras, PT-BR ou inglês), memorável, sem aspas, sem pontuação, sem frase. Apenas o nome.",
-              prompt: `Nicho: ${analysis.niche}. Estilo: ${analysis.visualStyle}. Cidade: ${analysis.city}. Sugestões: ${analysis.brandHints.join(", ")}.`,
-            },
-          });
-          const name = text.replace(/["'.\n]/g, "").trim().split(/\s+/).slice(0, 3).join(" ");
-          if (name) site = { ...site, brand: name, footer: `© ${name}. Todos os direitos reservados.` };
-        } catch { /* mantém */ }
-      } else if (safeBrand !== site.brand) {
-        site = { ...site, brand: safeBrand, footer: `© ${safeBrand}. Todos os direitos reservados.` };
+      let finalBrand = safeBrand || site.brand;
+      if (!safeBrand || brandLeaksPrompt(finalBrand, data.prompt)) {
+        finalBrand = await generateBrandName(analysis, data.prompt, context.userId, variationSeed);
+      }
+      if (finalBrand !== site.brand) {
+        site = { ...site, brand: finalBrand, footer: `© ${finalBrand}. Todos os direitos reservados.` };
       }
       return await addSearchedImages(site, context.userId);
     };
 
-    try {
+    const runAndFinalize = async () => {
       const { text } = await runGeneration();
       const parsed = extractJsonObject(text);
-      if (parsed) return await finalize(normalizeSite(parsed));
-      throw new Error("invalid-json");
+      if (!parsed) throw new Error("invalid-json");
+      let site = normalizeSite(parsed);
+      // Regeneração automática se a IA ainda ecoou o prompt em vários campos
+      const echoes = countEchoes(site, data.prompt);
+      console.log("[site-generator][echoes]", { count: echoes });
+      if (echoes >= 4) {
+        console.warn("[site-generator] muitos ecos do prompt, regenerando uma vez");
+        const retry = await runGeneration();
+        const reparsed = extractJsonObject(retry.text);
+        if (reparsed) site = normalizeSite(reparsed);
+      }
+      return await finalize(site);
+    };
+
+    try {
+      return await runAndFinalize();
     } catch (error) {
+
       const errStr = String(error);
       const isOutOfCredits = errStr.includes("Payment Required") || errStr.includes("402") || /esgotad/i.test(errStr);
       const isRateLimit = errStr.includes("RATE_LIMIT") || errStr.includes("429");

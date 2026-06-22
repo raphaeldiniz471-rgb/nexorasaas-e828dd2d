@@ -2,13 +2,18 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import type { SiteSpec } from "./site-generator.functions";
+import { pickBrandFromPool } from "./site-brand-engine.server";
+import type { NicheKey } from "./site-brain.server";
+
 
 // Local Design Engine — gera SiteSpec sem nenhuma chamada de IA externa.
 // Usa presets por nicho + permutação determinística por seed.
 
 type NichePreset = {
   match: RegExp;
+  nicheKey: NicheKey;
   brandSuffix: string;
+
   tagline: string;
   palettes: SiteSpec["palette"][];
   fonts: string[];
@@ -30,6 +35,7 @@ const GENERIC_PRICING: SiteSpec["pricing"] = [
 const NICHES: NichePreset[] = [
   {
     match: /barbear|barber/i,
+    nicheKey: "barbearia",
     brandSuffix: "Barber Club",
     tagline: "Estilo, navalha e atitude.",
     mood: "masculino e premium",
@@ -67,6 +73,7 @@ const NICHES: NichePreset[] = [
   },
   {
     match: /odonto|dentist|sorri|clinic[ao]/i,
+    nicheKey: "clinica",
     brandSuffix: "Odonto",
     tagline: "Sorriso saudável, atendimento humano.",
     mood: "clínico, leve e confiável",
@@ -99,6 +106,7 @@ const NICHES: NichePreset[] = [
   },
   {
     match: /estetic|beleza|sal[aã]o|spa|skin/i,
+    nicheKey: "salao",
     brandSuffix: "Beauty",
     tagline: "Sua beleza no centro de tudo.",
     mood: "feminino, sofisticado, acolhedor",
@@ -131,6 +139,7 @@ const NICHES: NichePreset[] = [
   },
   {
     match: /imob|imovel|imóve|real ?estate|corretor/i,
+    nicheKey: "imobiliaria",
     brandSuffix: "Imóveis",
     tagline: "Encontre o lar perfeito.",
     mood: "elegante, confiável, premium",
@@ -162,6 +171,7 @@ const NICHES: NichePreset[] = [
   },
   {
     match: /restaurante|hamburg|pizza|comida|gastr/i,
+    nicheKey: "restaurante",
     brandSuffix: "Cozinha",
     tagline: "Sabor que marca.",
     mood: "acolhedor, saboroso, vibrante",
@@ -193,6 +203,7 @@ const NICHES: NichePreset[] = [
   },
   {
     match: /academia|fitness|gym|treino|crossfit/i,
+    nicheKey: "academia",
     brandSuffix: "Fit",
     tagline: "Sua melhor versão começa aqui.",
     mood: "energético, forte, motivador",
@@ -230,6 +241,7 @@ const NICHES: NichePreset[] = [
 
 const GENERIC: NichePreset = {
   match: /.*/,
+  nicheKey: "landing",
   brandSuffix: "Studio",
   tagline: "Presença digital com padrão premium.",
   mood: "moderno, profissional, premium",
@@ -266,20 +278,11 @@ function detectNiche(prompt: string): NichePreset {
   return NICHES.find((n) => n.match.test(prompt)) ?? GENERIC;
 }
 
-function extractBrand(prompt: string, fallback: string): string {
-  const m = prompt.match(/(?:chamad[ao]|nome|marca|empresa|loja|barbearia|cl[ií]nica|estúdio|studio)\s*[:\-]?\s*["']?([A-ZÀ-Ú][\wÀ-ÿ&\s.'-]{2,40})/i);
-  if (m) return m[1].trim().replace(/\s+/g, " ").slice(0, 40);
-  return fallback;
-}
+// ❌ extractBrand/extractContact REMOVIDOS — proibido derivar conteúdo do prompt.
+const EMPTY_CONTACT: SiteSpec["contact"] = {
+  phone: "", email: "", address: "", whatsapp: "", instagram: "",
+};
 
-function extractContact(prompt: string): SiteSpec["contact"] {
-  const email = prompt.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)?.[0] ?? "";
-  const phone = prompt.match(/(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4}/)?.[0] ?? "";
-  const whatsapp = prompt.match(/(?:whatsapp|zap)[:\s-]*((?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9\d{4}|\d{4})-?\d{4})/i)?.[1] ?? phone;
-  const instagram = prompt.match(/(?:instagram|insta|@)(?:[:\s-]*)?(@?[a-z0-9._]{2,30})/i)?.[1]?.replace(/^@?/, "@") ?? "";
-  const address = prompt.split(/\n+/).map((l) => l.trim()).find((l) => /(rua|avenida|av\.?|travessa|alameda|praça|rodovia|estrada|bairro|cep|n[ºo°]?)/i.test(l)) ?? "";
-  return { phone, email, address, whatsapp, instagram };
-}
 
 function seedFrom(s: string): number {
   let h = 2166136261;
@@ -314,8 +317,9 @@ export async function buildLocalSite(prompt: string, seedKey: string, userId: st
   const palette = pick(preset.palettes, seed);
   const font = pick(preset.fonts, seed, 1);
   const hero = pick(preset.hero, seed, 2);
-  const brand = extractBrand(prompt, `${preset.brandSuffix}`);
-  const contact = extractContact(prompt);
+  const brand = pickBrandFromPool(preset.nicheKey, seedKey + preset.nicheKey);
+  const contact = EMPTY_CONTACT;
+
   const images = await fetchImages(preset, userId);
   return {
     brand,
@@ -376,8 +380,9 @@ export const generateSiteLocal = createServerFn({ method: "POST" })
       const palette = pick(preset.palettes, seed);
       const font = pick(preset.fonts, seed, 1);
       const hero = pick(preset.hero, seed, 2);
-      const brand = extractBrand(data.prompt, `${preset.brandSuffix}`);
-      const contact = extractContact(data.prompt);
+      const brand = pickBrandFromPool(preset.nicheKey, (data.seed ?? "") + preset.nicheKey);
+      const contact = EMPTY_CONTACT;
+
       const images = await fetchImages(preset, context.userId);
 
       const site: SiteSpec = {

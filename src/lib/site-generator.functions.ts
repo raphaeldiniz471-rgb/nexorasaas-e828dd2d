@@ -226,66 +226,91 @@ const DEFAULT_SITE: SiteSpec = {
       desc: "CTAs estratégicos para facilitar contato e fechamento.",
       icon: "🚀",
     },
+    {
+      title: "Atendimento próximo",
+      desc: "Resposta rápida e acompanhamento humano em cada etapa do processo.",
+      icon: "💬",
+    },
+    {
+      title: "Resultado mensurável",
+      desc: "Acompanhamento de métricas e ajustes contínuos para crescer com previsibilidade.",
+      icon: "📈",
+    },
   ],
   stats: [
     { value: "+250", label: "projetos entregues" },
     { value: "24h", label: "tempo médio de resposta" },
+    { value: "98%", label: "clientes recomendam" },
     { value: "4.9/5", label: "avaliação média" },
   ],
   testimonials: [
     {
-      quote: "Nosso site passou a transmitir muito mais autoridade.",
+      quote: "Nosso site passou a transmitir muito mais autoridade e os contatos cresceram em poucas semanas.",
       name: "Marcos Lima",
       role: "Empresário",
     },
     {
-      quote: "A estrutura ficou clara e começou a gerar mais contatos.",
+      quote: "A estrutura ficou clara e começou a gerar mais reuniões qualificadas todo mês.",
       name: "Ana Souza",
       role: "Gestora comercial",
     },
     {
-      quote: "Visual profissional de verdade, sem cara genérica.",
+      quote: "Visual profissional de verdade, sem cara genérica. Recomendo sem pensar duas vezes.",
       name: "Rafael Costa",
       role: "Fundador",
+    },
+    {
+      quote: "Equipe atenciosa, entregou exatamente o que precisávamos com agilidade impressionante.",
+      name: "Juliana Mendes",
+      role: "Diretora de marketing",
     },
   ],
   pricing: [
     {
       name: "Essencial",
       price: "R$ 1.490",
-      features: ["Página principal", "Seções estratégicas", "CTA de contato"],
+      features: ["Página principal otimizada", "Seções estratégicas de conversão", "CTA de contato integrado"],
       highlight: false,
     },
     {
       name: "Profissional",
       price: "R$ 2.490",
       features: [
-        "Estrutura completa",
-        "Copy premium",
-        "Design responsivo",
-        "Seções de prova social",
+        "Estrutura completa de vendas",
+        "Copy premium orientada a conversão",
+        "Design responsivo e fluido",
+        "Provas sociais e depoimentos",
+        "SEO técnico básico incluído",
       ],
       highlight: true,
     },
     {
       name: "Elite",
       price: "R$ 3.990",
-      features: ["Tudo do Profissional", "Páginas extras", "Personalização avançada"],
+      features: ["Tudo do Profissional", "Páginas extras dedicadas", "Personalização avançada", "Suporte prioritário"],
       highlight: false,
     },
   ],
   faq: [
     {
       q: "O site funciona no celular?",
-      a: "Sim. A estrutura é ajustada para mobile, tablet e desktop.",
+      a: "Sim. A estrutura é ajustada para mobile, tablet e desktop com performance otimizada.",
     },
     {
       q: "Posso editar depois?",
-      a: "Sim. O conteúdo pode ser ajustado sem depender de reconstruir tudo.",
+      a: "Sim. O conteúdo pode ser ajustado a qualquer momento, sem precisar reconstruir nada.",
     },
     {
       q: "Serve para qualquer nicho?",
-      a: "Sim. A base é adaptada conforme o tipo de negócio descrito no prompt.",
+      a: "Sim. A base é adaptada conforme o tipo de negócio descrito, com copy e visual específicos.",
+    },
+    {
+      q: "Em quanto tempo fica pronto?",
+      a: "A primeira versão sai em minutos. Ajustes finos podem ser feitos imediatamente.",
+    },
+    {
+      q: "Tem suporte depois da entrega?",
+      a: "Sim. Você tem acompanhamento contínuo para evoluir o site conforme o negócio cresce.",
     },
   ],
   cta: {

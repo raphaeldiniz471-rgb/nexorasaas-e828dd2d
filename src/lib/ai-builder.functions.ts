@@ -952,7 +952,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         await refund("Estorno · limite temporário da IA Nexora");
         throw new Error("Limite de IA atingido, tente em instantes.");
       }
-      raw = buildLocalBuilderHtml(data.message, project.name, currentVersion?.html);
+      raw = buildLocalBuilderHtml(data.message, project.name, currentVersion?.html, availableImages);
       console.warn(
         "[ai-builder][fallback-local] provedores próprios indisponíveis; versão local gerada",
         {

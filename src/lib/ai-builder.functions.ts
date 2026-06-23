@@ -400,7 +400,20 @@ function inferFallbackBrand(message: string, projectName: string) {
   return pickBrandFromPool(niche, message);
 }
 
-function buildLocalBuilderHtml(message: string, projectName: string, currentHtml?: string | null) {
+const FALLBACK_HERO_IMG =
+  "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1600&q=80&auto=format&fit=crop";
+const FALLBACK_GALLERY = [
+  "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1200&q=80&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=1200&q=80&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=1200&q=80&auto=format&fit=crop",
+];
+
+function buildLocalBuilderHtml(
+  message: string,
+  projectName: string,
+  currentHtml?: string | null,
+  images: string[] = [],
+) {
   if (currentHtml && currentHtml.length > 200) {
     return `<!--SITE_START-->${currentHtml.replace(
       /<\/body>/i,

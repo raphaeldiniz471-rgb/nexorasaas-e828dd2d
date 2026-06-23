@@ -42,6 +42,50 @@ const FALLBACK_IMAGES = [
   "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=1600&q=80&auto=format&fit=crop",
 ];
 
+/**
+ * Verifica via HEAD/GET leve se a URL responde com imagem válida.
+ * Aceita URLs internas (/api/public/site-image) e externas.
+ */
+export async function isImageReachable(url: string): Promise<boolean> {
+  if (!url || typeof url !== "string") return false;
+  if (url.startsWith("/api/public/site-image")) return true; // já validada no upload
+  try {
+    const u = url.startsWith("http") ? url : `https:${url}`;
+    const res = await fetch(u, {
+      method: "GET",
+      headers: { Range: "bytes=0-1024", "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(6_000),
+    });
+    if (!res.ok && res.status !== 206) return false;
+    const ct = res.headers.get("content-type") ?? "";
+    return ct.startsWith("image/");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Garante hero + galeria 100% válidos. Substitui qualquer URL quebrada pelos
+ * fallbacks curados. Nunca devolve string vazia.
+ */
+export async function ensureValidImages(
+  hero: string,
+  gallery: string[],
+  wanted = 3,
+): Promise<{ hero: string; gallery: string[] }> {
+  const checks = await Promise.all(
+    [hero, ...gallery].map(async (u) => ((await isImageReachable(u)) ? u : "")),
+  );
+  let [okHero, ...okGallery] = checks;
+  let fbIdx = 0;
+  if (!okHero) okHero = FALLBACK_IMAGES[fbIdx++ % FALLBACK_IMAGES.length];
+  okGallery = okGallery.filter(Boolean);
+  while (okGallery.length < wanted) {
+    okGallery.push(FALLBACK_IMAGES[fbIdx++ % FALLBACK_IMAGES.length]);
+  }
+  return { hero: okHero, gallery: okGallery.slice(0, wanted) };
+}
+
 function extensionFor(contentType: string) {
   if (contentType.includes("png")) return "png";
   if (contentType.includes("webp")) return "webp";

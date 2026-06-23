@@ -1317,6 +1317,17 @@ function BuilderPage() {
           </Card>
         </div>
       )}
+      <BriefingWizard
+        open={wizardOpen}
+        prompt={wizardPrompt}
+        loading={sending}
+        onClose={() => setWizardOpen(false)}
+        onFinish={async (briefing) => {
+          setWizardOpen(false);
+          await runSend(`${wizardPrompt}${briefing}`);
+          setWizardPrompt("");
+        }}
+      />
     </div>
   );
 }

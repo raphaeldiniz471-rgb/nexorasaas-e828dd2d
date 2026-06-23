@@ -54,13 +54,13 @@ const SiteSchema = z.object({
   testimonials: z
     .array(z.object({ quote: z.string(), name: z.string(), role: z.string() }))
     .min(2)
-    .max(4),
+    .max(6),
   pricing: z
     .array(
       z.object({
         name: z.string(),
         price: z.string(),
-        features: z.array(z.string()).min(2).max(6),
+        features: z.array(z.string()).min(2).max(8),
         highlight: z.boolean(),
       }),
     )
@@ -69,7 +69,7 @@ const SiteSchema = z.object({
   faq: z
     .array(z.object({ q: z.string(), a: z.string() }))
     .min(3)
-    .max(6),
+    .max(8),
   cta: z.object({ headline: z.string(), sub: z.string(), button: z.string() }),
   footer: z.string(),
   contact: z.object({

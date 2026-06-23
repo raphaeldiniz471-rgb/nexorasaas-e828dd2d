@@ -280,7 +280,10 @@ function BuilderPage() {
       "Melhore meu site: refine o design para um nível Apple/Linear, melhore hierarquia visual, responsividade, copy persuasiva, SEO (title/description/og), acessibilidade e performance. Mantenha o conteúdo e cores, apenas evolua a qualidade.",
     );
 
-  const send = async (text: string) => {
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardPrompt, setWizardPrompt] = useState("");
+
+  const runSend = async (text: string) => {
     const t = text.trim();
     if (!t || sending) return;
     let projectId = activeId;
@@ -317,6 +320,20 @@ function BuilderPage() {
       setSending(false);
     }
   };
+
+  const send = async (text: string) => {
+    const t = text.trim();
+    if (!t || sending) return;
+    // Primeira mensagem do projeto → abre o assistente de briefing.
+    const isFirstMessage = !activeId;
+    if (isFirstMessage) {
+      setWizardPrompt(t);
+      setWizardOpen(true);
+      return;
+    }
+    await runSend(t);
+  };
+
 
   const switchVersion = async (versionId: string) => {
     if (!activeId) return;

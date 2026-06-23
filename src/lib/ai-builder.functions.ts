@@ -429,6 +429,14 @@ function buildLocalBuilderHtml(
   const fontHref = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(plan.font).replace(/%20/g, "+")}:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap`;
   const heroTitle = escapeHtml(copy.heroTitle(brand));
   const heroLayout = plan.hero === "center" ? "center" : "split";
+  const pool = images.filter(Boolean);
+  const heroImg = pool[0] || FALLBACK_HERO_IMG;
+  const gallery = (pool.slice(1, 4).length === 3 ? pool.slice(1, 4) : FALLBACK_GALLERY).slice(0, 3);
+  const heroVisual =
+    heroLayout === "split"
+      ? `<div class="visual"><img src="${heroImg}" alt="${brand}" loading="eager" decoding="async" onerror="this.style.display='none'"></div>`
+      : `<img class="hero-banner" src="${heroImg}" alt="${brand}" loading="eager" decoding="async" onerror="this.style.display='none'">`;
+  const galleryHtml = `<section class="block" id="galeria"><div class="wrap"><span class="stag">Galeria</span><h2 class="section-title">${escapeHtml(copy.benefitsTitle)}</h2><div class="gallery">${gallery.map((u) => `<figure><img src="${u}" alt="${brand}" loading="lazy" decoding="async" onerror="this.style.display='none'"></figure>`).join("")}</div></div></section>`;
 
   return `<!--SITE_START--><!DOCTYPE html>
 <html lang="pt-BR">

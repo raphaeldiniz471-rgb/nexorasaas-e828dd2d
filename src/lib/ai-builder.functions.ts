@@ -468,7 +468,10 @@ function buildLocalBuilderHtml(
     h1.h1{font-family:'${plan.font}',Inter,sans-serif;font-size:clamp(40px,6.4vw,76px);line-height:1.02;letter-spacing:-.02em;margin:0 0 22px;font-weight:800}
     .lead{font-size:clamp(17px,1.6vw,20px);line-height:1.6;color:var(--muted);max-width:620px${heroLayout === "center" ? ";margin-left:auto;margin-right:auto" : ""}}
     .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px${heroLayout === "center" ? ";justify-content:center" : ""}}
-    ${heroLayout === "split" ? `.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}.visual{aspect-ratio:4/5;border-radius:24px;background:linear-gradient(145deg,color-mix(in oklab, var(--accent) 28%, var(--surface)),var(--surface));border:1px solid var(--line);position:relative;overflow:hidden}.visual:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 20%,color-mix(in oklab, var(--accent2) 40%, transparent),transparent 55%)}` : `.hero .wrap{text-align:center}`}
+    ${heroLayout === "split" ? `.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}.visual{aspect-ratio:4/5;border-radius:24px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}.visual img{width:100%;height:100%;object-fit:cover;display:block}` : `.hero .wrap{text-align:center}.hero-banner{display:block;width:100%;max-height:560px;object-fit:cover;border-radius:24px;margin:40px auto 0}`}
+    .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:32px}
+    .gallery figure{margin:0;border-radius:18px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;background:var(--surface)}
+    .gallery img{width:100%;height:100%;object-fit:cover;display:block}
     section.block{padding:96px 0;border-top:1px solid var(--line)}
     .stag{display:inline-block;color:var(--accent);font-weight:700;letter-spacing:.16em;font-size:12px;text-transform:uppercase;margin-bottom:14px}
     .section-title{font-family:'${plan.font}',Inter,sans-serif;font-size:clamp(28px,3.6vw,46px);line-height:1.08;letter-spacing:-.015em;margin:0 0 18px;font-weight:800;max-width:780px}

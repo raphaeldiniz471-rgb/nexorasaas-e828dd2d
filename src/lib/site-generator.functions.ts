@@ -517,7 +517,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
         icon: cleanText(item.icon, fallbackFeatures[index % fallbackFeatures.length].icon),
       }))
       .concat(fallbackFeatures)
-      .slice(0, 4),
+      .slice(0, 6),
     stats: [...(draft.stats ?? [])]
       .filter((item) => item.value || item.label)
       .slice(0, 4)
@@ -526,7 +526,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
         label: cleanText(item.label, fallbackStats[index % fallbackStats.length].label),
       }))
       .concat(fallbackStats)
-      .slice(0, 3),
+      .slice(0, 4),
     testimonials: [...(draft.testimonials ?? [])]
       .filter((item) => item.quote || item.name)
       .slice(0, 4)
@@ -539,7 +539,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
         role: cleanText(item.role, fallbackTestimonials[index % fallbackTestimonials.length].role),
       }))
       .concat(fallbackTestimonials)
-      .slice(0, 3),
+      .slice(0, 4),
     pricing: [
       ...(draft.pricing ?? []),
       ...serviceItems.map((item) => ({
@@ -564,7 +564,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
           .filter(Boolean)
           .slice(0, 6)
           .concat(fallbackPricing[index % fallbackPricing.length].features)
-          .slice(0, 3),
+          .slice(0, 5),
         highlight: item.highlight ?? index === 1,
       }))
       .concat(fallbackPricing)
@@ -577,7 +577,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
         a: cleanText(item.a, fallbackFaq[index % fallbackFaq.length].a),
       }))
       .concat(fallbackFaq)
-      .slice(0, 3),
+      .slice(0, 5),
     cta: {
       headline: cleanText(draft.cta?.headline, DEFAULT_SITE.cta.headline),
       sub: cleanText(draft.cta?.sub, DEFAULT_SITE.cta.sub),

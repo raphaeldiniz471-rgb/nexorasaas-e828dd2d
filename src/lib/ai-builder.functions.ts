@@ -825,6 +825,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
       : "\n\n(Não há versão anterior — planeje a arquitetura e crie o projeto do zero.)";
 
     let visualContext = "";
+    let availableImages: string[] = [];
     const needsImages =
       (!hasVersion &&
         !/(dashboard|crm|erp|sistema administrativo|painel interno|backoffice)/i.test(
@@ -841,6 +842,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
           supabaseAdmin,
           10,
         );
+        availableImages = searchedImages;
         if (searchedImages.length < 4) {
           throw new Error("A pesquisa não retornou fotos relevantes suficientes.");
         }

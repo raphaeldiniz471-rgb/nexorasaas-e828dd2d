@@ -620,6 +620,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
 }
 
 async function addSearchedImages(site: SiteSpec, ownerId: string) {
+  const { ensureValidImages } = await import("./site-image-search.server");
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { searchAndStoreSiteImages } = await import("./site-image-search.server");
@@ -630,7 +631,9 @@ async function addSearchedImages(site: SiteSpec, ownerId: string) {
       supabaseAdmin,
       4,
     );
-    return { ...site, images: { hero: images[0], gallery: images.slice(1, 4) } };
+    // Validação final: garante que hero + galeria respondem com imagem real
+    const safe = await ensureValidImages(images[0], images.slice(1, 4), 3);
+    return { ...site, images: safe };
   } catch (err) {
     console.error("addSearchedImages failed, using fallback", err);
     const fb = [
@@ -639,7 +642,8 @@ async function addSearchedImages(site: SiteSpec, ownerId: string) {
       "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=1600&q=80&auto=format&fit=crop",
       "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=1600&q=80&auto=format&fit=crop",
     ];
-    return { ...site, images: { hero: fb[0], gallery: fb.slice(1, 4) } };
+    const safe = await ensureValidImages(fb[0], fb.slice(1, 4), 3);
+    return { ...site, images: safe };
   }
 }
 

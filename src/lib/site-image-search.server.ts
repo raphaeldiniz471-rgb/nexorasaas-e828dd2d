@@ -422,7 +422,13 @@ export async function searchAndStoreSiteImages(
   const firecrawlKey = process.env.FIRECRAWL_API_KEY;
   const stored: string[] = [];
 
-  const uniqueQueries = [...new Set(queries.map((q) => q.trim()).filter(Boolean))].slice(0, 3);
+  // ── Detecta nicho a partir das queries originais e troca por queries curadas ──
+  const niche = detectNicheFromQueries(queries, mood);
+  const pack = niche ? NICHE_PACKS[niche] : null;
+  const effectiveQueries = pack ? pack.queries : queries;
+  const fallbackPool = pack ? pack.fallbacks : FALLBACK_IMAGES;
+
+  const uniqueQueries = [...new Set(effectiveQueries.map((q) => q.trim()).filter(Boolean))].slice(0, 4);
 
   if (firecrawlKey && uniqueQueries.length > 0) {
     const searches = await Promise.all(
@@ -435,7 +441,7 @@ export async function searchAndStoreSiteImages(
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              query: `${query} ${mood ?? ""} editorial photography cinematic lighting no text no watermark`,
+              query: `${query} editorial photography cinematic lighting no text no watermark`,
               limit: 8,
               sources: ["images"],
             }),
@@ -453,6 +459,7 @@ export async function searchAndStoreSiteImages(
     const candidates = searches
       .flat()
       .filter(isUsableResult)
+      .filter((image) => isRelevantToNiche(image, niche))
       .filter(
         (image, index, all) =>
           all.findIndex((c) => c.imageUrl === image.imageUrl) === index,
@@ -473,11 +480,11 @@ export async function searchAndStoreSiteImages(
     }
   }
 
-  // Fallback: download curated Unsplash photos in parallel when search came up short.
+  // Fallback curado: usa o pool específico do nicho.
   if (stored.length < wanted) {
     const need = wanted - stored.length;
     const fallbacks = await Promise.all(
-      FALLBACK_IMAGES.slice(0, need).map((src, i) =>
+      fallbackPool.slice(0, need).map((src, i) =>
         storeRemoteImage(src, ownerId, stored.length + 100 + i, supabaseAdmin),
       ),
     );
@@ -486,10 +493,11 @@ export async function searchAndStoreSiteImages(
     }
   }
 
-  // Absolute last resort: return the public Unsplash URLs directly so <img> still renders.
+  // Última linha de defesa: URLs públicas do pool do nicho.
   while (stored.length < wanted) {
-    stored.push(FALLBACK_IMAGES[stored.length % FALLBACK_IMAGES.length]);
+    stored.push(fallbackPool[stored.length % fallbackPool.length]);
   }
 
   return stored;
 }
+

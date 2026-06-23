@@ -54,13 +54,13 @@ const SiteSchema = z.object({
   testimonials: z
     .array(z.object({ quote: z.string(), name: z.string(), role: z.string() }))
     .min(2)
-    .max(4),
+    .max(6),
   pricing: z
     .array(
       z.object({
         name: z.string(),
         price: z.string(),
-        features: z.array(z.string()).min(2).max(6),
+        features: z.array(z.string()).min(2).max(8),
         highlight: z.boolean(),
       }),
     )
@@ -69,7 +69,7 @@ const SiteSchema = z.object({
   faq: z
     .array(z.object({ q: z.string(), a: z.string() }))
     .min(3)
-    .max(6),
+    .max(8),
   cta: z.object({ headline: z.string(), sub: z.string(), button: z.string() }),
   footer: z.string(),
   contact: z.object({
@@ -226,66 +226,91 @@ const DEFAULT_SITE: SiteSpec = {
       desc: "CTAs estratégicos para facilitar contato e fechamento.",
       icon: "🚀",
     },
+    {
+      title: "Atendimento próximo",
+      desc: "Resposta rápida e acompanhamento humano em cada etapa do processo.",
+      icon: "💬",
+    },
+    {
+      title: "Resultado mensurável",
+      desc: "Acompanhamento de métricas e ajustes contínuos para crescer com previsibilidade.",
+      icon: "📈",
+    },
   ],
   stats: [
     { value: "+250", label: "projetos entregues" },
     { value: "24h", label: "tempo médio de resposta" },
+    { value: "98%", label: "clientes recomendam" },
     { value: "4.9/5", label: "avaliação média" },
   ],
   testimonials: [
     {
-      quote: "Nosso site passou a transmitir muito mais autoridade.",
+      quote: "Nosso site passou a transmitir muito mais autoridade e os contatos cresceram em poucas semanas.",
       name: "Marcos Lima",
       role: "Empresário",
     },
     {
-      quote: "A estrutura ficou clara e começou a gerar mais contatos.",
+      quote: "A estrutura ficou clara e começou a gerar mais reuniões qualificadas todo mês.",
       name: "Ana Souza",
       role: "Gestora comercial",
     },
     {
-      quote: "Visual profissional de verdade, sem cara genérica.",
+      quote: "Visual profissional de verdade, sem cara genérica. Recomendo sem pensar duas vezes.",
       name: "Rafael Costa",
       role: "Fundador",
+    },
+    {
+      quote: "Equipe atenciosa, entregou exatamente o que precisávamos com agilidade impressionante.",
+      name: "Juliana Mendes",
+      role: "Diretora de marketing",
     },
   ],
   pricing: [
     {
       name: "Essencial",
       price: "R$ 1.490",
-      features: ["Página principal", "Seções estratégicas", "CTA de contato"],
+      features: ["Página principal otimizada", "Seções estratégicas de conversão", "CTA de contato integrado"],
       highlight: false,
     },
     {
       name: "Profissional",
       price: "R$ 2.490",
       features: [
-        "Estrutura completa",
-        "Copy premium",
-        "Design responsivo",
-        "Seções de prova social",
+        "Estrutura completa de vendas",
+        "Copy premium orientada a conversão",
+        "Design responsivo e fluido",
+        "Provas sociais e depoimentos",
+        "SEO técnico básico incluído",
       ],
       highlight: true,
     },
     {
       name: "Elite",
       price: "R$ 3.990",
-      features: ["Tudo do Profissional", "Páginas extras", "Personalização avançada"],
+      features: ["Tudo do Profissional", "Páginas extras dedicadas", "Personalização avançada", "Suporte prioritário"],
       highlight: false,
     },
   ],
   faq: [
     {
       q: "O site funciona no celular?",
-      a: "Sim. A estrutura é ajustada para mobile, tablet e desktop.",
+      a: "Sim. A estrutura é ajustada para mobile, tablet e desktop com performance otimizada.",
     },
     {
       q: "Posso editar depois?",
-      a: "Sim. O conteúdo pode ser ajustado sem depender de reconstruir tudo.",
+      a: "Sim. O conteúdo pode ser ajustado a qualquer momento, sem precisar reconstruir nada.",
     },
     {
       q: "Serve para qualquer nicho?",
-      a: "Sim. A base é adaptada conforme o tipo de negócio descrito no prompt.",
+      a: "Sim. A base é adaptada conforme o tipo de negócio descrito, com copy e visual específicos.",
+    },
+    {
+      q: "Em quanto tempo fica pronto?",
+      a: "A primeira versão sai em minutos. Ajustes finos podem ser feitos imediatamente.",
+    },
+    {
+      q: "Tem suporte depois da entrega?",
+      a: "Sim. Você tem acompanhamento contínuo para evoluir o site conforme o negócio cresce.",
     },
   ],
   cta: {
@@ -517,7 +542,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
         icon: cleanText(item.icon, fallbackFeatures[index % fallbackFeatures.length].icon),
       }))
       .concat(fallbackFeatures)
-      .slice(0, 4),
+      .slice(0, 6),
     stats: [...(draft.stats ?? [])]
       .filter((item) => item.value || item.label)
       .slice(0, 4)
@@ -526,7 +551,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
         label: cleanText(item.label, fallbackStats[index % fallbackStats.length].label),
       }))
       .concat(fallbackStats)
-      .slice(0, 3),
+      .slice(0, 4),
     testimonials: [...(draft.testimonials ?? [])]
       .filter((item) => item.quote || item.name)
       .slice(0, 4)
@@ -539,7 +564,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
         role: cleanText(item.role, fallbackTestimonials[index % fallbackTestimonials.length].role),
       }))
       .concat(fallbackTestimonials)
-      .slice(0, 3),
+      .slice(0, 4),
     pricing: [
       ...(draft.pricing ?? []),
       ...serviceItems.map((item) => ({
@@ -564,7 +589,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
           .filter(Boolean)
           .slice(0, 6)
           .concat(fallbackPricing[index % fallbackPricing.length].features)
-          .slice(0, 3),
+          .slice(0, 5),
         highlight: item.highlight ?? index === 1,
       }))
       .concat(fallbackPricing)
@@ -577,7 +602,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
         a: cleanText(item.a, fallbackFaq[index % fallbackFaq.length].a),
       }))
       .concat(fallbackFaq)
-      .slice(0, 3),
+      .slice(0, 5),
     cta: {
       headline: cleanText(draft.cta?.headline, DEFAULT_SITE.cta.headline),
       sub: cleanText(draft.cta?.sub, DEFAULT_SITE.cta.sub),
@@ -620,6 +645,7 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
 }
 
 async function addSearchedImages(site: SiteSpec, ownerId: string) {
+  const { ensureValidImages } = await import("./site-image-search.server");
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { searchAndStoreSiteImages } = await import("./site-image-search.server");
@@ -630,7 +656,9 @@ async function addSearchedImages(site: SiteSpec, ownerId: string) {
       supabaseAdmin,
       4,
     );
-    return { ...site, images: { hero: images[0], gallery: images.slice(1, 4) } };
+    // Validação final: garante que hero + galeria respondem com imagem real
+    const safe = await ensureValidImages(images[0], images.slice(1, 4), 3);
+    return { ...site, images: safe };
   } catch (err) {
     console.error("addSearchedImages failed, using fallback", err);
     const fb = [
@@ -639,7 +667,8 @@ async function addSearchedImages(site: SiteSpec, ownerId: string) {
       "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=1600&q=80&auto=format&fit=crop",
       "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=1600&q=80&auto=format&fit=crop",
     ];
-    return { ...site, images: { hero: fb[0], gallery: fb.slice(1, 4) } };
+    const safe = await ensureValidImages(fb[0], fb.slice(1, 4), 3);
+    return { ...site, images: safe };
   }
 }
 
@@ -909,13 +938,13 @@ Retorne EXATAMENTE este JSON (sem markdown, sem comentários):
   "palette": { "bg": "#hex", "surface": "#hex", "text": "#hex", "muted": "#hex", "accent": "#hex", "accent2": "#hex" },
   "font": "Inter|Manrope|Plus Jakarta Sans|Space Grotesk|Sora|Outfit|Lexend",
   "style": { "layout": "minimal|bold|classic", "density": "compact|spacious", "mood": "mood visual em inglês" },
-  "hero": { "eyebrow": "tag caps", "headline": "5-9 palavras, promessa concreta, NÃO descreve o pedido", "sub": "subheadline com benefício real", "ctaPrimary": "${analysis.cta}", "ctaSecondary": "CTA secundário" },
-  "features": [{ "title": "", "desc": "", "icon": "emoji" }, ...4 a 6 itens RELACIONADOS AO NICHO ${analysis.niche}],
-  "stats": [{ "value": "", "label": "" }, ...2 a 4 itens plausíveis para o nicho],
-  "testimonials": [{ "quote": "", "name": "", "role": "" }, ...2 a 4 itens com vocabulário do nicho],
-  "pricing": [{ "name": "", "price": "", "features": [], "highlight": boolean }],
-  "faq": [{ "q": "", "a": "" }, ...3 a 5 itens REAIS do nicho ${analysis.niche}],
-  "cta": { "headline": "oferta irresistível do nicho", "sub": "quebra de objeção", "button": "CTA final" },
+  "hero": { "eyebrow": "tag caps", "headline": "5-9 palavras, promessa concreta e mensurável, NÃO descreve o pedido", "sub": "subheadline com benefício real + quebra de objeção (até 160 caracteres)", "ctaPrimary": "${analysis.cta}", "ctaSecondary": "CTA secundário de baixa fricção" },
+  "features": [{ "title": "", "desc": "", "icon": "emoji" }, ...6 itens RELACIONADOS AO NICHO ${analysis.niche} (cada desc com benefício tangível, não adjetivos vazios)],
+  "stats": [{ "value": "", "label": "" }, ...3 a 4 itens plausíveis e específicos do nicho],
+  "testimonials": [{ "quote": "", "name": "", "role": "" }, ...3 a 4 itens com vocabulário do nicho, resultados concretos e nomes brasileiros realistas],
+  "pricing": [{ "name": "", "price": "", "features": ["4-5 benefícios concretos"], "highlight": boolean }, ...3 planos com escada de valor clara],
+  "faq": [{ "q": "", "a": "" }, ...5 itens REAIS do nicho ${analysis.niche} (foco em quebra de objeção e dúvidas de compra)],
+  "cta": { "headline": "oferta irresistível do nicho com gatilho (urgência, escassez, garantia)", "sub": "quebra de objeção final + reforço de segurança", "button": "CTA final orientado a ação" },
   "footer": "© Marca. Todos os direitos reservados.",
   "contact": { "phone": "", "email": "", "address": "", "whatsapp": "", "instagram": "" },
   "imageKeywords": ["5 buscas em INGLÊS ultraespecíficas do nicho ${analysis.niche} + ${analysis.visualStyle} + 4k professional"]
@@ -942,6 +971,16 @@ SEED: ${variationSeed}.`;
             "BIBLIOTECA DE REFERÊNCIAS (consulta mental obrigatória antes de gerar): UI — Aceternity, Magic UI, shadcn, Origin UI, Tailwind UI, HyperUI, Flowbite, NextUI, Mantine, Radix, Material 3. Inspiração — Mobbin, Awwwards, Landbook, Lapa Ninja, One Page Love, Godly, Collect UI, Dribbble, Behance. Motion — Framer Motion, GSAP, React Bits, Aceternity Effects, Magic UI Animations, padrões Linear/Stripe/Apple. NUNCA copiar; extrair conceitos, estrutura e padrões e elevar. " +
             "PROCESSO MENTAL: (1) analise nicho, público e objetivos de conversão; (2) selecione padrões premium da biblioteca compatíveis com o nicho; (3) defina design system coeso (paleta, escala tipográfica, espaçamento, sombras, raios, motion) antes das seções; (4) hierarquia premium com hero forte, copy específica, CTA dominante; (5) microinterações e motion contextual sem exagero; (6) identidade única, nunca template. " +
             "REGRAS DURAS: copy PT-BR afiada e específica do nicho; headlines 5-9 palavras com promessa concreta; paleta DARK premium (bg #08-#12, accent vibrante e coerente); tipografia world-class; ZERO clichês ('revolucionário', 'transforme sua vida', 'leve seu negócio ao próximo nível'); microcopy de conversão real. " +
+            "FRAMEWORK DE COPY DE ALTA CONVERSÃO (obrigatório aplicar em TODAS as seções textuais): " +
+            "1) HEADLINE = promessa específica + benefício mensurável + diferencial; evitar adjetivos vazios. " +
+            "2) SUBHEADLINE = expande a promessa, ataca a principal objeção e introduz prova/garantia em até 160 caracteres. " +
+            "3) CTAs orientados a ação no infinitivo ou imperativo curto ('Agendar avaliação', 'Falar com especialista', 'Receber proposta'); proibido 'Saiba mais', 'Clique aqui', 'Enviar'. " +
+            "4) FEATURES descrevem BENEFÍCIO (o que o cliente ganha) e não funcionalidade técnica; iniciar com verbo de impacto e fechar com resultado prático. " +
+            "5) PROVAS SOCIAIS com depoimentos críveis: nomes brasileiros realistas, cargo específico, resultado mensurável e linguagem natural do nicho (sem 'recomendo demais', 'ótimo trabalho'). " +
+            "6) PRICING com escada de valor clara (Essencial → Profissional destacado → Elite), 4-5 benefícios por plano, plano do meio em highlight. " +
+            "7) FAQ ataca objeções reais de compra (preço, prazo, garantia, suporte, segurança, comparação com concorrência). " +
+            "8) CTA FINAL combina oferta + gatilho (urgência, escassez, garantia, bônus, prova) + reforço de segurança ('sem compromisso', 'resposta em 24h', 'satisfação garantida'). " +
+            "9) PROFUNDIDADE DE CONTEÚDO: site nunca pode parecer superficial — entregar mínimo 6 features, 4 testimonials, 3 planos de pricing, 5 FAQs, 3-4 stats, todos com conteúdo denso e específico do nicho. " +
             "REFERÊNCIAS FIXADAS PELO USUÁRIO (quando enviadas) — tratamento OBRIGATÓRIO: extraia paleta dominante (bg/surface/accent), mood, atmosfera, estilo tipográfico sugerido, densidade visual, tratamento de imagens, estrutura/hierarquia. Reflita esses elementos na paleta retornada, no mood/style e no imageKeywords. NUNCA ignore as referências. " +
             "QA FINAL: avalie design, UX, UI, branding, conversão, performance, responsividade, modernidade. Se qualquer área < 95/100, refaça antes de responder. " +
             "CÉREBRO DE DESIGN PREMIUM (Apple, Stripe, Linear, Framer, Vercel, Notion, Airbnb como referência mental — princípios, NUNCA cópia): " +

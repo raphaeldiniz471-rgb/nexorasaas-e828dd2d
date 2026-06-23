@@ -31,8 +31,7 @@ const PREFERRED_HOSTS = [
   "pixabay.com",
 ];
 
-// High-quality always-available Unsplash photos used as last-resort fallback
-// so the site never renders with broken images.
+// Genéricos — só usados como último recurso quando não há nicho detectado.
 const FALLBACK_IMAGES = [
   "https://images.unsplash.com/photo-1497366216548-37526070297c?w=1600&q=80&auto=format&fit=crop",
   "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1600&q=80&auto=format&fit=crop",
@@ -41,6 +40,275 @@ const FALLBACK_IMAGES = [
   "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1600&q=80&auto=format&fit=crop",
   "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=1600&q=80&auto=format&fit=crop",
 ];
+
+// ─── Catálogo por nicho (queries + tokens de relevância + fallbacks curados) ───
+type NichePack = {
+  queries: string[];
+  relevant: string[];
+  fallbacks: string[];
+};
+
+const NICHE_HINTS: Record<string, string[]> = {
+  barbearia: ["barbearia", "barber", "barbeiro", "corte masculino", "fade", "navalha"],
+  salao: ["salão", "salao", "cabeleireiro", "manicure", "estética", "estetica", "beleza"],
+  restaurante: ["restaurante", "bistrô", "bistro", "gastronom", "pizzaria", "hambúrguer", "hamburger", "cafeteria", "café"],
+  pet: ["pet", "petshop", "veterin", "banho e tosa", "cachorro", "gato"],
+  academia: ["academia", "crossfit", "personal", "treino", "fitness", "musculação"],
+  clinica: ["clínica", "clinica", "odontolog", "dentista", "médic", "medic", "fisioterap", "psicolog"],
+  ecommerce: ["ecommerce", "e-commerce", "loja online", "loja virtual", "marketplace"],
+  advogado: ["advogad", "advocacia", "jurídic", "juridic", "escritório de direito"],
+  imobiliaria: ["imobili", "imóv", "imov", "corretor", "aluguel"],
+  curso: ["curso", "infoprodut", "treinamento", "mentoria", "ebook"],
+  agencia: ["agência", "agencia", "marketing digital", "tráfego", "trafego"],
+  saas: ["saas", "plataforma", "software", "sistema", "dashboard"],
+};
+
+const NICHE_PACKS: Record<string, NichePack> = {
+  barbearia: {
+    queries: [
+      "luxury barber shop interior",
+      "barber cutting hair fade haircut",
+      "professional barber beard grooming",
+      "premium barbershop chair vintage",
+      "barber tools straight razor scissors",
+      "men hairstyle masculine grooming",
+    ],
+    relevant: ["barber", "barbershop", "barbearia", "haircut", "fade", "beard", "barba", "shave", "razor", "grooming", "men hair"],
+    fallbacks: [
+      "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1622286342621-4bd786c2447c?w=1600&q=80&auto=format&fit=crop",
+    ],
+  },
+  salao: {
+    queries: [
+      "luxury beauty salon interior",
+      "hair stylist working salon",
+      "professional makeup artist",
+      "manicure nail salon close up",
+      "hair coloring salon women",
+      "beauty treatment spa salon",
+    ],
+    relevant: ["salon", "salão", "hair", "stylist", "makeup", "manicure", "nail", "beauty", "spa", "cabelo", "estetica", "estética"],
+    fallbacks: [
+      "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1610992015732-2449b76344bc?w=1600&q=80&auto=format&fit=crop",
+    ],
+  },
+  restaurante: {
+    queries: [
+      "gourmet restaurant interior cozy",
+      "chef cooking gourmet plate",
+      "fine dining table setup",
+      "restaurant food photography close up",
+      "italian pasta gourmet dish",
+      "modern restaurant bar ambient",
+    ],
+    relevant: ["restaurant", "restaurante", "chef", "food", "dish", "plate", "dining", "kitchen", "gourmet", "cafe", "bistro", "pizza", "burger", "pasta", "comida"],
+    fallbacks: [
+      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=1600&q=80&auto=format&fit=crop",
+    ],
+  },
+  pet: {
+    queries: [
+      "professional dog grooming",
+      "veterinarian examining puppy",
+      "pet shop interior clean",
+      "happy dog bath grooming",
+      "cat veterinary clinic",
+      "pet care toys accessories",
+    ],
+    relevant: ["dog", "puppy", "cat", "kitten", "pet", "vet", "veterinary", "grooming", "animal", "cachorro", "gato"],
+    fallbacks: [
+      "https://images.unsplash.com/photo-1601758228041-f3b2795255f1?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1450778869180-41d0601e046e?w=1600&q=80&auto=format&fit=crop",
+    ],
+  },
+  academia: {
+    queries: [
+      "modern gym workout interior",
+      "personal trainer coaching client",
+      "fitness training weights",
+      "crossfit athlete training",
+      "gym equipment dumbbells dark",
+      "woman fitness running treadmill",
+    ],
+    relevant: ["gym", "fitness", "workout", "training", "trainer", "crossfit", "dumbbell", "barbell", "athlete", "muscle", "exercise", "academia", "treino"],
+    fallbacks: [
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=1600&q=80&auto=format&fit=crop",
+    ],
+  },
+  clinica: {
+    queries: [
+      "modern medical clinic interior",
+      "dentist treating patient",
+      "doctor consulting patient",
+      "physiotherapy treatment session",
+      "medical professional smiling",
+      "clean dental clinic chair",
+    ],
+    relevant: ["clinic", "clínica", "doctor", "medical", "dentist", "dental", "patient", "hospital", "health", "physio", "nurse", "médic", "odonto"],
+    fallbacks: [
+      "https://images.unsplash.com/photo-1629909613654-28e377c37b09?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1606811971618-4486d14f3f99?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?w=1600&q=80&auto=format&fit=crop",
+    ],
+  },
+  ecommerce: {
+    queries: [
+      "ecommerce product photography",
+      "online shopping packaging",
+      "fashion product flat lay",
+      "modern retail product display",
+      "happy customer unboxing",
+      "premium product studio shot",
+    ],
+    relevant: ["product", "shopping", "ecommerce", "retail", "package", "delivery", "fashion", "store", "shop", "boutique"],
+    fallbacks: [
+      "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&q=80&auto=format&fit=crop",
+    ],
+  },
+  advogado: {
+    queries: [
+      "elegant law firm office",
+      "lawyer consulting client desk",
+      "law books gavel close up",
+      "professional lawyer portrait suit",
+      "courthouse columns architecture",
+      "legal documents signing contract",
+    ],
+    relevant: ["lawyer", "law", "legal", "attorney", "court", "justice", "gavel", "advog", "jurídic", "juridic", "contract"],
+    fallbacks: [
+      "https://images.unsplash.com/photo-1589994965851-a8f479c573a9?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1505664194779-8beaceb93744?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=1600&q=80&auto=format&fit=crop",
+    ],
+  },
+  imobiliaria: {
+    queries: [
+      "luxury modern house exterior",
+      "real estate agent showing home",
+      "elegant apartment interior design",
+      "modern living room real estate",
+      "house keys handover",
+      "premium villa pool architecture",
+    ],
+    relevant: ["house", "home", "apartment", "real estate", "property", "interior", "villa", "imóv", "imov", "casa", "apartamento"],
+    fallbacks: [
+      "https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1600&q=80&auto=format&fit=crop",
+    ],
+  },
+  curso: {
+    queries: [
+      "online course student laptop",
+      "instructor recording video lesson",
+      "person studying notebook focused",
+      "online learning home setup",
+      "successful student celebrating",
+      "books and laptop study desk",
+    ],
+    relevant: ["student", "study", "course", "learning", "education", "class", "lesson", "tutorial", "ebook", "mentor", "curso"],
+    fallbacks: [
+      "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1571260899304-425eee4c7efc?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1488190211105-8b0e65b80b4e?w=1600&q=80&auto=format&fit=crop",
+    ],
+  },
+  agencia: {
+    queries: [
+      "creative marketing agency team",
+      "digital marketing dashboard analytics",
+      "designer working creative studio",
+      "branding strategy whiteboard session",
+      "social media content creation",
+      "modern creative studio collaboration",
+    ],
+    relevant: ["marketing", "agency", "creative", "design", "branding", "studio", "campaign", "social media", "ads", "digital"],
+    fallbacks: [
+      "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1556761175-b413da4baf72?w=1600&q=80&auto=format&fit=crop",
+    ],
+  },
+  saas: {
+    queries: [
+      "saas dashboard ui screen",
+      "software analytics interface laptop",
+      "modern tech startup workspace",
+      "data visualization charts dark ui",
+      "developer coding screen",
+      "product team collaboration tech",
+    ],
+    relevant: ["dashboard", "saas", "software", "ui", "interface", "analytics", "tech", "startup", "code", "app", "data"],
+    fallbacks: [
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1551434678-e076c223a692?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=1600&q=80&auto=format&fit=crop",
+    ],
+  },
+};
+
+// Quando o nicho NÃO é empresarial, bloqueamos qualquer foto corporativa.
+const NON_BUSINESS_NICHES = new Set([
+  "barbearia", "salao", "restaurante", "pet", "academia", "clinica", "ecommerce", "imobiliaria",
+]);
+const CORPORATE_BLOCKLIST = [
+  "office", "coworking", "meeting", "boardroom", "conference room", "corporate",
+  "business meeting", "workspace office", "cubicle", "skyscraper", "suit and tie",
+];
+
+function detectNicheFromQueries(queries: string[], mood?: string): string | null {
+  const blob = `${queries.join(" ")} ${mood ?? ""}`.toLowerCase();
+  for (const [niche, hints] of Object.entries(NICHE_HINTS)) {
+    if (hints.some((h) => blob.includes(h))) return niche;
+  }
+  if (/\bbarber|barbershop\b/.test(blob)) return "barbearia";
+  if (/\bsalon|hair stylist|makeup\b/.test(blob)) return "salao";
+  if (/\brestaurant|chef|gourmet|dining\b/.test(blob)) return "restaurante";
+  if (/\bpet|vet|grooming|dog|cat\b/.test(blob)) return "pet";
+  if (/\bgym|fitness|workout|crossfit\b/.test(blob)) return "academia";
+  if (/\bclinic|dentist|doctor|medical\b/.test(blob)) return "clinica";
+  if (/\blaw|lawyer|attorney|legal\b/.test(blob)) return "advogado";
+  if (/\breal estate|property\b/.test(blob)) return "imobiliaria";
+  if (/\bsaas|dashboard|software\b/.test(blob)) return "saas";
+  if (/\becommerce|product|shop\b/.test(blob)) return "ecommerce";
+  return null;
+}
+
+function isRelevantToNiche(image: SearchImage, niche: string | null): boolean {
+  if (!niche) return true;
+  const pack = NICHE_PACKS[niche];
+  if (!pack) return true;
+  const hay = `${image.title ?? ""} ${image.url ?? ""} ${image.imageUrl ?? ""}`.toLowerCase();
+  if (NON_BUSINESS_NICHES.has(niche)) {
+    if (CORPORATE_BLOCKLIST.some((b) => hay.includes(b))) return false;
+  }
+  const hasText = (image.title ?? "").trim().length > 4;
+  if (!hasText) return true;
+  return pack.relevant.some((t) => hay.includes(t));
+}
 
 /**
  * Verifica via HEAD/GET leve se a URL responde com imagem válida.

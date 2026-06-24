@@ -298,6 +298,26 @@ function BuilderPage() {
 
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardPrompt, setWizardPrompt] = useState("");
+  const [showHome, setShowHome] = useState(true);
+  useEffect(() => {
+    if (projects.data && projects.data.length > 0) {
+      // mantém home aberta apenas até o usuário decidir; não força fechar
+    }
+  }, [projects.data]);
+
+  const startNewProject = async (focusInput = true) => {
+    setShowHome(false);
+    if (!activeId) {
+      try {
+        const row = await createFn({ data: { name: "Novo site" } });
+        setActiveId(row.id);
+        await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+      } catch (e) {
+        toast.error((e as Error).message);
+      }
+    }
+    if (focusInput) setTimeout(() => inputRef.current?.focus(), 100);
+  };
 
   const runSend = async (text: string) => {
     const t = text.trim();
@@ -449,6 +469,14 @@ function BuilderPage() {
 
   return (
     <div className="flex h-dvh w-screen flex-col overflow-hidden bg-background">
+      {showHome && (
+        <WelcomeHome
+          userName={greeting.data?.name || ""}
+          onBuild={() => startNewProject(true)}
+          onChat={() => startNewProject(true)}
+          onExamples={() => setCapabilitiesOpen(true)}
+        />
+      )}
       {/* Header */}
       <div className="shrink-0 border-b border-border/40 bg-background/90 backdrop-blur-xl">
         <div className="grid h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-2 sm:flex sm:px-3">
@@ -1416,6 +1444,110 @@ function BuilderPage() {
           setWizardPrompt("");
         }}
       />
+    </div>
+  );
+}
+
+function WelcomeHome({
+  userName,
+  onBuild,
+  onChat,
+  onExamples,
+}: {
+  userName: string;
+  onBuild: () => void;
+  onChat: () => void;
+  onExamples: () => void;
+}) {
+  const first = userName || "criador";
+  return (
+    <div className="absolute inset-0 z-30 overflow-y-auto bg-[#0a0a14]">
+      {/* Glow background */}
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-32 left-1/4 h-96 w-96 rounded-full bg-indigo-600/20 blur-[120px]" />
+        <div className="absolute bottom-0 right-0 h-[28rem] w-[28rem] rounded-full bg-fuchsia-600/15 blur-[140px]" />
+        <div
+          className="absolute inset-0 opacity-[0.08]"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 20% 30%, #fff 1px, transparent 1px), radial-gradient(circle at 70% 70%, #a78bfa 1px, transparent 1px)",
+            backgroundSize: "120px 120px, 200px 200px",
+          }}
+        />
+      </div>
+
+      <div className="relative mx-auto flex min-h-full max-w-5xl flex-col items-center justify-center px-6 py-16 text-center">
+        <div className="mb-4 text-[11px] font-semibold uppercase tracking-[0.32em] text-fuchsia-400">
+          Nexora Construtor
+        </div>
+        <h1 className="bg-gradient-to-b from-white to-white/70 bg-clip-text text-4xl font-bold leading-tight text-transparent sm:text-5xl md:text-6xl">
+          Bem-vindo, {first}! <span className="inline-block">👋</span>
+        </h1>
+        <p className="mt-3 text-xl font-medium text-white/85 sm:text-2xl">
+          Vamos construir algo incrível hoje?
+        </p>
+        <p className="mt-2 text-sm text-white/55">
+          Escolha como deseja começar seu projeto.
+        </p>
+
+        <div className="mt-10 grid w-full max-w-3xl gap-5 sm:grid-cols-2">
+          <button
+            onClick={onBuild}
+            className="group relative overflow-hidden rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-indigo-950/60 via-[#11122a] to-[#0c0d1f] p-7 text-left transition hover:border-indigo-400/60 hover:shadow-[0_0_60px_-15px_rgba(139,92,246,0.55)]"
+          >
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 shadow-[0_10px_30px_-10px_rgba(139,92,246,0.7)]">
+              <Rocket className="h-8 w-8 text-white" />
+            </div>
+            <div className="mt-5 text-center text-xl font-semibold text-white">Construir Agora</div>
+            <p className="mt-2 text-center text-sm text-white/60">
+              Crie seu site em poucos minutos usando IA.
+            </p>
+            <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-900/40 transition group-hover:from-violet-400 group-hover:to-indigo-500">
+              Construir Site <span aria-hidden>→</span>
+            </div>
+          </button>
+
+          <button
+            onClick={onChat}
+            className="group relative overflow-hidden rounded-2xl border border-sky-500/30 bg-gradient-to-br from-sky-950/60 via-[#0e1428] to-[#0a0f22] p-7 text-left transition hover:border-sky-400/60 hover:shadow-[0_0_60px_-15px_rgba(56,189,248,0.5)]"
+          >
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 shadow-[0_10px_30px_-10px_rgba(59,130,246,0.7)]">
+              <MessageSquare className="h-8 w-8 text-white" />
+            </div>
+            <div className="mt-5 text-center text-xl font-semibold text-white">
+              Conversar Antes de Construir
+            </div>
+            <p className="mt-2 text-center text-sm text-white/60">
+              Converse com a IA para definir seu projeto antes da geração do site.
+            </p>
+            <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/40 transition group-hover:from-sky-400 group-hover:to-blue-500">
+              Conversar com a IA <span aria-hidden>→</span>
+            </div>
+          </button>
+        </div>
+
+        <div className="mt-8 flex w-full max-w-3xl items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 backdrop-blur">
+          <div className="flex min-w-0 items-center gap-3 text-left">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500/20 to-violet-500/20 text-fuchsia-300">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold text-white">
+                Não sabe por onde começar?
+              </div>
+              <div className="truncate text-xs text-white/55">
+                Veja exemplos de projetos que você pode criar com a Nexora.
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={onExamples}
+            className="shrink-0 rounded-lg border border-violet-500/40 px-4 py-2 text-xs font-semibold text-violet-200 transition hover:bg-violet-500/10"
+          >
+            Ver exemplos
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

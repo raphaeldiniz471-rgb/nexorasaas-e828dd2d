@@ -825,14 +825,12 @@ function BuilderPage() {
                     </Badge>
                   </div>
                   <div className="flex items-center gap-3 text-white/70">
-                    <button className="relative grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]">
+                    <Link to="/mensagens" className="grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]" aria-label="Mensagens">
                       <Bell className="h-4 w-4" />
-                      <span className="absolute right-1.5 top-1 grid h-4 w-4 place-items-center rounded-full bg-rose-500 text-[9px] font-bold text-white">3</span>
-                    </button>
-                    <button className="hidden h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] text-sm font-semibold hover:bg-white/[0.07] sm:grid">?</button>
-                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white shadow-[0_0_24px_rgba(124,58,237,0.4)]">
-                      {(greeting.data?.name || "R").slice(0, 1).toUpperCase()}
-                    </div>
+                    </Link>
+                    <Link to="/perfil" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white shadow-[0_0_24px_rgba(124,58,237,0.4)]">
+                      {(greeting.data?.name || "?").slice(0, 1).toUpperCase()}
+                    </Link>
                   </div>
                 </div>
                 <div className="min-h-0 flex-1">

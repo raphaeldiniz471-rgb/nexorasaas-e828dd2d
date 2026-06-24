@@ -493,7 +493,7 @@ function BuilderPage() {
             <button
               key={k}
               onClick={() => setMobilePane(k)}
-              className={`flex-1 h-8 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${mobilePane === k ? "bg-violet-500/15 text-violet-200 border border-violet-500/30" : "bg-muted/40 text-muted-foreground"}`}
+              className={`flex-1 h-8 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${mobilePane === k ? "bg-indigo-500/15 text-indigo-200 border border-indigo-500/30" : "bg-muted/40 text-muted-foreground"}`}
             >
               <Icon className="h-3.5 w-3.5" /> {label}
             </button>
@@ -512,7 +512,7 @@ function BuilderPage() {
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setShowArchived((v) => !v)}
-                  className={`text-[10px] px-2 py-1 rounded-md border ${showArchived ? "bg-violet-500/10 border-violet-500/40 text-violet-200" : "border-border/60 text-muted-foreground"}`}
+                  className={`text-[10px] px-2 py-1 rounded-md border ${showArchived ? "bg-indigo-500/10 border-indigo-500/40 text-indigo-200" : "border-border/60 text-muted-foreground"}`}
                 >
                   {showArchived ? "Arquivados" : "Ativos"}
                 </button>
@@ -571,7 +571,7 @@ function BuilderPage() {
                         setMobilePane(1);
                         setMenuOpen(false);
                       }}
-                      className={`group flex items-center gap-1 rounded-lg px-2 py-2 text-sm cursor-pointer ${activeId === pp.id ? "bg-violet-500/10 text-violet-200 border border-violet-500/30" : "hover:bg-muted/40 border border-transparent"}`}
+                      className={`group flex items-center gap-1 rounded-lg px-2 py-2 text-sm cursor-pointer ${activeId === pp.id ? "bg-indigo-500/10 text-indigo-200 border border-indigo-500/30" : "hover:bg-muted/40 border border-transparent"}`}
                     >
                       <div className="flex-1 min-w-0">
                         <div className="truncate font-medium">{pp.name}</div>
@@ -673,9 +673,9 @@ function BuilderPage() {
                 variant="outline"
                 disabled={!html || sending}
                 onClick={improveSite}
-                className="h-7 px-2.5 text-xs gap-1 border-violet-500/40 hover:bg-violet-500/10"
+                className="h-7 px-2.5 text-xs gap-1 border-indigo-500/40 hover:bg-indigo-500/10"
               >
-                <Wand2 className="h-3.5 w-3.5 text-violet-400" /> Melhorar
+                <Wand2 className="h-3.5 w-3.5 text-indigo-400" /> Melhorar
               </Button>
               <Button
                 size="sm"
@@ -708,17 +708,17 @@ function BuilderPage() {
             )}
             <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
               {messages.length === 0 && (
-                <div className="relative overflow-hidden rounded-2xl border border-violet-500/20 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.18),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(236,72,153,0.12),transparent_55%),linear-gradient(180deg,#0a0a14_0%,#06060d_100%)] px-4 py-8 sm:px-8 sm:py-12">
+                <div className="relative overflow-hidden rounded-2xl border border-indigo-500/20 bg-[radial-gradient(ellipse_at_top,rgba(79,70,229,0.18),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(59,130,246,0.12),transparent_55%),linear-gradient(180deg,#0a0a1a_0%,#050514_100%)] px-4 py-8 sm:px-8 sm:py-12">
                   {/* glow particles */}
                   <div className="pointer-events-none absolute inset-0 opacity-60">
-                    <div className="absolute left-[10%] top-[20%] h-1 w-1 rounded-full bg-violet-300 shadow-[0_0_8px_2px_rgba(167,139,250,0.8)]" />
-                    <div className="absolute left-[80%] top-[15%] h-1 w-1 rounded-full bg-fuchsia-300 shadow-[0_0_8px_2px_rgba(232,121,249,0.8)]" />
+                    <div className="absolute left-[10%] top-[20%] h-1 w-1 rounded-full bg-indigo-300 shadow-[0_0_8px_2px_rgba(129,140,248,0.8)]" />
+                    <div className="absolute left-[80%] top-[15%] h-1 w-1 rounded-full bg-blue-300 shadow-[0_0_8px_2px_rgba(96,165,250,0.8)]" />
                     <div className="absolute left-[30%] top-[80%] h-1 w-1 rounded-full bg-indigo-300 shadow-[0_0_8px_2px_rgba(165,180,252,0.8)]" />
-                    <div className="absolute left-[65%] top-[70%] h-[3px] w-[3px] rounded-full bg-violet-200 shadow-[0_0_10px_3px_rgba(196,181,253,0.7)]" />
+                    <div className="absolute left-[65%] top-[70%] h-[3px] w-[3px] rounded-full bg-indigo-200 shadow-[0_0_10px_3px_rgba(165,180,252,0.7)]" />
                   </div>
 
                   <div className="relative text-center">
-                    <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-transparent bg-clip-text bg-gradient-to-r from-violet-400 via-fuchsia-400 to-pink-400">
+                    <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-blue-400 to-sky-400">
                       Nexora Construtor
                     </div>
                     <h2 className="mt-3 text-2xl sm:text-4xl font-bold tracking-tight text-white">
@@ -738,17 +738,17 @@ function BuilderPage() {
                     <button
                       type="button"
                       onClick={() => inputRef.current?.focus()}
-                      className="group relative overflow-hidden rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-950/40 via-slate-950/40 to-slate-950/60 p-5 text-left backdrop-blur-xl transition-all hover:border-violet-400/60 hover:shadow-[0_0_40px_-10px_rgba(139,92,246,0.6)] hover:-translate-y-0.5"
+                      className="group relative overflow-hidden rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-indigo-950/40 via-slate-950/40 to-slate-950/60 p-5 text-left backdrop-blur-xl transition-all hover:border-indigo-400/60 hover:shadow-[0_0_40px_-10px_rgba(79,70,229,0.6)] hover:-translate-y-0.5"
                     >
-                      <div className="pointer-events-none absolute -inset-px rounded-2xl bg-gradient-to-br from-violet-500/0 via-violet-500/0 to-fuchsia-500/0 opacity-0 transition-opacity group-hover:opacity-100" />
-                      <div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-600 shadow-[0_8px_24px_-8px_rgba(139,92,246,0.7)]">
+                      <div className="pointer-events-none absolute -inset-px rounded-2xl bg-gradient-to-br from-indigo-500/0 via-indigo-500/0 to-blue-500/0 opacity-0 transition-opacity group-hover:opacity-100" />
+                      <div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 shadow-[0_8px_24px_-8px_rgba(79,70,229,0.7)]">
                         <Rocket className="h-7 w-7 text-white" />
                       </div>
                       <h3 className="mt-4 text-lg font-bold text-white">Construir Agora</h3>
                       <p className="mt-1 text-xs text-slate-400">
                         Crie seu site em poucos minutos usando IA.
                       </p>
-                      <div className="mt-5 flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 via-purple-600 to-pink-600 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(168,85,247,0.7)] transition-shadow group-hover:shadow-[0_10px_30px_-8px_rgba(236,72,153,0.8)]">
+                      <div className="mt-5 flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-sky-600 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(99,102,241,0.7)] transition-shadow group-hover:shadow-[0_10px_30px_-8px_rgba(59,130,246,0.8)]">
                         Construir Site <Send className="h-4 w-4" />
                       </div>
                     </button>
@@ -776,8 +776,8 @@ function BuilderPage() {
 
                   <div className="relative mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-4 py-3 backdrop-blur">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20">
-                        <Sparkles className="h-4 w-4 text-violet-300" />
+                      <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-indigo-500/20 to-blue-500/20">
+                        <Sparkles className="h-4 w-4 text-indigo-300" />
                       </div>
                       <div className="min-w-0">
                         <div className="text-xs font-semibold text-white">
@@ -799,7 +799,7 @@ function BuilderPage() {
                     className={`flex gap-2 animate-fade-in ${isUser ? "justify-end" : "justify-start"}`}
                   >
                     {!isUser && (
-                      <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center shrink-0">
+                      <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-indigo-500 to-blue-500 grid place-items-center shrink-0">
                         <Bot className="h-3.5 w-3.5 text-white" />
                       </div>
                     )}
@@ -822,7 +822,7 @@ function BuilderPage() {
               })}
               {sending && (
                 <div className="flex gap-2 animate-fade-in">
-                  <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center">
+                  <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-indigo-500 to-blue-500 grid place-items-center">
                     <Bot className="h-3.5 w-3.5 text-white" />
                   </div>
                   <div className="rounded-2xl px-3.5 py-2 text-sm bg-muted/60 inline-flex items-center gap-2">
@@ -893,7 +893,7 @@ function BuilderPage() {
                 }}
                 placeholder="Descreva um site, SaaS, CRM, loja ou aplicação…"
                 rows={1}
-                className="flex-1 resize-none bg-muted/40 border border-border/60 rounded-xl px-3 py-2 text-sm outline-none focus:border-violet-500/60 max-h-40"
+                className="flex-1 resize-none bg-muted/40 border border-border/60 rounded-xl px-3 py-2 text-sm outline-none focus:border-indigo-500/60 max-h-40"
               />
               <Button
                 type="submit"
@@ -978,7 +978,7 @@ function BuilderPage() {
                       size="sm"
                       onClick={handleSaveEdit}
                       disabled={savingEdit}
-                      className="h-7 px-2.5 text-xs gap-1 bg-violet-500 hover:bg-violet-600"
+                      className="h-7 px-2.5 text-xs gap-1 bg-indigo-500 hover:bg-indigo-600"
                     >
                       {savingEdit ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1117,14 +1117,14 @@ function BuilderPage() {
                   title="preview"
                   srcDoc={previewHtml}
                   style={{ width: vps.w, maxWidth: "100%" }}
-                  className={`h-full min-h-[400px] bg-white rounded-xl shadow-2xl border transition-all ${editMode ? "border-violet-500/60 ring-2 ring-violet-500/30" : "border-border/40"}`}
+                  className={`h-full min-h-[400px] bg-white rounded-xl shadow-2xl border transition-all ${editMode ? "border-indigo-500/60 ring-2 ring-indigo-500/30" : "border-border/40"}`}
                   sandbox="allow-scripts"
                 />
               ) : (
                 <div className="h-full w-full grid place-items-center text-center text-muted-foreground p-6">
                   <div className="space-y-3 max-w-md">
-                    <div className="h-14 w-14 mx-auto rounded-2xl bg-gradient-to-br from-violet-500/20 to-blue-500/20 grid place-items-center">
-                      <History className="h-7 w-7 text-violet-400" />
+                    <div className="h-14 w-14 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500/20 to-blue-500/20 grid place-items-center">
+                      <History className="h-7 w-7 text-indigo-400" />
                     </div>
                     <div className="text-base sm:text-lg font-semibold text-foreground">
                       Seu site aparecerá aqui
@@ -1304,7 +1304,7 @@ function BuilderPage() {
               </div>
               <p className="text-muted-foreground mt-1">
                 Conecte seu domínio (exclusivo Pro) em{" "}
-                <Link to="/dominios" className="text-violet-300 underline">
+                <Link to="/dominios" className="text-indigo-300 underline">
                   Meus Domínios
                 </Link>
                 .
@@ -1397,7 +1397,7 @@ function BuilderPage() {
                   setHealthOpen(false);
                   improveSite();
                 }}
-                className="w-full gap-1 bg-gradient-to-r from-violet-500 to-blue-500"
+                className="w-full gap-1 bg-gradient-to-r from-indigo-500 to-blue-500"
               >
                 <Wand2 className="h-3.5 w-3.5" /> Corrigir com IA
               </Button>

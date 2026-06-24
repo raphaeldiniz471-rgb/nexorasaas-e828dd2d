@@ -1169,10 +1169,6 @@ function WelcomeHome({
         <p className="mt-3 text-xl font-medium text-white/85 sm:text-2xl">
           Vamos construir algo incrível hoje?
         </p>
-        <p className="mt-2 text-sm text-white/55">
-          Escolha como deseja começar seu projeto.
-        </p>
-
         <div className="mt-10 grid w-full max-w-3xl gap-5 sm:grid-cols-2">
           <button
             onClick={onBuild}

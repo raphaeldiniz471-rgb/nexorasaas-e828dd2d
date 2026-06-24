@@ -485,7 +485,7 @@ function BuilderPage() {
       {/* ===== Panels ===== */}
       {(() => {
         const BuilderSidebar = (
-          <aside className="flex h-full min-h-0 flex-col border-r border-white/8 bg-[#070817] px-3 py-5">
+          <aside className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain border-r border-white/8 bg-[#070817] px-3 py-5">
             <div className="mb-8 flex items-center gap-3 px-2">
               <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-orange-400 text-lg font-black shadow-[0_0_24px_rgba(168,85,247,0.45)]">N</div>
               <div className="min-w-0">
@@ -714,7 +714,7 @@ function BuilderPage() {
         );
 
         const PreviewPanel = (
-          <aside className="flex h-full min-h-0 flex-col gap-3 border-l border-white/8 bg-[#070817] p-3 text-white">
+          <aside className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain border-l border-white/8 bg-[#070817] p-3 text-white">
             <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
               <div className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
                 <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
@@ -861,7 +861,7 @@ function BuilderPage() {
 
               {/* Mobile: one pane per selected tab */}
               <div
-                className="lg:hidden h-full overflow-hidden"
+                className="lg:hidden h-full min-h-0 overflow-hidden touch-pan-y"
                 onTouchStart={(e) => {
                   touchStartX.current = e.touches[0].clientX;
                 }}

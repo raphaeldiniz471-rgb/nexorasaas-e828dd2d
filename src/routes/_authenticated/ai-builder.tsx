@@ -485,7 +485,7 @@ function BuilderPage() {
       {/* ===== Panels ===== */}
       {(() => {
         const BuilderSidebar = (
-          <aside className="flex h-full min-h-0 flex-col border-r border-white/8 bg-[#070817] px-3 py-5">
+          <aside className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain border-r border-white/8 bg-[#070817] px-3 py-5">
             <div className="mb-8 flex items-center gap-3 px-2">
               <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-orange-400 text-lg font-black shadow-[0_0_24px_rgba(168,85,247,0.45)]">N</div>
               <div className="min-w-0">

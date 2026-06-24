@@ -80,6 +80,7 @@ import {
   unpublishProject,
 } from "@/lib/site-publish.functions";
 import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
+import { supabase } from "@/integrations/supabase/client";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??
@@ -141,6 +142,21 @@ function BuilderPage() {
   const projects = useQuery({
     queryKey: ["aib-projects", showArchived],
     queryFn: () => listFn({ data: { includeArchived: showArchived } }),
+  });
+  const greeting = useQuery({
+    queryKey: ["aib-greeting"],
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return { name: "" };
+      const { data } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", u.user.id)
+        .maybeSingle();
+      const raw = (data?.full_name ?? u.user.email?.split("@")[0] ?? "").trim();
+      return { name: raw.split(" ")[0] };
+    },
+    staleTime: 5 * 60 * 1000,
   });
   const [activeId, setActiveId] = useState<string | null>(null);
   const [device, setDevice] = useState<DeviceKey>("desktop");
@@ -692,16 +708,87 @@ function BuilderPage() {
             )}
             <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
               {messages.length === 0 && (
-                <div className="space-y-3">
-                  <Card className="p-3 bg-gradient-to-br from-violet-500/10 to-transparent border-violet-500/30">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-violet-200">
-                      <Sparkles className="h-4 w-4" /> Comece descrevendo seu site
+                <div className="relative overflow-hidden rounded-2xl border border-violet-500/20 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.18),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(236,72,153,0.12),transparent_55%),linear-gradient(180deg,#0a0a14_0%,#06060d_100%)] px-4 py-8 sm:px-8 sm:py-12">
+                  {/* glow particles */}
+                  <div className="pointer-events-none absolute inset-0 opacity-60">
+                    <div className="absolute left-[10%] top-[20%] h-1 w-1 rounded-full bg-violet-300 shadow-[0_0_8px_2px_rgba(167,139,250,0.8)]" />
+                    <div className="absolute left-[80%] top-[15%] h-1 w-1 rounded-full bg-fuchsia-300 shadow-[0_0_8px_2px_rgba(232,121,249,0.8)]" />
+                    <div className="absolute left-[30%] top-[80%] h-1 w-1 rounded-full bg-indigo-300 shadow-[0_0_8px_2px_rgba(165,180,252,0.8)]" />
+                    <div className="absolute left-[65%] top-[70%] h-[3px] w-[3px] rounded-full bg-violet-200 shadow-[0_0_10px_3px_rgba(196,181,253,0.7)]" />
+                  </div>
+
+                  <div className="relative text-center">
+                    <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-transparent bg-clip-text bg-gradient-to-r from-violet-400 via-fuchsia-400 to-pink-400">
+                      Nexora Construtor
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      A equipe Nexora planeja arquitetura, UX, dados, fluxos e design antes de
-                      construir.
+                    <h2 className="mt-3 text-2xl sm:text-4xl font-bold tracking-tight text-white">
+                      Bem-vindo{greeting.data?.name ? `, ${greeting.data.name}` : ""}!{" "}
+                      <span className="inline-block animate-pulse">👋</span>
+                    </h2>
+                    <p className="mt-2 text-base sm:text-xl font-semibold text-slate-200">
+                      Vamos construir algo incrível hoje?
                     </p>
-                  </Card>
+                    <p className="mt-1 text-xs sm:text-sm text-slate-400">
+                      Escolha como deseja começar seu projeto.
+                    </p>
+                  </div>
+
+                  <div className="relative mt-6 grid gap-3 sm:mt-8 sm:grid-cols-2 sm:gap-4">
+                    {/* Card 1 — Construir Site */}
+                    <button
+                      type="button"
+                      onClick={() => inputRef.current?.focus()}
+                      className="group relative overflow-hidden rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-950/40 via-slate-950/40 to-slate-950/60 p-5 text-left backdrop-blur-xl transition-all hover:border-violet-400/60 hover:shadow-[0_0_40px_-10px_rgba(139,92,246,0.6)] hover:-translate-y-0.5"
+                    >
+                      <div className="pointer-events-none absolute -inset-px rounded-2xl bg-gradient-to-br from-violet-500/0 via-violet-500/0 to-fuchsia-500/0 opacity-0 transition-opacity group-hover:opacity-100" />
+                      <div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-600 shadow-[0_8px_24px_-8px_rgba(139,92,246,0.7)]">
+                        <Rocket className="h-7 w-7 text-white" />
+                      </div>
+                      <h3 className="mt-4 text-lg font-bold text-white">Construir Agora</h3>
+                      <p className="mt-1 text-xs text-slate-400">
+                        Crie seu site em poucos minutos usando IA.
+                      </p>
+                      <div className="mt-5 flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 via-purple-600 to-pink-600 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(168,85,247,0.7)] transition-shadow group-hover:shadow-[0_10px_30px_-8px_rgba(236,72,153,0.8)]">
+                        Construir Site <Send className="h-4 w-4" />
+                      </div>
+                    </button>
+
+                    {/* Card 2 — Conversar Antes de Construir */}
+                    <button
+                      type="button"
+                      onClick={() => inputRef.current?.focus()}
+                      className="group relative overflow-hidden rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-950/40 via-slate-950/40 to-slate-950/60 p-5 text-left backdrop-blur-xl transition-all hover:border-blue-400/60 hover:shadow-[0_0_40px_-10px_rgba(59,130,246,0.6)] hover:-translate-y-0.5"
+                    >
+                      <div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 shadow-[0_8px_24px_-8px_rgba(59,130,246,0.7)]">
+                        <MessageSquare className="h-7 w-7 text-white" />
+                      </div>
+                      <h3 className="mt-4 text-lg font-bold text-white">
+                        Conversar Antes de Construir
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-400">
+                        Converse com a IA para definir seu projeto antes da geração do site.
+                      </p>
+                      <div className="mt-5 flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(59,130,246,0.7)] transition-shadow group-hover:shadow-[0_10px_30px_-8px_rgba(99,102,241,0.8)]">
+                        Conversar com a IA <Send className="h-4 w-4" />
+                      </div>
+                    </button>
+                  </div>
+
+                  <div className="relative mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-4 py-3 backdrop-blur">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20">
+                        <Sparkles className="h-4 w-4 text-violet-300" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-white">
+                          Não sabe por onde começar?
+                        </div>
+                        <div className="text-[11px] text-slate-400 truncate">
+                          A IA planeja arquitetura, UX, dados e design antes de construir.
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
               {messages.map((m) => {

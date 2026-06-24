@@ -393,6 +393,9 @@ function BuilderPage() {
 
   const html = detail.data?.current?.html ?? "";
   const messages = detail.data?.messages ?? [];
+  const projectLabel = detail.data?.project?.name?.toLowerCase().includes("novo site")
+    ? "Projeto Nexora"
+    : detail.data?.project?.name || "Projeto Nexora";
   const vps = VIEWPORTS[device];
 
   // ===== Visual editor script (injected into iframe when editMode on) =====
@@ -501,7 +504,7 @@ function BuilderPage() {
             <div className="min-w-0 border-l border-white/10 pl-4">
               <div className="text-[10px] font-medium text-white/45">Projeto atual</div>
               <div className="truncate text-sm font-semibold text-white">
-                {detail.data?.project?.name ?? "Meu Novo Site"}
+                {projectLabel}
               </div>
             </div>
             <Badge className="hidden border border-amber-400/20 bg-amber-400/10 text-[11px] text-amber-200 sm:inline-flex">

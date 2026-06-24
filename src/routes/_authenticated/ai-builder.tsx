@@ -50,6 +50,7 @@ import {
   Database,
   Workflow,
   ShieldCheck,
+  Bell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -392,6 +393,9 @@ function BuilderPage() {
 
   const html = detail.data?.current?.html ?? "";
   const messages = detail.data?.messages ?? [];
+  const projectLabel = detail.data?.project?.name?.toLowerCase().includes("novo site")
+    ? "Projeto Nexora"
+    : detail.data?.project?.name || "Projeto Nexora";
   const vps = VIEWPORTS[device];
 
   // ===== Visual editor script (injected into iframe when editMode on) =====
@@ -468,354 +472,127 @@ function BuilderPage() {
   };
 
   return (
-    <div className="flex h-dvh w-screen flex-col overflow-hidden bg-background">
-      {showHome && (
+    <div className="h-dvh w-screen overflow-hidden bg-[#050514] text-white">
+      {showHome ? (
         <WelcomeHome
           userName={greeting.data?.name || ""}
           onBuild={() => startNewProject(true)}
           onChat={() => startNewProject(true)}
-          onExamples={() => setCapabilitiesOpen(true)}
         />
-      )}
-      {/* Header */}
-      <div className="shrink-0 border-b border-border/40 bg-background/90 backdrop-blur-xl">
-        <div className="grid h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-2 sm:flex sm:px-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-8 w-8 shrink-0"
-              onClick={() => setMenuOpen(true)}
-              aria-label="Abrir menu do criador"
-            >
-              <Menu className="h-4 w-4" />
-            </Button>
-            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-primary to-accent">
-              <Rocket className="h-4 w-4 text-primary-foreground" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="truncate text-sm font-semibold leading-none">
-                {detail.data?.project?.name ?? "Nexora AI Builder"}
-              </div>
-              <div className="mt-0.5 hidden text-[10px] text-muted-foreground sm:block">
-                Workspace de criação em tempo real
-              </div>
-            </div>
-          </div>
-          <Badge
-            variant="outline"
-            className="hidden h-7 border-primary/30 bg-primary/5 px-2.5 text-[10px] text-primary sm:inline-flex"
-          >
-            Nexora Studio
-          </Badge>
-        </div>
-
-        {/* Mobile pane tabs */}
-        <div className="lg:hidden px-3 pb-2 flex gap-1">
-          {(
-            [
-              { k: 1, label: "Chat", Icon: MessageSquare },
-              { k: 2, label: "Preview", Icon: Eye },
-            ] as const
-          ).map(({ k, label, Icon }) => (
-            <button
-              key={k}
-              onClick={() => setMobilePane(k)}
-              className={`flex-1 h-8 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${mobilePane === k ? "bg-indigo-500/15 text-indigo-200 border border-indigo-500/30" : "bg-muted/40 text-muted-foreground"}`}
-            >
-              <Icon className="h-3.5 w-3.5" /> {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      ) : (
+        <>
 
       {/* ===== Panels ===== */}
       {(() => {
-        const ProjectsPanel = (
-          <div className="h-full flex flex-col min-h-0 border-r border-border/40">
-            <div className="p-3 border-b border-border/40 flex items-center justify-between gap-2">
-              <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                Seus projetos
+        const BuilderSidebar = (
+          <aside className="flex h-full min-h-0 flex-col border-r border-white/8 bg-[#070817] px-3 py-5">
+            <div className="mb-8 flex items-center gap-3 px-2">
+              <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-orange-400 text-lg font-black shadow-[0_0_24px_rgba(168,85,247,0.45)]">N</div>
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold leading-none tracking-wide text-white">NEXORA</div>
+                <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/45">Construtor</div>
               </div>
-              <div className="flex items-center gap-1">
+            </div>
+
+            <nav className="space-y-1">
+              {[
+                { label: "Visão Geral", Icon: LayoutDashboard },
+                { label: "Chat com IA", Icon: MessageSquare, active: true },
+                { label: "Editor do Site", Icon: Pencil },
+                { label: "Páginas", Icon: Files },
+                { label: "Estilos", Icon: Wand2 },
+                { label: "Mídia", Icon: Eye },
+                { label: "SEO", Icon: Search },
+                { label: "Configurações", Icon: Settings },
+              ].map(({ label, Icon, active }) => (
                 <button
-                  onClick={() => setShowArchived((v) => !v)}
-                  className={`text-[10px] px-2 py-1 rounded-md border ${showArchived ? "bg-indigo-500/10 border-indigo-500/40 text-indigo-200" : "border-border/60 text-muted-foreground"}`}
+                  key={label}
+                  type="button"
+                  className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "border border-violet-500/25 bg-violet-600/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]" : "text-white/65 hover:bg-white/[0.04] hover:text-white"}`}
                 >
-                  {showArchived ? "Arquivados" : "Ativos"}
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{label}</span>
                 </button>
-                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={handleCreate}>
-                  <Plus className="h-4 w-4" />
+              ))}
+            </nav>
+
+            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Gerenciamento</div>
+            <nav className="mt-2 space-y-1">
+              {[
+                { label: "Projetos", Icon: Files, to: "/projetos" as const },
+                { label: "Conectores", Icon: Workflow, to: "/configuracoes" as const },
+                { label: "Domínios", Icon: Globe, to: "/dominios" as const },
+                { label: "Analytics", Icon: Activity, to: "/relatorios" as const },
+              ].map(({ label, Icon, to }) => (
+                <Link
+                  key={label}
+                  to={to}
+                  className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-white/60 transition hover:bg-white/[0.04] hover:text-white"
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{label}</span>
+                </Link>
+              ))}
+            </nav>
+
+            <div className="mt-auto space-y-3">
+              <div className="rounded-xl border border-white/8 bg-gradient-to-br from-white/[0.06] to-white/[0.02] p-4">
+                <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <CreditCard className="h-4 w-4 text-violet-300" /> Plano <span className="text-violet-300">Pro</span>
+                </div>
+                <div className="mt-3 text-xs text-white/55">Créditos disponíveis</div>
+                <div className="mt-1 text-2xl font-extrabold text-violet-300">12.450</div>
+                <Button variant="outline" size="sm" className="mt-3 h-9 w-full border-violet-500/35 bg-transparent text-xs text-violet-200 hover:bg-violet-500/10">
+                  Gerenciar plano
                 </Button>
               </div>
-            </div>
-            <div className="px-3 pb-2 space-y-2 border-b border-border/40">
-              <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/30 px-2.5 focus-within:border-primary/50">
-                <Search className="h-3.5 w-3.5 text-muted-foreground" />
-                <input
-                  value={projectSearch}
-                  onChange={(event) => setProjectSearch(event.target.value)}
-                  placeholder="Buscar projetos"
-                  className="min-w-0 flex-1 bg-transparent py-2 text-xs outline-hidden"
-                />
-              </div>
-              <div className="grid grid-cols-3 gap-1">
-                {[
-                  { label: "Recentes", Icon: Clock },
-                  { label: "Favoritos", Icon: Star },
-                  { label: "Templates", Icon: LayoutTemplate },
-                ].map(({ label, Icon }) => (
-                  <Button
-                    key={label}
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 gap-1 px-1 text-[10px] text-muted-foreground"
-                    onClick={() => toast.message(`${label} em breve`)}
-                  >
-                    <Icon className="h-3 w-3" /> {label}
-                  </Button>
-                ))}
-              </div>
-            </div>
-            <div className="flex-1 overflow-y-auto p-2 space-y-1 min-h-0">
-              {projects.data
-                ?.filter((project) =>
-                  project.name.toLowerCase().includes(projectSearch.toLowerCase()),
-                )
-                .map((p) => {
-                  const pp = p as {
-                    id: string;
-                    name: string;
-                    updated_at: string;
-                    created_at?: string;
-                    current_version_id?: string | null;
-                    is_archived?: boolean;
-                  };
-                  return (
-                    <div
-                      key={pp.id}
-                      onClick={() => {
-                        setActiveId(pp.id);
-                        setMobilePane(1);
-                        setMenuOpen(false);
-                      }}
-                      className={`group flex items-center gap-1 rounded-lg px-2 py-2 text-sm cursor-pointer ${activeId === pp.id ? "bg-indigo-500/10 text-indigo-200 border border-indigo-500/30" : "hover:bg-muted/40 border border-transparent"}`}
-                    >
-                      <div className="flex-1 min-w-0">
-                        <div className="truncate font-medium">{pp.name}</div>
-                        <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 mt-0.5">
-                          <Clock className="h-2.5 w-2.5" />
-                          {new Date(pp.updated_at).toLocaleDateString("pt-BR", {
-                            day: "2-digit",
-                            month: "short",
-                          })}
-                          {pp.current_version_id ? (
-                            <span className="text-emerald-400">• rascunho</span>
-                          ) : (
-                            <span>• vazio</span>
-                          )}
-                        </div>
-                      </div>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                          <button className="opacity-60 group-hover:opacity-100 h-7 w-7 rounded-md grid place-items-center hover:bg-muted/60 text-muted-foreground">
-                            <MoreVertical className="h-3.5 w-3.5" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                          <DropdownMenuItem onClick={() => handleRename(pp.id, pp.name)}>
-                            <Pencil className="h-3.5 w-3.5 mr-2" />
-                            Renomear
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleDuplicate(pp.id)}>
-                            <Files className="h-3.5 w-3.5 mr-2" />
-                            Duplicar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleArchive(pp.id, !pp.is_archived)}>
-                            {pp.is_archived ? (
-                              <>
-                                <ArchiveRestore className="h-3.5 w-3.5 mr-2" />
-                                Restaurar
-                              </>
-                            ) : (
-                              <>
-                                <Archive className="h-3.5 w-3.5 mr-2" />
-                                Arquivar
-                              </>
-                            )}
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-rose-400 focus:text-rose-400"
-                            onClick={() => handleDelete(pp.id)}
-                          >
-                            <Trash2 className="h-3.5 w-3.5 mr-2" />
-                            Excluir
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  );
-                })}
-              {!projects.data?.length && (
-                <div className="text-xs text-muted-foreground px-2 py-4 text-center">
-                  {showArchived
-                    ? "Nenhum projeto arquivado."
-                    : "Nenhum projeto. Clique em + para criar."}
+              <Link to="/perfil" className="flex items-center gap-3 rounded-xl border border-white/8 bg-white/[0.03] p-3 hover:bg-white/[0.06]">
+                <div className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white">{(greeting.data?.name || "R").slice(0, 1).toUpperCase()}</div>
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold text-white">{greeting.data?.name || "Rafael Oliveira"}</div>
+                  <div className="truncate text-xs text-white/45">conta Nexora</div>
                 </div>
-              )}
+              </Link>
             </div>
-            <div className="border-t border-border/40 p-2 grid grid-cols-2 gap-1">
-              <Button
-                asChild
-                variant="ghost"
-                size="sm"
-                className="justify-start gap-2 text-xs text-muted-foreground"
-              >
-                <Link to="/configuracoes">
-                  <Settings className="h-3.5 w-3.5" /> Configurações
-                </Link>
-              </Button>
-              <Button
-                asChild
-                variant="ghost"
-                size="sm"
-                className="justify-start gap-2 text-xs text-muted-foreground"
-              >
-                <Link to="/perfil">
-                  <User className="h-3.5 w-3.5" /> Perfil
-                </Link>
-              </Button>
-            </div>
-          </div>
+          </aside>
         );
 
         const ChatPanel = (
-          <div className="h-full flex flex-col min-h-0">
-            <div className="h-11 border-b border-border/40 px-3 flex items-center gap-2 shrink-0">
-              <div className="text-xs font-medium truncate flex-1">
-                {detail.data?.project?.name ?? "Chat IA"}
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!html || sending}
-                onClick={improveSite}
-                className="h-7 px-2.5 text-xs gap-1 border-indigo-500/40 hover:bg-indigo-500/10"
-              >
-                <Wand2 className="h-3.5 w-3.5 text-indigo-400" /> Melhorar
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setCapabilitiesOpen((open) => !open)}
-                className="h-7 px-2 text-xs gap-1 text-muted-foreground"
-              >
-                <Blocks className="h-3.5 w-3.5" /> Capacidades
-              </Button>
+          <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#050514]">
+            <div className="pointer-events-none absolute inset-0 opacity-70">
+              <div className="absolute left-12 top-10 h-1 w-1 rounded-full bg-violet-300 shadow-[0_0_14px_4px_rgba(168,85,247,0.75)]" />
+              <div className="absolute right-24 top-20 h-1 w-1 rounded-full bg-violet-300 shadow-[0_0_14px_4px_rgba(168,85,247,0.65)]" />
+              <div className="absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.18),transparent_68%)]" />
             </div>
-            {capabilitiesOpen && (
-              <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-border/40 bg-muted/20 p-3 sm:grid-cols-4">
-                {[
-                  { Icon: Workflow, label: "Fluxos completos", text: "Páginas, telas e jornadas" },
-                  { Icon: Database, label: "Arquitetura", text: "Dados, APIs e integrações" },
-                  { Icon: ShieldCheck, label: "Permissões", text: "Acessos e estados seguros" },
-                  { Icon: Sparkles, label: "Design premium", text: "UX, imagens e animações" },
-                ].map(({ Icon, label, text }) => (
-                  <div
-                    key={label}
-                    className="rounded-lg border border-border/50 bg-background/60 p-2"
-                  >
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium">
-                      <Icon className="h-3.5 w-3.5 text-primary" /> {label}
-                    </div>
-                    <div className="mt-1 text-[10px] text-muted-foreground">{text}</div>
-                  </div>
-                ))}
+            <div className="relative m-4 mb-2 overflow-hidden rounded-xl border border-violet-500/20 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.18),transparent_65%),linear-gradient(180deg,rgba(7,8,23,0.92),rgba(5,5,20,0.96))] px-5 py-8 text-center shadow-[0_0_60px_-35px_rgba(124,58,237,0.9)] sm:px-10">
+              <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-700 shadow-[0_0_34px_rgba(124,58,237,0.55)]">
+                <Sparkles className="h-7 w-7 text-white" />
               </div>
-            )}
-            <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
+              <h2 className="mt-5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                Olá, {greeting.data?.name || "Rafael"}! <span>👋</span>
+              </h2>
+              <p className="mt-1 bg-gradient-to-r from-blue-400 via-violet-400 to-fuchsia-400 bg-clip-text text-xl font-extrabold text-transparent sm:text-2xl">
+                Sou o Construtor Inteligente da Nexora.
+              </p>
+              <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-white/68">
+                Vou ajudar você a criar um site profissional, moderno e otimizado para conversão.
+                Descreva seu projeto com o máximo de detalhes possível e eu cuidarei do resto.
+              </p>
+            </div>
+            <div ref={scrollRef} className="relative flex-1 space-y-4 overflow-y-auto px-4 py-3 min-h-0">
+              <div className="mx-auto w-fit rounded-full border border-white/8 bg-white/[0.04] px-4 py-1 text-xs text-white/60">Hoje</div>
               {messages.length === 0 && (
-                <div className="relative overflow-hidden rounded-2xl border border-indigo-500/20 bg-[radial-gradient(ellipse_at_top,rgba(79,70,229,0.18),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgba(59,130,246,0.12),transparent_55%),linear-gradient(180deg,#0a0a1a_0%,#050514_100%)] px-4 py-8 sm:px-8 sm:py-12">
-                  {/* glow particles */}
-                  <div className="pointer-events-none absolute inset-0 opacity-60">
-                    <div className="absolute left-[10%] top-[20%] h-1 w-1 rounded-full bg-indigo-300 shadow-[0_0_8px_2px_rgba(129,140,248,0.8)]" />
-                    <div className="absolute left-[80%] top-[15%] h-1 w-1 rounded-full bg-blue-300 shadow-[0_0_8px_2px_rgba(96,165,250,0.8)]" />
-                    <div className="absolute left-[30%] top-[80%] h-1 w-1 rounded-full bg-indigo-300 shadow-[0_0_8px_2px_rgba(165,180,252,0.8)]" />
-                    <div className="absolute left-[65%] top-[70%] h-[3px] w-[3px] rounded-full bg-indigo-200 shadow-[0_0_10px_3px_rgba(165,180,252,0.7)]" />
+                <div className="flex gap-3">
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 shadow-[0_0_24px_rgba(124,58,237,0.5)]">
+                    <Sparkles className="h-4 w-4 text-white" />
                   </div>
-
-                  <div className="relative text-center">
-                    <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-blue-400 to-sky-400">
-                      Nexora Construtor
-                    </div>
-                    <h2 className="mt-3 text-2xl sm:text-4xl font-bold tracking-tight text-white">
-                      Bem-vindo{greeting.data?.name ? `, ${greeting.data.name}` : ""}!{" "}
-                      <span className="inline-block animate-pulse">👋</span>
-                    </h2>
-                    <p className="mt-2 text-base sm:text-xl font-semibold text-slate-200">
-                      Vamos construir algo incrível hoje?
-                    </p>
-                    <p className="mt-1 text-xs sm:text-sm text-slate-400">
-                      Escolha como deseja começar seu projeto.
-                    </p>
-                  </div>
-
-                  <div className="relative mt-6 grid gap-3 sm:mt-8 sm:grid-cols-2 sm:gap-4">
-                    {/* Card 1 — Construir Site */}
-                    <button
-                      type="button"
-                      onClick={() => inputRef.current?.focus()}
-                      className="group relative overflow-hidden rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-indigo-950/40 via-slate-950/40 to-slate-950/60 p-5 text-left backdrop-blur-xl transition-all hover:border-indigo-400/60 hover:shadow-[0_0_40px_-10px_rgba(79,70,229,0.6)] hover:-translate-y-0.5"
-                    >
-                      <div className="pointer-events-none absolute -inset-px rounded-2xl bg-gradient-to-br from-indigo-500/0 via-indigo-500/0 to-blue-500/0 opacity-0 transition-opacity group-hover:opacity-100" />
-                      <div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 shadow-[0_8px_24px_-8px_rgba(79,70,229,0.7)]">
-                        <Rocket className="h-7 w-7 text-white" />
-                      </div>
-                      <h3 className="mt-4 text-lg font-bold text-white">Construir Agora</h3>
-                      <p className="mt-1 text-xs text-slate-400">
-                        Crie seu site em poucos minutos usando IA.
-                      </p>
-                      <div className="mt-5 flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-sky-600 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(99,102,241,0.7)] transition-shadow group-hover:shadow-[0_10px_30px_-8px_rgba(59,130,246,0.8)]">
-                        Construir Site <Send className="h-4 w-4" />
-                      </div>
-                    </button>
-
-                    {/* Card 2 — Conversar Antes de Construir */}
-                    <button
-                      type="button"
-                      onClick={() => inputRef.current?.focus()}
-                      className="group relative overflow-hidden rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-950/40 via-slate-950/40 to-slate-950/60 p-5 text-left backdrop-blur-xl transition-all hover:border-blue-400/60 hover:shadow-[0_0_40px_-10px_rgba(59,130,246,0.6)] hover:-translate-y-0.5"
-                    >
-                      <div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 shadow-[0_8px_24px_-8px_rgba(59,130,246,0.7)]">
-                        <MessageSquare className="h-7 w-7 text-white" />
-                      </div>
-                      <h3 className="mt-4 text-lg font-bold text-white">
-                        Conversar Antes de Construir
-                      </h3>
-                      <p className="mt-1 text-xs text-slate-400">
-                        Converse com a IA para definir seu projeto antes da geração do site.
-                      </p>
-                      <div className="mt-5 flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(59,130,246,0.7)] transition-shadow group-hover:shadow-[0_10px_30px_-8px_rgba(99,102,241,0.8)]">
-                        Conversar com a IA <Send className="h-4 w-4" />
-                      </div>
-                    </button>
-                  </div>
-
-                  <div className="relative mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-4 py-3 backdrop-blur">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-indigo-500/20 to-blue-500/20">
-                        <Sparkles className="h-4 w-4 text-indigo-300" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-white">
-                          Não sabe por onde começar?
-                        </div>
-                        <div className="text-[11px] text-slate-400 truncate">
-                          A IA planeja arquitetura, UX, dados e design antes de construir.
-                        </div>
-                      </div>
-                    </div>
+                  <div className="max-w-2xl rounded-lg border border-white/5 bg-white/[0.07] px-4 py-3 text-sm leading-relaxed text-white/82 shadow-[0_18px_60px_-40px_rgba(0,0,0,0.9)]">
+                    <div className="mb-2 text-xs text-white/40">10:53</div>
+                    Olá, {greeting.data?.name || "Rafael"}! 👋<br />
+                    Sou o Construtor Inteligente da Nexora.<br /><br />
+                    Vou ajudar você a criar um site profissional, moderno e otimizado para conversão.<br /><br />
+                    Descreva seu projeto com o máximo de detalhes possível.<br /><br />
+                    Quanto mais detalhes você fornecer, melhor será o resultado final.
                   </div>
                 </div>
               )}
@@ -824,43 +601,43 @@ function BuilderPage() {
                 return (
                   <div
                     key={m.id}
-                    className={`flex gap-2 animate-fade-in ${isUser ? "justify-end" : "justify-start"}`}
+                    className={`flex gap-3 animate-fade-in ${isUser ? "justify-end" : "justify-start"}`}
                   >
                     {!isUser && (
-                      <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-indigo-500 to-blue-500 grid place-items-center shrink-0">
-                        <Bot className="h-3.5 w-3.5 text-white" />
+                      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700">
+                        <Bot className="h-4 w-4 text-white" />
                       </div>
                     )}
                     <div
-                      className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap leading-relaxed ${
+                      className={`max-w-[80%] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed ${
                         isUser
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted/60 text-foreground"
+                          ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
+                          : "border border-white/5 bg-white/[0.07] text-white/82"
                       }`}
                     >
                       {m.content}
                     </div>
                     {isUser && (
-                      <div className="h-7 w-7 rounded-lg bg-muted grid place-items-center shrink-0">
-                        <User className="h-3.5 w-3.5" />
+                      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/8">
+                        <User className="h-4 w-4 text-white/70" />
                       </div>
                     )}
                   </div>
                 );
               })}
               {sending && (
-                <div className="flex gap-2 animate-fade-in">
-                  <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-indigo-500 to-blue-500 grid place-items-center">
-                    <Bot className="h-3.5 w-3.5 text-white" />
+                <div className="flex gap-3 animate-fade-in">
+                  <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700">
+                    <Bot className="h-4 w-4 text-white" />
                   </div>
-                  <div className="rounded-2xl px-3.5 py-2 text-sm bg-muted/60 inline-flex items-center gap-2">
+                  <div className="inline-flex items-center gap-2 rounded-lg border border-white/5 bg-white/[0.07] px-4 py-3 text-sm text-white/82">
                     <Loader2 className="h-3 w-3 animate-spin" /> Planejando e construindo…
                   </div>
                 </div>
               )}
             </div>
             {attachments.length > 0 && (
-              <div className="border-t border-border/40 px-3 pt-2 flex flex-wrap gap-1.5">
+              <div className="relative border-t border-white/8 px-4 pt-2 flex flex-wrap gap-1.5">
                 {attachments.map((file) => (
                   <Badge
                     key={`${file.name}-${file.type}`}
@@ -887,28 +664,8 @@ function BuilderPage() {
                 e.preventDefault();
                 send(input);
               }}
-              className="border-t border-border/40 p-3 flex gap-2 items-end bg-background/50"
+              className="relative m-4 mt-2 rounded-xl border border-white/10 bg-white/[0.04] p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)]"
             >
-              <label
-                className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-xl border border-border/60 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
-                title="Anexar imagens, logos, PDFs, vídeos ou referências"
-              >
-                <Paperclip className="h-4 w-4" />
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*,application/pdf,video/*"
-                  className="hidden"
-                  onChange={(event) => {
-                    const files = Array.from(event.target.files ?? []);
-                    setAttachments((current) => [
-                      ...current,
-                      ...files.map((file) => ({ name: file.name, type: file.type })),
-                    ]);
-                    event.target.value = "";
-                  }}
-                />
-              </label>
               <textarea
                 ref={inputRef}
                 value={input}
@@ -919,277 +676,186 @@ function BuilderPage() {
                     send(input);
                   }
                 }}
-                placeholder="Descreva um site, SaaS, CRM, loja ou aplicação…"
-                rows={1}
-                className="flex-1 resize-none bg-muted/40 border border-border/60 rounded-xl px-3 py-2 text-sm outline-none focus:border-indigo-500/60 max-h-40"
+                placeholder="Descreva seu projeto, negócio ou ideia..."
+                rows={2}
+                className="min-h-16 w-full resize-none bg-transparent pr-14 text-sm text-white outline-none placeholder:text-white/40"
               />
-              <Button
-                type="submit"
-                size="icon"
-                disabled={sending || !input.trim()}
-                className="rounded-xl h-9 w-9 shrink-0"
-              >
-                {sending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-              </Button>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3 text-white/45">
+                  <label className="cursor-pointer transition hover:text-white" title="Anexar imagens, logos, PDFs, vídeos ou referências">
+                    <Paperclip className="h-4 w-4" />
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/*,application/pdf,video/*"
+                      className="hidden"
+                      onChange={(event) => {
+                        const files = Array.from(event.target.files ?? []);
+                        setAttachments((current) => [
+                          ...current,
+                          ...files.map((file) => ({ name: file.name, type: file.type })),
+                        ]);
+                        event.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <Eye className="h-4 w-4" />
+                  <Sparkles className="h-4 w-4 text-violet-300" />
+                </div>
+                <Button type="submit" size="icon" disabled={sending || !input.trim()} className="h-10 w-10 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 text-white shadow-[0_0_24px_rgba(124,58,237,0.45)] hover:from-violet-400 hover:to-indigo-600">
+                  {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                </Button>
+              </div>
             </form>
-            <div className="px-3 pb-2 text-[10px] text-muted-foreground">
+            <div className="relative px-4 pb-3 text-center text-[10px] text-white/42">
               O arquiteto Nexora mantém o contexto e evolui o projeto sem apagar o que já funciona.
             </div>
           </div>
         );
 
         const PreviewPanel = (
-          <div className="flex h-full min-h-0 flex-col bg-gradient-to-br from-muted/30 to-background">
-            <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border/40 px-2">
-              <div className="hidden items-center gap-1 sm:flex" aria-hidden="true">
-                <span className="h-2.5 w-2.5 rounded-full bg-destructive/70" />
-                <span className="h-2.5 w-2.5 rounded-full bg-accent/70" />
-                <span className="h-2.5 w-2.5 rounded-full bg-primary/70" />
+          <aside className="flex h-full min-h-0 flex-col gap-3 border-l border-white/8 bg-[#070817] p-3 text-white">
+            <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
+              <div className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
+                <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
               </div>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-7 w-7 shrink-0"
-                disabled={!html}
-                onClick={() => setPreviewKey((value) => value + 1)}
-                title="Atualizar preview"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-              </Button>
-              <div className="hidden min-w-0 flex-1 items-center rounded-lg border border-border/50 bg-background/70 px-3 py-1.5 text-[11px] text-muted-foreground md:flex">
-                <Globe className="mr-2 h-3 w-3 shrink-0" />
-                <span className="truncate">
-                  {publicUrl ||
-                    `https://${slugifySiteName(detail.data?.project?.name) || "seu-site"}.nexora.site`}
-                </span>
-              </div>
-              <div className="flex gap-0.5 bg-muted/40 rounded-lg p-0.5">
-                {(Object.keys(VIEWPORTS) as DeviceKey[]).map((k) => {
-                  const Icon = VIEWPORTS[k].icon;
-                  return (
-                    <button
-                      key={k}
-                      onClick={() => setDevice(k)}
-                      className={`h-7 w-8 rounded grid place-items-center ${device === k ? "bg-background shadow text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                      title={VIEWPORTS[k].label}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                    </button>
-                  );
-                })}
-              </div>
-              {detail.data?.versions?.length ? (
-                <select
-                  value={detail.data.current?.id ?? ""}
-                  onChange={(e) => switchVersion(e.target.value)}
-                  className="text-xs bg-muted/40 border border-border/60 rounded-lg px-2 py-1 outline-none min-w-0 max-w-[140px]"
-                >
-                  {detail.data.versions.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      v{v.version_number} ·{" "}
-                      {new Date(v.created_at).toLocaleTimeString("pt-BR", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-              <div className="ml-auto flex gap-1 items-center">
-                {editMode ? (
-                  <>
-                    <Button
-                      size="sm"
-                      onClick={handleSaveEdit}
-                      disabled={savingEdit}
-                      className="h-7 px-2.5 text-xs gap-1 bg-indigo-500 hover:bg-indigo-600"
-                    >
-                      {savingEdit ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Save className="h-3.5 w-3.5" />
-                      )}{" "}
-                      Salvar
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0"
-                      disabled={!html}
-                      title="Tela cheia"
-                      onClick={() => iframeRef.current?.requestFullscreen()}
-                    >
-                      <Maximize2 className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0"
-                      disabled={!publishedSlug}
-                      title="Compartilhar"
-                      onClick={async () => {
-                        if (!publicUrl) return;
-                        if (navigator.share)
-                          await navigator.share({
-                            title: detail.data?.project?.name ?? "Site Nexora",
-                            url: publicUrl,
-                          });
-                        else await navigator.clipboard.writeText(publicUrl);
-                        toast.success("Link pronto para compartilhar");
-                      }}
-                    >
-                      <Share2 className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 px-2 text-xs"
-                      onClick={() => setEditMode(false)}
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </Button>
-                  </>
+              <div className="grid h-36 place-items-center overflow-hidden rounded-lg border border-dashed border-violet-400/20 bg-[#050b1a] text-center">
+                {html ? (
+                  <iframe
+                    key={previewKey}
+                    ref={iframeRef}
+                    title="site"
+                    srcDoc={previewHtml}
+                    style={{ width: vps.w, maxWidth: "100%" }}
+                    className={`h-full w-full bg-white transition ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
+                    sandbox="allow-scripts"
+                  />
                 ) : (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0"
-                      onClick={() => setEditMode(true)}
-                      disabled={!html}
-                      title="Editar texto no preview"
-                    >
-                      <MousePointerClick className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0"
-                      onClick={() => setHealthOpen(true)}
-                      disabled={!html}
-                      title="Saúde do site"
-                    >
-                      <Activity className="h-3.5 w-3.5" />
-                    </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 w-7 p-0"
-                          disabled={!html}
-                          title="Exportar"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={downloadHtml}>
-                          <Code2 className="h-3.5 w-3.5 mr-2" />
-                          HTML
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={exportReact}>
-                          <Code2 className="h-3.5 w-3.5 mr-2" />
-                          React / Next.js (.tsx)
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0"
-                      disabled={!html}
-                      title="Abrir em nova aba"
-                      onClick={() => {
-                        if (!html) return;
-                        const w = window.open("about:blank");
-                        if (w) {
-                          w.document.open();
-                          w.document.write(html);
-                          w.document.close();
-                        }
-                      }}
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setSlugInput(
-                          publishedSlug ??
-                            slugifySiteName(
-                              extractSiteNameFromHtml(detail.data?.current?.html) ||
-                                detail.data?.project?.name,
-                            ),
-                        );
-                        setPublishOpen(true);
-                      }}
-                      disabled={!html}
-                      className="h-7 px-2.5 text-xs gap-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
-                    >
-                      <Globe className="h-3.5 w-3.5" /> {publishedSlug ? "Publicado" : "Publicar"}
-                    </Button>
-                  </>
+                  <div className="px-4">
+                    <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl border border-violet-500/25 bg-violet-500/10">
+                      <LayoutTemplate className="h-5 w-5 text-violet-300" />
+                    </div>
+                    <div className="text-sm font-semibold text-violet-300">Seu site será exibido aqui</div>
+                    <p className="mt-2 text-xs leading-relaxed text-white/55">Assim que as informações forem definidas, uma prévia será gerada automaticamente.</p>
+                  </div>
                 )}
               </div>
-            </div>
-            <div className="flex-1 overflow-auto p-2 sm:p-3 flex items-start justify-center min-h-0">
-              {html ? (
-                <iframe
-                  key={previewKey}
-                  ref={iframeRef}
-                  title="preview"
-                  srcDoc={previewHtml}
-                  style={{ width: vps.w, maxWidth: "100%" }}
-                  className={`h-full min-h-[400px] bg-white rounded-xl shadow-2xl border transition-all ${editMode ? "border-indigo-500/60 ring-2 ring-indigo-500/30" : "border-border/40"}`}
-                  sandbox="allow-scripts"
-                />
-              ) : (
-                <div className="h-full w-full grid place-items-center text-center text-muted-foreground p-6">
-                  <div className="space-y-3 max-w-md">
-                    <div className="h-14 w-14 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500/20 to-blue-500/20 grid place-items-center">
-                      <History className="h-7 w-7 text-indigo-400" />
-                    </div>
-                    <div className="text-base sm:text-lg font-semibold text-foreground">
-                      Seu site aparecerá aqui
-                    </div>
-                    <p className="text-xs sm:text-sm">
-                      Descreva sua ideia e a Nexora planejará arquitetura, experiência e
-                      funcionalidades antes de construir.
-                    </p>
-                  </div>
+            </section>
+
+            <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
+              <div className="mb-4 text-sm font-bold text-white">Progresso</div>
+              <div className="flex items-center gap-4">
+                <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-[conic-gradient(#8b5cf6_0_28%,rgba(255,255,255,0.09)_28%_100%)] p-2">
+                  <div className="grid h-full w-full place-items-center rounded-full bg-[#070817] text-2xl font-extrabold">28%</div>
                 </div>
-              )}
-            </div>
-          </div>
+                <p className="text-sm leading-relaxed text-white/74">Responda mais algumas perguntas para avançarmos na criação do seu site.</p>
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
+              <div className="mb-3 text-sm font-bold text-white">Informações Coletadas</div>
+              <div className="space-y-2 text-sm text-white/76">
+                {[
+                  [true, "Tipo de projeto"],
+                  [true, "Nome do projeto"],
+                  [true, "Objetivo do site"],
+                  [false, "Público-alvo"],
+                  [false, "Serviços/Produtos"],
+                  [false, "Estilo visual"],
+                  [false, "Cores preferidas"],
+                  [false, "Recursos desejados"],
+                  [false, "Conteúdo"],
+                ].map(([done, label]) => (
+                  <div key={String(label)} className="flex items-center gap-2">
+                    <span className={`grid h-3.5 w-3.5 place-items-center rounded-full border ${done ? "border-violet-400 bg-violet-500 text-white" : "border-white/28"}`}>
+                      {done && <Check className="h-2.5 w-2.5" />}
+                    </span>
+                    <span>{label}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
+              <div className="mb-3 text-sm font-bold text-white">Ações Rápidas</div>
+              <div className="grid grid-cols-5 gap-2">
+                {editMode ? (
+                  <Button size="icon" onClick={handleSaveEdit} disabled={savingEdit} title="Salvar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                    {savingEdit ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  </Button>
+                ) : (
+                  <Button size="icon" variant="ghost" onClick={() => setEditMode(true)} disabled={!html} title="Editar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                    <MousePointerClick className="h-4 w-4" />
+                  </Button>
+                )}
+                <Button size="icon" variant="ghost" onClick={() => setPreviewKey((value) => value + 1)} disabled={!html} title="Atualizar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                  <RefreshCw className="h-4 w-4" />
+                </Button>
+                <Button size="icon" variant="ghost" onClick={improveSite} disabled={!html || sending} title="Aprimorar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                  <Wand2 className="h-4 w-4" />
+                </Button>
+                <Button size="icon" variant="ghost" onClick={() => setHealthOpen(true)} disabled={!html} title="Saúde" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                  <Activity className="h-4 w-4" />
+                </Button>
+                <Button size="icon" variant="ghost" disabled={!html} title="Publicar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]" onClick={() => {
+                  setSlugInput(publishedSlug ?? slugifySiteName(extractSiteNameFromHtml(detail.data?.current?.html) || detail.data?.project?.name));
+                  setPublishOpen(true);
+                }}>
+                  <Globe className="h-4 w-4" />
+                </Button>
+              </div>
+            </section>
+          </aside>
         );
 
         return (
           <>
-            <div className="flex-1 min-h-0">
+            <div className="flex h-full min-h-0 bg-[#050514]">
+              <div className="hidden w-[220px] shrink-0 lg:block">{BuilderSidebar}</div>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <div className="grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-white/8 bg-[#050514]/95 px-4 backdrop-blur-xl lg:px-5">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-9 w-9 shrink-0 text-white/70 hover:bg-white/5 hover:text-white lg:hidden"
+                      onClick={() => setMenuOpen(true)}
+                      aria-label="Abrir menu do criador"
+                    >
+                      <Menu className="h-4 w-4" />
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => setShowHome(true)}
+                      className="hidden items-center gap-2 text-xs font-medium text-white/60 transition hover:text-white sm:inline-flex"
+                    >
+                      <span className="text-lg leading-none">‹</span> Voltar ao painel
+                    </button>
+                    <div className="min-w-0 border-l border-white/10 pl-4">
+                      <div className="text-[10px] font-medium text-white/45">Projeto atual</div>
+                      <div className="truncate text-sm font-semibold text-white">{projectLabel}</div>
+                    </div>
+                    <Badge className="hidden border border-amber-400/20 bg-amber-400/10 text-[11px] text-amber-200 sm:inline-flex">
+                      <span className="mr-1 h-1.5 w-1.5 rounded-full bg-amber-300" /> Rascunho
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-3 text-white/70">
+                    <button className="relative grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]">
+                      <Bell className="h-4 w-4" />
+                      <span className="absolute right-1.5 top-1 grid h-4 w-4 place-items-center rounded-full bg-rose-500 text-[9px] font-bold text-white">3</span>
+                    </button>
+                    <button className="hidden h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] text-sm font-semibold hover:bg-white/[0.07] sm:grid">?</button>
+                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white shadow-[0_0_24px_rgba(124,58,237,0.4)]">
+                      {(greeting.data?.name || "R").slice(0, 1).toUpperCase()}
+                    </div>
+                  </div>
+                </div>
+                <div className="min-h-0 flex-1">
               {/* Desktop: resizable chat + preview */}
               <div className="hidden lg:block h-full">
                 <div ref={workspaceRef} className="flex h-full w-full min-w-0 overflow-hidden">
-                  <div
-                    className="h-full min-w-0"
-                    style={{ flex: `0 0 ${chatWidth}%`, width: `${chatWidth}%` }}
-                  >
-                    {ChatPanel}
-                  </div>
-                  <div
-                    role="separator"
-                    aria-label="Redimensionar chat e preview"
-                    aria-orientation="vertical"
-                    onPointerDown={startResize}
-                    className="group relative z-20 flex h-full w-2 shrink-0 cursor-col-resize touch-none items-center justify-center border-x border-border/40 bg-background"
-                  >
-                    <span className="h-10 w-1 rounded-full bg-border transition-colors group-hover:bg-primary" />
-                  </div>
-                  <div className="h-full min-w-0 flex-1">{PreviewPanel}</div>
+                  <div className="h-full min-w-0 flex-1">{ChatPanel}</div>
+                  <div className="h-full w-[300px] shrink-0 xl:w-[330px]">{PreviewPanel}</div>
                 </div>
               </div>
 
@@ -1210,6 +876,8 @@ function BuilderPage() {
                 <div className="h-full">
                   {mobilePane === 1 && ChatPanel}
                   {mobilePane === 2 && PreviewPanel}
+                </div>
+              </div>
                 </div>
               </div>
             </div>
@@ -1247,7 +915,7 @@ function BuilderPage() {
                     </Button>
                   ))}
                 </nav>
-                <div className="min-h-0 flex-1">{ProjectsPanel}</div>
+                <div className="min-h-0 flex-1">{BuilderSidebar}</div>
               </SheetContent>
             </Sheet>
           </>
@@ -1444,6 +1112,8 @@ function BuilderPage() {
           setWizardPrompt("");
         }}
       />
+        </>
+      )}
     </div>
   );
 }
@@ -1452,12 +1122,10 @@ function WelcomeHome({
   userName,
   onBuild,
   onChat,
-  onExamples,
 }: {
   userName: string;
   onBuild: () => void;
   onChat: () => void;
-  onExamples: () => void;
 }) {
   const first = userName || "criador";
   return (
@@ -1486,10 +1154,6 @@ function WelcomeHome({
         <p className="mt-3 text-xl font-medium text-white/85 sm:text-2xl">
           Vamos construir algo incrível hoje?
         </p>
-        <p className="mt-2 text-sm text-white/55">
-          Escolha como deseja começar seu projeto.
-        </p>
-
         <div className="mt-10 grid w-full max-w-3xl gap-5 sm:grid-cols-2">
           <button
             onClick={onBuild}
@@ -1526,27 +1190,6 @@ function WelcomeHome({
           </button>
         </div>
 
-        <div className="mt-8 flex w-full max-w-3xl items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 backdrop-blur">
-          <div className="flex min-w-0 items-center gap-3 text-left">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500/20 to-violet-500/20 text-fuchsia-300">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-white">
-                Não sabe por onde começar?
-              </div>
-              <div className="truncate text-xs text-white/55">
-                Veja exemplos de projetos que você pode criar com a Nexora.
-              </div>
-            </div>
-          </div>
-          <button
-            onClick={onExamples}
-            className="shrink-0 rounded-lg border border-violet-500/40 px-4 py-2 text-xs font-semibold text-violet-200 transition hover:bg-violet-500/10"
-          >
-            Ver exemplos
-          </button>
-        </div>
       </div>
     </div>
   );

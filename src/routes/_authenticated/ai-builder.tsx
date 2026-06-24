@@ -539,20 +539,17 @@ function BuilderPage() {
             </nav>
 
             <div className="mt-auto space-y-3">
-              <div className="rounded-xl border border-white/8 bg-gradient-to-br from-white/[0.06] to-white/[0.02] p-4">
-                <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <CreditCard className="h-4 w-4 text-violet-300" /> Plano <span className="text-violet-300">Pro</span>
-                </div>
-                <div className="mt-3 text-xs text-white/55">Créditos disponíveis</div>
-                <div className="mt-1 text-2xl font-extrabold text-violet-300">12.450</div>
-                <Button variant="outline" size="sm" className="mt-3 h-9 w-full border-violet-500/35 bg-transparent text-xs text-violet-200 hover:bg-violet-500/10">
-                  Gerenciar plano
-                </Button>
-              </div>
+              <Link
+                to="/creditos"
+                className="flex items-center gap-2 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-3 text-sm text-white/80 transition hover:bg-white/[0.06]"
+              >
+                <CreditCard className="h-4 w-4 text-violet-300" />
+                <span>Créditos & plano</span>
+              </Link>
               <Link to="/perfil" className="flex items-center gap-3 rounded-xl border border-white/8 bg-white/[0.03] p-3 hover:bg-white/[0.06]">
-                <div className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white">{(greeting.data?.name || "R").slice(0, 1).toUpperCase()}</div>
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white">{(greeting.data?.name || "?").slice(0, 1).toUpperCase()}</div>
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-semibold text-white">{greeting.data?.name || "Rafael Oliveira"}</div>
+                  <div className="truncate text-sm font-semibold text-white">{greeting.data?.name || "Minha conta"}</div>
                   <div className="truncate text-xs text-white/45">conta Nexora</div>
                 </div>
               </Link>

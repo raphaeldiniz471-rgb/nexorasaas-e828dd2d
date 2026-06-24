@@ -50,6 +50,7 @@ import {
   Database,
   Workflow,
   ShieldCheck,
+  Bell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -509,7 +510,7 @@ function BuilderPage() {
           </div>
           <div className="flex items-center gap-3 text-white/70">
             <button className="relative grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]">
-              <BellIcon />
+              <Bell className="h-4 w-4" />
               <span className="absolute right-1.5 top-1 grid h-4 w-4 place-items-center rounded-full bg-rose-500 text-[9px] font-bold text-white">3</span>
             </button>
             <button className="hidden h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] text-sm font-semibold hover:bg-white/[0.07] sm:grid">?</button>
@@ -979,7 +980,8 @@ function BuilderPage() {
 
         return (
           <>
-            <div className="flex-1 min-h-0">
+            <div className="fixed inset-y-0 left-0 z-20 hidden w-[220px] lg:block">{BuilderSidebar}</div>
+            <div className="h-[calc(100dvh-4rem)] min-h-0 lg:ml-[220px]">
               {/* Desktop: resizable chat + preview */}
               <div className="hidden lg:block h-full">
                 <div ref={workspaceRef} className="flex h-full w-full min-w-0 overflow-hidden">
@@ -1056,7 +1058,7 @@ function BuilderPage() {
                     </Button>
                   ))}
                 </nav>
-                <div className="min-h-0 flex-1">{ProjectsPanel}</div>
+                <div className="min-h-0 flex-1">{BuilderSidebar}</div>
               </SheetContent>
             </Sheet>
           </>
@@ -1253,6 +1255,8 @@ function BuilderPage() {
           setWizardPrompt("");
         }}
       />
+        </>
+      )}
     </div>
   );
 }
@@ -1261,12 +1265,10 @@ function WelcomeHome({
   userName,
   onBuild,
   onChat,
-  onExamples,
 }: {
   userName: string;
   onBuild: () => void;
   onChat: () => void;
-  onExamples: () => void;
 }) {
   const first = userName || "criador";
   return (
@@ -1335,27 +1337,6 @@ function WelcomeHome({
           </button>
         </div>
 
-        <div className="mt-8 flex w-full max-w-3xl items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 backdrop-blur">
-          <div className="flex min-w-0 items-center gap-3 text-left">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500/20 to-violet-500/20 text-fuchsia-300">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-white">
-                Não sabe por onde começar?
-              </div>
-              <div className="truncate text-xs text-white/55">
-                Veja exemplos de projetos que você pode criar com a Nexora.
-              </div>
-            </div>
-          </div>
-          <button
-            onClick={onExamples}
-            className="shrink-0 rounded-lg border border-violet-500/40 px-4 py-2 text-xs font-semibold text-violet-200 transition hover:bg-violet-500/10"
-          >
-            Ver exemplos
-          </button>
-        </div>
       </div>
     </div>
   );

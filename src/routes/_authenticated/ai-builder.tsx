@@ -324,9 +324,10 @@ function BuilderPage() {
   const send = async (text: string) => {
     const t = text.trim();
     if (!t || sending) return;
-    // Primeira mensagem do projeto → abre o assistente de briefing.
-    const isFirstMessage = !activeId;
-    if (isFirstMessage) {
+    // Primeira geração do projeto (sem versões ainda) → abre o briefing.
+    const versionsCount = detail.data?.versions?.length ?? 0;
+    const isFirstGeneration = !activeId || versionsCount === 0;
+    if (isFirstGeneration) {
       setWizardPrompt(t);
       setWizardOpen(true);
       return;

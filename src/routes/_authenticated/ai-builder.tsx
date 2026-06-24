@@ -861,7 +861,7 @@ function BuilderPage() {
 
               {/* Mobile: one pane per selected tab */}
               <div
-                className="lg:hidden h-full overflow-hidden"
+                className="lg:hidden h-full min-h-0 overflow-hidden touch-pan-y"
                 onTouchStart={(e) => {
                   touchStartX.current = e.touches[0].clientX;
                 }}

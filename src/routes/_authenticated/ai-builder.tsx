@@ -482,7 +482,7 @@ function BuilderPage() {
       ) : (
         <>
       {/* Header */}
-      <div className="shrink-0 border-b border-white/8 bg-[#050514]/95 backdrop-blur-xl">
+      <div className="hidden">
         <div className="grid h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 lg:ml-[220px] lg:px-5">
           <div className="flex min-w-0 items-center gap-4">
             <Button
@@ -852,8 +852,47 @@ function BuilderPage() {
 
         return (
           <>
-            <div className="fixed inset-y-0 left-0 z-20 hidden w-[220px] lg:block">{BuilderSidebar}</div>
-            <div className="h-[calc(100dvh-4rem)] min-h-0 lg:ml-[220px]">
+            <div className="flex h-full min-h-0 bg-[#050514]">
+              <div className="hidden w-[220px] shrink-0 lg:block">{BuilderSidebar}</div>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <div className="grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-white/8 bg-[#050514]/95 px-4 backdrop-blur-xl lg:px-5">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-9 w-9 shrink-0 text-white/70 hover:bg-white/5 hover:text-white lg:hidden"
+                      onClick={() => setMenuOpen(true)}
+                      aria-label="Abrir menu do criador"
+                    >
+                      <Menu className="h-4 w-4" />
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => setShowHome(true)}
+                      className="hidden items-center gap-2 text-xs font-medium text-white/60 transition hover:text-white sm:inline-flex"
+                    >
+                      <span className="text-lg leading-none">‹</span> Voltar ao painel
+                    </button>
+                    <div className="min-w-0 border-l border-white/10 pl-4">
+                      <div className="text-[10px] font-medium text-white/45">Projeto atual</div>
+                      <div className="truncate text-sm font-semibold text-white">{projectLabel}</div>
+                    </div>
+                    <Badge className="hidden border border-amber-400/20 bg-amber-400/10 text-[11px] text-amber-200 sm:inline-flex">
+                      <span className="mr-1 h-1.5 w-1.5 rounded-full bg-amber-300" /> Rascunho
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-3 text-white/70">
+                    <button className="relative grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]">
+                      <Bell className="h-4 w-4" />
+                      <span className="absolute right-1.5 top-1 grid h-4 w-4 place-items-center rounded-full bg-rose-500 text-[9px] font-bold text-white">3</span>
+                    </button>
+                    <button className="hidden h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] text-sm font-semibold hover:bg-white/[0.07] sm:grid">?</button>
+                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white shadow-[0_0_24px_rgba(124,58,237,0.4)]">
+                      {(greeting.data?.name || "R").slice(0, 1).toUpperCase()}
+                    </div>
+                  </div>
+                </div>
+                <div className="min-h-0 flex-1">
               {/* Desktop: resizable chat + preview */}
               <div className="hidden lg:block h-full">
                 <div ref={workspaceRef} className="flex h-full w-full min-w-0 overflow-hidden">
@@ -879,6 +918,8 @@ function BuilderPage() {
                 <div className="h-full">
                   {mobilePane === 1 && ChatPanel}
                   {mobilePane === 2 && PreviewPanel}
+                </div>
+              </div>
                 </div>
               </div>
             </div>

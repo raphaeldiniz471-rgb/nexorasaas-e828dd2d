@@ -469,6 +469,14 @@ function BuilderPage() {
 
   return (
     <div className="flex h-dvh w-screen flex-col overflow-hidden bg-background">
+      {showHome && (
+        <WelcomeHome
+          userName={greeting.data?.name || ""}
+          onBuild={() => startNewProject(true)}
+          onChat={() => startNewProject(true)}
+          onExamples={() => setCapabilitiesOpen(true)}
+        />
+      )}
       {/* Header */}
       <div className="shrink-0 border-b border-border/40 bg-background/90 backdrop-blur-xl">
         <div className="grid h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-2 sm:flex sm:px-3">

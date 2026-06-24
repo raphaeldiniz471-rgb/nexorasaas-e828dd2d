@@ -393,9 +393,12 @@ function BuilderPage() {
 
   const html = detail.data?.current?.html ?? "";
   const messages = detail.data?.messages ?? [];
-  const projectLabel = detail.data?.project?.name?.toLowerCase().includes("novo site")
-    ? "Projeto Nexora"
-    : detail.data?.project?.name || "Projeto Nexora";
+  const rawProjectName = detail.data?.project?.name?.trim();
+  const projectLabel =
+    rawProjectName && !rawProjectName.toLowerCase().includes("novo site")
+      ? rawProjectName
+      : "Novo projeto";
+  const progressPct = Math.min(100, Math.round((messages.length / 12) * 100));
   const vps = VIEWPORTS[device];
 
   // ===== Visual editor script (injected into iframe when editMode on) =====
@@ -536,20 +539,17 @@ function BuilderPage() {
             </nav>
 
             <div className="mt-auto space-y-3">
-              <div className="rounded-xl border border-white/8 bg-gradient-to-br from-white/[0.06] to-white/[0.02] p-4">
-                <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <CreditCard className="h-4 w-4 text-violet-300" /> Plano <span className="text-violet-300">Pro</span>
-                </div>
-                <div className="mt-3 text-xs text-white/55">Créditos disponíveis</div>
-                <div className="mt-1 text-2xl font-extrabold text-violet-300">12.450</div>
-                <Button variant="outline" size="sm" className="mt-3 h-9 w-full border-violet-500/35 bg-transparent text-xs text-violet-200 hover:bg-violet-500/10">
-                  Gerenciar plano
-                </Button>
-              </div>
+              <Link
+                to="/creditos"
+                className="flex items-center gap-2 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-3 text-sm text-white/80 transition hover:bg-white/[0.06]"
+              >
+                <CreditCard className="h-4 w-4 text-violet-300" />
+                <span>Créditos & plano</span>
+              </Link>
               <Link to="/perfil" className="flex items-center gap-3 rounded-xl border border-white/8 bg-white/[0.03] p-3 hover:bg-white/[0.06]">
-                <div className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white">{(greeting.data?.name || "R").slice(0, 1).toUpperCase()}</div>
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white">{(greeting.data?.name || "?").slice(0, 1).toUpperCase()}</div>
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-semibold text-white">{greeting.data?.name || "Rafael Oliveira"}</div>
+                  <div className="truncate text-sm font-semibold text-white">{greeting.data?.name || "Minha conta"}</div>
                   <div className="truncate text-xs text-white/45">conta Nexora</div>
                 </div>
               </Link>
@@ -564,37 +564,22 @@ function BuilderPage() {
               <div className="absolute right-24 top-20 h-1 w-1 rounded-full bg-violet-300 shadow-[0_0_14px_4px_rgba(168,85,247,0.65)]" />
               <div className="absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.18),transparent_68%)]" />
             </div>
-            <div className="relative m-4 mb-2 overflow-hidden rounded-xl border border-violet-500/20 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.18),transparent_65%),linear-gradient(180deg,rgba(7,8,23,0.92),rgba(5,5,20,0.96))] px-5 py-8 text-center shadow-[0_0_60px_-35px_rgba(124,58,237,0.9)] sm:px-10">
-              <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-700 shadow-[0_0_34px_rgba(124,58,237,0.55)]">
-                <Sparkles className="h-7 w-7 text-white" />
+            <div className="relative mx-4 mt-3 flex items-center gap-3 rounded-xl border border-violet-500/20 bg-[linear-gradient(180deg,rgba(7,8,23,0.92),rgba(5,5,20,0.96))] px-4 py-3 shadow-[0_0_40px_-30px_rgba(124,58,237,0.9)]">
+              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 shadow-[0_0_18px_rgba(124,58,237,0.45)]">
+                <Sparkles className="h-4 w-4 text-white" />
               </div>
-              <h2 className="mt-5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-                Olá, {greeting.data?.name || "Rafael"}! <span>👋</span>
-              </h2>
-              <p className="mt-1 bg-gradient-to-r from-blue-400 via-violet-400 to-fuchsia-400 bg-clip-text text-xl font-extrabold text-transparent sm:text-2xl">
-                Sou o Construtor Inteligente da Nexora.
-              </p>
-              <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-white/68">
-                Vou ajudar você a criar um site profissional, moderno e otimizado para conversão.
-                Descreva seu projeto com o máximo de detalhes possível e eu cuidarei do resto.
-              </p>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-bold text-white">
+                  Olá, {greeting.data?.name || "tudo bem"}! 👋
+                </div>
+                <div className="truncate text-xs text-white/60">
+                  Construtor Inteligente da Nexora — descreva seu projeto abaixo.
+                </div>
+              </div>
             </div>
             <div ref={scrollRef} className="relative flex-1 space-y-4 overflow-y-auto px-4 py-3 min-h-0">
-              <div className="mx-auto w-fit rounded-full border border-white/8 bg-white/[0.04] px-4 py-1 text-xs text-white/60">Hoje</div>
-              {messages.length === 0 && (
-                <div className="flex gap-3">
-                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 shadow-[0_0_24px_rgba(124,58,237,0.5)]">
-                    <Sparkles className="h-4 w-4 text-white" />
-                  </div>
-                  <div className="max-w-2xl rounded-lg border border-white/5 bg-white/[0.07] px-4 py-3 text-sm leading-relaxed text-white/82 shadow-[0_18px_60px_-40px_rgba(0,0,0,0.9)]">
-                    <div className="mb-2 text-xs text-white/40">10:53</div>
-                    Olá, {greeting.data?.name || "Rafael"}! 👋<br />
-                    Sou o Construtor Inteligente da Nexora.<br /><br />
-                    Vou ajudar você a criar um site profissional, moderno e otimizado para conversão.<br /><br />
-                    Descreva seu projeto com o máximo de detalhes possível.<br /><br />
-                    Quanto mais detalhes você fornecer, melhor será o resultado final.
-                  </div>
-                </div>
+              {messages.length > 0 && (
+                <div className="mx-auto w-fit rounded-full border border-white/8 bg-white/[0.04] px-4 py-1 text-xs text-white/60">Hoje</div>
               )}
               {messages.map((m) => {
                 const isUser = m.role === "user";
@@ -745,36 +730,25 @@ function BuilderPage() {
             <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
               <div className="mb-4 text-sm font-bold text-white">Progresso</div>
               <div className="flex items-center gap-4">
-                <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-[conic-gradient(#8b5cf6_0_28%,rgba(255,255,255,0.09)_28%_100%)] p-2">
-                  <div className="grid h-full w-full place-items-center rounded-full bg-[#070817] text-2xl font-extrabold">28%</div>
+                <div
+                  className="grid h-20 w-20 shrink-0 place-items-center rounded-full p-2"
+                  style={{
+                    background: `conic-gradient(#8b5cf6 0 ${progressPct}%, rgba(255,255,255,0.09) ${progressPct}% 100%)`,
+                  }}
+                >
+                  <div className="grid h-full w-full place-items-center rounded-full bg-[#070817] text-2xl font-extrabold">{progressPct}%</div>
                 </div>
-                <p className="text-sm leading-relaxed text-white/74">Responda mais algumas perguntas para avançarmos na criação do seu site.</p>
+                <p className="text-sm leading-relaxed text-white/74">
+                  {html
+                    ? "Seu site já tem uma versão gerada. Continue refinando pelo chat."
+                    : messages.length === 0
+                      ? "Descreva seu projeto no chat para começarmos a construir."
+                      : "Continue conversando para avançarmos na criação do seu site."}
+                </p>
               </div>
             </section>
 
-            <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
-              <div className="mb-3 text-sm font-bold text-white">Informações Coletadas</div>
-              <div className="space-y-2 text-sm text-white/76">
-                {[
-                  [true, "Tipo de projeto"],
-                  [true, "Nome do projeto"],
-                  [true, "Objetivo do site"],
-                  [false, "Público-alvo"],
-                  [false, "Serviços/Produtos"],
-                  [false, "Estilo visual"],
-                  [false, "Cores preferidas"],
-                  [false, "Recursos desejados"],
-                  [false, "Conteúdo"],
-                ].map(([done, label]) => (
-                  <div key={String(label)} className="flex items-center gap-2">
-                    <span className={`grid h-3.5 w-3.5 place-items-center rounded-full border ${done ? "border-violet-400 bg-violet-500 text-white" : "border-white/28"}`}>
-                      {done && <Check className="h-2.5 w-2.5" />}
-                    </span>
-                    <span>{label}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
+
 
             <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
               <div className="mb-3 text-sm font-bold text-white">Ações Rápidas</div>
@@ -840,14 +814,12 @@ function BuilderPage() {
                     </Badge>
                   </div>
                   <div className="flex items-center gap-3 text-white/70">
-                    <button className="relative grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]">
+                    <Link to="/mensagens" className="grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]" aria-label="Mensagens">
                       <Bell className="h-4 w-4" />
-                      <span className="absolute right-1.5 top-1 grid h-4 w-4 place-items-center rounded-full bg-rose-500 text-[9px] font-bold text-white">3</span>
-                    </button>
-                    <button className="hidden h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] text-sm font-semibold hover:bg-white/[0.07] sm:grid">?</button>
-                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white shadow-[0_0_24px_rgba(124,58,237,0.4)]">
-                      {(greeting.data?.name || "R").slice(0, 1).toUpperCase()}
-                    </div>
+                    </Link>
+                    <Link to="/perfil" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white shadow-[0_0_24px_rgba(124,58,237,0.4)]">
+                      {(greeting.data?.name || "?").slice(0, 1).toUpperCase()}
+                    </Link>
                   </div>
                 </div>
                 <div className="min-h-0 flex-1">

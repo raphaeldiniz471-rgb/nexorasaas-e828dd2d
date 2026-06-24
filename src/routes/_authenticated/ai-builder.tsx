@@ -756,229 +756,98 @@ function BuilderPage() {
         );
 
         const PreviewPanel = (
-          <div className="flex h-full min-h-0 flex-col bg-gradient-to-br from-muted/30 to-background">
-            <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border/40 px-2">
-              <div className="hidden items-center gap-1 sm:flex" aria-hidden="true">
-                <span className="h-2.5 w-2.5 rounded-full bg-destructive/70" />
-                <span className="h-2.5 w-2.5 rounded-full bg-accent/70" />
-                <span className="h-2.5 w-2.5 rounded-full bg-primary/70" />
+          <aside className="flex h-full min-h-0 flex-col gap-3 border-l border-white/8 bg-[#070817] p-3 text-white">
+            <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
+              <div className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
+                <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
               </div>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-7 w-7 shrink-0"
-                disabled={!html}
-                onClick={() => setPreviewKey((value) => value + 1)}
-                title="Atualizar preview"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-              </Button>
-              <div className="hidden min-w-0 flex-1 items-center rounded-lg border border-border/50 bg-background/70 px-3 py-1.5 text-[11px] text-muted-foreground md:flex">
-                <Globe className="mr-2 h-3 w-3 shrink-0" />
-                <span className="truncate">
-                  {publicUrl ||
-                    `https://${slugifySiteName(detail.data?.project?.name) || "seu-site"}.nexora.site`}
-                </span>
-              </div>
-              <div className="flex gap-0.5 bg-muted/40 rounded-lg p-0.5">
-                {(Object.keys(VIEWPORTS) as DeviceKey[]).map((k) => {
-                  const Icon = VIEWPORTS[k].icon;
-                  return (
-                    <button
-                      key={k}
-                      onClick={() => setDevice(k)}
-                      className={`h-7 w-8 rounded grid place-items-center ${device === k ? "bg-background shadow text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                      title={VIEWPORTS[k].label}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                    </button>
-                  );
-                })}
-              </div>
-              {detail.data?.versions?.length ? (
-                <select
-                  value={detail.data.current?.id ?? ""}
-                  onChange={(e) => switchVersion(e.target.value)}
-                  className="text-xs bg-muted/40 border border-border/60 rounded-lg px-2 py-1 outline-none min-w-0 max-w-[140px]"
-                >
-                  {detail.data.versions.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      v{v.version_number} ·{" "}
-                      {new Date(v.created_at).toLocaleTimeString("pt-BR", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-              <div className="ml-auto flex gap-1 items-center">
-                {editMode ? (
-                  <>
-                    <Button
-                      size="sm"
-                      onClick={handleSaveEdit}
-                      disabled={savingEdit}
-                      className="h-7 px-2.5 text-xs gap-1 bg-indigo-500 hover:bg-indigo-600"
-                    >
-                      {savingEdit ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Save className="h-3.5 w-3.5" />
-                      )}{" "}
-                      Salvar
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0"
-                      disabled={!html}
-                      title="Tela cheia"
-                      onClick={() => iframeRef.current?.requestFullscreen()}
-                    >
-                      <Maximize2 className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0"
-                      disabled={!publishedSlug}
-                      title="Compartilhar"
-                      onClick={async () => {
-                        if (!publicUrl) return;
-                        if (navigator.share)
-                          await navigator.share({
-                            title: detail.data?.project?.name ?? "Site Nexora",
-                            url: publicUrl,
-                          });
-                        else await navigator.clipboard.writeText(publicUrl);
-                        toast.success("Link pronto para compartilhar");
-                      }}
-                    >
-                      <Share2 className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 px-2 text-xs"
-                      onClick={() => setEditMode(false)}
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </Button>
-                  </>
+              <div className="grid h-36 place-items-center overflow-hidden rounded-lg border border-dashed border-violet-400/20 bg-[#050b1a] text-center">
+                {html ? (
+                  <iframe
+                    key={previewKey}
+                    ref={iframeRef}
+                    title="site"
+                    srcDoc={previewHtml}
+                    style={{ width: vps.w, maxWidth: "100%" }}
+                    className={`h-full w-full bg-white transition ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
+                    sandbox="allow-scripts"
+                  />
                 ) : (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0"
-                      onClick={() => setEditMode(true)}
-                      disabled={!html}
-                      title="Editar texto no preview"
-                    >
-                      <MousePointerClick className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0"
-                      onClick={() => setHealthOpen(true)}
-                      disabled={!html}
-                      title="Saúde do site"
-                    >
-                      <Activity className="h-3.5 w-3.5" />
-                    </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 w-7 p-0"
-                          disabled={!html}
-                          title="Exportar"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={downloadHtml}>
-                          <Code2 className="h-3.5 w-3.5 mr-2" />
-                          HTML
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={exportReact}>
-                          <Code2 className="h-3.5 w-3.5 mr-2" />
-                          React / Next.js (.tsx)
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0"
-                      disabled={!html}
-                      title="Abrir em nova aba"
-                      onClick={() => {
-                        if (!html) return;
-                        const w = window.open("about:blank");
-                        if (w) {
-                          w.document.open();
-                          w.document.write(html);
-                          w.document.close();
-                        }
-                      }}
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setSlugInput(
-                          publishedSlug ??
-                            slugifySiteName(
-                              extractSiteNameFromHtml(detail.data?.current?.html) ||
-                                detail.data?.project?.name,
-                            ),
-                        );
-                        setPublishOpen(true);
-                      }}
-                      disabled={!html}
-                      className="h-7 px-2.5 text-xs gap-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
-                    >
-                      <Globe className="h-3.5 w-3.5" /> {publishedSlug ? "Publicado" : "Publicar"}
-                    </Button>
-                  </>
+                  <div className="px-4">
+                    <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl border border-violet-500/25 bg-violet-500/10">
+                      <LayoutTemplate className="h-5 w-5 text-violet-300" />
+                    </div>
+                    <div className="text-sm font-semibold text-violet-300">Seu site será exibido aqui</div>
+                    <p className="mt-2 text-xs leading-relaxed text-white/55">Assim que as informações forem definidas, uma prévia será gerada automaticamente.</p>
+                  </div>
                 )}
               </div>
-            </div>
-            <div className="flex-1 overflow-auto p-2 sm:p-3 flex items-start justify-center min-h-0">
-              {html ? (
-                <iframe
-                  key={previewKey}
-                  ref={iframeRef}
-                  title="preview"
-                  srcDoc={previewHtml}
-                  style={{ width: vps.w, maxWidth: "100%" }}
-                  className={`h-full min-h-[400px] bg-white rounded-xl shadow-2xl border transition-all ${editMode ? "border-indigo-500/60 ring-2 ring-indigo-500/30" : "border-border/40"}`}
-                  sandbox="allow-scripts"
-                />
-              ) : (
-                <div className="h-full w-full grid place-items-center text-center text-muted-foreground p-6">
-                  <div className="space-y-3 max-w-md">
-                    <div className="h-14 w-14 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500/20 to-blue-500/20 grid place-items-center">
-                      <History className="h-7 w-7 text-indigo-400" />
-                    </div>
-                    <div className="text-base sm:text-lg font-semibold text-foreground">
-                      Seu site aparecerá aqui
-                    </div>
-                    <p className="text-xs sm:text-sm">
-                      Descreva sua ideia e a Nexora planejará arquitetura, experiência e
-                      funcionalidades antes de construir.
-                    </p>
-                  </div>
+            </section>
+
+            <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
+              <div className="mb-4 text-sm font-bold text-white">Progresso</div>
+              <div className="flex items-center gap-4">
+                <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-[conic-gradient(#8b5cf6_0_28%,rgba(255,255,255,0.09)_28%_100%)] p-2">
+                  <div className="grid h-full w-full place-items-center rounded-full bg-[#070817] text-2xl font-extrabold">28%</div>
                 </div>
-              )}
-            </div>
-          </div>
+                <p className="text-sm leading-relaxed text-white/74">Responda mais algumas perguntas para avançarmos na criação do seu site.</p>
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
+              <div className="mb-3 text-sm font-bold text-white">Informações Coletadas</div>
+              <div className="space-y-2 text-sm text-white/76">
+                {[
+                  [true, "Tipo de projeto"],
+                  [true, "Nome do projeto"],
+                  [true, "Objetivo do site"],
+                  [false, "Público-alvo"],
+                  [false, "Serviços/Produtos"],
+                  [false, "Estilo visual"],
+                  [false, "Cores preferidas"],
+                  [false, "Recursos desejados"],
+                  [false, "Conteúdo"],
+                ].map(([done, label]) => (
+                  <div key={String(label)} className="flex items-center gap-2">
+                    <span className={`grid h-3.5 w-3.5 place-items-center rounded-full border ${done ? "border-violet-400 bg-violet-500 text-white" : "border-white/28"}`}>
+                      {done && <Check className="h-2.5 w-2.5" />}
+                    </span>
+                    <span>{label}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
+              <div className="mb-3 text-sm font-bold text-white">Ações Rápidas</div>
+              <div className="grid grid-cols-5 gap-2">
+                {editMode ? (
+                  <Button size="icon" onClick={handleSaveEdit} disabled={savingEdit} title="Salvar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                    {savingEdit ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  </Button>
+                ) : (
+                  <Button size="icon" variant="ghost" onClick={() => setEditMode(true)} disabled={!html} title="Editar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                    <MousePointerClick className="h-4 w-4" />
+                  </Button>
+                )}
+                <Button size="icon" variant="ghost" onClick={() => setPreviewKey((value) => value + 1)} disabled={!html} title="Atualizar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                  <RefreshCw className="h-4 w-4" />
+                </Button>
+                <Button size="icon" variant="ghost" onClick={improveSite} disabled={!html || sending} title="Aprimorar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                  <Wand2 className="h-4 w-4" />
+                </Button>
+                <Button size="icon" variant="ghost" onClick={() => setHealthOpen(true)} disabled={!html} title="Saúde" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                  <Activity className="h-4 w-4" />
+                </Button>
+                <Button size="icon" variant="ghost" disabled={!html} title="Publicar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]" onClick={() => {
+                  setSlugInput(publishedSlug ?? slugifySiteName(extractSiteNameFromHtml(detail.data?.current?.html) || detail.data?.project?.name));
+                  setPublishOpen(true);
+                }}>
+                  <Globe className="h-4 w-4" />
+                </Button>
+              </div>
+            </section>
+          </aside>
         );
 
         return (

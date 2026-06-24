@@ -1498,12 +1498,12 @@ function WelcomeHome({
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 shadow-[0_10px_30px_-10px_rgba(139,92,246,0.7)]">
               <Rocket className="h-8 w-8 text-white" />
             </div>
-            <div className="mt-5 text-center text-xl font-semibold text-white">Construir Agora</div>
+            <div className="mt-5 text-center text-xl font-semibold text-white">Construir Site</div>
             <p className="mt-2 text-center text-sm text-white/60">
               Crie seu site em poucos minutos usando IA.
             </p>
             <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-900/40 transition group-hover:from-violet-400 group-hover:to-indigo-500">
-              Construir Site <span aria-hidden>→</span>
+              Começar agora <span aria-hidden>→</span>
             </div>
           </button>
 
@@ -1515,13 +1515,13 @@ function WelcomeHome({
               <MessageSquare className="h-8 w-8 text-white" />
             </div>
             <div className="mt-5 text-center text-xl font-semibold text-white">
-              Conversar Antes de Construir
+              Conversar com IA
             </div>
             <p className="mt-2 text-center text-sm text-white/60">
               Converse com a IA para definir seu projeto antes da geração do site.
             </p>
             <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/40 transition group-hover:from-sky-400 group-hover:to-blue-500">
-              Conversar com a IA <span aria-hidden>→</span>
+              Iniciar conversa <span aria-hidden>→</span>
             </div>
           </button>
         </div>

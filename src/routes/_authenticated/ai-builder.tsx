@@ -857,22 +857,8 @@ function BuilderPage() {
               {/* Desktop: resizable chat + preview */}
               <div className="hidden lg:block h-full">
                 <div ref={workspaceRef} className="flex h-full w-full min-w-0 overflow-hidden">
-                  <div
-                    className="h-full min-w-0"
-                    style={{ flex: `0 0 ${chatWidth}%`, width: `${chatWidth}%` }}
-                  >
-                    {ChatPanel}
-                  </div>
-                  <div
-                    role="separator"
-                    aria-label="Redimensionar chat e preview"
-                    aria-orientation="vertical"
-                    onPointerDown={startResize}
-                    className="group relative z-20 flex h-full w-2 shrink-0 cursor-col-resize touch-none items-center justify-center border-x border-border/40 bg-background"
-                  >
-                    <span className="h-10 w-1 rounded-full bg-border transition-colors group-hover:bg-primary" />
-                  </div>
-                  <div className="h-full min-w-0 flex-1">{PreviewPanel}</div>
+                  <div className="h-full min-w-0 flex-1">{ChatPanel}</div>
+                  <div className="h-full w-[300px] shrink-0 xl:w-[330px]">{PreviewPanel}</div>
                 </div>
               </div>
 

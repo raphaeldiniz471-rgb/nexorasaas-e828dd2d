@@ -80,6 +80,7 @@ import {
   unpublishProject,
 } from "@/lib/site-publish.functions";
 import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
+import { supabase } from "@/integrations/supabase/client";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??

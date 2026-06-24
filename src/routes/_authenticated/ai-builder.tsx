@@ -567,37 +567,22 @@ function BuilderPage() {
               <div className="absolute right-24 top-20 h-1 w-1 rounded-full bg-violet-300 shadow-[0_0_14px_4px_rgba(168,85,247,0.65)]" />
               <div className="absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.18),transparent_68%)]" />
             </div>
-            <div className="relative m-4 mb-2 overflow-hidden rounded-xl border border-violet-500/20 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.18),transparent_65%),linear-gradient(180deg,rgba(7,8,23,0.92),rgba(5,5,20,0.96))] px-5 py-8 text-center shadow-[0_0_60px_-35px_rgba(124,58,237,0.9)] sm:px-10">
-              <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-700 shadow-[0_0_34px_rgba(124,58,237,0.55)]">
-                <Sparkles className="h-7 w-7 text-white" />
+            <div className="relative mx-4 mt-3 flex items-center gap-3 rounded-xl border border-violet-500/20 bg-[linear-gradient(180deg,rgba(7,8,23,0.92),rgba(5,5,20,0.96))] px-4 py-3 shadow-[0_0_40px_-30px_rgba(124,58,237,0.9)]">
+              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 shadow-[0_0_18px_rgba(124,58,237,0.45)]">
+                <Sparkles className="h-4 w-4 text-white" />
               </div>
-              <h2 className="mt-5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-                Olá, {greeting.data?.name || "Rafael"}! <span>👋</span>
-              </h2>
-              <p className="mt-1 bg-gradient-to-r from-blue-400 via-violet-400 to-fuchsia-400 bg-clip-text text-xl font-extrabold text-transparent sm:text-2xl">
-                Sou o Construtor Inteligente da Nexora.
-              </p>
-              <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-white/68">
-                Vou ajudar você a criar um site profissional, moderno e otimizado para conversão.
-                Descreva seu projeto com o máximo de detalhes possível e eu cuidarei do resto.
-              </p>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-bold text-white">
+                  Olá, {greeting.data?.name || "tudo bem"}! 👋
+                </div>
+                <div className="truncate text-xs text-white/60">
+                  Construtor Inteligente da Nexora — descreva seu projeto abaixo.
+                </div>
+              </div>
             </div>
             <div ref={scrollRef} className="relative flex-1 space-y-4 overflow-y-auto px-4 py-3 min-h-0">
-              <div className="mx-auto w-fit rounded-full border border-white/8 bg-white/[0.04] px-4 py-1 text-xs text-white/60">Hoje</div>
-              {messages.length === 0 && (
-                <div className="flex gap-3">
-                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 shadow-[0_0_24px_rgba(124,58,237,0.5)]">
-                    <Sparkles className="h-4 w-4 text-white" />
-                  </div>
-                  <div className="max-w-2xl rounded-lg border border-white/5 bg-white/[0.07] px-4 py-3 text-sm leading-relaxed text-white/82 shadow-[0_18px_60px_-40px_rgba(0,0,0,0.9)]">
-                    <div className="mb-2 text-xs text-white/40">10:53</div>
-                    Olá, {greeting.data?.name || "Rafael"}! 👋<br />
-                    Sou o Construtor Inteligente da Nexora.<br /><br />
-                    Vou ajudar você a criar um site profissional, moderno e otimizado para conversão.<br /><br />
-                    Descreva seu projeto com o máximo de detalhes possível.<br /><br />
-                    Quanto mais detalhes você fornecer, melhor será o resultado final.
-                  </div>
-                </div>
+              {messages.length > 0 && (
+                <div className="mx-auto w-fit rounded-full border border-white/8 bg-white/[0.04] px-4 py-1 text-xs text-white/60">Hoje</div>
               )}
               {messages.map((m) => {
                 const isUser = m.role === "user";

@@ -393,9 +393,12 @@ function BuilderPage() {
 
   const html = detail.data?.current?.html ?? "";
   const messages = detail.data?.messages ?? [];
-  const projectLabel = detail.data?.project?.name?.toLowerCase().includes("novo site")
-    ? "Projeto Nexora"
-    : detail.data?.project?.name || "Projeto Nexora";
+  const rawProjectName = detail.data?.project?.name?.trim();
+  const projectLabel =
+    rawProjectName && !rawProjectName.toLowerCase().includes("novo site")
+      ? rawProjectName
+      : "Novo projeto";
+  const progressPct = Math.min(100, Math.round((messages.length / 12) * 100));
   const vps = VIEWPORTS[device];
 
   // ===== Visual editor script (injected into iframe when editMode on) =====

@@ -143,6 +143,21 @@ function BuilderPage() {
     queryKey: ["aib-projects", showArchived],
     queryFn: () => listFn({ data: { includeArchived: showArchived } }),
   });
+  const greeting = useQuery({
+    queryKey: ["aib-greeting"],
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return { name: "" };
+      const { data } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", u.user.id)
+        .maybeSingle();
+      const raw = (data?.full_name ?? u.user.email?.split("@")[0] ?? "").trim();
+      return { name: raw.split(" ")[0] };
+    },
+    staleTime: 5 * 60 * 1000,
+  });
   const [activeId, setActiveId] = useState<string | null>(null);
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");

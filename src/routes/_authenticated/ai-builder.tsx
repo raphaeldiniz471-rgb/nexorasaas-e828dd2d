@@ -298,6 +298,26 @@ function BuilderPage() {
 
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardPrompt, setWizardPrompt] = useState("");
+  const [showHome, setShowHome] = useState(true);
+  useEffect(() => {
+    if (projects.data && projects.data.length > 0) {
+      // mantém home aberta apenas até o usuário decidir; não força fechar
+    }
+  }, [projects.data]);
+
+  const startNewProject = async (focusInput = true) => {
+    setShowHome(false);
+    if (!activeId) {
+      try {
+        const row = await createFn({ data: { name: "Novo site" } });
+        setActiveId(row.id);
+        await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+      } catch (e) {
+        toast.error((e as Error).message);
+      }
+    }
+    if (focusInput) setTimeout(() => inputRef.current?.focus(), 100);
+  };
 
   const runSend = async (text: string) => {
     const t = text.trim();

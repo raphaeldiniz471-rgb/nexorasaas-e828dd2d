@@ -730,36 +730,25 @@ function BuilderPage() {
             <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
               <div className="mb-4 text-sm font-bold text-white">Progresso</div>
               <div className="flex items-center gap-4">
-                <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-[conic-gradient(#8b5cf6_0_28%,rgba(255,255,255,0.09)_28%_100%)] p-2">
-                  <div className="grid h-full w-full place-items-center rounded-full bg-[#070817] text-2xl font-extrabold">28%</div>
+                <div
+                  className="grid h-20 w-20 shrink-0 place-items-center rounded-full p-2"
+                  style={{
+                    background: `conic-gradient(#8b5cf6 0 ${progressPct}%, rgba(255,255,255,0.09) ${progressPct}% 100%)`,
+                  }}
+                >
+                  <div className="grid h-full w-full place-items-center rounded-full bg-[#070817] text-2xl font-extrabold">{progressPct}%</div>
                 </div>
-                <p className="text-sm leading-relaxed text-white/74">Responda mais algumas perguntas para avançarmos na criação do seu site.</p>
+                <p className="text-sm leading-relaxed text-white/74">
+                  {html
+                    ? "Seu site já tem uma versão gerada. Continue refinando pelo chat."
+                    : messages.length === 0
+                      ? "Descreva seu projeto no chat para começarmos a construir."
+                      : "Continue conversando para avançarmos na criação do seu site."}
+                </p>
               </div>
             </section>
 
-            <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
-              <div className="mb-3 text-sm font-bold text-white">Informações Coletadas</div>
-              <div className="space-y-2 text-sm text-white/76">
-                {[
-                  [true, "Tipo de projeto"],
-                  [true, "Nome do projeto"],
-                  [true, "Objetivo do site"],
-                  [false, "Público-alvo"],
-                  [false, "Serviços/Produtos"],
-                  [false, "Estilo visual"],
-                  [false, "Cores preferidas"],
-                  [false, "Recursos desejados"],
-                  [false, "Conteúdo"],
-                ].map(([done, label]) => (
-                  <div key={String(label)} className="flex items-center gap-2">
-                    <span className={`grid h-3.5 w-3.5 place-items-center rounded-full border ${done ? "border-violet-400 bg-violet-500 text-white" : "border-white/28"}`}>
-                      {done && <Check className="h-2.5 w-2.5" />}
-                    </span>
-                    <span>{label}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
+
 
             <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
               <div className="mb-3 text-sm font-bold text-white">Ações Rápidas</div>

@@ -16,7 +16,7 @@ const PREF_KEY = "nexora.prefs";
 type Prefs = { notifTx: boolean; notifProj: boolean; weeklyReport: boolean };
 const DEFAULT_PREFS: Prefs = { notifTx: true, notifProj: true, weeklyReport: false };
 
-function Configuracoes() {
+export function Configuracoes() {
   const qc = useQueryClient();
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   useEffect(() => { try { const r = localStorage.getItem(PREF_KEY); if (r) setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(r) }); } catch {} }, []);

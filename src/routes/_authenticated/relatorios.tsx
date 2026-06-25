@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/relatorios")({ component: 
 const brl = (v: number) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 const COLORS = ["#8b5cf6", "#06b6d4", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#6366f1"];
 
-function Relatorios() {
+export function Relatorios() {
   const { data: txs = [] } = useQuery({
     queryKey: ["transactions"],
     queryFn: async () => {

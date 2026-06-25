@@ -82,10 +82,10 @@ import {
 } from "@/lib/site-publish.functions";
 import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
 import { supabase } from "@/integrations/supabase/client";
-import { Projetos as ProjetosModule } from "@/routes/_authenticated/projetos";
+import { MySitesPage as ProjetosModule } from "@/routes/_authenticated/meus-sites";
 import { DomainsPage as DominiosModule } from "@/routes/_authenticated/dominios";
 import { Configuracoes as ConfiguracoesModule } from "@/routes/_authenticated/configuracoes";
-import { Relatorios as RelatoriosModule } from "@/routes/_authenticated/relatorios";
+import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??

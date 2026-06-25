@@ -19,7 +19,7 @@ const STATUS_COLOR: Record<string, string> = {
   failed: "bg-rose-500/15 text-rose-300 border-rose-500/30",
 };
 
-function MySitesPage() {
+export function MySitesPage() {
   const listFn = useServerFn(listMySites);
   const sites = useQuery({ queryKey: ["my-sites"], queryFn: () => listFn() });
 

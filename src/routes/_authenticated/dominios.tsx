@@ -22,7 +22,7 @@ const STATUS: Record<string, { label: string; color: string }> = {
   failed: { label: "Falhou", color: "bg-rose-500/15 text-rose-300 border-rose-500/30" },
 };
 
-function DomainsPage() {
+export function DomainsPage() {
   const qc = useQueryClient();
   const listFn = useServerFn(listMyDomains);
   const addFn = useServerFn(addCustomDomain);

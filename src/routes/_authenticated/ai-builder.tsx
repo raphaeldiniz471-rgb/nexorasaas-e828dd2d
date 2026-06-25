@@ -82,6 +82,10 @@ import {
 } from "@/lib/site-publish.functions";
 import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
 import { supabase } from "@/integrations/supabase/client";
+import { Projetos as ProjetosModule } from "@/routes/_authenticated/projetos";
+import { DomainsPage as DominiosModule } from "@/routes/_authenticated/dominios";
+import { Configuracoes as ConfiguracoesModule } from "@/routes/_authenticated/configuracoes";
+import { Relatorios as RelatoriosModule } from "@/routes/_authenticated/relatorios";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??
@@ -176,6 +180,7 @@ function BuilderPage() {
   const [chatWidth, setChatWidth] = useState(35);
   const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
   const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
+  const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics">(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -520,21 +525,25 @@ function BuilderPage() {
 
             <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Gerenciamento</div>
             <nav className="mt-2 space-y-1">
-              {[
-                { label: "Projetos", Icon: Files, to: "/projetos" as const },
-                { label: "Conectores", Icon: Workflow, to: "/configuracoes" as const },
-                { label: "Domínios", Icon: Globe, to: "/dominios" as const },
-                { label: "Analytics", Icon: Activity, to: "/relatorios" as const },
-              ].map(({ label, Icon, to }) => (
-                <Link
-                  key={label}
-                  to={to}
-                  className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-white/60 transition hover:bg-white/[0.04] hover:text-white"
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{label}</span>
-                </Link>
-              ))}
+              {([
+                { label: "Projetos", Icon: Files, key: "projetos" as const },
+                { label: "Conectores", Icon: Workflow, key: "conectores" as const },
+                { label: "Domínios", Icon: Globe, key: "dominios" as const },
+                { label: "Analytics", Icon: Activity, key: "analytics" as const },
+              ]).map(({ label, Icon, key }) => {
+                const active = internalView === key;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => setInternalView(key)}
+                    className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "border border-violet-500/25 bg-violet-600/20 text-white" : "text-white/60 hover:bg-white/[0.04] hover:text-white"}`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{label}</span>
+                  </button>
+                );
+              })}
             </nav>
 
             <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Configurações</div>
@@ -834,6 +843,21 @@ function BuilderPage() {
                   </div>
                 </div>
                 <div className="min-h-0 flex-1">
+              {internalView ? (
+                <div className="h-full overflow-y-auto bg-background text-foreground">
+                  <div className="flex items-center gap-3 border-b border-white/8 bg-[#070817] px-4 py-2 text-xs text-white/70">
+                    <button type="button" onClick={() => setInternalView(null)} className="rounded-md border border-white/10 px-2 py-1 hover:bg-white/[0.06]">
+                      ‹ Voltar ao construtor
+                    </button>
+                    <span className="font-semibold capitalize text-white/85">{internalView}</span>
+                  </div>
+                  {internalView === "projetos" && <ProjetosModule />}
+                  {internalView === "conectores" && <ConfiguracoesModule />}
+                  {internalView === "dominios" && <DominiosModule />}
+                  {internalView === "analytics" && <RelatoriosModule />}
+                </div>
+              ) : (
+                <>
               {/* Desktop: resizable chat + preview */}
               <div className="hidden lg:block h-full">
                 <div ref={workspaceRef} className="flex h-full w-full min-w-0 overflow-hidden">
@@ -861,6 +885,8 @@ function BuilderPage() {
                   {mobilePane === 2 && PreviewPanel}
                 </div>
               </div>
+              </>
+              )}
                 </div>
               </div>
             </div>

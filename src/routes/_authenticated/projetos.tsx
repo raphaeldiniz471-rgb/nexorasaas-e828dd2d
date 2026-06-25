@@ -34,7 +34,7 @@ const COLORS: Record<string, string> = {
   rose: "bg-rose-500/15 text-rose-400",
 };
 
-function Projetos() {
+export function Projetos() {
   const qc = useQueryClient();
   const { data: projects = [] } = useQuery({
     queryKey: ["projects"],

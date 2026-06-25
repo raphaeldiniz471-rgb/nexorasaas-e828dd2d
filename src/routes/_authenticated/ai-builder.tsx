@@ -497,16 +497,15 @@ function BuilderPage() {
               </div>
             </div>
 
-            <nav className="space-y-1">
+            <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Criação</div>
+            <nav className="mt-2 space-y-1">
               {[
-                { label: "Visão Geral", Icon: LayoutDashboard },
                 { label: "Chat com IA", Icon: MessageSquare, active: true },
                 { label: "Editor do Site", Icon: Pencil },
                 { label: "Páginas", Icon: Files },
                 { label: "Estilos", Icon: Wand2 },
                 { label: "Mídia", Icon: Eye },
                 { label: "SEO", Icon: Search },
-                { label: "Configurações", Icon: Settings },
               ].map(({ label, Icon, active }) => (
                 <button
                   key={label}
@@ -537,6 +536,18 @@ function BuilderPage() {
                 </Link>
               ))}
             </nav>
+
+            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Configurações</div>
+            <nav className="mt-2 space-y-1">
+              <Link
+                to="/configuracoes"
+                className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-white/60 transition hover:bg-white/[0.04] hover:text-white"
+              >
+                <Settings className="h-4 w-4 shrink-0" />
+                <span className="truncate">Configurações</span>
+              </Link>
+            </nav>
+
 
             <div className="mt-auto space-y-3">
               <Link

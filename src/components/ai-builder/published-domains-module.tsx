@@ -324,6 +324,7 @@ export function PublishedDomainsModule() {
                     </Button>
                   )}
                 </div>
+                </div>
               </Card>
             );
           })}

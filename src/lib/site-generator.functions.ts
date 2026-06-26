@@ -1036,6 +1036,13 @@ SEED: ${variationSeed}.`;
           featuresVariant: plan.features,
           testimonialsVariant: plan.testimonials,
           faqVariant: plan.faq,
+          navVariant: plan.nav,
+          footerVariant: plan.footer,
+          ctaVariant: plan.cta,
+          cardRadius: plan.cardRadius,
+          buttonShape: plan.buttonShape,
+          accentStyle: plan.accentStyle,
+          sectionOrder: plan.sectionOrder,
         },
       };
       return await addSearchedImages(site, context.userId);

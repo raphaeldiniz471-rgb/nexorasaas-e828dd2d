@@ -1070,6 +1070,55 @@ function BuilderPage() {
             </div>
 
             <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-medium text-muted-foreground">Imagem de capa</label>
+                <span className="text-[10px] text-muted-foreground">1920×1080 · JPG/PNG/WebP</span>
+              </div>
+              <label
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const f = e.dataTransfer.files?.[0];
+                  if (f) void handleCoverFile(f);
+                }}
+                className="block aspect-video w-full overflow-hidden rounded-lg border border-dashed border-border/60 bg-muted/30 cursor-pointer hover:border-emerald-500/60 transition relative"
+              >
+                {coverUrl ? (
+                  <img src={coverUrl} alt="Capa" className="h-full w-full object-cover" />
+                ) : (
+                  <div className="grid h-full w-full place-items-center text-[11px] text-muted-foreground p-2 text-center">
+                    Arraste uma imagem ou clique para enviar.<br />Se vazio, geramos uma capa automática ao publicar.
+                  </div>
+                )}
+                {coverBusy && (
+                  <div className="absolute inset-0 grid place-items-center bg-black/50">
+                    <Loader2 className="h-4 w-4 animate-spin text-white" />
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleCoverFile(f);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <div className="flex gap-1.5 flex-wrap">
+                <Button type="button" size="sm" variant="outline" className="h-7 text-[11px]" onClick={handleCoverAuto} disabled={coverBusy}>
+                  Usar automática
+                </Button>
+                {coverUrl && (
+                  <Button type="button" size="sm" variant="ghost" className="h-7 text-[11px] text-rose-400" onClick={handleCoverRemove} disabled={coverBusy}>
+                    Remover
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2">
               <label className="text-xs font-medium text-muted-foreground">Nome da URL</label>
               <div className="flex items-center gap-1 bg-muted/40 border border-border/60 rounded-lg px-2 focus-within:border-emerald-500/60">
                 <input

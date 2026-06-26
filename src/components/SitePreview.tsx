@@ -219,7 +219,7 @@ export function SitePreview({
 
 
       {heroVariant === "split" ? (
-        <header className={`relative overflow-hidden px-8 ${spec.style?.density === "compact" ? "py-14" : "py-24"}`}>
+        <header style={{ order: orderOf("hero") }} className={`relative overflow-hidden px-8 ${spec.style?.density === "compact" ? "py-14" : "py-24"}`}>
           <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
             <div className="nx-fadein">
@@ -253,7 +253,7 @@ export function SitePreview({
           </div>
         </header>
       ) : heroVariant === "bento" ? (
-        <header className={`relative overflow-hidden px-8 ${spec.style?.density === "compact" ? "py-14" : "py-24"}`}>
+        <header style={{ order: orderOf("hero") }} className={`relative overflow-hidden px-8 ${spec.style?.density === "compact" ? "py-14" : "py-24"}`}>
           <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
           <div className="relative mx-auto max-w-6xl nx-fadein">
             <E value={spec.hero.eyebrow} onSet={(v) => set({ hero: { ...spec.hero, eyebrow: v } })} className="inline-block rounded-full border px-3 py-1 text-[11px] uppercase tracking-[0.22em] backdrop-blur" />
@@ -278,7 +278,7 @@ export function SitePreview({
           </div>
         </header>
       ) : (
-      <header className={`relative overflow-hidden px-8 ${spec.style?.layout === "minimal" ? "text-left max-w-6xl mx-auto" : "text-center"} ${spec.style?.density === "compact" ? "py-16" : "py-28"}`}>
+      <header style={{ order: orderOf("hero") }} className={`relative overflow-hidden px-8 ${spec.style?.layout === "minimal" ? "text-left max-w-6xl mx-auto" : "text-center"} ${spec.style?.density === "compact" ? "py-16" : "py-28"}`}>
         <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
         <div
           className="pointer-events-none absolute left-[10%] top-[20%] h-40 w-40 rounded-full blur-3xl nx-float"

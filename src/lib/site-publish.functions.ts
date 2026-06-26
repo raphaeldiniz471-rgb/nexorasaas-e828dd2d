@@ -203,6 +203,20 @@ export const removeCustomDomain = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Vincula/desvincula um domínio existente a um projeto. */
+export const setDomainProject = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: { id: string; projectId: string | null }) => d)
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("custom_domains")
+      .update({ project_id: data.projectId })
+      .eq("id", data.id)
+      .eq("user_id", context.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 // ─── Funções para o Gerador de Sites (SiteSpec) ──────────────────────────────
 
 /** Busca um site publicado pelo slug (público, sem auth). Usado no loader SSR. */

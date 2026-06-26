@@ -79,7 +79,9 @@ import {
   publishProject,
   getProjectPublication,
   unpublishProject,
+  setProjectCover,
 } from "@/lib/site-publish.functions";
+import { uploadSiteMedia } from "@/lib/site-media.functions";
 import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
 import { supabase } from "@/integrations/supabase/client";
 import { MySitesPage as ProjetosModule } from "@/routes/_authenticated/meus-sites";

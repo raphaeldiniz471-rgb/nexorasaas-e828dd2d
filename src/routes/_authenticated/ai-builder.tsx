@@ -204,10 +204,8 @@ function BuilderPage() {
     window.addEventListener("pointerup", stop);
   };
 
-  // Auto-select most recent
-  useEffect(() => {
-    if (!activeId && projects.data?.[0]) setActiveId(projects.data[0].id);
-  }, [projects.data, activeId]);
+  // Nunca selecionar projeto automaticamente — entrada padrão = "Criar Novo Site".
+  // Projetos existentes ficam acessíveis apenas pela aba "Meus Sites".
 
   const detail = useQuery({
     queryKey: ["aib-project", activeId],
@@ -304,12 +302,16 @@ function BuilderPage() {
 
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardPrompt, setWizardPrompt] = useState("");
-  const [showHome, setShowHome] = useState(true);
-  useEffect(() => {
-    if (projects.data && projects.data.length > 0) {
-      // mantém home aberta apenas até o usuário decidir; não força fechar
-    }
-  }, [projects.data]);
+  const [showHome, setShowHome] = useState(false);
+
+  const resetToNewSite = () => {
+    setActiveId(null);
+    setInternalView(null);
+    setShowHome(false);
+    setInput("");
+    setAttachments([]);
+    setTimeout(() => inputRef.current?.focus(), 80);
+  };
 
   const startNewProject = async (focusInput = true) => {
     setShowHome(false);
@@ -399,8 +401,9 @@ function BuilderPage() {
   const html = detail.data?.current?.html ?? "";
   const messages = detail.data?.messages ?? [];
   const rawProjectName = detail.data?.project?.name?.trim();
-  const projectLabel =
-    rawProjectName && !rawProjectName.toLowerCase().includes("novo site")
+  const projectLabel = !activeId
+    ? "Criar Novo Site"
+    : rawProjectName && !rawProjectName.toLowerCase().includes("novo site")
       ? rawProjectName
       : "Novo projeto";
   const progressPct = Math.min(100, Math.round((messages.length / 12) * 100));
@@ -504,8 +507,16 @@ function BuilderPage() {
 
             <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Criação</div>
             <nav className="mt-2 space-y-1">
+              <button
+                type="button"
+                onClick={resetToNewSite}
+                className="flex h-10 w-full items-center gap-3 rounded-lg border border-violet-500/30 bg-gradient-to-r from-violet-600/25 to-indigo-600/15 px-3 text-left text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:from-violet-500/35"
+              >
+                <Plus className="h-4 w-4 shrink-0" />
+                <span className="truncate">Criar Novo Site</span>
+              </button>
               {[
-                { label: "Chat com IA", Icon: MessageSquare, active: true },
+                { label: "Chat com IA", Icon: MessageSquare, active: !!activeId && !internalView },
                 { label: "Editor do Site", Icon: Pencil },
                 { label: "Páginas", Icon: Files },
                 { label: "Estilos", Icon: Wand2 },
@@ -526,7 +537,7 @@ function BuilderPage() {
             <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Gerenciamento</div>
             <nav className="mt-2 space-y-1">
               {([
-                { label: "Projetos", Icon: Files, key: "projetos" as const },
+                { label: "Meus Sites", Icon: Files, key: "projetos" as const },
                 { label: "Conectores", Icon: Workflow, key: "conectores" as const },
                 { label: "Domínios", Icon: Globe, key: "dominios" as const },
                 { label: "Analytics", Icon: Activity, key: "analytics" as const },

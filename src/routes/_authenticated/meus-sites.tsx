@@ -112,6 +112,7 @@ export function MySitesPage() {
                     <Link to="/dominios"><Globe className="h-3.5 w-3.5" /> Domínio</Link>
                   </Button>
                 </div>
+                </div>
               </Card>
             );
           })}

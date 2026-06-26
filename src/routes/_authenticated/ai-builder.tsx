@@ -144,7 +144,10 @@ function BuilderPage() {
   const publishFn = useServerFn(publishProject);
   const getPubFn = useServerFn(getProjectPublication);
   const unpubFn = useServerFn(unpublishProject);
+  const setCoverFn = useServerFn(setProjectCover);
+  const uploadFn = useServerFn(uploadSiteMedia);
   const saveEditFn = useServerFn(saveVisualEdit);
+
 
   const [showArchived, setShowArchived] = useState(false);
   const projects = useQuery({

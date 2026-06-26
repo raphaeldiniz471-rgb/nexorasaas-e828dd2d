@@ -83,7 +83,7 @@ import {
 import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
 import { supabase } from "@/integrations/supabase/client";
 import { MySitesPage as ProjetosModule } from "@/routes/_authenticated/meus-sites";
-import { DomainsPage as DominiosModule } from "@/routes/_authenticated/dominios";
+import { PublishedDomainsModule as DominiosModule } from "@/components/ai-builder/published-domains-module";
 import { ConnectorsHub as ConfiguracoesModule } from "@/components/ai-builder/connectors-hub";
 import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
 import { SiteWorkspace } from "@/components/ai-builder/site-workspace";

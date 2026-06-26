@@ -20,7 +20,18 @@ import { toast } from "sonner";
 
 type SavedKey = { id: string; provider: string; label: string | null; status: string; last_tested_at: string | null };
 
-export function ConnectorsHub() {
+export function ConnectorsHub({ projectId }: { projectId: string | null }) {
+  if (!projectId) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-[#06081a] text-center text-sm text-white/50 p-8">
+        Selecione ou crie um site para gerenciar conectores deste projeto.
+      </div>
+    );
+  }
+  return <ConnectorsHubInner projectId={projectId} />;
+}
+
+function ConnectorsHubInner({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("Todos");

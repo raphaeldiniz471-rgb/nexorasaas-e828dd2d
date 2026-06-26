@@ -33,12 +33,12 @@ const PREFERRED_HOSTS = [
 
 // Genéricos — só usados como último recurso quando não há nicho detectado.
 const FALLBACK_IMAGES = [
-  "https://images.unsplash.com/photo-1497366216548-37526070297c?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1600&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=1600&q=80&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1497366216548-37526070297c?w=2400&q=90&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=2400&q=90&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=2400&q=90&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=2400&q=90&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=2400&q=90&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=2400&q=90&auto=format&fit=crop",
 ];
 
 // ─── Catálogo por nicho (queries + tokens de relevância + fallbacks curados) ───
@@ -75,10 +75,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
     ],
     relevant: ["barber", "barbershop", "barbearia", "haircut", "fade", "beard", "barba", "shave", "razor", "grooming", "men hair"],
     fallbacks: [
-      "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1622286342621-4bd786c2447c?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1622286342621-4bd786c2447c?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   salao: {
@@ -92,10 +92,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
     ],
     relevant: ["salon", "salão", "hair", "stylist", "makeup", "manicure", "nail", "beauty", "spa", "cabelo", "estetica", "estética"],
     fallbacks: [
-      "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1610992015732-2449b76344bc?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1610992015732-2449b76344bc?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   restaurante: {
@@ -109,10 +109,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
     ],
     relevant: ["restaurant", "restaurante", "chef", "food", "dish", "plate", "dining", "kitchen", "gourmet", "cafe", "bistro", "pizza", "burger", "pasta", "comida"],
     fallbacks: [
-      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   pet: {
@@ -126,10 +126,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
     ],
     relevant: ["dog", "puppy", "cat", "kitten", "pet", "vet", "veterinary", "grooming", "animal", "cachorro", "gato"],
     fallbacks: [
-      "https://images.unsplash.com/photo-1601758228041-f3b2795255f1?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1450778869180-41d0601e046e?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1601758228041-f3b2795255f1?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1450778869180-41d0601e046e?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   academia: {
@@ -143,10 +143,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
     ],
     relevant: ["gym", "fitness", "workout", "training", "trainer", "crossfit", "dumbbell", "barbell", "athlete", "muscle", "exercise", "academia", "treino"],
     fallbacks: [
-      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   clinica: {
@@ -160,10 +160,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
     ],
     relevant: ["clinic", "clínica", "doctor", "medical", "dentist", "dental", "patient", "hospital", "health", "physio", "nurse", "médic", "odonto"],
     fallbacks: [
-      "https://images.unsplash.com/photo-1629909613654-28e377c37b09?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1606811971618-4486d14f3f99?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1629909613654-28e377c37b09?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1606811971618-4486d14f3f99?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   ecommerce: {
@@ -177,10 +177,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
     ],
     relevant: ["product", "shopping", "ecommerce", "retail", "package", "delivery", "fashion", "store", "shop", "boutique"],
     fallbacks: [
-      "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   advogado: {
@@ -194,10 +194,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
     ],
     relevant: ["lawyer", "law", "legal", "attorney", "court", "justice", "gavel", "advog", "jurídic", "juridic", "contract"],
     fallbacks: [
-      "https://images.unsplash.com/photo-1589994965851-a8f479c573a9?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1505664194779-8beaceb93744?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1589994965851-a8f479c573a9?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1505664194779-8beaceb93744?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   imobiliaria: {
@@ -211,10 +211,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
     ],
     relevant: ["house", "home", "apartment", "real estate", "property", "interior", "villa", "imóv", "imov", "casa", "apartamento"],
     fallbacks: [
-      "https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   curso: {
@@ -228,10 +228,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
     ],
     relevant: ["student", "study", "course", "learning", "education", "class", "lesson", "tutorial", "ebook", "mentor", "curso"],
     fallbacks: [
-      "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1571260899304-425eee4c7efc?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1488190211105-8b0e65b80b4e?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1571260899304-425eee4c7efc?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1488190211105-8b0e65b80b4e?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   agencia: {
@@ -245,10 +245,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
     ],
     relevant: ["marketing", "agency", "creative", "design", "branding", "studio", "campaign", "social media", "ads", "digital"],
     fallbacks: [
-      "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1556761175-b413da4baf72?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1552664730-d307ca884978?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1556761175-b413da4baf72?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   saas: {
@@ -262,10 +262,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
     ],
     relevant: ["dashboard", "saas", "software", "ui", "interface", "analytics", "tech", "startup", "code", "app", "data"],
     fallbacks: [
-      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1551434678-e076c223a692?w=1600&q=80&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1551434678-e076c223a692?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=2400&q=90&auto=format&fit=crop",
     ],
   },
 };
@@ -372,9 +372,10 @@ function isUsableResult(image: SearchImage) {
     return false;
   }
   // Relaxed thresholds — many great photos are tagged smaller than 1200x800.
+  // Higher quality threshold — prioriza imagens grandes (≥1600x1000) para visual 4K.
   const w = image.imageWidth ?? 0;
   const h = image.imageHeight ?? 0;
-  if (w && h && (w < 700 || h < 450)) return false;
+  if (w && h && (w < 1200 || h < 800)) return false;
   return true;
 }
 
@@ -425,8 +426,10 @@ export async function searchAndStoreSiteImages(
   // ── Detecta nicho a partir das queries originais e troca por queries curadas ──
   const niche = detectNicheFromQueries(queries, mood);
   const pack = niche ? NICHE_PACKS[niche] : null;
-  const effectiveQueries = pack ? pack.queries : queries;
-  const fallbackPool = pack ? pack.fallbacks : FALLBACK_IMAGES;
+  // Embaralha queries e fallbacks por geração → dois sites do mesmo nicho recebem imagens distintas.
+  const shuffle = <T,>(arr: T[]) => arr.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+  const effectiveQueries = shuffle(pack ? pack.queries : queries);
+  const fallbackPool = shuffle(pack ? pack.fallbacks : FALLBACK_IMAGES);
 
   const uniqueQueries = [...new Set(effectiveQueries.map((q) => q.trim()).filter(Boolean))].slice(0, 4);
 
@@ -441,8 +444,8 @@ export async function searchAndStoreSiteImages(
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              query: `${query} editorial photography cinematic lighting no text no watermark`,
-              limit: 8,
+              query: `${query} ultra high resolution 4k editorial photography cinematic lighting professional no text no watermark no logo`,
+              limit: 12,
               sources: ["images"],
             }),
             signal: AbortSignal.timeout(10_000),

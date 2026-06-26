@@ -9,12 +9,25 @@ export type HeroVariant = "center" | "split" | "bento";
 export type FeaturesVariant = "grid" | "bento" | "timeline";
 export type TestimonialsVariant = "grid" | "masonry" | "wall";
 export type FaqVariant = "accordion" | "two-col";
+export type NavVariant = "minimal" | "centered" | "split" | "pill";
+export type FooterVariant = "minimal" | "columns" | "bold" | "split";
+export type CtaVariant = "card" | "banner" | "split";
+export type CardRadius = "sm" | "md" | "lg" | "xl";
+export type ButtonShape = "pill" | "rounded" | "square";
+export type AccentStyle = "gradient" | "solid" | "outline";
 
 export interface DesignPlan {
   hero: HeroVariant;
   features: FeaturesVariant;
   testimonials: TestimonialsVariant;
   faq: FaqVariant;
+  nav: NavVariant;
+  footer: FooterVariant;
+  cta: CtaVariant;
+  cardRadius: CardRadius;
+  buttonShape: ButtonShape;
+  accentStyle: AccentStyle;
+  sectionOrder: string[];
   density: "compact" | "spacious";
   layout: "minimal" | "bold" | "classic";
   font: string;

@@ -86,6 +86,7 @@ import { MySitesPage as ProjetosModule } from "@/routes/_authenticated/meus-site
 import { DomainsPage as DominiosModule } from "@/routes/_authenticated/dominios";
 import { ConnectorsHub as ConfiguracoesModule } from "@/components/ai-builder/connectors-hub";
 import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
+import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??
@@ -180,7 +181,7 @@ function BuilderPage() {
   const [chatWidth, setChatWidth] = useState(35);
   const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
   const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
-  const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics">(null);
+  const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics" | "editor" | "paginas" | "estilos" | "midia" | "seo">(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -515,23 +516,27 @@ function BuilderPage() {
                 <Plus className="h-4 w-4 shrink-0" />
                 <span className="truncate">Criar Novo Site</span>
               </button>
-              {[
-                { label: "Chat com IA", Icon: MessageSquare, active: !!activeId && !internalView },
-                { label: "Editor do Site", Icon: Pencil },
-                { label: "Páginas", Icon: Files },
-                { label: "Estilos", Icon: Wand2 },
-                { label: "Mídia", Icon: Eye },
-                { label: "SEO", Icon: Search },
-              ].map(({ label, Icon, active }) => (
-                <button
-                  key={label}
-                  type="button"
-                  className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "border border-violet-500/25 bg-violet-600/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]" : "text-white/65 hover:bg-white/[0.04] hover:text-white"}`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{label}</span>
-                </button>
-              ))}
+              {([
+                { label: "Chat com IA", Icon: MessageSquare, key: null as null | "editor" | "paginas" | "estilos" | "midia" | "seo" },
+                { label: "Editor do Site", Icon: Pencil, key: "editor" as const },
+                { label: "Páginas", Icon: Files, key: "paginas" as const },
+                { label: "Estilos", Icon: Wand2, key: "estilos" as const },
+                { label: "Mídia", Icon: Eye, key: "midia" as const },
+                { label: "SEO", Icon: Search, key: "seo" as const },
+              ]).map(({ label, Icon, key }) => {
+                const active = key === null ? !!activeId && !internalView : internalView === key;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => setInternalView(key)}
+                    className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "border border-violet-500/25 bg-violet-600/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]" : "text-white/65 hover:bg-white/[0.04] hover:text-white"}`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{label}</span>
+                  </button>
+                );
+              })}
             </nav>
 
             <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Gerenciamento</div>
@@ -876,6 +881,13 @@ function BuilderPage() {
                   {internalView === "conectores" && <ConfiguracoesModule />}
                   {internalView === "dominios" && <DominiosModule />}
                   {internalView === "analytics" && <RelatoriosModule />}
+                  {(internalView === "editor" || internalView === "paginas" || internalView === "estilos" || internalView === "midia" || internalView === "seo") && (
+                    <SiteWorkspace
+                      projectId={activeId}
+                      initialTab={internalView}
+                      onMissingProject={() => setInternalView("projetos")}
+                    />
+                  )}
                 </div>
               ) : (
                 <>

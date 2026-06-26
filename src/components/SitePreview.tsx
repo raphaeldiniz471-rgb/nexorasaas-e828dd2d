@@ -143,6 +143,12 @@ export function SitePreview({
         ? `mailto:${spec.contact.email}`
         : `mailto:contato@${spec.brand.toLowerCase().replace(/[^a-z0-9]+/g, "") || "site"}.com?subject=${encodeURIComponent("Contato via site - " + spec.brand)}`;
 
+  const orderList = spec.style?.sectionOrder ?? ["hero", "gallery", "stats", "features", "testimonials", "faq", "cta", "footer"];
+  const orderOf = (k: string) => {
+    const i = orderList.indexOf(k);
+    return i === -1 ? 999 : i;
+  };
+
   return (
     <div
       ref={rootRef}
@@ -152,6 +158,8 @@ export function SitePreview({
         color: p.text,
         fontFamily: `'${spec.font}', system-ui, sans-serif`,
         backgroundImage: `radial-gradient(1200px 600px at 50% -200px, ${p.accent}18, transparent 60%)`,
+        display: "flex",
+        flexDirection: "column",
       }}
     >
       <span id="top" />

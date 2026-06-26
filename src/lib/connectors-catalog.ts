@@ -106,7 +106,7 @@ export const CONNECTORS: Connector[] = [
   { id: "make", name: "Make", category: "Automação", plan: "pro", fields: [K("webhook_url","Webhook URL")] },
   { id: "pipedream", name: "Pipedream", category: "Automação", plan: "pro", fields: [K("webhook_url","Webhook URL")] },
 
-  { id: "posthog", name: "PostHog", category: "Analytics", plan: "pro", fields: [K("project_key","Project API Key", true), K("host","Host","https://app.posthog.com")] },
+  { id: "posthog", name: "PostHog", category: "Analytics", plan: "pro", fields: [K("project_key","Project API Key", true), K("host","Host", false, "https://app.posthog.com")] },
   { id: "mixpanel", name: "Mixpanel", category: "Analytics", plan: "pro", fields: [K("token","Token", true)] },
   { id: "hotjar", name: "Hotjar", category: "Analytics", plan: "pro", fields: [K("site_id","Site ID")] },
   { id: "clarity", name: "Microsoft Clarity", category: "Analytics", plan: "pro", fields: [K("project_id","Project ID")] },

@@ -372,9 +372,10 @@ function isUsableResult(image: SearchImage) {
     return false;
   }
   // Relaxed thresholds — many great photos are tagged smaller than 1200x800.
+  // Higher quality threshold — prioriza imagens grandes (≥1600x1000) para visual 4K.
   const w = image.imageWidth ?? 0;
   const h = image.imageHeight ?? 0;
-  if (w && h && (w < 700 || h < 450)) return false;
+  if (w && h && (w < 1200 || h < 800)) return false;
   return true;
 }
 

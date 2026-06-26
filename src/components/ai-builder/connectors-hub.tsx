@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { CONNECTORS, CATEGORIES, type Connector } from "@/lib/connectors-catalog";
 import {
@@ -11,7 +12,10 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Check, Lock, Plug, Search, Trash2, Zap, Loader2, ShieldCheck } from "lucide-react";
+import {
+  Check, Lock, Plug, Search, Trash2, Zap, Loader2, ShieldCheck,
+  Crown, Settings, Plus, ExternalLink,
+} from "lucide-react";
 import { toast } from "sonner";
 
 type SavedKey = { id: string; provider: string; label: string | null; status: string; last_tested_at: string | null };
@@ -20,7 +24,7 @@ export function ConnectorsHub() {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("Todos");
-  const [planFilter, setPlanFilter] = useState<"all"|"free"|"pro">("all");
+  const [planFilter, setPlanFilter] = useState<"all" | "free" | "pro">("all");
   const [editing, setEditing] = useState<Connector | null>(null);
 
   const profile = useQuery({
@@ -29,7 +33,8 @@ export function ConnectorsHub() {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return { plan: "free" as const };
       const { data } = await supabase.from("profiles").select("plan").eq("id", u.user.id).maybeSingle();
-      return { plan: (data?.plan ?? "free") as "free"|"pro" };
+      const plan = (data?.plan ?? "free") as string;
+      return { plan: (plan === "pro" || plan === "business" ? "pro" : "free") as "free" | "pro" };
     },
   });
   const isPro = profile.data?.plan === "pro";
@@ -48,90 +53,149 @@ export function ConnectorsHub() {
     (q.trim() === "" || c.name.toLowerCase().includes(q.toLowerCase()) || c.category.toLowerCase().includes(q.toLowerCase()))
   ), [q, cat, planFilter]);
 
-  return (
-    <div className="flex h-full w-full gap-4 p-4 md:p-6">
-      {/* Sidebar de categorias */}
-      <aside className="hidden md:flex w-56 shrink-0 flex-col gap-1 rounded-2xl border border-white/10 bg-white/[0.02] p-3 overflow-y-auto">
-        <div className="px-2 pb-2 text-[11px] uppercase tracking-wider text-white/40">Categorias</div>
-        {["Todos", ...CATEGORIES].map(c => (
-          <button key={c} onClick={() => setCat(c)}
-            className={`text-left rounded-lg px-3 py-2 text-sm transition ${cat === c ? "bg-violet-500/20 text-white" : "text-white/70 hover:bg-white/[0.04]"}`}>
-            {c}
-          </button>
-        ))}
-      </aside>
+  const total = CONNECTORS.length;
+  const connectedCount = savedByProvider.size;
 
-      {/* Conteúdo */}
-      <section className="flex-1 min-w-0 flex flex-col gap-4">
-        <header className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 rounded-2xl bg-gradient-to-br from-violet-500/20 to-sky-400/10 px-3 py-2">
-            <Plug className="h-5 w-5 text-violet-300" />
+  return (
+    <div className="flex h-full w-full flex-col bg-gradient-to-b from-[#06081a] via-[#070920] to-[#05071a] text-white">
+      {/* ===== Header ===== */}
+      <div className="border-b border-white/8 px-4 py-4 md:px-6 md:py-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-3">
+            <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-violet-500/30 to-sky-400/20 ring-1 ring-violet-400/30">
+              <Plug className="h-5 w-5 text-violet-200" />
+            </div>
             <div>
-              <div className="font-semibold text-white">Hub de Conectores</div>
-              <div className="text-[11px] text-white/50">Integre seu site/app a qualquer serviço</div>
+              <h1 className="text-lg font-semibold md:text-xl">Hub de Conectores</h1>
+              <p className="text-xs text-white/55">
+                {connectedCount} de {total} integrações ativas · Plano <span className={isPro ? "text-violet-300" : "text-emerald-300"}>{isPro ? "PRO" : "FREE"}</span>
+              </p>
             </div>
           </div>
-          <div className="flex-1 min-w-[200px] relative">
-            <Search className="h-4 w-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
-            <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar conector..." className="pl-9 bg-white/[0.03] border-white/10" />
+          {!isPro && (
+            <Button asChild size="sm" className="ml-auto bg-gradient-to-r from-amber-400 to-orange-500 text-black hover:opacity-90">
+              <Link to="/creditos"><Crown className="mr-1 h-3.5 w-3.5" /> Upgrade PRO</Link>
+            </Button>
+          )}
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[180px] flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
+            <Input
+              value={q} onChange={e => setQ(e.target.value)}
+              placeholder="Buscar conector..."
+              className="border-white/10 bg-white/[0.03] pl-9 text-white placeholder:text-white/40"
+            />
           </div>
           <div className="flex gap-1 rounded-xl bg-white/[0.04] p-1">
-            {(["all","free","pro"] as const).map(p => (
+            {(["all", "free", "pro"] as const).map(p => (
               <button key={p} onClick={() => setPlanFilter(p)}
-                className={`px-3 py-1.5 text-xs rounded-lg ${planFilter === p ? "bg-violet-500/30 text-white" : "text-white/60"}`}>
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${planFilter === p ? "bg-violet-500/30 text-white" : "text-white/55 hover:text-white"}`}>
                 {p === "all" ? "Todos" : p.toUpperCase()}
               </button>
             ))}
           </div>
-        </header>
+        </div>
 
+        {/* Chips de categoria — funciona em qualquer largura */}
+        <div className="-mx-4 mt-3 overflow-x-auto px-4 md:mx-0 md:px-0">
+          <div className="flex gap-2 pb-1">
+            {["Todos", ...CATEGORIES].map(c => (
+              <button key={c} onClick={() => setCat(c)}
+                className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                  cat === c
+                    ? "border-violet-400/50 bg-violet-500/20 text-white"
+                    : "border-white/10 bg-white/[0.02] text-white/60 hover:border-white/20 hover:text-white"
+                }`}>
+                {c}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ===== Grid ===== */}
+      <div className="flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-6">
         {!isPro && (
-          <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.04] px-3 py-2 text-xs text-amber-200/80 flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4" /> Plano Free: conectores PRO ficam visíveis com cadeado. Faça upgrade para liberar.
+          <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.04] px-3 py-2 text-xs text-amber-100/80">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>Conectores <strong>PRO</strong> ficam visíveis com cadeado. Faça upgrade para liberar todos.</span>
           </div>
         )}
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 overflow-y-auto pr-1">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filtered.map(c => {
             const saved = savedByProvider.get(c.id);
-            const locked = c.plan === "pro" && !isPro;
+            const locked = c.plan === "pro" && !isPro && !saved;
             return (
-              <button key={c.id} disabled={locked && !saved} onClick={() => !locked && setEditing(c)}
-                className={`group text-left rounded-2xl border p-4 transition relative ${
-                  saved ? "border-emerald-400/30 bg-emerald-400/[0.04]" :
-                  locked ? "border-white/5 bg-white/[0.01] opacity-60 cursor-not-allowed" :
-                  "border-white/10 bg-white/[0.02] hover:border-violet-400/40 hover:bg-white/[0.04]"
+              <article key={c.id}
+                className={`group relative flex flex-col rounded-2xl border p-4 transition ${
+                  saved ? "border-emerald-400/30 bg-emerald-400/[0.05]" :
+                  locked ? "border-white/5 bg-white/[0.02] opacity-75" :
+                  "border-white/10 bg-white/[0.025] hover:-translate-y-0.5 hover:border-violet-400/40 hover:bg-white/[0.04]"
                 }`}>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-white truncate">{c.name}</div>
-                    <div className="text-[11px] text-white/50">{c.category}</div>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className={`grid h-9 w-9 place-items-center rounded-xl text-sm font-bold ${
+                      saved ? "bg-emerald-500/15 text-emerald-200" : "bg-white/[0.04] text-white/70"
+                    }`}>
+                      {c.name.slice(0, 1)}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold">{c.name}</div>
+                      <div className="text-[11px] text-white/45">{c.category}</div>
+                    </div>
                   </div>
-                  {saved ? <Check className="h-4 w-4 text-emerald-400 shrink-0" /> :
-                    locked ? <Lock className="h-4 w-4 text-white/40 shrink-0" /> : null}
+                  {c.plan === "pro" && (
+                    <Badge className="border-violet-400/40 bg-violet-500/15 text-[10px] text-violet-200">PRO</Badge>
+                  )}
                 </div>
-                <div className="mt-3 flex items-center gap-2">
-                  <Badge variant="outline" className={c.plan === "pro" ? "border-violet-400/40 text-violet-200" : "border-emerald-400/40 text-emerald-200"}>
-                    {c.plan.toUpperCase()}
-                  </Badge>
-                  {saved && <span className="text-[10px] text-emerald-300/80">Conectado</span>}
+
+                {c.description && (
+                  <p className="mt-3 line-clamp-2 text-[12px] leading-relaxed text-white/55">{c.description}</p>
+                )}
+
+                <div className="mt-3 flex items-center gap-1.5">
+                  <span className={`h-1.5 w-1.5 rounded-full ${saved ? "bg-emerald-400" : "bg-white/20"}`} />
+                  <span className="text-[11px] text-white/60">{saved ? "Conectado" : "Não conectado"}</span>
                 </div>
-              </button>
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {locked ? (
+                    <Button asChild size="sm" className="h-8 w-full bg-gradient-to-r from-amber-400 to-orange-500 text-black hover:opacity-90">
+                      <Link to="/creditos"><Lock className="mr-1 h-3.5 w-3.5" /> Fazer Upgrade</Link>
+                    </Button>
+                  ) : saved ? (
+                    <>
+                      <Button size="sm" variant="outline" onClick={() => setEditing(c)}
+                        className="h-8 flex-1 border-white/10 bg-white/[0.02] text-white hover:bg-white/[0.06]">
+                        <Settings className="mr-1 h-3.5 w-3.5" /> Configurar
+                      </Button>
+                    </>
+                  ) : (
+                    <Button size="sm" onClick={() => setEditing(c)}
+                      className="h-8 w-full bg-gradient-to-r from-violet-500 to-sky-400 font-medium text-black hover:opacity-95">
+                      <Plus className="mr-1 h-3.5 w-3.5" /> Conectar
+                    </Button>
+                  )}
+                </div>
+              </article>
             );
           })}
           {filtered.length === 0 && (
-            <div className="col-span-full text-center text-sm text-white/40 py-12">Nenhum conector encontrado.</div>
+            <div className="col-span-full py-16 text-center text-sm text-white/40">
+              Nenhum conector encontrado.
+            </div>
           )}
         </div>
-      </section>
+      </div>
 
       <ConnectorDrawer
         connector={editing}
         onClose={() => setEditing(null)}
         savedId={editing ? savedByProvider.get(editing.id)?.id ?? null : null}
-        onChanged={() => {
-          qc.invalidateQueries({ queryKey: ["user-api-keys"] });
-        }}
+        onChanged={() => qc.invalidateQueries({ queryKey: ["user-api-keys"] })}
       />
     </div>
   );
@@ -140,8 +204,8 @@ export function ConnectorsHub() {
 function ConnectorDrawer({ connector, onClose, savedId, onChanged }: {
   connector: Connector | null; onClose: () => void; savedId: string | null; onChanged: () => void;
 }) {
-  const [fields, setFields] = useState<Record<string,string>>({});
-  const [busy, setBusy] = useState<"test"|"save"|"delete"|null>(null);
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<"test" | "save" | "delete" | null>(null);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
 
   const getFn = useServerFn(getUserApiKey);
@@ -156,10 +220,7 @@ function ConnectorDrawer({ connector, onClose, savedId, onChanged }: {
     enabled: !!connector,
   });
 
-  // carrega saved
-  useState(() => { return null; });
-  // Carregamento via efeito simples ao abrir
-  useMemo(() => {
+  useEffect(() => {
     if (!connector) { setFields({}); setResult(null); return; }
     if (savedId) {
       getFn({ data: { id: savedId } }).then((row: any) => {
@@ -168,11 +229,9 @@ function ConnectorDrawer({ connector, onClose, savedId, onChanged }: {
     } else {
       setFields({});
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connector?.id, savedId]);
 
   if (!connector) return null;
-
   const set = (k: string, v: string) => setFields(p => ({ ...p, [k]: v }));
 
   const doTest = async () => {
@@ -188,7 +247,7 @@ function ConnectorDrawer({ connector, onClose, savedId, onChanged }: {
     setBusy("save");
     try {
       await saveFn({ data: { provider: connector.id, fields } });
-      toast.success(`${connector.name} salvo na sua biblioteca`);
+      toast.success(`${connector.name} salvo`);
       onChanged();
     } catch (e: any) { toast.error(e?.message ?? "Falha ao salvar"); }
     finally { setBusy(null); }
@@ -198,27 +257,38 @@ function ConnectorDrawer({ connector, onClose, savedId, onChanged }: {
     setBusy("delete");
     try {
       await delFn({ data: { id: savedId } });
-      toast.success("Removido"); onChanged(); onClose();
+      toast.success("Desconectado"); onChanged(); onClose();
     } catch (e: any) { toast.error(e?.message ?? "Falha"); }
     finally { setBusy(null); }
   };
 
   return (
     <Sheet open={!!connector} onOpenChange={v => !v && onClose()}>
-      <SheetContent className="w-full sm:max-w-md bg-[#0a0d1f] border-white/10 overflow-y-auto">
+      <SheetContent className="w-full overflow-y-auto border-white/10 bg-[#0a0d1f] text-white sm:max-w-md">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2 text-white">
             <Plug className="h-4 w-4 text-violet-300" /> {connector.name}
+            {connector.plan === "pro" && <Badge className="border-violet-400/40 bg-violet-500/15 text-[10px] text-violet-200">PRO</Badge>}
           </SheetTitle>
         </SheetHeader>
 
-        <div className="mt-4 space-y-3">
+        {connector.description && (
+          <p className="mt-2 text-xs leading-relaxed text-white/60">{connector.description}</p>
+        )}
+        {connector.docs && (
+          <a href={connector.docs} target="_blank" rel="noreferrer"
+            className="mt-2 inline-flex items-center gap-1 text-[11px] text-violet-300 hover:underline">
+            Documentação <ExternalLink className="h-3 w-3" />
+          </a>
+        )}
+
+        <div className="mt-5 space-y-3">
           {connector.fields.map(f => (
             <div key={f.key} className="space-y-1">
               <label className="text-[11px] uppercase tracking-wider text-white/50">{f.label}</label>
               <Input type={f.secret ? "password" : "text"} placeholder={f.placeholder ?? f.label}
                 value={fields[f.key] ?? ""} onChange={e => set(f.key, e.target.value)}
-                className="bg-white/[0.03] border-white/10" />
+                className="border-white/10 bg-white/[0.03] text-white" />
             </div>
           ))}
         </div>
@@ -229,29 +299,32 @@ function ConnectorDrawer({ connector, onClose, savedId, onChanged }: {
           </div>
         )}
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button onClick={doTest} disabled={!!busy} variant="outline" className="border-white/10">
-            {busy === "test" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
-            Testar conexão
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button onClick={doTest} disabled={!!busy} variant="outline"
+            className="border-white/10 bg-white/[0.02] text-white hover:bg-white/[0.06]">
+            {busy === "test" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Zap className="mr-1 h-4 w-4" />}
+            Testar
           </Button>
-          <Button onClick={doSave} disabled={!!busy} className="bg-gradient-to-r from-violet-500 to-sky-400 text-black">
-            {busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-            Salvar na biblioteca
+          <Button onClick={doSave} disabled={!!busy}
+            className="bg-gradient-to-r from-violet-500 to-sky-400 font-medium text-black">
+            {busy === "save" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Check className="mr-1 h-4 w-4" />}
+            {savedId ? "Atualizar" : "Conectar"}
           </Button>
           {savedId && (
-            <Button onClick={doDelete} disabled={!!busy} variant="ghost" className="text-rose-300 hover:text-rose-200">
-              <Trash2 className="h-4 w-4" /> Remover
+            <Button onClick={doDelete} disabled={!!busy} variant="ghost"
+              className="text-rose-300 hover:bg-rose-500/10 hover:text-rose-200">
+              <Trash2 className="mr-1 h-4 w-4" /> Desconectar
             </Button>
           )}
         </div>
 
         <div className="mt-6">
-          <div className="text-[11px] uppercase tracking-wider text-white/40 mb-2">Últimos testes</div>
+          <div className="mb-2 text-[11px] uppercase tracking-wider text-white/40">Últimos testes</div>
           <div className="space-y-1">
             {(logs.data ?? []).map((l: any) => (
-              <div key={l.id} className="flex items-center justify-between text-xs rounded-md bg-white/[0.02] px-2 py-1.5">
+              <div key={l.id} className="flex items-center justify-between rounded-md bg-white/[0.02] px-2 py-1.5 text-xs">
                 <span className={l.status === "ok" ? "text-emerald-300" : "text-rose-300"}>{l.status}</span>
-                <span className="text-white/60 truncate mx-2 flex-1">{l.message}</span>
+                <span className="mx-2 flex-1 truncate text-white/60">{l.message}</span>
                 <span className="text-white/40">{l.latency_ms}ms</span>
               </div>
             ))}

@@ -90,6 +90,13 @@ const SiteSchema = z.object({
       featuresVariant: z.enum(["grid", "bento", "timeline"]).optional(),
       testimonialsVariant: z.enum(["grid", "masonry", "wall"]).optional(),
       faqVariant: z.enum(["accordion", "two-col"]).optional(),
+      navVariant: z.enum(["minimal", "centered", "split", "pill"]).optional(),
+      footerVariant: z.enum(["minimal", "columns", "bold", "split"]).optional(),
+      ctaVariant: z.enum(["card", "banner", "split"]).optional(),
+      cardRadius: z.enum(["sm", "md", "lg", "xl"]).optional(),
+      buttonShape: z.enum(["pill", "rounded", "square"]).optional(),
+      sectionOrder: z.array(z.string()).optional(),
+      accentStyle: z.enum(["gradient", "solid", "outline"]).optional(),
     })
     .optional(),
 });
@@ -1029,6 +1036,13 @@ SEED: ${variationSeed}.`;
           featuresVariant: plan.features,
           testimonialsVariant: plan.testimonials,
           faqVariant: plan.faq,
+          navVariant: plan.nav,
+          footerVariant: plan.footer,
+          ctaVariant: plan.cta,
+          cardRadius: plan.cardRadius,
+          buttonShape: plan.buttonShape,
+          accentStyle: plan.accentStyle,
+          sectionOrder: plan.sectionOrder,
         },
       };
       return await addSearchedImages(site, context.userId);

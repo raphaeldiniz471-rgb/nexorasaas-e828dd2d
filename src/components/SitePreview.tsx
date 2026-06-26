@@ -127,12 +127,27 @@ export function SitePreview({
   const featuresVariant = spec.style?.featuresVariant ?? "grid";
   const testimonialsVariant = spec.style?.testimonialsVariant ?? "grid";
   const faqVariant = spec.style?.faqVariant ?? "accordion";
+  const navVariant = spec.style?.navVariant ?? "split";
+  const footerVariant = spec.style?.footerVariant ?? "minimal";
+  const ctaVariant = spec.style?.ctaVariant ?? "card";
+  const buttonShape = spec.style?.buttonShape ?? "pill";
+  const accentStyle = spec.style?.accentStyle ?? "gradient";
+  const btnRadius = buttonShape === "pill" ? "9999px" : buttonShape === "rounded" ? "14px" : "6px";
+  const accentBg = accentStyle === "solid" ? p.accent : accentStyle === "outline" ? "transparent" : accentGrad;
+  const accentBorder = accentStyle === "outline" ? `1px solid ${p.accent}` : "none";
+  const accentColor = accentStyle === "outline" ? p.accent : p.bg;
   const contactHref =
     spec.contact.whatsapp || spec.contact.phone
       ? `https://wa.me/${(spec.contact.whatsapp || spec.contact.phone).replace(/\D/g, "")}`
       : spec.contact.email
         ? `mailto:${spec.contact.email}`
         : `mailto:contato@${spec.brand.toLowerCase().replace(/[^a-z0-9]+/g, "") || "site"}.com?subject=${encodeURIComponent("Contato via site - " + spec.brand)}`;
+
+  const orderList = spec.style?.sectionOrder ?? ["hero", "gallery", "stats", "features", "testimonials", "faq", "cta", "footer"];
+  const orderOf = (k: string) => {
+    const i = orderList.indexOf(k);
+    return i === -1 ? 999 : i;
+  };
 
   return (
     <div
@@ -143,6 +158,8 @@ export function SitePreview({
         color: p.text,
         fontFamily: `'${spec.font}', system-ui, sans-serif`,
         backgroundImage: `radial-gradient(1200px 600px at 50% -200px, ${p.accent}18, transparent 60%)`,
+        display: "flex",
+        flexDirection: "column",
       }}
     >
       <span id="top" />
@@ -165,8 +182,13 @@ export function SitePreview({
       `}</style>
 
       <nav
-        className="sticky top-0 z-50 flex items-center justify-between px-8 py-4 backdrop-blur-xl"
-        style={{ background: `${p.bg}aa`, borderBottom: `1px solid ${p.text}10` }}
+        className={`sticky top-0 z-50 flex items-center px-8 py-4 backdrop-blur-xl ${navVariant === "centered" ? "justify-center gap-8" : "justify-between"}`}
+        style={{
+          background: `${p.bg}${navVariant === "minimal" ? "cc" : "aa"}`,
+          borderBottom: navVariant === "minimal" ? "none" : `1px solid ${p.text}10`,
+          borderRadius: navVariant === "pill" ? "0 0 24px 24px" : undefined,
+          order: -1,
+        }}
       >
         <a href="#top" className="text-base font-bold tracking-tight" style={{ color: p.text }}>
           <E
@@ -175,34 +197,29 @@ export function SitePreview({
             className="text-base font-bold tracking-tight"
           />
         </a>
-        <div className="hidden gap-7 text-sm md:flex" style={{ color: p.muted }}>
-          <a href="#features" className="nx-link cursor-pointer">
-            Recursos
+        {navVariant !== "minimal" && (
+          <div className="hidden gap-7 text-sm md:flex" style={{ color: p.muted }}>
+            <a href="#features" className="nx-link cursor-pointer">Recursos</a>
+            <a href="#stats" className="nx-link cursor-pointer">Resultados</a>
+            <a href="#testimonials" className="nx-link cursor-pointer">Depoimentos</a>
+            <a href="#faq" className="nx-link cursor-pointer">FAQ</a>
+            <a href="#cta" className="nx-link cursor-pointer">Contato</a>
+          </div>
+        )}
+        {navVariant !== "centered" && (
+          <a
+            href="#cta"
+            className="nx-btn nx-grad-anim px-4 py-2 text-xs font-semibold"
+            style={{ background: accentBg, color: accentColor, border: accentBorder, borderRadius: btnRadius, boxShadow: `0 8px 24px -8px ${p.accent}` }}
+          >
+            {spec.hero.ctaPrimary}
           </a>
-          <a href="#stats" className="nx-link cursor-pointer">
-            Resultados
-          </a>
-          <a href="#testimonials" className="nx-link cursor-pointer">
-            Depoimentos
-          </a>
-          <a href="#faq" className="nx-link cursor-pointer">
-            FAQ
-          </a>
-          <a href="#cta" className="nx-link cursor-pointer">
-            Contato
-          </a>
-        </div>
-        <a
-          href="#cta"
-          className="nx-btn nx-grad-anim rounded-full px-4 py-2 text-xs font-semibold"
-          style={{ background: accentGrad, color: p.bg, boxShadow: `0 8px 24px -8px ${p.accent}` }}
-        >
-          {spec.hero.ctaPrimary}
-        </a>
+        )}
       </nav>
 
+
       {heroVariant === "split" ? (
-        <header className={`relative overflow-hidden px-8 ${spec.style?.density === "compact" ? "py-14" : "py-24"}`}>
+        <header style={{ order: orderOf("hero") }} className={`relative overflow-hidden px-8 ${spec.style?.density === "compact" ? "py-14" : "py-24"}`}>
           <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
             <div className="nx-fadein">
@@ -236,7 +253,7 @@ export function SitePreview({
           </div>
         </header>
       ) : heroVariant === "bento" ? (
-        <header className={`relative overflow-hidden px-8 ${spec.style?.density === "compact" ? "py-14" : "py-24"}`}>
+        <header style={{ order: orderOf("hero") }} className={`relative overflow-hidden px-8 ${spec.style?.density === "compact" ? "py-14" : "py-24"}`}>
           <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
           <div className="relative mx-auto max-w-6xl nx-fadein">
             <E value={spec.hero.eyebrow} onSet={(v) => set({ hero: { ...spec.hero, eyebrow: v } })} className="inline-block rounded-full border px-3 py-1 text-[11px] uppercase tracking-[0.22em] backdrop-blur" />
@@ -261,7 +278,7 @@ export function SitePreview({
           </div>
         </header>
       ) : (
-      <header className={`relative overflow-hidden px-8 ${spec.style?.layout === "minimal" ? "text-left max-w-6xl mx-auto" : "text-center"} ${spec.style?.density === "compact" ? "py-16" : "py-28"}`}>
+      <header style={{ order: orderOf("hero") }} className={`relative overflow-hidden px-8 ${spec.style?.layout === "minimal" ? "text-left max-w-6xl mx-auto" : "text-center"} ${spec.style?.density === "compact" ? "py-16" : "py-28"}`}>
         <div className="pointer-events-none absolute inset-0" style={{ background: heroGlow }} />
         <div
           className="pointer-events-none absolute left-[10%] top-[20%] h-40 w-40 rounded-full blur-3xl nx-float"
@@ -331,7 +348,7 @@ export function SitePreview({
       )}
 
       {spec.images?.gallery?.length ? (
-        <section className={`px-8 ${spec.style?.density === "compact" ? "py-10" : "py-20"}`} data-reveal>
+        <section style={{ order: orderOf("gallery") }} className={`px-8 ${spec.style?.density === "compact" ? "py-10" : "py-20"}`} data-reveal>
           <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 md:grid-cols-3">
             {spec.images.gallery.map((src, i) => (
               <div
@@ -357,7 +374,7 @@ export function SitePreview({
         </section>
       ) : null}
 
-      <section id="stats" className="px-8" data-reveal>
+      <section id="stats" style={{ order: orderOf("stats") }} className="px-8" data-reveal>
         <div
           className="mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden rounded-2xl md:grid-cols-3"
           style={{ background: `${p.text}10`, border: cardBorder }}
@@ -387,7 +404,7 @@ export function SitePreview({
         </div>
       </section>
 
-      <section id="features" className={`px-8 ${spec.style?.density === "compact" ? "py-16" : "py-28"}`}>
+      <section id="features" style={{ order: orderOf("features") }} className={`px-8 ${spec.style?.density === "compact" ? "py-16" : "py-28"}`}>
         <div className="mx-auto max-w-6xl">
           <h2 data-reveal className="max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">
             Tudo o que você precisa. Nada que você não precisa.
@@ -463,6 +480,7 @@ export function SitePreview({
         id="testimonials"
         className="relative px-8 py-28"
         style={{
+          order: orderOf("testimonials"),
           background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}aa, ${p.surface}00)`,
         }}
       >
@@ -500,7 +518,7 @@ export function SitePreview({
       <section
         id="faq"
         className="px-8 py-28"
-        style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}99)` }}
+        style={{ order: orderOf("faq"), background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}99)` }}
       >
         <div className={`mx-auto ${faqVariant === "two-col" ? "max-w-6xl" : "max-w-3xl"}`}>
           <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">
@@ -533,7 +551,7 @@ export function SitePreview({
         </div>
       </section>
 
-      <section id="cta" className="px-8 py-28 text-center">
+      <section id="cta" style={{ order: orderOf("cta") }} className="px-8 py-28 text-center">
         <div
           data-reveal
           className="relative mx-auto max-w-3xl overflow-hidden rounded-3xl p-12 md:p-16"
@@ -580,7 +598,7 @@ export function SitePreview({
 
       <footer
         className="px-8 py-10 text-center text-xs"
-        style={{ color: p.muted, borderTop: `1px solid ${p.text}10` }}
+        style={{ order: orderOf("footer"), color: p.muted, borderTop: `1px solid ${p.text}10` }}
       >
         <div>{spec.footer}</div>
       </footer>

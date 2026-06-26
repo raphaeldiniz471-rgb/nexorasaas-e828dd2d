@@ -346,7 +346,7 @@ export async function buildLocalSite(prompt: string, seedKey: string, userId: st
     contact,
     imageKeywords: preset.imageKeywords,
     images,
-    style: ((): SiteSpec["style"] => { const pl = buildDesignPlan(preset.nicheKey, String(seed)); return { layout: pl.layout, density: pl.density, mood: preset.mood, heroVariant: pl.hero, featuresVariant: pl.features, testimonialsVariant: pl.testimonials, faqVariant: pl.faq }; })(),
+    style: ((): SiteSpec["style"] => { const pl = buildDesignPlan(preset.nicheKey, String(seed)); return { layout: pl.layout, density: pl.density, mood: preset.mood, heroVariant: pl.hero, featuresVariant: pl.features, testimonialsVariant: pl.testimonials, faqVariant: pl.faq, navVariant: pl.nav, footerVariant: pl.footer, ctaVariant: pl.cta, cardRadius: pl.cardRadius, buttonShape: pl.buttonShape, accentStyle: pl.accentStyle, sectionOrder: pl.sectionOrder }; })(),
   };
 }
 
@@ -410,7 +410,7 @@ export const generateSiteLocal = createServerFn({ method: "POST" })
         contact,
         imageKeywords: preset.imageKeywords,
         images,
-        style: ((): SiteSpec["style"] => { const pl = buildDesignPlan(preset.nicheKey, String(seed)); return { layout: pl.layout, density: pl.density, mood: preset.mood, heroVariant: pl.hero, featuresVariant: pl.features, testimonialsVariant: pl.testimonials, faqVariant: pl.faq }; })(),
+        style: ((): SiteSpec["style"] => { const pl = buildDesignPlan(preset.nicheKey, String(seed)); return { layout: pl.layout, density: pl.density, mood: preset.mood, heroVariant: pl.hero, featuresVariant: pl.features, testimonialsVariant: pl.testimonials, faqVariant: pl.faq, navVariant: pl.nav, footerVariant: pl.footer, ctaVariant: pl.cta, cardRadius: pl.cardRadius, buttonShape: pl.buttonShape, accentStyle: pl.accentStyle, sectionOrder: pl.sectionOrder }; })(),
       };
       return site;
     } catch (e) {

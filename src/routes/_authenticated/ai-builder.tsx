@@ -302,12 +302,16 @@ function BuilderPage() {
 
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardPrompt, setWizardPrompt] = useState("");
-  const [showHome, setShowHome] = useState(true);
-  useEffect(() => {
-    if (projects.data && projects.data.length > 0) {
-      // mantém home aberta apenas até o usuário decidir; não força fechar
-    }
-  }, [projects.data]);
+  const [showHome, setShowHome] = useState(false);
+
+  const resetToNewSite = () => {
+    setActiveId(null);
+    setInternalView(null);
+    setShowHome(false);
+    setInput("");
+    setAttachments([]);
+    setTimeout(() => inputRef.current?.focus(), 80);
+  };
 
   const startNewProject = async (focusInput = true) => {
     setShowHome(false);

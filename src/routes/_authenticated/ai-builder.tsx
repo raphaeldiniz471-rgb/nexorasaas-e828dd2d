@@ -320,6 +320,8 @@ function BuilderPage() {
       const res = await publishFn({ data: { projectId: activeId, slug } });
       toast.success(`Publicado em /s/${res.slug}`);
       await qc.invalidateQueries({ queryKey: ["aib-publication", activeId] });
+      await qc.invalidateQueries({ queryKey: ["aib-cover", activeId] });
+      await qc.invalidateQueries({ queryKey: ["my-sites"] });
       setSlugInput(res.slug);
     } catch (e) {
       toast.error((e as Error).message);

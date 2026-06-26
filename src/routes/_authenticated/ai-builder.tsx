@@ -228,6 +228,86 @@ function BuilderPage() {
   const publishedSlug = publication.data?.slug ?? null;
   const publicUrl = publishedSlug ? `${PUBLIC_SITE_ORIGIN}/s/${publishedSlug}` : "";
 
+  const coverQuery = useQuery({
+    queryKey: ["aib-cover", activeId],
+    queryFn: async () => {
+      if (!activeId) return null;
+      const { data } = await supabase
+        .from("ai_builder_projects")
+        .select("cover_image_url")
+        .eq("id", activeId)
+        .maybeSingle();
+      return (data as { cover_image_url?: string | null } | null)?.cover_image_url ?? null;
+    },
+    enabled: !!activeId,
+  });
+  const coverUrl = coverQuery.data ?? null;
+  const [coverBusy, setCoverBusy] = useState(false);
+
+  const refreshCover = () => qc.invalidateQueries({ queryKey: ["aib-cover", activeId] });
+
+  const handleCoverFile = async (file: File) => {
+    if (!activeId) return;
+    if (!/^image\/(png|jpe?g|webp)$/i.test(file.type)) {
+      toast.error("Use PNG, JPG ou WebP.");
+      return;
+    }
+    setCoverBusy(true);
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve((r.result as string).split(",")[1] ?? "");
+        r.onerror = () => reject(new Error("Falha ao ler arquivo"));
+        r.readAsDataURL(file);
+      });
+      const up = await uploadFn({
+        data: { name: file.name, folder: `covers/${activeId}`, contentType: file.type, base64 },
+      });
+      await setCoverFn({ data: { projectId: activeId, url: up.url } });
+      await refreshCover();
+      await qc.invalidateQueries({ queryKey: ["my-sites"] });
+      toast.success("Imagem de capa atualizada.");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setCoverBusy(false);
+    }
+  };
+
+  const handleCoverAuto = async () => {
+    if (!activeId) return;
+    const slug = publishedSlug ?? slugifySiteName(detail.data?.project?.name);
+    if (!slug) {
+      toast.error("Publique o site primeiro para gerar a capa automática.");
+      return;
+    }
+    setCoverBusy(true);
+    try {
+      const auto = `https://image.thum.io/get/width/1920/crop/1080/noanimate/refresh/1/https://mynexora.org/s/${slug}`;
+      await setCoverFn({ data: { projectId: activeId, url: auto } });
+      await refreshCover();
+      await qc.invalidateQueries({ queryKey: ["my-sites"] });
+      toast.success("Capa automática gerada.");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setCoverBusy(false);
+    }
+  };
+
+  const handleCoverRemove = async () => {
+    if (!activeId) return;
+    setCoverBusy(true);
+    try {
+      await setCoverFn({ data: { projectId: activeId, url: null } });
+      await refreshCover();
+      await qc.invalidateQueries({ queryKey: ["my-sites"] });
+    } finally {
+      setCoverBusy(false);
+    }
+  };
+
+
   const handlePublish = async () => {
     if (!activeId) return;
     const slug = (slugInput || detail.data?.project?.name || "").toString();

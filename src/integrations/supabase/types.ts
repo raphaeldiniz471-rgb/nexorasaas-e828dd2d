@@ -439,6 +439,39 @@ export type Database = {
           },
         ]
       }
+      connector_logs: {
+        Row: {
+          action: string
+          created_at: string
+          id: string
+          latency_ms: number | null
+          message: string | null
+          provider: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          id?: string
+          latency_ms?: number | null
+          message?: string | null
+          provider: string
+          status: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          id?: string
+          latency_ms?: number | null
+          message?: string | null
+          provider?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       crm_activities: {
         Row: {
           client_id: string | null
@@ -1956,6 +1989,42 @@ export type Database = {
           id?: string
           occurred_at?: string
           type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_api_keys: {
+        Row: {
+          created_at: string
+          fields: Json
+          id: string
+          label: string | null
+          last_tested_at: string | null
+          provider: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          fields?: Json
+          id?: string
+          label?: string | null
+          last_tested_at?: string | null
+          provider: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          fields?: Json
+          id?: string
+          label?: string | null
+          last_tested_at?: string | null
+          provider?: string
+          status?: string
           updated_at?: string
           user_id?: string
         }

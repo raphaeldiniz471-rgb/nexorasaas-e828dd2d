@@ -84,7 +84,7 @@ import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
 import { supabase } from "@/integrations/supabase/client";
 import { MySitesPage as ProjetosModule } from "@/routes/_authenticated/meus-sites";
 import { DomainsPage as DominiosModule } from "@/routes/_authenticated/dominios";
-import { Configuracoes as ConfiguracoesModule } from "@/routes/_authenticated/configuracoes";
+import { ConnectorsHub as ConfiguracoesModule } from "@/components/ai-builder/connectors-hub";
 import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
 
 const PUBLIC_SITE_ORIGIN =

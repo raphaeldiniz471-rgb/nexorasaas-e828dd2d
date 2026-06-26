@@ -128,7 +128,7 @@ export function SiteWorkspace({
         ))}
         <div className="ml-auto flex items-center gap-2 pr-2 text-xs text-muted-foreground">
           {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          <span className="hidden sm:inline">{project.data?.name}</span>
+          <span className="hidden sm:inline">{project.data?.project?.name}</span>
         </div>
       </div>
 

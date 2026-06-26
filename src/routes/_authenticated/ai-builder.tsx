@@ -506,8 +506,16 @@ function BuilderPage() {
 
             <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Criação</div>
             <nav className="mt-2 space-y-1">
+              <button
+                type="button"
+                onClick={resetToNewSite}
+                className="flex h-10 w-full items-center gap-3 rounded-lg border border-violet-500/30 bg-gradient-to-r from-violet-600/25 to-indigo-600/15 px-3 text-left text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:from-violet-500/35"
+              >
+                <Plus className="h-4 w-4 shrink-0" />
+                <span className="truncate">Criar Novo Site</span>
+              </button>
               {[
-                { label: "Chat com IA", Icon: MessageSquare, active: true },
+                { label: "Chat com IA", Icon: MessageSquare, active: !!activeId && !internalView },
                 { label: "Editor do Site", Icon: Pencil },
                 { label: "Páginas", Icon: Files },
                 { label: "Estilos", Icon: Wand2 },
@@ -528,7 +536,7 @@ function BuilderPage() {
             <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Gerenciamento</div>
             <nav className="mt-2 space-y-1">
               {([
-                { label: "Projetos", Icon: Files, key: "projetos" as const },
+                { label: "Meus Sites", Icon: Files, key: "projetos" as const },
                 { label: "Conectores", Icon: Workflow, key: "conectores" as const },
                 { label: "Domínios", Icon: Globe, key: "dominios" as const },
                 { label: "Analytics", Icon: Activity, key: "analytics" as const },

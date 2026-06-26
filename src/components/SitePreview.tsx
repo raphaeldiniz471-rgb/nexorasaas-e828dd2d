@@ -348,7 +348,7 @@ export function SitePreview({
       )}
 
       {spec.images?.gallery?.length ? (
-        <section className={`px-8 ${spec.style?.density === "compact" ? "py-10" : "py-20"}`} data-reveal>
+        <section style={{ order: orderOf("gallery") }} className={`px-8 ${spec.style?.density === "compact" ? "py-10" : "py-20"}`} data-reveal>
           <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 md:grid-cols-3">
             {spec.images.gallery.map((src, i) => (
               <div
@@ -374,7 +374,7 @@ export function SitePreview({
         </section>
       ) : null}
 
-      <section id="stats" className="px-8" data-reveal>
+      <section id="stats" style={{ order: orderOf("stats") }} className="px-8" data-reveal>
         <div
           className="mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden rounded-2xl md:grid-cols-3"
           style={{ background: `${p.text}10`, border: cardBorder }}
@@ -404,7 +404,7 @@ export function SitePreview({
         </div>
       </section>
 
-      <section id="features" className={`px-8 ${spec.style?.density === "compact" ? "py-16" : "py-28"}`}>
+      <section id="features" style={{ order: orderOf("features") }} className={`px-8 ${spec.style?.density === "compact" ? "py-16" : "py-28"}`}>
         <div className="mx-auto max-w-6xl">
           <h2 data-reveal className="max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">
             Tudo o que você precisa. Nada que você não precisa.
@@ -480,6 +480,7 @@ export function SitePreview({
         id="testimonials"
         className="relative px-8 py-28"
         style={{
+          order: orderOf("testimonials"),
           background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}aa, ${p.surface}00)`,
         }}
       >
@@ -517,7 +518,7 @@ export function SitePreview({
       <section
         id="faq"
         className="px-8 py-28"
-        style={{ background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}99)` }}
+        style={{ order: orderOf("faq"), background: `linear-gradient(180deg, ${p.surface}00, ${p.surface}99)` }}
       >
         <div className={`mx-auto ${faqVariant === "two-col" ? "max-w-6xl" : "max-w-3xl"}`}>
           <h2 data-reveal className="text-3xl font-bold tracking-tight md:text-5xl">
@@ -550,7 +551,7 @@ export function SitePreview({
         </div>
       </section>
 
-      <section id="cta" className="px-8 py-28 text-center">
+      <section id="cta" style={{ order: orderOf("cta") }} className="px-8 py-28 text-center">
         <div
           data-reveal
           className="relative mx-auto max-w-3xl overflow-hidden rounded-3xl p-12 md:p-16"
@@ -597,7 +598,7 @@ export function SitePreview({
 
       <footer
         className="px-8 py-10 text-center text-xs"
-        style={{ color: p.muted, borderTop: `1px solid ${p.text}10` }}
+        style={{ order: orderOf("footer"), color: p.muted, borderTop: `1px solid ${p.text}10` }}
       >
         <div>{spec.footer}</div>
       </footer>

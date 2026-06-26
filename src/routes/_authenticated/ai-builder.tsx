@@ -86,6 +86,7 @@ import { MySitesPage as ProjetosModule } from "@/routes/_authenticated/meus-site
 import { DomainsPage as DominiosModule } from "@/routes/_authenticated/dominios";
 import { ConnectorsHub as ConfiguracoesModule } from "@/components/ai-builder/connectors-hub";
 import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
+import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??

@@ -182,8 +182,13 @@ export function SitePreview({
       `}</style>
 
       <nav
-        className="sticky top-0 z-50 flex items-center justify-between px-8 py-4 backdrop-blur-xl"
-        style={{ background: `${p.bg}aa`, borderBottom: `1px solid ${p.text}10` }}
+        className={`sticky top-0 z-50 flex items-center px-8 py-4 backdrop-blur-xl ${navVariant === "centered" ? "justify-center gap-8" : "justify-between"}`}
+        style={{
+          background: `${p.bg}${navVariant === "minimal" ? "cc" : "aa"}`,
+          borderBottom: navVariant === "minimal" ? "none" : `1px solid ${p.text}10`,
+          borderRadius: navVariant === "pill" ? "0 0 24px 24px" : undefined,
+          order: -1,
+        }}
       >
         <a href="#top" className="text-base font-bold tracking-tight" style={{ color: p.text }}>
           <E
@@ -192,31 +197,26 @@ export function SitePreview({
             className="text-base font-bold tracking-tight"
           />
         </a>
-        <div className="hidden gap-7 text-sm md:flex" style={{ color: p.muted }}>
-          <a href="#features" className="nx-link cursor-pointer">
-            Recursos
+        {navVariant !== "minimal" && (
+          <div className="hidden gap-7 text-sm md:flex" style={{ color: p.muted }}>
+            <a href="#features" className="nx-link cursor-pointer">Recursos</a>
+            <a href="#stats" className="nx-link cursor-pointer">Resultados</a>
+            <a href="#testimonials" className="nx-link cursor-pointer">Depoimentos</a>
+            <a href="#faq" className="nx-link cursor-pointer">FAQ</a>
+            <a href="#cta" className="nx-link cursor-pointer">Contato</a>
+          </div>
+        )}
+        {navVariant !== "centered" && (
+          <a
+            href="#cta"
+            className="nx-btn nx-grad-anim px-4 py-2 text-xs font-semibold"
+            style={{ background: accentBg, color: accentColor, border: accentBorder, borderRadius: btnRadius, boxShadow: `0 8px 24px -8px ${p.accent}` }}
+          >
+            {spec.hero.ctaPrimary}
           </a>
-          <a href="#stats" className="nx-link cursor-pointer">
-            Resultados
-          </a>
-          <a href="#testimonials" className="nx-link cursor-pointer">
-            Depoimentos
-          </a>
-          <a href="#faq" className="nx-link cursor-pointer">
-            FAQ
-          </a>
-          <a href="#cta" className="nx-link cursor-pointer">
-            Contato
-          </a>
-        </div>
-        <a
-          href="#cta"
-          className="nx-btn nx-grad-anim rounded-full px-4 py-2 text-xs font-semibold"
-          style={{ background: accentGrad, color: p.bg, boxShadow: `0 8px 24px -8px ${p.accent}` }}
-        >
-          {spec.hero.ctaPrimary}
-        </a>
+        )}
       </nav>
+
 
       {heroVariant === "split" ? (
         <header className={`relative overflow-hidden px-8 ${spec.style?.density === "compact" ? "py-14" : "py-24"}`}>

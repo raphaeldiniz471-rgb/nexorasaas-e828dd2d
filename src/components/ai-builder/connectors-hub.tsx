@@ -51,7 +51,7 @@ function ConnectorsHubInner({ projectId }: { projectId: string }) {
   const isPro = profile.data?.plan === "pro";
 
   const listFn = useServerFn(listUserApiKeys);
-  const keys = useQuery({ queryKey: ["user-api-keys"], queryFn: () => listFn() });
+  const keys = useQuery({ queryKey: ["user-api-keys", projectId], queryFn: () => listFn({ data: { projectId } }) });
   const savedByProvider = useMemo(() => {
     const m = new Map<string, SavedKey>();
     (keys.data ?? []).forEach((k: any) => m.set(k.provider, k));

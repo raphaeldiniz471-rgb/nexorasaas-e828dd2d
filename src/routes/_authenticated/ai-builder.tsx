@@ -880,6 +880,13 @@ function BuilderPage() {
                   {internalView === "conectores" && <ConfiguracoesModule />}
                   {internalView === "dominios" && <DominiosModule />}
                   {internalView === "analytics" && <RelatoriosModule />}
+                  {(internalView === "editor" || internalView === "paginas" || internalView === "estilos" || internalView === "midia" || internalView === "seo") && (
+                    <SiteWorkspace
+                      projectId={activeId}
+                      initialTab={internalView}
+                      onMissingProject={() => setInternalView("projetos")}
+                    />
+                  )}
                 </div>
               ) : (
                 <>

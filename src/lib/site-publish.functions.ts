@@ -82,8 +82,42 @@ export const publishProject = createServerFn({ method: "POST" })
         throw new Error(error.message);
       }
     }
+    // Garante imagem de capa: se não houver, gera automática via snapshot público.
+    const { data: projRow } = await supabase
+      .from("ai_builder_projects")
+      .select("cover_image_url")
+      .eq("id", proj.id)
+      .maybeSingle();
+    if (!(projRow as { cover_image_url?: string | null } | null)?.cover_image_url) {
+      const auto = `https://image.thum.io/get/width/1920/crop/1080/noanimate/https://mynexora.org/s/${slug}`;
+      await supabase
+        .from("ai_builder_projects")
+        .update({ cover_image_url: auto })
+        .eq("id", proj.id)
+        .eq("user_id", userId);
+    }
     return { slug };
   });
+
+/** Define/atualiza a imagem de capa do projeto. */
+export const setProjectCover = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: unknown) =>
+    z.object({
+      projectId: z.string().uuid(),
+      url: z.string().url().nullable(),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("ai_builder_projects")
+      .update({ cover_image_url: data.url })
+      .eq("id", data.projectId)
+      .eq("user_id", context.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true, url: data.url };
+  });
+
 
 /** Retorna o slug publicado do projeto, se houver. */
 export const getProjectPublication = createServerFn({ method: "GET" })
@@ -132,7 +166,7 @@ export const listMySites = createServerFn({ method: "GET" })
     const [projects, published, domains] = await Promise.all([
       supabase
         .from("ai_builder_projects")
-        .select("id,name,updated_at,current_version_id")
+        .select("id,name,updated_at,current_version_id,cover_image_url")
         .eq("user_id", userId)
         .order("updated_at", { ascending: false }),
       supabase.from("published_sites").select("project_id,slug,updated_at").eq("user_id", userId),
@@ -151,6 +185,7 @@ export const listMySites = createServerFn({ method: "GET" })
       name: p.name,
       updated_at: p.updated_at,
       hasVersion: !!p.current_version_id,
+      coverImageUrl: (p as { cover_image_url?: string | null }).cover_image_url ?? null,
       publication: pubMap.get(p.id) ?? null,
       domains: domMap.get(p.id) ?? [],
     }));

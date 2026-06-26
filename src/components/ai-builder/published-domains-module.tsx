@@ -196,11 +196,23 @@ export function PublishedDomainsModule() {
             const updated = new Date(s.publication!.updated_at ?? s.updated_at).toLocaleDateString("pt-BR");
             const hasDomain = s.domains.length > 0;
             return (
-              <Card key={s.id} className="p-4 space-y-3">
+              <Card key={s.id} className="overflow-hidden p-0">
+                <div className="aspect-video w-full bg-muted/30 overflow-hidden border-b border-border/40">
+                  {(s as unknown as { coverImageUrl?: string | null }).coverImageUrl ? (
+                    <img
+                      src={(s as unknown as { coverImageUrl?: string | null }).coverImageUrl!}
+                      alt={s.name}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="grid h-full w-full place-items-center text-muted-foreground">
+                      <Globe className="h-6 w-6 opacity-40" />
+                    </div>
+                  )}
+                </div>
+                <div className="p-4 space-y-3">
                 <div className="flex items-start gap-3">
-                  <div className="h-9 w-9 rounded-lg bg-violet-500/15 grid place-items-center shrink-0">
-                    <Globe className="h-4 w-4 text-violet-400" />
-                  </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-medium truncate">{s.name}</div>
                     <div className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
@@ -311,6 +323,7 @@ export function PublishedDomainsModule() {
                       <Settings2 className="h-3.5 w-3.5" /> DNS
                     </Button>
                   )}
+                </div>
                 </div>
               </Card>
             );

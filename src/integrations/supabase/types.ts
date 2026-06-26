@@ -144,6 +144,7 @@ export type Database = {
       }
       ai_builder_projects: {
         Row: {
+          cover_image_url: string | null
           created_at: string
           current_version_id: string | null
           id: string
@@ -153,6 +154,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          cover_image_url?: string | null
           created_at?: string
           current_version_id?: string | null
           id?: string
@@ -162,6 +164,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          cover_image_url?: string | null
           created_at?: string
           current_version_id?: string | null
           id?: string

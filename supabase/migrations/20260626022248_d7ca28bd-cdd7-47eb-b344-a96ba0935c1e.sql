@@ -1,0 +1,1 @@
+ALTER TABLE public.ai_builder_projects ADD COLUMN IF NOT EXISTS cover_image_url TEXT;

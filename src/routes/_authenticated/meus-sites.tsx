@@ -57,11 +57,18 @@ export function MySitesPage() {
           {sites.data.map((s) => {
             const pubUrl = s.publication ? `https://mynexora.org/s/${s.publication.slug}` : null;
             return (
-              <Card key={s.id} className="p-4 space-y-3">
+              <Card key={s.id} className="overflow-hidden p-0 space-y-0">
+                <div className="aspect-video w-full bg-muted/30 overflow-hidden">
+                  {s.coverImageUrl ? (
+                    <img src={s.coverImageUrl} alt={s.name} loading="lazy" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="h-full w-full grid place-items-center text-[11px] text-muted-foreground">
+                      <Rocket className="h-6 w-6 opacity-40" />
+                    </div>
+                  )}
+                </div>
+                <div className="p-4 space-y-3">
                 <div className="flex items-start gap-3">
-                  <div className="h-9 w-9 rounded-lg bg-violet-500/15 grid place-items-center shrink-0">
-                    <Rocket className="h-4 w-4 text-violet-400" />
-                  </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-medium truncate">{s.name}</div>
                     <div className="text-[11px] text-muted-foreground">Atualizado {new Date(s.updated_at).toLocaleDateString("pt-BR")}</div>
@@ -104,6 +111,7 @@ export function MySitesPage() {
                   <Button asChild size="sm" variant="ghost" className="gap-1">
                     <Link to="/dominios"><Globe className="h-3.5 w-3.5" /> Domínio</Link>
                   </Button>
+                </div>
                 </div>
               </Card>
             );

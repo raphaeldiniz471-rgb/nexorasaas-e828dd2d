@@ -227,8 +227,8 @@ function ConnectorDrawer({ connector, projectId, onClose, savedId, onChanged }: 
   const logsFn = useServerFn(listConnectorLogs);
 
   const logs = useQuery({
-    queryKey: ["connector-logs", connector?.id],
-    queryFn: () => logsFn({ data: { provider: connector!.id, limit: 5 } }),
+    queryKey: ["connector-logs", projectId, connector?.id],
+    queryFn: () => logsFn({ data: { projectId, provider: connector!.id, limit: 5 } }),
     enabled: !!connector,
   });
 
@@ -249,7 +249,7 @@ function ConnectorDrawer({ connector, projectId, onClose, savedId, onChanged }: 
   const doTest = async () => {
     setBusy("test"); setResult(null);
     try {
-      const r = await testFn({ data: { provider: connector.id, fields } });
+      const r = await testFn({ data: { projectId, provider: connector.id, fields } });
       setResult({ ok: r.ok, message: r.message });
       r.ok ? toast.success("Conexão validada") : toast.error(r.message);
     } catch (e: any) { toast.error(e?.message ?? "Falha"); }
@@ -258,7 +258,7 @@ function ConnectorDrawer({ connector, projectId, onClose, savedId, onChanged }: 
   const doSave = async () => {
     setBusy("save");
     try {
-      await saveFn({ data: { provider: connector.id, fields } });
+      await saveFn({ data: { projectId, provider: connector.id, fields } });
       toast.success(`${connector.name} salvo`);
       onChanged();
     } catch (e: any) { toast.error(e?.message ?? "Falha ao salvar"); }

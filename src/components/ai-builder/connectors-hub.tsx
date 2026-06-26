@@ -204,16 +204,17 @@ function ConnectorsHubInner({ projectId }: { projectId: string }) {
 
       <ConnectorDrawer
         connector={editing}
+        projectId={projectId}
         onClose={() => setEditing(null)}
         savedId={editing ? savedByProvider.get(editing.id)?.id ?? null : null}
-        onChanged={() => qc.invalidateQueries({ queryKey: ["user-api-keys"] })}
+        onChanged={() => qc.invalidateQueries({ queryKey: ["user-api-keys", projectId] })}
       />
     </div>
   );
 }
 
-function ConnectorDrawer({ connector, onClose, savedId, onChanged }: {
-  connector: Connector | null; onClose: () => void; savedId: string | null; onChanged: () => void;
+function ConnectorDrawer({ connector, projectId, onClose, savedId, onChanged }: {
+  connector: Connector | null; projectId: string; onClose: () => void; savedId: string | null; onChanged: () => void;
 }) {
   const [fields, setFields] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<"test" | "save" | "delete" | null>(null);

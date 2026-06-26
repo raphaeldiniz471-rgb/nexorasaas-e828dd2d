@@ -22,7 +22,7 @@ export const CONNECTORS: Connector[] = [
   // ===== FREE =====
   { id: "supabase", name: "Supabase", category: "Banco de Dados", plan: "free", fields: [K("url","Project URL"), K("anon_key","Anon Key", true)] },
   { id: "firebase", name: "Firebase", category: "Banco de Dados", plan: "free", fields: [K("config","Config JSON", true)] },
-  { id: "sqlite", name: "SQLite (interno)", category: "Banco de Dados", plan: "free", fields: [K("db_name","Nome do banco","Ex: app.db")] },
+  { id: "sqlite", name: "SQLite (interno)", category: "Banco de Dados", plan: "free", fields: [K("db_name","Nome do banco", false, "Ex: app.db")] },
 
   { id: "google_login", name: "Google Login", category: "Autenticação", plan: "free", fields: [K("client_id","Client ID"), K("client_secret","Client Secret", true)] },
   { id: "github_login", name: "GitHub Login", category: "Autenticação", plan: "free", fields: [K("client_id","Client ID"), K("client_secret","Client Secret", true)] },

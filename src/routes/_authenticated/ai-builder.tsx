@@ -878,7 +878,7 @@ function BuilderPage() {
                     <span className="font-semibold capitalize text-white/85">{internalView}</span>
                   </div>
                   {internalView === "projetos" && <ProjetosModule />}
-                  {internalView === "conectores" && <ConfiguracoesModule />}
+                  {internalView === "conectores" && <ConfiguracoesModule projectId={activeId} />}
                   {internalView === "dominios" && <DominiosModule />}
                   {internalView === "analytics" && <RelatoriosModule />}
                   {(internalView === "editor" || internalView === "paginas" || internalView === "estilos" || internalView === "midia" || internalView === "seo") && (

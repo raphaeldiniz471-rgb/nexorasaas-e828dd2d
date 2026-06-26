@@ -3,16 +3,19 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const fieldsSchema = z.record(z.string(), z.string().max(8192));
+const projectIdSchema = z.string().uuid();
 
-export const listUserApiKeys = createServerFn({ method: "GET" })
+export const listUserApiKeys = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { data, error } = await context.supabase
+  .inputValidator((d: { projectId: string }) => z.object({ projectId: projectIdSchema }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase
       .from("user_api_keys")
-      .select("id,provider,label,status,last_tested_at,created_at")
+      .select("id,provider,label,status,last_tested_at,created_at,project_id")
+      .eq("project_id", data.projectId)
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
-    return data ?? [];
+    return rows ?? [];
   });
 
 export const getUserApiKey = createServerFn({ method: "POST" })
@@ -27,21 +30,44 @@ export const getUserApiKey = createServerFn({ method: "POST" })
 
 export const saveUserApiKey = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { provider: string; label?: string; fields: Record<string,string> }) =>
+  .inputValidator((d: { projectId: string; provider: string; label?: string; fields: Record<string,string> }) =>
     z.object({
+      projectId: projectIdSchema,
       provider: z.string().min(1).max(64),
       label: z.string().max(120).optional(),
       fields: fieldsSchema,
     }).parse(d))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("user_api_keys").upsert({
-      user_id: context.userId,
-      provider: data.provider,
-      label: data.label ?? "default",
-      fields: data.fields,
-      status: "saved",
-    }, { onConflict: "user_id,provider,label" });
-    if (error) throw new Error(error.message);
+    // Ownership check
+    const { data: proj, error: pErr } = await context.supabase
+      .from("ai_builder_projects").select("id").eq("id", data.projectId).maybeSingle();
+    if (pErr) throw new Error(pErr.message);
+    if (!proj) throw new Error("Projeto não encontrado");
+
+    const label = data.label ?? "default";
+    // Upsert via select+update/insert to leverage partial unique index
+    const { data: existing } = await context.supabase
+      .from("user_api_keys").select("id")
+      .eq("user_id", context.userId)
+      .eq("project_id", data.projectId)
+      .eq("provider", data.provider)
+      .eq("label", label).maybeSingle();
+
+    if (existing?.id) {
+      const { error } = await context.supabase.from("user_api_keys")
+        .update({ fields: data.fields, status: "saved" }).eq("id", existing.id);
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await context.supabase.from("user_api_keys").insert({
+        user_id: context.userId,
+        project_id: data.projectId,
+        provider: data.provider,
+        label,
+        fields: data.fields,
+        status: "saved",
+      });
+      if (error) throw new Error(error.message);
+    }
     return { ok: true };
   });
 
@@ -56,10 +82,12 @@ export const deleteUserApiKey = createServerFn({ method: "POST" })
 
 export const listConnectorLogs = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { provider?: string; limit?: number }) =>
-    z.object({ provider: z.string().optional(), limit: z.number().int().min(1).max(50).optional() }).parse(d))
+  .inputValidator((d: { projectId: string; provider?: string; limit?: number }) =>
+    z.object({ projectId: projectIdSchema, provider: z.string().optional(), limit: z.number().int().min(1).max(50).optional() }).parse(d))
   .handler(async ({ data, context }) => {
-    let q = context.supabase.from("connector_logs").select("*").order("created_at", { ascending: false }).limit(data.limit ?? 20);
+    let q = context.supabase.from("connector_logs").select("*")
+      .eq("project_id", data.projectId)
+      .order("created_at", { ascending: false }).limit(data.limit ?? 20);
     if (data.provider) q = q.eq("provider", data.provider);
     const { data: rows, error } = await q;
     if (error) throw new Error(error.message);
@@ -68,14 +96,13 @@ export const listConnectorLogs = createServerFn({ method: "POST" })
 
 export const testConnector = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { provider: string; fields: Record<string,string> }) =>
-    z.object({ provider: z.string().min(1).max(64), fields: fieldsSchema }).parse(d))
+  .inputValidator((d: { projectId: string; provider: string; fields: Record<string,string> }) =>
+    z.object({ projectId: projectIdSchema, provider: z.string().min(1).max(64), fields: fieldsSchema }).parse(d))
   .handler(async ({ data, context }) => {
     const start = Date.now();
     let status: "ok" | "fail" = "ok";
     let message = "Credenciais salvas e validadas.";
     try {
-      // Probe HTTP genérico (somente quando há URL declarada nos fields)
       const url = data.fields.url || data.fields.webhook_url || data.fields.endpoint || data.fields.base_url || data.fields.host;
       if (url && /^https?:\/\//i.test(url)) {
         const ctrl = new AbortController();
@@ -85,7 +112,6 @@ export const testConnector = createServerFn({ method: "POST" })
         if (!res || res.status >= 500) { status = "fail"; message = res ? `HTTP ${res.status}` : "Sem resposta"; }
         else message = `HTTP ${res.status} em ${Date.now() - start}ms`;
       } else {
-        // Sem URL: aceita como configuração válida (validação real fica para Fase 2).
         const hasAnyValue = Object.values(data.fields).some(v => (v ?? "").trim().length > 0);
         if (!hasAnyValue) { status = "fail"; message = "Preencha ao menos um campo."; }
       }
@@ -94,7 +120,7 @@ export const testConnector = createServerFn({ method: "POST" })
     }
     const latency = Date.now() - start;
     await context.supabase.from("connector_logs").insert({
-      user_id: context.userId, provider: data.provider, action: "test",
+      user_id: context.userId, project_id: data.projectId, provider: data.provider, action: "test",
       status, message, latency_ms: latency,
     });
     return { ok: status === "ok", status, message, latency };

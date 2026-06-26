@@ -446,6 +446,7 @@ export type Database = {
           id: string
           latency_ms: number | null
           message: string | null
+          project_id: string | null
           provider: string
           status: string
           user_id: string
@@ -456,6 +457,7 @@ export type Database = {
           id?: string
           latency_ms?: number | null
           message?: string | null
+          project_id?: string | null
           provider: string
           status: string
           user_id: string
@@ -466,11 +468,20 @@ export type Database = {
           id?: string
           latency_ms?: number | null
           message?: string | null
+          project_id?: string | null
           provider?: string
           status?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "connector_logs_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       crm_activities: {
         Row: {
@@ -2001,6 +2012,7 @@ export type Database = {
           id: string
           label: string | null
           last_tested_at: string | null
+          project_id: string | null
           provider: string
           status: string
           updated_at: string
@@ -2012,6 +2024,7 @@ export type Database = {
           id?: string
           label?: string | null
           last_tested_at?: string | null
+          project_id?: string | null
           provider: string
           status?: string
           updated_at?: string
@@ -2023,12 +2036,21 @@ export type Database = {
           id?: string
           label?: string | null
           last_tested_at?: string | null
+          project_id?: string | null
           provider?: string
           status?: string
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_api_keys_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {

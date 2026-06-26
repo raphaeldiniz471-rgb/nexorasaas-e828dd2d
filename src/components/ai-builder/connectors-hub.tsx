@@ -20,7 +20,18 @@ import { toast } from "sonner";
 
 type SavedKey = { id: string; provider: string; label: string | null; status: string; last_tested_at: string | null };
 
-export function ConnectorsHub() {
+export function ConnectorsHub({ projectId }: { projectId: string | null }) {
+  if (!projectId) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-[#06081a] text-center text-sm text-white/50 p-8">
+        Selecione ou crie um site para gerenciar conectores deste projeto.
+      </div>
+    );
+  }
+  return <ConnectorsHubInner projectId={projectId} />;
+}
+
+function ConnectorsHubInner({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("Todos");
@@ -40,7 +51,7 @@ export function ConnectorsHub() {
   const isPro = profile.data?.plan === "pro";
 
   const listFn = useServerFn(listUserApiKeys);
-  const keys = useQuery({ queryKey: ["user-api-keys"], queryFn: () => listFn() });
+  const keys = useQuery({ queryKey: ["user-api-keys", projectId], queryFn: () => listFn({ data: { projectId } }) });
   const savedByProvider = useMemo(() => {
     const m = new Map<string, SavedKey>();
     (keys.data ?? []).forEach((k: any) => m.set(k.provider, k));
@@ -193,16 +204,17 @@ export function ConnectorsHub() {
 
       <ConnectorDrawer
         connector={editing}
+        projectId={projectId}
         onClose={() => setEditing(null)}
         savedId={editing ? savedByProvider.get(editing.id)?.id ?? null : null}
-        onChanged={() => qc.invalidateQueries({ queryKey: ["user-api-keys"] })}
+        onChanged={() => qc.invalidateQueries({ queryKey: ["user-api-keys", projectId] })}
       />
     </div>
   );
 }
 
-function ConnectorDrawer({ connector, onClose, savedId, onChanged }: {
-  connector: Connector | null; onClose: () => void; savedId: string | null; onChanged: () => void;
+function ConnectorDrawer({ connector, projectId, onClose, savedId, onChanged }: {
+  connector: Connector | null; projectId: string; onClose: () => void; savedId: string | null; onChanged: () => void;
 }) {
   const [fields, setFields] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<"test" | "save" | "delete" | null>(null);
@@ -215,8 +227,8 @@ function ConnectorDrawer({ connector, onClose, savedId, onChanged }: {
   const logsFn = useServerFn(listConnectorLogs);
 
   const logs = useQuery({
-    queryKey: ["connector-logs", connector?.id],
-    queryFn: () => logsFn({ data: { provider: connector!.id, limit: 5 } }),
+    queryKey: ["connector-logs", projectId, connector?.id],
+    queryFn: () => logsFn({ data: { projectId, provider: connector!.id, limit: 5 } }),
     enabled: !!connector,
   });
 
@@ -237,7 +249,7 @@ function ConnectorDrawer({ connector, onClose, savedId, onChanged }: {
   const doTest = async () => {
     setBusy("test"); setResult(null);
     try {
-      const r = await testFn({ data: { provider: connector.id, fields } });
+      const r = await testFn({ data: { projectId, provider: connector.id, fields } });
       setResult({ ok: r.ok, message: r.message });
       r.ok ? toast.success("Conexão validada") : toast.error(r.message);
     } catch (e: any) { toast.error(e?.message ?? "Falha"); }
@@ -246,7 +258,7 @@ function ConnectorDrawer({ connector, onClose, savedId, onChanged }: {
   const doSave = async () => {
     setBusy("save");
     try {
-      await saveFn({ data: { provider: connector.id, fields } });
+      await saveFn({ data: { projectId, provider: connector.id, fields } });
       toast.success(`${connector.name} salvo`);
       onChanged();
     } catch (e: any) { toast.error(e?.message ?? "Falha ao salvar"); }

@@ -401,8 +401,9 @@ function BuilderPage() {
   const html = detail.data?.current?.html ?? "";
   const messages = detail.data?.messages ?? [];
   const rawProjectName = detail.data?.project?.name?.trim();
-  const projectLabel =
-    rawProjectName && !rawProjectName.toLowerCase().includes("novo site")
+  const projectLabel = !activeId
+    ? "Criar Novo Site"
+    : rawProjectName && !rawProjectName.toLowerCase().includes("novo site")
       ? rawProjectName
       : "Novo projeto";
   const progressPct = Math.min(100, Math.round((messages.length / 12) * 100));

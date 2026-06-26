@@ -425,8 +425,10 @@ export async function searchAndStoreSiteImages(
   // ── Detecta nicho a partir das queries originais e troca por queries curadas ──
   const niche = detectNicheFromQueries(queries, mood);
   const pack = niche ? NICHE_PACKS[niche] : null;
-  const effectiveQueries = pack ? pack.queries : queries;
-  const fallbackPool = pack ? pack.fallbacks : FALLBACK_IMAGES;
+  // Embaralha queries e fallbacks por geração → dois sites do mesmo nicho recebem imagens distintas.
+  const shuffle = <T,>(arr: T[]) => arr.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+  const effectiveQueries = shuffle(pack ? pack.queries : queries);
+  const fallbackPool = shuffle(pack ? pack.fallbacks : FALLBACK_IMAGES);
 
   const uniqueQueries = [...new Set(effectiveQueries.map((q) => q.trim()).filter(Boolean))].slice(0, 4);
 
@@ -441,8 +443,8 @@ export async function searchAndStoreSiteImages(
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              query: `${query} editorial photography cinematic lighting no text no watermark`,
-              limit: 8,
+              query: `${query} ultra high resolution 4k editorial photography cinematic lighting professional no text no watermark no logo`,
+              limit: 12,
               sources: ["images"],
             }),
             signal: AbortSignal.timeout(10_000),

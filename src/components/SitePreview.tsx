@@ -127,6 +127,15 @@ export function SitePreview({
   const featuresVariant = spec.style?.featuresVariant ?? "grid";
   const testimonialsVariant = spec.style?.testimonialsVariant ?? "grid";
   const faqVariant = spec.style?.faqVariant ?? "accordion";
+  const navVariant = spec.style?.navVariant ?? "split";
+  const footerVariant = spec.style?.footerVariant ?? "minimal";
+  const ctaVariant = spec.style?.ctaVariant ?? "card";
+  const buttonShape = spec.style?.buttonShape ?? "pill";
+  const accentStyle = spec.style?.accentStyle ?? "gradient";
+  const btnRadius = buttonShape === "pill" ? "9999px" : buttonShape === "rounded" ? "14px" : "6px";
+  const accentBg = accentStyle === "solid" ? p.accent : accentStyle === "outline" ? "transparent" : accentGrad;
+  const accentBorder = accentStyle === "outline" ? `1px solid ${p.accent}` : "none";
+  const accentColor = accentStyle === "outline" ? p.accent : p.bg;
   const contactHref =
     spec.contact.whatsapp || spec.contact.phone
       ? `https://wa.me/${(spec.contact.whatsapp || spec.contact.phone).replace(/\D/g, "")}`

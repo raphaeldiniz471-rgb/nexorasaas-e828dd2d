@@ -166,7 +166,7 @@ export const listMySites = createServerFn({ method: "GET" })
     const [projects, published, domains] = await Promise.all([
       supabase
         .from("ai_builder_projects")
-        .select("id,name,updated_at,current_version_id")
+        .select("id,name,updated_at,current_version_id,cover_image_url")
         .eq("user_id", userId)
         .order("updated_at", { ascending: false }),
       supabase.from("published_sites").select("project_id,slug,updated_at").eq("user_id", userId),
@@ -185,6 +185,7 @@ export const listMySites = createServerFn({ method: "GET" })
       name: p.name,
       updated_at: p.updated_at,
       hasVersion: !!p.current_version_id,
+      coverImageUrl: (p as { cover_image_url?: string | null }).cover_image_url ?? null,
       publication: pubMap.get(p.id) ?? null,
       domains: domMap.get(p.id) ?? [],
     }));

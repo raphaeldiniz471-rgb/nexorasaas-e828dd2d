@@ -204,10 +204,8 @@ function BuilderPage() {
     window.addEventListener("pointerup", stop);
   };
 
-  // Auto-select most recent
-  useEffect(() => {
-    if (!activeId && projects.data?.[0]) setActiveId(projects.data[0].id);
-  }, [projects.data, activeId]);
+  // Nunca selecionar projeto automaticamente — entrada padrão = "Criar Novo Site".
+  // Projetos existentes ficam acessíveis apenas pela aba "Meus Sites".
 
   const detail = useQuery({
     queryKey: ["aib-project", activeId],

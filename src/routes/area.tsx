@@ -781,23 +781,6 @@ function AreaAluno() {
             <Stat label="Módulos" value="20" />
             <Stat label="Projetos" value="4" />
           </div>
-          <Link
-            to="/gerador"
-            className="group mt-6 flex items-center justify-between gap-4 rounded-2xl border border-violet-400/30 bg-gradient-to-r from-violet-500/10 to-sky-400/10 p-5 transition hover:border-violet-400/60"
-          >
-            <div>
-              <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-violet-300">
-                <Sparkles className="h-3.5 w-3.5" /> Novo
-              </div>
-              <div className="mt-1.5 text-base font-semibold">Gerador de Sites com IA</div>
-              <div className="text-xs text-muted-foreground">
-                Descreva sua ideia e receba um site premium em segundos.
-              </div>
-            </div>
-            <span className="rounded-full bg-gradient-to-r from-violet-500 to-sky-400 px-4 py-2 text-xs font-semibold text-black transition group-hover:opacity-90">
-              Abrir
-            </span>
-          </Link>
         </div>
 
         <Tabs defaultValue="modulos" className="mt-10">

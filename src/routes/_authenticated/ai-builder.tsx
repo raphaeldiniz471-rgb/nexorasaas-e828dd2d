@@ -509,6 +509,13 @@ function BuilderPage() {
   const normalizedHtml = html ? normalizeWhatsAppLinks(html).html : html;
   const previewHtml =
     editMode && normalizedHtml ? normalizedHtml.replace(/<\/body>/i, EDITOR_SCRIPT + "</body>") : normalizedHtml;
+  const previewToken = (detail.data?.project as { preview_token?: string } | undefined)?.preview_token ?? "";
+  const externalPreviewUrl =
+    activeId && previewToken ? `/api/public/preview/${activeId}?t=${previewToken}&v=${detail.data?.current?.id ?? ""}` : "";
+  const openExternalPreview = () => {
+    if (!externalPreviewUrl) { setPreviewDevice("desktop"); setPreviewOpen(true); return; }
+    window.open(externalPreviewUrl, "_blank", "noopener,noreferrer");
+  };
 
   const handleSaveEdit = async () => {
     if (!activeId || !iframeRef.current) return;

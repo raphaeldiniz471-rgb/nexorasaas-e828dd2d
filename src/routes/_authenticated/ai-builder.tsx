@@ -90,6 +90,7 @@ import { ConnectorsHub as ConfiguracoesModule } from "@/components/ai-builder/co
 import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
 import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
+import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??
@@ -505,8 +506,9 @@ function BuilderPage() {
 
   // ===== Visual editor script (injected into iframe when editMode on) =====
   const EDITOR_SCRIPT = `<style>[data-nx-edit]:hover{outline:2px dashed #8b5cf6!important;outline-offset:2px;cursor:text}[data-nx-edit][contenteditable=true]:focus{outline:2px solid #8b5cf6!important}</style><script>(function(){var sel='h1,h2,h3,h4,h5,h6,p,span,a,li,button,strong,em,blockquote,td,th,label';document.querySelectorAll(sel).forEach(function(el){if(el.children.length===0||[].every.call(el.children,function(c){return['BR','STRONG','EM','SPAN','A','B','I','U'].indexOf(c.tagName)>=0})){el.setAttribute('data-nx-edit','1');el.setAttribute('contenteditable','true');el.addEventListener('click',function(e){e.preventDefault()});}});window.addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.type!=='nx-get-html')return;document.querySelectorAll('[data-nx-edit]').forEach(function(el){el.removeAttribute('data-nx-edit');el.removeAttribute('contenteditable')});parent.postMessage({type:'nx-html',html:'<!DOCTYPE html>'+document.documentElement.outerHTML},e.origin);});})();</script>`;
+  const normalizedHtml = html ? normalizeWhatsAppLinks(html).html : html;
   const previewHtml =
-    editMode && html ? html.replace(/<\/body>/i, EDITOR_SCRIPT + "</body>") : html;
+    editMode && normalizedHtml ? normalizedHtml.replace(/<\/body>/i, EDITOR_SCRIPT + "</body>") : normalizedHtml;
 
   const handleSaveEdit = async () => {
     if (!activeId || !iframeRef.current) return;
@@ -558,10 +560,13 @@ function BuilderPage() {
         await new Promise((r) => setTimeout(r, 180));
       }
       const canonical = publishedSlug ? `${PUBLIC_SITE_ORIGIN}/s/${publishedSlug}` : null;
-      const { html: fixed, applied } = autoFixSite(html, {
+      const { html: fixed0, applied } = autoFixSite(html, {
         coverImageUrl: coverUrl,
         canonicalUrl: canonical,
       });
+      const wa = normalizeWhatsAppLinks(fixed0);
+      const fixed = wa.html;
+      if (wa.changed > 0) applied.push(`WhatsApp: ${wa.changed} link(s) padronizado(s) para wa.me`);
       if (fixed !== html) {
         await saveEditFn({ data: { projectId: activeId, html: fixed } });
         await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
@@ -1413,12 +1418,20 @@ function BuilderPage() {
             <iframe
               key={previewKey}
               title="Pré-visualização completa"
-              srcDoc={html}
+              srcDoc={previewHtml}
               style={{ width: VIEWPORTS[previewDevice].w, height: "100%", minHeight: "calc(100vh - 120px)" }}
               className="rounded-xl border border-white/10 bg-white shadow-2xl shadow-black/60 transition-all"
               sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
             />
           </div>
+          <button
+            type="button"
+            onClick={() => setPreviewOpen(false)}
+            aria-label="Fechar pré-visualização"
+            className="fixed top-4 right-4 z-[70] inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white backdrop-blur-md ring-1 ring-white/20 shadow-lg hover:bg-white/20 transition"
+          >
+            <X className="h-4 w-4" /> Fechar
+          </button>
         </div>
       )}
       <BriefingWizard

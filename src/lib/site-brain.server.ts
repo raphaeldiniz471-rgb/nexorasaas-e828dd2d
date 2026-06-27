@@ -188,12 +188,14 @@ function detectCity(prompt: string): string {
 export async function analyzePrompt(prompt: string, userId: string): Promise<PromptAnalysis> {
   const niche = detectNiche(prompt);
   const city = detectCity(prompt);
+  const projectType = detectProjectType(prompt);
+  const explicitSales = detectSalesPage(prompt) || projectType === "sales" || projectType === "landing";
   const base: PromptAnalysis = {
     niche,
     subniche: "",
     audience: "",
     city,
-    goal: niche === "saas" ? "trial/lead" : niche === "ecommerce" ? "compra" : "agendamento/contato",
+    goal: projectType === "ecommerce" ? "compra" : projectType === "saas" ? "trial/lead" : "agendamento/contato",
     offer: "",
     differentials: [],
     tone: NICHE_MOOD[niche].vibe,
@@ -201,7 +203,8 @@ export async function analyzePrompt(prompt: string, userId: string): Promise<Pro
     cta: "Fale no WhatsApp",
     businessType: niche,
     brandHints: [],
-    isSalesPage: detectSalesPage(prompt) || niche === "curso" || niche === "saas",
+    isSalesPage: explicitSales,
+    projectType,
   };
 
   try {
@@ -226,6 +229,7 @@ export async function analyzePrompt(prompt: string, userId: string): Promise<Pro
         brandHints: Array.isArray(j.brandHints) ? j.brandHints.slice(0, 6) : [],
         differentials: Array.isArray(j.differentials) ? j.differentials.slice(0, 6) : [],
         isSalesPage: base.isSalesPage,
+        projectType: base.projectType,
       };
     }
   } catch (err) {

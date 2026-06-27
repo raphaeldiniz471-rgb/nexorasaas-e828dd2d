@@ -205,10 +205,14 @@ function ChatPane({ conversation, me, onBack }: {
   const [reply, setReply] = useState<Message | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [aiThinking, setAiThinking] = useState(false);
   const [chatSearch, setChatSearch] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const aiReplyFn = useServerFn(nxAiReply);
+  const aiToggleFn = useServerFn(nxAiToggle);
+  const aiEnabled = conversation.ai_enabled !== false;
 
   const { data: messages = [] } = useQuery<Message[]>({
     queryKey: ["nx-messages", conversation.id],

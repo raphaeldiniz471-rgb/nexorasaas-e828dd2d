@@ -87,6 +87,20 @@ export interface PromptAnalysis {
   cta: string;
   businessType: string;
   brandHints: string[];
+  isSalesPage?: boolean;
+}
+
+const SALES_PAGE_HINTS = [
+  "página de venda", "pagina de venda", "página de vendas", "pagina de vendas",
+  "landing page", "landing", "página de captura", "pagina de captura",
+  "página de lançamento", "pagina de lançamento", "squeeze page",
+  "página de oferta", "pagina de oferta", "vsl", "carta de venda",
+  "infoprodut", "lançamento", "lancamento", "checkout", "alta conversão",
+];
+
+export function detectSalesPage(prompt: string): boolean {
+  const p = prompt.toLowerCase();
+  return SALES_PAGE_HINTS.some((h) => p.includes(h));
 }
 
 function detectNiche(prompt: string): NicheKey {
@@ -119,6 +133,7 @@ export async function analyzePrompt(prompt: string, userId: string): Promise<Pro
     cta: "Fale no WhatsApp",
     businessType: niche,
     brandHints: [],
+    isSalesPage: detectSalesPage(prompt) || niche === "curso" || niche === "saas",
   };
 
   try {
@@ -142,6 +157,7 @@ export async function analyzePrompt(prompt: string, userId: string): Promise<Pro
         niche: (j.niche && (j.niche as NicheKey) in NICHE_SECTIONS ? (j.niche as NicheKey) : niche),
         brandHints: Array.isArray(j.brandHints) ? j.brandHints.slice(0, 6) : [],
         differentials: Array.isArray(j.differentials) ? j.differentials.slice(0, 6) : [],
+        isSalesPage: base.isSalesPage,
       };
     }
   } catch (err) {

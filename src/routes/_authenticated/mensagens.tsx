@@ -345,14 +345,20 @@ function ChatPane({ conversation, me, onBack }: {
           {online && <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-card" />}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-semibold truncate">{me.isAdmin ? name : "Equipe Nexora"}</div>
+          <div className="text-sm font-semibold truncate flex items-center gap-1.5">
+            {me.isAdmin ? name : "Suporte Nexora"}
+            {!me.isAdmin && aiEnabled && <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30"><Sparkles className="h-2.5 w-2.5" />IA</span>}
+          </div>
           <div className="text-[11px] text-muted-foreground">
-            {typing ? <span className="text-emerald-400">digitando...</span> : online ? "online" : conversation.profile?.last_seen_at ? `visto ${timeAgo(conversation.profile.last_seen_at)}` : "offline"}
+            {aiThinking ? <span className="text-violet-300">IA digitando...</span> : typing ? <span className="text-emerald-400">digitando...</span> : online ? "online" : conversation.profile?.last_seen_at ? `visto ${timeAgo(conversation.profile.last_seen_at)}` : (!me.isAdmin && aiEnabled ? "responde em segundos" : "offline")}
           </div>
         </div>
         <button onClick={() => setShowSearch((s) => !s)} className="p-2 hover:bg-muted/40 rounded-md"><Search className="h-4 w-4" /></button>
         {me.isAdmin && (
           <>
+            <Button size="sm" variant={aiEnabled ? "default" : "outline"} onClick={async () => { await aiToggleFn({ data: { conversationId: conversation.id, enabled: !aiEnabled } }); qc.invalidateQueries({ queryKey: ["nx-conversations"] }); toast.success(aiEnabled ? "IA pausada — você assumiu" : "IA reativada"); }} className="hidden sm:flex gap-1.5">
+              <Sparkles className="h-3.5 w-3.5" />{aiEnabled ? "IA on" : "Assumido"}
+            </Button>
             <Button size="sm" variant="outline" onClick={() => setStatus("in_progress")} className="hidden sm:flex">Em andamento</Button>
             <Button size="sm" variant="outline" onClick={() => setStatus("resolved")} className="hidden sm:flex">Resolver</Button>
             <button onClick={removeConv} className="p-2 hover:bg-rose-500/10 text-rose-400 rounded-md"><Trash2 className="h-4 w-4" /></button>

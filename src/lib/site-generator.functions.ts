@@ -1143,7 +1143,29 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
           cardRadius: plan.cardRadius,
           buttonShape: plan.buttonShape,
           accentStyle: plan.accentStyle,
-          sectionOrder: plan.sectionOrder,
+          sectionOrder: (() => {
+            const base = [...plan.sectionOrder];
+            if (!analysis.isSalesPage || !site.sales) return base;
+            // Insere blocos de sales-page em ordem de conversão (PAS + oferta).
+            const insertAfter = (anchor: string, items: string[]) => {
+              const idx = base.indexOf(anchor);
+              if (idx >= 0) base.splice(idx + 1, 0, ...items);
+              else base.push(...items);
+            };
+            const additions: { anchor: string; key: string; has: boolean }[] = [
+              { anchor: "hero", key: "problem", has: !!site.sales.problem },
+              { anchor: "problem", key: "solution", has: !!site.sales.solution },
+              { anchor: "features", key: "process", has: !!site.sales.process },
+              { anchor: "testimonials", key: "comparison", has: !!site.sales.comparison },
+              { anchor: "comparison", key: "ctaMid", has: !!site.sales.ctaMid },
+              { anchor: "faq", key: "bonuses", has: !!site.sales.bonuses },
+              { anchor: "bonuses", key: "guarantee", has: !!site.sales.guarantee },
+              { anchor: "guarantee", key: "offer", has: !!site.sales.offer },
+              { anchor: "offer", key: "urgency", has: !!site.sales.urgency },
+            ];
+            for (const a of additions) if (a.has) insertAfter(a.anchor, [a.key]);
+            return base;
+          })(),
         },
       };
       return await addSearchedImages(site, context.userId);

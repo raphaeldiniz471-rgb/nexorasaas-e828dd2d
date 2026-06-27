@@ -7,3 +7,4 @@ Idioma: português. Edições mínimas, sem reconstruções.
 
 ## Memories
 - [Zero-Lovable](mem://constraints/zero-lovable) — proibições de uso da infra Lovable
+- [DATA-FIRST Orchestrator](mem://features/data-first-orchestrator) — pipeline system-builder (entities/states/flows/records), tabelas system_*, server fns e RenderEngine

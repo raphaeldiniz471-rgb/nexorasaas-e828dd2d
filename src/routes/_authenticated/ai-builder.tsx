@@ -897,7 +897,7 @@ function BuilderPage() {
 
             <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
               <div className="mb-3 text-sm font-bold text-white">Ações Rápidas</div>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-6 gap-2">
                 {editMode ? (
                   <Button size="icon" onClick={handleSaveEdit} disabled={savingEdit} title="Salvar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
                     {savingEdit ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
@@ -913,10 +913,13 @@ function BuilderPage() {
                 <Button size="icon" variant="ghost" onClick={improveSite} disabled={!html || sending} title="Aprimorar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
                   <Wand2 className="h-4 w-4" />
                 </Button>
-                <Button size="icon" variant="ghost" onClick={() => setHealthOpen(true)} disabled={!html} title="Saúde" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                <Button size="icon" variant="ghost" onClick={() => setHealthOpen(true)} disabled={!html} title="Saúde do site" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
                   <Activity className="h-4 w-4" />
                 </Button>
-                <Button size="icon" variant="ghost" disabled={!html} title="Publicar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]" onClick={() => {
+                <Button size="icon" variant="ghost" onClick={() => { setPreviewDevice("desktop"); setPreviewOpen(true); }} disabled={!html} title="Visualizar Site" className="h-9 w-9 rounded-lg bg-gradient-to-br from-sky-500/20 to-indigo-500/20 text-sky-200 hover:from-sky-500/30 hover:to-indigo-500/30">
+                  <Eye className="h-4 w-4" />
+                </Button>
+                <Button size="icon" variant="ghost" disabled={!html} title="Publicar" className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-200 hover:from-emerald-500/30 hover:to-teal-500/30" onClick={() => {
                   setSlugInput(publishedSlug ?? slugifySiteName(extractSiteNameFromHtml(detail.data?.current?.html) || detail.data?.project?.name));
                   setPublishOpen(true);
                 }}>

@@ -9,15 +9,25 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const uuid = z.string().uuid();
 
-/** Gera SystemSpec a partir do prompt + projeto e persiste tudo. */
+export const SYSTEM_CATEGORIES = [
+  "web", "ecommerce", "saas", "dashboard", "marketplace", "internal",
+] as const;
+export type SystemCategory = typeof SYSTEM_CATEGORIES[number];
+
+/** Gera SystemSpec a partir do prompt + projeto + categoria (obrigatória) e persiste tudo. */
 export const generateAndPersistSystem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
-    z.object({ projectId: uuid, prompt: z.string().min(3) }).parse(d),
+    z.object({
+      projectId: uuid,
+      prompt: z.string().min(3),
+      category: z.enum(SYSTEM_CATEGORIES),
+    }).parse(d),
   )
   .handler(async ({ data, context }) => {
     const { generateSystemSpec } = await import("./system-spec.server");
-    const spec = await generateSystemSpec(data.prompt, context.userId);
+    const enrichedPrompt = `CATEGORIA OBRIGATÓRIA: ${data.category}\n\n${data.prompt}`;
+    const spec = await generateSystemSpec(enrichedPrompt, context.userId, data.category);
 
     // versão incremental
     const { data: prev } = await context.supabase

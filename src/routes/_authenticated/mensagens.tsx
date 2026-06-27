@@ -11,6 +11,9 @@ import {
   Image as ImageIcon, FileText, Trash2, CornerUpLeft, X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { nxAiReply, nxAiToggle } from "@/lib/nx-ai-support.functions";
+import { Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/mensagens")({ component: Mensagens });
 
@@ -18,13 +21,14 @@ type Conversation = {
   id: string; user_id: string; status: string; assigned_admin_id: string | null;
   last_message_at: string; last_message_preview: string | null;
   unread_for_admin: number; unread_for_user: number;
+  ai_enabled?: boolean;
   profile?: { full_name: string | null; avatar_url: string | null; last_seen_at: string | null };
 };
 type Message = {
   id: string; conversation_id: string; sender_id: string; sender_role: "user" | "admin";
   body: string | null; attachment_url: string | null; attachment_type: string | null;
   attachment_name: string | null; reply_to_id: string | null;
-  read_at: string | null; created_at: string;
+  read_at: string | null; created_at: string; is_ai?: boolean;
 };
 
 const EMOJIS = ["😀","😂","😍","👍","🙏","🔥","🎉","❤️","😎","🤔","👏","✅","🚀","💡","😢","😡"];
@@ -201,10 +205,14 @@ function ChatPane({ conversation, me, onBack }: {
   const [reply, setReply] = useState<Message | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [aiThinking, setAiThinking] = useState(false);
   const [chatSearch, setChatSearch] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const aiReplyFn = useServerFn(nxAiReply);
+  const aiToggleFn = useServerFn(nxAiToggle);
+  const aiEnabled = conversation.ai_enabled !== false;
 
   const { data: messages = [] } = useQuery<Message[]>({
     queryKey: ["nx-messages", conversation.id],
@@ -253,7 +261,19 @@ function ChatPane({ conversation, me, onBack }: {
       conversation_id: conversation.id, sender_id: me.id,
       sender_role: me.isAdmin ? "admin" : "user", body, reply_to_id: reply?.id ?? null,
     });
-    if (error) toast.error("Erro ao enviar mensagem");
+    if (error) { toast.error("Erro ao enviar mensagem"); return; }
+    // User messages trigger Nexora AI Support
+    if (!me.isAdmin && aiEnabled) {
+      setAiThinking(true);
+      try {
+        await aiReplyFn({ data: { conversationId: conversation.id } });
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setAiThinking(false);
+        qc.invalidateQueries({ queryKey: ["nx-messages", conversation.id] });
+      }
+    }
   };
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -325,14 +345,20 @@ function ChatPane({ conversation, me, onBack }: {
           {online && <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-card" />}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-semibold truncate">{me.isAdmin ? name : "Equipe Nexora"}</div>
+          <div className="text-sm font-semibold truncate flex items-center gap-1.5">
+            {me.isAdmin ? name : "Suporte Nexora"}
+            {!me.isAdmin && aiEnabled && <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30"><Sparkles className="h-2.5 w-2.5" />IA</span>}
+          </div>
           <div className="text-[11px] text-muted-foreground">
-            {typing ? <span className="text-emerald-400">digitando...</span> : online ? "online" : conversation.profile?.last_seen_at ? `visto ${timeAgo(conversation.profile.last_seen_at)}` : "offline"}
+            {aiThinking ? <span className="text-violet-300">IA digitando...</span> : typing ? <span className="text-emerald-400">digitando...</span> : online ? "online" : conversation.profile?.last_seen_at ? `visto ${timeAgo(conversation.profile.last_seen_at)}` : (!me.isAdmin && aiEnabled ? "responde em segundos" : "offline")}
           </div>
         </div>
         <button onClick={() => setShowSearch((s) => !s)} className="p-2 hover:bg-muted/40 rounded-md"><Search className="h-4 w-4" /></button>
         {me.isAdmin && (
           <>
+            <Button size="sm" variant={aiEnabled ? "default" : "outline"} onClick={async () => { await aiToggleFn({ data: { conversationId: conversation.id, enabled: !aiEnabled } }); qc.invalidateQueries({ queryKey: ["nx-conversations"] }); toast.success(aiEnabled ? "IA pausada — você assumiu" : "IA reativada"); }} className="hidden sm:flex gap-1.5">
+              <Sparkles className="h-3.5 w-3.5" />{aiEnabled ? "IA on" : "Assumido"}
+            </Button>
             <Button size="sm" variant="outline" onClick={() => setStatus("in_progress")} className="hidden sm:flex">Em andamento</Button>
             <Button size="sm" variant="outline" onClick={() => setStatus("resolved")} className="hidden sm:flex">Resolver</Button>
             <button onClick={removeConv} className="p-2 hover:bg-rose-500/10 text-rose-400 rounded-md"><Trash2 className="h-4 w-4" /></button>
@@ -356,7 +382,10 @@ function ChatPane({ conversation, me, onBack }: {
           const replyTo = m.reply_to_id ? messages.find((x) => x.id === m.reply_to_id) : null;
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"} group`}>
-              <div className={`max-w-[78%] rounded-2xl px-3 py-2 text-sm relative ${mine ? "bg-gradient-to-br from-emerald-600 to-emerald-700 text-white rounded-br-sm" : "bg-card border border-border/60 rounded-bl-sm"}`}>
+              <div className={`max-w-[78%] rounded-2xl px-3 py-2 text-sm relative ${mine ? "bg-gradient-to-br from-emerald-600 to-emerald-700 text-white rounded-br-sm" : m.is_ai ? "bg-gradient-to-br from-violet-500/15 to-blue-500/10 border border-violet-500/30 rounded-bl-sm" : "bg-card border border-border/60 rounded-bl-sm"}`}>
+                {!mine && m.is_ai && (
+                  <div className="flex items-center gap-1 text-[10px] font-semibold text-violet-300 mb-0.5"><Sparkles className="h-2.5 w-2.5" />Nexora AI</div>
+                )}
                 {replyTo && (
                   <div className={`text-[11px] border-l-2 pl-2 mb-1 opacity-80 ${mine ? "border-white/60" : "border-primary"}`}>
                     <div className="font-medium">{replyTo.sender_role === "admin" ? "Equipe Nexora" : "Cliente"}</div>
@@ -389,6 +418,18 @@ function ChatPane({ conversation, me, onBack }: {
             </div>
           );
         })}
+        {aiThinking && (
+          <div className="flex justify-start">
+            <div className="bg-gradient-to-br from-violet-500/15 to-blue-500/10 border border-violet-500/30 rounded-2xl rounded-bl-sm px-3 py-2 text-sm flex items-center gap-2">
+              <Sparkles className="h-3 w-3 text-violet-300 animate-pulse" />
+              <span className="flex gap-1">
+                <span className="h-1.5 w-1.5 bg-violet-300 rounded-full animate-bounce" />
+                <span className="h-1.5 w-1.5 bg-violet-300 rounded-full animate-bounce [animation-delay:0.15s]" />
+                <span className="h-1.5 w-1.5 bg-violet-300 rounded-full animate-bounce [animation-delay:0.3s]" />
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Reply preview */}

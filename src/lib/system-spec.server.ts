@@ -95,15 +95,12 @@ function extractJson(text: string): string {
   return (m ? m[1] : text).trim();
 }
 
-export async function generateSystemSpec(
-  prompt: string,
-  userId: string,
-): Promise<SystemSpec> {
+async function callLLM(prompt: string, userId: string, extra = ""): Promise<SystemSpec> {
   const res = await aiGateway.generate({
     userId,
     taskType: "complex",
     request: {
-      system: SYSTEM_PROMPT,
+      system: SYSTEM_PROMPT + (extra ? `\n\n${extra}` : ""),
       prompt: `PROMPT DO USUÁRIO:\n"""${prompt}"""\n\nDevolva apenas o JSON do SystemSpec.`,
       temperature: 0.2,
     },
@@ -113,6 +110,26 @@ export async function generateSystemSpec(
   try { parsed = JSON.parse(raw); } catch (e) {
     throw new Error(`SYSTEM_SPEC_INVALID_JSON: ${(e as Error).message}`);
   }
-  const spec = SystemSpecSchema.parse(parsed);
+  return SystemSpecSchema.parse(parsed);
+}
+
+export async function generateSystemSpec(
+  prompt: string,
+  userId: string,
+): Promise<SystemSpec> {
+  const { validateSystemSpec, REGENERATION_DIRECTIVE } = await import("./system-spec-validator.server");
+  let spec = await callLLM(prompt, userId);
+  let verdict = validateSystemSpec(spec);
+  if (!verdict.ok) {
+    spec = await callLLM(
+      prompt,
+      userId,
+      `${REGENERATION_DIRECTIVE}\nMotivos da rejeição anterior: ${verdict.reasons.join(", ")}`,
+    );
+    verdict = validateSystemSpec(spec);
+    if (!verdict.ok) {
+      throw new Error(`SYSTEM_SPEC_REJECTED_PAGE_FIRST: ${verdict.reasons.join(",")}`);
+    }
+  }
   return spec;
 }

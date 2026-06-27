@@ -936,7 +936,7 @@ function BuilderPage() {
                 <Button size="icon" variant="ghost" onClick={() => setHealthOpen(true)} disabled={!html} title="Saúde do site" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
                   <Activity className="h-4 w-4" />
                 </Button>
-                <Button size="icon" variant="ghost" onClick={() => { setPreviewDevice("desktop"); setPreviewOpen(true); }} disabled={!html} title="Visualizar Site" className="h-9 w-9 rounded-lg bg-gradient-to-br from-sky-500/20 to-indigo-500/20 text-sky-200 hover:from-sky-500/30 hover:to-indigo-500/30">
+                <Button size="icon" variant="ghost" onClick={openExternalPreview} disabled={!html} title="Visualizar site em nova aba" className="h-9 w-9 rounded-lg bg-gradient-to-br from-sky-500/20 to-indigo-500/20 text-sky-200 hover:from-sky-500/30 hover:to-indigo-500/30">
                   <Eye className="h-4 w-4" />
                 </Button>
                 <Button size="icon" variant="ghost" disabled={!html} title="Publicar" className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-200 hover:from-emerald-500/30 hover:to-teal-500/30" onClick={() => {

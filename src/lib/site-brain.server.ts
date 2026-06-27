@@ -87,6 +87,20 @@ export interface PromptAnalysis {
   cta: string;
   businessType: string;
   brandHints: string[];
+  isSalesPage?: boolean;
+}
+
+const SALES_PAGE_HINTS = [
+  "página de venda", "pagina de venda", "página de vendas", "pagina de vendas",
+  "landing page", "landing", "página de captura", "pagina de captura",
+  "página de lançamento", "pagina de lançamento", "squeeze page",
+  "página de oferta", "pagina de oferta", "vsl", "carta de venda",
+  "infoprodut", "lançamento", "lancamento", "checkout", "alta conversão",
+];
+
+export function detectSalesPage(prompt: string): boolean {
+  const p = prompt.toLowerCase();
+  return SALES_PAGE_HINTS.some((h) => p.includes(h));
 }
 
 function detectNiche(prompt: string): NicheKey {

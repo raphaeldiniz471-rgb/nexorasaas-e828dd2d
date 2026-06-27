@@ -109,7 +109,7 @@ export async function buildProjectSpec(prompt: string, userId: string): Promise<
       missing,
     },
     projectType: analysis.projectType,
-    isSalesPage: analysis.isSalesPage,
+    isSalesPage: analysis.isSalesPage === true,
     niche: analysis.niche,
     blueprint,
     sections,

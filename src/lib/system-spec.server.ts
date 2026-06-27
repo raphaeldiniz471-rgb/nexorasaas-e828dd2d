@@ -116,15 +116,19 @@ async function callLLM(prompt: string, userId: string, extra = ""): Promise<Syst
 export async function generateSystemSpec(
   prompt: string,
   userId: string,
+  category?: string,
 ): Promise<SystemSpec> {
   const { validateSystemSpec, REGENERATION_DIRECTIVE } = await import("./system-spec-validator.server");
-  let spec = await callLLM(prompt, userId);
+  const categoryDirective = category
+    ? `CATEGORIA OBRIGATÓRIA: "${category}". O systemType DEVE ser coerente com essa categoria. Proibido devolver landing page se categoria != "web/landing".`
+    : "";
+  let spec = await callLLM(prompt, userId, categoryDirective);
   let verdict = validateSystemSpec(spec);
   if (!verdict.ok) {
     spec = await callLLM(
       prompt,
       userId,
-      `${REGENERATION_DIRECTIVE}\nMotivos da rejeição anterior: ${verdict.reasons.join(", ")}`,
+      `${categoryDirective}\n${REGENERATION_DIRECTIVE}\nMotivos da rejeição anterior: ${verdict.reasons.join(", ")}`,
     );
     verdict = validateSystemSpec(spec);
     if (!verdict.ok) {

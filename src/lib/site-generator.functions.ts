@@ -716,6 +716,15 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
         | "spacious",
       mood: cleanText(style.mood, "professional"),
     },
+    sales: (() => {
+      const s = (draft as { sales?: unknown }).sales;
+      if (!s || typeof s !== "object") return undefined;
+      try {
+        return SiteSchema.shape.sales.parse(s);
+      } catch {
+        return undefined;
+      }
+    })(),
   });
 }
 

@@ -1257,34 +1257,6 @@ function BuilderPage() {
       )}
       {healthOpen && audit && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4"
-          onClick={() => setHealthOpen(false)}
-        >
-          <Card className="w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-3">
-              <div
-                className={`h-12 w-12 rounded-xl grid place-items-center ${audit.score >= 80 ? "bg-emerald-500/15 text-emerald-300" : audit.score >= 50 ? "bg-amber-500/15 text-amber-300" : "bg-rose-500/15 text-rose-300"}`}
-              >
-                <Activity className="h-5 w-5" />
-              </div>
-              <div className="flex-1">
-                <div className="font-semibold text-sm">Saúde deste site</div>
-                <div className="text-2xl font-bold">
-                  {audit.score}
-                  <span className="text-sm text-muted-foreground">/100</span>
-                </div>
-              </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 w-7 p-0"
-                onClick={() => setHealthOpen(false)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-      {healthOpen && audit && (
-        <div
           className="fixed inset-0 z-50 grid place-items-center bg-black/70 backdrop-blur-md p-4"
           onClick={() => setHealthOpen(false)}
         >

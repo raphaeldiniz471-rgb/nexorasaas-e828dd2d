@@ -596,12 +596,174 @@ export function SitePreview({
         </div>
       </section>
 
+      {spec.sales?.problem && (
+        <section id="problem" style={{ order: orderOf("problem") }} className="px-8 py-24" data-reveal>
+          <div className="mx-auto max-w-5xl">
+            <h2 className="max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{spec.sales.problem.headline}</h2>
+            <div className="mt-10 grid gap-5 md:grid-cols-2">
+              {spec.sales.problem.items.map((it, i) => (
+                <div key={i} className="nx-card rounded-2xl border p-6 backdrop-blur" style={{ background: glass, borderColor: `${p.text}14` }}>
+                  <div className="text-2xl" style={{ color: p.accent }}>✕</div>
+                  <h3 className="mt-3 text-lg font-semibold">{it.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed" style={{ color: p.muted }}>{it.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {spec.sales?.solution && (
+        <section id="solution" style={{ order: orderOf("solution") }} className="px-8 py-24" data-reveal>
+          <div className="mx-auto max-w-6xl">
+            <div className="max-w-3xl">
+              <span className="inline-block rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em]" style={{ background: `${p.accent}1f`, color: p.accent }}>A solução</span>
+              <h2 className="mt-4 text-3xl font-bold tracking-tight md:text-5xl">{spec.sales.solution.headline}</h2>
+              {spec.sales.solution.sub && <p className="mt-4 text-base md:text-lg" style={{ color: p.muted }}>{spec.sales.solution.sub}</p>}
+            </div>
+            <div className="mt-12 grid gap-6 md:grid-cols-3">
+              {spec.sales.solution.items.map((it, i) => (
+                <div key={i} className="nx-card rounded-2xl border p-7 backdrop-blur" style={{ background: glass, borderColor: `${p.text}14` }}>
+                  <div className="grid h-11 w-11 place-items-center rounded-xl text-xl" style={{ background: `linear-gradient(135deg, ${p.accent}33, ${p.accent2}22)`, border: `1px solid ${p.accent}33` }}>{it.icon ?? "✓"}</div>
+                  <h3 className="mt-5 text-lg font-semibold">{it.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed" style={{ color: p.muted }}>{it.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {spec.sales?.process && (
+        <section id="process" style={{ order: orderOf("process") }} className="px-8 py-24" data-reveal>
+          <div className="mx-auto max-w-5xl">
+            <h2 className="text-3xl font-bold tracking-tight md:text-5xl">{spec.sales.process.headline}</h2>
+            <div className="mt-12 grid gap-5 md:grid-cols-3">
+              {spec.sales.process.steps.map((s, i) => (
+                <div key={i} className="nx-card relative rounded-2xl border p-7 backdrop-blur" style={{ background: glass, borderColor: `${p.text}14` }}>
+                  <div className="grid h-10 w-10 place-items-center rounded-full text-sm font-bold" style={{ background: accentGrad, color: p.bg }}>{i + 1}</div>
+                  <h3 className="mt-4 text-lg font-semibold">{s.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed" style={{ color: p.muted }}>{s.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {spec.sales?.comparison && (
+        <section id="comparison" style={{ order: orderOf("comparison") }} className="px-8 py-24" data-reveal>
+          <div className="mx-auto max-w-5xl">
+            <h2 className="text-3xl font-bold tracking-tight md:text-5xl">{spec.sales.comparison.headline}</h2>
+            <div className="mt-10 overflow-hidden rounded-2xl border" style={{ borderColor: `${p.text}14`, background: glass }}>
+              <div className="grid grid-cols-3 px-6 py-4 text-xs font-semibold uppercase tracking-[0.18em]" style={{ background: `${p.accent}14`, color: p.muted }}>
+                <div>Critério</div>
+                <div style={{ color: p.accent }}>{spec.sales.comparison.usLabel}</div>
+                <div>{spec.sales.comparison.themLabel}</div>
+              </div>
+              {spec.sales.comparison.rows.map((r, i) => (
+                <div key={i} className="grid grid-cols-3 px-6 py-4 text-sm" style={{ borderTop: `1px solid ${p.text}10` }}>
+                  <div className="font-medium">{r.label}</div>
+                  <div style={{ color: p.text }}>{r.us}</div>
+                  <div style={{ color: p.muted }}>{r.them}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {spec.sales?.ctaMid && (
+        <section id="ctaMid" style={{ order: orderOf("ctaMid") }} className="px-8 py-16 text-center" data-reveal>
+          <div className="mx-auto max-w-3xl rounded-3xl border p-10" style={{ background: `linear-gradient(135deg, ${p.accent}1a, ${p.surface}cc)`, borderColor: `${p.accent}44` }}>
+            <h3 className="text-2xl font-bold md:text-3xl">{spec.sales.ctaMid.headline}</h3>
+            <a href="#offer" className="nx-btn nx-grad-anim mt-6 inline-block px-7 py-3.5 text-sm font-semibold" style={{ background: accentBg, color: accentColor, border: accentBorder, borderRadius: btnRadius, boxShadow: `0 20px 60px -15px ${p.accent}` }}>{spec.sales.ctaMid.button}</a>
+          </div>
+        </section>
+      )}
+
+      {spec.sales?.bonuses && (
+        <section id="bonuses" style={{ order: orderOf("bonuses") }} className="px-8 py-24" data-reveal>
+          <div className="mx-auto max-w-5xl">
+            <h2 className="text-3xl font-bold tracking-tight md:text-5xl">{spec.sales.bonuses.headline}</h2>
+            <div className="mt-10 grid gap-5 md:grid-cols-3">
+              {spec.sales.bonuses.items.map((b, i) => (
+                <div key={i} className="nx-card rounded-2xl border p-6 backdrop-blur" style={{ background: glass, borderColor: `${p.text}14` }}>
+                  <div className="text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: p.accent }}>Bônus #{i + 1}</div>
+                  <h3 className="mt-2 text-lg font-semibold">{b.title}</h3>
+                  {b.value && <div className="mt-1 text-sm font-bold" style={{ color: p.accent2 }}>{b.value}</div>}
+                  <p className="mt-2 text-sm leading-relaxed" style={{ color: p.muted }}>{b.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {spec.sales?.guarantee && (
+        <section id="guarantee" style={{ order: orderOf("guarantee") }} className="px-8 py-20" data-reveal>
+          <div className="mx-auto flex max-w-4xl flex-col items-center gap-6 rounded-3xl border p-10 text-center md:flex-row md:text-left" style={{ background: glass, borderColor: `${p.accent}44` }}>
+            <div className="grid h-24 w-24 shrink-0 place-items-center rounded-full text-3xl font-black" style={{ background: accentGrad, color: p.bg }}>
+              {spec.sales.guarantee.days}<span className="text-xs font-semibold tracking-wide">DIAS</span>
+            </div>
+            <div>
+              <h3 className="text-2xl font-bold md:text-3xl">{spec.sales.guarantee.headline}</h3>
+              <p className="mt-3 text-sm md:text-base" style={{ color: p.muted }}>{spec.sales.guarantee.sub}</p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {spec.sales?.offer && (
+        <section id="offer" style={{ order: orderOf("offer") }} className="px-8 py-24" data-reveal>
+          <div className="mx-auto max-w-3xl overflow-hidden rounded-3xl border" style={{ borderColor: `${p.accent}55`, background: `linear-gradient(160deg, ${p.surface}f0, ${p.accent}14)`, boxShadow: `0 40px 100px -30px ${p.accent}` }}>
+            <div className="p-10 text-center">
+              <h2 className="text-3xl font-bold tracking-tight md:text-4xl">{spec.sales.offer.headline}</h2>
+              <div className="mt-8 flex flex-wrap items-baseline justify-center gap-3">
+                {spec.sales.offer.oldPrice && <span className="text-lg line-through" style={{ color: p.muted }}>{spec.sales.offer.oldPrice}</span>}
+                <span className="text-5xl font-black md:text-6xl" style={{ background: accentGrad, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>{spec.sales.offer.price}</span>
+              </div>
+              {spec.sales.offer.installments && <p className="mt-2 text-sm" style={{ color: p.muted }}>{spec.sales.offer.installments}</p>}
+              <ul className="mx-auto mt-8 max-w-md space-y-2 text-left text-sm">
+                {spec.sales.offer.conditions.map((c, i) => (
+                  <li key={i} className="flex items-start gap-2"><span style={{ color: p.accent }}>✓</span><span>{c}</span></li>
+                ))}
+              </ul>
+              <a href={contactHref} className="nx-btn nx-grad-anim mt-9 inline-block px-9 py-4 text-base font-bold" style={{ background: accentGrad, color: p.bg, borderRadius: btnRadius, boxShadow: `0 24px 60px -15px ${p.accent}` }}>{spec.sales.offer.button}</a>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {spec.sales?.urgency && (
+        <section id="urgency" style={{ order: orderOf("urgency") }} className="px-8 py-12 text-center" data-reveal>
+          <div className="mx-auto max-w-3xl rounded-2xl border p-6" style={{ borderColor: `${p.accent}55`, background: `${p.accent}10` }}>
+            <div className="text-xs font-bold uppercase tracking-[0.22em]" style={{ color: p.accent }}>⏱ {spec.sales.urgency.headline}</div>
+            <p className="mt-2 text-sm" style={{ color: p.muted }}>{spec.sales.urgency.sub}</p>
+          </div>
+        </section>
+      )}
+
       <footer
         className="px-8 py-10 text-center text-xs"
         style={{ order: orderOf("footer"), color: p.muted, borderTop: `1px solid ${p.text}10` }}
       >
         <div>{spec.footer}</div>
       </footer>
+
+      {spec.contact?.whatsapp && (
+        <a
+          href={`https://wa.me/${spec.contact.whatsapp.replace(/\D/g, "")}`}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="WhatsApp"
+          className="nx-btn fixed bottom-20 right-4 z-[59] inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold shadow-2xl"
+          style={{ background: "#25D366", color: "#062a14" }}
+        >
+          💬 WhatsApp
+        </a>
+      )}
+
 
       {showNexoraBadge && (
         <a

@@ -506,8 +506,9 @@ function BuilderPage() {
 
   // ===== Visual editor script (injected into iframe when editMode on) =====
   const EDITOR_SCRIPT = `<style>[data-nx-edit]:hover{outline:2px dashed #8b5cf6!important;outline-offset:2px;cursor:text}[data-nx-edit][contenteditable=true]:focus{outline:2px solid #8b5cf6!important}</style><script>(function(){var sel='h1,h2,h3,h4,h5,h6,p,span,a,li,button,strong,em,blockquote,td,th,label';document.querySelectorAll(sel).forEach(function(el){if(el.children.length===0||[].every.call(el.children,function(c){return['BR','STRONG','EM','SPAN','A','B','I','U'].indexOf(c.tagName)>=0})){el.setAttribute('data-nx-edit','1');el.setAttribute('contenteditable','true');el.addEventListener('click',function(e){e.preventDefault()});}});window.addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.type!=='nx-get-html')return;document.querySelectorAll('[data-nx-edit]').forEach(function(el){el.removeAttribute('data-nx-edit');el.removeAttribute('contenteditable')});parent.postMessage({type:'nx-html',html:'<!DOCTYPE html>'+document.documentElement.outerHTML},e.origin);});})();</script>`;
+  const normalizedHtml = html ? normalizeWhatsAppLinks(html).html : html;
   const previewHtml =
-    editMode && html ? html.replace(/<\/body>/i, EDITOR_SCRIPT + "</body>") : html;
+    editMode && normalizedHtml ? normalizedHtml.replace(/<\/body>/i, EDITOR_SCRIPT + "</body>") : normalizedHtml;
 
   const handleSaveEdit = async () => {
     if (!activeId || !iframeRef.current) return;

@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
+import { supabase } from "@/integrations/supabase/client";
+
 type Entity = { id: string; name: string; label: string | null; schema: { fields?: Array<{ name: string; type: string; label?: string }> } };
 type Rec = { id: string; entity_name: string; data: Record<string, unknown>; state: string | null };
 type Flow = { id: string; entity_name: string; from_state: string; to_state: string; trigger: string };
@@ -31,6 +33,21 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   };
 
   useEffect(() => { void reload(); /* eslint-disable-next-line */ }, [projectId]);
+
+  // SINCRONIZAÇÃO AUTOMÁTICA — recarrega quando Banco 4 muda
+  useEffect(() => {
+    const specId = bundle?.spec?.id as string | undefined;
+    if (!specId) return;
+    const channel = supabase
+      .channel(`sys-${specId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "system_records", filter: `spec_id=eq.${specId}` }, () => { void reload(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "system_entities", filter: `spec_id=eq.${specId}` }, () => { void reload(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "system_flows", filter: `spec_id=eq.${specId}` }, () => { void reload(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "system_specs", filter: `project_id=eq.${projectId}` }, () => { void reload(); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bundle?.spec?.id, projectId]);
 
   const entities = (bundle?.entities ?? []) as Entity[];
   const records = (bundle?.records ?? []) as Rec[];

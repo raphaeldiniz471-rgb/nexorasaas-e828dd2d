@@ -89,6 +89,7 @@ import { PublishedDomainsModule as DominiosModule } from "@/components/ai-builde
 import { ConnectorsHub as ConfiguracoesModule } from "@/components/ai-builder/connectors-hub";
 import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
 import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
+import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??

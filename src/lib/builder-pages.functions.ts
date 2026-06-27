@@ -39,7 +39,7 @@ export const upsertPage = createServerFn({ method: "POST" })
       title: data.title ?? null,
       status: data.status ?? "draft",
       order_index: data.order_index ?? 0,
-      meta: data.meta ?? {},
+      meta: (data.meta ?? {}) as never,
     };
     const { data: out, error } = await context.supabase
       .from("builder_pages")

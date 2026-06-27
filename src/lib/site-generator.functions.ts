@@ -99,6 +99,74 @@ const SiteSchema = z.object({
       accentStyle: z.enum(["gradient", "solid", "outline"]).optional(),
     })
     .optional(),
+  sales: z
+    .object({
+      problem: z
+        .object({
+          headline: z.string(),
+          items: z.array(z.object({ title: z.string(), desc: z.string() })).min(2).max(6),
+        })
+        .optional(),
+      solution: z
+        .object({
+          headline: z.string(),
+          sub: z.string().optional(),
+          items: z
+            .array(z.object({ title: z.string(), desc: z.string(), icon: z.string().optional() }))
+            .min(2)
+            .max(6),
+        })
+        .optional(),
+      process: z
+        .object({
+          headline: z.string(),
+          steps: z
+            .array(z.object({ title: z.string(), desc: z.string() }))
+            .min(3)
+            .max(6),
+        })
+        .optional(),
+      comparison: z
+        .object({
+          headline: z.string(),
+          usLabel: z.string(),
+          themLabel: z.string(),
+          rows: z
+            .array(z.object({ label: z.string(), us: z.string(), them: z.string() }))
+            .min(3)
+            .max(8),
+        })
+        .optional(),
+      guarantee: z
+        .object({ headline: z.string(), days: z.string(), sub: z.string() })
+        .optional(),
+      bonuses: z
+        .object({
+          headline: z.string(),
+          items: z
+            .array(z.object({ title: z.string(), value: z.string().optional(), desc: z.string() }))
+            .min(2)
+            .max(6),
+        })
+        .optional(),
+      offer: z
+        .object({
+          headline: z.string(),
+          price: z.string(),
+          oldPrice: z.string().optional(),
+          installments: z.string().optional(),
+          conditions: z.array(z.string()).min(1).max(8),
+          button: z.string(),
+        })
+        .optional(),
+      urgency: z
+        .object({ headline: z.string(), sub: z.string() })
+        .optional(),
+      ctaMid: z
+        .object({ headline: z.string(), button: z.string() })
+        .optional(),
+    })
+    .optional(),
 });
 
 const DraftSiteSchema = z

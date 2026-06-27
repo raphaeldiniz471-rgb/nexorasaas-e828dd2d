@@ -1425,6 +1425,7 @@ export type Database = {
       }
       nx_conversations: {
         Row: {
+          ai_enabled: boolean
           assigned_admin_id: string | null
           created_at: string
           id: string
@@ -1437,6 +1438,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          ai_enabled?: boolean
           assigned_admin_id?: string | null
           created_at?: string
           id?: string
@@ -1449,6 +1451,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          ai_enabled?: boolean
           assigned_admin_id?: string | null
           created_at?: string
           id?: string
@@ -1472,6 +1475,7 @@ export type Database = {
           created_at: string
           delivered_at: string | null
           id: string
+          is_ai: boolean
           read_at: string | null
           reply_to_id: string | null
           sender_id: string
@@ -1486,6 +1490,7 @@ export type Database = {
           created_at?: string
           delivered_at?: string | null
           id?: string
+          is_ai?: boolean
           read_at?: string | null
           reply_to_id?: string | null
           sender_id: string
@@ -1500,6 +1505,7 @@ export type Database = {
           created_at?: string
           delivered_at?: string | null
           id?: string
+          is_ai?: boolean
           read_at?: string | null
           reply_to_id?: string | null
           sender_id?: string

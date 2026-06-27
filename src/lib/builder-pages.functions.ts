@@ -90,8 +90,8 @@ export const upsertComponent = createServerFn({ method: "POST" })
       page_id: data.pageId,
       user_id: context.userId,
       type: data.type,
-      content: data.content ?? {},
-      styles: data.styles ?? {},
+      content: (data.content ?? {}) as never,
+      styles: (data.styles ?? {}) as never,
       order_index: data.order_index ?? 0,
     };
     const { data: out, error } = await context.supabase

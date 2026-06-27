@@ -184,6 +184,11 @@ function BuilderPage() {
   const [projectSearch, setProjectSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState<DeviceKey>("desktop");
+  const [fixRunning, setFixRunning] = useState(false);
+  const [fixProgress, setFixProgress] = useState(0);
+  const [fixReport, setFixReport] = useState<{ before: number; after: number; applied: string[] } | null>(null);
   const [chatWidth, setChatWidth] = useState(35);
   const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
   const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);

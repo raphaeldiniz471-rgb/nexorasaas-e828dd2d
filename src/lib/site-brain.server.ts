@@ -365,6 +365,7 @@ export function briefingForPrompt(
     })
     .join("\n");
   const sections = sectionPlan(a.niche).join(" → ");
+  const bp = blueprintFor(a.projectType);
 
   const skeletonBlock = skeleton
     ? skeleton.order
@@ -378,6 +379,7 @@ export function briefingForPrompt(
 
   return `
 ═══════════════════ BRIEFING ESTRATÉGICO NEXORA ═══════════════════
+TIPO DE PROJETO: ${bp.label}
 NICHO: ${a.niche}${a.subniche ? ` / ${a.subniche}` : ""}
 PÚBLICO: ${a.audience || "não especificado"}
 CIDADE: ${a.city || "não especificada"}
@@ -388,7 +390,11 @@ TOM: ${a.tone}
 ESTILO VISUAL: ${a.visualStyle}
 CTA PRINCIPAL: ${a.cta}
 
-ESTRUTURA OBRIGATÓRIA (na ordem):
+ESTRUTURA OBRIGATÓRIA DO TIPO DE PROJETO (NÃO É LANDING/PÁGINA DE VENDAS a menos que indicado acima):
+${bp.mustHave.map((s, i) => `${i + 1}. ${s}`).join("\n")}
+${bp.forbid.length ? `\nPROIBIDO neste tipo de projeto: ${bp.forbid.join("; ")}.` : ""}
+
+ESTRUTURA SECUNDÁRIA POR NICHO (use como complemento):
 ${sections}
 
 ESQUELETO DA BIBLIOTECA NEXORA (cada categoria já tem um componente real escolhido — sua tarefa é APENAS preencher textos coerentes com a estrutura abaixo, NÃO inventar layout novo):
@@ -398,6 +404,7 @@ REFERÊNCIAS DE DESIGN:
 ${refSummary || "(usar referências mentais: Stripe, Linear, Apple, Framer)"}
 
 REGRAS DURAS:
+- Entregue a ESTRUTURA OBRIGATÓRIA DO TIPO acima — não substitua por landing/sales page.
 - Brand: nome comercial inventado, 1-3 palavras, SEM nenhuma palavra do pedido original.
 - Não copie frases do briefing como copy do site.
 - Copy específica do nicho ${a.niche}, vocabulário real.

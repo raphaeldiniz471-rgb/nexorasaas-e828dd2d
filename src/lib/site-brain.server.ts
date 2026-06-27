@@ -74,6 +74,12 @@ const NICHE_MOOD: Record<NicheKey, { palette: string; vibe: string }> = {
   landing:     { palette: "dark premium", vibe: "Stripe/Linear, conversão direta" },
 };
 
+export type ProjectType =
+  | "saas" | "ecommerce" | "marketplace" | "landing" | "sales"
+  | "institutional" | "restaurant" | "barbershop" | "clinic" | "gym"
+  | "petshop" | "realestate" | "office" | "hotel" | "booking"
+  | "courses" | "blog" | "portfolio" | "crm" | "erp" | "dashboard" | "system";
+
 export interface PromptAnalysis {
   niche: NicheKey;
   subniche: string;
@@ -88,15 +94,48 @@ export interface PromptAnalysis {
   businessType: string;
   brandHints: string[];
   isSalesPage?: boolean;
+  projectType: ProjectType;
 }
 
 const SALES_PAGE_HINTS = [
   "página de venda", "pagina de venda", "página de vendas", "pagina de vendas",
-  "landing page", "landing", "página de captura", "pagina de captura",
+  "página de captura", "pagina de captura",
   "página de lançamento", "pagina de lançamento", "squeeze page",
   "página de oferta", "pagina de oferta", "vsl", "carta de venda",
   "infoprodut", "lançamento", "lancamento", "checkout", "alta conversão",
 ];
+
+const PROJECT_TYPE_HINTS: Array<[ProjectType, string[]]> = [
+  ["ecommerce",     ["loja virtual", "loja online", "e-commerce", "ecommerce", "vender produtos", "catálogo de produtos", "catalogo de produtos", "shop online", "store online"]],
+  ["marketplace",   ["marketplace", "multivendor", "multi-vendedor", "vários vendedores", "varios vendedores"]],
+  ["saas",          ["saas", "software como serviço", "software as a service", "plataforma de gestão", "plataforma de gestao", "sistema online", "painel administrativo", "área administrativa", "area administrativa"]],
+  ["crm",           ["crm", "gestão de clientes", "gestao de clientes", "pipeline de vendas"]],
+  ["erp",           ["erp", "gestão empresarial", "gestao empresarial"]],
+  ["dashboard",     ["dashboard", "painel de controle", "bi ", "business intelligence"]],
+  ["booking",       ["sistema de agendamento", "plataforma de agendamento", "agenda online"]],
+  ["courses",       ["plataforma de cursos", "área de membros", "area de membros", "ead ", "lms"]],
+  ["restaurant",    ["restaurante", "pizzaria", "hamburgueria", "bistrô", "bistro", "cafeteria", "delivery comida"]],
+  ["barbershop",    ["barbearia", "barbeiro", "barber"]],
+  ["clinic",        ["clínica", "clinica", "consultório", "consultorio", "dentista", "odontolog", "psicolog", "fisioterap"]],
+  ["gym",           ["academia", "crossfit", "estúdio fitness", "estudio fitness"]],
+  ["petshop",       ["pet shop", "petshop", "veterinár", "veterinar"]],
+  ["realestate",    ["imobiliária", "imobiliaria", "corretor de imóveis", "imóveis à venda", "imoveis a venda"]],
+  ["office",        ["escritório de advocacia", "escritorio de advocacia", "escritório contábil", "escritorio contabil"]],
+  ["hotel",         ["hotel", "pousada", "resort", "hostel"]],
+  ["blog",          ["blog ", "blog de ", "revista digital", "portal de notícias", "portal de noticias"]],
+  ["portfolio",     ["portfólio", "portfolio"]],
+  ["institutional", ["site institucional", "página institucional", "pagina institucional"]],
+  ["sales",         ["página de venda", "pagina de venda", "página de vendas", "pagina de vendas", "carta de venda", "vsl"]],
+  ["landing",       ["landing page", "landing"]],
+];
+
+export function detectProjectType(prompt: string): ProjectType {
+  const p = prompt.toLowerCase();
+  for (const [type, hints] of PROJECT_TYPE_HINTS) {
+    if (hints.some((h) => p.includes(h))) return type;
+  }
+  return "institutional";
+}
 
 export function detectSalesPage(prompt: string): boolean {
   const p = prompt.toLowerCase();
@@ -109,6 +148,35 @@ function detectNiche(prompt: string): NicheKey {
     if (hints.some((h) => p.includes(h))) return key;
   }
   return "landing";
+}
+
+const PROJECT_BLUEPRINTS: Record<ProjectType, { label: string; mustHave: string[]; forbid: string[] }> = {
+  saas:          { label: "SaaS COMPLETO (não landing)", mustHave: ["navbar com login/cadastro", "hero com mockup de dashboard real", "preview do produto (telas/painel)", "funcionalidades organizadas em abas/grid", "integrações", "planos (free/pro/elite)", "social proof", "FAQ", "CTA de teste grátis", "rodapé com produto/empresa/legal"], forbid: ["page de vendas com timer", "carta de venda longa", "bônus de infoproduto"] },
+  ecommerce:     { label: "LOJA VIRTUAL COMPLETA (e-commerce, NUNCA página de vendas)", mustHave: ["navbar com busca + carrinho + entrar + favoritos", "banner principal (hero da coleção)", "barra de categorias clicáveis", "grid de produtos em destaque (mínimo 6 cards com imagem, nome, preço, parcelamento, avaliação)", "seção de ofertas/novidades", "diferenciais (frete, parcelamento, troca)", "depoimentos de clientes", "newsletter", "rodapé completo (institucional, ajuda, pagamentos, redes)"], forbid: ["uma única chamada para WhatsApp", "carta de venda", "VSL"] },
+  marketplace:   { label: "MARKETPLACE (multi-vendedor)", mustHave: ["navbar com busca global", "hero com categorias", "lojas em destaque", "produtos populares", "como vender (CTA vendedor)", "como comprar (CTA comprador)", "depoimentos", "rodapé completo"], forbid: ["estrutura de loja única"] },
+  landing:       { label: "LANDING PAGE de produto/serviço", mustHave: ["hero", "benefícios", "social proof", "demonstração", "oferta", "FAQ", "CTA final"], forbid: [] },
+  sales:         { label: "PÁGINA DE VENDAS (apenas se EXPLICITAMENTE pedida)", mustHave: ["hero", "problema", "solução", "como funciona", "prova social", "comparativo", "bônus", "garantia", "oferta", "FAQ", "CTA final"], forbid: [] },
+  institutional: { label: "SITE INSTITUCIONAL", mustHave: ["hero", "sobre", "serviços", "diferenciais", "depoimentos", "contato"], forbid: ["preços agressivos", "timer de oferta"] },
+  restaurant:    { label: "SITE DE RESTAURANTE", mustHave: ["hero apetitoso", "destaques do cardápio", "menu completo categorizado", "galeria do ambiente", "reservas/delivery", "horário", "localização com mapa"], forbid: [] },
+  barbershop:    { label: "SITE DE BARBEARIA", mustHave: ["hero", "serviços com preços", "equipe", "galeria de cortes", "agendamento", "localização"], forbid: [] },
+  clinic:        { label: "SITE DE CLÍNICA", mustHave: ["hero", "especialidades", "equipe médica", "estrutura", "convênios", "agendamento"], forbid: [] },
+  gym:           { label: "SITE DE ACADEMIA", mustHave: ["hero", "modalidades", "estrutura", "professores", "planos", "aula experimental"], forbid: [] },
+  petshop:       { label: "SITE DE PET SHOP", mustHave: ["hero", "serviços", "produtos", "veterinário", "agendamento", "localização"], forbid: [] },
+  realestate:    { label: "SITE DE IMOBILIÁRIA", mustHave: ["hero com busca", "imóveis em destaque (cards)", "regiões", "consultores", "contato"], forbid: [] },
+  office:        { label: "SITE DE ESCRITÓRIO", mustHave: ["hero", "áreas de atuação", "sobre", "equipe", "cases", "contato"], forbid: [] },
+  hotel:         { label: "SITE DE HOTEL", mustHave: ["hero", "quartos/suítes", "comodidades", "galeria", "reservas", "localização"], forbid: [] },
+  booking:       { label: "PLATAFORMA DE AGENDAMENTO", mustHave: ["hero", "como funciona", "agenda visual", "serviços", "preços", "login/cadastro"], forbid: [] },
+  courses:       { label: "PLATAFORMA DE CURSOS", mustHave: ["hero", "catálogo de cursos", "categorias", "instrutores", "depoimentos", "planos", "login"], forbid: [] },
+  blog:          { label: "BLOG / REVISTA", mustHave: ["hero editorial", "categorias", "posts em destaque", "feed cronológico", "newsletter", "autor"], forbid: ["preços", "checkout"] },
+  portfolio:     { label: "PORTFÓLIO PROFISSIONAL", mustHave: ["hero pessoal", "sobre", "projetos (grid)", "skills", "depoimentos", "contato"], forbid: [] },
+  crm:           { label: "CRM (sistema)", mustHave: ["navbar app", "hero com pipeline", "kanban de leads", "dashboard de métricas", "funcionalidades", "planos", "FAQ"], forbid: ["carta de venda"] },
+  erp:           { label: "ERP (sistema)", mustHave: ["navbar app", "hero com módulos (financeiro, estoque, RH)", "dashboard", "integrações", "planos", "FAQ"], forbid: [] },
+  dashboard:     { label: "DASHBOARD / BI", mustHave: ["navbar app", "hero com gráficos reais (SVG)", "métricas em cards", "tabelas", "filtros", "planos"], forbid: [] },
+  system:        { label: "SISTEMA WEB", mustHave: ["navbar app", "hero com preview de interface", "funcionalidades", "fluxo", "planos", "FAQ"], forbid: [] },
+};
+
+export function blueprintFor(type: ProjectType) {
+  return PROJECT_BLUEPRINTS[type] ?? PROJECT_BLUEPRINTS.institutional;
 }
 
 function detectCity(prompt: string): string {

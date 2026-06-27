@@ -1252,7 +1252,7 @@ function BuilderPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => { setPublishOpen(false); setPreviewDevice("desktop"); setPreviewOpen(true); }}
+                onClick={() => { setPublishOpen(false); openExternalPreview(); }}
                 className="gap-1 border-sky-400/40 text-sky-300 hover:bg-sky-500/10"
               >
                 <Eye className="h-3.5 w-3.5" /> Visualizar

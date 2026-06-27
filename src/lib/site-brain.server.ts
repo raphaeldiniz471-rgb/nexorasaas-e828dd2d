@@ -133,6 +133,7 @@ export async function analyzePrompt(prompt: string, userId: string): Promise<Pro
     cta: "Fale no WhatsApp",
     businessType: niche,
     brandHints: [],
+    isSalesPage: detectSalesPage(prompt) || niche === "curso" || niche === "saas",
   };
 
   try {

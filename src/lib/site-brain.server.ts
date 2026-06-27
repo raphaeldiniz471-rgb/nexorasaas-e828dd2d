@@ -179,6 +179,40 @@ export function blueprintFor(type: ProjectType) {
   return PROJECT_BLUEPRINTS[type] ?? PROJECT_BLUEPRINTS.institutional;
 }
 
+/**
+ * Auditoria automática: verifica se o conteúdo textual do site cobre as seções
+ * obrigatórias do blueprint e não invade tópicos proibidos.
+ * Retorna { ok, missing, violated, score (0-1) }.
+ */
+export function validateAgainstBlueprint(
+  textBlob: string,
+  type: ProjectType,
+): { ok: boolean; missing: string[]; violated: string[]; score: number } {
+  const bp = blueprintFor(type);
+  const norm = textBlob.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const keywords = (phrase: string) =>
+    phrase
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 4 && !["para","com","sem","mais","real","reais","completo","completa"].includes(w));
+  const hits = (phrase: string) => {
+    const kws = keywords(phrase);
+    if (!kws.length) return true;
+    const found = kws.filter((k) => norm.includes(k)).length;
+    return found / kws.length >= 0.5;
+  };
+  const missing = bp.mustHave.filter((m) => !hits(m));
+  const violated = bp.forbid.filter((f) => hits(f));
+  const score = bp.mustHave.length
+    ? 1 - missing.length / bp.mustHave.length - violated.length * 0.15
+    : 1;
+  const threshold = bp.mustHave.length >= 6 ? 0.55 : 0.7;
+  return { ok: score >= threshold && violated.length === 0, missing, violated, score };
+}
+
+
 function detectCity(prompt: string): string {
   const m = prompt.match(/em\s+([A-ZÀ-Ý][a-zà-ÿ]+(?:\s+[A-ZÀ-Ý][a-zà-ÿ]+)*)/);
   return m?.[1] ?? "";

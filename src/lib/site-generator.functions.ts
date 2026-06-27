@@ -8,6 +8,8 @@ import {
   briefingForPrompt,
   buildLibrarySkeleton,
   ensureBrand,
+  validateAgainstBlueprint,
+  blueprintFor,
   type PromptAnalysis,
 } from "./site-brain.server";
 import { generateBrandName, brandLeaksPrompt } from "./site-brand-engine.server";
@@ -1179,14 +1181,31 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
       // Regeneração automática se a IA ainda ecoou o prompt em vários campos
       const echoes = countEchoes(site, data.prompt);
       console.log("[site-generator][echoes]", { count: echoes });
-      if (echoes >= 4) {
-        console.warn("[site-generator] muitos ecos do prompt, regenerando uma vez");
-        const retry = await runGeneration();
+      // Auditoria de arquitetura — o site corresponde ao tipo de projeto detectado?
+      const audit = validateAgainstBlueprint(JSON.stringify(site), analysis.projectType);
+      console.log("[site-generator][blueprint-audit]", { type: analysis.projectType, ...audit });
+      if (echoes >= 4 || !audit.ok) {
+        const reason = !audit.ok ? `blueprint inconsistente (faltam: ${audit.missing.join("; ")})` : "muitos ecos do prompt";
+        console.warn(`[site-generator] regenerando — ${reason}`);
+        const bp = blueprintFor(analysis.projectType);
+        const reinforcement = `\n\n⚠ AUDITORIA FALHOU. Sua tentativa anterior NÃO corresponde a "${bp.label}". Faltam OBRIGATORIAMENTE: ${audit.missing.join("; ")}. NÃO entregue landing/sales — entregue a arquitetura completa do tipo correto com TODOS os blocos: ${bp.mustHave.join(" | ")}.`;
+        const retry = await aiGateway.generate({
+          userId: context.userId,
+          taskType: "medium",
+          rateLimit: false,
+          costCredits: 0,
+          request: {
+            temperature: 0.85,
+            system: "Você é arquiteto de software. A geração anterior falhou na auditoria de arquitetura. Refaça respeitando 100% o tipo de projeto e a estrutura obrigatória. Retorne SOMENTE JSON válido.",
+            prompt: (typeof userContent === "string" ? userContent : promptText) + reinforcement,
+          },
+        });
         const reparsed = extractJsonObject(retry.text);
         if (reparsed) site = normalizeSite(reparsed);
       }
       return await finalize(site);
     };
+
 
     try {
       return await runAndFinalize();

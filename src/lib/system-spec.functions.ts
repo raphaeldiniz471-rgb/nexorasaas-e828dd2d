@@ -1,0 +1,194 @@
+/**
+ * Server functions do MODO DATA-FIRST.
+ * Geram o SystemSpec via IA, persistem entidades/estados/fluxos no Supabase
+ * e expõem CRUD de registros + transição de estado.
+ */
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+const uuid = z.string().uuid();
+
+/** Gera SystemSpec a partir do prompt + projeto e persiste tudo. */
+export const generateAndPersistSystem = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({ projectId: uuid, prompt: z.string().min(3) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { generateSystemSpec } = await import("./system-spec.server");
+    const spec = await generateSystemSpec(data.prompt, context.userId);
+
+    // versão incremental
+    const { data: prev } = await context.supabase
+      .from("system_specs")
+      .select("version")
+      .eq("project_id", data.projectId)
+      .order("version", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const version = ((prev?.version as number) ?? 0) + 1;
+
+    const { data: specRow, error: specErr } = await context.supabase
+      .from("system_specs")
+      .insert({
+        project_id: data.projectId,
+        user_id: context.userId,
+        system_type: spec.systemType,
+        intention: spec.intention as never,
+        manifest: spec as never,
+        version,
+      })
+      .select()
+      .single();
+    if (specErr) throw specErr;
+    const specId = specRow.id as string;
+
+    // entidades
+    if (spec.entities.length) {
+      const { error } = await context.supabase.from("system_entities").insert(
+        spec.entities.map((e, i) => ({
+          spec_id: specId, user_id: context.userId,
+          name: e.name, label: e.label ?? e.name,
+          schema: { fields: e.fields } as never,
+          relations: (e.relations ?? []) as never,
+          order_index: i,
+        })),
+      );
+      if (error) throw error;
+    }
+
+    // estados
+    const stateRows = spec.states.flatMap((s) =>
+      s.machine.map((st) => ({
+        spec_id: specId, user_id: context.userId,
+        entity_name: s.entity, name: st.name, label: st.label ?? st.name,
+        is_initial: !!st.initial, is_terminal: !!st.terminal,
+        metadata: {} as never,
+      })),
+    );
+    if (stateRows.length) {
+      const { error } = await context.supabase.from("system_states").insert(stateRows);
+      if (error) throw error;
+    }
+
+    // flows
+    if (spec.flows.length) {
+      const { error } = await context.supabase.from("system_flows").insert(
+        spec.flows.map((f) => ({
+          spec_id: specId, user_id: context.userId,
+          entity_name: f.entity, from_state: f.from, to_state: f.to,
+          trigger: f.trigger, action: f.action as never,
+          guards: [] as never,
+        })),
+      );
+      if (error) throw error;
+    }
+
+    // seed
+    if (spec.seed?.length) {
+      const seedRows = spec.seed.flatMap((s) =>
+        s.records.map((r, i) => ({
+          spec_id: specId, user_id: context.userId,
+          entity_name: s.entity, data: r as never,
+          state: null, parent_id: null, order_index: i,
+        })),
+      );
+      if (seedRows.length) {
+        const { error } = await context.supabase.from("system_records").insert(seedRows);
+        if (error) throw error;
+      }
+    }
+
+    return { specId, version, spec };
+  });
+
+export const getActiveSystemSpec = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ projectId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: spec } = await context.supabase
+      .from("system_specs")
+      .select("*")
+      .eq("project_id", data.projectId)
+      .order("version", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!spec) return null;
+    const [{ data: entities }, { data: states }, { data: flows }, { data: records }] = await Promise.all([
+      context.supabase.from("system_entities").select("*").eq("spec_id", spec.id).order("order_index"),
+      context.supabase.from("system_states").select("*").eq("spec_id", spec.id),
+      context.supabase.from("system_flows").select("*").eq("spec_id", spec.id),
+      context.supabase.from("system_records").select("*").eq("spec_id", spec.id).order("order_index"),
+    ]);
+    return { spec, entities: entities ?? [], states: states ?? [], flows: flows ?? [], records: records ?? [] };
+  });
+
+export const upsertSystemRecord = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({
+      id: uuid.optional(),
+      specId: uuid,
+      entityName: z.string().min(1),
+      data: z.record(z.string(), z.unknown()),
+      state: z.string().optional().nullable(),
+      parentId: uuid.optional().nullable(),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const row = {
+      id: data.id,
+      spec_id: data.specId,
+      user_id: context.userId,
+      entity_name: data.entityName,
+      data: data.data as never,
+      state: data.state ?? null,
+      parent_id: data.parentId ?? null,
+    };
+    const { data: out, error } = await context.supabase
+      .from("system_records")
+      .upsert(row, { onConflict: "id" })
+      .select()
+      .single();
+    if (error) throw error;
+    return out;
+  });
+
+export const transitionRecordState = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({ recordId: uuid, trigger: z.string().min(1) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: rec, error: rErr } = await context.supabase
+      .from("system_records").select("*").eq("id", data.recordId).single();
+    if (rErr) throw rErr;
+    const { data: flow, error: fErr } = await context.supabase
+      .from("system_flows")
+      .select("*")
+      .eq("spec_id", rec.spec_id)
+      .eq("entity_name", rec.entity_name)
+      .eq("from_state", rec.state ?? "")
+      .eq("trigger", data.trigger)
+      .maybeSingle();
+    if (fErr) throw fErr;
+    if (!flow) throw new Error(`TRANSITION_INVALID: ${rec.state} --${data.trigger}--> ?`);
+    const { data: updated, error: uErr } = await context.supabase
+      .from("system_records")
+      .update({ state: flow.to_state })
+      .eq("id", data.recordId)
+      .select()
+      .single();
+    if (uErr) throw uErr;
+    return updated;
+  });
+
+export const deleteSystemRecord = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("system_records").delete().eq("id", data.id);
+    if (error) throw error;
+    return { ok: true };
+  });

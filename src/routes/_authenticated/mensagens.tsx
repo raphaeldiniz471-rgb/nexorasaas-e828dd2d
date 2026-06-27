@@ -11,6 +11,9 @@ import {
   Image as ImageIcon, FileText, Trash2, CornerUpLeft, X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { nxAiReply, nxAiToggle } from "@/lib/nx-ai-support.functions";
+import { Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/mensagens")({ component: Mensagens });
 

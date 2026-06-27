@@ -2,35 +2,94 @@ import { useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2 } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Loader2, Paperclip, X } from "lucide-react";
+
+// ────────────────────────────────────────────────────────────────────────────
+// Tipos
+// ────────────────────────────────────────────────────────────────────────────
 
 type Option = { label: string; value: string };
+type StepKind = "choice" | "multi" | "text" | "longtext" | "number" | "files";
+
 type Step = {
   id: string;
   question: string;
+  kind?: StepKind; // default "choice"
   options?: Option[];
-  freeText?: { placeholder: string };
+  placeholder?: string;
   allowOtherColor?: boolean;
-  /** Se retornar true para o prompt atual, a pergunta é pulada automaticamente. */
+  /** Pula se o prompt já contém qualquer um destes termos. */
   skipIf?: (prompt: string) => boolean;
+  /** Pula se uma resposta anterior tornou esta pergunta irrelevante. */
+  condition?: (answers: Record<string, string>) => boolean;
 };
 
 const has = (p: string, ...words: string[]) =>
   words.some((w) => p.toLowerCase().includes(w));
 
-const STEPS: Step[] = [
+// ────────────────────────────────────────────────────────────────────────────
+// Detecção de categoria
+// ────────────────────────────────────────────────────────────────────────────
+
+export type ProjectCategory =
+  | "ecommerce"
+  | "saas"
+  | "webapp"
+  | "institutional"
+  | "landing"
+  | "blog"
+  | "marketplace"
+  | "crm"
+  | "erp"
+  | "restaurant"
+  | "barbershop"
+  | "clinic"
+  | "generic";
+
+export function detectCategory(prompt: string): ProjectCategory {
+  const p = prompt.toLowerCase();
+  if (has(p, "loja", "ecommerce", "e-commerce", "e commerce", "catálogo de produto", "vender produto online", "carrinho de compra")) return "ecommerce";
+  if (has(p, "marketplace", "multi-vendedor", "multi vendedor", "vários vendedores")) return "marketplace";
+  if (has(p, "saas", "plataforma de", "software as a service", "assinatura mensal", "dashboard administrativo")) return "saas";
+  if (has(p, "crm", "gestão de clientes", "pipeline de venda")) return "crm";
+  if (has(p, "erp", "gestão empresarial", "gestão de estoque + financeiro")) return "erp";
+  if (has(p, "aplicativo", "app web", "webapp", "pwa", "aplicação web")) return "webapp";
+  if (has(p, "landing page", "página de venda", "pagina de venda", "página de captura", "vsl", "lançamento")) return "landing";
+  if (has(p, "blog", "revista", "portal de notícia", "magazine")) return "blog";
+  if (has(p, "restaurante", "lanchonete", "pizzaria", "hamburgueria", "cardápio", "delivery de comida")) return "restaurant";
+  if (has(p, "barbearia", "barber", "barbeiro")) return "barbershop";
+  if (has(p, "clínica", "clinica", "consultório", "consultorio", "médic", "dentista", "odonto")) return "clinic";
+  if (has(p, "site institucional", "institucional", "empresa", "escritório", "escritorio")) return "institutional";
+  return "generic";
+}
+
+const CATEGORY_LABEL: Record<ProjectCategory, string> = {
+  ecommerce: "Loja Virtual",
+  saas: "SaaS",
+  webapp: "Aplicativo Web",
+  institutional: "Site Institucional",
+  landing: "Landing Page",
+  blog: "Blog / Portal",
+  marketplace: "Marketplace",
+  crm: "CRM",
+  erp: "ERP",
+  restaurant: "Restaurante",
+  barbershop: "Barbearia",
+  clinic: "Clínica",
+  generic: "Projeto Personalizado",
+};
+
+// ────────────────────────────────────────────────────────────────────────────
+// Perguntas comuns (estilo visual, sempre úteis)
+// ────────────────────────────────────────────────────────────────────────────
+
+const VISUAL_STEPS: Step[] = [
   {
     id: "estilo",
-    question: "Como você deseja o estilo visual do site?",
-    options: [
-      "Luxuoso", "Premium", "Moderno", "Minimalista", "Corporativo", "Criativo", "Elegante",
-    ].map((l) => ({ label: l, value: l })),
+    question: "Como você deseja o estilo visual?",
+    options: ["Luxuoso", "Premium", "Moderno", "Minimalista", "Corporativo", "Criativo", "Elegante"].map((l) => ({ label: l, value: l })),
     skipIf: (p) => has(p, "luxuoso", "premium", "minimalista", "moderno", "corporativo", "criativo", "elegante"),
-  },
-  {
-    id: "qualidade",
-    question: "Qual nível de qualidade visual você deseja?",
-    options: ["Simples", "Profissional", "Premium", "Nível Agência", "Máxima Qualidade Possível"].map((l) => ({ label: l, value: l })),
   },
   {
     id: "paleta",
@@ -43,86 +102,266 @@ const STEPS: Step[] = [
     skipIf: (p) => has(p, "cor ", "cores ", "paleta", "#"),
   },
   {
-    id: "objetivo",
-    question: "Qual o principal objetivo do site?",
-    options: [
-      "Receber mensagens no WhatsApp", "Agendamentos", "Captar Leads",
-      "Vender Produtos", "Solicitar Orçamentos", "Portfólio",
-    ].map((l) => ({ label: l, value: l })),
-    skipIf: (p) => has(p, "whatsapp", "agendamento", "agendar", "lead", "vender", "vendas", "orçamento", "orcamento", "portfólio", "portfolio"),
-  },
-  {
-    id: "destaque",
-    question: "O que você deseja destacar no site?",
-    options: ["Qualidade", "Preço", "Rapidez", "Atendimento", "Experiência", "Exclusividade", "Confiança"].map((l) => ({ label: l, value: l })),
-  },
-  {
-    id: "secao",
-    question: "Qual seção deve receber mais destaque?",
-    options: ["Serviços", "Produtos", "Galeria", "Depoimentos", "Sobre Nós", "Contato", "Equipe"].map((l) => ({ label: l, value: l })),
-  },
-  {
-    id: "complexidade",
-    question: "Deseja um site mais:",
-    options: ["Simples", "Profissional", "Muito Elaborado", "Nível Agência Premium"].map((l) => ({ label: l, value: l })),
-  },
-  {
     id: "logo",
     question: "Possui logotipo?",
-    options: ["Sim", "Não", "Vou enviar depois"].map((l) => ({ label: l, value: l })),
+    options: ["Sim, vou enviar", "Não", "Vou enviar depois"].map((l) => ({ label: l, value: l })),
   },
   {
-    id: "fotos",
-    question: "Possui fotos próprias?",
-    options: ["Sim", "Não"].map((l) => ({ label: l, value: l })),
-  },
-  {
-    id: "imagensAuto",
-    question: "Deseja utilizar imagens relacionadas ao nicho automaticamente?",
-    options: ["Sim", "Não"].map((l) => ({ label: l, value: l })),
-  },
-  {
-    id: "referencia",
-    question: "Possui algum site de referência?",
-    freeText: { placeholder: "Cole a URL (opcional)" },
-  },
-  {
-    id: "diferencialVisual",
-    question: "Qual diferencial visual você prefere?",
-    options: [
-      "Animações Modernas", "Visual Luxuoso", "Visual Premium",
-      "Visual Corporativo", "Visual Criativo", "Visual Minimalista",
-    ].map((l) => ({ label: l, value: l })),
+    id: "logoFiles",
+    question: "Envie seu logotipo",
+    kind: "files",
+    condition: (a) => a.logo === "Sim, vou enviar",
   },
 ];
 
-export function buildBriefing(answers: Record<string, string>) {
-  const labels: Record<string, string> = {
-    estilo: "Estilo visual",
-    qualidade: "Nível de qualidade visual",
-    paleta: "Paleta de cores",
-    objetivo: "Objetivo principal",
-    destaque: "Destaque principal",
-    secao: "Seção em destaque",
-    complexidade: "Complexidade desejada",
-    logo: "Logotipo",
-    fotos: "Fotos próprias",
-    imagensAuto: "Usar imagens automáticas do nicho",
-    referencia: "Site de referência",
-    diferencialVisual: "Diferencial visual",
-  };
+// ────────────────────────────────────────────────────────────────────────────
+// Steps por categoria
+// ────────────────────────────────────────────────────────────────────────────
+
+const choice = (id: string, question: string, opts: string[]): Step => ({
+  id, question, options: opts.map((l) => ({ label: l, value: l })),
+});
+const text = (id: string, question: string, placeholder = ""): Step => ({
+  id, question, kind: "text", placeholder,
+});
+const longtext = (id: string, question: string, placeholder = ""): Step => ({
+  id, question, kind: "longtext", placeholder,
+});
+const num = (id: string, question: string, placeholder = ""): Step => ({
+  id, question, kind: "number", placeholder,
+});
+const files = (id: string, question: string, condition?: Step["condition"]): Step => ({
+  id, question, kind: "files", condition,
+});
+
+const CATEGORY_STEPS: Record<ProjectCategory, Step[]> = {
+  ecommerce: [
+    text("brandName", "Qual o nome da loja?", "Ex.: Atelier Aurora"),
+    text("segment", "Qual o segmento da loja?", "Ex.: moda feminina, eletrônicos, joias"),
+    num("productCount", "Quantos produtos quer cadastrar inicialmente?", "Ex.: 12"),
+    choice("sendNow", "Deseja cadastrar os produtos agora?", ["Sim", "Não, depois"]),
+    files("productImages", "Envie as imagens dos produtos", (a) => a.sendNow === "Sim"),
+    longtext("productList", "Liste os produtos (nome | preço | descrição | categoria | estoque, um por linha)", "Camisa Linho | 189,90 | 100% linho | Camisas | 20", ).condition = (a) => a.sendNow === "Sim",
+    choice("promos", "Deseja oferecer promoções?", ["Sim", "Não"]),
+    choice("payments", "Métodos de pagamento", ["Pix", "Cartão", "Boleto", "Pix + Cartão", "Todos"]),
+    choice("shipping", "Métodos de entrega", ["Correios", "Transportadora", "Retirada", "Frete próprio", "Todos"]),
+    text("whatsapp", "WhatsApp para contato", "Ex.: 11 99999-0000"),
+    text("instagram", "Instagram da loja", "Ex.: @sualoja"),
+    longtext("returnPolicy", "Política de troca/devolução", "Em até 7 dias..."),
+    longtext("shippingPolicy", "Política de frete", "Frete grátis acima de R$..."),
+  ],
+  saas: [
+    text("brandName", "Nome da plataforma"),
+    longtext("problem", "Qual problema seu SaaS resolve?"),
+    text("audience", "Público-alvo", "Ex.: agências de marketing"),
+    longtext("features", "Principais funcionalidades (uma por linha)"),
+    longtext("plans", "Planos (nome | preço | benefícios principais)", "Starter | R$ 49 | 3 usuários, 1 projeto"),
+    choice("trial", "Existe teste gratuito?", ["Sim, 7 dias", "Sim, 14 dias", "Sim, 30 dias", "Não"]),
+    choice("auth", "Precisa de login?", ["Sim", "Não"]),
+    choice("dashboard", "Tipo de dashboard desejado", ["Métricas/KPIs", "Tabelas + filtros", "Kanban", "Analytics avançado", "Não precisa"]),
+    text("integrations", "Integrações desejadas", "Ex.: Stripe, Slack, Google"),
+    files("screenshots", "Envie capturas de tela do produto (opcional)"),
+  ],
+  webapp: [
+    text("brandName", "Nome do aplicativo"),
+    longtext("goal", "Objetivo do aplicativo"),
+    text("users", "Quem são os usuários finais?"),
+    longtext("screens", "Quais telas deseja? (uma por linha)"),
+    choice("auth", "Precisa de login/cadastro?", ["Sim", "Não"]),
+    choice("dashboard", "Precisa de dashboard?", ["Sim", "Não"]),
+    choice("notifications", "Precisa de notificações?", ["Sim", "Não"]),
+    text("integrations", "Integrações desejadas", "Opcional"),
+  ],
+  institutional: [
+    text("brandName", "Nome da empresa"),
+    text("segment", "Segmento de atuação"),
+    longtext("history", "Conte um pouco da história da empresa"),
+    longtext("services", "Quais serviços oferece? (um por linha)"),
+    text("hours", "Horário de funcionamento", "Ex.: Seg-Sex 9h-18h"),
+    text("address", "Endereço"),
+    text("phone", "Telefone"),
+    text("whatsapp", "WhatsApp"),
+    text("social", "Redes sociais", "Instagram, LinkedIn..."),
+    files("companyPhotos", "Envie fotos da empresa (opcional)"),
+  ],
+  landing: [
+    text("product", "Qual produto ou serviço será divulgado?"),
+    text("audience", "Público-alvo"),
+    longtext("benefit", "Principal benefício / promessa"),
+    longtext("offer", "Detalhes da oferta (preço, bônus, parcelamento)"),
+    text("cta", "Texto do botão principal (CTA)", "Ex.: Quero começar agora"),
+    longtext("testimonials", "Depoimentos (nome | resultado)"),
+    text("guarantee", "Garantia oferecida", "Ex.: 7 dias incondicional"),
+    files("media", "Envie imagens/vídeo da oferta (opcional)"),
+    text("whatsapp", "WhatsApp de contato"),
+  ],
+  blog: [
+    text("brandName", "Nome do blog/portal"),
+    text("niche", "Nicho/temática principal"),
+    longtext("categories", "Categorias do blog (uma por linha)"),
+    choice("frequency", "Frequência de publicação", ["Diária", "Semanal", "Quinzenal", "Mensal"]),
+    choice("newsletter", "Deseja newsletter?", ["Sim", "Não"]),
+  ],
+  marketplace: [
+    text("brandName", "Nome do marketplace"),
+    text("type", "Tipo de marketplace", "Produtos, serviços, B2B, B2C..."),
+    longtext("categories", "Categorias principais"),
+    choice("sellerSignup", "Cadastro de vendedores?", ["Sim, aberto", "Sim, sob aprovação", "Não"]),
+    text("commission", "Taxa por venda", "Ex.: 10%"),
+    choice("payments", "Métodos de pagamento", ["Pix", "Cartão", "Boleto", "Todos"]),
+  ],
+  crm: [
+    text("brandName", "Nome do CRM"),
+    text("audience", "Para qual time/segmento?"),
+    longtext("modules", "Módulos desejados (clientes, pipeline, tarefas, e-mails...)"),
+    choice("auth", "Precisa de login?", ["Sim", "Não"]),
+    text("integrations", "Integrações", "WhatsApp, e-mail, Stripe..."),
+  ],
+  erp: [
+    text("brandName", "Nome do ERP"),
+    longtext("modules", "Módulos desejados (estoque, financeiro, vendas, RH...)"),
+    text("users", "Quantos usuários simultâneos?"),
+    text("integrations", "Integrações", "NFe, bancos, marketplaces..."),
+  ],
+  restaurant: [
+    text("brandName", "Nome do restaurante"),
+    longtext("menu", "Cardápio (categoria | prato | preço, um por linha)"),
+    files("dishPhotos", "Envie fotos dos pratos (opcional)"),
+    text("hours", "Horário de funcionamento"),
+    choice("delivery", "Faz delivery?", ["Sim", "Não"]),
+    choice("reservations", "Aceita reservas?", ["Sim", "Não"]),
+    text("address", "Endereço"),
+    text("social", "Redes sociais"),
+  ],
+  barbershop: [
+    text("brandName", "Nome da barbearia"),
+    longtext("services", "Serviços e valores (serviço | preço)", "Corte | 50\nBarba | 35"),
+    longtext("barbers", "Barbeiros (nome | especialidade)"),
+    files("photos", "Envie fotos da barbearia"),
+    choice("booking", "Quer sistema de agendamento online?", ["Sim", "Não, só WhatsApp"]),
+    text("hours", "Horário de funcionamento"),
+    text("address", "Endereço"),
+    text("whatsapp", "WhatsApp"),
+  ],
+  clinic: [
+    text("brandName", "Nome da clínica"),
+    longtext("specialties", "Especialidades oferecidas"),
+    longtext("doctors", "Médicos / profissionais (nome | especialidade | CRM)"),
+    text("insurance", "Convênios aceitos"),
+    text("hours", "Horário de atendimento"),
+    choice("booking", "Quer agendamento online?", ["Sim", "Não, só WhatsApp"]),
+    files("photos", "Fotos da clínica (opcional)"),
+    text("address", "Endereço"),
+  ],
+  generic: [
+    text("brandName", "Qual o nome do projeto/marca?"),
+    longtext("goal", "Qual o objetivo principal do projeto?"),
+    text("audience", "Quem é o público-alvo?"),
+    longtext("features", "Principais funcionalidades ou seções desejadas"),
+  ],
+};
+
+// Hack: `.condition =` em literal não funciona, redefino aqui o que precisa de condition encadeada.
+CATEGORY_STEPS.ecommerce = CATEGORY_STEPS.ecommerce.map((s) =>
+  s.id === "productList" ? { ...s, condition: (a) => a.sendNow === "Sim" } : s,
+);
+
+// ────────────────────────────────────────────────────────────────────────────
+// Briefing builder
+// ────────────────────────────────────────────────────────────────────────────
+
+const PRETTY_LABELS: Record<string, string> = {
+  estilo: "Estilo visual",
+  paleta: "Paleta de cores",
+  logo: "Logotipo",
+  brandName: "Nome",
+  segment: "Segmento",
+  productCount: "Qtd. de produtos",
+  sendNow: "Envio agora",
+  productList: "Produtos",
+  promos: "Promoções",
+  payments: "Pagamentos",
+  shipping: "Entrega",
+  whatsapp: "WhatsApp",
+  instagram: "Instagram",
+  returnPolicy: "Política de troca",
+  shippingPolicy: "Política de frete",
+  problem: "Problema resolvido",
+  audience: "Público-alvo",
+  features: "Funcionalidades",
+  plans: "Planos",
+  trial: "Teste gratuito",
+  auth: "Login",
+  dashboard: "Dashboard",
+  integrations: "Integrações",
+  goal: "Objetivo",
+  users: "Usuários",
+  screens: "Telas",
+  notifications: "Notificações",
+  history: "História",
+  services: "Serviços",
+  hours: "Horário",
+  address: "Endereço",
+  phone: "Telefone",
+  social: "Redes sociais",
+  product: "Produto/Serviço",
+  benefit: "Benefício principal",
+  offer: "Oferta",
+  cta: "CTA",
+  testimonials: "Depoimentos",
+  guarantee: "Garantia",
+  niche: "Nicho",
+  categories: "Categorias",
+  frequency: "Frequência",
+  newsletter: "Newsletter",
+  type: "Tipo",
+  sellerSignup: "Cadastro de vendedores",
+  commission: "Comissão",
+  modules: "Módulos",
+  menu: "Cardápio",
+  delivery: "Delivery",
+  reservations: "Reservas",
+  barbers: "Barbeiros",
+  booking: "Agendamento",
+  specialties: "Especialidades",
+  doctors: "Profissionais",
+  insurance: "Convênios",
+};
+
+function fmtAnswer(v: string): string {
+  if (!v) return "";
+  if (v.includes("\n")) return "\n  " + v.split("\n").map((l) => l.trim()).filter(Boolean).join("\n  ");
+  return v;
+}
+
+export function buildBriefing(
+  answers: Record<string, string>,
+  category?: ProjectCategory,
+  fileCounts?: Record<string, number>,
+) {
   const lines = Object.entries(answers)
-    .filter(([, v]) => v && v.trim())
-    .map(([k, v]) => `- ${labels[k] ?? k}: ${v}`);
-  if (lines.length === 0) return "";
+    .filter(([, v]) => v && v.trim() && v.trim().toLowerCase() !== "não")
+    .map(([k, v]) => `- ${PRETTY_LABELS[k] ?? k}: ${fmtAnswer(v)}`);
+  const fileLines = fileCounts
+    ? Object.entries(fileCounts)
+        .filter(([, n]) => n > 0)
+        .map(([k, n]) => `- ${PRETTY_LABELS[k] ?? k}: ${n} arquivo(s) enviado(s) pelo cliente`)
+    : [];
+  if (lines.length === 0 && fileLines.length === 0) return "";
   return [
     "",
     "",
-    "═══ BRIEFING DO CLIENTE (preferências de criação) ═══",
+    "═══ BRIEFING DO CLIENTE ═══",
+    category ? `Categoria identificada: ${CATEGORY_LABEL[category]}` : "",
     ...lines,
-    "Use estas preferências como contexto principal para design, layout, copy, imagens e CTAs.",
-  ].join("\n");
+    ...fileLines,
+    "Use estas informações como contexto principal: design, layout, copy, imagens, CTAs e estrutura de seções devem refletir essas escolhas.",
+  ].filter(Boolean).join("\n");
 }
+
+// ────────────────────────────────────────────────────────────────────────────
+// Componente
+// ────────────────────────────────────────────────────────────────────────────
 
 interface Props {
   open: boolean;
@@ -133,50 +372,67 @@ interface Props {
 }
 
 export function BriefingWizard({ open, prompt, loading, onClose, onFinish }: Props) {
-  const visibleSteps = useMemo(
-    () => STEPS.filter((s) => !s.skipIf || !s.skipIf(prompt)),
-    [prompt],
+  const category = useMemo(() => detectCategory(prompt), [prompt]);
+  const allSteps = useMemo(
+    () => [...CATEGORY_STEPS[category], ...VISUAL_STEPS],
+    [category],
   );
+
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [fileCounts, setFileCounts] = useState<Record<string, number>>({});
   const [otherColor, setOtherColor] = useState("");
   const [freeValue, setFreeValue] = useState("");
 
-  const step = visibleSteps[idx];
-  const isLast = idx >= visibleSteps.length - 1;
+  // Steps visíveis em tempo real (condition pode depender de respostas).
+  const visibleSteps = useMemo(() => {
+    return allSteps.filter((s) => {
+      if (s.skipIf && s.skipIf(prompt)) return false;
+      if (s.condition && !s.condition(answers)) return false;
+      return true;
+    });
+  }, [allSteps, answers, prompt]);
+
+  const safeIdx = Math.min(idx, Math.max(0, visibleSteps.length - 1));
+  const step = visibleSteps[safeIdx];
+  const isLast = safeIdx >= visibleSteps.length - 1;
+
+  const finish = (next: Record<string, string>) => onFinish(buildBriefing(next, category, fileCounts));
 
   const advance = (value?: string) => {
-    if (value !== undefined && step) {
-      setAnswers((a) => ({ ...a, [step.id]: value }));
-    }
+    const next = value !== undefined && step ? { ...answers, [step.id]: value } : answers;
+    if (value !== undefined) setAnswers(next);
     setFreeValue("");
     setOtherColor("");
-    if (isLast) {
-      const finalAnswers = value !== undefined && step ? { ...answers, [step.id]: value } : answers;
-      onFinish(buildBriefing(finalAnswers));
-    } else {
-      setIdx((i) => i + 1);
-    }
+    if (isLast) finish(next);
+    else setIdx((i) => i + 1);
   };
 
-  const skipAll = () => onFinish(buildBriefing(answers));
+  const skipAll = () => finish(answers);
+
+  const onFilesPicked = (list: FileList | null) => {
+    if (!step || !list || list.length === 0) return;
+    setFileCounts((m) => ({ ...m, [step.id]: (m[step.id] ?? 0) + list.length }));
+    advance(`${list.length} arquivo(s) enviado(s)`);
+  };
 
   if (!step) return null;
+  const kind: StepKind = step.kind ?? "choice";
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o && !loading) onClose(); }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Vamos personalizar seu site</DialogTitle>
+          <DialogTitle>Vamos personalizar seu {CATEGORY_LABEL[category]}</DialogTitle>
           <DialogDescription>
-            Pergunta {idx + 1} de {visibleSteps.length} — responda ou pule à vontade.
+            Pergunta {safeIdx + 1} de {visibleSteps.length} — pule à vontade.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <p className="text-base font-medium">{step.question}</p>
 
-          {step.options && (
+          {kind === "choice" && step.options && (
             <div className="flex flex-wrap gap-2">
               {step.options.map((opt) => (
                 <Button
@@ -197,35 +453,66 @@ export function BriefingWizard({ open, prompt, loading, onClose, onFinish }: Pro
 
           {step.allowOtherColor && (
             <div className="flex gap-2">
+              <Input placeholder="Digite as cores desejadas" value={otherColor} onChange={(e) => setOtherColor(e.target.value)} />
+              <Button size="sm" disabled={!otherColor.trim() || loading} onClick={() => advance(`Outra cor: ${otherColor.trim()}`)}>Usar</Button>
+            </div>
+          )}
+
+          {(kind === "text" || kind === "number") && (
+            <div className="flex gap-2">
               <Input
-                placeholder="Digite as cores desejadas"
-                value={otherColor}
-                onChange={(e) => setOtherColor(e.target.value)}
+                type={kind === "number" ? "number" : "text"}
+                placeholder={step.placeholder ?? ""}
+                value={freeValue}
+                onChange={(e) => setFreeValue(e.target.value)}
               />
-              <Button
-                size="sm"
-                disabled={!otherColor.trim() || loading}
-                onClick={() => advance(`Outra cor: ${otherColor.trim()}`)}
-              >
-                Usar
+              <Button size="sm" disabled={loading} onClick={() => advance(freeValue.trim() || undefined)}>
+                {freeValue.trim() ? "Usar" : "Pular"}
               </Button>
             </div>
           )}
 
-          {step.freeText && (
-            <div className="flex gap-2">
-              <Input
-                placeholder={step.freeText.placeholder}
+          {kind === "longtext" && (
+            <div className="space-y-2">
+              <Textarea
+                rows={5}
+                placeholder={step.placeholder ?? ""}
                 value={freeValue}
                 onChange={(e) => setFreeValue(e.target.value)}
               />
-              <Button
-                size="sm"
-                disabled={loading}
-                onClick={() => advance(freeValue.trim() || undefined)}
-              >
-                {freeValue.trim() ? "Usar" : "Pular"}
-              </Button>
+              <div className="flex justify-end">
+                <Button size="sm" disabled={loading} onClick={() => advance(freeValue.trim() || undefined)}>
+                  {freeValue.trim() ? "Usar" : "Pular"}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {kind === "files" && (
+            <div className="space-y-2">
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-muted-foreground/40 px-4 py-6 text-sm text-muted-foreground hover:bg-muted/40">
+                <Paperclip className="h-4 w-4" />
+                Selecionar arquivos
+                <input
+                  type="file"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => onFilesPicked(e.target.files)}
+                  accept="image/*,video/*,application/pdf"
+                />
+              </label>
+              {(fileCounts[step.id] ?? 0) > 0 && (
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>{fileCounts[step.id]} arquivo(s) prontos para anexar ao projeto</span>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 hover:text-foreground"
+                    onClick={() => setFileCounts((m) => ({ ...m, [step.id]: 0 }))}
+                  >
+                    <X className="h-3 w-3" /> limpar
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

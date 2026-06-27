@@ -418,6 +418,18 @@ function ChatPane({ conversation, me, onBack }: {
             </div>
           );
         })}
+        {aiThinking && (
+          <div className="flex justify-start">
+            <div className="bg-gradient-to-br from-violet-500/15 to-blue-500/10 border border-violet-500/30 rounded-2xl rounded-bl-sm px-3 py-2 text-sm flex items-center gap-2">
+              <Sparkles className="h-3 w-3 text-violet-300 animate-pulse" />
+              <span className="flex gap-1">
+                <span className="h-1.5 w-1.5 bg-violet-300 rounded-full animate-bounce" />
+                <span className="h-1.5 w-1.5 bg-violet-300 rounded-full animate-bounce [animation-delay:0.15s]" />
+                <span className="h-1.5 w-1.5 bg-violet-300 rounded-full animate-bounce [animation-delay:0.3s]" />
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Reply preview */}

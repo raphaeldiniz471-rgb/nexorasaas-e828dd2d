@@ -1031,9 +1031,33 @@ Retorne EXATAMENTE este JSON (sem markdown, sem comentários):
   "cta": { "headline": "oferta irresistível do nicho com gatilho (urgência, escassez, garantia)", "sub": "quebra de objeção final + reforço de segurança", "button": "CTA final orientado a ação" },
   "footer": "© Marca. Todos os direitos reservados.",
   "contact": { "phone": "", "email": "", "address": "", "whatsapp": "", "instagram": "" },
-  "imageKeywords": ["5 buscas em INGLÊS ultraespecíficas do nicho ${analysis.niche} + ${analysis.visualStyle} + 4k professional"]
+  "imageKeywords": ["5 buscas em INGLÊS ultraespecíficas do nicho ${analysis.niche} + ${analysis.visualStyle} + 4k professional"]${
+    analysis.isSalesPage
+      ? `,
+  "sales": {
+    "problem": { "headline": "dor/frustração real do público (até 80 chars)", "items": [{ "title": "", "desc": "" }, ...3-4 dores concretas que o cliente sente hoje] },
+    "solution": { "headline": "como a oferta resolve a dor", "sub": "linha de apoio", "items": [{ "title": "", "desc": "", "icon": "emoji" }, ...3-4 pilares da solução com benefício claro] },
+    "process": { "headline": "Como funciona", "steps": [{ "title": "Passo 1 · ...", "desc": "" }, ...3-5 etapas claras e curtas] },
+    "comparison": { "headline": "Por que somos diferentes", "usLabel": "${analysis.niche} (nós)", "themLabel": "alternativas comuns", "rows": [{ "label": "Critério", "us": "✓ vantagem concreta", "them": "✗ limitação real" }, ...4-6 linhas] },
+    "guarantee": { "headline": "Garantia incondicional", "days": "7|14|30", "sub": "explica a política de risco zero em até 160 chars" },
+    "bonuses": { "headline": "Bônus exclusivos", "items": [{ "title": "Bônus #1 — ...", "value": "R$ ...", "desc": "valor concreto entregue" }, ...2-3 bônus reais] },
+    "offer": { "headline": "Oferta completa", "price": "preço principal", "oldPrice": "preço de comparação (opcional)", "installments": "ex.: 12x R$ ...", "conditions": ["3-5 itens inclusos com benefício claro"], "button": "CTA de compra forte" },
+    "urgency": { "headline": "Por tempo limitado (somente se fizer sentido, senão omita)", "sub": "motivo plausível, sem inventar escassez falsa" },
+    "ctaMid": { "headline": "frase curta de transição que reforça a oferta", "button": "${analysis.cta}" }
+  }`
+      : ""
+  }
 }
-SEED: ${variationSeed}.`;
+SEED: ${variationSeed}.${
+      analysis.isSalesPage
+        ? `
+
+═══ MODO PÁGINA DE VENDAS (OBRIGATÓRIO) ═══
+Esta é uma LANDING PAGE DE ALTA CONVERSÃO. Entregue a estrutura COMPLETA preenchendo TAMBÉM o bloco "sales" com:
+1) Hero de impacto · 2) Benefícios (features) · 3) Problema → Solução (sales.problem + sales.solution) · 4) Como funciona (sales.process) · 5) Prova social (testimonials + stats) · 6) Comparativo (sales.comparison) · 7) Bônus (sales.bonuses) · 8) Garantia (sales.guarantee) · 9) Oferta detalhada (sales.offer) · 10) Urgência opcional (sales.urgency apenas se plausível, sem inventar escassez falsa) · 11) FAQ · 12) CTA intermediário (sales.ctaMid) · 13) CTA Final.
+Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nicho ${analysis.niche}. Preços plausíveis, parcelamento brasileiro (até 12x). Bônus com valor explícito ("R$ ..."). Garantia incondicional com prazo legal. NUNCA invente urgência falsa.`
+        : ""
+    }`;
 
     const userContent = imageRefs.length
       ? [

@@ -560,10 +560,13 @@ function BuilderPage() {
         await new Promise((r) => setTimeout(r, 180));
       }
       const canonical = publishedSlug ? `${PUBLIC_SITE_ORIGIN}/s/${publishedSlug}` : null;
-      const { html: fixed, applied } = autoFixSite(html, {
+      const { html: fixed0, applied } = autoFixSite(html, {
         coverImageUrl: coverUrl,
         canonicalUrl: canonical,
       });
+      const wa = normalizeWhatsAppLinks(fixed0);
+      const fixed = wa.html;
+      if (wa.changed > 0) applied.push(`WhatsApp: ${wa.changed} link(s) padronizado(s) para wa.me`);
       if (fixed !== html) {
         await saveEditFn({ data: { projectId: activeId, html: fixed } });
         await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });

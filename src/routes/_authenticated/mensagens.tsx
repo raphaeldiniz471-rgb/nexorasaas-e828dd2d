@@ -21,13 +21,14 @@ type Conversation = {
   id: string; user_id: string; status: string; assigned_admin_id: string | null;
   last_message_at: string; last_message_preview: string | null;
   unread_for_admin: number; unread_for_user: number;
+  ai_enabled?: boolean;
   profile?: { full_name: string | null; avatar_url: string | null; last_seen_at: string | null };
 };
 type Message = {
   id: string; conversation_id: string; sender_id: string; sender_role: "user" | "admin";
   body: string | null; attachment_url: string | null; attachment_type: string | null;
   attachment_name: string | null; reply_to_id: string | null;
-  read_at: string | null; created_at: string;
+  read_at: string | null; created_at: string; is_ai?: boolean;
 };
 
 const EMOJIS = ["😀","😂","😍","👍","🙏","🔥","🎉","❤️","😎","🤔","👏","✅","🚀","💡","😢","😡"];

@@ -829,7 +829,15 @@ function BuilderPage() {
                       }}
                     />
                   </label>
-                  <Eye className="h-4 w-4" />
+                  <button
+                    type="button"
+                    onClick={() => { if (html) { setPreviewDevice("desktop"); setPreviewOpen(true); } }}
+                    disabled={!html}
+                    title="Visualizar site"
+                    className="inline-flex h-7 items-center gap-1 rounded-md border border-sky-400/40 bg-sky-500/10 px-2 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-40"
+                  >
+                    <Eye className="h-3.5 w-3.5" /> Visualizar
+                  </button>
                   <Sparkles className="h-4 w-4 text-violet-300" />
                 </div>
                 <Button type="submit" size="icon" disabled={sending || !input.trim()} className="h-10 w-10 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 text-white shadow-[0_0_24px_rgba(124,58,237,0.45)] hover:from-violet-400 hover:to-indigo-600">

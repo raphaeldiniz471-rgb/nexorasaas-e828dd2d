@@ -540,28 +540,44 @@ function BuilderPage() {
     }, 5000);
   };
 
-  // ===== Health audit (client-side, sem créditos) =====
-  const audit = (() => {
-    if (!html) return null;
-    const has = (re: RegExp) => re.test(html);
-    const imgs = (html.match(/<img\b[^>]*>/gi) ?? []).length;
-    const imgsAlt = (html.match(/<img\b[^>]*\balt=/gi) ?? []).length;
-    const checks = [
-      { ok: has(/<title>[^<]{5,}<\/title>/i), label: "Título (SEO)" },
-      {
-        ok: has(/<meta[^>]+name=["']description["'][^>]+content=["'][^"']{20,}/i),
-        label: "Meta description",
-      },
-      { ok: has(/<meta[^>]+property=["']og:image["']/i), label: "OG image (compartilhamento)" },
-      { ok: has(/<meta[^>]+name=["']viewport["']/i), label: "Viewport mobile" },
-      { ok: has(/<h1\b/i), label: "Headline H1 presente" },
-      { ok: imgs === 0 || imgsAlt / imgs >= 0.8, label: `Imagens com alt (${imgsAlt}/${imgs})` },
-      { ok: !has(/lorem ipsum/i), label: "Sem lorem ipsum" },
-      { ok: html.length < 250000, label: "Tamanho saudável (<250KB)" },
-    ];
-    const score = Math.round((checks.filter((c) => c.ok).length / checks.length) * 100);
-    return { score, checks };
-  })();
+  // ===== Health audit (client-side, sem créditos, categorizado) =====
+  const audit = html ? auditSite(html) : null;
+
+  // ===== Corrigir com IA — autofix determinístico (SEO/Perf/Compart./A11y) =====
+  const handleAutoFix = async () => {
+    if (!activeId || !html || fixRunning) return;
+    setFixRunning(true);
+    setFixProgress(0);
+    setFixReport(null);
+    try {
+      const before = auditSite(html).score;
+      // Progresso visual em etapas (sem chamadas externas)
+      const steps = ["Analisando estrutura", "Corrigindo SEO", "Gerando Open Graph", "Otimizando imagens", "Validando acessibilidade", "Salvando versão"];
+      for (let i = 0; i < steps.length - 1; i++) {
+        setFixProgress(Math.round(((i + 1) / steps.length) * 100));
+        await new Promise((r) => setTimeout(r, 180));
+      }
+      const canonical = publishedSlug ? `${PUBLIC_SITE_ORIGIN}/s/${publishedSlug}` : null;
+      const { html: fixed, applied } = autoFixSite(html, {
+        coverImageUrl: coverUrl,
+        canonicalUrl: canonical,
+      });
+      if (fixed !== html) {
+        await saveEditFn({ data: { projectId: activeId, html: fixed } });
+        await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+      }
+      const after = auditSite(fixed).score;
+      setFixProgress(100);
+      setFixReport({ before, after, applied });
+      if (applied.length === 0) toast.success("Tudo certo — site já está otimizado.");
+      else toast.success(`${applied.length} melhoria(s) aplicada(s) · ${before}→${after}/100`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setFixRunning(false);
+    }
+  };
+
 
   const exportReact = () => {
     if (!html) return;

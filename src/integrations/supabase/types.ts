@@ -2141,6 +2141,245 @@ export type Database = {
           },
         ]
       }
+      system_entities: {
+        Row: {
+          created_at: string
+          id: string
+          label: string | null
+          name: string
+          order_index: number
+          relations: Json
+          schema: Json
+          spec_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label?: string | null
+          name: string
+          order_index?: number
+          relations?: Json
+          schema?: Json
+          spec_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string | null
+          name?: string
+          order_index?: number
+          relations?: Json
+          schema?: Json
+          spec_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_entities_spec_id_fkey"
+            columns: ["spec_id"]
+            isOneToOne: false
+            referencedRelation: "system_specs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      system_flows: {
+        Row: {
+          action: Json
+          created_at: string
+          entity_name: string
+          from_state: string
+          guards: Json
+          id: string
+          spec_id: string
+          to_state: string
+          trigger: string
+          user_id: string
+        }
+        Insert: {
+          action?: Json
+          created_at?: string
+          entity_name: string
+          from_state: string
+          guards?: Json
+          id?: string
+          spec_id: string
+          to_state: string
+          trigger: string
+          user_id: string
+        }
+        Update: {
+          action?: Json
+          created_at?: string
+          entity_name?: string
+          from_state?: string
+          guards?: Json
+          id?: string
+          spec_id?: string
+          to_state?: string
+          trigger?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_flows_spec_id_fkey"
+            columns: ["spec_id"]
+            isOneToOne: false
+            referencedRelation: "system_specs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      system_records: {
+        Row: {
+          created_at: string
+          data: Json
+          entity_name: string
+          id: string
+          order_index: number
+          parent_id: string | null
+          spec_id: string
+          state: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data?: Json
+          entity_name: string
+          id?: string
+          order_index?: number
+          parent_id?: string | null
+          spec_id: string
+          state?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          entity_name?: string
+          id?: string
+          order_index?: number
+          parent_id?: string | null
+          spec_id?: string
+          state?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_records_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "system_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "system_records_spec_id_fkey"
+            columns: ["spec_id"]
+            isOneToOne: false
+            referencedRelation: "system_specs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      system_specs: {
+        Row: {
+          created_at: string
+          id: string
+          intention: Json
+          manifest: Json
+          project_id: string
+          system_type: string
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          intention?: Json
+          manifest?: Json
+          project_id: string
+          system_type: string
+          updated_at?: string
+          user_id: string
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          intention?: Json
+          manifest?: Json
+          project_id?: string
+          system_type?: string
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_specs_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      system_states: {
+        Row: {
+          created_at: string
+          entity_name: string
+          id: string
+          is_initial: boolean
+          is_terminal: boolean
+          label: string | null
+          metadata: Json
+          name: string
+          spec_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          entity_name: string
+          id?: string
+          is_initial?: boolean
+          is_terminal?: boolean
+          label?: string | null
+          metadata?: Json
+          name: string
+          spec_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          entity_name?: string
+          id?: string
+          is_initial?: boolean
+          is_terminal?: boolean
+          label?: string | null
+          metadata?: Json
+          name?: string
+          spec_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_states_spec_id_fkey"
+            columns: ["spec_id"]
+            isOneToOne: false
+            referencedRelation: "system_specs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       team_members: {
         Row: {
           created_at: string

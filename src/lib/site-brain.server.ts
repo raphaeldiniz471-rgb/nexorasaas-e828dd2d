@@ -157,6 +157,7 @@ export async function analyzePrompt(prompt: string, userId: string): Promise<Pro
         niche: (j.niche && (j.niche as NicheKey) in NICHE_SECTIONS ? (j.niche as NicheKey) : niche),
         brandHints: Array.isArray(j.brandHints) ? j.brandHints.slice(0, 6) : [],
         differentials: Array.isArray(j.differentials) ? j.differentials.slice(0, 6) : [],
+        isSalesPage: base.isSalesPage,
       };
     }
   } catch (err) {

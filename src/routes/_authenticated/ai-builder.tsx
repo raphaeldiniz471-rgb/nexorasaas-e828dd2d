@@ -89,6 +89,7 @@ import { PublishedDomainsModule as DominiosModule } from "@/components/ai-builde
 import { ConnectorsHub as ConfiguracoesModule } from "@/components/ai-builder/connectors-hub";
 import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
 import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
+import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??
@@ -183,6 +184,11 @@ function BuilderPage() {
   const [projectSearch, setProjectSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState<DeviceKey>("desktop");
+  const [fixRunning, setFixRunning] = useState(false);
+  const [fixProgress, setFixProgress] = useState(0);
+  const [fixReport, setFixReport] = useState<{ before: number; after: number; applied: string[] } | null>(null);
   const [chatWidth, setChatWidth] = useState(35);
   const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
   const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
@@ -534,28 +540,44 @@ function BuilderPage() {
     }, 5000);
   };
 
-  // ===== Health audit (client-side, sem créditos) =====
-  const audit = (() => {
-    if (!html) return null;
-    const has = (re: RegExp) => re.test(html);
-    const imgs = (html.match(/<img\b[^>]*>/gi) ?? []).length;
-    const imgsAlt = (html.match(/<img\b[^>]*\balt=/gi) ?? []).length;
-    const checks = [
-      { ok: has(/<title>[^<]{5,}<\/title>/i), label: "Título (SEO)" },
-      {
-        ok: has(/<meta[^>]+name=["']description["'][^>]+content=["'][^"']{20,}/i),
-        label: "Meta description",
-      },
-      { ok: has(/<meta[^>]+property=["']og:image["']/i), label: "OG image (compartilhamento)" },
-      { ok: has(/<meta[^>]+name=["']viewport["']/i), label: "Viewport mobile" },
-      { ok: has(/<h1\b/i), label: "Headline H1 presente" },
-      { ok: imgs === 0 || imgsAlt / imgs >= 0.8, label: `Imagens com alt (${imgsAlt}/${imgs})` },
-      { ok: !has(/lorem ipsum/i), label: "Sem lorem ipsum" },
-      { ok: html.length < 250000, label: "Tamanho saudável (<250KB)" },
-    ];
-    const score = Math.round((checks.filter((c) => c.ok).length / checks.length) * 100);
-    return { score, checks };
-  })();
+  // ===== Health audit (client-side, sem créditos, categorizado) =====
+  const audit = html ? auditSite(html) : null;
+
+  // ===== Corrigir com IA — autofix determinístico (SEO/Perf/Compart./A11y) =====
+  const handleAutoFix = async () => {
+    if (!activeId || !html || fixRunning) return;
+    setFixRunning(true);
+    setFixProgress(0);
+    setFixReport(null);
+    try {
+      const before = auditSite(html).score;
+      // Progresso visual em etapas (sem chamadas externas)
+      const steps = ["Analisando estrutura", "Corrigindo SEO", "Gerando Open Graph", "Otimizando imagens", "Validando acessibilidade", "Salvando versão"];
+      for (let i = 0; i < steps.length - 1; i++) {
+        setFixProgress(Math.round(((i + 1) / steps.length) * 100));
+        await new Promise((r) => setTimeout(r, 180));
+      }
+      const canonical = publishedSlug ? `${PUBLIC_SITE_ORIGIN}/s/${publishedSlug}` : null;
+      const { html: fixed, applied } = autoFixSite(html, {
+        coverImageUrl: coverUrl,
+        canonicalUrl: canonical,
+      });
+      if (fixed !== html) {
+        await saveEditFn({ data: { projectId: activeId, html: fixed } });
+        await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+      }
+      const after = auditSite(fixed).score;
+      setFixProgress(100);
+      setFixReport({ before, after, applied });
+      if (applied.length === 0) toast.success("Tudo certo — site já está otimizado.");
+      else toast.success(`${applied.length} melhoria(s) aplicada(s) · ${before}→${after}/100`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setFixRunning(false);
+    }
+  };
+
 
   const exportReact = () => {
     if (!html) return;
@@ -875,7 +897,7 @@ function BuilderPage() {
 
             <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
               <div className="mb-3 text-sm font-bold text-white">Ações Rápidas</div>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-6 gap-2">
                 {editMode ? (
                   <Button size="icon" onClick={handleSaveEdit} disabled={savingEdit} title="Salvar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
                     {savingEdit ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
@@ -891,10 +913,13 @@ function BuilderPage() {
                 <Button size="icon" variant="ghost" onClick={improveSite} disabled={!html || sending} title="Aprimorar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
                   <Wand2 className="h-4 w-4" />
                 </Button>
-                <Button size="icon" variant="ghost" onClick={() => setHealthOpen(true)} disabled={!html} title="Saúde" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                <Button size="icon" variant="ghost" onClick={() => setHealthOpen(true)} disabled={!html} title="Saúde do site" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
                   <Activity className="h-4 w-4" />
                 </Button>
-                <Button size="icon" variant="ghost" disabled={!html} title="Publicar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]" onClick={() => {
+                <Button size="icon" variant="ghost" onClick={() => { setPreviewDevice("desktop"); setPreviewOpen(true); }} disabled={!html} title="Visualizar Site" className="h-9 w-9 rounded-lg bg-gradient-to-br from-sky-500/20 to-indigo-500/20 text-sky-200 hover:from-sky-500/30 hover:to-indigo-500/30">
+                  <Eye className="h-4 w-4" />
+                </Button>
+                <Button size="icon" variant="ghost" disabled={!html} title="Publicar" className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-200 hover:from-emerald-500/30 hover:to-teal-500/30" onClick={() => {
                   setSlugInput(publishedSlug ?? slugifySiteName(extractSiteNameFromHtml(detail.data?.current?.html) || detail.data?.project?.name));
                   setPublishOpen(true);
                 }}>
@@ -1205,6 +1230,14 @@ function BuilderPage() {
                 Fechar
               </Button>
               <Button
+                variant="outline"
+                size="sm"
+                onClick={() => { setPublishOpen(false); setPreviewDevice("desktop"); setPreviewOpen(true); }}
+                className="gap-1 border-sky-400/40 text-sky-300 hover:bg-sky-500/10"
+              >
+                <Eye className="h-3.5 w-3.5" /> Visualizar
+              </Button>
+              <Button
                 size="sm"
                 onClick={handlePublish}
                 disabled={publishing || !slugInput.trim()}
@@ -1224,59 +1257,160 @@ function BuilderPage() {
       )}
       {healthOpen && audit && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/70 backdrop-blur-md p-4"
           onClick={() => setHealthOpen(false)}
         >
-          <Card className="w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-3">
+          <Card
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-5 border-white/10 bg-gradient-to-br from-[#0f1023] via-[#0b0c1c] to-[#070817] text-white"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-4">
               <div
-                className={`h-12 w-12 rounded-xl grid place-items-center ${audit.score >= 80 ? "bg-emerald-500/15 text-emerald-300" : audit.score >= 50 ? "bg-amber-500/15 text-amber-300" : "bg-rose-500/15 text-rose-300"}`}
+                className={`relative h-20 w-20 shrink-0 rounded-2xl grid place-items-center transition-all ${audit.score === 100 ? "bg-emerald-500/20 ring-2 ring-emerald-400/60 animate-pulse" : audit.score >= 80 ? "bg-emerald-500/15" : audit.score >= 50 ? "bg-amber-500/15" : "bg-rose-500/15"}`}
+                style={{ background: `conic-gradient(${audit.score >= 80 ? "#10b981" : audit.score >= 50 ? "#f59e0b" : "#f43f5e"} ${audit.score * 3.6}deg, rgba(255,255,255,0.08) 0)` }}
               >
-                <Activity className="h-5 w-5" />
-              </div>
-              <div className="flex-1">
-                <div className="font-semibold text-sm">Saúde deste site</div>
-                <div className="text-2xl font-bold">
-                  {audit.score}
-                  <span className="text-sm text-muted-foreground">/100</span>
+                <div className="grid h-[68px] w-[68px] place-items-center rounded-2xl bg-[#0b0c1c]">
+                  <div className="text-center">
+                    <div className="text-2xl font-extrabold leading-none">{audit.score}</div>
+                    <div className="text-[9px] uppercase tracking-wider text-white/50">/100</div>
+                  </div>
                 </div>
               </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 w-7 p-0"
-                onClick={() => setHealthOpen(false)}
-              >
+              <div className="flex-1 min-w-0">
+                <div className="text-xs uppercase tracking-wider text-violet-300 font-semibold">Saúde do Site</div>
+                <div className="text-lg font-bold mt-0.5">
+                  {audit.score === 100 ? "🎉 Perfeito!" : audit.score >= 80 ? "Muito bom" : audit.score >= 50 ? "Precisa de ajustes" : "Atenção necessária"}
+                </div>
+                <div className="text-xs text-white/55">{audit.passed} de {audit.total} verificações OK</div>
+              </div>
+              <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-white/60" onClick={() => setHealthOpen(false)}>
                 <X className="h-4 w-4" />
               </Button>
             </div>
-            <div className="space-y-1.5">
-              {audit.checks.map((c, i) => (
-                <div key={i} className="flex items-center gap-2 text-xs">
-                  <div
-                    className={`h-4 w-4 rounded-full grid place-items-center ${c.ok ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}`}
-                  >
+
+            {fixRunning && (
+              <div className="rounded-xl border border-violet-400/30 bg-violet-500/10 p-3 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-violet-200">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Corrigindo automaticamente... {fixProgress}%
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 transition-all duration-300" style={{ width: `${fixProgress}%` }} />
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              {audit.categories.map((cat) => {
+                const labels: Record<string, { name: string; icon: string }> = {
+                  seo: { name: "SEO", icon: "🔍" },
+                  performance: { name: "Performance", icon: "⚡" },
+                  sharing: { name: "Compartilhamento", icon: "📤" },
+                  accessibility: { name: "Acessibilidade", icon: "♿" },
+                };
+                const meta = labels[cat.category];
+                const tone = cat.score === 100 ? "from-emerald-500 to-teal-400" : cat.score >= 70 ? "from-amber-500 to-orange-400" : "from-rose-500 to-pink-400";
+                return (
+                  <div key={cat.category} className="rounded-xl border border-white/8 bg-white/[0.03] p-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-white/90">{meta.icon} {meta.name}</span>
+                      <span className="font-bold text-white">{cat.score}</span>
+                    </div>
+                    <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10">
+                      <div className={`h-full rounded-full bg-gradient-to-r ${tone} transition-all duration-500`} style={{ width: `${cat.score}%` }} />
+                    </div>
+                    <div className="mt-1 text-[10px] text-white/45">{cat.passed}/{cat.total} OK</div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
+              {audit.checks.map((c) => (
+                <div key={c.id} className="flex items-center gap-2 text-xs">
+                  <div className={`h-4 w-4 rounded-full grid place-items-center shrink-0 ${c.ok ? "bg-emerald-500/25 text-emerald-300" : "bg-rose-500/25 text-rose-300"}`}>
                     {c.ok ? <Check className="h-2.5 w-2.5" /> : <X className="h-2.5 w-2.5" />}
                   </div>
-                  <span className={c.ok ? "text-foreground" : "text-muted-foreground"}>
-                    {c.label}
-                  </span>
+                  <span className={c.ok ? "text-white/85" : "text-white/55"}>{c.label}</span>
                 </div>
               ))}
             </div>
+
+            {fixReport && (
+              <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3 space-y-2 text-xs">
+                <div className="font-semibold text-emerald-200">Relatório de melhorias</div>
+                <div className="text-white/70">Pontuação: <b className="text-white">{fixReport.before}</b> → <b className="text-emerald-300">{fixReport.after}</b>/100</div>
+                {fixReport.applied.length > 0 ? (
+                  <ul className="space-y-0.5 text-white/65 list-disc list-inside max-h-32 overflow-y-auto">
+                    {fixReport.applied.map((a, i) => <li key={i}>{a}</li>)}
+                  </ul>
+                ) : (
+                  <div className="text-white/55">Nenhuma alteração necessária — site já está otimizado.</div>
+                )}
+              </div>
+            )}
+
             {audit.score < 100 && (
               <Button
                 size="sm"
-                onClick={() => {
-                  setHealthOpen(false);
-                  improveSite();
-                }}
-                className="w-full gap-1 bg-gradient-to-r from-indigo-500 to-blue-500"
+                onClick={handleAutoFix}
+                disabled={fixRunning}
+                className="w-full gap-2 bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-500 hover:opacity-90"
               >
-                <Wand2 className="h-3.5 w-3.5" /> Corrigir com IA
+                {fixRunning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
+                {fixRunning ? "Corrigindo..." : "Corrigir com IA"}
               </Button>
             )}
           </Card>
+        </div>
+      )}
+
+      {previewOpen && html && (
+        <div className="fixed inset-0 z-[60] bg-[#05060f]/95 backdrop-blur-md flex flex-col">
+          <div className="flex items-center gap-2 border-b border-white/10 bg-[#0a0b1c]/95 px-4 py-2.5">
+            <Eye className="h-4 w-4 text-sky-300" />
+            <div className="text-sm font-semibold text-white">Pré-visualização do site</div>
+            <Badge variant="outline" className="border-emerald-400/40 text-emerald-300 text-[10px]">Sem publicar</Badge>
+            <div className="ml-4 flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 p-0.5">
+              {(Object.keys(VIEWPORTS) as DeviceKey[]).map((k) => {
+                const V = VIEWPORTS[k];
+                const Icon = V.icon;
+                return (
+                  <button
+                    key={k}
+                    onClick={() => setPreviewDevice(k)}
+                    className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs transition ${previewDevice === k ? "bg-white/15 text-white" : "text-white/55 hover:text-white"}`}
+                  >
+                    <Icon className="h-3.5 w-3.5" /> {V.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="ml-auto flex items-center gap-2">
+              <Button size="sm" variant="ghost" className="text-white/70 hover:text-white" onClick={() => setPreviewKey((v) => v + 1)}>
+                <RefreshCw className="h-3.5 w-3.5 mr-1" /> Atualizar
+              </Button>
+              {publishedSlug && (
+                <Button size="sm" variant="outline" asChild className="border-emerald-400/40 text-emerald-300">
+                  <a href={publicUrl} target="_blank" rel="noopener">
+                    <ExternalLink className="h-3.5 w-3.5 mr-1" /> Versão publicada
+                  </a>
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" className="text-white/70 hover:text-white" onClick={() => setPreviewOpen(false)}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+          <div className="flex-1 overflow-auto bg-[#070818] p-4 grid place-items-start justify-center">
+            <iframe
+              key={previewKey}
+              title="Pré-visualização completa"
+              srcDoc={html}
+              style={{ width: VIEWPORTS[previewDevice].w, height: "100%", minHeight: "calc(100vh - 120px)" }}
+              className="rounded-xl border border-white/10 bg-white shadow-2xl shadow-black/60 transition-all"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+            />
+          </div>
         </div>
       )}
       <BriefingWizard

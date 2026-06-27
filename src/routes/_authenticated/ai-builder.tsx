@@ -1415,12 +1415,20 @@ function BuilderPage() {
             <iframe
               key={previewKey}
               title="Pré-visualização completa"
-              srcDoc={html}
+              srcDoc={previewHtml}
               style={{ width: VIEWPORTS[previewDevice].w, height: "100%", minHeight: "calc(100vh - 120px)" }}
               className="rounded-xl border border-white/10 bg-white shadow-2xl shadow-black/60 transition-all"
               sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
             />
           </div>
+          <button
+            type="button"
+            onClick={() => setPreviewOpen(false)}
+            aria-label="Fechar pré-visualização"
+            className="fixed top-4 right-4 z-[70] inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white backdrop-blur-md ring-1 ring-white/20 shadow-lg hover:bg-white/20 transition"
+          >
+            <X className="h-4 w-4" /> Fechar
+          </button>
         </div>
       )}
       <BriefingWizard

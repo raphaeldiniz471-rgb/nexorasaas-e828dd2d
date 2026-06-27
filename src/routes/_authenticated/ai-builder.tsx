@@ -90,6 +90,7 @@ import { ConnectorsHub as ConfiguracoesModule } from "@/components/ai-builder/co
 import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
 import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
+import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??

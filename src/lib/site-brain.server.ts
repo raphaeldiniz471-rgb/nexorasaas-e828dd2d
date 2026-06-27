@@ -377,9 +377,26 @@ export function briefingForPrompt(
         .join("\n")
     : "(biblioteca indisponível)";
 
+  const complexHeavy: ProjectType[] = ["saas","crm","erp","dashboard","marketplace","system","booking","courses","ecommerce"];
+  const complexity = complexHeavy.includes(a.projectType) ? "ALTA (aplicação web complexa, múltiplos módulos, dashboards, CRUD, permissões)" : a.projectType === "landing" || a.projectType === "sales" ? "BAIXA (página única focada em conversão)" : "MÉDIA (site multipágina com áreas funcionais)";
+
+  const engineeringMandate = complexHeavy.includes(a.projectType) ? `
+MODO ENGENHEIRA DE SOFTWARE FULL STACK — OBRIGATÓRIO:
+Você NÃO está criando uma landing page. Você está projetando uma APLICAÇÃO WEB COMPLETA com aparência de produto real (estilo Linear, Notion, Stripe Dashboard, Vercel).
+Antes de gerar, planeje internamente: (1) páginas/rotas, (2) componentes reutilizáveis, (3) modelo de dados, (4) fluxos de navegação, (5) permissões/roles, (6) integrações.
+Entregue na PRIMEIRA tela do produto:
+- Navbar de app (logo + navegação principal + busca + perfil/avatar + notificações).
+- Sidebar fixa com módulos reais do tipo de projeto (ex.: CRM → Leads, Pipeline, Clientes, Tarefas, Relatórios, Configurações).
+- Conteúdo principal mostrando MOCKUP REAL do produto: dashboard com cards de KPI, gráficos SVG inline com dados plausíveis, tabela com 6-10 linhas de dados realistas, kanban/listas conforme o tipo.
+- Estados de UI completos: hover, active, badges de status, avatares, tags coloridas.
+- Tipografia, espaçamento e densidade de SaaS profissional (não copy de marketing inflada).
+- Logo abaixo do mockup: seções de "Funcionalidades por módulo" (grid detalhado), "Integrações" (logos), "Planos" (free/pro/elite com features reais), "FAQ" e "CTA de teste grátis".
+PROIBIDO: hero gigante com copy de carta de venda, timer de oferta, depoimentos genéricos no topo, bônus de infoproduto, "garantia de 7 dias", emojis em CTA.` : "";
+
   return `
 ═══════════════════ BRIEFING ESTRATÉGICO NEXORA ═══════════════════
 TIPO DE PROJETO: ${bp.label}
+COMPLEXIDADE: ${complexity}
 NICHO: ${a.niche}${a.subniche ? ` / ${a.subniche}` : ""}
 PÚBLICO: ${a.audience || "não especificado"}
 CIDADE: ${a.city || "não especificada"}
@@ -389,6 +406,7 @@ DIFERENCIAIS: ${a.differentials.join(", ") || "definir de forma plausível para 
 TOM: ${a.tone}
 ESTILO VISUAL: ${a.visualStyle}
 CTA PRINCIPAL: ${a.cta}
+${engineeringMandate}
 
 ESTRUTURA OBRIGATÓRIA DO TIPO DE PROJETO (NÃO É LANDING/PÁGINA DE VENDAS a menos que indicado acima):
 ${bp.mustHave.map((s, i) => `${i + 1}. ${s}`).join("\n")}
@@ -401,7 +419,7 @@ ESQUELETO DA BIBLIOTECA NEXORA (cada categoria já tem um componente real escolh
 ${skeletonBlock}
 
 REFERÊNCIAS DE DESIGN:
-${refSummary || "(usar referências mentais: Stripe, Linear, Apple, Framer)"}
+${refSummary || "(usar referências mentais: Stripe, Linear, Apple, Framer, Vercel, Notion)"}
 
 REGRAS DURAS:
 - Entregue a ESTRUTURA OBRIGATÓRIA DO TIPO acima — não substitua por landing/sales page.
@@ -409,7 +427,15 @@ REGRAS DURAS:
 - Não copie frases do briefing como copy do site.
 - Copy específica do nicho ${a.niche}, vocabulário real.
 - Paleta e tipografia coerentes com: ${a.visualStyle}.
+- Sem placeholders, sem "lorem ipsum", sem "em breve", sem botões sem destino.
+
+AUTOVALIDAÇÃO ANTES DE ENTREGAR (corrija internamente se qualquer item falhar):
+1. O resultado corresponde EXATAMENTE ao tipo de projeto e complexidade acima?
+2. Todas as seções da estrutura obrigatória estão presentes e com conteúdo real?
+3. Para aplicações complexas: existe mockup funcional (sidebar + dashboard + dados realistas)?
+4. Parece um produto desenvolvido por uma equipe profissional de software?
 ═══════════════════════════════════════════════════════════════════
 `.trim();
 }
+
 

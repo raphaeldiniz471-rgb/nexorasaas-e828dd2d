@@ -100,7 +100,7 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       }
     }
 
-    return { specId, version, spec };
+    return { specId, version, systemType: spec.systemType };
   });
 
 export const getActiveSystemSpec = createServerFn({ method: "GET" })

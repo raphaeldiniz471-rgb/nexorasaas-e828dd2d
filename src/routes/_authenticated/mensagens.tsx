@@ -261,7 +261,19 @@ function ChatPane({ conversation, me, onBack }: {
       conversation_id: conversation.id, sender_id: me.id,
       sender_role: me.isAdmin ? "admin" : "user", body, reply_to_id: reply?.id ?? null,
     });
-    if (error) toast.error("Erro ao enviar mensagem");
+    if (error) { toast.error("Erro ao enviar mensagem"); return; }
+    // User messages trigger Nexora AI Support
+    if (!me.isAdmin && aiEnabled) {
+      setAiThinking(true);
+      try {
+        await aiReplyFn({ data: { conversationId: conversation.id } });
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setAiThinking(false);
+        qc.invalidateQueries({ queryKey: ["nx-messages", conversation.id] });
+      }
+    }
   };
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {

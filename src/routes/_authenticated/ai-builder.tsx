@@ -509,6 +509,13 @@ function BuilderPage() {
   const normalizedHtml = html ? normalizeWhatsAppLinks(html).html : html;
   const previewHtml =
     editMode && normalizedHtml ? normalizedHtml.replace(/<\/body>/i, EDITOR_SCRIPT + "</body>") : normalizedHtml;
+  const previewToken = (detail.data?.project as { preview_token?: string } | undefined)?.preview_token ?? "";
+  const externalPreviewUrl =
+    activeId && previewToken ? `/api/public/preview/${activeId}?t=${previewToken}&v=${detail.data?.current?.id ?? ""}` : "";
+  const openExternalPreview = () => {
+    if (!externalPreviewUrl) { setPreviewDevice("desktop"); setPreviewOpen(true); return; }
+    window.open(externalPreviewUrl, "_blank", "noopener,noreferrer");
+  };
 
   const handleSaveEdit = async () => {
     if (!activeId || !iframeRef.current) return;
@@ -836,7 +843,7 @@ function BuilderPage() {
                   </label>
                   <button
                     type="button"
-                    onClick={() => { if (html) { setPreviewDevice("desktop"); setPreviewOpen(true); } }}
+                    onClick={() => { if (html) openExternalPreview(); }}
                     disabled={!html}
                     title="Visualizar site"
                     className="inline-flex h-7 items-center gap-1 rounded-md border border-sky-400/40 bg-sky-500/10 px-2 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-40"
@@ -929,7 +936,7 @@ function BuilderPage() {
                 <Button size="icon" variant="ghost" onClick={() => setHealthOpen(true)} disabled={!html} title="Saúde do site" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
                   <Activity className="h-4 w-4" />
                 </Button>
-                <Button size="icon" variant="ghost" onClick={() => { setPreviewDevice("desktop"); setPreviewOpen(true); }} disabled={!html} title="Visualizar Site" className="h-9 w-9 rounded-lg bg-gradient-to-br from-sky-500/20 to-indigo-500/20 text-sky-200 hover:from-sky-500/30 hover:to-indigo-500/30">
+                <Button size="icon" variant="ghost" onClick={openExternalPreview} disabled={!html} title="Visualizar site em nova aba" className="h-9 w-9 rounded-lg bg-gradient-to-br from-sky-500/20 to-indigo-500/20 text-sky-200 hover:from-sky-500/30 hover:to-indigo-500/30">
                   <Eye className="h-4 w-4" />
                 </Button>
                 <Button size="icon" variant="ghost" disabled={!html} title="Publicar" className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-200 hover:from-emerald-500/30 hover:to-teal-500/30" onClick={() => {
@@ -1245,7 +1252,7 @@ function BuilderPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => { setPublishOpen(false); setPreviewDevice("desktop"); setPreviewOpen(true); }}
+                onClick={() => { setPublishOpen(false); openExternalPreview(); }}
                 className="gap-1 border-sky-400/40 text-sky-300 hover:bg-sky-500/10"
               >
                 <Eye className="h-3.5 w-3.5" /> Visualizar

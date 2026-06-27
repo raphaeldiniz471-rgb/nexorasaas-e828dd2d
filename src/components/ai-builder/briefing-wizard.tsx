@@ -141,7 +141,7 @@ const CATEGORY_STEPS: Record<ProjectCategory, Step[]> = {
     num("productCount", "Quantos produtos quer cadastrar inicialmente?", "Ex.: 12"),
     choice("sendNow", "Deseja cadastrar os produtos agora?", ["Sim", "Não, depois"]),
     files("productImages", "Envie as imagens dos produtos", (a) => a.sendNow === "Sim"),
-    longtext("productList", "Liste os produtos (nome | preço | descrição | categoria | estoque, um por linha)", "Camisa Linho | 189,90 | 100% linho | Camisas | 20", ).condition = (a) => a.sendNow === "Sim",
+    longtext("productList", "Liste os produtos (nome | preço | descrição | categoria | estoque, um por linha)", "Camisa Linho | 189,90 | 100% linho | Camisas | 20"),
     choice("promos", "Deseja oferecer promoções?", ["Sim", "Não"]),
     choice("payments", "Métodos de pagamento", ["Pix", "Cartão", "Boleto", "Pix + Cartão", "Todos"]),
     choice("shipping", "Métodos de entrega", ["Correios", "Transportadora", "Retirada", "Frete próprio", "Todos"]),

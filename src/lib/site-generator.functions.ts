@@ -8,6 +8,8 @@ import {
   briefingForPrompt,
   buildLibrarySkeleton,
   ensureBrand,
+  validateAgainstBlueprint,
+  blueprintFor,
   type PromptAnalysis,
 } from "./site-brain.server";
 import { generateBrandName, brandLeaksPrompt } from "./site-brand-engine.server";

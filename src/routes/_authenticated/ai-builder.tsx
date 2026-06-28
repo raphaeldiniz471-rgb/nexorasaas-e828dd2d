@@ -902,7 +902,7 @@ function BuilderPage() {
               <div className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
                 <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
               </div>
-              <div className="grid h-36 place-items-center overflow-hidden rounded-lg border border-dashed border-violet-400/20 bg-[#050b1a] text-center">
+              <div className={`overflow-hidden rounded-lg border border-dashed border-violet-400/20 bg-[#050b1a] text-center ${hasSystemSpec && externalPreviewUrl ? "h-80" : "grid h-36 place-items-center"}`}>
                 {html ? (
                   <iframe
                     key={previewKey}
@@ -913,6 +913,13 @@ function BuilderPage() {
                     className={`h-full w-full bg-white transition ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
                     sandbox="allow-scripts"
                   />
+                ) : hasSystemSpec && externalPreviewUrl ? (
+                  <iframe
+                    title="system-preview"
+                    src={externalPreviewUrl}
+                    className="h-full w-full bg-white"
+                    sandbox="allow-scripts allow-same-origin"
+                  />
                 ) : hasSystemSpec ? (
                   <div className="w-full px-4 text-left">
                     <div className="mb-2 inline-flex rounded-full border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-200">
@@ -922,7 +929,7 @@ function BuilderPage() {
                       {(detail.data?.systemSpec as { system_type?: string } | undefined)?.system_type ?? "Sistema"} pronto
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-white/55">
-                      Prévia pública, publicação e editor usam entidades, registros e fluxos como fonte real.
+                      Gerando link de prévia...
                     </p>
                   </div>
                 ) : (

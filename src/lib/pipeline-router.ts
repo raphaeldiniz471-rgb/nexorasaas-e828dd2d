@@ -16,6 +16,27 @@ export function isWebCategory(c: string | null | undefined): c is (typeof WEB_CA
   return !!c && (WEB_CATEGORIES as readonly string[]).includes(c);
 }
 
+export function normalizePipelineCategory(c: string | null | undefined): PipelineCategory | null {
+  const value = (c ?? "").toLowerCase().trim();
+  if (!value) return null;
+  if (["app", "aplicativo", "mobile", "software", "plataforma"].includes(value)) return "saas";
+  if (["loja", "loja-online", "loja_virtual", "commerce"].includes(value)) return "ecommerce";
+  if (["crm", "erp", "sistema", "sistema-interno", "gestao", "gestão"].includes(value)) return "internal";
+  if (isSystemCategory(value) || isWebCategory(value)) return value;
+  return null;
+}
+
+export function inferPipelineCategory(prompt: string): PipelineCategory | null {
+  const text = prompt.toLowerCase();
+  if (/\b(e-?commerce|loja\s+(online|virtual)|cat[áa]logo|carrinho|checkout|pedido|produto)\b/i.test(text)) return "ecommerce";
+  if (/\b(marketplace|multi\s*vendedor|vendedores|compradores|intermediar|an[úu]ncios?)\b/i.test(text)) return "marketplace";
+  if (/\b(dashboard|painel|m[ée]tricas|relat[óo]rios?|bi|analytics|indicadores?)\b/i.test(text)) return "dashboard";
+  if (/\b(saas|software|plataforma|aplicativo|app\b|login|assinatura|planos?|usu[áa]rios?|multi\s*tenant)\b/i.test(text)) return "saas";
+  if (/\b(crm|erp|sistema\s+interno|gest[ãa]o|opera[çc][ãa]o|clientes|funil|estoque|agenda)\b/i.test(text)) return "internal";
+  if (/\b(landing|p[áa]gina\s+de\s+vendas|site\s+institucional|portf[óo]lio|one\s*page)\b/i.test(text)) return "web";
+  return null;
+}
+
 export type PipelineDeps = {
   prompt: string;
   projectId: string;
@@ -26,11 +47,12 @@ export type PipelineDeps = {
 
 export async function pipelineRouter(deps: PipelineDeps) {
   const { prompt, projectId, category, runSystem, runWeb } = deps;
-  if (!category) throw new Error("CATEGORY_REQUIRED");
-  if (isSystemCategory(category)) {
-    return runSystem({ projectId, prompt, category });
+  const normalized = normalizePipelineCategory(category) ?? inferPipelineCategory(prompt);
+  if (!normalized) throw new Error("CATEGORY_REQUIRED");
+  if (isSystemCategory(normalized)) {
+    return runSystem({ projectId, prompt, category: normalized });
   }
-  if (isWebCategory(category)) {
+  if (isWebCategory(normalized)) {
     return runWeb({ projectId, prompt });
   }
   throw new Error("INVALID_CATEGORY");

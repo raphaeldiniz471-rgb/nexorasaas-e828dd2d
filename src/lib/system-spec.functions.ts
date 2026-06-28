@@ -95,19 +95,36 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       if (error) throw error;
     }
 
+    const initialStateByEntity = new Map(
+      spec.states.map((s) => [s.entity, s.machine.find((state) => state.initial)?.name ?? null]),
+    );
+
     // seed
     if (spec.seed?.length) {
       const seedRows = spec.seed.flatMap((s) =>
-        s.records.map((r, i) => ({
-          spec_id: specId, user_id: context.userId,
-          entity_name: s.entity, data: r as never,
-          state: null, parent_id: null, order_index: i,
-        })),
+        s.records.map((r, i) => {
+          const { __state, ...data } = r as Record<string, unknown>;
+          return {
+            spec_id: specId, user_id: context.userId,
+            entity_name: s.entity, data: data as never,
+            state: (typeof __state === "string" ? __state : initialStateByEntity.get(s.entity)) ?? null,
+            parent_id: null, order_index: i,
+          };
+        }),
       );
       if (seedRows.length) {
         const { error } = await context.supabase.from("system_records").insert(seedRows);
         if (error) throw error;
       }
+    }
+
+    const safeName = spec.intention.business?.trim();
+    if (safeName) {
+      await context.supabase
+        .from("ai_builder_projects")
+        .update({ name: safeName, category: data.category, updated_at: new Date().toISOString() })
+        .eq("id", data.projectId)
+        .eq("user_id", context.userId);
     }
 
     return { specId, version, systemType: spec.systemType };

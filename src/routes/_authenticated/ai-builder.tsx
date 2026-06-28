@@ -77,7 +77,7 @@ import {
   setProjectCategory,
 } from "@/lib/ai-builder.functions";
 import { generateAndPersistSystem } from "@/lib/system-spec.functions";
-import { pipelineRouter, isSystemCategory } from "@/lib/pipeline-router";
+import { inferPipelineCategory, isSystemCategory, pipelineRouter } from "@/lib/pipeline-router";
 import {
   publishProject,
   getProjectPublication,
@@ -433,14 +433,19 @@ function BuilderPage() {
     const t = text.trim();
     if (!t || sending) return;
     let projectId = activeId;
+    const savedProjectCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     let projectCategory: string | null =
-      overrideCategory ?? (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
+      overrideCategory ?? savedProjectCategory ?? inferPipelineCategory(t);
     if (!projectId) {
-      const row = await createFn({ data: { name: t.slice(0, 50) } });
+      const row = await createFn({ data: { name: "Novo projeto", category: projectCategory ?? undefined } });
       projectId = row.id;
-      projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? null;
+      // Não perder a categoria inferida caso o refetch/insert ainda retorne nulo.
+      // Essa corrida era a causa do CategoryGate reaparecer e do SaaS não gerar o SystemSpec.
+      projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? projectCategory ?? null;
       setActiveId(projectId);
       await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    } else if (projectCategory && !savedProjectCategory) {
+      await setCategoryFn({ data: { id: projectId, category: projectCategory } });
     }
     // CATEGORY GATE — bloqueia qualquer geração sem categoria.
     if (!projectCategory) {
@@ -490,7 +495,8 @@ function BuilderPage() {
     if (!t || sending) return;
     // Primeira geração do projeto (sem versões ainda) → abre o briefing.
     const versionsCount = detail.data?.versions?.length ?? 0;
-    const isFirstGeneration = !activeId || versionsCount === 0;
+    const projectAlreadyHasSystem = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
+    const isFirstGeneration = !activeId || (!projectAlreadyHasSystem && versionsCount === 0);
     if (isFirstGeneration) {
       setWizardPrompt(t);
       setWizardOpen(true);
@@ -907,6 +913,18 @@ function BuilderPage() {
                     className={`h-full w-full bg-white transition ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
                     sandbox="allow-scripts"
                   />
+                ) : hasSystemSpec ? (
+                  <div className="w-full px-4 text-left">
+                    <div className="mb-2 inline-flex rounded-full border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-200">
+                      System-first ativo
+                    </div>
+                    <div className="text-sm font-semibold text-white">
+                      {(detail.data?.systemSpec as { system_type?: string } | undefined)?.system_type ?? "Sistema"} pronto
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-white/55">
+                      Prévia pública, publicação e editor usam entidades, registros e fluxos como fonte real.
+                    </p>
+                  </div>
                 ) : (
                   <div className="px-4">
                     <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl border border-violet-500/25 bg-violet-500/10">
@@ -931,7 +949,9 @@ function BuilderPage() {
                   <div className="grid h-full w-full place-items-center rounded-full bg-[#070817] text-2xl font-extrabold">{progressPct}%</div>
                 </div>
                 <p className="text-sm leading-relaxed text-white/74">
-                  {html
+                  {hasSystemSpec
+                    ? "Sistema gerado com entidades, dados e fluxos. Você já pode visualizar, editar e publicar."
+                    : html
                     ? "Seu site já tem uma versão gerada. Continue refinando pelo chat."
                     : messages.length === 0
                       ? "Descreva seu projeto no chat para começarmos a construir."

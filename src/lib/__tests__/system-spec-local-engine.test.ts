@@ -39,6 +39,14 @@ describe("system-spec-local-engine", () => {
     }
   });
 
+  it("não reutiliza o prompt como conteúdo final do sistema", () => {
+    const prompt = "Criar um SaaS de gestão de clientes com login, usuários e planos";
+    const spec = generateSystemSpecLocal(prompt, "saas");
+    expect(spec.intention.summary).not.toContain(prompt);
+    expect(spec.intention.business).not.toContain("Criar um SaaS");
+    expect(JSON.stringify(spec)).not.toContain(`\"${prompt}\"`);
+  });
+
   it("ecommerce tem entidades de domínio obrigatórias", () => {
     const spec = generateSystemSpecLocal("loja", "ecommerce");
     const names = spec.entities.map((e) => e.name);

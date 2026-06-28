@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { preparePublishedHtml, renderLegacySite } from "@/lib/published-site";
+import { preparePublishedHtml, renderLegacySite, renderSystemSite } from "@/lib/published-site";
 
 export const Route = createFileRoute("/s/$slug")({
   server: {
@@ -20,6 +20,8 @@ export const Route = createFileRoute("/s/$slug")({
         const html =
           spec.kind === "ai-builder" && spec.html
             ? preparePublishedHtml(spec.html, params.slug)
+            : spec.kind === "nexora-system"
+              ? renderSystemSite(site.spec as Record<string, unknown>, params.slug)
             : renderLegacySite(site.spec as Record<string, unknown>, params.slug);
         return new Response(html, {
           headers: {

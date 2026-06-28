@@ -27,7 +27,7 @@ export const publishProject = createServerFn({ method: "POST" })
     if (!SLUG_RE.test(slug))
       throw new Error("Slug inválido (use 3-40 caracteres, letras, números ou hífens).");
 
-    // Verifica posse do projeto e pega html da versão atual
+    // Verifica posse do projeto
     const { data: proj } = await supabase
       .from("ai_builder_projects")
       .select("id,name,current_version_id")
@@ -35,28 +35,47 @@ export const publishProject = createServerFn({ method: "POST" })
       .eq("user_id", userId)
       .maybeSingle();
     if (!proj) throw new Error("Projeto não encontrado.");
-    if (!proj.current_version_id) throw new Error("Gere uma versão antes de publicar.");
 
-    const { data: ver } = await supabase
-      .from("ai_builder_versions")
-      .select("html")
-      .eq("id", proj.current_version_id)
+    // SYSTEM-FIRST: spec tem prioridade sobre HTML.
+    const { data: sysSpec } = await supabase
+      .from("system_specs")
+      .select("id,system_type,intention,manifest,version")
       .eq("project_id", proj.id)
-      .eq("user_id", userId)
+      .order("version", { ascending: false })
+      .limit(1)
       .maybeSingle();
-    if (!ver?.html) throw new Error("Versão atual sem conteúdo.");
 
-    // Slug livre (ou já pertence ao usuário)
-    const { data: existing } = await supabase
-      .from("published_sites")
-      .select("id,user_id,project_id")
-      .eq("slug", slug)
-      .maybeSingle();
-    if (existing && existing.user_id !== userId) {
-      throw new Error("Essa URL já está em uso. Escolha outra.");
+    let spec: unknown;
+    if (sysSpec) {
+      const [{ data: entities }, { data: states }, { data: flows }, { data: records }] = await Promise.all([
+        supabase.from("system_entities").select("*").eq("spec_id", sysSpec.id).order("order_index"),
+        supabase.from("system_states").select("*").eq("spec_id", sysSpec.id),
+        supabase.from("system_flows").select("*").eq("spec_id", sysSpec.id),
+        supabase.from("system_records").select("*").eq("spec_id", sysSpec.id).order("order_index"),
+      ]);
+      spec = {
+        kind: "nexora-system",
+        version: sysSpec.version,
+        system_type: sysSpec.system_type,
+        intention: sysSpec.intention,
+        manifest: sysSpec.manifest,
+        entities: entities ?? [],
+        states: states ?? [],
+        flows: flows ?? [],
+        records: records ?? [],
+      };
+    } else {
+      if (!proj.current_version_id) throw new Error("Gere uma versão antes de publicar.");
+      const { data: ver } = await supabase
+        .from("ai_builder_versions")
+        .select("html")
+        .eq("id", proj.current_version_id)
+        .eq("project_id", proj.id)
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (!ver?.html) throw new Error("Versão atual sem conteúdo.");
+      spec = { kind: "ai-builder", html: sanitizeSiteHtmlImages(ver.html) };
     }
-
-    const spec = { kind: "ai-builder", html: sanitizeSiteHtmlImages(ver.html) } as never;
 
     if (existing && existing.project_id !== proj.id)
       throw new Error("Essa URL pertence a outro projeto.");

@@ -290,8 +290,8 @@ export function renderSystemSite(snapshotInput: SystemSnapshot | Record<string, 
       return `<article class="entity-card"><div><span>${escapeHtml(entity.label || entity.name)}</span><strong>${count}</strong></div><p>${escapeHtml(fields.slice(0, 4).map((field) => field.label || field.name).filter(Boolean).join(" · ") || "Modelo de dados pronto")}</p></article>`;
     })
     .join("");
-  const fieldFallback = Object.keys(mainRecords[0]?.data ?? {}).map((name) => ({ name }));
-  const tableFields = ((mainEntity?.schema?.fields ?? []).length ? mainEntity?.schema?.fields : fieldFallback)?.slice(0, 3) ?? [];
+  const fieldFallback: FieldSnapshot[] = Object.keys(mainRecords[0]?.data ?? {}).map((name) => ({ name }));
+  const tableFields: FieldSnapshot[] = ((mainEntity?.schema?.fields ?? []).length ? mainEntity?.schema?.fields : fieldFallback)?.slice(0, 3) ?? [];
   const tableHead = `<tr><th>${escapeHtml(mainEntity?.label || mainEntity?.name || "Dados")}</th>${tableFields.map((field) => `<th>${escapeHtml(field.label || field.name)}</th>`).join("")}<th>Status</th></tr>`;
   const rows = mainRecords
     .map((record) => {

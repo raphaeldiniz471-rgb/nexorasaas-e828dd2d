@@ -69,6 +69,7 @@ export function SiteWorkspace({
   });
 
   const html = project.data?.current?.html ?? "";
+  const hasSystemSpec = !!project.data?.systemSpec;
 
   const persist = async (next: string) => {
     if (!projectId) return;

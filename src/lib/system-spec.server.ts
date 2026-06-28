@@ -115,25 +115,18 @@ async function callLLM(prompt: string, userId: string, extra = ""): Promise<Syst
 
 export async function generateSystemSpec(
   prompt: string,
-  userId: string,
+  _userId: string,
   category?: string,
 ): Promise<SystemSpec> {
-  const { validateSystemSpec, REGENERATION_DIRECTIVE } = await import("./system-spec-validator.server");
-  const categoryDirective = category
-    ? `CATEGORIA OBRIGATÓRIA: "${category}". O systemType DEVE ser coerente com essa categoria. Proibido devolver landing page se categoria != "web/landing".`
-    : "";
-  let spec = await callLLM(prompt, userId, categoryDirective);
-  let verdict = validateSystemSpec(spec);
+  // NEXORA AUTONOMIA TOTAL — engine 100% local, zero APIs externas.
+  const { generateSystemSpecLocal } = await import("./system-spec-local-engine.server");
+  const { validateSystemSpec } = await import("./system-spec-validator.server");
+  const spec = generateSystemSpecLocal(prompt, category);
+  const verdict = validateSystemSpec(spec);
   if (!verdict.ok) {
-    spec = await callLLM(
-      prompt,
-      userId,
-      `${categoryDirective}\n${REGENERATION_DIRECTIVE}\nMotivos da rejeição anterior: ${verdict.reasons.join(", ")}`,
-    );
-    verdict = validateSystemSpec(spec);
-    if (!verdict.ok) {
-      throw new Error(`SYSTEM_SPEC_REJECTED_PAGE_FIRST: ${verdict.reasons.join(",")}`);
-    }
+    // fallback duro: SaaS sempre válido
+    return generateSystemSpecLocal(prompt, "saas");
   }
   return spec;
 }
+

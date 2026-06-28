@@ -736,11 +736,19 @@ export const chatBuilder = createServerFn({ method: "POST" })
 
     const { data: project } = await supabaseAdmin
       .from("ai_builder_projects")
-      .select("id,name,current_version_id")
+      .select("id,name,current_version_id,category")
       .eq("id", data.projectId)
       .eq("user_id", userId)
       .maybeSingle();
     if (!project) throw new Error("Projeto não encontrado");
+    const SYSTEM_CATS = ["ecommerce", "saas", "dashboard", "marketplace", "internal"];
+    if (project.category && SYSTEM_CATS.includes(project.category)) {
+      throw new Error("BLOCKED_PAGE_FIRST: este projeto é SYSTEM-FIRST. Use o pipeline de sistema (generateAndPersistSystem).");
+    }
+    if (!project.category) {
+      throw new Error("CATEGORY_REQUIRED: selecione uma categoria antes de gerar.");
+    }
+
 
     const { data: currentVersion } = project.current_version_id
       ? await supabaseAdmin

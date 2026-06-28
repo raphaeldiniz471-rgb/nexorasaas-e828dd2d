@@ -74,7 +74,10 @@ import {
   duplicateProject,
   setProjectArchived,
   saveVisualEdit,
+  setProjectCategory,
 } from "@/lib/ai-builder.functions";
+import { generateAndPersistSystem } from "@/lib/system-spec.functions";
+import { pipelineRouter, isSystemCategory } from "@/lib/pipeline-router";
 import {
   publishProject,
   getProjectPublication,
@@ -149,6 +152,9 @@ function BuilderPage() {
   const setCoverFn = useServerFn(setProjectCover);
   const uploadFn = useServerFn(uploadSiteMedia);
   const saveEditFn = useServerFn(saveVisualEdit);
+  const setCategoryFn = useServerFn(setProjectCategory);
+  const genSystemFn = useServerFn(generateAndPersistSystem);
+
 
 
   const [showArchived, setShowArchived] = useState(false);
@@ -194,6 +200,7 @@ function BuilderPage() {
   const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
   const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
   const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics" | "editor" | "paginas" | "estilos" | "midia" | "seo">(null);
+  const [categoryGate, setCategoryGate] = useState<{ open: boolean; prompt: string; projectId: string | null }>({ open: false, prompt: "", projectId: null });
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -426,11 +433,18 @@ function BuilderPage() {
     const t = text.trim();
     if (!t || sending) return;
     let projectId = activeId;
+    let projectCategory: string | null = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     if (!projectId) {
       const row = await createFn({ data: { name: t.slice(0, 50) } });
       projectId = row.id;
+      projectCategory = (row as { category?: string | null }).category ?? null;
       setActiveId(projectId);
       await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    }
+    // CATEGORY GATE — bloqueia qualquer geração sem categoria.
+    if (!projectCategory) {
+      setCategoryGate({ open: true, prompt: t, projectId });
+      return;
     }
     setInput("");
     setSending(true);
@@ -438,15 +452,23 @@ function BuilderPage() {
       const attachmentContext = attachments.length
         ? `\n\nReferências anexadas: ${attachments.map((file) => `${file.name} (${file.type || "arquivo"})`).join(", ")}. Considere esses materiais como contexto do projeto.`
         : "";
-      const res = await chatFn({ data: { projectId, message: `${t}${attachmentContext}` } });
-      if (
-        (res as { ok?: boolean }).ok === false &&
-        (res as { code?: string }).code === "NO_CREDITS"
-      ) {
-        toast.error("Seu limite de uso foi atingido. Tente novamente mais tarde.");
-      } else {
-        toast.success("Projeto atualizado");
-      }
+      const message = `${t}${attachmentContext}`;
+      const finalProjectId = projectId;
+      await pipelineRouter({
+        prompt: message,
+        projectId: finalProjectId,
+        category: projectCategory,
+        runSystem: ({ projectId: pid, prompt, category }) =>
+          genSystemFn({ data: { projectId: pid, prompt, category: category as "ecommerce" | "saas" | "dashboard" | "marketplace" | "internal" } }),
+        runWeb: async ({ projectId: pid, prompt }) => {
+          const res = await chatFn({ data: { projectId: pid, message: prompt } });
+          if ((res as { ok?: boolean }).ok === false && (res as { code?: string }).code === "NO_CREDITS") {
+            throw new Error("Seu limite de uso foi atingido. Tente novamente mais tarde.");
+          }
+          return res;
+        },
+      });
+      toast.success("Projeto atualizado");
       setAttachments([]);
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),
@@ -459,6 +481,7 @@ function BuilderPage() {
       setSending(false);
     }
   };
+
 
   const send = async (text: string) => {
     const t = text.trim();
@@ -1452,6 +1475,56 @@ function BuilderPage() {
           setWizardPrompt("");
         }}
       />
+      {categoryGate.open && (
+        <div className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm grid place-items-center p-4">
+          <div className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[#0a0b1c] p-6 space-y-4">
+            <div>
+              <div className="text-lg font-semibold text-white">Qual tipo de projeto você quer criar?</div>
+              <div className="text-xs text-white/55 mt-1">Categoria é obrigatória. A Nexora roteia para o motor correto (Sistema ou Web).</div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {([
+                { id: "web", label: "Web / Landing", desc: "Site institucional, landing" },
+                { id: "ecommerce", label: "E-commerce", desc: "Loja, carrinho, pedidos" },
+                { id: "saas", label: "SaaS", desc: "Auth, planos, dashboards" },
+                { id: "dashboard", label: "Dashboard", desc: "Métricas, painéis" },
+                { id: "marketplace", label: "Marketplace", desc: "Múltiplos vendedores" },
+                { id: "internal", label: "Sistema Interno", desc: "CRM, ERP, gestão" },
+              ] as const).map((c) => (
+                <button
+                  key={c.id}
+                  onClick={async () => {
+                    const pid = categoryGate.projectId;
+                    const prm = categoryGate.prompt;
+                    if (!pid) return;
+                    try {
+                      await setCategoryFn({ data: { id: pid, category: c.id } });
+                      await qc.invalidateQueries({ queryKey: ["aib-project", pid] });
+                      setCategoryGate({ open: false, prompt: "", projectId: null });
+                      // re-disparar geração agora que categoria está salva
+                      setTimeout(() => runSend(prm), 50);
+                    } catch (e) {
+                      toast.error((e as Error).message);
+                    }
+                  }}
+                  className="text-left rounded-xl border border-white/10 bg-white/[0.03] p-3 hover:border-violet-400/50 hover:bg-violet-500/5 transition"
+                >
+                  <div className="text-sm font-semibold text-white">{c.label}</div>
+                  <div className="text-[11px] text-white/50 mt-0.5">{c.desc}</div>
+                  {isSystemCategory(c.id) && (
+                    <div className="mt-2 inline-flex items-center rounded-full bg-violet-500/15 text-violet-200 px-2 py-0.5 text-[10px] font-medium">SYSTEM-FIRST</div>
+                  )}
+                </button>
+              ))}
+            </div>
+            <div className="flex justify-end">
+              <Button variant="ghost" size="sm" onClick={() => setCategoryGate({ open: false, prompt: "", projectId: null })}>
+                Cancelar
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
         </>
       )}
     </div>

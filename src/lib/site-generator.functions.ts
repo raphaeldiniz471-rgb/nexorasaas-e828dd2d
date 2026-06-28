@@ -904,10 +904,15 @@ export const generateSite = createServerFn({ method: "POST" })
         prompt: z.string().min(3),
         references: z.array(ReferenceSchema).max(6).optional(),
         integrations: z.array(IntegrationSchema).max(20).optional(),
+        category: z.string().optional(),
       })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
+    if (data.category && data.category !== "web" && data.category !== "landing") {
+      throw new Error("BLOCKED: SYSTEM-FIRST CATEGORY DETECTED — use generateAndPersistSystem.");
+    }
+
     const SITE_COST = 20;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 

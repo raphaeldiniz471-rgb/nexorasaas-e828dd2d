@@ -907,6 +907,18 @@ function BuilderPage() {
                     className={`h-full w-full bg-white transition ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
                     sandbox="allow-scripts"
                   />
+                ) : hasSystemSpec ? (
+                  <div className="w-full px-4 text-left">
+                    <div className="mb-2 inline-flex rounded-full border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-200">
+                      System-first ativo
+                    </div>
+                    <div className="text-sm font-semibold text-white">
+                      {(detail.data?.systemSpec as { system_type?: string } | undefined)?.system_type ?? "Sistema"} pronto
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-white/55">
+                      Prévia pública, publicação e editor usam entidades, registros e fluxos como fonte real.
+                    </p>
+                  </div>
                 ) : (
                   <div className="px-4">
                     <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl border border-violet-500/25 bg-violet-500/10">
@@ -931,7 +943,9 @@ function BuilderPage() {
                   <div className="grid h-full w-full place-items-center rounded-full bg-[#070817] text-2xl font-extrabold">{progressPct}%</div>
                 </div>
                 <p className="text-sm leading-relaxed text-white/74">
-                  {html
+                  {hasSystemSpec
+                    ? "Sistema gerado com entidades, dados e fluxos. Você já pode visualizar, editar e publicar."
+                    : html
                     ? "Seu site já tem uma versão gerada. Continue refinando pelo chat."
                     : messages.length === 0
                       ? "Descreva seu projeto no chat para começarmos a construir."

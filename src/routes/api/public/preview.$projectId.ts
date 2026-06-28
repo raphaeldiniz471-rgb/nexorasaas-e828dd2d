@@ -46,10 +46,10 @@ export const Route = createFileRoute("/api/public/preview/$projectId")({
             system_type: spec.system_type,
             intention: spec.intention as Record<string, unknown>,
             manifest: spec.manifest as Record<string, unknown>,
-            entities: entities ?? [],
+            entities: (entities ?? []) as Array<{ name?: string; label?: string | null; schema?: { fields?: Array<{ name?: string; type?: string; label?: string }> } }>,
             states: states ?? [],
             flows: flows ?? [],
-            records: records ?? [],
+            records: (records ?? []) as Array<{ entity_name?: string; data?: Record<string, unknown>; state?: string | null }>,
           }, `preview-${params.projectId.slice(0, 8)}`);
           return new Response(body, {
             headers: {

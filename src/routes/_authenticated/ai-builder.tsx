@@ -490,7 +490,8 @@ function BuilderPage() {
     if (!t || sending) return;
     // Primeira geração do projeto (sem versões ainda) → abre o briefing.
     const versionsCount = detail.data?.versions?.length ?? 0;
-    const isFirstGeneration = !activeId || versionsCount === 0;
+    const projectAlreadyHasSystem = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
+    const isFirstGeneration = !activeId || (!projectAlreadyHasSystem && versionsCount === 0);
     if (isFirstGeneration) {
       setWizardPrompt(t);
       setWizardOpen(true);

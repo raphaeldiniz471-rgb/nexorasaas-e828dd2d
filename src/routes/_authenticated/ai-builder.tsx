@@ -152,6 +152,9 @@ function BuilderPage() {
   const setCoverFn = useServerFn(setProjectCover);
   const uploadFn = useServerFn(uploadSiteMedia);
   const saveEditFn = useServerFn(saveVisualEdit);
+  const setCategoryFn = useServerFn(setProjectCategory);
+  const genSystemFn = useServerFn(generateAndPersistSystem);
+
 
 
   const [showArchived, setShowArchived] = useState(false);

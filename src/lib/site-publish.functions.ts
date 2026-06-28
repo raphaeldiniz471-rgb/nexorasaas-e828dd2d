@@ -93,7 +93,7 @@ export const publishProject = createServerFn({ method: "POST" })
     if (existing) {
       const { error } = await supabase
         .from("published_sites")
-        .update({ spec, project_id: proj.id, updated_at: new Date().toISOString() })
+        .update({ spec: specJson, project_id: proj.id, updated_at: new Date().toISOString() })
         .eq("id", existing.id)
         .eq("user_id", userId);
       if (error) throw new Error(error.message);
@@ -106,7 +106,7 @@ export const publishProject = createServerFn({ method: "POST" })
         .eq("user_id", userId);
       const { error } = await supabase
         .from("published_sites")
-        .insert({ slug, user_id: userId, project_id: proj.id, spec });
+        .insert({ slug, user_id: userId, project_id: proj.id, spec: specJson });
       if (error) {
         if (error.code === "23505") throw new Error("Essa URL já está em uso. Escolha outra.");
         throw new Error(error.message);

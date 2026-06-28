@@ -77,7 +77,7 @@ import {
   setProjectCategory,
 } from "@/lib/ai-builder.functions";
 import { generateAndPersistSystem } from "@/lib/system-spec.functions";
-import { pipelineRouter, isSystemCategory } from "@/lib/pipeline-router";
+import { inferPipelineCategory, isSystemCategory, pipelineRouter } from "@/lib/pipeline-router";
 import {
   publishProject,
   getProjectPublication,
@@ -434,7 +434,7 @@ function BuilderPage() {
     if (!t || sending) return;
     let projectId = activeId;
     let projectCategory: string | null =
-      overrideCategory ?? (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
+      overrideCategory ?? (detail.data?.project as { category?: string | null } | undefined)?.category ?? inferPipelineCategory(t);
     if (!projectId) {
       const row = await createFn({ data: { name: "Novo projeto", category: overrideCategory ?? undefined } });
       projectId = row.id;

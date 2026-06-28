@@ -703,7 +703,15 @@ export const getProject = createServerFn({ method: "GET" })
       normalizedVersions.find((v) => v.id === project.current_version_id) ??
       normalizedVersions[0] ??
       null;
-    return { project, versions: normalizedVersions, messages: messages ?? [], current };
+    // SYSTEM-FIRST: SystemSpec é fonte primária; HTML vira export opcional.
+    const { data: systemSpec } = await supabaseAdmin
+      .from("system_specs")
+      .select("id,version,system_type,intention,created_at")
+      .eq("project_id", data.id)
+      .order("version", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    return { project, versions: normalizedVersions, messages: messages ?? [], current, systemSpec: systemSpec ?? null };
   });
 
 export const setActiveVersion = createServerFn({ method: "POST" })

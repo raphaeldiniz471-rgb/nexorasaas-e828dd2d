@@ -517,6 +517,8 @@ function BuilderPage() {
   };
 
   const html = detail.data?.current?.html ?? "";
+  const hasSystemSpec = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
+  const hasContent = !!html || hasSystemSpec;
   const messages = detail.data?.messages ?? [];
   const rawProjectName = detail.data?.project?.name?.trim();
   const projectLabel = !activeId
@@ -866,8 +868,8 @@ function BuilderPage() {
                   </label>
                   <button
                     type="button"
-                    onClick={() => { if (html) openExternalPreview(); }}
-                    disabled={!html}
+                    onClick={() => { if (hasContent) openExternalPreview(); }}
+                    disabled={!hasContent}
                     title="Visualizar site"
                     className="inline-flex h-7 items-center gap-1 rounded-md border border-sky-400/40 bg-sky-500/10 px-2 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-40"
                   >
@@ -946,23 +948,23 @@ function BuilderPage() {
                     {savingEdit ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                   </Button>
                 ) : (
-                  <Button size="icon" variant="ghost" onClick={() => setEditMode(true)} disabled={!html} title="Editar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                  <Button size="icon" variant="ghost" onClick={() => setEditMode(true)} disabled={!hasContent} title="Editar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
                     <MousePointerClick className="h-4 w-4" />
                   </Button>
                 )}
-                <Button size="icon" variant="ghost" onClick={() => setPreviewKey((value) => value + 1)} disabled={!html} title="Atualizar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                <Button size="icon" variant="ghost" onClick={() => setPreviewKey((value) => value + 1)} disabled={!hasContent} title="Atualizar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
                   <RefreshCw className="h-4 w-4" />
                 </Button>
-                <Button size="icon" variant="ghost" onClick={improveSite} disabled={!html || sending} title="Aprimorar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                <Button size="icon" variant="ghost" onClick={improveSite} disabled={!hasContent || sending} title="Aprimorar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
                   <Wand2 className="h-4 w-4" />
                 </Button>
-                <Button size="icon" variant="ghost" onClick={() => setHealthOpen(true)} disabled={!html} title="Saúde do site" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
+                <Button size="icon" variant="ghost" onClick={() => setHealthOpen(true)} disabled={!hasContent} title="Saúde do site" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
                   <Activity className="h-4 w-4" />
                 </Button>
-                <Button size="icon" variant="ghost" onClick={openExternalPreview} disabled={!html} title="Visualizar site em nova aba" className="h-9 w-9 rounded-lg bg-gradient-to-br from-sky-500/20 to-indigo-500/20 text-sky-200 hover:from-sky-500/30 hover:to-indigo-500/30">
+                <Button size="icon" variant="ghost" onClick={openExternalPreview} disabled={!hasContent} title="Visualizar site em nova aba" className="h-9 w-9 rounded-lg bg-gradient-to-br from-sky-500/20 to-indigo-500/20 text-sky-200 hover:from-sky-500/30 hover:to-indigo-500/30">
                   <Eye className="h-4 w-4" />
                 </Button>
-                <Button size="icon" variant="ghost" disabled={!html} title="Publicar" className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-200 hover:from-emerald-500/30 hover:to-teal-500/30" onClick={() => {
+                <Button size="icon" variant="ghost" disabled={!hasContent} title="Publicar" className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-200 hover:from-emerald-500/30 hover:to-teal-500/30" onClick={() => {
                   setSlugInput(publishedSlug ?? slugifySiteName(extractSiteNameFromHtml(detail.data?.current?.html) || detail.data?.project?.name));
                   setPublishOpen(true);
                 }}>

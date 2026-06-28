@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { getProject, saveVisualEdit } from "@/lib/ai-builder.functions";
 import { listSiteMedia, uploadSiteMedia, deleteSiteMedia } from "@/lib/site-media.functions";
+import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
 
 type Tab = "editor" | "paginas" | "estilos" | "midia" | "seo";
 
@@ -68,6 +69,7 @@ export function SiteWorkspace({
   });
 
   const html = project.data?.current?.html ?? "";
+  const hasSystemSpec = !!project.data?.systemSpec;
 
   const persist = async (next: string) => {
     if (!projectId) return;
@@ -105,6 +107,22 @@ export function SiteWorkspace({
     return (
       <div className="grid h-full place-items-center">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  // SYSTEM-FIRST: se houver SystemSpec, ele tem prioridade sobre HTML.
+  if (hasSystemSpec && projectId) {
+    return (
+      <div className="flex h-full flex-col bg-background text-foreground">
+        <div className="flex items-center gap-2 border-b bg-card/40 px-3 py-2 text-xs text-muted-foreground">
+          <span className="rounded bg-primary/10 px-2 py-0.5 text-primary">SYSTEM</span>
+          <span>{project.data?.systemSpec?.system_type ?? "sistema"}</span>
+          <span className="ml-auto">{project.data?.project?.name}</span>
+        </div>
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <SystemRenderEngine projectId={projectId} />
+        </div>
       </div>
     );
   }

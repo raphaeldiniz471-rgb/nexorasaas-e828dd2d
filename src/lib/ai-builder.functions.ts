@@ -680,7 +680,7 @@ export const getProject = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: project } = await supabaseAdmin
       .from("ai_builder_projects")
-      .select("id,name,current_version_id,preview_token")
+      .select("id,name,current_version_id,preview_token,category")
       .eq("id", data.id)
       .eq("user_id", context.userId)
       .maybeSingle();

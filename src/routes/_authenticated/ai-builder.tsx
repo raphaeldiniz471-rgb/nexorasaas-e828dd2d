@@ -517,6 +517,8 @@ function BuilderPage() {
   };
 
   const html = detail.data?.current?.html ?? "";
+  const hasSystemSpec = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
+  const hasContent = !!html || hasSystemSpec;
   const messages = detail.data?.messages ?? [];
   const rawProjectName = detail.data?.project?.name?.trim();
   const projectLabel = !activeId

@@ -433,14 +433,17 @@ function BuilderPage() {
     const t = text.trim();
     if (!t || sending) return;
     let projectId = activeId;
+    const savedProjectCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     let projectCategory: string | null =
-      overrideCategory ?? (detail.data?.project as { category?: string | null } | undefined)?.category ?? inferPipelineCategory(t);
+      overrideCategory ?? savedProjectCategory ?? inferPipelineCategory(t);
     if (!projectId) {
-      const row = await createFn({ data: { name: "Novo projeto", category: overrideCategory ?? undefined } });
+      const row = await createFn({ data: { name: "Novo projeto", category: projectCategory ?? undefined } });
       projectId = row.id;
       projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? null;
       setActiveId(projectId);
       await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    } else if (projectCategory && !savedProjectCategory) {
+      await setCategoryFn({ data: { id: projectId, category: projectCategory } });
     }
     // CATEGORY GATE — bloqueia qualquer geração sem categoria.
     if (!projectCategory) {

@@ -77,7 +77,7 @@ import {
   setProjectCategory,
 } from "@/lib/ai-builder.functions";
 import { generateAndPersistSystem } from "@/lib/system-spec.functions";
-import { pipelineRouter, isSystemCategory, SYSTEM_CATEGORIES, WEB_CATEGORIES } from "@/lib/pipeline-router";
+import { pipelineRouter, isSystemCategory } from "@/lib/pipeline-router";
 import {
   publishProject,
   getProjectPublication,

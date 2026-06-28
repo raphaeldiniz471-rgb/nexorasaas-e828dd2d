@@ -20,26 +20,29 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 type GenerateTextReturn = Awaited<ReturnType<typeof generateText>>;
 
 export type TaskType = "simple" | "medium" | "complex";
-export type ProviderId = "openai" | "gemini" | "anthropic";
+export type ProviderId = "lovable" | "openai" | "gemini" | "anthropic";
 
 export interface ChainEntry {
   provider: ProviderId;
   model: string;
 }
 
-// Nexora — infraestrutura própria. Ordem prioriza Gemini porque é o provedor ativo do criador de sites.
+// Nexora — Lovable AI Gateway é prioridade (infra própria, sem custo direto de provider externo).
 const BASE_CHAINS: Record<TaskType, ChainEntry[]> = {
   simple: [
+    { provider: "lovable", model: "google/gemini-3-flash-preview" },
     { provider: "gemini", model: "gemini-2.0-flash" },
     { provider: "openai", model: "gpt-4o-mini" },
     { provider: "anthropic", model: "claude-3-5-haiku-20241022" },
   ],
   medium: [
+    { provider: "lovable", model: "google/gemini-3-flash-preview" },
     { provider: "gemini", model: "gemini-2.0-flash" },
     { provider: "openai", model: "gpt-4o-mini" },
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
   ],
   complex: [
+    { provider: "lovable", model: "google/gemini-3-flash-preview" },
     { provider: "gemini", model: "gemini-2.0-flash" },
     { provider: "openai", model: "gpt-4o" },
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
@@ -47,10 +50,12 @@ const BASE_CHAINS: Record<TaskType, ChainEntry[]> = {
 };
 
 function buildChain(taskType: TaskType): ChainEntry[] {
+  const hasLovable = !!process.env.LOVABLE_API_KEY;
   const hasOpenAI = !!process.env.OPENAI_API_KEY;
   const hasGemini = !!process.env.GEMINI_API_KEY;
   const hasAnthropic = !!process.env.ANTHROPIC_API_KEY;
   const filtered = BASE_CHAINS[taskType].filter((e) => {
+    if (e.provider === "lovable") return hasLovable;
     if (e.provider === "openai") return hasOpenAI;
     if (e.provider === "gemini") return hasGemini;
     if (e.provider === "anthropic") return hasAnthropic;
@@ -58,7 +63,7 @@ function buildChain(taskType: TaskType): ChainEntry[] {
   });
   if (filtered.length) return filtered;
   throw new Error(
-    "[NEXORA] Nenhuma chave de IA configurada. Cadastre OPENAI_API_KEY, GEMINI_API_KEY ou ANTHROPIC_API_KEY.",
+    "[NEXORA] Nenhuma chave de IA configurada. Cadastre LOVABLE_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY ou ANTHROPIC_API_KEY.",
   );
 }
 

@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { getProject, saveVisualEdit } from "@/lib/ai-builder.functions";
 import { listSiteMedia, uploadSiteMedia, deleteSiteMedia } from "@/lib/site-media.functions";
+import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
 
 type Tab = "editor" | "paginas" | "estilos" | "midia" | "seo";
 

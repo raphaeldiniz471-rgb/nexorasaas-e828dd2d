@@ -1475,6 +1475,56 @@ function BuilderPage() {
           setWizardPrompt("");
         }}
       />
+      {categoryGate.open && (
+        <div className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm grid place-items-center p-4">
+          <div className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[#0a0b1c] p-6 space-y-4">
+            <div>
+              <div className="text-lg font-semibold text-white">Qual tipo de projeto você quer criar?</div>
+              <div className="text-xs text-white/55 mt-1">Categoria é obrigatória. A Nexora roteia para o motor correto (Sistema ou Web).</div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {([
+                { id: "web", label: "Web / Landing", desc: "Site institucional, landing" },
+                { id: "ecommerce", label: "E-commerce", desc: "Loja, carrinho, pedidos" },
+                { id: "saas", label: "SaaS", desc: "Auth, planos, dashboards" },
+                { id: "dashboard", label: "Dashboard", desc: "Métricas, painéis" },
+                { id: "marketplace", label: "Marketplace", desc: "Múltiplos vendedores" },
+                { id: "internal", label: "Sistema Interno", desc: "CRM, ERP, gestão" },
+              ] as const).map((c) => (
+                <button
+                  key={c.id}
+                  onClick={async () => {
+                    const pid = categoryGate.projectId;
+                    const prm = categoryGate.prompt;
+                    if (!pid) return;
+                    try {
+                      await setCategoryFn({ data: { id: pid, category: c.id } });
+                      await qc.invalidateQueries({ queryKey: ["aib-project", pid] });
+                      setCategoryGate({ open: false, prompt: "", projectId: null });
+                      // re-disparar geração agora que categoria está salva
+                      setTimeout(() => runSend(prm), 50);
+                    } catch (e) {
+                      toast.error((e as Error).message);
+                    }
+                  }}
+                  className="text-left rounded-xl border border-white/10 bg-white/[0.03] p-3 hover:border-violet-400/50 hover:bg-violet-500/5 transition"
+                >
+                  <div className="text-sm font-semibold text-white">{c.label}</div>
+                  <div className="text-[11px] text-white/50 mt-0.5">{c.desc}</div>
+                  {isSystemCategory(c.id) && (
+                    <div className="mt-2 inline-flex items-center rounded-full bg-violet-500/15 text-violet-200 px-2 py-0.5 text-[10px] font-medium">SYSTEM-FIRST</div>
+                  )}
+                </button>
+              ))}
+            </div>
+            <div className="flex justify-end">
+              <Button variant="ghost" size="sm" onClick={() => setCategoryGate({ open: false, prompt: "", projectId: null })}>
+                Cancelar
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
         </>
       )}
     </div>

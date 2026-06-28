@@ -436,7 +436,7 @@ function BuilderPage() {
     let projectCategory: string | null =
       overrideCategory ?? (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     if (!projectId) {
-      const row = await createFn({ data: { name: t.slice(0, 50) } });
+      const row = await createFn({ data: { name: "Novo projeto" } });
       projectId = row.id;
       projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? null;
       setActiveId(projectId);

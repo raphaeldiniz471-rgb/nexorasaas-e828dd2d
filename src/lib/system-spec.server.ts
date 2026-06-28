@@ -11,7 +11,7 @@ import { z } from "zod";
 import { aiGateway } from "@/lib/ai/gateway.server";
 
 export type SystemType =
-  | "ecommerce" | "saas" | "marketplace" | "crm" | "erp"
+  | "ecommerce" | "saas" | "dashboard" | "marketplace" | "crm" | "erp"
   | "booking" | "directory" | "social" | "landing" | "institutional";
 
 export const FieldSchema = z.object({

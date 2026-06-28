@@ -439,7 +439,9 @@ function BuilderPage() {
     if (!projectId) {
       const row = await createFn({ data: { name: "Novo projeto", category: projectCategory ?? undefined } });
       projectId = row.id;
-      projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? null;
+      // Não perder a categoria inferida caso o refetch/insert ainda retorne nulo.
+      // Essa corrida era a causa do CategoryGate reaparecer e do SaaS não gerar o SystemSpec.
+      projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? projectCategory ?? null;
       setActiveId(projectId);
       await qc.invalidateQueries({ queryKey: ["aib-projects"] });
     } else if (projectCategory && !savedProjectCategory) {

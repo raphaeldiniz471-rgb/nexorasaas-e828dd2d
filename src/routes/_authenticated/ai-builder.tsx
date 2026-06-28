@@ -433,11 +433,18 @@ function BuilderPage() {
     const t = text.trim();
     if (!t || sending) return;
     let projectId = activeId;
+    let projectCategory: string | null = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     if (!projectId) {
       const row = await createFn({ data: { name: t.slice(0, 50) } });
       projectId = row.id;
+      projectCategory = (row as { category?: string | null }).category ?? null;
       setActiveId(projectId);
       await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    }
+    // CATEGORY GATE — bloqueia qualquer geração sem categoria.
+    if (!projectCategory) {
+      setCategoryGate({ open: true, prompt: t, projectId });
+      return;
     }
     setInput("");
     setSending(true);
@@ -445,15 +452,23 @@ function BuilderPage() {
       const attachmentContext = attachments.length
         ? `\n\nReferências anexadas: ${attachments.map((file) => `${file.name} (${file.type || "arquivo"})`).join(", ")}. Considere esses materiais como contexto do projeto.`
         : "";
-      const res = await chatFn({ data: { projectId, message: `${t}${attachmentContext}` } });
-      if (
-        (res as { ok?: boolean }).ok === false &&
-        (res as { code?: string }).code === "NO_CREDITS"
-      ) {
-        toast.error("Seu limite de uso foi atingido. Tente novamente mais tarde.");
-      } else {
-        toast.success("Projeto atualizado");
-      }
+      const message = `${t}${attachmentContext}`;
+      const finalProjectId = projectId;
+      await pipelineRouter({
+        prompt: message,
+        projectId: finalProjectId,
+        category: projectCategory,
+        runSystem: ({ projectId: pid, prompt, category }) =>
+          genSystemFn({ data: { projectId: pid, prompt, category: category as "ecommerce" | "saas" | "dashboard" | "marketplace" | "internal" } }),
+        runWeb: async ({ projectId: pid, prompt }) => {
+          const res = await chatFn({ data: { projectId: pid, message: prompt } });
+          if ((res as { ok?: boolean }).ok === false && (res as { code?: string }).code === "NO_CREDITS") {
+            throw new Error("Seu limite de uso foi atingido. Tente novamente mais tarde.");
+          }
+          return res;
+        },
+      });
+      toast.success("Projeto atualizado");
       setAttachments([]);
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),
@@ -466,6 +481,7 @@ function BuilderPage() {
       setSending(false);
     }
   };
+
 
   const send = async (text: string) => {
     const t = text.trim();

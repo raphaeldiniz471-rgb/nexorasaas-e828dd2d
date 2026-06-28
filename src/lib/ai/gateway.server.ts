@@ -80,6 +80,15 @@ function isProviderBillingError(err: unknown): boolean {
 }
 
 function getModel(provider: ProviderId, model: string): LanguageModel {
+  if (provider === "lovable") {
+    const key = process.env.LOVABLE_API_KEY;
+    if (!key) throw new Error("LOVABLE_API_KEY missing");
+    return createOpenAICompatible({
+      name: "lovable",
+      baseURL: "https://ai.gateway.lovable.dev/v1",
+      headers: { "Lovable-API-Key": key },
+    }).chatModel(model);
+  }
   if (provider === "openai") {
     const key = process.env.OPENAI_API_KEY;
     if (!key) throw new Error("OPENAI_API_KEY missing");

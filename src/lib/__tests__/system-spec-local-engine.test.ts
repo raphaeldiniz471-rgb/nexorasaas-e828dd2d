@@ -1,3 +1,5 @@
+/// <reference types="bun-types" />
+// @ts-ignore - bun:test resolved at runtime by bun test
 import { describe, it, expect } from "bun:test";
 import { generateSystemSpecLocal } from "../system-spec-local-engine.server";
 import { validateSystemSpec } from "../system-spec-validator.server";

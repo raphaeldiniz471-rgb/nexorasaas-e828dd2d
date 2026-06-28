@@ -117,7 +117,8 @@ function displayValue(value: unknown) {
   return String(value);
 }
 
-export function renderSystemSite(snapshot: SystemSnapshot, slug: string) {
+export function renderSystemSite(snapshotInput: SystemSnapshot | Record<string, unknown>, slug: string) {
+  const snapshot = snapshotInput as SystemSnapshot;
   const type = normalizeSystemType(snapshot);
   const copy = SYSTEM_COPY[type] ?? SYSTEM_COPY.saas;
   const brand = escapeHtml(

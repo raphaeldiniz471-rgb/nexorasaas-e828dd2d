@@ -429,15 +429,16 @@ function BuilderPage() {
     if (focusInput) setTimeout(() => inputRef.current?.focus(), 100);
   };
 
-  const runSend = async (text: string) => {
+  const runSend = async (text: string, overrideCategory?: string | null) => {
     const t = text.trim();
     if (!t || sending) return;
     let projectId = activeId;
-    let projectCategory: string | null = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
+    let projectCategory: string | null =
+      overrideCategory ?? (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     if (!projectId) {
       const row = await createFn({ data: { name: t.slice(0, 50) } });
       projectId = row.id;
-      projectCategory = (row as { category?: string | null }).category ?? null;
+      projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? null;
       setActiveId(projectId);
       await qc.invalidateQueries({ queryKey: ["aib-projects"] });
     }
@@ -446,6 +447,7 @@ function BuilderPage() {
       setCategoryGate({ open: true, prompt: t, projectId });
       return;
     }
+
     setInput("");
     setSending(true);
     try {

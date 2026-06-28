@@ -77,6 +77,17 @@ export const publishProject = createServerFn({ method: "POST" })
       spec = { kind: "ai-builder", html: sanitizeSiteHtmlImages(ver.html) };
     }
 
+    // Slug livre (ou já pertence ao usuário)
+    const { data: existing } = await supabase
+      .from("published_sites")
+      .select("id,user_id,project_id")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (existing && existing.user_id !== userId) {
+      throw new Error("Essa URL já está em uso. Escolha outra.");
+    }
+    const specJson = spec as never;
+
     if (existing && existing.project_id !== proj.id)
       throw new Error("Essa URL pertence a outro projeto.");
     if (existing) {

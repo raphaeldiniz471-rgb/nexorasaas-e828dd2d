@@ -528,17 +528,40 @@ export const listProjects = createServerFn({ method: "GET" })
 
 export const createProject = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
-  .inputValidator((d: { name?: string }) => ({ name: d.name?.trim() || "Novo site" }))
+  .inputValidator((d: { name?: string; category?: string }) => ({
+    name: d.name?.trim() || "Novo site",
+    category: d.category?.trim() || null,
+  }))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin
       .from("ai_builder_projects")
-      .insert({ user_id: context.userId, name: data.name })
-      .select("id,name")
+      .insert({ user_id: context.userId, name: data.name, category: data.category })
+      .select("id,name,category")
       .single();
     if (error) throw new Error(error.message);
     return row;
   });
+
+export const setProjectCategory = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: { id: string; category: string }) => ({
+    id: d.id,
+    category: d.category,
+  }))
+  .handler(async ({ data, context }) => {
+    const allowed = ["web", "landing", "ecommerce", "saas", "dashboard", "marketplace", "internal"];
+    if (!allowed.includes(data.category)) throw new Error("INVALID_CATEGORY");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("ai_builder_projects")
+      .update({ category: data.category, updated_at: new Date().toISOString() })
+      .eq("id", data.id)
+      .eq("user_id", context.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 
 export const renameProject = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])

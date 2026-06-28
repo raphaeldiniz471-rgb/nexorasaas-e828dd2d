@@ -1506,7 +1506,7 @@ function BuilderPage() {
                       await qc.invalidateQueries({ queryKey: ["aib-project", pid] });
                       setCategoryGate({ open: false, prompt: "", projectId: null });
                       // re-disparar geração agora que categoria está salva
-                      setTimeout(() => runSend(prm), 50);
+                      setTimeout(() => runSend(prm, c.id), 50);
                     } catch (e) {
                       toast.error((e as Error).message);
                     }

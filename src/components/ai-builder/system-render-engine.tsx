@@ -16,6 +16,7 @@ import {
   transitionRecordState,
   upsertSystemRecord,
   deleteSystemRecord,
+  updateSystemPermission,
 } from "@/lib/system-spec.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -24,12 +25,13 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
 import {
   LayoutDashboard, Settings, Plus, Search, Pencil, Trash2,
-  ChevronLeft, ChevronRight, Database, Workflow, Loader2, Inbox,
+  ChevronLeft, ChevronRight, Database, Workflow, Loader2, Inbox, Shield, Lock,
 } from "lucide-react";
 
 type FieldType = "string" | "text" | "number" | "boolean" | "date" | "image" | "url" | "json" | "ref";
@@ -41,6 +43,19 @@ type Entity = {
 type Rec = { id: string; entity_name: string; data: Record<string, unknown>; state: string | null };
 type Flow = { id: string; entity_name: string; from_state: string; to_state: string; trigger: string };
 type StateRow = { entity_name: string; name: string; is_initial: boolean | null; is_terminal: boolean | null };
+type Role = { id: string; name: string; label: string | null; description: string | null; is_default: boolean };
+type Permission = { id: string; role_name: string; entity_name: string; can_view: boolean; can_create: boolean; can_update: boolean; can_delete: boolean; can_transition: boolean };
+
+type PermAction = "can_view" | "can_create" | "can_update" | "can_delete" | "can_transition";
+function permFor(perms: Permission[], role: string, entity: string): Permission | null {
+  return perms.find((p) => p.role_name === role && p.entity_name === entity) ?? null;
+}
+function can(perms: Permission[], role: string, entity: string, action: PermAction): boolean {
+  const p = permFor(perms, role, entity);
+  if (!p) return role === "admin"; // sem matriz definida ⇒ admin libera tudo
+  return !!p[action];
+}
+
 
 const PAGE_SIZE = 8;
 

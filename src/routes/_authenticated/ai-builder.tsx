@@ -500,8 +500,17 @@ function BuilderPage() {
     const projectAlreadyHasSystem = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
     const isFirstGeneration = !activeId || (!projectAlreadyHasSystem && versionsCount === 0);
     if (isFirstGeneration) {
-      setWizardPrompt(t);
-      setWizardOpen(true);
+      // MODO AUTÔNOMO — se o prompt já entrega categoria + sinais de funcionalidades/módulos,
+      // pula o briefing e vai direto para a geração.
+      const inferred = inferPipelineCategory(t);
+      const featureSignals = /(m[óo]dulos?|funcionalidades?|clientes?|usu[áa]rios?|produtos?|pedidos?|vendas?|financeiro|agenda|relat[óo]rios?|dashboard|crm|estoque|leads?|assinaturas?|planos?|checkout|carrinho|login|cadastro|permiss[õo]es?)/i;
+      const isAutonomous = !!inferred && t.length >= 80 && featureSignals.test(t);
+      if (!isAutonomous) {
+        setWizardPrompt(t);
+        setWizardOpen(true);
+        return;
+      }
+      await runSend(t, inferred);
       return;
     }
     await runSend(t);

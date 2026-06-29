@@ -497,6 +497,37 @@ function pageLabels(pages: Page[], fallback: string[]) {
   return labels.length ? labels : fallback;
 }
 
+function ExperienceNavSheet({ projectName, niche, sections, primary, text, textMuted }: { projectName: string; niche: string; sections: string[]; primary: string; text: string; textMuted: string }) {
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <button
+          type="button"
+          aria-label="Abrir menu"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/10 text-slate-100 hover:bg-white/20"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+      </SheetTrigger>
+      <SheetContent side="left" className="w-72 border-r border-white/10 p-0" style={{ background: "#0b0f1aee", color: text }}>
+        <SheetHeader className="border-b border-white/5 px-4 py-4 text-left">
+          <div className="text-[10px] uppercase tracking-widest" style={{ color: textMuted }}>{niche || "Aplicação"}</div>
+          <SheetTitle className="truncate text-sm font-semibold" style={{ color: text }}>{projectName}</SheetTitle>
+        </SheetHeader>
+        <nav className="flex-1 overflow-y-auto p-3">
+          {sections.map((s) => (
+            <a key={s} href={`#${s.toLowerCase().replace(/\s+/g, "-")}`}
+              className="mt-0.5 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-200 transition hover:bg-white/5"
+              style={{ borderLeft: `2px solid ${primary}` }}>
+              <span className="flex-1 truncate">{s}</span>
+            </a>
+          ))}
+        </nav>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 function LandingExperience({ projectName, niche, goal, pages, style, primary, accent, text, textMuted }: PublicExperienceProps) {
   const sections = pageLabels(pages, ["Benefícios", "Diferenciais", "Resultados", "FAQ"]);
   const headline = projectName === "Aplicação" ? "Experiência digital premium para conversão" : projectName;

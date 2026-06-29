@@ -9,6 +9,17 @@ export const Route = createFileRoute("/api/public/site-image")({
           return new Response("Imagem inválida", { status: 400 });
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+        // Only serve images that are referenced in a published site spec.
+        const { data: allowed } = await supabaseAdmin.rpc(
+          "published_site_image_exists" as never,
+          { _path: path } as never,
+        );
+        if (!allowed) {
+          return new Response("Imagem não encontrada", { status: 404 });
+        }
+
+
         const { data, error } = await supabaseAdmin.storage.from("ai-site-images").download(path);
         if (error || !data) return new Response("Imagem não encontrada", { status: 404 });
 

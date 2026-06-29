@@ -202,46 +202,36 @@ export async function generateSystemSpec(
   try {
     const extra = [category ? `CATEGORIA: ${category}` : "", blueprintDirective].filter(Boolean).join("\n\n");
     const aiSpec = await callLLM(prompt, userId, extra);
-    // Merge: IA decide intention/entities/states/flows/modules/pages/navigation/components.
-    // O engine local complementa o que a IA tenha omitido (validador estrutural).
+    // IA é a ÚNICA fonte da arquitetura funcional (pages/modules/entities/
+    // navigation/components/roles/permissions). O engine local apenas valida,
+    // normaliza e garante consistência — NÃO injeta estrutura.
     const merged: SystemSpec = {
-      ...localSpec,
       ...aiSpec,
       systemType: aiSpec.systemType || localSpec.systemType,
       intention: { ...localSpec.intention, ...aiSpec.intention },
-      entities: aiSpec.entities?.length ? aiSpec.entities : localSpec.entities,
-      states: aiSpec.states?.length ? aiSpec.states : localSpec.states,
-      flows: aiSpec.flows?.length ? aiSpec.flows : localSpec.flows,
-      modules: aiSpec.modules?.length ? aiSpec.modules : localSpec.modules,
-      pages: aiSpec.pages?.length ? aiSpec.pages : localSpec.pages,
-      routes: aiSpec.routes?.length ? aiSpec.routes : localSpec.routes,
-      components: aiSpec.components?.length ? aiSpec.components : localSpec.components,
-      navigation: aiSpec.navigation?.length ? aiSpec.navigation : localSpec.navigation,
-      roles: aiSpec.roles?.length ? aiSpec.roles : localSpec.roles,
-      permissions: aiSpec.permissions?.length ? aiSpec.permissions : localSpec.permissions,
+      entities: aiSpec.entities ?? [],
+      states: aiSpec.states ?? [],
+      flows: aiSpec.flows ?? [],
+      modules: aiSpec.modules ?? [],
+      pages: aiSpec.pages ?? [],
+      routes: aiSpec.routes ?? [],
+      components: aiSpec.components ?? [],
+      navigation: aiSpec.navigation ?? [],
+      roles: aiSpec.roles ?? [],
+      permissions: aiSpec.permissions ?? [],
     };
-    // Anexa o blueprint (design + páginas + uxNotes) ao manifest para o renderer
-    // gerar uma aplicação ÚNICA por projeto (paleta/fonte/layout/seções vindas do plano).
     if (blueprint) {
       (merged as unknown as { blueprint?: unknown }).blueprint = blueprint;
     }
     const verdict = validateSystemSpec(merged);
     if (verdict.ok) {
-      // GATE DE COMPLETUDE — Application Builder não libera projeto pela metade.
-      const { validateCompleteness, reconcileWithLocal } = await import("./system-spec-completeness.server");
-      let finalSpec = merged;
-      let check = validateCompleteness(finalSpec);
-      if (!check.ok) {
-        console.warn("[system-spec] reconstrução automática:", check.issues.slice(0, 8).join(", "));
-        finalSpec = reconcileWithLocal(merged, localSpec);
-        if (blueprint) (finalSpec as unknown as { blueprint?: unknown }).blueprint = blueprint;
-        check = validateCompleteness(finalSpec);
-        if (!check.ok) console.warn("[system-spec] gaps residuais:", check.issues.slice(0, 8).join(", "));
-      }
-      // UI COMPOSER — garante que toda tela tenha seções renderizáveis.
+      // Validação apenas — sem reconciliar com o engine local (IA é fonte única).
+      const { validateCompleteness } = await import("./system-spec-completeness.server");
+      const check = validateCompleteness(merged);
+      if (!check.ok) console.warn("[system-spec] gaps reportados pela IA:", check.issues.slice(0, 8).join(", "));
+      // UI COMPOSER — preenche apenas seções vazias das páginas que a IA já definiu.
       const { composeUI } = await import("./ui-composer.server");
-      finalSpec = composeUI(finalSpec, category ?? "saas");
-      return finalSpec;
+      return composeUI(merged, category ?? "saas");
     }
   } catch (err) {
     console.warn("[system-spec] IA falhou, usando engine local como fallback:", (err as Error).message);

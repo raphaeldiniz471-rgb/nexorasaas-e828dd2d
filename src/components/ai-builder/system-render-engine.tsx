@@ -354,15 +354,17 @@ export function SystemRenderEngine({
                 page={page}
                 setPage={setPage}
                 busyId={busyId}
-                onEdit={(rec, ent) => setEditing({ rec, entity: ent })}
-                onCreate={(ent) => setEditing({ entity: ent })}
+                onEdit={(rec, ent) => { if (!readOnly) setEditing({ rec, entity: ent }); }}
+                onCreate={(ent) => { if (!readOnly) setEditing({ entity: ent }); }}
                 onDelete={async (rec) => {
+                  if (readOnly) return;
                   if (!confirm("Excluir este registro?")) return;
                   setBusyId(rec.id);
                   try { await removeRecord({ data: { id: rec.id } }); await reload(); }
                   finally { setBusyId(null); }
                 }}
                 onTransition={async (rec, trigger) => {
+                  if (readOnly) return;
                   setBusyId(rec.id);
                   try { await fireTransition({ data: { recordId: rec.id, trigger } }); await reload(); }
                   finally { setBusyId(null); }

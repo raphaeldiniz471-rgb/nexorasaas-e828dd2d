@@ -18,8 +18,7 @@ export const Route = createFileRoute("/api/public/site-image")({
         if (!allowed) {
           return new Response("Imagem não encontrada", { status: 404 });
         }
-          return new Response("Imagem não encontrada", { status: 404 });
-        }
+
 
         const { data, error } = await supabaseAdmin.storage.from("ai-site-images").download(path);
         if (error || !data) return new Response("Imagem não encontrada", { status: 404 });

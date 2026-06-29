@@ -288,20 +288,21 @@ function SideItem({ icon, children, active, onClick, count }: { icon: React.Reac
 
 /* ---------------- Dashboard ---------------- */
 function DashboardView({
-  entities, records, states, systemType, onOpen,
+  entities, records, states: _states, systemType, onOpen,
 }: { entities: Entity[]; records: Rec[]; states: StateRow[]; systemType: string; onOpen: (name: string) => void }) {
+  void _states;
   const kpis = entities.slice(0, 4).map((e) => ({
     name: e.name, label: prettyName(e.label ?? e.name),
     total: records.filter((r) => r.entity_name === e.name).length,
   }));
-  const entitiesWithStates = entities.filter((e) => states.some((s) => s.entity_name === e.name));
+  void systemType;
 
   return (
     <div className="p-6">
       <div className="mb-6">
         <div className="text-[10px] uppercase tracking-widest text-slate-500">Visão geral</div>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Painel {prettyName(systemType)}</h1>
-        <p className="mt-1 text-sm text-slate-400">Indicadores em tempo real do sistema, alimentados pelo banco de dados.</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Painel principal</h1>
+        <p className="mt-1 text-sm text-slate-400">Indicadores em tempo real da sua aplicação.</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -315,11 +316,10 @@ function DashboardView({
         ))}
         {kpis.length === 0 && (
           <Card className="col-span-full border-white/5 bg-[#0d0f1a] p-8 text-center text-sm text-slate-400">
-            Defina entidades no SystemSpec para ver KPIs aqui.
+            Comece adicionando registros nos módulos da sua aplicação.
           </Card>
         )}
       </div>
-
 
       <div className="mt-6">
         <div className="mb-2 text-[10px] uppercase tracking-widest text-slate-500">Atividade recente</div>
@@ -333,7 +333,6 @@ function DashboardView({
                   <Database className="h-3.5 w-3.5 text-slate-500" />
                   <span className="text-slate-300">{title}</span>
                   <span className="text-xs text-slate-500">em {prettyName(ent?.label ?? r.entity_name)}</span>
-                  {r.state && <Badge variant="outline" className="ml-auto border-white/10 text-[10px] text-slate-300">{r.state}</Badge>}
                 </div>
               );
             })}
@@ -346,6 +345,7 @@ function DashboardView({
     </div>
   );
 }
+
 
 /* ---------------- Settings ---------------- */
 function SettingsView({ systemType, entities, flows, states, projectName, roles, permissions, specId }: {

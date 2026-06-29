@@ -347,11 +347,50 @@ export function SystemRenderEngine({
 
       {/* Main */}
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b border-white/5 px-4 backdrop-blur" style={{ background: `${surfaceMuted}cc` }}>
-          <div className="flex items-center gap-2 text-sm" style={{ color: textMuted }}>
-            <span>{projectName}</span>
-            <span className="opacity-60">/</span>
-            <span style={{ color: text }}>{currentPage?.title ?? "Início"}</span>
+        <header className="flex h-14 items-center justify-between gap-2 border-b border-white/5 px-3 sm:px-4 backdrop-blur" style={{ background: `${surfaceMuted}cc` }}>
+          <div className="flex min-w-0 items-center gap-2">
+            <Sheet>
+              <SheetTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Abrir menu"
+                  className="md:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
+                >
+                  <Menu className="h-5 w-5" />
+                </button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-72 border-r border-white/10 p-0" style={{ background: surfaceMuted, color: text }}>
+                <SheetHeader className="border-b border-white/5 px-4 py-4 text-left">
+                  <div className="text-[10px] uppercase tracking-widest text-slate-500">{niche || "Aplicação"}</div>
+                  <SheetTitle className="truncate text-sm font-semibold" style={{ color: text }}>{projectName}</SheetTitle>
+                </SheetHeader>
+                <nav className="flex-1 overflow-y-auto p-2">
+                  {Object.entries(groups).map(([group, items]) => (
+                    <div key={group}>
+                      <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">{group}</div>
+                      {items.map((n) => {
+                        const slug = n.route.replace(/^\/+/, "");
+                        const active = (currentPage?.slug ?? "") === slug || `/${currentPage?.slug ?? ""}` === n.route;
+                        return (
+                          <button key={n.route} onClick={() => { setView(slug); setPage(1); setQuery(""); }}
+                            className={`mt-0.5 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition ${
+                              active ? "bg-[var(--nx-primary)]/15 text-[var(--nx-primary)]" : "text-slate-300 hover:bg-white/5"
+                            }`}>
+                            {iconFor(n.icon || n.label || slug)}
+                            <span className="flex-1 truncate">{n.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </nav>
+              </SheetContent>
+            </Sheet>
+            <div className="flex min-w-0 items-center gap-2 text-sm" style={{ color: textMuted }}>
+              <span className="truncate">{projectName}</span>
+              <span className="opacity-60">/</span>
+              <span className="truncate" style={{ color: text }}>{currentPage?.title ?? "Início"}</span>
+            </div>
           </div>
           {ctxEntity && canCreateHere && !readOnly && (
             <Button size="sm" style={{ background: primary, color: "#fff" }} onClick={() => setEditing({ entity: ctxEntity.name })}>

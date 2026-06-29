@@ -86,6 +86,18 @@ const CATEGORY_LABEL: Record<ProjectCategory, string> = {
 
 const VISUAL_STEPS: Step[] = [
   {
+    id: "funcoes",
+    question: "Quais funções/funcionalidades este projeto precisa ter? (uma por linha)",
+    kind: "longtext",
+    placeholder: "Ex.: cadastro de clientes, dashboard com métricas, agendamento, integração com WhatsApp",
+  },
+  {
+    id: "areas",
+    question: "Quais áreas/seções o projeto deve ter? (uma por linha)",
+    kind: "longtext",
+    placeholder: "Ex.: Home, Sobre, Serviços, Galeria, Contato, Área do cliente",
+  },
+  {
     id: "estilo",
     question: "Como você deseja o estilo visual?",
     options: ["Luxuoso", "Premium", "Moderno", "Minimalista", "Corporativo", "Criativo", "Elegante"].map((l) => ({ label: l, value: l })),

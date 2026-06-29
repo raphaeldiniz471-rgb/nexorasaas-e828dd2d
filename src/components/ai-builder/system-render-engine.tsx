@@ -427,7 +427,6 @@ function EntityView({
               <thead className="bg-black/30 text-[11px] uppercase tracking-wider text-slate-500">
                 <tr>
                   {cols.map((c) => <th key={c.name} className="px-4 py-3 text-left font-medium">{c.label ?? c.name}</th>)}
-                  {states.length > 0 && <th className="px-4 py-3 text-left font-medium">Estado</th>}
                   <th className="px-4 py-3 text-right font-medium">Ações</th>
                 </tr>
               </thead>
@@ -439,18 +438,13 @@ function EntityView({
                       {cols.map((c) => (
                         <td key={c.name} className="max-w-[220px] truncate px-4 py-3 text-slate-200">{formatValue(r.data?.[c.name], c.type)}</td>
                       ))}
-                      {states.length > 0 && (
-                        <td className="px-4 py-3">
-                          {r.state ? <Badge variant="outline" className="border-indigo-500/30 bg-indigo-500/10 text-indigo-200">{r.state}</Badge> : <span className="text-slate-600">—</span>}
-                        </td>
-                      )}
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap justify-end gap-1">
                           {canTransition && allowed.map((f) => (
                             <Button key={f.id} size="sm" variant="ghost" disabled={busyId === r.id}
                               className="h-7 border border-white/10 px-2 text-[11px] text-indigo-200 hover:bg-indigo-500/10"
                               onClick={() => onTransition(r, f.trigger)}>
-                              {f.trigger}
+                              {prettyName(f.trigger)}
                             </Button>
                           ))}
                           {canUpdate && (

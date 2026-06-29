@@ -320,36 +320,6 @@ function DashboardView({
         )}
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        {entitiesWithStates.map((e) => {
-          const machine = states.filter((s) => s.entity_name === e.name);
-          const total = records.filter((r) => r.entity_name === e.name).length || 1;
-          return (
-            <Card key={e.id} className="border-white/5 bg-[#0d0f1a] p-4">
-              <div className="mb-3 flex items-center gap-2">
-                <Workflow className="h-4 w-4 text-indigo-300" />
-                <div className="text-sm font-medium">{prettyName(e.label ?? e.name)} · distribuição de estados</div>
-              </div>
-              <div className="space-y-2">
-                {machine.map((st) => {
-                  const c = records.filter((r) => r.entity_name === e.name && r.state === st.name).length;
-                  const pct = Math.round((c / total) * 100);
-                  return (
-                    <div key={st.name}>
-                      <div className="flex items-center justify-between text-xs text-slate-400">
-                        <span>{st.name}</span><span>{c} ({pct}%)</span>
-                      </div>
-                      <div className="mt-1 h-1.5 overflow-hidden rounded bg-white/5">
-                        <div className="h-full bg-gradient-to-r from-indigo-500 to-fuchsia-500" style={{ width: `${pct}%` }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
-          );
-        })}
-      </div>
 
       <div className="mt-6">
         <div className="mb-2 text-[10px] uppercase tracking-widest text-slate-500">Atividade recente</div>

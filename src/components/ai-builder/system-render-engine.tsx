@@ -226,7 +226,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
               <div key={group}>
                 <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">{group}</div>
                 {list.map((it) => (
-                  <SideItem key={it.name} icon={<Database className="h-4 w-4" />}
+                  <SideItem key={it.name} icon={iconFor(it.name)}
                     active={view === it.name}
                     onClick={() => { setView(it.name); setPage(1); setQuery(""); }}
                     count={records.filter((r) => r.entity_name === it.name).length}>

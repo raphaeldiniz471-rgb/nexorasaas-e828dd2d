@@ -20,10 +20,10 @@ type FieldType = "string" | "text" | "number" | "boolean" | "date" | "image" | "
 type Field = { name: string; type: FieldType; required?: boolean; label?: string; ref?: string };
 type Entity = { name: string; label?: string; fields: Field[]; relations?: Array<{ to: string; kind: "belongs_to" | "has_many" | "many_to_many" }> };
 type StateMachine = { entity: string; machine: Array<{ name: string; label?: string; initial?: boolean; terminal?: boolean }> };
-type Flow = { entity: string; from: string; to: string; trigger: string; action?: Record<string, unknown> };
+type Flow = { entity: string; from: string; to: string; trigger: string; action: Record<string, unknown> };
 type Module = { name: string; label: string; description: string; icon: string; entities: string[]; routes: string[] };
-type PageDef = { slug: string; title: string; type: "dashboard" | "list" | "detail" | "form" | "auth" | "settings" | "report" | "kanban" | "calendar" | "custom"; module?: string; entity?: string; layout?: string; components?: string[] };
-type RouteDef = { path: string; page: string; auth?: boolean; roles?: string[] };
+type PageDef = { slug: string; title: string; type: "dashboard" | "list" | "detail" | "form" | "auth" | "settings" | "report" | "kanban" | "calendar" | "custom"; module?: string; entity?: string; layout?: string; components: string[] };
+type RouteDef = { path: string; page: string; auth: boolean; roles: string[] };
 type ComponentDef = { name: string; kind: "sidebar" | "navbar" | "topbar" | "card" | "kpi" | "chart" | "table" | "form" | "modal" | "alert" | "toast" | "skeleton" | "search" | "filters" | "pagination" | "tabs" | "breadcrumb" | "empty_state"; module?: string };
 type NavItem = { label: string; route: string; icon?: string; group?: string };
 

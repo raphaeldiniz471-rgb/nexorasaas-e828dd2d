@@ -18,6 +18,7 @@ import { Route as AreaRouteImport } from './routes/area'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
 import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
@@ -102,6 +103,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SysProjectIdRoute = SysProjectIdRouteImport.update({
+  id: '/sys/$projectId',
+  path: '/sys/$projectId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SSlugRoute = SSlugRouteImport.update({
@@ -358,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
+  '/sys/$projectId': typeof SysProjectIdRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -408,6 +415,7 @@ export interface FileRoutesByTo {
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
+  '/sys/$projectId': typeof SysProjectIdRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -461,6 +469,7 @@ export interface FileRoutesById {
   '/_authenticated/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
+  '/sys/$projectId': typeof SysProjectIdRoute
   '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/_authenticated/crm/kanban': typeof AuthenticatedCrmKanbanRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -514,6 +523,7 @@ export interface FileRouteTypes {
     | '/saude-nexora'
     | '/api/assistant-chat'
     | '/s/$slug'
+    | '/sys/$projectId'
     | '/crm/clientes'
     | '/crm/kanban'
     | '/api/public/site-image'
@@ -564,6 +574,7 @@ export interface FileRouteTypes {
     | '/saude-nexora'
     | '/api/assistant-chat'
     | '/s/$slug'
+    | '/sys/$projectId'
     | '/crm/clientes'
     | '/crm/kanban'
     | '/api/public/site-image'
@@ -616,6 +627,7 @@ export interface FileRouteTypes {
     | '/_authenticated/saude-nexora'
     | '/api/assistant-chat'
     | '/s/$slug'
+    | '/sys/$projectId'
     | '/_authenticated/crm/clientes'
     | '/_authenticated/crm/kanban'
     | '/api/public/site-image'
@@ -647,6 +659,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAssistantChatRoute: typeof ApiAssistantChatRoute
   SSlugRoute: typeof SSlugRoute
+  SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicPreviewProjectIdRoute: typeof ApiPublicPreviewProjectIdRoute
@@ -725,6 +738,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sys/$projectId': {
+      id: '/sys/$projectId'
+      path: '/sys/$projectId'
+      fullPath: '/sys/$projectId'
+      preLoaderRoute: typeof SysProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/s/$slug': {
@@ -1101,6 +1121,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAssistantChatRoute: ApiAssistantChatRoute,
   SSlugRoute: SSlugRoute,
+  SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicPreviewProjectIdRoute: ApiPublicPreviewProjectIdRoute,

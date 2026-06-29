@@ -92,6 +92,7 @@ import { PublishedDomainsModule as DominiosModule } from "@/components/ai-builde
 import { ConnectorsHub as ConfiguracoesModule } from "@/components/ai-builder/connectors-hub";
 import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
 import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
+import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
 import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
 

@@ -16,22 +16,19 @@ import {
   transitionRecordState,
   upsertSystemRecord,
   deleteSystemRecord,
-  updateSystemPermission,
 } from "@/lib/system-spec.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
 import {
   LayoutDashboard, Settings, Plus, Search, Pencil, Trash2,
-  ChevronLeft, ChevronRight, Database, Workflow, Loader2, Inbox, Shield, Lock,
+  ChevronLeft, ChevronRight, Database, Loader2, Inbox,
 } from "lucide-react";
 import { screensForCategory } from "./category-screens";
 

@@ -99,12 +99,31 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   const roles = ((bundle as unknown as { roles?: Role[] })?.roles ?? []) as Role[];
   const permissions = ((bundle as unknown as { permissions?: Permission[] })?.permissions ?? []) as Permission[];
   const systemType = (bundle?.spec?.system_type ?? "sistema") as string;
-  const projectName = ((bundle?.spec?.intention as { business?: string })?.business) || "Sistema Nexora";
+  const manifest = (bundle?.spec?.manifest ?? {}) as {
+    intention?: { business?: string; niche?: string; goal?: string };
+    modules?: Array<{ name: string; label?: string; icon?: string; entities?: string[] }>;
+    navigation?: Array<{ label: string; route: string; icon?: string; group?: string }>;
+    pages?: Array<{ slug: string; title: string; type: string; entity?: string }>;
+  };
+  const projectName = manifest.intention?.business || "Sistema Nexora";
+  const niche = manifest.intention?.niche || "";
 
   const visibleEntities = useMemo(
     () => entities.filter((e) => can(permissions, previewRole, e.name, "can_view")),
     [entities, permissions, previewRole],
   );
+  // Navegação vinda do manifest (AI-driven). Cada projeto tem sidebar única.
+  const navItems = useMemo(() => {
+    const nav = manifest.navigation ?? [];
+    return nav
+      .map((n) => {
+        // route "/contracts" → entidade "contracts" (se existir)
+        const entityName = n.route.replace(/^\/+/, "").split("/")[0];
+        const ent = visibleEntities.find((e) => e.name === entityName);
+        return { label: n.label, route: n.route, group: n.group, entity: ent };
+      })
+      .filter((n) => n.entity); // só renderiza nav que mapeia para uma entidade visível
+  }, [manifest.navigation, visibleEntities]);
   const extraScreens = useMemo(() => screensForCategory(systemType), [systemType]);
   const currentExtra = useMemo(
     () => extraScreens.find((s) => s.key === view) ?? null,

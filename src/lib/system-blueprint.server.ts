@@ -100,11 +100,14 @@ export async function planBlueprint(
   category?: string,
 ): Promise<Blueprint | null> {
   try {
+    const { loadActiveDesignReferences, designReferencesToDirective } = await import("./design-references.server");
+    const refs = await loadActiveDesignReferences(category);
+    const refDirective = designReferencesToDirective(refs, category);
     const res = await aiGateway.generate({
       userId,
       taskType: "complex",
       request: {
-        system: PLANNER_SYSTEM,
+        system: PLANNER_SYSTEM + (refDirective ? `\n\n${refDirective}` : ""),
         prompt: `CATEGORIA: ${category ?? "auto"}\n\nPROMPT:\n"""${prompt}"""\n\nDevolva apenas o JSON do Blueprint.`,
         temperature: 0.6,
       },

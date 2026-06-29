@@ -88,12 +88,19 @@ export async function loadActiveDesignReferences(category?: string): Promise<Des
 
 export function designReferencesToDirective(refs: DesignRef[], category?: string): string {
   if (!refs.length) return "";
+  const hasOfficial = refs.some((r) => r.tags?.includes("nexora-official"));
   const lines: string[] = [
-    "REFERÊNCIAS DE DESIGN (use como diretriz de qualidade — NUNCA copie literalmente).",
-    `Aplicar princípios visuais adaptados à categoria solicitada${category ? ` (${category})` : ""}.`,
+    hasOfficial
+      ? "DESIGN SYSTEM OFICIAL DA NEXORA — prioridade MÁXIMA. Sobrepõe qualquer template, fallback ou motor local."
+      : "REFERÊNCIAS DE DESIGN (use como diretriz de qualidade — NUNCA copie literalmente).",
+    `Aplicar a tokens/arquétipo da categoria solicitada${category ? ` (${category})` : ""}.`,
+    "Identidade visual permanece CONSISTENTE entre projetos; arquitetura/funcionalidades NUNCA. Cada projeto é único.",
+    "PROIBIDO: placeholders, áreas vazias, mensagens como 'Configure esta página' ou 'Crie sua primeira seção', templates idênticos entre projetos diferentes, dashboards genéricos em landing/ecommerce/marketplace.",
+    "OBRIGATÓRIO: glassmorphism sutil, cards radius 22px, sidebar com ícone+label e item ativo em pill com glow, KPIs com valor+delta+sparkline, headlines com gradiente em dark, dados mock plausíveis (nunca vazio).",
   ];
   for (const r of refs) {
-    lines.push(`\n— ${r.name} (peso ${r.weight}, score ${r.quality_score})`);
+    const tag = r.tags?.includes("nexora-official") ? " ★OFICIAL" : "";
+    lines.push(`\n— ${r.name}${tag} (peso ${r.weight}, score ${r.quality_score})`);
     if (r.description) lines.push(`  · Contexto: ${r.description}`);
     if (r.color_palette) lines.push(`  · Paleta: ${JSON.stringify(r.color_palette)}`);
     if (r.typography) lines.push(`  · Tipografia: ${JSON.stringify(r.typography)}`);
@@ -105,8 +112,9 @@ export function designReferencesToDirective(refs: DesignRef[], category?: string
     if (r.tags?.length) lines.push(`  · Tags: ${r.tags.join(", ")}`);
   }
   lines.push(
-    "\nRegras: adapte estes tokens ao nicho/categoria do projeto, mantendo identidade premium.",
-    "É PROIBIDO reproduzir a referência literalmente — cada projeto deve ser único.",
+    "\nRegras: adapte os tokens ao nicho mantendo identidade premium. Nunca reproduza a referência literalmente.",
+    "VALIDAÇÃO FINAL: se alguma tela ficar incompleta, sem dados, ou repetir layout de outro projeto, RECONSTRUA antes de entregar.",
   );
+
   return lines.join("\n");
 }

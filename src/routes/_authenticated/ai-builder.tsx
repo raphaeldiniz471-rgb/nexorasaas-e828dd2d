@@ -503,8 +503,12 @@ function BuilderPage() {
       // MODO AUTÔNOMO — se o prompt já entrega categoria + sinais de funcionalidades/módulos,
       // pula o briefing e vai direto para a geração.
       const inferred = inferPipelineCategory(t);
-      const featureSignals = /(m[óo]dulos?|funcionalidades?|clientes?|usu[áa]rios?|produtos?|pedidos?|vendas?|financeiro|agenda|relat[óo]rios?|dashboard|crm|estoque|leads?|assinaturas?|planos?|checkout|carrinho|login|cadastro|permiss[õo]es?)/i;
-      const isAutonomous = !!inferred && t.length >= 80 && featureSignals.test(t);
+      // Briefing é o padrão. Só pula se o prompt for muito denso (>=220 chars
+      // e múltiplos sinais de funcionalidades) — caso contrário sempre abre
+      // o wizard específico da categoria detectada.
+      const featureSignals = /(m[óo]dulos?|funcionalidades?|clientes?|usu[áa]rios?|produtos?|pedidos?|vendas?|financeiro|agenda|relat[óo]rios?|dashboard|crm|estoque|leads?|assinaturas?|planos?|checkout|carrinho|login|cadastro|permiss[õo]es?)/gi;
+      const signalHits = (t.match(featureSignals) || []).length;
+      const isAutonomous = !!inferred && t.length >= 220 && signalHits >= 3;
       if (!isAutonomous) {
         setWizardPrompt(t);
         setWizardOpen(true);

@@ -6,6 +6,11 @@ describe("pipeline-router", () => {
     expect(inferPipelineCategory("Criar um SaaS de gestão de clientes com login, usuários e planos")).toBe("saas");
   });
 
+  it("prioriza SaaS quando dashboard/relatórios são módulos do produto", () => {
+    expect(inferPipelineCategory("Crie um SaaS completo para clínicas com pacientes agenda assinaturas faturamento relatórios login e permissões.")).toBe("saas");
+    expect(inferPipelineCategory("Quero uma plataforma com dashboard, métricas, usuários, planos e assinatura mensal")).toBe("saas");
+  });
+
   it("mapeia aplicativo/app para o pipeline SaaS", () => {
     expect(normalizePipelineCategory("aplicativo")).toBe("saas");
     expect(normalizePipelineCategory("app")).toBe("saas");

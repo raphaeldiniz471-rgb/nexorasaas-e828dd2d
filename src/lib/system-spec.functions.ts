@@ -14,6 +14,19 @@ export const SYSTEM_CATEGORIES = [
 ] as const;
 export type SystemCategory = typeof SYSTEM_CATEGORIES[number];
 
+async function safeInsertBuilderMessage(
+  supabase: { from: (table: string) => { insert: (row: unknown) => Promise<{ error: unknown }> } },
+  input: { projectId: string; userId: string; role: "user" | "assistant"; content: string },
+) {
+  const { error } = await supabase.from("ai_builder_messages").insert({
+    project_id: input.projectId,
+    user_id: input.userId,
+    role: input.role,
+    content: input.content,
+  });
+  if (error) console.warn("[system-spec] não foi possível registrar mensagem", error);
+}
+
 /** Gera SystemSpec a partir do prompt + projeto + categoria (obrigatória) e persiste tudo. */
 export const generateAndPersistSystem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -25,138 +38,162 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    const { generateSystemSpec } = await import("./system-spec.server");
-    const enrichedPrompt = `CATEGORIA OBRIGATÓRIA: ${data.category}\n\n${data.prompt}`;
-    const spec = await generateSystemSpec(enrichedPrompt, context.userId, data.category);
+    await safeInsertBuilderMessage(context.supabase as never, {
+      projectId: data.projectId,
+      userId: context.userId,
+      role: "user",
+      content: data.prompt,
+    });
 
-    // versão incremental
-    const { data: prev } = await context.supabase
-      .from("system_specs")
-      .select("version")
-      .eq("project_id", data.projectId)
-      .order("version", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const version = ((prev?.version as number) ?? 0) + 1;
+    try {
+      const { generateSystemSpec } = await import("./system-spec.server");
+      const enrichedPrompt = `CATEGORIA OBRIGATÓRIA: ${data.category}\n\n${data.prompt}`;
+      const spec = await generateSystemSpec(enrichedPrompt, context.userId, data.category);
 
-    const { data: specRow, error: specErr } = await context.supabase
-      .from("system_specs")
-      .insert({
-        project_id: data.projectId,
-        user_id: context.userId,
-        system_type: spec.systemType,
-        intention: spec.intention as never,
-        manifest: spec as never,
-        version,
-      })
-      .select()
-      .single();
-    if (specErr) throw specErr;
-    const specId = specRow.id as string;
+      // versão incremental
+      const { data: prev } = await context.supabase
+        .from("system_specs")
+        .select("version")
+        .eq("project_id", data.projectId)
+        .order("version", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const version = ((prev?.version as number) ?? 0) + 1;
 
-    // entidades
-    if (spec.entities.length) {
-      const { error } = await context.supabase.from("system_entities").insert(
-        spec.entities.map((e, i) => ({
-          spec_id: specId, user_id: context.userId,
-          name: e.name, label: e.label ?? e.name,
-          schema: { fields: e.fields } as never,
-          relations: (e.relations ?? []) as never,
-          order_index: i,
-        })),
-      );
-      if (error) throw error;
-    }
+      const { data: specRow, error: specErr } = await context.supabase
+        .from("system_specs")
+        .insert({
+          project_id: data.projectId,
+          user_id: context.userId,
+          system_type: spec.systemType,
+          intention: spec.intention as never,
+          manifest: spec as never,
+          version,
+        })
+        .select()
+        .single();
+      if (specErr) throw specErr;
+      const specId = specRow.id as string;
 
-    // estados
-    const stateRows = spec.states.flatMap((s) =>
-      s.machine.map((st) => ({
-        spec_id: specId, user_id: context.userId,
-        entity_name: s.entity, name: st.name, label: st.label ?? st.name,
-        is_initial: !!st.initial, is_terminal: !!st.terminal,
-        metadata: {} as never,
-      })),
-    );
-    if (stateRows.length) {
-      const { error } = await context.supabase.from("system_states").insert(stateRows);
-      if (error) throw error;
-    }
-
-    // flows
-    if (spec.flows.length) {
-      const { error } = await context.supabase.from("system_flows").insert(
-        spec.flows.map((f) => ({
-          spec_id: specId, user_id: context.userId,
-          entity_name: f.entity, from_state: f.from, to_state: f.to,
-          trigger: f.trigger, action: f.action as never,
-          guards: [] as never,
-        })),
-      );
-      if (error) throw error;
-    }
-
-    const initialStateByEntity = new Map(
-      spec.states.map((s) => [s.entity, s.machine.find((state) => state.initial)?.name ?? null]),
-    );
-
-    // seed
-    if (spec.seed?.length) {
-      const seedRows = spec.seed.flatMap((s) =>
-        s.records.map((r, i) => {
-          const { __state, ...data } = r as Record<string, unknown>;
-          return {
+      // entidades
+      if (spec.entities.length) {
+        const { error } = await context.supabase.from("system_entities").insert(
+          spec.entities.map((e, i) => ({
             spec_id: specId, user_id: context.userId,
-            entity_name: s.entity, data: data as never,
-            state: (typeof __state === "string" ? __state : initialStateByEntity.get(s.entity)) ?? null,
-            parent_id: null, order_index: i,
-          };
-        }),
-      );
-      if (seedRows.length) {
-        const { error } = await context.supabase.from("system_records").insert(seedRows);
+            name: e.name, label: e.label ?? e.name,
+            schema: { fields: e.fields } as never,
+            relations: (e.relations ?? []) as never,
+            order_index: i,
+          })),
+        );
         if (error) throw error;
       }
-    }
 
-    // roles + permissions (Phase 1 — Permission Engine)
-    const roles = (spec as unknown as { roles?: Array<{ name: string; label?: string; description?: string; isDefault?: boolean }> }).roles ?? [];
-    if (roles.length) {
-      const { error } = await (context.supabase as never as { from: (t: string) => { insert: (rows: unknown) => Promise<{ error: unknown }> } })
-        .from("system_roles")
-        .insert(roles.map((r) => ({
+      // estados
+      const stateRows = spec.states.flatMap((s) =>
+        s.machine.map((st) => ({
           spec_id: specId, user_id: context.userId,
-          name: r.name, label: r.label ?? r.name,
-          description: r.description ?? null, is_default: !!r.isDefault,
-        })));
-      if (error) throw error as Error;
-    }
-    const perms = (spec as unknown as { permissions?: Array<{ role: string; entity: string; canView?: boolean; canCreate?: boolean; canUpdate?: boolean; canDelete?: boolean; canTransition?: boolean }> }).permissions ?? [];
-    if (perms.length) {
-      const { error } = await (context.supabase as never as { from: (t: string) => { insert: (rows: unknown) => Promise<{ error: unknown }> } })
-        .from("system_permissions")
-        .insert(perms.map((p) => ({
-          spec_id: specId, user_id: context.userId,
-          role_name: p.role, entity_name: p.entity,
-          can_view: p.canView ?? true,
-          can_create: p.canCreate ?? false,
-          can_update: p.canUpdate ?? false,
-          can_delete: p.canDelete ?? false,
-          can_transition: p.canTransition ?? false,
-        })));
-      if (error) throw error as Error;
-    }
+          entity_name: s.entity, name: st.name, label: st.label ?? st.name,
+          is_initial: !!st.initial, is_terminal: !!st.terminal,
+          metadata: {} as never,
+        })),
+      );
+      if (stateRows.length) {
+        const { error } = await context.supabase.from("system_states").insert(stateRows);
+        if (error) throw error;
+      }
+
+      // flows
+      if (spec.flows.length) {
+        const { error } = await context.supabase.from("system_flows").insert(
+          spec.flows.map((f) => ({
+            spec_id: specId, user_id: context.userId,
+            entity_name: f.entity, from_state: f.from, to_state: f.to,
+            trigger: f.trigger, action: f.action as never,
+            guards: [] as never,
+          })),
+        );
+        if (error) throw error;
+      }
+
+      const initialStateByEntity = new Map(
+        spec.states.map((s) => [s.entity, s.machine.find((state) => state.initial)?.name ?? null]),
+      );
+
+      // seed
+      if (spec.seed?.length) {
+        const seedRows = spec.seed.flatMap((s) =>
+          s.records.map((r, i) => {
+            const { __state, ...data } = r as Record<string, unknown>;
+            return {
+              spec_id: specId, user_id: context.userId,
+              entity_name: s.entity, data: data as never,
+              state: (typeof __state === "string" ? __state : initialStateByEntity.get(s.entity)) ?? null,
+              parent_id: null, order_index: i,
+            };
+          }),
+        );
+        if (seedRows.length) {
+          const { error } = await context.supabase.from("system_records").insert(seedRows);
+          if (error) throw error;
+        }
+      }
+
+      // roles + permissions (Phase 1 — Permission Engine). Não bloqueia o core do projeto.
+      const roles = (spec as unknown as { roles?: Array<{ name: string; label?: string; description?: string; isDefault?: boolean }> }).roles ?? [];
+      if (roles.length) {
+        const { error } = await (context.supabase as never as { from: (t: string) => { insert: (rows: unknown) => Promise<{ error: unknown }> } })
+          .from("system_roles")
+          .insert(roles.map((r) => ({
+            spec_id: specId, user_id: context.userId,
+            name: r.name, label: r.label ?? r.name,
+            description: r.description ?? null, is_default: !!r.isDefault,
+          })));
+        if (error) console.warn("[system-spec] permissões/roles não bloquearam a geração", error);
+      }
+      const perms = (spec as unknown as { permissions?: Array<{ role: string; entity: string; canView?: boolean; canCreate?: boolean; canUpdate?: boolean; canDelete?: boolean; canTransition?: boolean }> }).permissions ?? [];
+      if (perms.length) {
+        const { error } = await (context.supabase as never as { from: (t: string) => { insert: (rows: unknown) => Promise<{ error: unknown }> } })
+          .from("system_permissions")
+          .insert(perms.map((p) => ({
+            spec_id: specId, user_id: context.userId,
+            role_name: p.role, entity_name: p.entity,
+            can_view: p.canView ?? true,
+            can_create: p.canCreate ?? false,
+            can_update: p.canUpdate ?? false,
+            can_delete: p.canDelete ?? false,
+            can_transition: p.canTransition ?? false,
+          })));
+        if (error) console.warn("[system-spec] matriz de permissões não bloqueou a geração", error);
+      }
 
 
-    const safeName = spec.intention.business?.trim();
-    if (safeName) {
-      await context.supabase
-        .from("ai_builder_projects")
-        .update({ name: safeName, category: data.category, updated_at: new Date().toISOString() })
-        .eq("id", data.projectId)
-        .eq("user_id", context.userId);
-    }
+      const safeName = spec.intention.business?.trim();
+      if (safeName) {
+        await context.supabase
+          .from("ai_builder_projects")
+          .update({ name: safeName, category: data.category, updated_at: new Date().toISOString() })
+          .eq("id", data.projectId)
+          .eq("user_id", context.userId);
+      }
 
-    return { specId, version, systemType: spec.systemType };
+      await safeInsertBuilderMessage(context.supabase as never, {
+        projectId: data.projectId,
+        userId: context.userId,
+        role: "assistant",
+        content: `Projeto completo gerado: ${spec.systemType}. Criei entidades, telas, rotas, dados iniciais, fluxos e permissões.`,
+      });
+
+      return { specId, version, systemType: spec.systemType };
+    } catch (error) {
+      await safeInsertBuilderMessage(context.supabase as never, {
+        projectId: data.projectId,
+        userId: context.userId,
+        role: "assistant",
+        content: "A criação encontrou uma falha técnica antes de finalizar. Nenhum dado do briefing foi perdido; tente novamente.",
+      });
+      throw error;
+    }
   });
 
 export const getActiveSystemSpec = createServerFn({ method: "GET" })

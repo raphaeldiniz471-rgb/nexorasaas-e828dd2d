@@ -434,8 +434,9 @@ function BuilderPage() {
     if (!t || sending) return;
     let projectId = activeId;
     const savedProjectCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
+    const inferredCategory = inferPipelineCategory(t);
     let projectCategory: string | null =
-      overrideCategory ?? savedProjectCategory ?? inferPipelineCategory(t);
+      overrideCategory ?? inferredCategory ?? savedProjectCategory;
     if (!projectId) {
       const row = await createFn({ data: { name: "Novo projeto", category: projectCategory ?? undefined } });
       projectId = row.id;
@@ -444,7 +445,7 @@ function BuilderPage() {
       projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? projectCategory ?? null;
       setActiveId(projectId);
       await qc.invalidateQueries({ queryKey: ["aib-projects"] });
-    } else if (projectCategory && !savedProjectCategory) {
+    } else if (projectCategory && projectCategory !== savedProjectCategory) {
       await setCategoryFn({ data: { id: projectId, category: projectCategory } });
     }
     // CATEGORY GATE — bloqueia qualquer geração sem categoria.
@@ -1511,7 +1512,7 @@ function BuilderPage() {
         onClose={() => setWizardOpen(false)}
         onFinish={async (briefing) => {
           setWizardOpen(false);
-          await runSend(`${wizardPrompt}${briefing}`);
+          await runSend(`${wizardPrompt}${briefing}`, inferPipelineCategory(wizardPrompt));
           setWizardPrompt("");
         }}
       />

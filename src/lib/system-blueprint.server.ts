@@ -1,9 +1,43 @@
 /**
  * BLUEPRINT PLANNER (Application Builder V3) — etapa de análise + planejamento
  * que antecede a geração do SystemSpec. Garante que cada projeto seja único:
- * a IA primeiro entende o domínio e desenha a arquitetura antes de produzir o spec.
+ * a IA primeiro entende o domínio, desenha a arquitetura E o design antes de
+ * produzir o spec. O blueprint também carrega tokens de design, seções e
+ * widgets específicos do projeto, evitando dashboards/sidebars repetidos.
  */
 import { aiGateway } from "@/lib/ai/gateway.server";
+
+export type BlueprintDesign = {
+  /** "midnight" | "ivory" | "forest" | "sunset" | "ocean" | "mono" | "neon" | custom */
+  mood: string;
+  /** cor primária do produto (botões, destaques) — hex */
+  primary: string;
+  /** cor de acento (badges, gráficos secundários) — hex */
+  accent: string;
+  /** fundo da aplicação — hex */
+  surface: string;
+  /** fundo de cards / superfícies elevadas — hex */
+  surfaceMuted: string;
+  /** texto principal — hex */
+  text: string;
+  /** texto secundário — hex */
+  textMuted: string;
+  /** "sans" | "serif" | "display" | "mono" */
+  font: string;
+  /** "compact" | "comfortable" | "spacious" */
+  density: string;
+  /** "sidebar" | "topbar" | "split" */
+  layout: string;
+};
+
+export type BlueprintPage = {
+  slug: string;
+  title: string;
+  type: string;
+  module?: string;
+  /** seções/widgets reais que devem aparecer naquela tela */
+  sections?: Array<{ kind: string; title?: string; data?: string }>;
+};
 
 export type Blueprint = {
   summary: string;
@@ -12,32 +46,48 @@ export type Blueprint = {
   businessName: string;
   niche: string;
   modules: Array<{ name: string; purpose: string; entities: string[] }>;
-  pages: Array<{ slug: string; title: string; type: string; module?: string }>;
+  pages: BlueprintPage[];
   navigation: Array<{ label: string; route: string; group?: string }>;
   kpis: string[];
   charts: string[];
   integrations: string[];
   uxNotes: string;
+  design: BlueprintDesign;
 };
 
 const PLANNER_SYSTEM = `Você é o ARQUITETO da Nexora (Application Builder V3).
 Antes de qualquer geração, você analisa o pedido e devolve um BLUEPRINT em JSON puro
-(sem markdown, sem comentários). Cada projeto deve ser ÚNICO — não use templates fixos.
-Devolva apenas:
+(sem markdown, sem comentários). Cada projeto deve ser ÚNICO — design, módulos,
+KPIs e telas precisam variar conforme nicho/objetivo/público. Nunca devolva o mesmo
+esqueleto entre dois pedidos diferentes.
+
+Devolva exatamente:
 {
   "summary": "...", "goal": "...", "audience": "...",
   "businessName": "...", "niche": "...",
   "modules": [{"name","purpose","entities":[]}],
-  "pages": [{"slug","title","type","module"}],
+  "pages": [{"slug","title","type","module","sections":[{"kind","title","data"}]}],
   "navigation": [{"label","route","group"}],
   "kpis": ["..."], "charts": ["..."],
-  "integrations": ["..."], "uxNotes": "..."
+  "integrations": ["..."], "uxNotes": "...",
+  "design": {
+    "mood": "midnight|ivory|forest|sunset|ocean|mono|neon|custom",
+    "primary": "#RRGGBB", "accent": "#RRGGBB",
+    "surface": "#RRGGBB", "surfaceMuted": "#RRGGBB",
+    "text": "#RRGGBB", "textMuted": "#RRGGBB",
+    "font": "sans|serif|display|mono",
+    "density": "compact|comfortable|spacious",
+    "layout": "sidebar|topbar|split"
+  }
 }
-Regras:
+
+Regras OBRIGATÓRIAS:
 - Pense no DOMÍNIO real (entidades, regras de negócio, fluxos), não em "Home/Sobre/Contato".
-- Dashboard deve ter KPIs e gráficos coerentes com o nicho.
+- Dashboard deve ter KPIs e gráficos coerentes com o nicho (ex.: clínica → "Consultas hoje", "Receita do mês"; e-commerce → "Pedidos pagos", "Ticket médio").
+- Para cada página, defina seções concretas em "sections" (kind ∈ kpi-grid, table, kanban, chart-line, chart-bar, chart-donut, calendar, activity-feed, form, detail, gallery, map, timeline, settings-form, filters).
 - Navegação agrupada por contexto quando fizer sentido.
-- Nunca repita estrutura entre projetos diferentes.`;
+- O bloco "design" é OBRIGATÓRIO. Escolha paleta, fonte, densidade e layout que combinem com o nicho/marca (ex.: clínica = ivory + sans + spacious; fintech = midnight + display + comfortable; food = sunset + serif + comfortable). NUNCA devolva sempre o mesmo midnight/indigo.
+- Cores em HEX 6 dígitos. Garanta contraste (text claro sobre surface escuro e vice-versa).`;
 
 function extractJson(text: string): string {
   const m = text.match(/```json\s*([\s\S]*?)```/i) || text.match(/```\s*([\s\S]*?)```/);
@@ -56,11 +106,12 @@ export async function planBlueprint(
       request: {
         system: PLANNER_SYSTEM,
         prompt: `CATEGORIA: ${category ?? "auto"}\n\nPROMPT:\n"""${prompt}"""\n\nDevolva apenas o JSON do Blueprint.`,
-        temperature: 0.4,
+        temperature: 0.6,
       },
     });
     const parsed = JSON.parse(extractJson(res.text)) as Blueprint;
     if (!parsed || !Array.isArray(parsed.modules)) return null;
+    if (!parsed.design) return null;
     return parsed;
   } catch (err) {
     console.warn("[blueprint] planner falhou, seguindo sem blueprint:", (err as Error).message);
@@ -79,6 +130,7 @@ export function blueprintToDirective(bp: Blueprint): string {
     `Navegação: ${bp.navigation.map((n) => n.label).join(" · ")}`,
     `KPIs: ${bp.kpis.join(" · ")}`,
     `Gráficos: ${bp.charts.join(" · ")}`,
+    `Design: mood=${bp.design.mood} primary=${bp.design.primary} accent=${bp.design.accent} font=${bp.design.font} layout=${bp.design.layout}`,
     `UX: ${bp.uxNotes}`,
     "Mantenha modules/pages/navigation/components fiéis ao blueprint. Entidades reais do domínio.",
   ].join("\n");

@@ -229,20 +229,10 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
       };
       return hasHome ? src : [home, ...src];
     }
-    // Fallback: home + uma página por entidade visível.
-    const home: Page = {
-      slug: "__home", title: "Visão geral", type: "dashboard",
-      sections: defaultDashboardSections(entities, [], []),
-    };
-    const entPages: Page[] = entities.map((e) => ({
-      slug: e.name,
-      title: prettyName(e.label ?? e.name),
-      type: "list",
-      entity: e.name,
-      sections: [{ kind: "table", title: prettyName(e.label ?? e.name), data: e.name }],
-    }));
-    return [home, ...entPages, { slug: "__settings", title: "Configurações", type: "settings", sections: [{ kind: "settings-form" }] }];
-  }, [manifest.blueprint?.pages, manifest.blueprint?.kpis, manifest.blueprint?.charts, manifest.pages, entities]);
+    // Sem manifest.pages e sem blueprint: NÃO derivamos UI de entidades.
+    // O AppRenderEngine só renderiza o que a IA planejou — nada de template administrativo.
+    return [];
+  }, [manifest.blueprint?.pages, manifest.pages]);
 
   // Sidebar/navigation: usa manifest.navigation se disponível; senão deriva de pages.
   const navItems: NavItem[] = useMemo(() => {

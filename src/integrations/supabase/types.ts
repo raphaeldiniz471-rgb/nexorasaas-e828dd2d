@@ -151,6 +151,7 @@ export type Database = {
           id: string
           is_archived: boolean
           name: string
+          needs_revalidation: boolean
           preview_token: string
           updated_at: string
           user_id: string
@@ -163,6 +164,7 @@ export type Database = {
           id?: string
           is_archived?: boolean
           name?: string
+          needs_revalidation?: boolean
           preview_token?: string
           updated_at?: string
           user_id: string
@@ -175,6 +177,7 @@ export type Database = {
           id?: string
           is_archived?: boolean
           name?: string
+          needs_revalidation?: boolean
           preview_token?: string
           updated_at?: string
           user_id?: string
@@ -1338,6 +1341,42 @@ export type Database = {
           title?: string
           updated_at?: string
           url?: string
+        }
+        Relationships: []
+      }
+      nexora_design_system_official: {
+        Row: {
+          archetype: string
+          created_at: string
+          id: string
+          is_active: boolean
+          label: string
+          priority: number
+          reference_image_url: string | null
+          tokens: Json
+          updated_at: string
+        }
+        Insert: {
+          archetype: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          label: string
+          priority?: number
+          reference_image_url?: string | null
+          tokens: Json
+          updated_at?: string
+        }
+        Update: {
+          archetype?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          label?: string
+          priority?: number
+          reference_image_url?: string | null
+          tokens?: Json
+          updated_at?: string
         }
         Relationships: []
       }

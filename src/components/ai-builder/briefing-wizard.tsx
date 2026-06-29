@@ -284,6 +284,8 @@ CATEGORY_STEPS.ecommerce = CATEGORY_STEPS.ecommerce.map((s) =>
 
 const PRETTY_LABELS: Record<string, string> = {
   estilo: "Estilo visual",
+  funcoes: "Funções desejadas",
+  areas: "Áreas/Seções",
   paleta: "Paleta de cores",
   logo: "Logotipo",
   brandName: "Nome",

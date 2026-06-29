@@ -33,6 +33,7 @@ import {
   LayoutDashboard, Settings, Plus, Search, Pencil, Trash2,
   ChevronLeft, ChevronRight, Database, Workflow, Loader2, Inbox, Shield, Lock,
 } from "lucide-react";
+import { screensForCategory } from "./category-screens";
 
 type FieldType = "string" | "text" | "number" | "boolean" | "date" | "image" | "url" | "json" | "ref";
 type Field = { name: string; type: FieldType; required?: boolean; label?: string; ref?: string };
@@ -124,7 +125,9 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   }
 
   const visibleEntities = entities.filter((e) => can(permissions, previewRole, e.name, "can_view"));
-  const currentEntity = view !== "__dashboard" && view !== "__settings"
+  const extraScreens = useMemo(() => screensForCategory(systemType), [systemType]);
+  const currentExtra = extraScreens.find((s) => s.key === view) ?? null;
+  const currentEntity = view !== "__dashboard" && view !== "__settings" && !currentExtra
     ? visibleEntities.find((e) => e.name === view) : null;
 
   // se o role atual não tem acesso à entidade atual, volta pro dashboard
@@ -160,6 +163,14 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
           {visibleEntities.length === 0 && (
             <div className="mt-1 flex items-center gap-2 px-3 py-2 text-xs text-slate-500"><Lock className="h-3 w-3" /> Sem módulos visíveis</div>
           )}
+          {extraScreens.length > 0 && (
+            <>
+              <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Telas</div>
+              {extraScreens.map((s) => (
+                <SideItem key={s.key} icon={s.icon} active={view === s.key} onClick={() => setView(s.key)}>{s.label}</SideItem>
+              ))}
+            </>
+          )}
           <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Sistema</div>
           <SideItem icon={<Settings className="h-4 w-4" />} active={view === "__settings"} onClick={() => setView("__settings")}>Configurações</SideItem>
         </nav>
@@ -185,7 +196,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
             <span>{projectName}</span>
             <span className="text-slate-600">/</span>
             <span className="text-slate-200">
-              {view === "__dashboard" ? "Dashboard" : view === "__settings" ? "Configurações" : prettyName(currentEntity?.label ?? currentEntity?.name ?? "")}
+              {view === "__dashboard" ? "Dashboard" : view === "__settings" ? "Configurações" : currentExtra ? currentExtra.label : prettyName(currentEntity?.label ?? currentEntity?.name ?? "")}
             </span>
             <Badge variant="outline" className="ml-2 border-indigo-500/30 bg-indigo-500/10 text-[10px] text-indigo-200">
               <Shield className="mr-1 h-2.5 w-2.5" /> {previewRole}
@@ -208,6 +219,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
               roles={roles} permissions={permissions} specId={bundle.spec.id as string}
             />
           )}
+          {currentExtra && currentExtra.render({ entities: visibleEntities, records, states })}
           {currentEntity && (
             <EntityView
               entity={currentEntity}

@@ -354,7 +354,7 @@ export function SystemRenderEngine({
                 <button
                   type="button"
                   aria-label="Abrir menu"
-                  className="md:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
                 >
                   <Menu className="h-5 w-5" />
                 </button>
@@ -497,6 +497,37 @@ function pageLabels(pages: Page[], fallback: string[]) {
   return labels.length ? labels : fallback;
 }
 
+function ExperienceNavSheet({ projectName, niche, sections, primary, text, textMuted }: { projectName: string; niche: string; sections: string[]; primary: string; text: string; textMuted: string }) {
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <button
+          type="button"
+          aria-label="Abrir menu"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/10 text-slate-100 hover:bg-white/20"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+      </SheetTrigger>
+      <SheetContent side="left" className="w-72 border-r border-white/10 p-0" style={{ background: "#0b0f1aee", color: text }}>
+        <SheetHeader className="border-b border-white/5 px-4 py-4 text-left">
+          <div className="text-[10px] uppercase tracking-widest" style={{ color: textMuted }}>{niche || "Aplicação"}</div>
+          <SheetTitle className="truncate text-sm font-semibold" style={{ color: text }}>{projectName}</SheetTitle>
+        </SheetHeader>
+        <nav className="flex-1 overflow-y-auto p-3">
+          {sections.map((s) => (
+            <a key={s} href={`#${s.toLowerCase().replace(/\s+/g, "-")}`}
+              className="mt-0.5 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-200 transition hover:bg-white/5"
+              style={{ borderLeft: `2px solid ${primary}` }}>
+              <span className="flex-1 truncate">{s}</span>
+            </a>
+          ))}
+        </nav>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 function LandingExperience({ projectName, niche, goal, pages, style, primary, accent, text, textMuted }: PublicExperienceProps) {
   const sections = pageLabels(pages, ["Benefícios", "Diferenciais", "Resultados", "FAQ"]);
   const headline = projectName === "Aplicação" ? "Experiência digital premium para conversão" : projectName;
@@ -505,7 +536,10 @@ function LandingExperience({ projectName, niche, goal, pages, style, primary, ac
     <div className="min-h-full overflow-y-auto" style={style}>
       <header className="sticky top-0 z-20 border-b border-white/10 bg-black/20 px-5 py-3 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <div className="text-sm font-semibold">{projectName}</div>
+          <div className="flex items-center gap-2">
+            <ExperienceNavSheet projectName={projectName} niche={niche} sections={sections} primary={primary} text={text} textMuted={textMuted} />
+            <div className="text-sm font-semibold">{projectName}</div>
+          </div>
           <nav className="hidden items-center gap-5 text-xs md:flex" style={{ color: textMuted }}>
             {sections.slice(0, 4).map((s) => <span key={s}>{s}</span>)}
           </nav>
@@ -568,6 +602,7 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
     <div className="min-h-full overflow-y-auto" style={style}>
       <header className="sticky top-0 z-20 border-b border-white/10 bg-black/25 px-5 py-3 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center gap-4">
+          <ExperienceNavSheet projectName={title} niche={niche} sections={categories} primary={primary} text={text} textMuted={textMuted} />
           <div className="text-sm font-semibold">{title}</div>
           <div className="relative hidden flex-1 md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: textMuted }} /><Input className="rounded-full border-white/10 bg-white/10 pl-9 text-slate-100" placeholder={kind === "marketplace" ? "Buscar lojas, vendedores ou produtos" : "Buscar produtos"} /></div>
           <Button size="icon" variant="outline" className="rounded-full border-white/15 bg-white/10 text-slate-100"><Heart className="h-4 w-4" /></Button>

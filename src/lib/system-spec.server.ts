@@ -182,18 +182,47 @@ async function callLLM(prompt: string, userId: string, extra = ""): Promise<Syst
 
 export async function generateSystemSpec(
   prompt: string,
-  _userId: string,
+  userId: string,
   category?: string,
 ): Promise<SystemSpec> {
-  // NEXORA AUTONOMIA TOTAL — engine 100% local, zero APIs externas.
+  // NEXORA APPLICATION BUILDER V2 — IA HÍBRIDA.
+  // 1) IA é o motor principal (interpreta prompt, define módulos/páginas/entidades/métricas).
+  // 2) Engine local atua como NORMALIZADOR + VALIDADOR + FALLBACK quando a IA falhar.
   const { generateSystemSpecLocal } = await import("./system-spec-local-engine.server");
   const { validateSystemSpec } = await import("./system-spec-validator.server");
-  const spec = generateSystemSpecLocal(prompt, category);
-  const verdict = validateSystemSpec(spec);
-  if (!verdict.ok) {
-    // fallback duro: SaaS sempre válido
-    return generateSystemSpecLocal(prompt, "saas");
+
+  // Sempre temos um spec local pronto para mesclar/fallback (garante manifest mínimo).
+  const localSpec = generateSystemSpecLocal(prompt, category);
+
+  try {
+    const aiSpec = await callLLM(prompt, userId, category ? `CATEGORIA: ${category}` : "");
+    // Merge: IA decide intention/entities/states/flows/modules/pages/navigation/components.
+    // O engine local complementa o que a IA tenha omitido (validador estrutural).
+    const merged: SystemSpec = {
+      ...localSpec,
+      ...aiSpec,
+      systemType: aiSpec.systemType || localSpec.systemType,
+      intention: { ...localSpec.intention, ...aiSpec.intention },
+      entities: aiSpec.entities?.length ? aiSpec.entities : localSpec.entities,
+      states: aiSpec.states?.length ? aiSpec.states : localSpec.states,
+      flows: aiSpec.flows?.length ? aiSpec.flows : localSpec.flows,
+      modules: aiSpec.modules?.length ? aiSpec.modules : localSpec.modules,
+      pages: aiSpec.pages?.length ? aiSpec.pages : localSpec.pages,
+      routes: aiSpec.routes?.length ? aiSpec.routes : localSpec.routes,
+      components: aiSpec.components?.length ? aiSpec.components : localSpec.components,
+      navigation: aiSpec.navigation?.length ? aiSpec.navigation : localSpec.navigation,
+      roles: aiSpec.roles?.length ? aiSpec.roles : localSpec.roles,
+      permissions: aiSpec.permissions?.length ? aiSpec.permissions : localSpec.permissions,
+    };
+    const verdict = validateSystemSpec(merged);
+    if (verdict.ok) return merged;
+  } catch (err) {
+    console.warn("[system-spec] IA falhou, usando engine local como fallback:", (err as Error).message);
   }
-  return spec;
+
+  // Fallback: engine local determinístico.
+  const verdict = validateSystemSpec(localSpec);
+  if (!verdict.ok) return generateSystemSpecLocal(prompt, "saas");
+  return localSpec;
 }
 

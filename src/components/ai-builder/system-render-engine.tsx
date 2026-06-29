@@ -99,12 +99,31 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   const roles = ((bundle as unknown as { roles?: Role[] })?.roles ?? []) as Role[];
   const permissions = ((bundle as unknown as { permissions?: Permission[] })?.permissions ?? []) as Permission[];
   const systemType = (bundle?.spec?.system_type ?? "sistema") as string;
-  const projectName = ((bundle?.spec?.intention as { business?: string })?.business) || "Sistema Nexora";
+  const manifest = (bundle?.spec?.manifest ?? {}) as {
+    intention?: { business?: string; niche?: string; goal?: string };
+    modules?: Array<{ name: string; label?: string; icon?: string; entities?: string[] }>;
+    navigation?: Array<{ label: string; route: string; icon?: string; group?: string }>;
+    pages?: Array<{ slug: string; title: string; type: string; entity?: string }>;
+  };
+  const projectName = manifest.intention?.business || "Sistema Nexora";
+  const niche = manifest.intention?.niche || "";
 
   const visibleEntities = useMemo(
     () => entities.filter((e) => can(permissions, previewRole, e.name, "can_view")),
     [entities, permissions, previewRole],
   );
+  // Navegação vinda do manifest (AI-driven). Cada projeto tem sidebar única.
+  const navItems = useMemo(() => {
+    const nav = manifest.navigation ?? [];
+    return nav
+      .map((n) => {
+        // route "/contracts" → entidade "contracts" (se existir)
+        const entityName = n.route.replace(/^\/+/, "").split("/")[0];
+        const ent = visibleEntities.find((e) => e.name === entityName);
+        return { label: n.label, route: n.route, group: n.group, entity: ent };
+      })
+      .filter((n) => n.entity); // só renderiza nav que mapeia para uma entidade visível
+  }, [manifest.navigation, visibleEntities]);
   const extraScreens = useMemo(() => screensForCategory(systemType), [systemType]);
   const currentExtra = useMemo(
     () => extraScreens.find((s) => s.key === view) ?? null,
@@ -158,17 +177,30 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
         </div>
         <nav className="flex-1 overflow-y-auto p-2">
           <SideItem icon={<LayoutDashboard className="h-4 w-4" />} active={view === "__dashboard"} onClick={() => setView("__dashboard")}>Dashboard</SideItem>
-          {visibleEntities.length > 0 && (
-            <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Módulos</div>
-          )}
-          {visibleEntities.map((e) => (
-            <SideItem key={e.id} icon={<Database className="h-4 w-4" />}
-              active={view === e.name}
-              onClick={() => { setView(e.name); setPage(1); setQuery(""); }}
-              count={records.filter((r) => r.entity_name === e.name).length}>
-              {prettyName(e.label ?? e.name)}
-            </SideItem>
-          ))}
+          {(() => {
+            // Prioriza navegação do manifest (gerada pela IA). Se vazia, usa entidades visíveis.
+            const items = navItems.length > 0
+              ? navItems.map((n) => ({ name: n.entity!.name, label: n.label, group: n.group }))
+              : visibleEntities.map((e) => ({ name: e.name, label: prettyName(e.label ?? e.name), group: "Módulos" }));
+            const groups = items.reduce<Record<string, typeof items>>((acc, it) => {
+              const g = it.group || "Módulos";
+              (acc[g] ||= []).push(it);
+              return acc;
+            }, {});
+            return Object.entries(groups).map(([group, list]) => (
+              <div key={group}>
+                <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">{group}</div>
+                {list.map((it) => (
+                  <SideItem key={it.name} icon={<Database className="h-4 w-4" />}
+                    active={view === it.name}
+                    onClick={() => { setView(it.name); setPage(1); setQuery(""); }}
+                    count={records.filter((r) => r.entity_name === it.name).length}>
+                    {it.label}
+                  </SideItem>
+                ))}
+              </div>
+            ));
+          })()}
           {extraScreens.length > 0 && (
             <>
               <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Telas</div>
@@ -202,7 +234,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {view === "__dashboard" && (
-            <DashboardView entities={visibleEntities} records={records} states={states} systemType={systemType} onOpen={(n) => { setView(n); setPage(1); }} />
+            <DashboardView entities={visibleEntities} records={records} states={states} systemType={systemType} niche={niche} projectName={projectName} goal={manifest.intention?.goal ?? ""} onOpen={(n) => { setView(n); setPage(1); }} />
           )}
           {view === "__settings" && bundle?.spec && (
             <SettingsView
@@ -285,21 +317,22 @@ function SideItem({ icon, children, active, onClick, count }: { icon: React.Reac
 
 /* ---------------- Dashboard ---------------- */
 function DashboardView({
-  entities, records, states: _states, systemType, onOpen,
-}: { entities: Entity[]; records: Rec[]; states: StateRow[]; systemType: string; onOpen: (name: string) => void }) {
-  void _states;
+  entities, records, states: _states, systemType, niche, projectName, goal, onOpen,
+}: { entities: Entity[]; records: Rec[]; states: StateRow[]; systemType: string; niche?: string; projectName?: string; goal?: string; onOpen: (name: string) => void }) {
+  void _states; void systemType;
   const kpis = entities.slice(0, 4).map((e) => ({
     name: e.name, label: prettyName(e.label ?? e.name),
     total: records.filter((r) => r.entity_name === e.name).length,
   }));
-  void systemType;
 
   return (
     <div className="p-6">
       <div className="mb-6">
-        <div className="text-[10px] uppercase tracking-widest text-slate-500">Visão geral</div>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Painel principal</h1>
-        <p className="mt-1 text-sm text-slate-400">Indicadores em tempo real da sua aplicação.</p>
+        <div className="text-[10px] uppercase tracking-widest text-slate-500">
+          {niche ? `Nicho · ${niche}` : "Visão geral"}
+        </div>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{projectName || "Painel principal"}</h1>
+        {goal && <p className="mt-1 text-sm text-slate-400">{goal}</p>}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

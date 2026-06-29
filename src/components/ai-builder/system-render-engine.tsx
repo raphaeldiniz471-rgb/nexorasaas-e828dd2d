@@ -29,8 +29,43 @@ import {
 import {
   LayoutDashboard, Settings, Plus, Search, Pencil, Trash2,
   ChevronLeft, ChevronRight, Database, Loader2, Inbox,
+  Users, ShoppingCart, Package, FileText, CreditCard, BarChart3,
+  Calendar, Briefcase, Tag, Truck, Mail, MessageSquare, Building2,
+  Wallet, ClipboardList, Layers, Activity, Megaphone, Star, Folder,
+  Heart, BookOpen, GraduationCap, Target, TrendingUp,
 } from "lucide-react";
 import { screensForCategory } from "./category-screens";
+
+function iconFor(name: string): React.ReactNode {
+  const n = (name || "").toLowerCase();
+  const cls = "h-4 w-4";
+  if (/(client|customer|contact|lead|user|member|people)/.test(n)) return <Users className={cls} />;
+  if (/(team|equipe|staff|employee)/.test(n)) return <Briefcase className={cls} />;
+  if (/(order|pedido|sale|venda|checkout|cart)/.test(n)) return <ShoppingCart className={cls} />;
+  if (/(product|produto|item|sku|catalog)/.test(n)) return <Package className={cls} />;
+  if (/(contract|contrato|document|doc|invoice|nota)/.test(n)) return <FileText className={cls} />;
+  if (/(payment|pagamento|billing|fatur|subscription|assinatura|plan)/.test(n)) return <CreditCard className={cls} />;
+  if (/(finance|financ|wallet|receita|despesa|expense|cash)/.test(n)) return <Wallet className={cls} />;
+  if (/(report|relator|metric|kpi|analytics|chart)/.test(n)) return <BarChart3 className={cls} />;
+  if (/(deal|funnel|funil|pipeline|opportunity)/.test(n)) return <TrendingUp className={cls} />;
+  if (/(appointment|agenda|calendar|booking|schedule)/.test(n)) return <Calendar className={cls} />;
+  if (/(task|todo|atividade|activity)/.test(n)) return <ClipboardList className={cls} />;
+  if (/(category|categoria|tag|label)/.test(n)) return <Tag className={cls} />;
+  if (/(ship|delivery|entrega|logistic)/.test(n)) return <Truck className={cls} />;
+  if (/(email|message|mensagem|chat|inbox)/.test(n)) return <MessageSquare className={cls} />;
+  if (/(mail|newsletter)/.test(n)) return <Mail className={cls} />;
+  if (/(company|empresa|organization|tenant)/.test(n)) return <Building2 className={cls} />;
+  if (/(project|projeto|module)/.test(n)) return <Layers className={cls} />;
+  if (/(course|curso|lesson|aula)/.test(n)) return <GraduationCap className={cls} />;
+  if (/(post|article|blog|content|conteudo)/.test(n)) return <BookOpen className={cls} />;
+  if (/(campaign|ad|anuncio|marketing)/.test(n)) return <Megaphone className={cls} />;
+  if (/(review|rating|favorite|wishlist)/.test(n)) return <Star className={cls} />;
+  if (/(folder|file|arquivo|media)/.test(n)) return <Folder className={cls} />;
+  if (/(health|saude|patient|paciente)/.test(n)) return <Heart className={cls} />;
+  if (/(goal|meta|objetivo|target)/.test(n)) return <Target className={cls} />;
+  if (/(log|event|history|historico)/.test(n)) return <Activity className={cls} />;
+  return <Database className={cls} />;
+}
 
 type FieldType = "string" | "text" | "number" | "boolean" | "date" | "image" | "url" | "json" | "ref";
 type Field = { name: string; type: FieldType; required?: boolean; label?: string; ref?: string };
@@ -191,7 +226,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
               <div key={group}>
                 <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">{group}</div>
                 {list.map((it) => (
-                  <SideItem key={it.name} icon={<Database className="h-4 w-4" />}
+                  <SideItem key={it.name} icon={iconFor(it.name)}
                     active={view === it.name}
                     onClick={() => { setView(it.name); setPage(1); setQuery(""); }}
                     count={records.filter((r) => r.entity_name === it.name).length}>
@@ -351,27 +386,79 @@ function DashboardView({
         )}
       </div>
 
-      <div className="mt-6">
-        <div className="mb-2 text-[10px] uppercase tracking-widest text-slate-500">Atividade recente</div>
-        <Card className="border-white/5 bg-[#0d0f1a]">
-          <div className="divide-y divide-white/5">
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        <Card className="border-white/5 bg-[#0d0f1a] p-4 lg:col-span-2">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="text-[10px] uppercase tracking-widest text-slate-500">Atividade recente</div>
+            <span className="text-[10px] text-slate-600">últimos 6</span>
+          </div>
+          <div className="-mx-4 divide-y divide-white/5">
             {records.slice(-6).reverse().map((r) => {
               const ent = entities.find((e) => e.name === r.entity_name);
               const title = pickTitle(r.data, ent?.schema?.fields ?? []);
               return (
                 <div key={r.id} className="flex items-center gap-3 px-4 py-3 text-sm">
-                  <Database className="h-3.5 w-3.5 text-slate-500" />
-                  <span className="text-slate-300">{title}</span>
-                  <span className="text-xs text-slate-500">em {prettyName(ent?.label ?? r.entity_name)}</span>
+                  <span className="grid h-7 w-7 place-items-center rounded-md bg-indigo-500/10 text-indigo-300">{iconFor(r.entity_name)}</span>
+                  <span className="flex-1 truncate text-slate-200">{title}</span>
+                  <span className="text-xs text-slate-500">{prettyName(ent?.label ?? r.entity_name)}</span>
                 </div>
               );
             })}
             {records.length === 0 && (
-              <div className="px-4 py-6 text-center text-sm text-slate-500">Sem registros ainda — crie o primeiro em qualquer módulo.</div>
+              <div className="px-4 py-10 text-center text-sm text-slate-500">Sem atividade — sua aplicação está pronta para receber dados reais.</div>
             )}
           </div>
         </Card>
+        <Card className="border-white/5 bg-[#0d0f1a] p-4">
+          <div className="mb-3 text-[10px] uppercase tracking-widest text-slate-500">Distribuição por módulo</div>
+          <DistributionDonut entities={entities} records={records} />
+        </Card>
       </div>
+    </div>
+  );
+}
+
+function DistributionDonut({ entities, records }: { entities: Entity[]; records: Rec[] }) {
+  const palette = ["#6366f1", "#22d3ee", "#a78bfa", "#f472b6", "#34d399", "#fbbf24", "#fb7185", "#60a5fa"];
+  const data = entities.map((e, i) => ({
+    name: prettyName(e.label ?? e.name),
+    value: records.filter((r) => r.entity_name === e.name).length,
+    color: palette[i % palette.length],
+  })).filter((d) => d.value > 0);
+  const total = data.reduce((s, d) => s + d.value, 0);
+  if (total === 0) {
+    return (
+      <div className="grid place-items-center py-10 text-center text-xs text-slate-500">
+        <div className="mb-2 h-24 w-24 rounded-full border-[10px] border-white/5" />
+        Sem dados ainda
+      </div>
+    );
+  }
+  const R = 42, C = 2 * Math.PI * R;
+  let acc = 0;
+  return (
+    <div className="flex items-center gap-4">
+      <svg viewBox="0 0 110 110" className="h-28 w-28 -rotate-90">
+        <circle cx="55" cy="55" r={R} fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="14" />
+        {data.map((d) => {
+          const frac = d.value / total;
+          const dash = `${frac * C} ${C}`;
+          const offset = -acc * C;
+          acc += frac;
+          return <circle key={d.name} cx="55" cy="55" r={R} fill="none" stroke={d.color} strokeWidth="14" strokeDasharray={dash} strokeDashoffset={offset} />;
+        })}
+      </svg>
+      <ul className="flex-1 space-y-1.5 text-xs">
+        {data.slice(0, 6).map((d) => (
+          <li key={d.name} className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2 truncate text-slate-300">
+              <span className="h-2 w-2 rounded-sm" style={{ background: d.color }} />
+              <span className="truncate">{d.name}</span>
+            </span>
+            <span className="text-slate-500">{Math.round((d.value / total) * 100)}%</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

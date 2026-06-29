@@ -177,17 +177,30 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
         </div>
         <nav className="flex-1 overflow-y-auto p-2">
           <SideItem icon={<LayoutDashboard className="h-4 w-4" />} active={view === "__dashboard"} onClick={() => setView("__dashboard")}>Dashboard</SideItem>
-          {visibleEntities.length > 0 && (
-            <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Módulos</div>
-          )}
-          {visibleEntities.map((e) => (
-            <SideItem key={e.id} icon={<Database className="h-4 w-4" />}
-              active={view === e.name}
-              onClick={() => { setView(e.name); setPage(1); setQuery(""); }}
-              count={records.filter((r) => r.entity_name === e.name).length}>
-              {prettyName(e.label ?? e.name)}
-            </SideItem>
-          ))}
+          {(() => {
+            // Prioriza navegação do manifest (gerada pela IA). Se vazia, usa entidades visíveis.
+            const items = navItems.length > 0
+              ? navItems.map((n) => ({ name: n.entity!.name, label: n.label, group: n.group }))
+              : visibleEntities.map((e) => ({ name: e.name, label: prettyName(e.label ?? e.name), group: "Módulos" }));
+            const groups = items.reduce<Record<string, typeof items>>((acc, it) => {
+              const g = it.group || "Módulos";
+              (acc[g] ||= []).push(it);
+              return acc;
+            }, {});
+            return Object.entries(groups).map(([group, list]) => (
+              <div key={group}>
+                <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">{group}</div>
+                {list.map((it) => (
+                  <SideItem key={it.name} icon={<Database className="h-4 w-4" />}
+                    active={view === it.name}
+                    onClick={() => { setView(it.name); setPage(1); setQuery(""); }}
+                    count={records.filter((r) => r.entity_name === it.name).length}>
+                    {it.label}
+                  </SideItem>
+                ))}
+              </div>
+            ));
+          })()}
           {extraScreens.length > 0 && (
             <>
               <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Telas</div>

@@ -82,9 +82,13 @@ Devolva exatamente:
 }
 
 Regras OBRIGATÓRIAS:
-- Pense no DOMÍNIO real (entidades, regras de negócio, fluxos), não em "Home/Sobre/Contato".
-- Dashboard deve ter KPIs e gráficos coerentes com o nicho (ex.: clínica → "Consultas hoje", "Receita do mês"; e-commerce → "Pedidos pagos", "Ticket médio").
-- Para cada página, defina seções concretas em "sections" (kind ∈ kpi-grid, table, kanban, chart-line, chart-bar, chart-donut, calendar, activity-feed, form, detail, gallery, map, timeline, settings-form, filters).
+- O tipo do produto define o preview: web/landing/institutional = landing page pública; ecommerce = loja pública; marketplace = home marketplace; saas/crm/erp/dashboard = aplicação autenticada.
+- NÃO transforme landing, ecommerce ou marketplace em dashboard administrativo. Dashboard só é home quando o usuário pedir SaaS, CRM, ERP, BI ou painel.
+- Landing deve ter hero, banner, benefits/features, testimonials, faq, cta e footer.
+- Ecommerce deve ter store-home, category-grid, product-grid, cart, checkout, customer-area, reviews e footer; admin só em página separada se solicitado.
+- Marketplace deve ter marketplace-home, search, category-grid, sellers, product-grid, cart, checkout e customer-area; nunca dashboard como home.
+- SaaS/CRM/ERP devem ter dashboards e telas específicas do domínio, nunca títulos ou KPIs genéricos.
+- Para cada página, defina seções concretas em "sections" (kind ∈ hero, banner, benefits, features, testimonials, faq, cta, product-grid, category-grid, cart, checkout, sellers, customer-area, kpi-grid, table, kanban, chart-line, chart-bar, chart-donut, calendar, activity-feed, form, detail, gallery, map, timeline, settings-form, filters).
 - Navegação agrupada por contexto quando fizer sentido.
 - O bloco "design" é OBRIGATÓRIO. Escolha paleta, fonte, densidade e layout que combinem com o nicho/marca (ex.: clínica = ivory + sans + spacious; fintech = midnight + display + comfortable; food = sunset + serif + comfortable). NUNCA devolva sempre o mesmo midnight/indigo.
 - Cores em HEX 6 dígitos. Garanta contraste (text claro sobre surface escuro e vice-versa).`;

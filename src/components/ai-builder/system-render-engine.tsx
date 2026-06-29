@@ -569,18 +569,20 @@ export const KNOWN_SECTION_KINDS = [
   "map", "heatmap",
   // Conversa
   "chat", "comments",
-  // Marketing / sistema
-  "hero", "settings-form", "settings", "api", "integrations",
+  // Marketing / comércio / sistema
+  "hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "footer",
+  "product-grid", "category-grid", "store-home", "marketplace-home", "sellers", "customer-area", "reviews",
+  "settings-form", "settings", "api", "integrations",
   // Tabelas / domínios derivados (todos caem em TableBlock)
   "table", "advanced-table", "list",
   "orders", "products", "customers", "employees", "inventory",
   "contracts", "finance", "billing", "pricing", "subscriptions",
   "funnels", "automation", "reports", "analytics", "marketplace",
-  "checkout", "dashboard",
+  "cart", "checkout", "dashboard",
 ] as const;
 
 const KNOWN_KINDS_SET: ReadonlySet<string> = new Set(KNOWN_SECTION_KINDS);
-const TABLE_KIND_RE = /^(table|advanced-table|list|orders|products|customers|employees|inventory|contracts|finance|billing|pricing|subscriptions|funnels|automation|reports|analytics|marketplace|checkout|dashboard)$/;
+const TABLE_KIND_RE = /^(table|advanced-table|list|orders|products|customers|employees|inventory|contracts|finance|billing|pricing|subscriptions|funnels|automation|reports|analytics|marketplace|cart|checkout|dashboard)$/;
 
 /** Útil para validações em testes / build: retorna kinds inválidos. */
 export function validateManifestSections(sections: Array<{ kind?: string }>): string[] {
@@ -654,8 +656,11 @@ function SectionRenderer(p: RendererProps) {
   if (kind === "settings-form" || kind === "settings" || kind === "api" || kind === "integrations")
     return <SettingsBlock section={section} />;
 
-  if (kind === "hero")
+  if (["hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "footer", "store-home", "marketplace-home"].includes(kind))
     return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
+
+  if (["product-grid", "category-grid", "sellers", "customer-area", "reviews"].includes(kind))
+    return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;
 
   if (kind === "tabs")
     return <TabsBlock section={section} entities={p.entities} records={p.records} primary={p.primary} />;

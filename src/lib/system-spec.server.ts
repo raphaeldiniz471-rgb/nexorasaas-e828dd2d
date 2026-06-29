@@ -75,7 +75,7 @@ export const ModuleSchema = z.object({
 export const PageSchema = z.object({
   slug: z.string().min(1),
   title: z.string().min(1),
-  type: z.enum(["dashboard", "list", "detail", "form", "auth", "settings", "report", "kanban", "calendar", "custom"]),
+  type: z.enum(["dashboard", "list", "detail", "form", "auth", "settings", "report", "kanban", "calendar", "custom", "landing", "home", "catalog", "product", "cart", "checkout", "marketplace"]),
   module: z.string().optional(),
   entity: z.string().optional(),
   layout: z.string().optional(),
@@ -137,8 +137,9 @@ export const SystemSpecSchema = z.object({
 export type SystemSpec = z.infer<typeof SystemSpecSchema>;
 
 const SYSTEM_PROMPT = `Você é o ORQUESTRADOR DATA-FIRST da Nexora.
-PROIBIDO devolver HTML, páginas, layout, copy de marketing, hero, CTA ou seções.
-Devolva APENAS um JSON puro (sem markdown, sem comentários) com a forma:
+Devolva APENAS um JSON puro (sem markdown, sem comentários) com entidades, estados, fluxos e arquitetura funcional.
+NÃO devolva HTML. Páginas e navegação devem refletir o produto real solicitado, sem transformar tudo em dashboard.
+Devolva com a forma:
 {
   "systemType": "ecommerce|saas|marketplace|crm|erp|booking|directory|social|landing|institutional",
   "intention": {"goal","audience","business","summary"},
@@ -153,9 +154,12 @@ Regras:
 - saas sempre tem: users, plans, subscriptions, sessions + state de subscription.
 - crm sempre tem: contacts, deals, activities + state de deal (LEAD→QUALIFIED→PROPOSAL→WON|LOST).
 - booking sempre tem: services, appointments + state de appointment (REQUESTED→CONFIRMED→DONE|CANCELED).
+- Se a categoria/pedido for web, landing ou institucional, systemType deve ser "landing" e a primeira página deve ser uma experiência pública, não dashboard.
+- Se for ecommerce, a primeira página deve ser home/catálogo da loja; dashboard administrativo só se solicitado separadamente.
+- Se for marketplace, a primeira página deve ser home marketplace; dashboard administrativo só se solicitado separadamente.
+- Se for SaaS/CRM/ERP, dashboard é permitido, mas precisa ser específico ao negócio descrito.
 - Inclua seed mínimo (2-3 registros) por entidade principal para o sistema funcionar imediatamente.
-- types: string|text|number|boolean|date|image|url|json|ref (use ref+ref:"entity" para relacionamento).
-- NÃO inclua páginas, secoes visuais, paletas, fontes, imagens de hero ou copy.`;
+- types: string|text|number|boolean|date|image|url|json|ref (use ref+ref:"entity" para relacionamento).`;
 
 function extractJson(text: string): string {
   const m = text.match(/```json\s*([\s\S]*?)```/i) || text.match(/```\s*([\s\S]*?)```/);

@@ -277,11 +277,26 @@ function prettyLabel(name?: string | null) {
 export function renderSystemSite(snapshotInput: SystemSnapshot | Record<string, unknown>, slug: string) {
   const snapshot = snapshotInput as SystemSnapshot;
   const type = normalizeSystemType(snapshot);
-  const accent = (SYSTEM_COPY[type] ?? SYSTEM_COPY.saas).accent;
+  const fallbackAccent = (SYSTEM_COPY[type] ?? SYSTEM_COPY.saas).accent;
   const brand = escapeHtml(safeSystemBrand(snapshot, type));
   const entities = normalizeEntities(snapshot);
   const records = normalizeRecords(snapshot);
   const manifest = (snapshot.manifest ?? {}) as Record<string, unknown>;
+  const bp = (manifest.blueprint ?? {}) as { design?: Record<string, string> };
+  const d = bp.design ?? {};
+  const isHex = (v: unknown) => typeof v === "string" && /^#[\da-f]{3,8}$/i.test(v);
+  const accent = isHex(d.primary) ? d.primary! : fallbackAccent;
+  const bg = isHex(d.surface) ? d.surface! : "#0a0d14";
+  const surface2 = isHex(d.surfaceMuted) ? d.surfaceMuted! : "#111827";
+  const textColor = isHex(d.text) ? d.text! : "#e6edf7";
+  const textMutedColor = isHex(d.textMuted) ? d.textMuted! : "#7d8aa1";
+  const fontFamily = d.font === "serif"
+    ? 'ui-serif,Georgia,"Times New Roman",serif'
+    : d.font === "display"
+      ? '"Space Grotesk","Inter",ui-sans-serif,system-ui'
+      : d.font === "mono"
+        ? 'ui-monospace,SFMono-Regular,Menlo,monospace'
+        : 'ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif';
   const modulesRaw = Array.isArray(manifest.modules) ? (manifest.modules as Array<Record<string, unknown>>) : [];
   const navRaw = Array.isArray(manifest.navigation) ? (manifest.navigation as Array<Record<string, unknown>>) : [];
   const navItems = (navRaw.length

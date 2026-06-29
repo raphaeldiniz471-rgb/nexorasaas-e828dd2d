@@ -1342,20 +1342,36 @@ function TabsBlock({ section, entities, records, primary }: { section: Section; 
   const [tab, setTab] = useState(0);
   const tabs = entities.slice(0, 4);
   if (!tabs.length) return null;
+  const active = tabs[tab];
+  const rows = records.filter((r) => r.entity_name === active.name).slice(0, 6);
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
-      <div className="mb-3 text-sm font-medium">{section.title || "Visões"}</div>
-      <div className="flex gap-1 border-b border-white/5">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="text-sm font-medium">{section.title || "Visões"}</div>
+        <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-slate-400">{records.filter((r) => r.entity_name === active.name).length} reg.</span>
+      </div>
+      <div className="flex flex-wrap gap-1 border-b border-white/5">
         {tabs.map((t, i) => (
           <button key={t.name} onClick={() => setTab(i)}
-            className={`px-3 py-2 text-xs ${i === tab ? "border-b-2 text-white" : "text-slate-400"}`}
+            className={`-mb-px flex items-center gap-1.5 rounded-t-md px-3 py-2 text-xs transition ${i === tab ? "border-b-2 bg-white/5 text-white" : "text-slate-400 hover:text-slate-200"}`}
             style={i === tab ? { borderColor: primary } : undefined}>
-            {prettyName(t.label ?? t.name)}
+            {iconFor(t.name)}<span>{prettyName(t.label ?? t.name)}</span>
           </button>
         ))}
       </div>
-      <div className="mt-3 text-xs text-slate-400">
-        {records.filter((r) => r.entity_name === tabs[tab].name).length} registro(s) em {prettyName(tabs[tab].label ?? tabs[tab].name)}.
+      <div className="mt-3 space-y-1.5">
+        {rows.length === 0 && (
+          <div className="rounded-md border border-dashed border-white/10 py-6 text-center text-xs text-slate-500">
+            Nenhum {prettyName(active.label ?? active.name).toLowerCase()} ainda.
+          </div>
+        )}
+        {rows.map((r) => (
+          <div key={r.id} className="flex items-center gap-3 rounded-md bg-black/20 px-3 py-2 text-sm">
+            <span className="grid h-7 w-7 place-items-center rounded-md" style={{ background: `${primary}1f`, color: primary }}>{iconFor(active.name)}</span>
+            <span className="flex-1 truncate text-slate-200">{pickTitle(r.data, active.schema?.fields ?? [])}</span>
+            <span className="text-[10px] text-slate-500">{r.state ?? "—"}</span>
+          </div>
+        ))}
       </div>
     </Card>
   );

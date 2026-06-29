@@ -1,0 +1,78 @@
+/**
+ * Bundle público do SystemSpec (read-only). Usado por /sys/$projectId para
+ * que preview e site publicado renderizem com o MESMO componente React
+ * (SystemRenderEngine). Validação por token (?t=preview_token) OU slug
+ * publicado (?pub=<slug>).
+ */
+import { createFileRoute } from "@tanstack/react-router";
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store, max-age=0",
+      "X-Robots-Tag": "noindex, nofollow",
+    },
+  });
+
+export const Route = createFileRoute("/api/public/system-bundle/$projectId")({
+  server: {
+    handlers: {
+      GET: async ({ params, request }) => {
+        const url = new URL(request.url);
+        const token = url.searchParams.get("t") ?? "";
+        const pub = url.searchParams.get("pub") ?? "";
+        if (!token && !pub) return json({ error: "missing_auth" }, 400);
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+        let authorized = false;
+        const { data: project } = await supabaseAdmin
+          .from("ai_builder_projects")
+          .select("id,preview_token")
+          .eq("id", params.projectId)
+          .maybeSingle();
+        if (!project) return json({ error: "not_found" }, 404);
+        if (token && (project as { preview_token?: string }).preview_token === token) authorized = true;
+        if (!authorized && pub) {
+          const { data: pubRow } = await supabaseAdmin
+            .from("published_sites")
+            .select("project_id")
+            .eq("slug", pub)
+            .maybeSingle();
+          if (pubRow?.project_id === params.projectId) authorized = true;
+        }
+        if (!authorized) return json({ error: "forbidden" }, 403);
+
+        const { data: spec } = await supabaseAdmin
+          .from("system_specs")
+          .select("*")
+          .eq("project_id", params.projectId)
+          .order("version", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (!spec) return json({ error: "no_spec" }, 404);
+
+        const [{ data: entities }, { data: states }, { data: flows }, { data: records }, { data: roles }, { data: permissions }] = await Promise.all([
+          supabaseAdmin.from("system_entities").select("*").eq("spec_id", spec.id).order("order_index"),
+          supabaseAdmin.from("system_states").select("*").eq("spec_id", spec.id),
+          supabaseAdmin.from("system_flows").select("*").eq("spec_id", spec.id),
+          supabaseAdmin.from("system_records").select("*").eq("spec_id", spec.id).order("order_index"),
+          supabaseAdmin.from("system_roles").select("*").eq("spec_id", spec.id),
+          supabaseAdmin.from("system_permissions").select("*").eq("spec_id", spec.id),
+        ]);
+
+        return json({
+          spec,
+          entities: entities ?? [],
+          states: states ?? [],
+          flows: flows ?? [],
+          records: records ?? [],
+          roles: roles ?? [],
+          permissions: permissions ?? [],
+        });
+      },
+    },
+  },
+});

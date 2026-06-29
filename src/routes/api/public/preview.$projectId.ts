@@ -1,5 +1,10 @@
+/**
+ * Pré-visualização pública. Para sistemas (system_specs) redireciona para
+ * /sys/$projectId — garante que o preview use o MESMO renderer React do
+ * builder. Para sites legados (ai-builder HTML) mantém o caminho HTML.
+ */
 import { createFileRoute } from "@tanstack/react-router";
-import { preparePublishedHtml, renderSystemSite } from "@/lib/published-site";
+import { preparePublishedHtml } from "@/lib/published-site";
 import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
 
 const notFound = (msg = "Pré-visualização indisponível") =>
@@ -25,39 +30,16 @@ export const Route = createFileRoute("/api/public/preview/$projectId")({
         const pToken = (project as { preview_token?: string }).preview_token ?? "";
         if (!pToken || pToken !== token) return notFound("Token inválido");
 
-        // SYSTEM-FIRST: se houver SystemSpec, renderiza snapshot do sistema.
+        // SYSTEM-FIRST: se houver SystemSpec, usa o renderer React (mesmo do builder).
         const { data: spec } = await supabaseAdmin
           .from("system_specs")
-          .select("id,system_type,intention,manifest,version")
+          .select("id")
           .eq("project_id", params.projectId)
           .order("version", { ascending: false })
           .limit(1)
           .maybeSingle();
         if (spec) {
-          const [{ data: entities }, { data: states }, { data: flows }, { data: records }] = await Promise.all([
-            supabaseAdmin.from("system_entities").select("*").eq("spec_id", spec.id).order("order_index"),
-            supabaseAdmin.from("system_states").select("*").eq("spec_id", spec.id),
-            supabaseAdmin.from("system_flows").select("*").eq("spec_id", spec.id),
-            supabaseAdmin.from("system_records").select("*").eq("spec_id", spec.id).order("order_index"),
-          ]);
-          const body = renderSystemSite({
-            kind: "nexora-system",
-            version: spec.version,
-            system_type: spec.system_type,
-            intention: spec.intention as Record<string, unknown>,
-            manifest: spec.manifest as Record<string, unknown>,
-            entities: (entities ?? []) as Array<{ name?: string; label?: string | null; schema?: { fields?: Array<{ name?: string; type?: string; label?: string }> } }>,
-            states: states ?? [],
-            flows: flows ?? [],
-            records: (records ?? []) as Array<{ entity_name?: string; data?: Record<string, unknown>; state?: string | null }>,
-          }, `preview-${params.projectId.slice(0, 8)}`);
-          return new Response(body, {
-            headers: {
-              "Content-Type": "text/html; charset=utf-8",
-              "Cache-Control": "no-store, max-age=0",
-              "X-Robots-Tag": "noindex, nofollow",
-            },
-          });
+          return Response.redirect(`${url.origin}/sys/${params.projectId}?t=${encodeURIComponent(token)}`, 302);
         }
 
         if (!project.current_version_id) return notFound("Sem versão gerada");
@@ -83,3 +65,4 @@ export const Route = createFileRoute("/api/public/preview/$projectId")({
     },
   },
 });
+

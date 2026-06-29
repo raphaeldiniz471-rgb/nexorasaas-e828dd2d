@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { preparePublishedHtml, renderLegacySite, renderSystemSite } from "@/lib/published-site";
+import { preparePublishedHtml, renderLegacySite } from "@/lib/published-site";
 
 export const Route = createFileRoute("/s/$slug")({
   server: {
     handlers: {
-      GET: async ({ params }) => {
+      GET: async ({ params, request }) => {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: site } = await supabaseAdmin
           .from("published_sites")
-          .select("spec")
+          .select("spec,project_id")
           .eq("slug", params.slug)
           .maybeSingle();
         if (!site)
@@ -17,11 +17,19 @@ export const Route = createFileRoute("/s/$slug")({
             { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } },
           );
         const spec = site.spec as { kind?: string; html?: string };
+
+        // SYSTEM-FIRST: usa o MESMO renderer React do builder (preview == publicado).
+        if (spec.kind === "nexora-system" && site.project_id) {
+          const url = new URL(request.url);
+          return Response.redirect(
+            `${url.origin}/sys/${site.project_id}?pub=${encodeURIComponent(params.slug)}`,
+            302,
+          );
+        }
+
         const html =
           spec.kind === "ai-builder" && spec.html
             ? preparePublishedHtml(spec.html, params.slug)
-            : spec.kind === "nexora-system"
-              ? renderSystemSite(site.spec as Record<string, unknown>, params.slug)
             : renderLegacySite(site.spec as Record<string, unknown>, params.slug);
         return new Response(html, {
           headers: {

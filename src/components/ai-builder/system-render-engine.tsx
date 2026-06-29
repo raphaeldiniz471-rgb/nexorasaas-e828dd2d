@@ -136,14 +136,24 @@ function formatValue(v: unknown, t?: FieldType): string {
  * ============================================================ */
 const PAGE_SIZE = 8;
 
-export function SystemRenderEngine({ projectId }: { projectId: string }) {
+type Bundle = Awaited<ReturnType<typeof getActiveSystemSpec>>;
+
+export function SystemRenderEngine({
+  projectId,
+  initialBundle,
+  readOnly = false,
+}: {
+  projectId: string;
+  initialBundle?: Bundle | null;
+  readOnly?: boolean;
+}) {
   const fetchSpec = useServerFn(getActiveSystemSpec);
   const fireTransition = useServerFn(transitionRecordState);
   const upsertRecord = useServerFn(upsertSystemRecord);
   const removeRecord = useServerFn(deleteSystemRecord);
 
-  const [bundle, setBundle] = useState<Awaited<ReturnType<typeof fetchSpec>> | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [bundle, setBundle] = useState<Bundle | null>(initialBundle ?? null);
+  const [loading, setLoading] = useState(!initialBundle);
   const [view, setView] = useState<string>("__home");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -151,12 +161,18 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const reload = async () => {
+    if (readOnly) return;
     try { setBundle(await fetchSpec({ data: { projectId } })); }
     finally { setLoading(false); }
   };
-  useEffect(() => { setLoading(true); void reload(); /* eslint-disable-next-line */ }, [projectId]);
+  useEffect(() => {
+    if (initialBundle) { setBundle(initialBundle); setLoading(false); return; }
+    setLoading(true); void reload();
+  /* eslint-disable-next-line */
+  }, [projectId]);
 
   useEffect(() => {
+    if (readOnly) return;
     const specId = bundle?.spec?.id as string | undefined;
     if (!specId) return;
     const ch = supabase.channel(`sys-${specId}-${Math.random().toString(36).slice(2, 8)}`)
@@ -165,7 +181,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
       .subscribe();
     return () => { void supabase.removeChannel(ch); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bundle?.spec?.id, projectId]);
+  }, [bundle?.spec?.id, projectId, readOnly]);
 
   const entities = (bundle?.entities ?? []) as Entity[];
   const records = (bundle?.records ?? []) as Rec[];
@@ -305,7 +321,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
             <span className="opacity-60">/</span>
             <span style={{ color: text }}>{currentPage?.title ?? "Início"}</span>
           </div>
-          {ctxEntity && canCreateHere && (
+          {ctxEntity && canCreateHere && !readOnly && (
             <Button size="sm" style={{ background: primary, color: "#fff" }} onClick={() => setEditing({ entity: ctxEntity.name })}>
               <Plus className="mr-1 h-4 w-4" /> Novo
             </Button>
@@ -338,15 +354,17 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
                 page={page}
                 setPage={setPage}
                 busyId={busyId}
-                onEdit={(rec, ent) => setEditing({ rec, entity: ent })}
-                onCreate={(ent) => setEditing({ entity: ent })}
+                onEdit={(rec, ent) => { if (!readOnly) setEditing({ rec, entity: ent }); }}
+                onCreate={(ent) => { if (!readOnly) setEditing({ entity: ent }); }}
                 onDelete={async (rec) => {
+                  if (readOnly) return;
                   if (!confirm("Excluir este registro?")) return;
                   setBusyId(rec.id);
                   try { await removeRecord({ data: { id: rec.id } }); await reload(); }
                   finally { setBusyId(null); }
                 }}
                 onTransition={async (rec, trigger) => {
+                  if (readOnly) return;
                   setBusyId(rec.id);
                   try { await fireTransition({ data: { recordId: rec.id, trigger } }); await reload(); }
                   finally { setBusyId(null); }

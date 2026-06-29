@@ -18,6 +18,7 @@ import { Route as AreaRouteImport } from './routes/area'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
 import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
@@ -48,6 +49,7 @@ import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site
 import { Route as AuthenticatedCrmKanbanRouteImport } from './routes/_authenticated/crm/kanban'
 import { Route as AuthenticatedCrmClientesRouteImport } from './routes/_authenticated/crm/clientes'
 import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
+import { Route as ApiPublicSystemBundleProjectIdRouteImport } from './routes/api/public/system-bundle.$projectId'
 import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/public/preview.$projectId'
 import { Route as AuthenticatedCrmClienteIdRouteImport } from './routes/_authenticated/crm/cliente.$id'
 import { Route as ApiPublicWebhooksStripeGatewayIdRouteImport } from './routes/api/public/webhooks/stripe.$gatewayId'
@@ -101,6 +103,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SysProjectIdRoute = SysProjectIdRouteImport.update({
+  id: '/sys/$projectId',
+  path: '/sys/$projectId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SSlugRoute = SSlugRouteImport.update({
@@ -257,6 +264,12 @@ const ApiPublicWebhooksMpRoute = ApiPublicWebhooksMpRouteImport.update({
   path: '/api/public/webhooks/mp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSystemBundleProjectIdRoute =
+  ApiPublicSystemBundleProjectIdRouteImport.update({
+    id: '/api/public/system-bundle/$projectId',
+    path: '/api/public/system-bundle/$projectId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPreviewProjectIdRoute =
   ApiPublicPreviewProjectIdRouteImport.update({
     id: '/api/public/preview/$projectId',
@@ -351,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
+  '/sys/$projectId': typeof SysProjectIdRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -358,6 +372,7 @@ export interface FileRoutesByFullPath {
   '/crm/': typeof AuthenticatedCrmIndexRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
+  '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/oauth/ads/callback': typeof ApiPublicOauthAdsCallbackRoute
@@ -400,6 +415,7 @@ export interface FileRoutesByTo {
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
+  '/sys/$projectId': typeof SysProjectIdRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -407,6 +423,7 @@ export interface FileRoutesByTo {
   '/crm': typeof AuthenticatedCrmIndexRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
+  '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/oauth/ads/callback': typeof ApiPublicOauthAdsCallbackRoute
@@ -452,6 +469,7 @@ export interface FileRoutesById {
   '/_authenticated/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
+  '/sys/$projectId': typeof SysProjectIdRoute
   '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/_authenticated/crm/kanban': typeof AuthenticatedCrmKanbanRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -459,6 +477,7 @@ export interface FileRoutesById {
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
   '/_authenticated/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
+  '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/oauth/ads/callback': typeof ApiPublicOauthAdsCallbackRoute
@@ -504,6 +523,7 @@ export interface FileRouteTypes {
     | '/saude-nexora'
     | '/api/assistant-chat'
     | '/s/$slug'
+    | '/sys/$projectId'
     | '/crm/clientes'
     | '/crm/kanban'
     | '/api/public/site-image'
@@ -511,6 +531,7 @@ export interface FileRouteTypes {
     | '/crm/'
     | '/crm/cliente/$id'
     | '/api/public/preview/$projectId'
+    | '/api/public/system-bundle/$projectId'
     | '/api/public/webhooks/mp'
     | '/api/public/calendar/$token/ics'
     | '/api/public/oauth/ads/callback'
@@ -553,6 +574,7 @@ export interface FileRouteTypes {
     | '/saude-nexora'
     | '/api/assistant-chat'
     | '/s/$slug'
+    | '/sys/$projectId'
     | '/crm/clientes'
     | '/crm/kanban'
     | '/api/public/site-image'
@@ -560,6 +582,7 @@ export interface FileRouteTypes {
     | '/crm'
     | '/crm/cliente/$id'
     | '/api/public/preview/$projectId'
+    | '/api/public/system-bundle/$projectId'
     | '/api/public/webhooks/mp'
     | '/api/public/calendar/$token/ics'
     | '/api/public/oauth/ads/callback'
@@ -604,6 +627,7 @@ export interface FileRouteTypes {
     | '/_authenticated/saude-nexora'
     | '/api/assistant-chat'
     | '/s/$slug'
+    | '/sys/$projectId'
     | '/_authenticated/crm/clientes'
     | '/_authenticated/crm/kanban'
     | '/api/public/site-image'
@@ -611,6 +635,7 @@ export interface FileRouteTypes {
     | '/_authenticated/crm/'
     | '/_authenticated/crm/cliente/$id'
     | '/api/public/preview/$projectId'
+    | '/api/public/system-bundle/$projectId'
     | '/api/public/webhooks/mp'
     | '/api/public/calendar/$token/ics'
     | '/api/public/oauth/ads/callback'
@@ -634,9 +659,11 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAssistantChatRoute: typeof ApiAssistantChatRoute
   SSlugRoute: typeof SSlugRoute
+  SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicPreviewProjectIdRoute: typeof ApiPublicPreviewProjectIdRoute
+  ApiPublicSystemBundleProjectIdRoute: typeof ApiPublicSystemBundleProjectIdRoute
   ApiPublicWebhooksMpRoute: typeof ApiPublicWebhooksMpRoute
   ApiPublicCalendarTokenIcsRoute: typeof ApiPublicCalendarTokenIcsRoute
   ApiPublicOauthAdsCallbackRoute: typeof ApiPublicOauthAdsCallbackRoute
@@ -711,6 +738,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sys/$projectId': {
+      id: '/sys/$projectId'
+      path: '/sys/$projectId'
+      fullPath: '/sys/$projectId'
+      preLoaderRoute: typeof SysProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/s/$slug': {
@@ -923,6 +957,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebhooksMpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/system-bundle/$projectId': {
+      id: '/api/public/system-bundle/$projectId'
+      path: '/api/public/system-bundle/$projectId'
+      fullPath: '/api/public/system-bundle/$projectId'
+      preLoaderRoute: typeof ApiPublicSystemBundleProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/preview/$projectId': {
       id: '/api/public/preview/$projectId'
       path: '/api/public/preview/$projectId'
@@ -1080,9 +1121,11 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAssistantChatRoute: ApiAssistantChatRoute,
   SSlugRoute: SSlugRoute,
+  SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicPreviewProjectIdRoute: ApiPublicPreviewProjectIdRoute,
+  ApiPublicSystemBundleProjectIdRoute: ApiPublicSystemBundleProjectIdRoute,
   ApiPublicWebhooksMpRoute: ApiPublicWebhooksMpRoute,
   ApiPublicCalendarTokenIcsRoute: ApiPublicCalendarTokenIcsRoute,
   ApiPublicOauthAdsCallbackRoute: ApiPublicOauthAdsCallbackRoute,

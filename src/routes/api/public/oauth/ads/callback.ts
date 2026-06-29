@@ -75,7 +75,8 @@ h1{margin:0 0 8px;font-size:20px}p{color:#9aa;margin:8px 0}
 
           return html("Conta conectada com sucesso", `Provedor: ${provider}. Você já pode sincronizar campanhas.`, true);
         } catch (e) {
-          return html("Falha na conexão", (e as Error).message);
+          console.error("[OAuth callback] exception", e);
+          return html("Falha na conexão", "Não foi possível concluir a autorização. Tente novamente.");
         }
       },
     },

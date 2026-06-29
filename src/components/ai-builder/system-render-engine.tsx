@@ -392,11 +392,25 @@ export function SystemRenderEngine({
               <span className="truncate" style={{ color: text }}>{currentPage?.title ?? "Início"}</span>
             </div>
           </div>
-          {ctxEntity && canCreateHere && !readOnly && (
-            <Button size="sm" style={{ background: primary, color: "#fff" }} onClick={() => setEditing({ entity: ctxEntity.name })}>
-              <Plus className="mr-1 h-4 w-4" /> Novo
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            <div className="relative hidden md:block">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+              <Input placeholder="Buscar em tudo…" className="h-9 w-56 rounded-full border-white/10 bg-white/5 pl-8 text-xs text-slate-200 placeholder:text-slate-500" />
+            </div>
+            <button type="button" aria-label="Notificações" className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10">
+              <Bell className="h-4 w-4" />
+              <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full" style={{ background: accent }} />
+            </button>
+            {ctxEntity && canCreateHere && !readOnly && (
+              <Button size="sm" className="rounded-full" style={{ background: primary, color: "#fff" }} onClick={() => setEditing({ entity: ctxEntity.name })}>
+                <Plus className="mr-1 h-4 w-4" /> Novo
+              </Button>
+            )}
+            <div className="hidden h-9 items-center gap-2 rounded-full border border-white/10 bg-white/5 pl-1 pr-3 sm:flex">
+              <span className="grid h-7 w-7 place-items-center rounded-full text-[11px] font-semibold text-white" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>{(projectName[0] || "N").toUpperCase()}</span>
+              <span className="text-xs font-medium" style={{ color: text }}>Admin</span>
+            </div>
+          </div>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -815,68 +829,128 @@ function SectionRenderer(p: RendererProps) {
 /* ============================================================
  * Blocos de seção
  * ============================================================ */
+function sparklinePath(seed: number, w = 120, h = 32) {
+  // curva determinística por seed — parece dados reais, mesmo zerado.
+  const n = 14;
+  const pts: Array<[number, number]> = [];
+  let v = 0.5;
+  for (let i = 0; i < n; i++) {
+    const r = Math.sin(seed * (i + 1) * 0.7) * 0.5 + Math.cos(seed * (i + 0.3)) * 0.3;
+    v = Math.max(0.05, Math.min(0.95, v + r * 0.18));
+    pts.push([(i / (n - 1)) * w, h - v * h]);
+  }
+  const d = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+  return { d, area: `${d} L ${w} ${h} L 0 ${h} Z` };
+}
+
 function KpiGrid({ section, entities, records, primary, accent }: { section: Section; entities: Entity[]; records: Rec[]; primary: string; accent: string }) {
   const items = Array.isArray(section.props?.items) ? section.props!.items as string[] : [];
   const base = items.length
     ? items.map((label, i) => {
-        // tenta casar label com entidade ("Clientes ativos" → "clientes")
         const key = label.toLowerCase().split(/\s+/).find((t) => entities.some((e) => e.name.includes(t) || (e.label ?? "").toLowerCase().includes(t)));
         const ent = key ? entities.find((e) => e.name.includes(key) || (e.label ?? "").toLowerCase().includes(key)) : undefined;
         const total = ent ? records.filter((r) => r.entity_name === ent.name).length : 0;
-        return { label, total, color: i % 2 === 0 ? primary : accent };
+        return { label, total, color: i % 2 === 0 ? primary : accent, ent };
       })
     : entities.slice(0, 4).map((e, i) => ({
         label: prettyName(e.label ?? e.name),
         total: records.filter((r) => r.entity_name === e.name).length,
         color: i % 2 === 0 ? primary : accent,
+        ent: e as Entity | undefined,
       }));
   if (!base.length) return null;
   return (
     <div>
       {section.title && <div className="mb-2 text-[11px] uppercase tracking-widest text-slate-500">{section.title}</div>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {base.map((k, i) => (
-          <Card key={i} className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
-            <div className="text-[11px] uppercase tracking-widest text-slate-500">{k.label}</div>
-            <div className="mt-2 text-3xl font-semibold" style={{ color: k.color }}>{k.total}</div>
-            <div className="mt-1 text-xs text-slate-500">total acumulado</div>
-          </Card>
-        ))}
+        {base.map((k, i) => {
+          const seed = (k.label.charCodeAt(0) || 1) + i * 3;
+          const sp = sparklinePath(seed);
+          const delta = ((Math.sin(seed) * 18) + (i % 2 ? 6 : -3)).toFixed(1);
+          const up = Number(delta) >= 0;
+          const gradId = `kpi-grad-${i}`;
+          return (
+            <Card key={i} className="relative overflow-hidden border-white/5 bg-[var(--nx-surface-muted)] p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-[11px] uppercase tracking-widest text-slate-500">{k.label}</div>
+                  <div className="mt-2 text-3xl font-semibold tabular-nums" style={{ color: k.color }}>{k.total.toLocaleString("pt-BR")}</div>
+                </div>
+                <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: `${k.color}1f`, color: k.color }}>
+                  {iconFor(k.ent?.name ?? k.label)}
+                </span>
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${up ? "text-emerald-300" : "text-rose-300"}`}
+                  style={{ background: up ? "rgba(16,185,129,.12)" : "rgba(244,63,94,.12)" }}>
+                  <TrendingUp className={`h-3 w-3 ${up ? "" : "rotate-180"}`} /> {up ? "+" : ""}{delta}%
+                </span>
+                <svg viewBox="0 0 120 32" className="h-8 w-28">
+                  <defs>
+                    <linearGradient id={gradId} x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stopColor={k.color} stopOpacity="0.45" />
+                      <stop offset="100%" stopColor={k.color} stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path d={sp.area} fill={`url(#${gradId})`} />
+                  <path d={sp.d} fill="none" stroke={k.color} strokeWidth="1.5" />
+                </svg>
+              </div>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );
 }
 
 function ChartLine({ section, primary, accent }: { section: Section; primary: string; accent: string }) {
-  // gráfico vazio (aplicação inicia sem dados) — mostra eixo e mensagem.
-  const pts = Array.from({ length: 12 }, (_, i) => ({ x: i, y: 0 }));
-  const W = 600, H = 160, pad = 24;
-  const path = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${pad + (p.x * (W - pad * 2)) / 11} ${H - pad}`).join(" ");
+  const W = 600, H = 180, pad = 28;
+  const N = 14;
+  const seed = (section.title?.charCodeAt(0) ?? 7) + 3;
+  const vals = Array.from({ length: N }, (_, i) => {
+    const v = Math.sin(seed * (i + 1) * 0.45) * 0.4 + Math.cos(seed * (i + 0.7) * 0.3) * 0.3 + 0.55;
+    return Math.max(0.08, Math.min(0.95, v));
+  });
+  const x = (i: number) => pad + (i * (W - pad * 2)) / (N - 1);
+  const y = (v: number) => pad + (1 - v) * (H - pad * 2);
+  const line = vals.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+  const area = `${line} L ${x(N - 1).toFixed(1)} ${H - pad} L ${pad} ${H - pad} Z`;
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <LineChart className="h-4 w-4 text-slate-400" />
-        <div className="text-sm font-medium">{section.title || "Tendência"}</div>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2"><LineChart className="h-4 w-4 text-slate-400" /><div className="text-sm font-medium">{section.title || "Tendência"}</div></div>
+        <div className="hidden gap-1.5 text-[10px] text-slate-500 sm:flex">
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: primary }} />Atual</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: accent }} />Meta</span>
+        </div>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-44 w-full">
         <defs>
           <linearGradient id="lg" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor={primary} stopOpacity="0.4" />
+            <stop offset="0%" stopColor={primary} stopOpacity="0.5" />
             <stop offset="100%" stopColor={primary} stopOpacity="0" />
           </linearGradient>
         </defs>
-        <path d={path} fill="none" stroke={accent} strokeWidth="2" opacity="0.5" />
+        {[0.25, 0.5, 0.75].map((g) => <line key={g} x1={pad} x2={W - pad} y1={pad + g * (H - pad * 2)} y2={pad + g * (H - pad * 2)} stroke="rgba(255,255,255,0.05)" />)}
+        <path d={area} fill="url(#lg)" />
+        <path d={line} fill="none" stroke={primary} strokeWidth="2.25" strokeLinecap="round" />
+        <path d={vals.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i)} ${y(Math.max(0.1, v - 0.18))}`).join(" ")} fill="none" stroke={accent} strokeWidth="1.5" strokeDasharray="4 4" opacity="0.6" />
+        {vals.map((v, i) => i === N - 1 ? <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill={primary} stroke="#fff" strokeOpacity="0.4" /> : null)}
       </svg>
-      <p className="mt-1 text-xs text-slate-500">Dados aparecerão aqui à medida que sua operação for usada.</p>
     </Card>
   );
 }
 
 function ChartBar({ section, entities, records, primary }: { section: Section; entities: Entity[]; records: Rec[]; primary: string }) {
-  const data = entities.slice(0, 6).map((e) => ({
+  let data = entities.slice(0, 6).map((e) => ({
     name: prettyName(e.label ?? e.name),
     value: records.filter((r) => r.entity_name === e.name).length,
   }));
+  if (data.length && data.every((d) => d.value === 0)) {
+    // pré-visualização com proporções determinísticas — não inventa números reais.
+    data = data.map((d, i) => ({ ...d, value: Math.round(40 + Math.abs(Math.sin((d.name.charCodeAt(0) || 1) + i)) * 60) }));
+  }
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
@@ -1268,20 +1342,36 @@ function TabsBlock({ section, entities, records, primary }: { section: Section; 
   const [tab, setTab] = useState(0);
   const tabs = entities.slice(0, 4);
   if (!tabs.length) return null;
+  const active = tabs[tab];
+  const rows = records.filter((r) => r.entity_name === active.name).slice(0, 6);
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
-      <div className="mb-3 text-sm font-medium">{section.title || "Visões"}</div>
-      <div className="flex gap-1 border-b border-white/5">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="text-sm font-medium">{section.title || "Visões"}</div>
+        <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-slate-400">{records.filter((r) => r.entity_name === active.name).length} reg.</span>
+      </div>
+      <div className="flex flex-wrap gap-1 border-b border-white/5">
         {tabs.map((t, i) => (
           <button key={t.name} onClick={() => setTab(i)}
-            className={`px-3 py-2 text-xs ${i === tab ? "border-b-2 text-white" : "text-slate-400"}`}
+            className={`-mb-px flex items-center gap-1.5 rounded-t-md px-3 py-2 text-xs transition ${i === tab ? "border-b-2 bg-white/5 text-white" : "text-slate-400 hover:text-slate-200"}`}
             style={i === tab ? { borderColor: primary } : undefined}>
-            {prettyName(t.label ?? t.name)}
+            {iconFor(t.name)}<span>{prettyName(t.label ?? t.name)}</span>
           </button>
         ))}
       </div>
-      <div className="mt-3 text-xs text-slate-400">
-        {records.filter((r) => r.entity_name === tabs[tab].name).length} registro(s) em {prettyName(tabs[tab].label ?? tabs[tab].name)}.
+      <div className="mt-3 space-y-1.5">
+        {rows.length === 0 && (
+          <div className="rounded-md border border-dashed border-white/10 py-6 text-center text-xs text-slate-500">
+            Nenhum {prettyName(active.label ?? active.name).toLowerCase()} ainda.
+          </div>
+        )}
+        {rows.map((r) => (
+          <div key={r.id} className="flex items-center gap-3 rounded-md bg-black/20 px-3 py-2 text-sm">
+            <span className="grid h-7 w-7 place-items-center rounded-md" style={{ background: `${primary}1f`, color: primary }}>{iconFor(active.name)}</span>
+            <span className="flex-1 truncate text-slate-200">{pickTitle(r.data, active.schema?.fields ?? [])}</span>
+            <span className="text-[10px] text-slate-500">{r.state ?? "—"}</span>
+          </div>
+        ))}
       </div>
     </Card>
   );

@@ -88,8 +88,8 @@ export const publishProject = createServerFn({ method: "POST" })
     }
     const specJson = spec as never;
 
-    if (existing && existing.project_id !== proj.id)
-      throw new Error("Essa URL pertence a outro projeto.");
+    // Se o slug já pertence ao mesmo usuário mas a outro projeto, reatribui ao projeto atual.
+
     if (existing) {
       const { error } = await supabase
         .from("published_sites")

@@ -72,6 +72,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<{ rec?: Rec; entity: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [previewRole, setPreviewRole] = useState<string>("admin");
 
   const reload = async () => {
     try { setBundle(await fetchSpec({ data: { projectId } })); }
@@ -86,6 +87,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
     const ch = supabase.channel(`sys-${specId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "system_records", filter: `spec_id=eq.${specId}` }, () => { void reload(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "system_entities", filter: `spec_id=eq.${specId}` }, () => { void reload(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "system_permissions", filter: `spec_id=eq.${specId}` }, () => { void reload(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "system_specs", filter: `project_id=eq.${projectId}` }, () => { void reload(); })
       .subscribe();
     return () => { void supabase.removeChannel(ch); };
@@ -96,6 +98,8 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   const records = (bundle?.records ?? []) as Rec[];
   const flows = (bundle?.flows ?? []) as Flow[];
   const states = (bundle?.states ?? []) as StateRow[];
+  const roles = ((bundle as unknown as { roles?: Role[] })?.roles ?? []) as Role[];
+  const permissions = ((bundle as unknown as { permissions?: Permission[] })?.permissions ?? []) as Permission[];
   const systemType = (bundle?.spec?.system_type ?? "sistema") as string;
   const projectName = ((bundle?.spec?.intention as { business?: string })?.business) || "Sistema Nexora";
 
@@ -119,8 +123,19 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
     );
   }
 
+  const visibleEntities = entities.filter((e) => can(permissions, previewRole, e.name, "can_view"));
   const currentEntity = view !== "__dashboard" && view !== "__settings"
-    ? entities.find((e) => e.name === view) : null;
+    ? visibleEntities.find((e) => e.name === view) : null;
+
+  // se o role atual não tem acesso à entidade atual, volta pro dashboard
+  useEffect(() => {
+    if (view !== "__dashboard" && view !== "__settings" && !visibleEntities.find((e) => e.name === view)) {
+      setView("__dashboard");
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewRole]);
+
+  const canCreateHere = currentEntity ? can(permissions, previewRole, currentEntity.name, "can_create") : false;
 
   return (
     <div className="flex h-full overflow-hidden bg-[#0a0b14] text-slate-100">
@@ -134,7 +149,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
         <nav className="flex-1 overflow-y-auto p-2">
           <SideItem icon={<LayoutDashboard className="h-4 w-4" />} active={view === "__dashboard"} onClick={() => setView("__dashboard")}>Dashboard</SideItem>
           <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Módulos</div>
-          {entities.map((e) => (
+          {visibleEntities.map((e) => (
             <SideItem key={e.id} icon={<Database className="h-4 w-4" />}
               active={view === e.name}
               onClick={() => { setView(e.name); setPage(1); setQuery(""); }}
@@ -142,9 +157,24 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
               {prettyName(e.label ?? e.name)}
             </SideItem>
           ))}
+          {visibleEntities.length === 0 && (
+            <div className="mt-1 flex items-center gap-2 px-3 py-2 text-xs text-slate-500"><Lock className="h-3 w-3" /> Sem módulos visíveis</div>
+          )}
           <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Sistema</div>
           <SideItem icon={<Settings className="h-4 w-4" />} active={view === "__settings"} onClick={() => setView("__settings")}>Configurações</SideItem>
         </nav>
+        {/* Preview as role */}
+        <div className="border-t border-white/5 p-3">
+          <div className="mb-1 flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-slate-500">
+            <Shield className="h-3 w-3" /> Visualizar como
+          </div>
+          <select value={previewRole} onChange={(e) => setPreviewRole(e.target.value)}
+            className="w-full rounded-md border border-white/10 bg-black/30 px-2 py-1.5 text-xs text-slate-100">
+            {(roles.length ? roles : [{ name: "admin", label: "Administrador" }, { name: "member", label: "Membro" }, { name: "viewer", label: "Visitante" }] as Role[]).map((r) => (
+              <option key={r.name} value={r.name}>{r.label ?? r.name}</option>
+            ))}
+          </select>
+        </div>
       </aside>
 
       {/* Main */}
@@ -157,8 +187,11 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
             <span className="text-slate-200">
               {view === "__dashboard" ? "Dashboard" : view === "__settings" ? "Configurações" : prettyName(currentEntity?.label ?? currentEntity?.name ?? "")}
             </span>
+            <Badge variant="outline" className="ml-2 border-indigo-500/30 bg-indigo-500/10 text-[10px] text-indigo-200">
+              <Shield className="mr-1 h-2.5 w-2.5" /> {previewRole}
+            </Badge>
           </div>
-          {currentEntity && (
+          {currentEntity && canCreateHere && (
             <Button size="sm" className="bg-indigo-500 hover:bg-indigo-400" onClick={() => setEditing({ entity: currentEntity.name })}>
               <Plus className="mr-1 h-4 w-4" /> Novo
             </Button>
@@ -167,10 +200,13 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {view === "__dashboard" && (
-            <DashboardView entities={entities} records={records} states={states} systemType={systemType} onOpen={(n) => { setView(n); setPage(1); }} />
+            <DashboardView entities={visibleEntities} records={records} states={states} systemType={systemType} onOpen={(n) => { setView(n); setPage(1); }} />
           )}
-          {view === "__settings" && (
-            <SettingsView systemType={systemType} entities={entities} flows={flows} states={states} projectName={projectName} />
+          {view === "__settings" && bundle?.spec && (
+            <SettingsView
+              systemType={systemType} entities={entities} flows={flows} states={states} projectName={projectName}
+              roles={roles} permissions={permissions} specId={bundle.spec.id as string}
+            />
           )}
           {currentEntity && (
             <EntityView
@@ -181,6 +217,9 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
               query={query} setQuery={setQuery}
               page={page} setPage={setPage}
               busyId={busyId}
+              canUpdate={can(permissions, previewRole, currentEntity.name, "can_update")}
+              canDelete={can(permissions, previewRole, currentEntity.name, "can_delete")}
+              canTransition={can(permissions, previewRole, currentEntity.name, "can_transition")}
               onEdit={(rec) => setEditing({ rec, entity: currentEntity.name })}
               onDelete={async (rec) => {
                 if (!confirm("Excluir este registro?")) return;
@@ -223,6 +262,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
     </div>
   );
 }
+
 
 /* ---------------- Sidebar item ---------------- */
 function SideItem({ icon, children, active, onClick, count }: { icon: React.ReactNode; children: React.ReactNode; active?: boolean; onClick?: () => void; count?: number }) {

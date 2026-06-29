@@ -321,7 +321,7 @@ export function SystemRenderEngine({
             <span className="opacity-60">/</span>
             <span style={{ color: text }}>{currentPage?.title ?? "Início"}</span>
           </div>
-          {ctxEntity && canCreateHere && (
+          {ctxEntity && canCreateHere && !readOnly && (
             <Button size="sm" style={{ background: primary, color: "#fff" }} onClick={() => setEditing({ entity: ctxEntity.name })}>
               <Plus className="mr-1 h-4 w-4" /> Novo
             </Button>

@@ -429,7 +429,55 @@ function defaultDashboardSections(entities: Entity[], kpis: string[], charts: st
 
 /* ============================================================
  * SectionRenderer — despacha por kind
+ * ------------------------------------------------------------
+ * VALIDAÇÃO: todo `section.kind` válido DEVE ter um componente.
+ * KNOWN_KINDS é a fonte da verdade — se a IA devolver um kind
+ * fora dessa lista, renderizamos um card de erro explícito
+ * (+ console.error) ao invés de cair silenciosamente em placeholder.
  * ============================================================ */
+export const KNOWN_SECTION_KINDS = [
+  // KPIs / métricas
+  "kpi-grid", "kpis", "kpi", "stats", "metrics",
+  // Gráficos
+  "chart-line", "chart-area", "chart-bar", "chart-column", "chart-hist",
+  "chart-donut", "chart-pie",
+  // Feed / log
+  "activity-feed", "notifications", "logs", "audit",
+  // Boards / fluxos
+  "kanban", "crm-pipeline",
+  // Tempo
+  "calendar", "agenda", "timeline",
+  // Mídia
+  "gallery", "media", "files",
+  // CRUD
+  "form", "detail", "profile", "cards", "tabs", "wizard", "stepper",
+  // Geo
+  "map", "heatmap",
+  // Conversa
+  "chat", "comments",
+  // Marketing / sistema
+  "hero", "settings-form", "settings", "api", "integrations",
+  // Tabelas / domínios derivados (todos caem em TableBlock)
+  "table", "advanced-table", "list",
+  "orders", "products", "customers", "employees", "inventory",
+  "contracts", "finance", "billing", "pricing", "subscriptions",
+  "funnels", "automation", "reports", "analytics", "marketplace",
+  "checkout", "dashboard",
+] as const;
+
+const KNOWN_KINDS_SET: ReadonlySet<string> = new Set(KNOWN_SECTION_KINDS);
+const TABLE_KIND_RE = /^(table|advanced-table|list|orders|products|customers|employees|inventory|contracts|finance|billing|pricing|subscriptions|funnels|automation|reports|analytics|marketplace|checkout|dashboard)$/;
+
+/** Útil para validações em testes / build: retorna kinds inválidos. */
+export function validateManifestSections(sections: Array<{ kind?: string }>): string[] {
+  const bad: string[] = [];
+  for (const s of sections ?? []) {
+    const k = (s?.kind ?? "").toLowerCase().trim();
+    if (!k || !KNOWN_KINDS_SET.has(k)) bad.push(k || "<empty>");
+  }
+  return bad;
+}
+
 type RendererProps = {
   section: Section;
   entities: Entity[];
@@ -452,7 +500,7 @@ type RendererProps = {
 
 function SectionRenderer(p: RendererProps) {
   const { section } = p;
-  const kind = (section.kind || "").toLowerCase();
+  const kind = (section.kind || "").toLowerCase().trim();
   const linkedEntity = section.data ? p.entities.find((e) => e.name === section.data) : undefined;
 
   if (/^kpi/.test(kind) || kind === "stats" || kind === "metrics")
@@ -507,11 +555,8 @@ function SectionRenderer(p: RendererProps) {
   if (kind === "chat" || kind === "comments")
     return <ChatBlock section={section} />;
 
-  // table / advanced-table / reports / analytics / orders / products / customers /
-  // employees / inventory / contracts / finance / billing / pricing / subscriptions /
-  // marketplace / checkout / funnels / automation / dashboard … tudo cai em tabela
-  // se houver entidade vinculada. Caso contrário, exibe placeholder estilizado.
-  if (linkedEntity || /(table|list|orders|products|customers|employees|inventory|contracts|finance|billing|pricing|subscriptions|funnels|automation|reports|analytics|marketplace|checkout)/.test(kind)) {
+  // table-like — só se kind ∈ TABLE_KIND_RE ou houver entidade vinculada explícita.
+  if (linkedEntity || TABLE_KIND_RE.test(kind)) {
     const ent = linkedEntity ?? p.entities[0];
     if (ent) return <TableBlock
       entity={ent}
@@ -529,11 +574,26 @@ function SectionRenderer(p: RendererProps) {
     />;
   }
 
+  // FALLBACK FINAL — kind desconhecido. Loga + mostra erro claro.
+  if (typeof console !== "undefined") {
+    console.error(
+      `[SectionRenderer] kind desconhecido: "${section.kind ?? ""}". ` +
+      `Adicione um componente no SectionRenderer ou inclua o kind em KNOWN_SECTION_KINDS. ` +
+      `Kinds válidos: ${KNOWN_SECTION_KINDS.join(", ")}.`,
+    );
+  }
   return (
-    <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-6">
-      <div className="text-[10px] uppercase tracking-widest text-slate-500">{kind || "Seção"}</div>
-      <div className="mt-1 text-base font-medium">{section.title || prettyName(kind)}</div>
-      <p className="mt-2 text-sm text-slate-400">Pronto para receber dados.</p>
+    <Card className="border-amber-500/30 bg-amber-500/[0.06] p-5 text-amber-100">
+      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-amber-300">
+        <Zap className="h-3.5 w-3.5" /> Seção não suportada
+      </div>
+      <div className="mt-2 text-sm">
+        O manifesto pediu <code className="rounded bg-black/30 px-1.5 py-0.5 text-amber-200">{section.kind || "(vazio)"}</code>
+        {section.title ? <> para “{section.title}”</> : null}, mas o <code className="rounded bg-black/30 px-1.5 py-0.5 text-amber-200">SectionRenderer</code> não tem componente para esse <code>kind</code>.
+      </div>
+      <div className="mt-2 text-xs text-amber-200/70">
+        Use um dos kinds válidos ou registre um novo componente.
+      </div>
     </Card>
   );
 }

@@ -372,9 +372,35 @@ function DashboardView({
 }
 
 /* ---------------- Settings ---------------- */
-function SettingsView({ systemType, entities, flows, states, projectName }: {
+function SettingsView({ systemType, entities, flows, states, projectName, roles, permissions, specId }: {
   systemType: string; entities: Entity[]; flows: Flow[]; states: StateRow[]; projectName: string;
+  roles: Role[]; permissions: Permission[]; specId: string;
 }) {
+  const updatePerm = useServerFn(updateSystemPermission);
+  const [savingKey, setSavingKey] = useState<string | null>(null);
+
+  const rolesList = roles.length ? roles : [
+    { id: "r1", name: "admin", label: "Administrador", description: null, is_default: false },
+    { id: "r2", name: "member", label: "Membro", description: null, is_default: true },
+    { id: "r3", name: "viewer", label: "Visitante", description: null, is_default: false },
+  ] as Role[];
+
+  const togglePerm = async (role: string, entity: string, action: PermAction, value: boolean) => {
+    const key = `${role}:${entity}:${action}`;
+    setSavingKey(key);
+    try {
+      await updatePerm({ data: { specId, roleName: role, entityName: entity, patch: { [action]: value } as Record<string, boolean> } });
+    } finally { setSavingKey(null); }
+  };
+
+  const actions: { key: PermAction; label: string }[] = [
+    { key: "can_view", label: "Ver" },
+    { key: "can_create", label: "Criar" },
+    { key: "can_update", label: "Editar" },
+    { key: "can_delete", label: "Excluir" },
+    { key: "can_transition", label: "Transição" },
+  ];
+
   return (
     <div className="space-y-4 p-6">
       <h1 className="text-2xl font-semibold">Configurações do sistema</h1>
@@ -384,7 +410,67 @@ function SettingsView({ systemType, entities, flows, states, projectName }: {
         <Row k="Entidades" v={String(entities.length)} />
         <Row k="Estados modelados" v={String(states.length)} />
         <Row k="Fluxos / transições" v={String(flows.length)} />
+        <Row k="Papéis configurados" v={String(rolesList.length)} />
       </Card>
+
+      {/* Permission Matrix */}
+      <Card className="border-white/5 bg-[#0d0f1a] p-4">
+        <div className="mb-3 flex items-center gap-2">
+          <Shield className="h-4 w-4 text-indigo-300" />
+          <div className="text-sm font-medium">Permissões por papel</div>
+          <Badge variant="outline" className="ml-auto border-indigo-500/30 text-[10px] text-indigo-200">Permission Engine v1</Badge>
+        </div>
+        <p className="mb-3 text-xs text-slate-500">Defina o que cada papel pode fazer em cada módulo. As alterações são salvas automaticamente.</p>
+
+        <div className="space-y-4">
+          {rolesList.map((role) => (
+            <div key={role.name} className="rounded-lg border border-white/5 bg-black/20 p-3">
+              <div className="mb-2 flex items-center gap-2">
+                <Badge className="bg-indigo-500/20 text-indigo-100">{role.name}</Badge>
+                <div className="text-xs text-slate-400">{role.label ?? role.name}{role.description ? ` · ${role.description}` : ""}</div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[520px] text-xs">
+                  <thead>
+                    <tr className="text-left text-[10px] uppercase tracking-wider text-slate-500">
+                      <th className="py-1.5 pr-3 font-medium">Módulo</th>
+                      {actions.map((a) => <th key={a.key} className="px-2 py-1.5 text-center font-medium">{a.label}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {entities.map((e) => {
+                      const p = permFor(permissions, role.name, e.name);
+                      const hasStateMachine = states.some((s) => s.entity_name === e.name);
+                      return (
+                        <tr key={e.id}>
+                          <td className="py-2 pr-3 text-slate-200">{prettyName(e.label ?? e.name)}</td>
+                          {actions.map((a) => {
+                            if (a.key === "can_transition" && !hasStateMachine) {
+                              return <td key={a.key} className="px-2 py-2 text-center text-slate-700">—</td>;
+                            }
+                            const key = `${role.name}:${e.name}:${a.key}`;
+                            const value = p ? !!p[a.key] : a.key === "can_view" || role.name === "admin";
+                            return (
+                              <td key={a.key} className="px-2 py-2 text-center">
+                                <Checkbox checked={value} disabled={savingKey === key}
+                                  onCheckedChange={(v) => void togglePerm(role.name, e.name, a.key, !!v)} />
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                    {entities.length === 0 && (
+                      <tr><td colSpan={actions.length + 1} className="py-4 text-center text-slate-500">Sem entidades para configurar.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+
       <Card className="border-white/5 bg-[#0d0f1a] p-4">
         <div className="mb-2 text-sm font-medium">Entidades & campos</div>
         <div className="space-y-3">
@@ -408,6 +494,7 @@ function SettingsView({ systemType, entities, flows, states, projectName }: {
 function Row({ k, v }: { k: string; v: string }) {
   return <div className="flex justify-between border-b border-white/5 py-2 last:border-0"><span className="text-slate-400">{k}</span><span className="text-slate-100">{v}</span></div>;
 }
+
 
 /* ---------------- Entity CRUD ---------------- */
 function EntityView({

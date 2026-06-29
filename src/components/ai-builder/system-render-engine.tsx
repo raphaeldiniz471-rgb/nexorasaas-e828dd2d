@@ -136,14 +136,24 @@ function formatValue(v: unknown, t?: FieldType): string {
  * ============================================================ */
 const PAGE_SIZE = 8;
 
-export function SystemRenderEngine({ projectId }: { projectId: string }) {
+type Bundle = Awaited<ReturnType<typeof getActiveSystemSpec>>;
+
+export function SystemRenderEngine({
+  projectId,
+  initialBundle,
+  readOnly = false,
+}: {
+  projectId: string;
+  initialBundle?: Bundle | null;
+  readOnly?: boolean;
+}) {
   const fetchSpec = useServerFn(getActiveSystemSpec);
   const fireTransition = useServerFn(transitionRecordState);
   const upsertRecord = useServerFn(upsertSystemRecord);
   const removeRecord = useServerFn(deleteSystemRecord);
 
-  const [bundle, setBundle] = useState<Awaited<ReturnType<typeof fetchSpec>> | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [bundle, setBundle] = useState<Bundle | null>(initialBundle ?? null);
+  const [loading, setLoading] = useState(!initialBundle);
   const [view, setView] = useState<string>("__home");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -151,12 +161,18 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const reload = async () => {
+    if (readOnly) return;
     try { setBundle(await fetchSpec({ data: { projectId } })); }
     finally { setLoading(false); }
   };
-  useEffect(() => { setLoading(true); void reload(); /* eslint-disable-next-line */ }, [projectId]);
+  useEffect(() => {
+    if (initialBundle) { setBundle(initialBundle); setLoading(false); return; }
+    setLoading(true); void reload();
+  /* eslint-disable-next-line */
+  }, [projectId]);
 
   useEffect(() => {
+    if (readOnly) return;
     const specId = bundle?.spec?.id as string | undefined;
     if (!specId) return;
     const ch = supabase.channel(`sys-${specId}-${Math.random().toString(36).slice(2, 8)}`)
@@ -165,7 +181,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
       .subscribe();
     return () => { void supabase.removeChannel(ch); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bundle?.spec?.id, projectId]);
+  }, [bundle?.spec?.id, projectId, readOnly]);
 
   const entities = (bundle?.entities ?? []) as Entity[];
   const records = (bundle?.records ?? []) as Rec[];

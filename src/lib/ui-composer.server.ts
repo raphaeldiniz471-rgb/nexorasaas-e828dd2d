@@ -12,14 +12,6 @@ import type { Blueprint, BlueprintPage } from "./system-blueprint.server";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
-const ESSENTIAL_PAGES: Array<{ slug: string; title: string; type: string }> = [
-  { slug: "dashboard", title: "Dashboard", type: "dashboard" },
-  { slug: "reports", title: "Relatórios", type: "report" },
-  { slug: "notifications", title: "Notificações", type: "list" },
-  { slug: "integrations", title: "Integrações", type: "settings" },
-  { slug: "profile", title: "Perfil", type: "settings" },
-  { slug: "settings", title: "Configurações", type: "settings" },
-];
 
 function dashboardByCategory(category: string, entities: string[]): Section[] {
   const e0 = entities[0];

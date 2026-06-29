@@ -354,7 +354,7 @@ export function SystemRenderEngine({
                 <button
                   type="button"
                   aria-label="Abrir menu"
-                  className="md:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
                 >
                   <Menu className="h-5 w-5" />
                 </button>

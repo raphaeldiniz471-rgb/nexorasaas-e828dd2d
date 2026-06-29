@@ -353,32 +353,6 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
                 }}
               />
             ))}
-            {(currentPage?.sections ?? []).length === 0 && (
-              <>
-                {defaultDashboardSections(entities, [], []).map((sec, i) => (
-                  <SectionRenderer
-                    key={`auto-${i}`}
-                    section={sec}
-                    entities={entities}
-                    records={records}
-                    flows={flows}
-                    states={states}
-                    permissions={permissions}
-                    primary={primary}
-                    accent={accent}
-                    query={query}
-                    setQuery={setQuery}
-                    page={page}
-                    setPage={setPage}
-                    busyId={busyId}
-                    onEdit={(rec, ent) => setEditing({ rec, entity: ent })}
-                    onCreate={(ent) => setEditing({ entity: ent })}
-                    onDelete={() => {}}
-                    onTransition={() => {}}
-                  />
-                ))}
-              </>
-            )}
           </div>
         </div>
       </main>

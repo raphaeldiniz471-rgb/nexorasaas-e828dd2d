@@ -232,9 +232,9 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="flex h-full overflow-hidden bg-[#0a0b14] text-slate-100">
+    <div className="flex h-full overflow-hidden" style={themeStyle}>
       {/* Sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-white/5 bg-[#0d0f1a] md:flex">
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-white/5 md:flex" style={{ background: surfaceMuted }}>
         <div className="border-b border-white/5 px-4 py-4">
           <div className="text-[10px] uppercase tracking-widest text-slate-500">Aplicação</div>
           <div className="mt-0.5 truncate text-sm font-semibold">{projectName}</div>

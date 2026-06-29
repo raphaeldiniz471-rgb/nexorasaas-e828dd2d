@@ -125,7 +125,9 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   }
 
   const visibleEntities = entities.filter((e) => can(permissions, previewRole, e.name, "can_view"));
-  const currentEntity = view !== "__dashboard" && view !== "__settings"
+  const extraScreens = useMemo(() => screensForCategory(systemType), [systemType]);
+  const currentExtra = extraScreens.find((s) => s.key === view) ?? null;
+  const currentEntity = view !== "__dashboard" && view !== "__settings" && !currentExtra
     ? visibleEntities.find((e) => e.name === view) : null;
 
   // se o role atual não tem acesso à entidade atual, volta pro dashboard

@@ -47,6 +47,23 @@ export const FlowSchema = z.object({
   action: z.record(z.string(), z.unknown()).optional().default({}),
 });
 
+export const RoleSchema = z.object({
+  name: z.string().min(1),
+  label: z.string().optional(),
+  description: z.string().optional(),
+  isDefault: z.boolean().optional(),
+});
+
+export const PermissionSchema = z.object({
+  role: z.string().min(1),
+  entity: z.string().min(1),
+  canView: z.boolean().optional().default(true),
+  canCreate: z.boolean().optional().default(false),
+  canUpdate: z.boolean().optional().default(false),
+  canDelete: z.boolean().optional().default(false),
+  canTransition: z.boolean().optional().default(false),
+});
+
 export const SystemSpecSchema = z.object({
   systemType: z.string(),
   intention: z.object({
@@ -65,7 +82,10 @@ export const SystemSpecSchema = z.object({
     entity: z.string(),
     records: z.array(z.record(z.string(), z.unknown())),
   })).optional().default([]),
+  roles: z.array(RoleSchema).optional().default([]),
+  permissions: z.array(PermissionSchema).optional().default([]),
 });
+
 
 export type SystemSpec = z.infer<typeof SystemSpecSchema>;
 

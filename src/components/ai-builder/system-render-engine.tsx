@@ -156,9 +156,8 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
       {/* Sidebar */}
       <aside className="hidden w-60 shrink-0 flex-col border-r border-white/5 bg-[#0d0f1a] md:flex">
         <div className="border-b border-white/5 px-4 py-4">
-          <div className="text-[10px] uppercase tracking-widest text-slate-500">Sistema</div>
+          <div className="text-[10px] uppercase tracking-widest text-slate-500">Aplicação</div>
           <div className="mt-0.5 truncate text-sm font-semibold">{projectName}</div>
-          <div className="mt-1 text-[10px] uppercase tracking-wide text-indigo-400">{systemType}</div>
         </div>
         <nav className="flex-1 overflow-y-auto p-2">
           <SideItem icon={<LayoutDashboard className="h-4 w-4" />} active={view === "__dashboard"} onClick={() => setView("__dashboard")}>Dashboard</SideItem>

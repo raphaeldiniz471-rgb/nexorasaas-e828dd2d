@@ -2905,6 +2905,7 @@ export type Database = {
         }
       }
       nexora_next_reset: { Args: never; Returns: string }
+      published_site_image_exists: { Args: { _path: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user"

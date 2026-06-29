@@ -317,21 +317,22 @@ function SideItem({ icon, children, active, onClick, count }: { icon: React.Reac
 
 /* ---------------- Dashboard ---------------- */
 function DashboardView({
-  entities, records, states: _states, systemType, onOpen,
-}: { entities: Entity[]; records: Rec[]; states: StateRow[]; systemType: string; onOpen: (name: string) => void }) {
-  void _states;
+  entities, records, states: _states, systemType, niche, projectName, goal, onOpen,
+}: { entities: Entity[]; records: Rec[]; states: StateRow[]; systemType: string; niche?: string; projectName?: string; goal?: string; onOpen: (name: string) => void }) {
+  void _states; void systemType;
   const kpis = entities.slice(0, 4).map((e) => ({
     name: e.name, label: prettyName(e.label ?? e.name),
     total: records.filter((r) => r.entity_name === e.name).length,
   }));
-  void systemType;
 
   return (
     <div className="p-6">
       <div className="mb-6">
-        <div className="text-[10px] uppercase tracking-widest text-slate-500">Visão geral</div>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Painel principal</h1>
-        <p className="mt-1 text-sm text-slate-400">Indicadores em tempo real da sua aplicação.</p>
+        <div className="text-[10px] uppercase tracking-widest text-slate-500">
+          {niche ? `Nicho · ${niche}` : "Visão geral"}
+        </div>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{projectName || "Painel principal"}</h1>
+        {goal && <p className="mt-1 text-sm text-slate-400">{goal}</p>}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

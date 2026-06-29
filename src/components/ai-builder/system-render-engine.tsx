@@ -571,6 +571,7 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
     <div className="min-h-full overflow-y-auto" style={style}>
       <header className="sticky top-0 z-20 border-b border-white/10 bg-black/25 px-5 py-3 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center gap-4">
+          <ExperienceNavSheet projectName={title} niche={niche} sections={categories} primary={primary} text={text} textMuted={textMuted} />
           <div className="text-sm font-semibold">{title}</div>
           <div className="relative hidden flex-1 md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: textMuted }} /><Input className="rounded-full border-white/10 bg-white/10 pl-9 text-slate-100" placeholder={kind === "marketplace" ? "Buscar lojas, vendedores ou produtos" : "Buscar produtos"} /></div>
           <Button size="icon" variant="outline" className="rounded-full border-white/15 bg-white/10 text-slate-100"><Heart className="h-4 w-4" /></Button>

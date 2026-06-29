@@ -505,7 +505,10 @@ function LandingExperience({ projectName, niche, goal, pages, style, primary, ac
     <div className="min-h-full overflow-y-auto" style={style}>
       <header className="sticky top-0 z-20 border-b border-white/10 bg-black/20 px-5 py-3 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <div className="text-sm font-semibold">{projectName}</div>
+          <div className="flex items-center gap-2">
+            <ExperienceNavSheet projectName={projectName} niche={niche} sections={sections} primary={primary} text={text} textMuted={textMuted} />
+            <div className="text-sm font-semibold">{projectName}</div>
+          </div>
           <nav className="hidden items-center gap-5 text-xs md:flex" style={{ color: textMuted }}>
             {sections.slice(0, 4).map((s) => <span key={s}>{s}</span>)}
           </nav>

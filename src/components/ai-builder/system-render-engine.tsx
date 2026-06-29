@@ -104,6 +104,33 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   const systemType = (bundle?.spec?.system_type ?? "sistema") as string;
   const projectName = ((bundle?.spec?.intention as { business?: string })?.business) || "Sistema Nexora";
 
+  const visibleEntities = useMemo(
+    () => entities.filter((e) => can(permissions, previewRole, e.name, "can_view")),
+    [entities, permissions, previewRole],
+  );
+  const extraScreens = useMemo(() => screensForCategory(systemType), [systemType]);
+  const currentExtra = useMemo(
+    () => extraScreens.find((s) => s.key === view) ?? null,
+    [extraScreens, view],
+  );
+  const currentEntity = useMemo(
+    () => view !== "__dashboard" && view !== "__settings" && !currentExtra
+      ? visibleEntities.find((e) => e.name === view) ?? null
+      : null,
+    [currentExtra, view, visibleEntities],
+  );
+
+  // Se o role atual não tem acesso à entidade atual, volta pro dashboard.
+  // Este hook precisa rodar em todas as renderizações para evitar quebra de hooks do React.
+  useEffect(() => {
+    if (!bundle) return;
+    if (view !== "__dashboard" && view !== "__settings" && !currentExtra && !visibleEntities.find((e) => e.name === view)) {
+      setView("__dashboard");
+    }
+  }, [bundle, currentExtra, previewRole, view, visibleEntities]);
+
+  const canCreateHere = currentEntity ? can(permissions, previewRole, currentEntity.name, "can_create") : false;
+
   if (loading) {
     return (
       <div className="grid h-full place-items-center bg-[#0a0b14] text-slate-400">
@@ -123,22 +150,6 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
       </div>
     );
   }
-
-  const visibleEntities = entities.filter((e) => can(permissions, previewRole, e.name, "can_view"));
-  const extraScreens = useMemo(() => screensForCategory(systemType), [systemType]);
-  const currentExtra = extraScreens.find((s) => s.key === view) ?? null;
-  const currentEntity = view !== "__dashboard" && view !== "__settings" && !currentExtra
-    ? visibleEntities.find((e) => e.name === view) : null;
-
-  // se o role atual não tem acesso à entidade atual, volta pro dashboard
-  useEffect(() => {
-    if (view !== "__dashboard" && view !== "__settings" && !visibleEntities.find((e) => e.name === view)) {
-      setView("__dashboard");
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewRole]);
-
-  const canCreateHere = currentEntity ? can(permissions, previewRole, currentEntity.name, "can_create") : false;
 
   return (
     <div className="flex h-full overflow-hidden bg-[#0a0b14] text-slate-100">

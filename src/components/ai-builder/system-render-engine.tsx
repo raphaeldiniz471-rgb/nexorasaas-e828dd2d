@@ -568,24 +568,32 @@ function EntityView({
                       )}
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap justify-end gap-1">
-                          {allowed.map((f) => (
+                          {canTransition && allowed.map((f) => (
                             <Button key={f.id} size="sm" variant="ghost" disabled={busyId === r.id}
                               className="h-7 border border-white/10 px-2 text-[11px] text-indigo-200 hover:bg-indigo-500/10"
                               onClick={() => onTransition(r, f.trigger)}>
                               {f.trigger}
                             </Button>
                           ))}
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-slate-300 hover:bg-white/5" onClick={() => onEdit(r)} disabled={busyId === r.id}>
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-red-300 hover:bg-red-500/10" onClick={() => onDelete(r)} disabled={busyId === r.id}>
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
+                          {canUpdate && (
+                            <Button size="icon" variant="ghost" className="h-7 w-7 text-slate-300 hover:bg-white/5" onClick={() => onEdit(r)} disabled={busyId === r.id}>
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                          {canDelete && (
+                            <Button size="icon" variant="ghost" className="h-7 w-7 text-red-300 hover:bg-red-500/10" onClick={() => onDelete(r)} disabled={busyId === r.id}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                          {!canUpdate && !canDelete && !canTransition && (
+                            <span className="text-[10px] text-slate-600">somente leitura</span>
+                          )}
                         </div>
                       </td>
                     </tr>
                   );
                 })}
+
               </tbody>
             </table>
           </div>

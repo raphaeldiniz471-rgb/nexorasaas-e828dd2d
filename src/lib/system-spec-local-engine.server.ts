@@ -146,7 +146,7 @@ const MODULE_LIBRARY: Record<ModuleKey, {
   label: string; description: string; icon: string;
   entities: Entity[];
   states?: StateMachine[];
-  flows?: Flow[];
+  flows?: Array<{ entity: string; from: string; to: string; trigger: string; action?: Record<string, unknown> }>;
   seed?: Array<{ entity: string; records: Record<string, unknown>[] }>;
 }> = {
   auth: {

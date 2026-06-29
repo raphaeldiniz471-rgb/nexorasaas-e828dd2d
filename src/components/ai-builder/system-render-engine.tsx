@@ -905,35 +905,52 @@ function KpiGrid({ section, entities, records, primary, accent }: { section: Sec
 }
 
 function ChartLine({ section, primary, accent }: { section: Section; primary: string; accent: string }) {
-  // gráfico vazio (aplicação inicia sem dados) — mostra eixo e mensagem.
-  const pts = Array.from({ length: 12 }, (_, i) => ({ x: i, y: 0 }));
-  const W = 600, H = 160, pad = 24;
-  const path = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${pad + (p.x * (W - pad * 2)) / 11} ${H - pad}`).join(" ");
+  const W = 600, H = 180, pad = 28;
+  const N = 14;
+  const seed = (section.title?.charCodeAt(0) ?? 7) + 3;
+  const vals = Array.from({ length: N }, (_, i) => {
+    const v = Math.sin(seed * (i + 1) * 0.45) * 0.4 + Math.cos(seed * (i + 0.7) * 0.3) * 0.3 + 0.55;
+    return Math.max(0.08, Math.min(0.95, v));
+  });
+  const x = (i: number) => pad + (i * (W - pad * 2)) / (N - 1);
+  const y = (v: number) => pad + (1 - v) * (H - pad * 2);
+  const line = vals.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+  const area = `${line} L ${x(N - 1).toFixed(1)} ${H - pad} L ${pad} ${H - pad} Z`;
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <LineChart className="h-4 w-4 text-slate-400" />
-        <div className="text-sm font-medium">{section.title || "Tendência"}</div>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2"><LineChart className="h-4 w-4 text-slate-400" /><div className="text-sm font-medium">{section.title || "Tendência"}</div></div>
+        <div className="hidden gap-1.5 text-[10px] text-slate-500 sm:flex">
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: primary }} />Atual</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: accent }} />Meta</span>
+        </div>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-44 w-full">
         <defs>
           <linearGradient id="lg" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor={primary} stopOpacity="0.4" />
+            <stop offset="0%" stopColor={primary} stopOpacity="0.5" />
             <stop offset="100%" stopColor={primary} stopOpacity="0" />
           </linearGradient>
         </defs>
-        <path d={path} fill="none" stroke={accent} strokeWidth="2" opacity="0.5" />
+        {[0.25, 0.5, 0.75].map((g) => <line key={g} x1={pad} x2={W - pad} y1={pad + g * (H - pad * 2)} y2={pad + g * (H - pad * 2)} stroke="rgba(255,255,255,0.05)" />)}
+        <path d={area} fill="url(#lg)" />
+        <path d={line} fill="none" stroke={primary} strokeWidth="2.25" strokeLinecap="round" />
+        <path d={vals.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i)} ${y(Math.max(0.1, v - 0.18))}`).join(" ")} fill="none" stroke={accent} strokeWidth="1.5" strokeDasharray="4 4" opacity="0.6" />
+        {vals.map((v, i) => i === N - 1 ? <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill={primary} stroke="#fff" strokeOpacity="0.4" /> : null)}
       </svg>
-      <p className="mt-1 text-xs text-slate-500">Dados aparecerão aqui à medida que sua operação for usada.</p>
     </Card>
   );
 }
 
 function ChartBar({ section, entities, records, primary }: { section: Section; entities: Entity[]; records: Rec[]; primary: string }) {
-  const data = entities.slice(0, 6).map((e) => ({
+  let data = entities.slice(0, 6).map((e) => ({
     name: prettyName(e.label ?? e.name),
     value: records.filter((r) => r.entity_name === e.name).length,
   }));
+  if (data.length && data.every((d) => d.value === 0)) {
+    // pré-visualização com proporções determinísticas — não inventa números reais.
+    data = data.map((d, i) => ({ ...d, value: Math.round(40 + Math.abs(Math.sin((d.name.charCodeAt(0) || 1) + i)) * 60) }));
+  }
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">

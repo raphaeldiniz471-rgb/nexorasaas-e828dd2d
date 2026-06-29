@@ -194,20 +194,62 @@ export const getActiveSystemSpec = createServerFn({ method: "GET" })
       .maybeSingle();
     if (!spec) return null;
     const sb = context.supabase as never as { from: (t: string) => { select: (c: string) => { eq: (k: string, v: unknown) => { order?: (c: string) => Promise<{ data: unknown[] | null }> } & Promise<{ data: unknown[] | null }> } } };
-    const [{ data: entities }, { data: states }, { data: flows }, { data: records }, rolesRes, permsRes] = await Promise.all([
+    const [{ data: entities }, { data: states }, { data: flows }, { data: records }, rolesRes, permsRes, projRes] = await Promise.all([
       context.supabase.from("system_entities").select("*").eq("spec_id", spec.id).order("order_index"),
       context.supabase.from("system_states").select("*").eq("spec_id", spec.id),
       context.supabase.from("system_flows").select("*").eq("spec_id", spec.id),
       context.supabase.from("system_records").select("*").eq("spec_id", spec.id).order("order_index"),
       sb.from("system_roles").select("*").eq("spec_id", spec.id as string),
       sb.from("system_permissions").select("*").eq("spec_id", spec.id as string),
+      context.supabase.from("ai_builder_projects").select("needs_revalidation").eq("id", data.projectId).maybeSingle(),
     ]);
     return {
       spec, entities: entities ?? [], states: states ?? [], flows: flows ?? [], records: records ?? [],
       roles: (rolesRes?.data ?? []) as Array<{ id: string; name: string; label: string | null; description: string | null; is_default: boolean }>,
       permissions: (permsRes?.data ?? []) as Array<{ id: string; role_name: string; entity_name: string; can_view: boolean; can_create: boolean; can_update: boolean; can_delete: boolean; can_transition: boolean }>,
+      flags: { needsRevalidation: Boolean((projRes as { data?: { needs_revalidation?: boolean } } | null)?.data?.needs_revalidation) },
     };
   });
+
+export const revalidateProjectDesign = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ projectId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: proj } = await context.supabase
+      .from("ai_builder_projects").select("user_id,needs_revalidation").eq("id", data.projectId).maybeSingle();
+    if (!proj || (proj as { user_id?: string }).user_id !== context.userId) throw new Error("FORBIDDEN");
+    const { data: spec } = await context.supabase
+      .from("system_specs").select("*").eq("project_id", data.projectId)
+      .order("version", { ascending: false }).limit(1).maybeSingle();
+    if (!spec) { await context.supabase.from("ai_builder_projects").update({ needs_revalidation: false }).eq("id", data.projectId); return { ok: true, applied: false }; }
+
+    const { composeUI } = await import("./ui-composer.server");
+    const { loadActiveDesignReferences } = await import("./design-references.server");
+    const manifest = ((spec as { manifest?: Record<string, unknown> }).manifest ?? {}) as Record<string, unknown> & { blueprint?: { design?: Record<string, unknown> }; systemType?: string };
+    const category = String(manifest.systemType ?? "saas").toLowerCase();
+    const refs = await loadActiveDesignReferences(category);
+    const official = refs.find((r) => r.tags?.includes("nexora-official") && r.preferred_categories?.includes(category))
+      ?? refs.find((r) => r.tags?.includes("nexora-official"));
+    if (official) {
+      const tokens = (official.style_tokens ?? {}) as Record<string, unknown>;
+      manifest.blueprint = manifest.blueprint ?? {};
+      manifest.blueprint.design = {
+        ...(manifest.blueprint.design ?? {}),
+        primary: (tokens as { primary?: string }).primary ?? (manifest.blueprint.design as { primary?: string } | undefined)?.primary,
+        accent: (tokens as { accent?: string }).accent ?? (manifest.blueprint.design as { accent?: string } | undefined)?.accent,
+        surface: (tokens as { surface?: string }).surface ?? (manifest.blueprint.design as { surface?: string } | undefined)?.surface,
+        surfaceMuted: (tokens as { surfaceMuted?: string }).surfaceMuted ?? (manifest.blueprint.design as { surfaceMuted?: string } | undefined)?.surfaceMuted,
+        text: (tokens as { text?: string }).text ?? (manifest.blueprint.design as { text?: string } | undefined)?.text,
+        textMuted: (tokens as { textMuted?: string }).textMuted ?? (manifest.blueprint.design as { textMuted?: string } | undefined)?.textMuted,
+        tokens,
+      };
+    }
+    const composed = composeUI(manifest as never, category);
+    await context.supabase.from("system_specs").update({ manifest: composed as never }).eq("id", (spec as { id: string }).id);
+    await context.supabase.from("ai_builder_projects").update({ needs_revalidation: false }).eq("id", data.projectId);
+    return { ok: true, applied: true };
+  });
+
 
 export const updateSystemPermission = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

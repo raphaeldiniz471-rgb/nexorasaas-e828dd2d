@@ -139,6 +139,35 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
     modules?: Array<{ name: string; label?: string; icon?: string; entities?: string[] }>;
     navigation?: Array<{ label: string; route: string; icon?: string; group?: string }>;
     pages?: Array<{ slug: string; title: string; type: string; entity?: string }>;
+    blueprint?: {
+      design?: {
+        primary?: string; accent?: string; surface?: string; surfaceMuted?: string;
+        text?: string; textMuted?: string; font?: string; layout?: string; mood?: string;
+      };
+    };
+  };
+  const design = manifest.blueprint?.design ?? {};
+  const surface = design.surface || "#0a0b14";
+  const surfaceMuted = design.surfaceMuted || "#0d0f1a";
+  const text = design.text || "#e2e8f0";
+  const textMuted = design.textMuted || "#94a3b8";
+  const primary = design.primary || "#6366f1";
+  const accent = design.accent || "#22d3ee";
+  const fontFamily = design.font === "serif"
+    ? "ui-serif, Georgia, serif"
+    : design.font === "display"
+      ? '"Space Grotesk", "Inter", ui-sans-serif, system-ui'
+      : design.font === "mono"
+        ? "ui-monospace, SFMono-Regular, Menlo, monospace"
+        : '"Inter", ui-sans-serif, system-ui';
+  const themeStyle: React.CSSProperties = {
+    background: surface, color: text, fontFamily,
+    ["--nx-surface" as never]: surface,
+    ["--nx-surface-muted" as never]: surfaceMuted,
+    ["--nx-text" as never]: text,
+    ["--nx-text-muted" as never]: textMuted,
+    ["--nx-primary" as never]: primary,
+    ["--nx-accent" as never]: accent,
   };
   const projectName = manifest.intention?.business || "Sistema Nexora";
   const niche = manifest.intention?.niche || "";
@@ -203,9 +232,9 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="flex h-full overflow-hidden bg-[#0a0b14] text-slate-100">
+    <div className="flex h-full overflow-hidden" style={themeStyle}>
       {/* Sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-white/5 bg-[#0d0f1a] md:flex">
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-white/5 md:flex" style={{ background: surfaceMuted }}>
         <div className="border-b border-white/5 px-4 py-4">
           <div className="text-[10px] uppercase tracking-widest text-slate-500">Aplicação</div>
           <div className="mt-0.5 truncate text-sm font-semibold">{projectName}</div>
@@ -252,16 +281,16 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
       {/* Main */}
       <main className="flex min-w-0 flex-1 flex-col">
         {/* Topbar */}
-        <header className="flex h-14 items-center justify-between border-b border-white/5 bg-[#0d0f1a]/80 px-4 backdrop-blur">
-          <div className="flex items-center gap-2 text-sm text-slate-400">
+        <header className="flex h-14 items-center justify-between border-b border-white/5 px-4 backdrop-blur" style={{ background: `${surfaceMuted}cc` }}>
+          <div className="flex items-center gap-2 text-sm" style={{ color: textMuted }}>
             <span>{projectName}</span>
-            <span className="text-slate-600">/</span>
-            <span className="text-slate-200">
+            <span className="opacity-60">/</span>
+            <span style={{ color: text }}>
               {view === "__dashboard" ? "Dashboard" : view === "__settings" ? "Configurações" : currentExtra ? currentExtra.label : prettyName(currentEntity?.label ?? currentEntity?.name ?? "")}
             </span>
           </div>
           {currentEntity && canCreateHere && (
-            <Button size="sm" className="bg-indigo-500 hover:bg-indigo-400" onClick={() => setEditing({ entity: currentEntity.name })}>
+            <Button size="sm" style={{ background: primary, color: "#fff" }} onClick={() => setEditing({ entity: currentEntity.name })}>
               <Plus className="mr-1 h-4 w-4" /> Novo
             </Button>
           )}

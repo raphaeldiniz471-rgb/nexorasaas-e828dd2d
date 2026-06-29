@@ -11,12 +11,13 @@ export const Route = createFileRoute("/api/public/site-image")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         // Only serve images that are referenced in a published site spec.
-        const { data: refs } = await supabaseAdmin
-          .from("published_sites")
-          .select("id")
-          .ilike("spec::text", `%${path}%`)
-          .limit(1);
-        if (!refs || refs.length === 0) {
+        const { data: allowed } = await supabaseAdmin.rpc(
+          "published_site_image_exists" as never,
+          { _path: path } as never,
+        );
+        if (!allowed) {
+          return new Response("Imagem não encontrada", { status: 404 });
+        }
           return new Response("Imagem não encontrada", { status: 404 });
         }
 

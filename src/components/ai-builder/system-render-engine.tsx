@@ -213,7 +213,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
 
   if (loading) {
     return (
-      <div className="grid h-full place-items-center bg-[#0a0b14] text-slate-400">
+      <div className="grid h-full place-items-center bg-[var(--nx-surface)] text-slate-400">
         <div className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Carregando sistema…</div>
       </div>
     );
@@ -221,7 +221,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
 
   if (!bundle) {
     return (
-      <div className="grid h-full place-items-center bg-[#0a0b14] p-8 text-center text-slate-400">
+      <div className="grid h-full place-items-center bg-[var(--nx-surface)] p-8 text-center text-slate-400">
         <div>
           <Database className="mx-auto mb-3 h-8 w-8 opacity-50" />
           <p className="text-sm">Nenhum SystemSpec gerado ainda.</p>
@@ -368,12 +368,12 @@ function SideItem({ icon, children, active, onClick, count }: { icon: React.Reac
   return (
     <button onClick={onClick}
       className={`mt-0.5 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition ${
-        active ? "bg-indigo-500/15 text-indigo-200" : "text-slate-300 hover:bg-white/5"
+        active ? "bg-[var(--nx-primary)]/15 text-[var(--nx-primary)]" : "text-slate-300 hover:bg-white/5"
       }`}>
       {icon}
       <span className="flex-1 truncate">{children}</span>
       {typeof count === "number" && (
-        <span className={`rounded px-1.5 py-0.5 text-[10px] ${active ? "bg-indigo-500/30 text-indigo-100" : "bg-white/5 text-slate-400"}`}>{count}</span>
+        <span className={`rounded px-1.5 py-0.5 text-[10px] ${active ? "bg-[var(--nx-primary)]/30 text-white" : "bg-white/5 text-slate-400"}`}>{count}</span>
       )}
     </button>
   );
@@ -401,7 +401,7 @@ function DashboardView({
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {kpis.map((k) => (
-          <Card key={k.name} className="cursor-pointer border-white/5 bg-[#0d0f1a] p-4 transition hover:border-indigo-500/40"
+          <Card key={k.name} className="cursor-pointer border-white/5 bg-[var(--nx-surface-muted)] p-4 transition hover:border-[var(--nx-primary)]/40"
             onClick={() => onOpen(k.name)}>
             <div className="text-[11px] uppercase tracking-widest text-slate-500">{k.label}</div>
             <div className="mt-2 text-3xl font-semibold text-white">{k.total}</div>
@@ -409,14 +409,14 @@ function DashboardView({
           </Card>
         ))}
         {kpis.length === 0 && (
-          <Card className="col-span-full border-white/5 bg-[#0d0f1a] p-8 text-center text-sm text-slate-400">
+          <Card className="col-span-full border-white/5 bg-[var(--nx-surface-muted)] p-8 text-center text-sm text-slate-400">
             Comece adicionando registros nos módulos da sua aplicação.
           </Card>
         )}
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        <Card className="border-white/5 bg-[#0d0f1a] p-4 lg:col-span-2">
+        <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4 lg:col-span-2">
           <div className="mb-3 flex items-center justify-between">
             <div className="text-[10px] uppercase tracking-widest text-slate-500">Atividade recente</div>
             <span className="text-[10px] text-slate-600">últimos 6</span>
@@ -427,7 +427,7 @@ function DashboardView({
               const title = pickTitle(r.data, ent?.schema?.fields ?? []);
               return (
                 <div key={r.id} className="flex items-center gap-3 px-4 py-3 text-sm">
-                  <span className="grid h-7 w-7 place-items-center rounded-md bg-indigo-500/10 text-indigo-300">{iconFor(r.entity_name)}</span>
+                  <span className="grid h-7 w-7 place-items-center rounded-md bg-[var(--nx-primary)]/10 text-[var(--nx-primary)]">{iconFor(r.entity_name)}</span>
                   <span className="flex-1 truncate text-slate-200">{title}</span>
                   <span className="text-xs text-slate-500">{prettyName(ent?.label ?? r.entity_name)}</span>
                 </div>
@@ -438,7 +438,7 @@ function DashboardView({
             )}
           </div>
         </Card>
-        <Card className="border-white/5 bg-[#0d0f1a] p-4">
+        <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
           <div className="mb-3 text-[10px] uppercase tracking-widest text-slate-500">Distribuição por módulo</div>
           <DistributionDonut entities={entities} records={records} />
         </Card>
@@ -506,7 +506,7 @@ function SettingsView({ systemType: _systemType, entities: _entities, flows: _fl
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">Configurações</h1>
         <p className="mt-1 text-sm text-slate-400">Preferências da sua aplicação.</p>
       </div>
-      <Card className="border-white/5 bg-[#0d0f1a] p-4 text-sm">
+      <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4 text-sm">
         <Row k="Nome da aplicação" v={projectName} />
         <Row k="Tema" v="Escuro" />
         <Row k="Idioma" v="Português (BR)" />
@@ -556,12 +556,12 @@ function EntityView({
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
           <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }}
             placeholder={`Pesquisar em ${prettyName(entity.label ?? entity.name)}...`}
-            className="border-white/10 bg-[#0d0f1a] pl-8 text-sm text-slate-100 placeholder:text-slate-500" />
+            className="border-white/10 bg-[var(--nx-surface-muted)] pl-8 text-sm text-slate-100 placeholder:text-slate-500" />
         </div>
         <div className="text-xs text-slate-500">{filtered.length} resultado(s)</div>
       </div>
 
-      <Card className="border-white/5 bg-[#0d0f1a] p-0 overflow-hidden">
+      <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-0 overflow-hidden">
         {pageData.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-14 text-center text-slate-400">
             <Inbox className="h-8 w-8 opacity-50" />
@@ -589,7 +589,7 @@ function EntityView({
                         <div className="flex flex-wrap justify-end gap-1">
                           {canTransition && allowed.map((f) => (
                             <Button key={f.id} size="sm" variant="ghost" disabled={busyId === r.id}
-                              className="h-7 border border-white/10 px-2 text-[11px] text-indigo-200 hover:bg-indigo-500/10"
+                              className="h-7 border border-white/10 px-2 text-[11px] text-[var(--nx-primary)] hover:bg-[var(--nx-primary)]/10"
                               onClick={() => onTransition(r, f.trigger)}>
                               {prettyName(f.trigger)}
                             </Button>
@@ -650,7 +650,7 @@ function RecordDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-lg border-white/10 bg-[#0d0f1a] text-slate-100">
+      <DialogContent className="max-w-lg border-white/10 bg-[var(--nx-surface-muted)] text-slate-100">
         <DialogHeader>
           <DialogTitle>{record ? "Editar" : "Novo"} · {prettyName(entity.label ?? entity.name)}</DialogTitle>
         </DialogHeader>
@@ -665,7 +665,7 @@ function RecordDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={saving}>Cancelar</Button>
-          <Button className="bg-indigo-500 hover:bg-indigo-400" disabled={saving}
+          <Button className="text-white" style={{background: "var(--nx-primary)"}} disabled={saving}
             onClick={async () => {
               setSaving(true);
               try { await onSave(values, initialState); } finally { setSaving(false); }

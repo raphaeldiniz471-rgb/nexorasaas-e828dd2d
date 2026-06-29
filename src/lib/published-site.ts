@@ -277,11 +277,26 @@ function prettyLabel(name?: string | null) {
 export function renderSystemSite(snapshotInput: SystemSnapshot | Record<string, unknown>, slug: string) {
   const snapshot = snapshotInput as SystemSnapshot;
   const type = normalizeSystemType(snapshot);
-  const accent = (SYSTEM_COPY[type] ?? SYSTEM_COPY.saas).accent;
+  const fallbackAccent = (SYSTEM_COPY[type] ?? SYSTEM_COPY.saas).accent;
   const brand = escapeHtml(safeSystemBrand(snapshot, type));
   const entities = normalizeEntities(snapshot);
   const records = normalizeRecords(snapshot);
   const manifest = (snapshot.manifest ?? {}) as Record<string, unknown>;
+  const bp = (manifest.blueprint ?? {}) as { design?: Record<string, string> };
+  const d = bp.design ?? {};
+  const isHex = (v: unknown) => typeof v === "string" && /^#[\da-f]{3,8}$/i.test(v);
+  const accent = isHex(d.primary) ? d.primary! : fallbackAccent;
+  const bg = isHex(d.surface) ? d.surface! : "#0a0d14";
+  const surface2 = isHex(d.surfaceMuted) ? d.surfaceMuted! : "#111827";
+  const textColor = isHex(d.text) ? d.text! : "#e6edf7";
+  const textMutedColor = isHex(d.textMuted) ? d.textMuted! : "#7d8aa1";
+  const fontFamily = d.font === "serif"
+    ? 'ui-serif,Georgia,"Times New Roman",serif'
+    : d.font === "display"
+      ? '"Space Grotesk","Inter",ui-sans-serif,system-ui'
+      : d.font === "mono"
+        ? 'ui-monospace,SFMono-Regular,Menlo,monospace'
+        : 'ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif';
   const modulesRaw = Array.isArray(manifest.modules) ? (manifest.modules as Array<Record<string, unknown>>) : [];
   const navRaw = Array.isArray(manifest.navigation) ? (manifest.navigation as Array<Record<string, unknown>>) : [];
   const navItems = (navRaw.length
@@ -315,31 +330,31 @@ export function renderSystemSite(snapshotInput: SystemSnapshot | Record<string, 
   const moduleChips = modulesRaw.slice(0, 6).map((m) => `<span class="chip">${escapeHtml(prettyLabel(String(m.label ?? m.name ?? "")))}</span>`).join("");
 
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${brand}</title><meta name="description" content="${brand} — painel de gestão"><style>
-*{box-sizing:border-box}body,html{margin:0;background:#0a0d14;color:#e6edf7;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}
+*{box-sizing:border-box}body,html{margin:0;background:${bg};color:${textColor};font:14px/1.5 ${fontFamily}}a{color:inherit;text-decoration:none}
 .app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
-aside{background:#0d1220;border-right:1px solid rgba(255,255,255,.06);padding:20px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+aside{background:${surface2};border-right:1px solid rgba(255,255,255,.06);padding:20px 14px;position:sticky;top:0;height:100vh;overflow:auto}
 .brand{display:flex;gap:10px;align-items:center;font-weight:800;font-size:16px;margin-bottom:22px}
 .brand i{width:28px;height:28px;border-radius:8px;background:${accent};box-shadow:0 0 24px ${accent}66;display:block}
-nav.side a{display:block;padding:9px 12px;border-radius:8px;color:#aab4c6;font-weight:600;font-size:13px;margin-bottom:2px}
-nav.side a:hover{background:rgba(255,255,255,.05);color:#fff}
+nav.side a{display:block;padding:9px 12px;border-radius:8px;color:${textMutedColor};font-weight:600;font-size:13px;margin-bottom:2px}
+nav.side a:hover{background:rgba(255,255,255,.05);color:${textColor}}
 main{padding:28px 32px;overflow:auto}
 .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;gap:16px;flex-wrap:wrap}
 .topbar h1{margin:0;font-size:22px;font-weight:800}
-.topbar .sub{color:#7d8aa1;font-size:13px;margin-top:2px}
+.topbar .sub{color:${textMutedColor};font-size:13px;margin-top:2px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);padding:5px 10px;border-radius:999px;font-size:11px;color:#b9c4d6}
+.chip{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);padding:5px 10px;border-radius:999px;font-size:11px;color:${textMutedColor}}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:24px}
-.kpi{background:#111827;border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:16px 18px}
-.kpi span{color:#7d8aa1;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.kpi{background:${surface2};border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:16px 18px}
+.kpi span{color:${textMutedColor};font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .kpi strong{display:block;font-size:30px;margin-top:6px;color:${accent}}
-.card{background:#111827;border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:18px;margin-bottom:16px}
+.card{background:${surface2};border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:18px;margin-bottom:16px}
 .card header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .card h2{margin:0;font-size:15px;font-weight:700}
-.btn-sm{background:${accent};color:#06101c;border:0;border-radius:8px;padding:7px 12px;font-weight:700;font-size:12px;cursor:pointer}
+.btn-sm{background:${accent};color:${bg};border:0;border-radius:8px;padding:7px 12px;font-weight:700;font-size:12px;cursor:pointer}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th{text-align:left;color:#7d8aa1;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.06);font-weight:600}
-td{padding:10px;border-bottom:1px solid rgba(255,255,255,.04);color:#d4dcec}
-td.empty{text-align:center;color:#6c788e;padding:24px 10px;font-style:italic}
+th{text-align:left;color:${textMutedColor};font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.06);font-weight:600}
+td{padding:10px;border-bottom:1px solid rgba(255,255,255,.04);color:${textColor}}
+td.empty{text-align:center;color:${textMutedColor};padding:24px 10px;font-style:italic}
 @media(max-width:760px){.app{grid-template-columns:1fr}aside{position:static;height:auto;display:flex;gap:8px;overflow-x:auto;padding:12px}aside .brand{margin:0 8px 0 0}nav.side{display:flex;gap:4px}nav.side a{white-space:nowrap;padding:6px 10px}main{padding:18px}}
 </style></head><body><div class="app"><aside><div class="brand"><i></i>${brand}</div><nav class="side">${navItems.map((n) => `<a href="${escapeHtml(n.route)}">${escapeHtml(n.label)}</a>`).join("")}</nav></aside><main><div class="topbar"><div><h1 id="dashboard">${brand}</h1><div class="sub">Painel de gestão</div></div><div class="chips">${moduleChips}</div></div><div class="kpis">${kpis}</div>${sections}</main></div></body></html>`;
   return preparePublishedHtml(html, slug);

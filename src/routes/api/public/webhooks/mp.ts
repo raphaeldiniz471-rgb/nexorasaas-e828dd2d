@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 
 function verifySignature(req: Request, dataId: string | null): boolean {
   const secret = process.env.MP_WEBHOOK_SECRET;
-  if (!secret) return true;
+  if (!secret) return false;
   const sig = req.headers.get("x-signature");
   const reqId = req.headers.get("x-request-id");
   if (!sig || !reqId || !dataId) return false;

@@ -454,7 +454,7 @@ function LandingExperience({ projectName, niche, goal, pages, style, primary, ac
       </header>
       <main>
         <section className="relative isolate overflow-hidden px-5 pb-20 pt-16 md:pt-24">
-          <div className="absolute inset-0 -z-10" style={{ background: `radial-gradient(circle at 20% 10%, ${primary}55, transparent 30%), radial-gradient(circle at 80% 20%, ${accent}44, transparent 28%), linear-gradient(135deg, ${primary}18, transparent 55%)` }} />
+          <div className="absolute inset-0 -z-10" style={{ background: `linear-gradient(135deg, ${primary}44 0%, ${accent}22 38%, transparent 72%), linear-gradient(180deg, rgba(255,255,255,.08), transparent 45%)` }} />
           <div className="mx-auto grid max-w-7xl items-center gap-10 md:grid-cols-[1.05fr_.95fr]">
             <div>
               <div className="mb-4 inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] uppercase tracking-widest" style={{ color: textMuted }}>{niche || "Premium"}</div>

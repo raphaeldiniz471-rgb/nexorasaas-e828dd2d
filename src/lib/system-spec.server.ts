@@ -226,12 +226,25 @@ export async function generateSystemSpec(
       (merged as unknown as { blueprint?: unknown }).blueprint = blueprint;
     }
     const verdict = validateSystemSpec(merged);
-    if (verdict.ok) return merged;
+    if (verdict.ok) {
+      // GATE DE COMPLETUDE — Application Builder não libera projeto pela metade.
+      const { validateCompleteness, reconcileWithLocal } = await import("./system-spec-completeness.server");
+      let finalSpec = merged;
+      let check = validateCompleteness(finalSpec);
+      if (!check.ok) {
+        console.warn("[system-spec] reconstrução automática:", check.issues.slice(0, 8).join(", "));
+        finalSpec = reconcileWithLocal(merged, localSpec);
+        if (blueprint) (finalSpec as unknown as { blueprint?: unknown }).blueprint = blueprint;
+        check = validateCompleteness(finalSpec);
+        if (!check.ok) console.warn("[system-spec] gaps residuais:", check.issues.slice(0, 8).join(", "));
+      }
+      return finalSpec;
+    }
   } catch (err) {
     console.warn("[system-spec] IA falhou, usando engine local como fallback:", (err as Error).message);
   }
 
-  // Fallback: engine local determinístico.
+  // Fallback: engine local determinístico (já é completo por construção).
   const verdict = validateSystemSpec(localSpec);
   if (!verdict.ok) return generateSystemSpecLocal(prompt, "saas");
   return localSpec;

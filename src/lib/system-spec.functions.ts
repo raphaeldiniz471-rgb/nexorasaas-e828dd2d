@@ -118,6 +118,35 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       }
     }
 
+    // roles + permissions (Phase 1 — Permission Engine)
+    const roles = (spec as unknown as { roles?: Array<{ name: string; label?: string; description?: string; isDefault?: boolean }> }).roles ?? [];
+    if (roles.length) {
+      const { error } = await (context.supabase as never as { from: (t: string) => { insert: (rows: unknown) => Promise<{ error: unknown }> } })
+        .from("system_roles")
+        .insert(roles.map((r) => ({
+          spec_id: specId, user_id: context.userId,
+          name: r.name, label: r.label ?? r.name,
+          description: r.description ?? null, is_default: !!r.isDefault,
+        })));
+      if (error) throw error as Error;
+    }
+    const perms = (spec as unknown as { permissions?: Array<{ role: string; entity: string; canView?: boolean; canCreate?: boolean; canUpdate?: boolean; canDelete?: boolean; canTransition?: boolean }> }).permissions ?? [];
+    if (perms.length) {
+      const { error } = await (context.supabase as never as { from: (t: string) => { insert: (rows: unknown) => Promise<{ error: unknown }> } })
+        .from("system_permissions")
+        .insert(perms.map((p) => ({
+          spec_id: specId, user_id: context.userId,
+          role_name: p.role, entity_name: p.entity,
+          can_view: p.canView ?? true,
+          can_create: p.canCreate ?? false,
+          can_update: p.canUpdate ?? false,
+          can_delete: p.canDelete ?? false,
+          can_transition: p.canTransition ?? false,
+        })));
+      if (error) throw error as Error;
+    }
+
+
     const safeName = spec.intention.business?.trim();
     if (safeName) {
       await context.supabase

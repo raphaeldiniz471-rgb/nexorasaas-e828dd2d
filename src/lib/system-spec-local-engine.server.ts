@@ -271,10 +271,29 @@ const TEMPLATES: Record<string, Template> = {
   crm: T_INTERNAL,
 };
 
+/** Papéis padrão de qualquer sistema gerado. */
+const DEFAULT_ROLES = [
+  { name: "admin", label: "Administrador", description: "Acesso total — gestão, dados e configurações.", isDefault: false },
+  { name: "member", label: "Membro", description: "Cria e edita os próprios dados, sem excluir.", isDefault: true },
+  { name: "viewer", label: "Visitante", description: "Somente leitura.", isDefault: false },
+] as const;
+
+function buildDefaultPermissions(entities: TplEntity[], statesByEntity: Set<string>) {
+  const perms: Array<{ role: string; entity: string; canView: boolean; canCreate: boolean; canUpdate: boolean; canDelete: boolean; canTransition: boolean }> = [];
+  for (const e of entities) {
+    const hasState = statesByEntity.has(e.name);
+    perms.push({ role: "admin",  entity: e.name, canView: true,  canCreate: true,  canUpdate: true,  canDelete: true,  canTransition: hasState });
+    perms.push({ role: "member", entity: e.name, canView: true,  canCreate: true,  canUpdate: true,  canDelete: false, canTransition: hasState });
+    perms.push({ role: "viewer", entity: e.name, canView: true,  canCreate: false, canUpdate: false, canDelete: false, canTransition: false });
+  }
+  return perms;
+}
+
 export function generateSystemSpecLocal(prompt: string, category?: string): SystemSpec {
   const key = (category || "saas").toLowerCase();
   const tpl = TEMPLATES[key] ?? T_SAAS;
   const brand = pickBrand(prompt || "", TEMPLATES[key] ? key : "saas");
+  const statesByEntity = new Set(tpl.states.map((s) => s.entity));
   return {
     systemType: tpl.systemType,
     intention: {
@@ -292,5 +311,8 @@ export function generateSystemSpecLocal(prompt: string, category?: string): Syst
     states: tpl.states,
     flows: tpl.flows.map((f) => ({ ...f, action: f.action ?? {} })),
     seed: tpl.seed ?? [],
+    roles: DEFAULT_ROLES.map((r) => ({ ...r })),
+    permissions: buildDefaultPermissions(tpl.entities, statesByEntity),
   };
 }
+

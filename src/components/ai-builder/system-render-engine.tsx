@@ -16,6 +16,7 @@ import {
   transitionRecordState,
   upsertSystemRecord,
   deleteSystemRecord,
+  updateSystemPermission,
 } from "@/lib/system-spec.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -24,12 +25,13 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
 import {
   LayoutDashboard, Settings, Plus, Search, Pencil, Trash2,
-  ChevronLeft, ChevronRight, Database, Workflow, Loader2, Inbox,
+  ChevronLeft, ChevronRight, Database, Workflow, Loader2, Inbox, Shield, Lock,
 } from "lucide-react";
 
 type FieldType = "string" | "text" | "number" | "boolean" | "date" | "image" | "url" | "json" | "ref";
@@ -41,6 +43,19 @@ type Entity = {
 type Rec = { id: string; entity_name: string; data: Record<string, unknown>; state: string | null };
 type Flow = { id: string; entity_name: string; from_state: string; to_state: string; trigger: string };
 type StateRow = { entity_name: string; name: string; is_initial: boolean | null; is_terminal: boolean | null };
+type Role = { id: string; name: string; label: string | null; description: string | null; is_default: boolean };
+type Permission = { id: string; role_name: string; entity_name: string; can_view: boolean; can_create: boolean; can_update: boolean; can_delete: boolean; can_transition: boolean };
+
+type PermAction = "can_view" | "can_create" | "can_update" | "can_delete" | "can_transition";
+function permFor(perms: Permission[], role: string, entity: string): Permission | null {
+  return perms.find((p) => p.role_name === role && p.entity_name === entity) ?? null;
+}
+function can(perms: Permission[], role: string, entity: string, action: PermAction): boolean {
+  const p = permFor(perms, role, entity);
+  if (!p) return role === "admin"; // sem matriz definida ⇒ admin libera tudo
+  return !!p[action];
+}
+
 
 const PAGE_SIZE = 8;
 
@@ -57,6 +72,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<{ rec?: Rec; entity: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [previewRole, setPreviewRole] = useState<string>("admin");
 
   const reload = async () => {
     try { setBundle(await fetchSpec({ data: { projectId } })); }
@@ -71,6 +87,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
     const ch = supabase.channel(`sys-${specId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "system_records", filter: `spec_id=eq.${specId}` }, () => { void reload(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "system_entities", filter: `spec_id=eq.${specId}` }, () => { void reload(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "system_permissions", filter: `spec_id=eq.${specId}` }, () => { void reload(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "system_specs", filter: `project_id=eq.${projectId}` }, () => { void reload(); })
       .subscribe();
     return () => { void supabase.removeChannel(ch); };
@@ -81,6 +98,8 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   const records = (bundle?.records ?? []) as Rec[];
   const flows = (bundle?.flows ?? []) as Flow[];
   const states = (bundle?.states ?? []) as StateRow[];
+  const roles = ((bundle as unknown as { roles?: Role[] })?.roles ?? []) as Role[];
+  const permissions = ((bundle as unknown as { permissions?: Permission[] })?.permissions ?? []) as Permission[];
   const systemType = (bundle?.spec?.system_type ?? "sistema") as string;
   const projectName = ((bundle?.spec?.intention as { business?: string })?.business) || "Sistema Nexora";
 
@@ -104,8 +123,19 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
     );
   }
 
+  const visibleEntities = entities.filter((e) => can(permissions, previewRole, e.name, "can_view"));
   const currentEntity = view !== "__dashboard" && view !== "__settings"
-    ? entities.find((e) => e.name === view) : null;
+    ? visibleEntities.find((e) => e.name === view) : null;
+
+  // se o role atual não tem acesso à entidade atual, volta pro dashboard
+  useEffect(() => {
+    if (view !== "__dashboard" && view !== "__settings" && !visibleEntities.find((e) => e.name === view)) {
+      setView("__dashboard");
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewRole]);
+
+  const canCreateHere = currentEntity ? can(permissions, previewRole, currentEntity.name, "can_create") : false;
 
   return (
     <div className="flex h-full overflow-hidden bg-[#0a0b14] text-slate-100">
@@ -119,7 +149,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
         <nav className="flex-1 overflow-y-auto p-2">
           <SideItem icon={<LayoutDashboard className="h-4 w-4" />} active={view === "__dashboard"} onClick={() => setView("__dashboard")}>Dashboard</SideItem>
           <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Módulos</div>
-          {entities.map((e) => (
+          {visibleEntities.map((e) => (
             <SideItem key={e.id} icon={<Database className="h-4 w-4" />}
               active={view === e.name}
               onClick={() => { setView(e.name); setPage(1); setQuery(""); }}
@@ -127,9 +157,24 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
               {prettyName(e.label ?? e.name)}
             </SideItem>
           ))}
+          {visibleEntities.length === 0 && (
+            <div className="mt-1 flex items-center gap-2 px-3 py-2 text-xs text-slate-500"><Lock className="h-3 w-3" /> Sem módulos visíveis</div>
+          )}
           <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Sistema</div>
           <SideItem icon={<Settings className="h-4 w-4" />} active={view === "__settings"} onClick={() => setView("__settings")}>Configurações</SideItem>
         </nav>
+        {/* Preview as role */}
+        <div className="border-t border-white/5 p-3">
+          <div className="mb-1 flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-slate-500">
+            <Shield className="h-3 w-3" /> Visualizar como
+          </div>
+          <select value={previewRole} onChange={(e) => setPreviewRole(e.target.value)}
+            className="w-full rounded-md border border-white/10 bg-black/30 px-2 py-1.5 text-xs text-slate-100">
+            {(roles.length ? roles : [{ name: "admin", label: "Administrador" }, { name: "member", label: "Membro" }, { name: "viewer", label: "Visitante" }] as Role[]).map((r) => (
+              <option key={r.name} value={r.name}>{r.label ?? r.name}</option>
+            ))}
+          </select>
+        </div>
       </aside>
 
       {/* Main */}
@@ -142,8 +187,11 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
             <span className="text-slate-200">
               {view === "__dashboard" ? "Dashboard" : view === "__settings" ? "Configurações" : prettyName(currentEntity?.label ?? currentEntity?.name ?? "")}
             </span>
+            <Badge variant="outline" className="ml-2 border-indigo-500/30 bg-indigo-500/10 text-[10px] text-indigo-200">
+              <Shield className="mr-1 h-2.5 w-2.5" /> {previewRole}
+            </Badge>
           </div>
-          {currentEntity && (
+          {currentEntity && canCreateHere && (
             <Button size="sm" className="bg-indigo-500 hover:bg-indigo-400" onClick={() => setEditing({ entity: currentEntity.name })}>
               <Plus className="mr-1 h-4 w-4" /> Novo
             </Button>
@@ -152,10 +200,13 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {view === "__dashboard" && (
-            <DashboardView entities={entities} records={records} states={states} systemType={systemType} onOpen={(n) => { setView(n); setPage(1); }} />
+            <DashboardView entities={visibleEntities} records={records} states={states} systemType={systemType} onOpen={(n) => { setView(n); setPage(1); }} />
           )}
-          {view === "__settings" && (
-            <SettingsView systemType={systemType} entities={entities} flows={flows} states={states} projectName={projectName} />
+          {view === "__settings" && bundle?.spec && (
+            <SettingsView
+              systemType={systemType} entities={entities} flows={flows} states={states} projectName={projectName}
+              roles={roles} permissions={permissions} specId={bundle.spec.id as string}
+            />
           )}
           {currentEntity && (
             <EntityView
@@ -166,6 +217,9 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
               query={query} setQuery={setQuery}
               page={page} setPage={setPage}
               busyId={busyId}
+              canUpdate={can(permissions, previewRole, currentEntity.name, "can_update")}
+              canDelete={can(permissions, previewRole, currentEntity.name, "can_delete")}
+              canTransition={can(permissions, previewRole, currentEntity.name, "can_transition")}
               onEdit={(rec) => setEditing({ rec, entity: currentEntity.name })}
               onDelete={async (rec) => {
                 if (!confirm("Excluir este registro?")) return;
@@ -208,6 +262,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
     </div>
   );
 }
+
 
 /* ---------------- Sidebar item ---------------- */
 function SideItem({ icon, children, active, onClick, count }: { icon: React.ReactNode; children: React.ReactNode; active?: boolean; onClick?: () => void; count?: number }) {
@@ -317,9 +372,35 @@ function DashboardView({
 }
 
 /* ---------------- Settings ---------------- */
-function SettingsView({ systemType, entities, flows, states, projectName }: {
+function SettingsView({ systemType, entities, flows, states, projectName, roles, permissions, specId }: {
   systemType: string; entities: Entity[]; flows: Flow[]; states: StateRow[]; projectName: string;
+  roles: Role[]; permissions: Permission[]; specId: string;
 }) {
+  const updatePerm = useServerFn(updateSystemPermission);
+  const [savingKey, setSavingKey] = useState<string | null>(null);
+
+  const rolesList = roles.length ? roles : [
+    { id: "r1", name: "admin", label: "Administrador", description: null, is_default: false },
+    { id: "r2", name: "member", label: "Membro", description: null, is_default: true },
+    { id: "r3", name: "viewer", label: "Visitante", description: null, is_default: false },
+  ] as Role[];
+
+  const togglePerm = async (role: string, entity: string, action: PermAction, value: boolean) => {
+    const key = `${role}:${entity}:${action}`;
+    setSavingKey(key);
+    try {
+      await updatePerm({ data: { specId, roleName: role, entityName: entity, patch: { [action]: value } as Record<string, boolean> } });
+    } finally { setSavingKey(null); }
+  };
+
+  const actions: { key: PermAction; label: string }[] = [
+    { key: "can_view", label: "Ver" },
+    { key: "can_create", label: "Criar" },
+    { key: "can_update", label: "Editar" },
+    { key: "can_delete", label: "Excluir" },
+    { key: "can_transition", label: "Transição" },
+  ];
+
   return (
     <div className="space-y-4 p-6">
       <h1 className="text-2xl font-semibold">Configurações do sistema</h1>
@@ -329,7 +410,67 @@ function SettingsView({ systemType, entities, flows, states, projectName }: {
         <Row k="Entidades" v={String(entities.length)} />
         <Row k="Estados modelados" v={String(states.length)} />
         <Row k="Fluxos / transições" v={String(flows.length)} />
+        <Row k="Papéis configurados" v={String(rolesList.length)} />
       </Card>
+
+      {/* Permission Matrix */}
+      <Card className="border-white/5 bg-[#0d0f1a] p-4">
+        <div className="mb-3 flex items-center gap-2">
+          <Shield className="h-4 w-4 text-indigo-300" />
+          <div className="text-sm font-medium">Permissões por papel</div>
+          <Badge variant="outline" className="ml-auto border-indigo-500/30 text-[10px] text-indigo-200">Permission Engine v1</Badge>
+        </div>
+        <p className="mb-3 text-xs text-slate-500">Defina o que cada papel pode fazer em cada módulo. As alterações são salvas automaticamente.</p>
+
+        <div className="space-y-4">
+          {rolesList.map((role) => (
+            <div key={role.name} className="rounded-lg border border-white/5 bg-black/20 p-3">
+              <div className="mb-2 flex items-center gap-2">
+                <Badge className="bg-indigo-500/20 text-indigo-100">{role.name}</Badge>
+                <div className="text-xs text-slate-400">{role.label ?? role.name}{role.description ? ` · ${role.description}` : ""}</div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[520px] text-xs">
+                  <thead>
+                    <tr className="text-left text-[10px] uppercase tracking-wider text-slate-500">
+                      <th className="py-1.5 pr-3 font-medium">Módulo</th>
+                      {actions.map((a) => <th key={a.key} className="px-2 py-1.5 text-center font-medium">{a.label}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {entities.map((e) => {
+                      const p = permFor(permissions, role.name, e.name);
+                      const hasStateMachine = states.some((s) => s.entity_name === e.name);
+                      return (
+                        <tr key={e.id}>
+                          <td className="py-2 pr-3 text-slate-200">{prettyName(e.label ?? e.name)}</td>
+                          {actions.map((a) => {
+                            if (a.key === "can_transition" && !hasStateMachine) {
+                              return <td key={a.key} className="px-2 py-2 text-center text-slate-700">—</td>;
+                            }
+                            const key = `${role.name}:${e.name}:${a.key}`;
+                            const value = p ? !!p[a.key] : a.key === "can_view" || role.name === "admin";
+                            return (
+                              <td key={a.key} className="px-2 py-2 text-center">
+                                <Checkbox checked={value} disabled={savingKey === key}
+                                  onCheckedChange={(v) => void togglePerm(role.name, e.name, a.key, !!v)} />
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                    {entities.length === 0 && (
+                      <tr><td colSpan={actions.length + 1} className="py-4 text-center text-slate-500">Sem entidades para configurar.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+
       <Card className="border-white/5 bg-[#0d0f1a] p-4">
         <div className="mb-2 text-sm font-medium">Entidades & campos</div>
         <div className="space-y-3">
@@ -354,19 +495,23 @@ function Row({ k, v }: { k: string; v: string }) {
   return <div className="flex justify-between border-b border-white/5 py-2 last:border-0"><span className="text-slate-400">{k}</span><span className="text-slate-100">{v}</span></div>;
 }
 
+
 /* ---------------- Entity CRUD ---------------- */
 function EntityView({
   entity, records, flows, states, query, setQuery, page, setPage, busyId,
+  canUpdate, canDelete, canTransition,
   onEdit, onDelete, onTransition,
 }: {
   entity: Entity; records: Rec[]; flows: Flow[]; states: StateRow[];
   query: string; setQuery: (s: string) => void;
   page: number; setPage: (n: number) => void;
   busyId: string | null;
+  canUpdate: boolean; canDelete: boolean; canTransition: boolean;
   onEdit: (r: Rec) => void;
   onDelete: (r: Rec) => void;
   onTransition: (r: Rec, trigger: string) => void;
 }) {
+
   const fields = entity.schema?.fields ?? [];
   const cols = fields.slice(0, 4);
 
@@ -423,24 +568,32 @@ function EntityView({
                       )}
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap justify-end gap-1">
-                          {allowed.map((f) => (
+                          {canTransition && allowed.map((f) => (
                             <Button key={f.id} size="sm" variant="ghost" disabled={busyId === r.id}
                               className="h-7 border border-white/10 px-2 text-[11px] text-indigo-200 hover:bg-indigo-500/10"
                               onClick={() => onTransition(r, f.trigger)}>
                               {f.trigger}
                             </Button>
                           ))}
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-slate-300 hover:bg-white/5" onClick={() => onEdit(r)} disabled={busyId === r.id}>
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-red-300 hover:bg-red-500/10" onClick={() => onDelete(r)} disabled={busyId === r.id}>
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
+                          {canUpdate && (
+                            <Button size="icon" variant="ghost" className="h-7 w-7 text-slate-300 hover:bg-white/5" onClick={() => onEdit(r)} disabled={busyId === r.id}>
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                          {canDelete && (
+                            <Button size="icon" variant="ghost" className="h-7 w-7 text-red-300 hover:bg-red-500/10" onClick={() => onDelete(r)} disabled={busyId === r.id}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                          {!canUpdate && !canDelete && !canTransition && (
+                            <span className="text-[10px] text-slate-600">somente leitura</span>
+                          )}
                         </div>
                       </td>
                     </tr>
                   );
                 })}
+
               </tbody>
             </table>
           </div>

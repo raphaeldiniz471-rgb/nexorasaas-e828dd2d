@@ -2238,6 +2238,59 @@ export type Database = {
           },
         ]
       }
+      system_permissions: {
+        Row: {
+          can_create: boolean
+          can_delete: boolean
+          can_transition: boolean
+          can_update: boolean
+          can_view: boolean
+          created_at: string
+          entity_name: string
+          id: string
+          role_name: string
+          spec_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          can_create?: boolean
+          can_delete?: boolean
+          can_transition?: boolean
+          can_update?: boolean
+          can_view?: boolean
+          created_at?: string
+          entity_name: string
+          id?: string
+          role_name: string
+          spec_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          can_create?: boolean
+          can_delete?: boolean
+          can_transition?: boolean
+          can_update?: boolean
+          can_view?: boolean
+          created_at?: string
+          entity_name?: string
+          id?: string
+          role_name?: string
+          spec_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_permissions_spec_id_fkey"
+            columns: ["spec_id"]
+            isOneToOne: false
+            referencedRelation: "system_specs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       system_records: {
         Row: {
           created_at: string
@@ -2285,6 +2338,47 @@ export type Database = {
           },
           {
             foreignKeyName: "system_records_spec_id_fkey"
+            columns: ["spec_id"]
+            isOneToOne: false
+            referencedRelation: "system_specs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      system_roles: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_default: boolean
+          label: string | null
+          name: string
+          spec_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_default?: boolean
+          label?: string | null
+          name: string
+          spec_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_default?: boolean
+          label?: string | null
+          name?: string
+          spec_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_roles_spec_id_fkey"
             columns: ["spec_id"]
             isOneToOne: false
             referencedRelation: "system_specs"

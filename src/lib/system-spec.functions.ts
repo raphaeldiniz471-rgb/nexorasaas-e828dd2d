@@ -118,6 +118,35 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       }
     }
 
+    // roles + permissions (Phase 1 — Permission Engine)
+    const roles = (spec as unknown as { roles?: Array<{ name: string; label?: string; description?: string; isDefault?: boolean }> }).roles ?? [];
+    if (roles.length) {
+      const { error } = await (context.supabase as never as { from: (t: string) => { insert: (rows: unknown) => Promise<{ error: unknown }> } })
+        .from("system_roles")
+        .insert(roles.map((r) => ({
+          spec_id: specId, user_id: context.userId,
+          name: r.name, label: r.label ?? r.name,
+          description: r.description ?? null, is_default: !!r.isDefault,
+        })));
+      if (error) throw error as Error;
+    }
+    const perms = (spec as unknown as { permissions?: Array<{ role: string; entity: string; canView?: boolean; canCreate?: boolean; canUpdate?: boolean; canDelete?: boolean; canTransition?: boolean }> }).permissions ?? [];
+    if (perms.length) {
+      const { error } = await (context.supabase as never as { from: (t: string) => { insert: (rows: unknown) => Promise<{ error: unknown }> } })
+        .from("system_permissions")
+        .insert(perms.map((p) => ({
+          spec_id: specId, user_id: context.userId,
+          role_name: p.role, entity_name: p.entity,
+          can_view: p.canView ?? true,
+          can_create: p.canCreate ?? false,
+          can_update: p.canUpdate ?? false,
+          can_delete: p.canDelete ?? false,
+          can_transition: p.canTransition ?? false,
+        })));
+      if (error) throw error as Error;
+    }
+
+
     const safeName = spec.intention.business?.trim();
     if (safeName) {
       await context.supabase
@@ -142,14 +171,60 @@ export const getActiveSystemSpec = createServerFn({ method: "GET" })
       .limit(1)
       .maybeSingle();
     if (!spec) return null;
-    const [{ data: entities }, { data: states }, { data: flows }, { data: records }] = await Promise.all([
+    const sb = context.supabase as never as { from: (t: string) => { select: (c: string) => { eq: (k: string, v: unknown) => { order?: (c: string) => Promise<{ data: unknown[] | null }> } & Promise<{ data: unknown[] | null }> } } };
+    const [{ data: entities }, { data: states }, { data: flows }, { data: records }, rolesRes, permsRes] = await Promise.all([
       context.supabase.from("system_entities").select("*").eq("spec_id", spec.id).order("order_index"),
       context.supabase.from("system_states").select("*").eq("spec_id", spec.id),
       context.supabase.from("system_flows").select("*").eq("spec_id", spec.id),
       context.supabase.from("system_records").select("*").eq("spec_id", spec.id).order("order_index"),
+      sb.from("system_roles").select("*").eq("spec_id", spec.id as string),
+      sb.from("system_permissions").select("*").eq("spec_id", spec.id as string),
     ]);
-    return { spec, entities: entities ?? [], states: states ?? [], flows: flows ?? [], records: records ?? [] };
+    return {
+      spec, entities: entities ?? [], states: states ?? [], flows: flows ?? [], records: records ?? [],
+      roles: (rolesRes?.data ?? []) as Array<{ id: string; name: string; label: string | null; description: string | null; is_default: boolean }>,
+      permissions: (permsRes?.data ?? []) as Array<{ id: string; role_name: string; entity_name: string; can_view: boolean; can_create: boolean; can_update: boolean; can_delete: boolean; can_transition: boolean }>,
+    };
   });
+
+export const updateSystemPermission = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({
+    specId: uuid,
+    roleName: z.string().min(1),
+    entityName: z.string().min(1),
+    patch: z.object({
+      can_view: z.boolean().optional(),
+      can_create: z.boolean().optional(),
+      can_update: z.boolean().optional(),
+      can_delete: z.boolean().optional(),
+      can_transition: z.boolean().optional(),
+    }),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase as never as { from: (t: string) => {
+      update: (p: unknown) => { eq: (k: string, v: unknown) => { eq: (k: string, v: unknown) => { eq: (k: string, v: unknown) => Promise<{ error: unknown }> } } };
+    } };
+    const { error } = await sb.from("system_permissions")
+      .update({ ...data.patch, updated_at: new Date().toISOString() })
+      .eq("spec_id", data.specId)
+      .eq("role_name", data.roleName)
+      .eq("entity_name", data.entityName);
+    if (error) throw error as Error;
+    return { ok: true };
+  });
+
+export const getMyRoleForProject = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ projectId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    // Phase 1: o dono do projeto é sempre admin. Outras pessoas (futuro) cairão em "viewer".
+    const { data: project } = await context.supabase
+      .from("ai_builder_projects").select("user_id").eq("id", data.projectId).maybeSingle();
+    if (project?.user_id === context.userId) return { role: "admin" as const };
+    return { role: "viewer" as const };
+  });
+
 
 export const upsertSystemRecord = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

@@ -25,21 +25,61 @@ type DesignRef = {
 export async function loadActiveDesignReferences(category?: string): Promise<DesignRef[]> {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin
-      .from("design_references")
-      .select("*")
-      .eq("is_active", true)
-      .order("priority", { ascending: false })
-      .limit(3);
-    if (error || !data) return [];
-    const rows = data as unknown as DesignRef[];
+    const [refsRes, officialRes] = await Promise.all([
+      supabaseAdmin
+        .from("design_references")
+        .select("*")
+        .eq("is_active", true)
+        .order("priority", { ascending: false })
+        .limit(3),
+      supabaseAdmin
+        .from("nexora_design_system_official")
+        .select("archetype,label,tokens,reference_image_url,priority")
+        .eq("is_active", true),
+    ]);
+
+    // Tokens oficiais da Nexora viram REFERÊNCIAS de prioridade máxima.
+    // Sempre injeta o "global" + o arquétipo da categoria (se houver).
+    const official = (officialRes.data ?? []) as Array<{
+      archetype: string; label: string; tokens: Record<string, unknown>;
+      reference_image_url: string | null; priority: number;
+    }>;
+    const wanted = new Set(["global", (category || "").toLowerCase()]);
+    const officialAsRefs: DesignRef[] = official
+      .filter((o) => wanted.has(o.archetype))
+      .map((o) => ({
+        id: `nx-official-${o.archetype}`,
+        name: `NEXORA OFICIAL — ${o.label}`,
+        description: "Design System Oficial da Nexora (prioridade máxima sobre qualquer template).",
+        category: o.archetype === "global" ? null : o.archetype,
+        image_url: o.reference_image_url ?? "",
+        tags: ["nexora-official", o.archetype],
+        style_tokens: o.tokens as Record<string, unknown>,
+        layout_tokens: (o.tokens as { layout?: Record<string, unknown> }).layout ?? null,
+        component_tokens: (o.tokens as { components?: Record<string, unknown> }).components ?? null,
+        color_palette: {
+          primary: (o.tokens as { primary?: string }).primary ?? null,
+          accent: (o.tokens as { accent?: string }).accent ?? null,
+          surface: (o.tokens as { surface?: string }).surface ?? null,
+        },
+        typography: (o.tokens as { font?: Record<string, unknown> }).font ?? null,
+        spacing_rules: (o.tokens as { grid?: Record<string, unknown> }).grid ?? null,
+        animation_rules: (o.tokens as { motion?: Record<string, unknown> }).motion ?? null,
+        preferred_categories: o.archetype === "global" ? null : [o.archetype],
+        priority: 10000 + (o.priority ?? 0),
+        weight: 100,
+        quality_score: 100,
+      }));
+
+    if (refsRes.error && !officialAsRefs.length) return [];
+    const rows = [...officialAsRefs, ...((refsRes.data ?? []) as unknown as DesignRef[])];
     if (!category) return rows;
-    // Prioriza referências cuja preferred_categories inclua a categoria atual.
     return rows.sort((a, b) => {
-      const ai = a.preferred_categories?.includes(category) ? 1 : 0;
-      const bi = b.preferred_categories?.includes(category) ? 1 : 0;
-      return bi - ai;
+      const ap = (a.priority ?? 0) + (a.preferred_categories?.includes(category) ? 1 : 0);
+      const bp = (b.priority ?? 0) + (b.preferred_categories?.includes(category) ? 1 : 0);
+      return bp - ap;
     });
+
   } catch (err) {
     console.warn("[design-references] falha ao carregar:", (err as Error).message);
     return [];

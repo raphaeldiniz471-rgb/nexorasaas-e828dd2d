@@ -195,9 +195,6 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
             <span className="text-slate-200">
               {view === "__dashboard" ? "Dashboard" : view === "__settings" ? "Configurações" : currentExtra ? currentExtra.label : prettyName(currentEntity?.label ?? currentEntity?.name ?? "")}
             </span>
-            <Badge variant="outline" className="ml-2 border-indigo-500/30 bg-indigo-500/10 text-[10px] text-indigo-200">
-              <Shield className="mr-1 h-2.5 w-2.5" /> {previewRole}
-            </Badge>
           </div>
           {currentEntity && canCreateHere && (
             <Button size="sm" className="bg-indigo-500 hover:bg-indigo-400" onClick={() => setEditing({ entity: currentEntity.name })}>

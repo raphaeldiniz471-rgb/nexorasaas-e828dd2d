@@ -139,6 +139,35 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
     modules?: Array<{ name: string; label?: string; icon?: string; entities?: string[] }>;
     navigation?: Array<{ label: string; route: string; icon?: string; group?: string }>;
     pages?: Array<{ slug: string; title: string; type: string; entity?: string }>;
+    blueprint?: {
+      design?: {
+        primary?: string; accent?: string; surface?: string; surfaceMuted?: string;
+        text?: string; textMuted?: string; font?: string; layout?: string; mood?: string;
+      };
+    };
+  };
+  const design = manifest.blueprint?.design ?? {};
+  const surface = design.surface || "#0a0b14";
+  const surfaceMuted = design.surfaceMuted || "#0d0f1a";
+  const text = design.text || "#e2e8f0";
+  const textMuted = design.textMuted || "#94a3b8";
+  const primary = design.primary || "#6366f1";
+  const accent = design.accent || "#22d3ee";
+  const fontFamily = design.font === "serif"
+    ? "ui-serif, Georgia, serif"
+    : design.font === "display"
+      ? '"Space Grotesk", "Inter", ui-sans-serif, system-ui'
+      : design.font === "mono"
+        ? "ui-monospace, SFMono-Regular, Menlo, monospace"
+        : '"Inter", ui-sans-serif, system-ui';
+  const themeStyle: React.CSSProperties = {
+    background: surface, color: text, fontFamily,
+    ["--nx-surface" as never]: surface,
+    ["--nx-surface-muted" as never]: surfaceMuted,
+    ["--nx-text" as never]: text,
+    ["--nx-text-muted" as never]: textMuted,
+    ["--nx-primary" as never]: primary,
+    ["--nx-accent" as never]: accent,
   };
   const projectName = manifest.intention?.business || "Sistema Nexora";
   const niche = manifest.intention?.niche || "";

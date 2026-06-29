@@ -434,8 +434,9 @@ function BuilderPage() {
     if (!t || sending) return;
     let projectId = activeId;
     const savedProjectCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
+    const inferredCategory = inferPipelineCategory(t);
     let projectCategory: string | null =
-      overrideCategory ?? savedProjectCategory ?? inferPipelineCategory(t);
+      overrideCategory ?? inferredCategory ?? savedProjectCategory;
     if (!projectId) {
       const row = await createFn({ data: { name: "Novo projeto", category: projectCategory ?? undefined } });
       projectId = row.id;

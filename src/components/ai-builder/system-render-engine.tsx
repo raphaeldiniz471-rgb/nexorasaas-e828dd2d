@@ -665,7 +665,7 @@ function RecordDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={saving}>Cancelar</Button>
-          <Button className="bg-indigo-500 hover:bg-indigo-400" disabled={saving}
+          <Button className="text-white" style={{background: "var(--nx-primary)"}} disabled={saving}
             onClick={async () => {
               setSaving(true);
               try { await onSave(values, initialState); } finally { setSaving(false); }

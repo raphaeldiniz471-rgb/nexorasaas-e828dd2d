@@ -86,6 +86,18 @@ const CATEGORY_LABEL: Record<ProjectCategory, string> = {
 
 const VISUAL_STEPS: Step[] = [
   {
+    id: "funcoes",
+    question: "Quais funções/funcionalidades este projeto precisa ter? (uma por linha)",
+    kind: "longtext",
+    placeholder: "Ex.: cadastro de clientes, dashboard com métricas, agendamento, integração com WhatsApp",
+  },
+  {
+    id: "areas",
+    question: "Quais áreas/seções o projeto deve ter? (uma por linha)",
+    kind: "longtext",
+    placeholder: "Ex.: Home, Sobre, Serviços, Galeria, Contato, Área do cliente",
+  },
+  {
     id: "estilo",
     question: "Como você deseja o estilo visual?",
     options: ["Luxuoso", "Premium", "Moderno", "Minimalista", "Corporativo", "Criativo", "Elegante"].map((l) => ({ label: l, value: l })),
@@ -140,8 +152,8 @@ const CATEGORY_STEPS: Record<ProjectCategory, Step[]> = {
     text("segment", "Qual o segmento da loja?", "Ex.: moda feminina, eletrônicos, joias"),
     num("productCount", "Quantos produtos quer cadastrar inicialmente?", "Ex.: 12"),
     choice("sendNow", "Deseja cadastrar os produtos agora?", ["Sim", "Não, depois"]),
-    files("productImages", "Envie as imagens dos produtos", (a) => a.sendNow === "Sim"),
-    longtext("productList", "Liste os produtos (nome | preço | descrição | categoria | estoque, um por linha)", "Camisa Linho | 189,90 | 100% linho | Camisas | 20"),
+    files("productImages", "Envie as imagens dos produtos (uma por produto, na mesma ordem da lista)", (a) => a.sendNow === "Sim"),
+    longtext("productList", "Liste os produtos (nome | preço | link | imagem_url | descrição | categoria | estoque, um por linha)", "Camisa Linho | 189,90 | https://loja.com/camisa-linho | https://cdn.com/img1.jpg | 100% linho | Camisas | 20"),
     choice("promos", "Deseja oferecer promoções?", ["Sim", "Não"]),
     choice("payments", "Métodos de pagamento", ["Pix", "Cartão", "Boleto", "Pix + Cartão", "Todos"]),
     choice("shipping", "Métodos de entrega", ["Correios", "Transportadora", "Retirada", "Frete próprio", "Todos"]),
@@ -272,6 +284,8 @@ CATEGORY_STEPS.ecommerce = CATEGORY_STEPS.ecommerce.map((s) =>
 
 const PRETTY_LABELS: Record<string, string> = {
   estilo: "Estilo visual",
+  funcoes: "Funções desejadas",
+  areas: "Áreas/Seções",
   paleta: "Paleta de cores",
   logo: "Logotipo",
   brandName: "Nome",

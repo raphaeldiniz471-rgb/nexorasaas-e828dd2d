@@ -118,7 +118,9 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
 }
 
 /**
- * Compõe a UI final do projeto. Idempotente — só preenche o que está vazio.
+ * Compõe a UI final do projeto. Idempotente — só preenche seções vazias
+ * das páginas que a IA já definiu. NÃO injeta páginas, navegação ou módulos
+ * extras (IA é a fonte única da arquitetura).
  */
 export function composeUI(spec: SystemSpec, category: string): SystemSpec {
   const blueprint = (spec as unknown as { blueprint?: Blueprint }).blueprint;
@@ -127,36 +129,13 @@ export function composeUI(spec: SystemSpec, category: string): SystemSpec {
   const entities = (spec.entities ?? []).map((e) => e.name);
   const cat = (category || "").toLowerCase();
 
-  const pages: BlueprintPage[] = [...(blueprint.pages ?? [])];
-  const bySlug = new Map(pages.map((p) => [p.slug, p]));
+  const pages: BlueprintPage[] = blueprint.pages ?? [];
+  // Preenche seções faltantes apenas em páginas existentes.
+  const enriched = pages.map((p) =>
+    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities) },
+  );
 
-  // 1) garante telas essenciais
-  for (const es of ESSENTIAL_PAGES) {
-    if (!bySlug.has(es.slug)) {
-      const p: BlueprintPage = { ...es, sections: [] };
-      pages.push(p);
-      bySlug.set(es.slug, p);
-    }
-  }
-
-  // 2) preenche seções faltantes em TODA página
-  const enriched = pages.map((p) => {
-    if ((p.sections ?? []).length > 0) return p;
-    return { ...p, sections: sectionsForPage(p, cat, entities) };
-  });
-
-  // 3) garante navegação para as essenciais
-  const nav = [...(blueprint.navigation ?? [])];
-  const navRoutes = new Set(nav.map((n) => n.route));
-  for (const es of ESSENTIAL_PAGES) {
-    const route = `/${es.slug}`;
-    if (!navRoutes.has(route)) {
-      nav.push({ label: es.title, route });
-      navRoutes.add(route);
-    }
-  }
-
-  const newBlueprint: Blueprint = { ...blueprint, pages: enriched, navigation: nav };
+  const newBlueprint: Blueprint = { ...blueprint, pages: enriched };
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;
   return spec;
 }

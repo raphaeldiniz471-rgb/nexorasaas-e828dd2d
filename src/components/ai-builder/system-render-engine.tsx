@@ -392,11 +392,25 @@ export function SystemRenderEngine({
               <span className="truncate" style={{ color: text }}>{currentPage?.title ?? "Início"}</span>
             </div>
           </div>
-          {ctxEntity && canCreateHere && !readOnly && (
-            <Button size="sm" style={{ background: primary, color: "#fff" }} onClick={() => setEditing({ entity: ctxEntity.name })}>
-              <Plus className="mr-1 h-4 w-4" /> Novo
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            <div className="relative hidden md:block">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+              <Input placeholder="Buscar em tudo…" className="h-9 w-56 rounded-full border-white/10 bg-white/5 pl-8 text-xs text-slate-200 placeholder:text-slate-500" />
+            </div>
+            <button type="button" aria-label="Notificações" className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10">
+              <Bell className="h-4 w-4" />
+              <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full" style={{ background: accent }} />
+            </button>
+            {ctxEntity && canCreateHere && !readOnly && (
+              <Button size="sm" className="rounded-full" style={{ background: primary, color: "#fff" }} onClick={() => setEditing({ entity: ctxEntity.name })}>
+                <Plus className="mr-1 h-4 w-4" /> Novo
+              </Button>
+            )}
+            <div className="hidden h-9 items-center gap-2 rounded-full border border-white/10 bg-white/5 pl-1 pr-3 sm:flex">
+              <span className="grid h-7 w-7 place-items-center rounded-full text-[11px] font-semibold text-white" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>{(projectName[0] || "N").toUpperCase()}</span>
+              <span className="text-xs font-medium" style={{ color: text }}>Admin</span>
+            </div>
+          </div>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto">

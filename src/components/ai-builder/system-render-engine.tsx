@@ -281,16 +281,16 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
       {/* Main */}
       <main className="flex min-w-0 flex-1 flex-col">
         {/* Topbar */}
-        <header className="flex h-14 items-center justify-between border-b border-white/5 bg-[#0d0f1a]/80 px-4 backdrop-blur">
-          <div className="flex items-center gap-2 text-sm text-slate-400">
+        <header className="flex h-14 items-center justify-between border-b border-white/5 px-4 backdrop-blur" style={{ background: `${surfaceMuted}cc` }}>
+          <div className="flex items-center gap-2 text-sm" style={{ color: textMuted }}>
             <span>{projectName}</span>
-            <span className="text-slate-600">/</span>
-            <span className="text-slate-200">
+            <span className="opacity-60">/</span>
+            <span style={{ color: text }}>
               {view === "__dashboard" ? "Dashboard" : view === "__settings" ? "Configurações" : currentExtra ? currentExtra.label : prettyName(currentEntity?.label ?? currentEntity?.name ?? "")}
             </span>
           </div>
           {currentEntity && canCreateHere && (
-            <Button size="sm" className="bg-indigo-500 hover:bg-indigo-400" onClick={() => setEditing({ entity: currentEntity.name })}>
+            <Button size="sm" style={{ background: primary, color: "#fff" }} onClick={() => setEditing({ entity: currentEntity.name })}>
               <Plus className="mr-1 h-4 w-4" /> Novo
             </Button>
           )}

@@ -26,6 +26,11 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
       POST: async ({ request }) => {
         const token = process.env.MP_ACCESS_TOKEN;
         if (!token) return new Response("no token", { status: 500 });
+        if (!process.env.MP_WEBHOOK_SECRET) {
+          console.error("[mp webhook] MP_WEBHOOK_SECRET not configured");
+          return new Response("webhook secret not configured", { status: 500 });
+        }
+
 
         const raw = await request.text();
         let payload: {

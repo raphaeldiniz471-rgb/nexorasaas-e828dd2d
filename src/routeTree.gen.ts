@@ -48,6 +48,7 @@ import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site
 import { Route as AuthenticatedCrmKanbanRouteImport } from './routes/_authenticated/crm/kanban'
 import { Route as AuthenticatedCrmClientesRouteImport } from './routes/_authenticated/crm/clientes'
 import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
+import { Route as ApiPublicSystemBundleProjectIdRouteImport } from './routes/api/public/system-bundle.$projectId'
 import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/public/preview.$projectId'
 import { Route as AuthenticatedCrmClienteIdRouteImport } from './routes/_authenticated/crm/cliente.$id'
 import { Route as ApiPublicWebhooksStripeGatewayIdRouteImport } from './routes/api/public/webhooks/stripe.$gatewayId'
@@ -257,6 +258,12 @@ const ApiPublicWebhooksMpRoute = ApiPublicWebhooksMpRouteImport.update({
   path: '/api/public/webhooks/mp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSystemBundleProjectIdRoute =
+  ApiPublicSystemBundleProjectIdRouteImport.update({
+    id: '/api/public/system-bundle/$projectId',
+    path: '/api/public/system-bundle/$projectId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPreviewProjectIdRoute =
   ApiPublicPreviewProjectIdRouteImport.update({
     id: '/api/public/preview/$projectId',
@@ -358,6 +365,7 @@ export interface FileRoutesByFullPath {
   '/crm/': typeof AuthenticatedCrmIndexRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
+  '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/oauth/ads/callback': typeof ApiPublicOauthAdsCallbackRoute
@@ -407,6 +415,7 @@ export interface FileRoutesByTo {
   '/crm': typeof AuthenticatedCrmIndexRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
+  '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/oauth/ads/callback': typeof ApiPublicOauthAdsCallbackRoute
@@ -459,6 +468,7 @@ export interface FileRoutesById {
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
   '/_authenticated/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
+  '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/oauth/ads/callback': typeof ApiPublicOauthAdsCallbackRoute
@@ -511,6 +521,7 @@ export interface FileRouteTypes {
     | '/crm/'
     | '/crm/cliente/$id'
     | '/api/public/preview/$projectId'
+    | '/api/public/system-bundle/$projectId'
     | '/api/public/webhooks/mp'
     | '/api/public/calendar/$token/ics'
     | '/api/public/oauth/ads/callback'
@@ -560,6 +571,7 @@ export interface FileRouteTypes {
     | '/crm'
     | '/crm/cliente/$id'
     | '/api/public/preview/$projectId'
+    | '/api/public/system-bundle/$projectId'
     | '/api/public/webhooks/mp'
     | '/api/public/calendar/$token/ics'
     | '/api/public/oauth/ads/callback'
@@ -611,6 +623,7 @@ export interface FileRouteTypes {
     | '/_authenticated/crm/'
     | '/_authenticated/crm/cliente/$id'
     | '/api/public/preview/$projectId'
+    | '/api/public/system-bundle/$projectId'
     | '/api/public/webhooks/mp'
     | '/api/public/calendar/$token/ics'
     | '/api/public/oauth/ads/callback'
@@ -637,6 +650,7 @@ export interface RootRouteChildren {
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicPreviewProjectIdRoute: typeof ApiPublicPreviewProjectIdRoute
+  ApiPublicSystemBundleProjectIdRoute: typeof ApiPublicSystemBundleProjectIdRoute
   ApiPublicWebhooksMpRoute: typeof ApiPublicWebhooksMpRoute
   ApiPublicCalendarTokenIcsRoute: typeof ApiPublicCalendarTokenIcsRoute
   ApiPublicOauthAdsCallbackRoute: typeof ApiPublicOauthAdsCallbackRoute
@@ -923,6 +937,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebhooksMpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/system-bundle/$projectId': {
+      id: '/api/public/system-bundle/$projectId'
+      path: '/api/public/system-bundle/$projectId'
+      fullPath: '/api/public/system-bundle/$projectId'
+      preLoaderRoute: typeof ApiPublicSystemBundleProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/preview/$projectId': {
       id: '/api/public/preview/$projectId'
       path: '/api/public/preview/$projectId'
@@ -1083,6 +1104,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicPreviewProjectIdRoute: ApiPublicPreviewProjectIdRoute,
+  ApiPublicSystemBundleProjectIdRoute: ApiPublicSystemBundleProjectIdRoute,
   ApiPublicWebhooksMpRoute: ApiPublicWebhooksMpRoute,
   ApiPublicCalendarTokenIcsRoute: ApiPublicCalendarTokenIcsRoute,
   ApiPublicOauthAdsCallbackRoute: ApiPublicOauthAdsCallbackRoute,

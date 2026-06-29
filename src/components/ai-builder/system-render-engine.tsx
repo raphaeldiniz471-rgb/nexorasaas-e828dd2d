@@ -19,7 +19,9 @@ import {
   transitionRecordState,
   upsertSystemRecord,
   deleteSystemRecord,
+  revalidateProjectDesign,
 } from "@/lib/system-spec.functions";
+
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -151,9 +153,11 @@ export function SystemRenderEngine({
   const fireTransition = useServerFn(transitionRecordState);
   const upsertRecord = useServerFn(upsertSystemRecord);
   const removeRecord = useServerFn(deleteSystemRecord);
+  const revalidateDesign = useServerFn(revalidateProjectDesign);
 
   const [bundle, setBundle] = useState<Bundle | null>(initialBundle ?? null);
   const [loading, setLoading] = useState(!initialBundle);
+  const [revalidating, setRevalidating] = useState(false);
   const [view, setView] = useState<string>("__home");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -170,6 +174,22 @@ export function SystemRenderEngine({
     setLoading(true); void reload();
   /* eslint-disable-next-line */
   }, [projectId]);
+
+  // Auto-refinamento: se o projeto está marcado como needs_revalidation,
+  // aplica os tokens oficiais ao manifesto e zera a flag antes do render final.
+  useEffect(() => {
+    if (readOnly) return;
+    const flag = (bundle as unknown as { flags?: { needsRevalidation?: boolean } } | null)?.flags?.needsRevalidation;
+    if (!flag || revalidating) return;
+    setRevalidating(true);
+    void (async () => {
+      try { await revalidateDesign({ data: { projectId } }); await reload(); }
+      catch (e) { console.warn("[revalidate-design] falhou", e); }
+      finally { setRevalidating(false); }
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bundle, readOnly, projectId]);
+
 
   useEffect(() => {
     if (readOnly) return;

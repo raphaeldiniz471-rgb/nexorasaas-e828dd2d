@@ -120,24 +120,9 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         spec.states.map((s) => [s.entity, s.machine.find((state) => state.initial)?.name ?? null]),
       );
 
-      // seed
-      if (spec.seed?.length) {
-        const seedRows = spec.seed.flatMap((s) =>
-          s.records.map((r, i) => {
-            const { __state, ...data } = r as Record<string, unknown>;
-            return {
-              spec_id: specId, user_id: context.userId,
-              entity_name: s.entity, data: data as never,
-              state: (typeof __state === "string" ? __state : initialStateByEntity.get(s.entity)) ?? null,
-              parent_id: null, order_index: i,
-            };
-          }),
-        );
-        if (seedRows.length) {
-          const { error } = await context.supabase.from("system_records").insert(seedRows);
-          if (error) throw error;
-        }
-      }
+      // SEM SEED — regra Application Builder: aplicação inicia zerada de dados.
+      // Estrutura, CRUDs, dashboard e fluxos ficam prontos; o cliente cadastra os próprios registros.
+      void initialStateByEntity;
 
       // roles + permissions (Phase 1 — Permission Engine). Não bloqueia o core do projeto.
       const roles = (spec as unknown as { roles?: Array<{ name: string; label?: string; description?: string; isDefault?: boolean }> }).roles ?? [];

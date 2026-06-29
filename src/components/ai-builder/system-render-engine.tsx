@@ -219,6 +219,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
               roles={roles} permissions={permissions} specId={bundle.spec.id as string}
             />
           )}
+          {currentExtra && currentExtra.render({ entities: visibleEntities, records, states })}
           {currentEntity && (
             <EntityView
               entity={currentEntity}

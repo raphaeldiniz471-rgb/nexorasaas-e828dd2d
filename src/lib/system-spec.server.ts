@@ -238,6 +238,9 @@ export async function generateSystemSpec(
         check = validateCompleteness(finalSpec);
         if (!check.ok) console.warn("[system-spec] gaps residuais:", check.issues.slice(0, 8).join(", "));
       }
+      // UI COMPOSER — garante que toda tela tenha seções renderizáveis.
+      const { composeUI } = await import("./ui-composer.server");
+      finalSpec = composeUI(finalSpec, category ?? "saas");
       return finalSpec;
     }
   } catch (err) {

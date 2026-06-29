@@ -194,8 +194,14 @@ export async function generateSystemSpec(
   // Sempre temos um spec local pronto para mesclar/fallback (garante manifest mínimo).
   const localSpec = generateSystemSpecLocal(prompt, category);
 
+  // V3 — etapa de planejamento (Blueprint) antes do spec.
+  const { planBlueprint, blueprintToDirective } = await import("./system-blueprint.server");
+  const blueprint = await planBlueprint(prompt, userId, category);
+  const blueprintDirective = blueprint ? blueprintToDirective(blueprint) : "";
+
   try {
-    const aiSpec = await callLLM(prompt, userId, category ? `CATEGORIA: ${category}` : "");
+    const extra = [category ? `CATEGORIA: ${category}` : "", blueprintDirective].filter(Boolean).join("\n\n");
+    const aiSpec = await callLLM(prompt, userId, extra);
     // Merge: IA decide intention/entities/states/flows/modules/pages/navigation/components.
     // O engine local complementa o que a IA tenha omitido (validador estrutural).
     const merged: SystemSpec = {

@@ -19,7 +19,9 @@ import {
   transitionRecordState,
   upsertSystemRecord,
   deleteSystemRecord,
+  revalidateProjectDesign,
 } from "@/lib/system-spec.functions";
+
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

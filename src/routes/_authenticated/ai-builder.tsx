@@ -1512,7 +1512,7 @@ function BuilderPage() {
         onClose={() => setWizardOpen(false)}
         onFinish={async (briefing) => {
           setWizardOpen(false);
-          await runSend(`${wizardPrompt}${briefing}`);
+          await runSend(`${wizardPrompt}${briefing}`, inferPipelineCategory(wizardPrompt));
           setWizardPrompt("");
         }}
       />

@@ -161,7 +161,9 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
         </div>
         <nav className="flex-1 overflow-y-auto p-2">
           <SideItem icon={<LayoutDashboard className="h-4 w-4" />} active={view === "__dashboard"} onClick={() => setView("__dashboard")}>Dashboard</SideItem>
-          <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Módulos</div>
+          {visibleEntities.length > 0 && (
+            <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Módulos</div>
+          )}
           {visibleEntities.map((e) => (
             <SideItem key={e.id} icon={<Database className="h-4 w-4" />}
               active={view === e.name}
@@ -170,9 +172,6 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
               {prettyName(e.label ?? e.name)}
             </SideItem>
           ))}
-          {visibleEntities.length === 0 && (
-            <div className="mt-1 flex items-center gap-2 px-3 py-2 text-xs text-slate-500"><Lock className="h-3 w-3" /> Sem módulos visíveis</div>
-          )}
           {extraScreens.length > 0 && (
             <>
               <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Telas</div>
@@ -181,21 +180,9 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
               ))}
             </>
           )}
-          <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Sistema</div>
+          <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Conta</div>
           <SideItem icon={<Settings className="h-4 w-4" />} active={view === "__settings"} onClick={() => setView("__settings")}>Configurações</SideItem>
         </nav>
-        {/* Preview as role */}
-        <div className="border-t border-white/5 p-3">
-          <div className="mb-1 flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-slate-500">
-            <Shield className="h-3 w-3" /> Visualizar como
-          </div>
-          <select value={previewRole} onChange={(e) => setPreviewRole(e.target.value)}
-            className="w-full rounded-md border border-white/10 bg-black/30 px-2 py-1.5 text-xs text-slate-100">
-            {(roles.length ? roles : [{ name: "admin", label: "Administrador" }, { name: "member", label: "Membro" }, { name: "viewer", label: "Visitante" }] as Role[]).map((r) => (
-              <option key={r.name} value={r.name}>{r.label ?? r.name}</option>
-            ))}
-          </select>
-        </div>
       </aside>
 
       {/* Main */}

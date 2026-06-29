@@ -29,8 +29,43 @@ import {
 import {
   LayoutDashboard, Settings, Plus, Search, Pencil, Trash2,
   ChevronLeft, ChevronRight, Database, Loader2, Inbox,
+  Users, ShoppingCart, Package, FileText, CreditCard, BarChart3,
+  Calendar, Briefcase, Tag, Truck, Mail, MessageSquare, Building2,
+  Wallet, ClipboardList, Layers, Activity, Megaphone, Star, Folder,
+  Heart, BookOpen, GraduationCap, Target, TrendingUp,
 } from "lucide-react";
 import { screensForCategory } from "./category-screens";
+
+function iconFor(name: string): React.ReactNode {
+  const n = (name || "").toLowerCase();
+  const cls = "h-4 w-4";
+  if (/(client|customer|contact|lead|user|member|people)/.test(n)) return <Users className={cls} />;
+  if (/(team|equipe|staff|employee)/.test(n)) return <Briefcase className={cls} />;
+  if (/(order|pedido|sale|venda|checkout|cart)/.test(n)) return <ShoppingCart className={cls} />;
+  if (/(product|produto|item|sku|catalog)/.test(n)) return <Package className={cls} />;
+  if (/(contract|contrato|document|doc|invoice|nota)/.test(n)) return <FileText className={cls} />;
+  if (/(payment|pagamento|billing|fatur|subscription|assinatura|plan)/.test(n)) return <CreditCard className={cls} />;
+  if (/(finance|financ|wallet|receita|despesa|expense|cash)/.test(n)) return <Wallet className={cls} />;
+  if (/(report|relator|metric|kpi|analytics|chart)/.test(n)) return <BarChart3 className={cls} />;
+  if (/(deal|funnel|funil|pipeline|opportunity)/.test(n)) return <TrendingUp className={cls} />;
+  if (/(appointment|agenda|calendar|booking|schedule)/.test(n)) return <Calendar className={cls} />;
+  if (/(task|todo|atividade|activity)/.test(n)) return <ClipboardList className={cls} />;
+  if (/(category|categoria|tag|label)/.test(n)) return <Tag className={cls} />;
+  if (/(ship|delivery|entrega|logistic)/.test(n)) return <Truck className={cls} />;
+  if (/(email|message|mensagem|chat|inbox)/.test(n)) return <MessageSquare className={cls} />;
+  if (/(mail|newsletter)/.test(n)) return <Mail className={cls} />;
+  if (/(company|empresa|organization|tenant)/.test(n)) return <Building2 className={cls} />;
+  if (/(project|projeto|module)/.test(n)) return <Layers className={cls} />;
+  if (/(course|curso|lesson|aula)/.test(n)) return <GraduationCap className={cls} />;
+  if (/(post|article|blog|content|conteudo)/.test(n)) return <BookOpen className={cls} />;
+  if (/(campaign|ad|anuncio|marketing)/.test(n)) return <Megaphone className={cls} />;
+  if (/(review|rating|favorite|wishlist)/.test(n)) return <Star className={cls} />;
+  if (/(folder|file|arquivo|media)/.test(n)) return <Folder className={cls} />;
+  if (/(health|saude|patient|paciente)/.test(n)) return <Heart className={cls} />;
+  if (/(goal|meta|objetivo|target)/.test(n)) return <Target className={cls} />;
+  if (/(log|event|history|historico)/.test(n)) return <Activity className={cls} />;
+  return <Database className={cls} />;
+}
 
 type FieldType = "string" | "text" | "number" | "boolean" | "date" | "image" | "url" | "json" | "ref";
 type Field = { name: string; type: FieldType; required?: boolean; label?: string; ref?: string };

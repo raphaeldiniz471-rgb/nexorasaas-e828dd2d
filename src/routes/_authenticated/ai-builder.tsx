@@ -445,7 +445,7 @@ function BuilderPage() {
       projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? projectCategory ?? null;
       setActiveId(projectId);
       await qc.invalidateQueries({ queryKey: ["aib-projects"] });
-    } else if (projectCategory && !savedProjectCategory) {
+    } else if (projectCategory && projectCategory !== savedProjectCategory) {
       await setCategoryFn({ data: { id: projectId, category: projectCategory } });
     }
     // CATEGORY GATE — bloqueia qualquer geração sem categoria.

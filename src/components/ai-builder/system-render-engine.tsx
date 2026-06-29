@@ -571,7 +571,7 @@ export const KNOWN_SECTION_KINDS = [
   "chat", "comments",
   // Marketing / comércio / sistema
   "hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "footer",
-  "product-grid", "category-grid", "store-home", "marketplace-home", "sellers", "customer-area", "reviews",
+  "product-grid", "category-grid", "store-home", "marketplace-home", "sellers", "customer-area", "reviews", "search", "filters",
   "settings-form", "settings", "api", "integrations",
   // Tabelas / domínios derivados (todos caem em TableBlock)
   "table", "advanced-table", "list",
@@ -656,7 +656,7 @@ function SectionRenderer(p: RendererProps) {
   if (kind === "settings-form" || kind === "settings" || kind === "api" || kind === "integrations")
     return <SettingsBlock section={section} />;
 
-  if (["hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "footer", "store-home", "marketplace-home"].includes(kind))
+  if (["hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "footer", "store-home", "marketplace-home", "search", "filters"].includes(kind))
     return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
 
   if (["product-grid", "category-grid", "sellers", "customer-area", "reviews"].includes(kind))

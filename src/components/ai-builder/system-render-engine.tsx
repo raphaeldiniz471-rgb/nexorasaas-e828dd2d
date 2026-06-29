@@ -161,6 +161,14 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
           {visibleEntities.length === 0 && (
             <div className="mt-1 flex items-center gap-2 px-3 py-2 text-xs text-slate-500"><Lock className="h-3 w-3" /> Sem módulos visíveis</div>
           )}
+          {extraScreens.length > 0 && (
+            <>
+              <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Telas</div>
+              {extraScreens.map((s) => (
+                <SideItem key={s.key} icon={s.icon} active={view === s.key} onClick={() => setView(s.key)}>{s.label}</SideItem>
+              ))}
+            </>
+          )}
           <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">Sistema</div>
           <SideItem icon={<Settings className="h-4 w-4" />} active={view === "__settings"} onClick={() => setView("__settings")}>Configurações</SideItem>
         </nav>

@@ -220,6 +220,11 @@ export async function generateSystemSpec(
       roles: aiSpec.roles?.length ? aiSpec.roles : localSpec.roles,
       permissions: aiSpec.permissions?.length ? aiSpec.permissions : localSpec.permissions,
     };
+    // Anexa o blueprint (design + páginas + uxNotes) ao manifest para o renderer
+    // gerar uma aplicação ÚNICA por projeto (paleta/fonte/layout/seções vindas do plano).
+    if (blueprint) {
+      (merged as unknown as { blueprint?: unknown }).blueprint = blueprint;
+    }
     const verdict = validateSystemSpec(merged);
     if (verdict.ok) return merged;
   } catch (err) {

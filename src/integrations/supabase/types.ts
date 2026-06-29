@@ -831,6 +831,81 @@ export type Database = {
           },
         ]
       }
+      design_references: {
+        Row: {
+          animation_rules: Json | null
+          category: string | null
+          color_palette: Json | null
+          component_tokens: Json | null
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string
+          is_active: boolean
+          layout_tokens: Json | null
+          name: string
+          preferred_categories: string[] | null
+          priority: number
+          quality_score: number
+          spacing_rules: Json | null
+          storage_path: string | null
+          style_tokens: Json | null
+          tags: string[] | null
+          typography: Json | null
+          updated_at: string
+          version: number
+          weight: number
+        }
+        Insert: {
+          animation_rules?: Json | null
+          category?: string | null
+          color_palette?: Json | null
+          component_tokens?: Json | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url: string
+          is_active?: boolean
+          layout_tokens?: Json | null
+          name: string
+          preferred_categories?: string[] | null
+          priority?: number
+          quality_score?: number
+          spacing_rules?: Json | null
+          storage_path?: string | null
+          style_tokens?: Json | null
+          tags?: string[] | null
+          typography?: Json | null
+          updated_at?: string
+          version?: number
+          weight?: number
+        }
+        Update: {
+          animation_rules?: Json | null
+          category?: string | null
+          color_palette?: Json | null
+          component_tokens?: Json | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string
+          is_active?: boolean
+          layout_tokens?: Json | null
+          name?: string
+          preferred_categories?: string[] | null
+          priority?: number
+          quality_score?: number
+          spacing_rules?: Json | null
+          storage_path?: string | null
+          style_tokens?: Json | null
+          tags?: string[] | null
+          typography?: Json | null
+          updated_at?: string
+          version?: number
+          weight?: number
+        }
+        Relationships: []
+      }
       favorites: {
         Row: {
           created_at: string

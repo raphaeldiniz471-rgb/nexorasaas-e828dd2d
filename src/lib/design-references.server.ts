@@ -1,0 +1,72 @@
+/**
+ * Carrega referências de design ativas do banco para influenciar o Blueprint.
+ * Nunca usadas como template — apenas como diretrizes (paleta, tokens, regras).
+ */
+type DesignRef = {
+  id: string;
+  name: string;
+  description: string | null;
+  category: string | null;
+  image_url: string;
+  tags: string[] | null;
+  style_tokens: Record<string, unknown> | null;
+  layout_tokens: Record<string, unknown> | null;
+  component_tokens: Record<string, unknown> | null;
+  color_palette: Record<string, unknown> | null;
+  typography: Record<string, unknown> | null;
+  spacing_rules: Record<string, unknown> | null;
+  animation_rules: Record<string, unknown> | null;
+  preferred_categories: string[] | null;
+  priority: number;
+  weight: number;
+  quality_score: number;
+};
+
+export async function loadActiveDesignReferences(category?: string): Promise<DesignRef[]> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("design_references")
+      .select("*")
+      .eq("is_active", true)
+      .order("priority", { ascending: false })
+      .limit(3);
+    if (error || !data) return [];
+    const rows = data as unknown as DesignRef[];
+    if (!category) return rows;
+    // Prioriza referências cuja preferred_categories inclua a categoria atual.
+    return rows.sort((a, b) => {
+      const ai = a.preferred_categories?.includes(category) ? 1 : 0;
+      const bi = b.preferred_categories?.includes(category) ? 1 : 0;
+      return bi - ai;
+    });
+  } catch (err) {
+    console.warn("[design-references] falha ao carregar:", (err as Error).message);
+    return [];
+  }
+}
+
+export function designReferencesToDirective(refs: DesignRef[], category?: string): string {
+  if (!refs.length) return "";
+  const lines: string[] = [
+    "REFERÊNCIAS DE DESIGN (use como diretriz de qualidade — NUNCA copie literalmente).",
+    `Aplicar princípios visuais adaptados à categoria solicitada${category ? ` (${category})` : ""}.`,
+  ];
+  for (const r of refs) {
+    lines.push(`\n— ${r.name} (peso ${r.weight}, score ${r.quality_score})`);
+    if (r.description) lines.push(`  · Contexto: ${r.description}`);
+    if (r.color_palette) lines.push(`  · Paleta: ${JSON.stringify(r.color_palette)}`);
+    if (r.typography) lines.push(`  · Tipografia: ${JSON.stringify(r.typography)}`);
+    if (r.layout_tokens) lines.push(`  · Layout: ${JSON.stringify(r.layout_tokens)}`);
+    if (r.component_tokens) lines.push(`  · Componentes: ${JSON.stringify(r.component_tokens)}`);
+    if (r.spacing_rules) lines.push(`  · Espaçamento: ${JSON.stringify(r.spacing_rules)}`);
+    if (r.animation_rules) lines.push(`  · Animação: ${JSON.stringify(r.animation_rules)}`);
+    if (r.style_tokens) lines.push(`  · Estilo: ${JSON.stringify(r.style_tokens)}`);
+    if (r.tags?.length) lines.push(`  · Tags: ${r.tags.join(", ")}`);
+  }
+  lines.push(
+    "\nRegras: adapte estes tokens ao nicho/categoria do projeto, mantendo identidade premium.",
+    "É PROIBIDO reproduzir a referência literalmente — cada projeto deve ser único.",
+  );
+  return lines.join("\n");
+}

@@ -499,16 +499,19 @@ function Row({ k, v }: { k: string; v: string }) {
 /* ---------------- Entity CRUD ---------------- */
 function EntityView({
   entity, records, flows, states, query, setQuery, page, setPage, busyId,
+  canUpdate, canDelete, canTransition,
   onEdit, onDelete, onTransition,
 }: {
   entity: Entity; records: Rec[]; flows: Flow[]; states: StateRow[];
   query: string; setQuery: (s: string) => void;
   page: number; setPage: (n: number) => void;
   busyId: string | null;
+  canUpdate: boolean; canDelete: boolean; canTransition: boolean;
   onEdit: (r: Rec) => void;
   onDelete: (r: Rec) => void;
   onTransition: (r: Rec, trigger: string) => void;
 }) {
+
   const fields = entity.schema?.fields ?? [];
   const cols = fields.slice(0, 4);
 

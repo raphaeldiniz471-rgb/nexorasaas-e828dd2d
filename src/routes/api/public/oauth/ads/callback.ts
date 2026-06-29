@@ -10,22 +10,33 @@ export const Route = createFileRoute("/api/public/oauth/ads/callback")({
         const error = url.searchParams.get("error");
         const errorDesc = url.searchParams.get("error_description");
 
+        const escHtml = (s: string) =>
+          String(s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+
         const html = (title: string, body: string, ok = false) =>
           new Response(
-            `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
+            `<!doctype html><html><head><meta charset="utf-8"><title>${escHtml(title)}</title>
 <style>body{font-family:system-ui;background:#0b0b14;color:#eee;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
 .card{max-width:480px;padding:32px;border:1px solid #2a2a3d;border-radius:12px;background:#13131f}
 h1{margin:0 0 8px;font-size:20px}p{color:#9aa;margin:8px 0}
 .b{display:inline-block;margin-top:16px;padding:10px 18px;background:#7c3aed;color:#fff;border-radius:8px;text-decoration:none}
 .ok{color:#34d399}.err{color:#f87171}</style></head>
-<body><div class="card"><h1 class="${ok ? "ok" : "err"}">${title}</h1><p>${body}</p>
+<body><div class="card"><h1 class="${ok ? "ok" : "err"}">${escHtml(title)}</h1><p>${escHtml(body)}</p>
 <a class="b" href="/ads-intelligence">Voltar ao painel</a></div>
 <script>setTimeout(()=>{location.href="/ads-intelligence"},2500)</script>
 </body></html>`,
             { headers: { "Content-Type": "text/html; charset=utf-8" } },
           );
 
-        if (error) return html("Autorização negada", `${error}: ${errorDesc ?? ""}`);
+        if (error) {
+          console.error("[OAuth callback] provider error", { error, errorDesc });
+          return html("Autorização negada", "Não foi possível concluir a autorização.");
+        }
         if (!code || !state) return html("Parâmetros ausentes", "code/state não recebidos.");
 
         try {

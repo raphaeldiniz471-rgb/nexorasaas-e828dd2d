@@ -85,7 +85,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   useEffect(() => {
     const specId = bundle?.spec?.id as string | undefined;
     if (!specId) return;
-    const ch = supabase.channel(`sys-${specId}`)
+    const ch = supabase.channel(`sys-${specId}-${Math.random().toString(36).slice(2, 8)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "system_records", filter: `spec_id=eq.${specId}` }, () => { void reload(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "system_entities", filter: `spec_id=eq.${specId}` }, () => { void reload(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "system_permissions", filter: `spec_id=eq.${specId}` }, () => { void reload(); })

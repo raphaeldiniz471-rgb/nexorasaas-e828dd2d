@@ -33,6 +33,7 @@ import {
   LayoutDashboard, Settings, Plus, Search, Pencil, Trash2,
   ChevronLeft, ChevronRight, Database, Workflow, Loader2, Inbox, Shield, Lock,
 } from "lucide-react";
+import { screensForCategory } from "./category-screens";
 
 type FieldType = "string" | "text" | "number" | "boolean" | "date" | "image" | "url" | "json" | "ref";
 type Field = { name: string; type: FieldType; required?: boolean; label?: string; ref?: string };

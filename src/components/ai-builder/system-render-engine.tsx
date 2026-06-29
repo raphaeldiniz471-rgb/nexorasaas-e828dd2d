@@ -385,17 +385,6 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
 
 export const AppRenderEngine = SystemRenderEngine;
 
-/* ============================================================
- * Default dashboard (quando blueprint não traz sections para home)
- * ============================================================ */
-function defaultDashboardSections(entities: Entity[], kpis: string[], charts: string[]): Section[] {
-  const out: Section[] = [];
-  if (kpis.length) out.push({ kind: "kpi-grid", title: "Indicadores", props: { items: kpis } });
-  else if (entities.length) out.push({ kind: "kpi-grid", title: "Indicadores" });
-  if (charts.length) out.push({ kind: "chart-bar", title: charts[0] });
-  out.push({ kind: "activity-feed", title: "Atividade recente" });
-  return out;
-}
 
 /* ============================================================
  * SectionRenderer — despacha por kind

@@ -64,6 +64,46 @@ export const PermissionSchema = z.object({
   canTransition: z.boolean().optional().default(false),
 });
 
+export const ModuleSchema = z.object({
+  name: z.string().min(1),
+  label: z.string().optional(),
+  description: z.string().optional(),
+  icon: z.string().optional(),
+  entities: z.array(z.string()).optional().default([]),
+  routes: z.array(z.string()).optional().default([]),
+});
+export const PageSchema = z.object({
+  slug: z.string().min(1),
+  title: z.string().min(1),
+  type: z.enum(["dashboard", "list", "detail", "form", "auth", "settings", "report", "kanban", "calendar", "custom"]),
+  module: z.string().optional(),
+  entity: z.string().optional(),
+  layout: z.string().optional(),
+  components: z.array(z.string()).optional().default([]),
+});
+export const RouteDefSchema = z.object({
+  path: z.string().min(1),
+  page: z.string().min(1),
+  auth: z.boolean().optional().default(false),
+  roles: z.array(z.string()).optional().default([]),
+});
+export const ComponentSchema = z.object({
+  name: z.string().min(1),
+  kind: z.enum(["sidebar","navbar","topbar","card","kpi","chart","table","form","modal","alert","toast","skeleton","search","filters","pagination","tabs","breadcrumb","empty_state"]),
+  module: z.string().optional(),
+});
+export const NavItemSchema = z.object({
+  label: z.string().min(1),
+  route: z.string().min(1),
+  icon: z.string().optional(),
+  group: z.string().optional(),
+});
+export const IntegrationSchema = z.object({
+  name: z.string().min(1),
+  kind: z.string().min(1),
+  optional: z.boolean().optional().default(true),
+});
+
 export const SystemSpecSchema = z.object({
   systemType: z.string(),
   intention: z.object({
@@ -71,6 +111,7 @@ export const SystemSpecSchema = z.object({
     audience: z.string().optional().default(""),
     business: z.string().optional().default(""),
     summary: z.string().optional().default(""),
+    niche: z.string().optional().default(""),
   }),
   entities: z.array(EntitySchema).min(1),
   states: z.array(z.object({
@@ -84,6 +125,12 @@ export const SystemSpecSchema = z.object({
   })).optional().default([]),
   roles: z.array(RoleSchema).optional().default([]),
   permissions: z.array(PermissionSchema).optional().default([]),
+  modules: z.array(ModuleSchema).optional().default([]),
+  pages: z.array(PageSchema).optional().default([]),
+  routes: z.array(RouteDefSchema).optional().default([]),
+  components: z.array(ComponentSchema).optional().default([]),
+  navigation: z.array(NavItemSchema).optional().default([]),
+  integrations: z.array(IntegrationSchema).optional().default([]),
 });
 
 

@@ -406,6 +406,7 @@ function prettyEntityLabel(e: Entity, singular = false) {
  * ============================================================ */
 function normalizeCategory(c?: string): { type: SystemType | string; key: string } {
   const v = (c || "").toLowerCase().trim();
+  if (["web", "site", "landing", "landing-page", "institucional"].includes(v)) return { type: "landing", key: "dashboard" };
   if (["saas", "app", "aplicativo", "plataforma", "software"].includes(v)) return { type: "saas", key: "saas" };
   if (["ecommerce", "loja", "loja_virtual", "loja-online", "commerce"].includes(v)) return { type: "ecommerce", key: "ecommerce" };
   if (["dashboard", "painel", "bi", "analytics"].includes(v)) return { type: "dashboard", key: "dashboard" };

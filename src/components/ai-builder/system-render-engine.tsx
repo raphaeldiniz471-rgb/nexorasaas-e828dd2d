@@ -189,6 +189,7 @@ export function SystemRenderEngine({
   const states = (bundle?.states ?? []) as StateRow[];
   const permissions = ((bundle as unknown as { permissions?: Permission[] })?.permissions ?? []) as Permission[];
   const manifest = (bundle?.spec?.manifest ?? {}) as {
+    systemType?: string;
     intention?: { business?: string; niche?: string; goal?: string };
     navigation?: NavItem[];
     pages?: Page[];
@@ -227,6 +228,8 @@ export function SystemRenderEngine({
   const projectName = manifest.intention?.business || "Aplicação";
   const niche = manifest.intention?.niche || "";
   const goal = manifest.intention?.goal || "";
+  const rawSystemType = String((bundle?.spec as { system_type?: string } | undefined)?.system_type || manifest.systemType || "").toLowerCase();
+  const experienceType = rawSystemType === "web" || rawSystemType === "institutional" ? "landing" : rawSystemType;
 
   // Páginas vêm EXCLUSIVAMENTE do manifesto (blueprint > pages). Sem fallback visual.
   const pages: Page[] = useMemo(() => {
@@ -271,6 +274,14 @@ export function SystemRenderEngine({
         </div>
       </div>
     );
+  }
+
+  if (["landing", "institutional"].includes(experienceType)) {
+    return <LandingExperience projectName={projectName} niche={niche} goal={goal} pages={pages} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
+  }
+
+  if (["ecommerce", "marketplace"].includes(experienceType)) {
+    return <StorefrontExperience kind={experienceType as "ecommerce" | "marketplace"} projectName={projectName} niche={niche} goal={goal} entities={entities} pages={pages} records={records} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
   }
 
   // agrupa nav
@@ -403,6 +414,132 @@ export function SystemRenderEngine({
 
 export const AppRenderEngine = SystemRenderEngine;
 
+type PublicExperienceProps = {
+  projectName: string;
+  niche: string;
+  goal: string;
+  pages: Page[];
+  design: Design;
+  style: React.CSSProperties;
+  primary: string;
+  accent: string;
+  text: string;
+  textMuted: string;
+};
+
+function copyLine(goal: string, fallback: string) {
+  const clean = goal?.trim();
+  return clean && clean.length > 12 ? clean : fallback;
+}
+
+function pageLabels(pages: Page[], fallback: string[]) {
+  const labels = pages.map((p) => p.title).filter(Boolean).slice(0, 5);
+  return labels.length ? labels : fallback;
+}
+
+function LandingExperience({ projectName, niche, goal, pages, style, primary, accent, text, textMuted }: PublicExperienceProps) {
+  const sections = pageLabels(pages, ["Benefícios", "Diferenciais", "Resultados", "FAQ"]);
+  const headline = projectName === "Aplicação" ? "Experiência digital premium para conversão" : projectName;
+  const value = copyLine(goal, `Uma página comercial completa para ${niche || "marcas ambiciosas"}, com narrativa clara, prova visual e chamadas de ação focadas em conversão.`);
+  return (
+    <div className="min-h-full overflow-y-auto" style={style}>
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/20 px-5 py-3 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+          <div className="text-sm font-semibold">{projectName}</div>
+          <nav className="hidden items-center gap-5 text-xs md:flex" style={{ color: textMuted }}>
+            {sections.slice(0, 4).map((s) => <span key={s}>{s}</span>)}
+          </nav>
+          <Button size="sm" className="rounded-full text-white" style={{ background: primary }}>Começar agora</Button>
+        </div>
+      </header>
+      <main>
+        <section className="relative isolate overflow-hidden px-5 pb-20 pt-16 md:pt-24">
+          <div className="absolute inset-0 -z-10" style={{ background: `linear-gradient(135deg, ${primary}44 0%, ${accent}22 38%, transparent 72%), linear-gradient(180deg, rgba(255,255,255,.08), transparent 45%)` }} />
+          <div className="mx-auto grid max-w-7xl items-center gap-10 md:grid-cols-[1.05fr_.95fr]">
+            <div>
+              <div className="mb-4 inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] uppercase tracking-widest" style={{ color: textMuted }}>{niche || "Premium"}</div>
+              <h1 className="max-w-4xl text-4xl font-semibold leading-tight md:text-7xl" style={{ color: text }}>{headline}</h1>
+              <p className="mt-5 max-w-2xl text-base leading-7 md:text-lg" style={{ color: textMuted }}>{value}</p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Button className="rounded-full px-6 text-white" style={{ background: primary }}>Solicitar proposta</Button>
+                <Button variant="outline" className="rounded-full border-white/20 bg-white/10 px-6 text-slate-100 hover:bg-white/15">Ver benefícios</Button>
+              </div>
+            </div>
+            <div className="relative min-h-[360px] rounded-[2rem] border border-white/15 bg-white/10 p-4 shadow-2xl backdrop-blur-xl">
+              <div className="grid h-full gap-3">
+                <div className="rounded-[1.5rem] p-5" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>
+                  <div className="text-xs uppercase tracking-widest text-white/70">Conversão</div>
+                  <div className="mt-10 text-5xl font-semibold text-white">+38%</div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {sections.slice(0, 4).map((s, i) => <div key={s} className="rounded-2xl border border-white/10 bg-black/20 p-4"><Star className="mb-4 h-4 w-4" style={{ color: i % 2 ? accent : primary }} /><div className="text-sm font-medium">{s}</div></div>)}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section className="px-5 py-16">
+          <div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-3">
+            {sections.slice(0, 3).map((s, i) => <div key={s} className="rounded-3xl border border-white/10 bg-white/[0.06] p-6 backdrop-blur"><div className="mb-8 text-3xl font-semibold" style={{ color: i === 1 ? accent : primary }}>0{i + 1}</div><h2 className="text-xl font-semibold">{s}</h2><p className="mt-3 text-sm leading-6" style={{ color: textMuted }}>Bloco desenvolvido para comunicar valor rapidamente e conduzir o visitante para a próxima ação.</p></div>)}
+          </div>
+        </section>
+        <section className="px-5 py-16">
+          <div className="mx-auto max-w-7xl rounded-[2rem] border border-white/10 p-8 md:p-12" style={{ background: `linear-gradient(135deg, ${primary}22, ${accent}14)` }}>
+            <div className="grid gap-8 md:grid-cols-[.8fr_1.2fr]">
+              <div><div className="text-xs uppercase tracking-widest" style={{ color: textMuted }}>FAQ</div><h2 className="mt-2 text-3xl font-semibold">Tudo pronto para publicar</h2></div>
+              <div className="space-y-3">{["Como funciona a implantação?", "A página é responsiva?", "Posso adaptar a oferta?"].map((q) => <div key={q} className="rounded-2xl bg-black/20 p-4"><div className="font-medium">{q}</div><p className="mt-1 text-sm" style={{ color: textMuted }}>Sim — a experiência já nasce estruturada para venda, leitura rápida e adaptação comercial.</p></div>)}</div>
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer className="border-t border-white/10 px-5 py-8 text-sm" style={{ color: textMuted }}><div className="mx-auto flex max-w-7xl justify-between"><span>{projectName}</span><span>Landing premium pronta para conversão.</span></div></footer>
+    </div>
+  );
+}
+
+function StorefrontExperience({ kind, projectName, niche, goal, entities, pages, records, style, primary, accent, text, textMuted }: PublicExperienceProps & { kind: "ecommerce" | "marketplace"; entities: Entity[]; records: Rec[] }) {
+  const productEntity = entities.find((e) => /product|produto|listing|anuncio|item|catalog/.test(e.name)) ?? entities[0];
+  const productRecords = productEntity ? records.filter((r) => r.entity_name === productEntity.name) : [];
+  const categories = pageLabels(pages, kind === "marketplace" ? ["Lojas", "Categorias", "Vendedores", "Ofertas"] : ["Novidades", "Mais vendidos", "Promoções", "Categorias"]);
+  const title = projectName === "Aplicação" ? (kind === "marketplace" ? "Marketplace premium" : "Loja online premium") : projectName;
+  const subtitle = copyLine(goal, kind === "marketplace" ? `Compre de vendedores selecionados em ${niche || "um ecossistema completo"}, com busca, carrinho e checkout.` : `Uma vitrine completa para ${niche || "produtos selecionados"}, com catálogo, filtros, carrinho e checkout.`);
+  const demoProducts = productRecords.length ? productRecords.slice(0, 6).map((r) => ({ name: pickTitle(r.data, productEntity?.schema?.fields ?? []), price: Number(Object.values(r.data).find((v) => typeof v === "number") ?? 129), state: r.state ?? "Disponível" })) : categories.slice(0, 6).map((c, i) => ({ name: c, price: [129, 189, 249, 319, 459, 690][i] ?? 199, state: kind === "marketplace" ? "Vendedor verificado" : "Pronta entrega" }));
+  return (
+    <div className="min-h-full overflow-y-auto" style={style}>
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/25 px-5 py-3 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center gap-4">
+          <div className="text-sm font-semibold">{title}</div>
+          <div className="relative hidden flex-1 md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: textMuted }} /><Input className="rounded-full border-white/10 bg-white/10 pl-9 text-slate-100" placeholder={kind === "marketplace" ? "Buscar lojas, vendedores ou produtos" : "Buscar produtos"} /></div>
+          <Button size="icon" variant="outline" className="rounded-full border-white/15 bg-white/10 text-slate-100"><Heart className="h-4 w-4" /></Button>
+          <Button size="icon" className="rounded-full text-white" style={{ background: primary }}><ShoppingCart className="h-4 w-4" /></Button>
+        </div>
+      </header>
+      <main>
+        <section className="px-5 py-10 md:py-14">
+          <div className="mx-auto grid max-w-7xl gap-6 md:grid-cols-[1.25fr_.75fr]">
+            <div className="rounded-[2rem] border border-white/10 p-8 md:p-12" style={{ background: `linear-gradient(135deg, ${primary}33, ${accent}18)` }}>
+              <div className="text-xs uppercase tracking-widest" style={{ color: textMuted }}>{kind === "marketplace" ? "Marketplace" : "E-commerce"}</div>
+              <h1 className="mt-3 max-w-3xl text-4xl font-semibold md:text-6xl" style={{ color: text }}>{title}</h1>
+              <p className="mt-4 max-w-2xl leading-7" style={{ color: textMuted }}>{subtitle}</p>
+              <Button className="mt-8 rounded-full px-6 text-white" style={{ background: primary }}>Comprar agora</Button>
+            </div>
+            <div className="grid gap-3">{categories.slice(0, 3).map((c, i) => <div key={c} className="rounded-3xl border border-white/10 bg-white/[0.06] p-5"><div className="text-3xl font-semibold" style={{ color: i === 1 ? accent : primary }}>{i + 1}</div><div className="mt-8 font-medium">{c}</div></div>)}</div>
+          </div>
+        </section>
+        <section className="px-5 pb-16">
+          <div className="mx-auto max-w-7xl">
+            <div className="mb-5 flex items-end justify-between"><div><h2 className="text-2xl font-semibold">{kind === "marketplace" ? "Vitrines em destaque" : "Produtos em destaque"}</h2><p className="mt-1 text-sm" style={{ color: textMuted }}>Catálogo, filtros, carrinho, favoritos e checkout já representados no preview.</p></div><Button variant="outline" className="hidden rounded-full border-white/15 bg-white/10 text-slate-100 md:inline-flex">Ver tudo</Button></div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {demoProducts.map((p, i) => <div key={`${p.name}-${i}`} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.06]"><div className="aspect-[4/3]" style={{ background: `linear-gradient(135deg, ${i % 2 ? accent : primary}44, rgba(255,255,255,.08))` }} /><div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{p.name}</h3><span className="text-sm font-semibold" style={{ color: primary }}>R$ {p.price.toLocaleString("pt-BR")}</span></div><div className="mt-2 text-xs" style={{ color: textMuted }}>{p.state}</div><Button className="mt-4 w-full rounded-full text-white" style={{ background: primary }}>Adicionar ao carrinho</Button></div></div>)}
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer className="border-t border-white/10 px-5 py-8 text-sm" style={{ color: textMuted }}><div className="mx-auto flex max-w-7xl justify-between"><span>{title}</span><span>Checkout · Favoritos · Área do cliente</span></div></footer>
+    </div>
+  );
+}
+
 
 /* ============================================================
  * SectionRenderer — despacha por kind
@@ -432,18 +569,20 @@ export const KNOWN_SECTION_KINDS = [
   "map", "heatmap",
   // Conversa
   "chat", "comments",
-  // Marketing / sistema
-  "hero", "settings-form", "settings", "api", "integrations",
+  // Marketing / comércio / sistema
+  "hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "footer",
+  "product-grid", "category-grid", "store-home", "marketplace-home", "sellers", "customer-area", "reviews", "search", "filters",
+  "settings-form", "settings", "api", "integrations",
   // Tabelas / domínios derivados (todos caem em TableBlock)
   "table", "advanced-table", "list",
   "orders", "products", "customers", "employees", "inventory",
   "contracts", "finance", "billing", "pricing", "subscriptions",
   "funnels", "automation", "reports", "analytics", "marketplace",
-  "checkout", "dashboard",
+  "cart", "checkout", "dashboard",
 ] as const;
 
 const KNOWN_KINDS_SET: ReadonlySet<string> = new Set(KNOWN_SECTION_KINDS);
-const TABLE_KIND_RE = /^(table|advanced-table|list|orders|products|customers|employees|inventory|contracts|finance|billing|pricing|subscriptions|funnels|automation|reports|analytics|marketplace|checkout|dashboard)$/;
+const TABLE_KIND_RE = /^(table|advanced-table|list|orders|products|customers|employees|inventory|contracts|finance|billing|pricing|subscriptions|funnels|automation|reports|analytics|marketplace|cart|checkout|dashboard)$/;
 
 /** Útil para validações em testes / build: retorna kinds inválidos. */
 export function validateManifestSections(sections: Array<{ kind?: string }>): string[] {
@@ -517,8 +656,11 @@ function SectionRenderer(p: RendererProps) {
   if (kind === "settings-form" || kind === "settings" || kind === "api" || kind === "integrations")
     return <SettingsBlock section={section} />;
 
-  if (kind === "hero")
+  if (["hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "footer", "store-home", "marketplace-home", "search", "filters"].includes(kind))
     return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
+
+  if (["product-grid", "category-grid", "sellers", "customer-area", "reviews"].includes(kind))
+    return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;
 
   if (kind === "tabs")
     return <TabsBlock section={section} entities={p.entities} records={p.records} primary={p.primary} />;

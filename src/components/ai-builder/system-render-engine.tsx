@@ -373,7 +373,7 @@ function Row({ k, v }: { k: string; v: string }) {
 
 /* ---------------- Entity CRUD ---------------- */
 function EntityView({
-  entity, records, flows, states, query, setQuery, page, setPage, busyId,
+  entity, records, flows, states: _states, query, setQuery, page, setPage, busyId,
   canUpdate, canDelete, canTransition,
   onEdit, onDelete, onTransition,
 }: {
@@ -386,6 +386,7 @@ function EntityView({
   onDelete: (r: Rec) => void;
   onTransition: (r: Rec, trigger: string) => void;
 }) {
+  void _states;
 
   const fields = entity.schema?.fields ?? [];
   const cols = fields.slice(0, 4);

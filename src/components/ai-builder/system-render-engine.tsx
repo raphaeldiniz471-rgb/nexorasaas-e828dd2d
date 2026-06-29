@@ -212,26 +212,11 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
   const niche = manifest.intention?.niche || "";
   const goal = manifest.intention?.goal || "";
 
-  // Páginas vêm do blueprint (preferencial) ou do manifest.pages.
-  // Sem blueprint → derivamos uma navegação mínima a partir das entidades.
+  // Páginas vêm EXCLUSIVAMENTE do manifesto (blueprint > pages). Sem fallback visual.
   const pages: Page[] = useMemo(() => {
     const bpPages = manifest.blueprint?.pages ?? [];
     const mPages = manifest.pages ?? [];
-    const src = bpPages.length ? bpPages : mPages;
-    if (src.length) {
-      // injeta home se não tiver
-      const hasHome = src.some((p) => /dash|home|inicio|visao/i.test(p.slug) || p.type === "dashboard");
-      const home: Page = hasHome ? src[0] : {
-        slug: "__home",
-        title: "Visão geral",
-        type: "dashboard",
-        sections: defaultDashboardSections(entities, manifest.blueprint?.kpis ?? [], manifest.blueprint?.charts ?? []),
-      };
-      return hasHome ? src : [home, ...src];
-    }
-    // Sem manifest.pages e sem blueprint: NÃO derivamos UI de entidades.
-    // O AppRenderEngine só renderiza o que a IA planejou — nada de template administrativo.
-    return [];
+    return bpPages.length ? bpPages : mPages;
   }, [manifest.blueprint?.pages, manifest.pages]);
 
   // Sidebar/navigation: usa manifest.navigation se disponível; senão deriva de pages.

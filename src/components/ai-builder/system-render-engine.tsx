@@ -38,8 +38,9 @@ import {
   Building2, Wallet, ClipboardList, Layers, Activity, Megaphone, Star,
   Folder, Heart, BookOpen, GraduationCap, Target, TrendingUp, Bell,
   PieChart, LineChart, BarChart, Workflow, Inbox, Image as ImageIcon,
-  MapPin, Receipt, ListChecks, Zap, ShieldCheck, KeyRound, Globe2,
+  MapPin, Receipt, ListChecks, Zap, ShieldCheck, KeyRound, Globe2, Menu,
 } from "lucide-react";
+import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 /* ============================================================
  * Tipos

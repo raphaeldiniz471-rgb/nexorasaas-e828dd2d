@@ -238,6 +238,9 @@ export async function generateSystemSpec(
         check = validateCompleteness(finalSpec);
         if (!check.ok) console.warn("[system-spec] gaps residuais:", check.issues.slice(0, 8).join(", "));
       }
+      // UI COMPOSER — garante que toda tela tenha seções renderizáveis.
+      const { composeUI } = await import("./ui-composer.server");
+      finalSpec = composeUI(finalSpec, category ?? "saas");
       return finalSpec;
     }
   } catch (err) {
@@ -246,7 +249,17 @@ export async function generateSystemSpec(
 
   // Fallback: engine local determinístico (já é completo por construção).
   const verdict = validateSystemSpec(localSpec);
-  if (!verdict.ok) return generateSystemSpecLocal(prompt, "saas");
-  return localSpec;
+  const base = verdict.ok ? localSpec : generateSystemSpecLocal(prompt, "saas");
+  // Sintetiza blueprint mínimo a partir do spec local para o UIComposer compor as telas.
+  const synth = {
+    summary: "", goal: "", audience: "", businessName: base.intention?.business ?? "App",
+    niche: category ?? "saas", modules: [], navigation: [],
+    pages: (base.pages ?? []).map((p) => ({ slug: p.slug, title: p.title ?? p.slug, type: p.type, module: p.entity, sections: [] })),
+    kpis: [], charts: [], integrations: [], uxNotes: "",
+    design: { palette: "indigo", font: "sans", density: "comfortable", layout: "sidebar" },
+  };
+  (base as unknown as { blueprint?: unknown }).blueprint = synth;
+  const { composeUI } = await import("./ui-composer.server");
+  return composeUI(base, category ?? "saas");
 }
 

@@ -234,7 +234,7 @@ export function SystemRenderEngine({ projectId }: { projectId: string }) {
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {view === "__dashboard" && (
-            <DashboardView entities={visibleEntities} records={records} states={states} systemType={systemType} onOpen={(n) => { setView(n); setPage(1); }} />
+            <DashboardView entities={visibleEntities} records={records} states={states} systemType={systemType} niche={niche} projectName={projectName} goal={manifest.intention?.goal ?? ""} onOpen={(n) => { setView(n); setPage(1); }} />
           )}
           {view === "__settings" && bundle?.spec && (
             <SettingsView

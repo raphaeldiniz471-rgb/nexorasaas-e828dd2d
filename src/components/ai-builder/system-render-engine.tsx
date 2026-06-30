@@ -176,20 +176,10 @@ export function SystemRenderEngine({
   /* eslint-disable-next-line */
   }, [projectId]);
 
-  // Auto-refinamento: se o projeto está marcado como needs_revalidation,
-  // aplica os tokens oficiais ao manifesto e zera a flag antes do render final.
-  useEffect(() => {
-    if (readOnly) return;
-    const flag = (bundle as unknown as { flags?: { needsRevalidation?: boolean } } | null)?.flags?.needsRevalidation;
-    if (!flag || revalidating) return;
-    setRevalidating(true);
-    void (async () => {
-      try { await revalidateDesign({ data: { projectId } }); await reload(); }
-      catch (e) { console.warn("[revalidate-design] falhou", e); }
-      finally { setRevalidating(false); }
-    })();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bundle, readOnly, projectId]);
+  // Regra: a UI/UX gerada na criação é IMUTÁVEL — não revalida nem reescreve
+  // o design em acessos posteriores. Mantém exatamente o que foi gerado.
+  // (revalidateDesign permanece importado para uso manual futuro, se preciso.)
+  void revalidateDesign; void revalidating; void setRevalidating;
 
 
   useEffect(() => {

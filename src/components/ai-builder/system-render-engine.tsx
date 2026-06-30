@@ -166,6 +166,8 @@ export function SystemRenderEngine({
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<{ rec?: Rec; entity: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [integrationsOpen, setIntegrationsOpen] = useState(false);
+  const [integrations, setIntegrations] = useState<IntegrationConfig[]>([]);
 
   const reload = async () => {
     if (readOnly) return;

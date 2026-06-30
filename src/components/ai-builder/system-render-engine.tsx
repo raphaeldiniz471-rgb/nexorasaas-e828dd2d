@@ -1634,7 +1634,7 @@ function RecordDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-lg border-white/10 bg-[var(--nx-surface-muted)] text-slate-100">
+      <DialogContent className="max-w-lg border-white/10 bg-slate-950 text-slate-100 shadow-2xl">
         <DialogHeader>
           <DialogTitle>{record ? "Editar" : "Novo"} · {prettyName(entity.label ?? entity.name)}</DialogTitle>
         </DialogHeader>

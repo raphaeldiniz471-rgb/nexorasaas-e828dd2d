@@ -444,7 +444,7 @@ useEffect(() => {
           <div className="flex items-center gap-2">
             <div className="relative hidden md:block">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
-              <Input placeholder="Buscar em tudo…" className="h-9 w-56 rounded-full border-white/10 bg-white/5 pl-8 text-xs text-slate-200 placeholder:text-slate-500" />
+              <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Buscar registros…" className="h-9 w-64 rounded-full border-white/10 bg-white/[0.04] pl-8 text-xs text-slate-200 placeholder:text-slate-500 focus-visible:ring-1 focus-visible:ring-white/20" />
             </div>
             <button type="button" aria-label="Notificações" className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10">
               <Bell className="h-4 w-4" />

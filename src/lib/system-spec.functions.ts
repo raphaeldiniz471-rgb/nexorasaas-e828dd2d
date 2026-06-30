@@ -50,6 +50,28 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       const enrichedPrompt = `CATEGORIA OBRIGATÓRIA: ${data.category}\n\n${data.prompt}`;
       const spec = await generateSystemSpec(enrichedPrompt, context.userId, data.category);
 
+      // ── RESPEITAR RESTRIÇÕES DO BRIEFING (nome + paleta) ───────────────
+      // Evita PrimeLoja/ClientFlow genérico e tema midnight quando o cliente pediu outra cor.
+      const nameMatch = data.prompt.match(/Nome(?:\s+(?:do\s+neg[óo]cio|da\s+loja|da\s+plataforma|do\s+projeto|do\s+aplicativo|da\s+empresa|da\s+barbearia|da\s+cl[íi]nica|do\s+restaurante|do\s+blog|do\s+marketplace|do\s+crm|do\s+erp))?\s*:\s*"?([A-Za-zÀ-ÿ0-9][^\n"|]{1,60}?)"?\s*(?:\n|$|—|\.|,)/i);
+      if (nameMatch && spec.intention) {
+        spec.intention.business = nameMatch[1].trim().replace(/\s+/g, " ");
+      }
+      const tokensMatch = data.prompt.match(/Tokens obrigat[óo]rios:\s*mood=(\S+)\s+surface=(#?[0-9A-Fa-f]+)\s+surfaceMuted=(#?[0-9A-Fa-f]+)\s+text=(#?[0-9A-Fa-f]+)\s+textMuted=(#?[0-9A-Fa-f]+)\s+primary=(#?[0-9A-Fa-f]+)\s+accent=(#?[0-9A-Fa-f]+)/);
+      if (tokensMatch) {
+        const [, mood, surface, surfaceMuted, text, textMuted, primary, accent] = tokensMatch;
+        const m = spec as unknown as { blueprint?: { design?: Record<string, unknown> } };
+        m.blueprint = m.blueprint ?? {};
+        m.blueprint.design = {
+          ...(m.blueprint.design ?? {}),
+          mood, surface, surfaceMuted, text, textMuted, primary, accent,
+          userLocked: true,
+        };
+      } else if (/design\.userLocked\s*=\s*true/i.test(data.prompt)) {
+        const m = spec as unknown as { blueprint?: { design?: Record<string, unknown> } };
+        m.blueprint = m.blueprint ?? {};
+        m.blueprint.design = { ...(m.blueprint.design ?? {}), userLocked: true };
+      }
+
       // versão incremental
       const { data: prev } = await context.supabase
         .from("system_specs")

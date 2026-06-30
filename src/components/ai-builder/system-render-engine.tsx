@@ -396,7 +396,7 @@ useEffect(() => {
 
       {/* Main */}
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between gap-2 border-b border-white/5 px-3 sm:px-4 backdrop-blur" style={{ background: `${surfaceMuted}cc` }}>
+        <header className="flex h-16 items-center justify-between gap-2 border-b border-white/[0.06] px-4 sm:px-6 backdrop-blur-2xl" style={{ background: `${surfaceMuted}d9` }}>
           <div className="flex min-w-0 items-center gap-2">
             <Sheet>
               <SheetTrigger asChild>

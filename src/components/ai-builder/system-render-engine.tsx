@@ -359,24 +359,30 @@ useEffect(() => {
   return (
     <div className="flex h-full overflow-hidden" style={themeStyle}>
       {/* Sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-white/5 md:flex" style={{ background: surfaceMuted }}>
-        <div className="border-b border-white/5 px-4 py-4">
-          <div className="text-[10px] uppercase tracking-widest text-slate-500">{niche || "Aplicação"}</div>
-          <div className="mt-0.5 truncate text-sm font-semibold">{projectName}</div>
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-white/[0.06] md:flex" style={{ background: surfaceMuted }}>
+        <div className="border-b border-white/[0.06] px-5 py-5">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-8 w-8 place-items-center rounded-[10px] text-[11px] font-semibold text-white" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 6px 24px ${primary}55, inset 0 1px 0 rgba(255,255,255,.18)` }}>{(projectName[0] || "N").toUpperCase()}</span>
+            <div className="min-w-0">
+              <div className="truncate text-[13px] font-semibold leading-tight tracking-tight" style={{ color: text }}>{projectName}</div>
+              <div className="truncate text-[10px] uppercase tracking-[0.14em]" style={{ color: textMuted }}>{niche || "Workspace"}</div>
+            </div>
+          </div>
         </div>
-        <nav className="flex-1 overflow-y-auto p-2">
+        <nav className="flex-1 overflow-y-auto px-2 py-3">
           {Object.entries(groups).map(([group, items]) => (
-            <div key={group}>
-              <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">{group}</div>
+            <div key={group} className="mb-4">
+              <div className="px-3 pb-1.5 text-[10px] font-medium uppercase tracking-[0.16em]" style={{ color: textMuted }}>{group}</div>
               {items.map((n) => {
                 const slug = n.route.replace(/^\/+/, "");
                 const active = (currentPage?.slug ?? "") === slug || `/${currentPage?.slug ?? ""}` === n.route;
                 return (
                   <button key={n.route} onClick={() => { setView(slug); setPage(1); setQuery(""); }}
-                    className={`mt-0.5 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition ${
-                      active ? "bg-[var(--nx-primary)]/15 text-[var(--nx-primary)]" : "text-slate-300 hover:bg-white/5"
+                    className={`relative mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] transition-all duration-200 ${
+                      active ? "bg-white/[0.07] font-medium text-white" : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-100"
                     }`}>
-                    {iconFor(n.icon || n.label || slug)}
+                    {active && <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full" style={{ background: primary, boxShadow: `0 0 12px ${primary}` }} />}
+                    <span className={active ? "" : "opacity-70"}>{iconFor(n.icon || n.label || slug)}</span>
                     <span className="flex-1 truncate">{n.label}</span>
                   </button>
                 );
@@ -385,6 +391,7 @@ useEffect(() => {
           ))}
         </nav>
       </aside>
+
 
       {/* Main */}
       <main className="flex min-w-0 flex-1 flex-col">

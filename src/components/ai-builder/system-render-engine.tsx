@@ -929,7 +929,8 @@ function SectionRenderer(p: RendererProps) {
     return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;
 
   if (kind === "tabs")
-    return <TabsBlock section={section} entities={p.entities} records={p.records} primary={p.primary} />;
+    return <TabsBlock section={section} entities={p.entities} records={p.records} primary={p.primary} onEdit={p.onEdit} onCreate={p.onCreate} />;
+
 
   if (kind === "wizard" || kind === "stepper")
     return <Stepper section={section} primary={p.primary} />;

@@ -136,6 +136,15 @@ function formatValue(v: unknown, t?: FieldType): string {
   return s.length > 80 ? s.slice(0, 78) + "…" : s;
 }
 
+const BAD_IMAGE_RE = /loremflickr\.com|image\.pollinations\.ai|via\.placeholder\.com|placehold\.it|placekitten\.com|placeimg\.com|images\.unsplash\.com\/photo-x+|example\.com/i;
+function imageFromData(data: Record<string, unknown>) {
+  const entry = Object.entries(data ?? {}).find(([k, v]) => /image|imagem|photo|foto|cover|thumbnail|url/.test(k.toLowerCase()) && typeof v === "string" && /^(https?:|\/)/.test(v) && !BAD_IMAGE_RE.test(v));
+  return entry?.[1] as string | undefined;
+}
+function hideBrokenImage(e: React.SyntheticEvent<HTMLImageElement>) {
+  e.currentTarget.style.display = "none";
+}
+
 /* ============================================================
  * Engine principal
  * ============================================================ */
@@ -782,17 +791,18 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
   const categories = pageLabels(pages, kind === "marketplace" ? ["Lojas", "Categorias", "Vendedores", "Ofertas"] : ["Novidades", "Mais vendidos", "Promoções", "Categorias"]);
   const title = projectName === "Aplicação" ? (kind === "marketplace" ? "Marketplace premium" : "Loja online premium") : projectName;
   const subtitle = copyLine(goal, kind === "marketplace" ? `Compre de vendedores selecionados em ${niche || "um ecossistema completo"}, com busca, carrinho e checkout.` : `Uma vitrine completa para ${niche || "produtos selecionados"}, com catálogo, filtros, carrinho e checkout.`);
-  const demoProducts = productRecords.length ? productRecords.slice(0, 6).map((r) => ({ name: pickTitle(r.data, productEntity?.schema?.fields ?? []), price: Number(Object.values(r.data).find((v) => typeof v === "number") ?? 129), state: r.state ?? "Disponível" })) : categories.slice(0, 6).map((c, i) => ({ name: c, price: [129, 189, 249, 319, 459, 690][i] ?? 199, state: kind === "marketplace" ? "Vendedor verificado" : "Pronta entrega" }));
+  const isLight = String((style as React.CSSProperties).background ?? "").toLowerCase().startsWith("#fff") || String(text).toLowerCase() === "#0f172a";
+  const demoProducts = productRecords.length ? productRecords.slice(0, 6).map((r) => ({ name: pickTitle(r.data, productEntity?.schema?.fields ?? []), price: Number(r.data.price ?? r.data.preco ?? Object.values(r.data).find((v) => typeof v === "number") ?? 129), image: imageFromData(r.data), state: r.state ?? "Disponível" })) : categories.slice(0, 6).map((c, i) => ({ name: c, price: [129, 189, 249, 319, 459, 690][i] ?? 199, image: undefined, state: kind === "marketplace" ? "Vendedor verificado" : "Pronta entrega" }));
   return (
     <div className="min-h-full overflow-y-auto" style={style}>
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/40 px-5 py-3 backdrop-blur-2xl">
+      <header className="sticky top-0 z-20 border-b px-5 py-3 backdrop-blur-2xl" style={{ background: isLight ? "rgba(255,255,255,.86)" : "rgba(0,0,0,.4)", borderColor: isLight ? "rgba(15,23,42,.1)" : "rgba(255,255,255,.1)" }}>
         <div className="mx-auto flex max-w-7xl items-center gap-4">
           <ExperienceNavSheet projectName={title} niche={niche} sections={categories} primary={primary} text={text} textMuted={textMuted} />
           <div className="flex items-center gap-2.5">
             <span className="inline-block h-6 w-6 rounded-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
             <div className="text-sm font-semibold tracking-tight">{title}</div>
           </div>
-          <div className="relative hidden flex-1 md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: textMuted }} /><Input className="rounded-full border-white/10 bg-white/10 pl-9 text-slate-100 placeholder:text-slate-400" placeholder={kind === "marketplace" ? "Buscar lojas, vendedores ou produtos" : "Buscar produtos"} /></div>
+          <div className="relative hidden flex-1 md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: textMuted }} /><Input className="rounded-full pl-9 placeholder:text-slate-400" style={{ borderColor: isLight ? "rgba(15,23,42,.12)" : "rgba(255,255,255,.1)", background: isLight ? "rgba(248,250,252,.9)" : "rgba(255,255,255,.1)", color: text }} placeholder={kind === "marketplace" ? "Buscar lojas, vendedores ou produtos" : "Buscar produtos"} /></div>
           <Button size="icon" variant="outline" className="rounded-full border-white/15 bg-white/10 text-slate-100 hover:bg-white/15"><Heart className="h-4 w-4" /></Button>
           <Button size="icon" className="rounded-full text-white shadow-lg" style={{ background: primary, boxShadow: `0 8px 24px ${primary}66` }}><ShoppingCart className="h-4 w-4" /></Button>
         </div>
@@ -821,7 +831,7 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
           <div className="mx-auto max-w-7xl">
             <div className="mb-5 flex items-end justify-between"><div><h2 className="text-2xl font-semibold">{kind === "marketplace" ? "Vitrines em destaque" : "Produtos em destaque"}</h2><p className="mt-1 text-sm" style={{ color: textMuted }}>Catálogo, filtros, carrinho, favoritos e checkout já representados no preview.</p></div><Button variant="outline" className="hidden rounded-full border-white/15 bg-white/10 text-slate-100 md:inline-flex">Ver tudo</Button></div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {demoProducts.map((p, i) => <div key={`${p.name}-${i}`} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.06]"><div className="aspect-[4/3]" style={{ background: `linear-gradient(135deg, ${i % 2 ? accent : primary}44, rgba(255,255,255,.08))` }} /><div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{p.name}</h3><span className="text-sm font-semibold" style={{ color: primary }}>R$ {p.price.toLocaleString("pt-BR")}</span></div><div className="mt-2 text-xs" style={{ color: textMuted }}>{p.state}</div><Button className="mt-4 w-full rounded-full text-white" style={{ background: primary }}>Adicionar ao carrinho</Button></div></div>)}
+              {demoProducts.map((p, i) => <div key={`${p.name}-${i}`} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.06]"><div className="aspect-[4/3]" style={{ background: `linear-gradient(135deg, ${i % 2 ? accent : primary}44, rgba(255,255,255,.08))` }}>{p.image && <img src={p.image} alt={p.name} onError={hideBrokenImage} loading="lazy" className="h-full w-full object-cover" />}</div><div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{p.name}</h3><span className="text-sm font-semibold" style={{ color: primary }}>R$ {p.price.toLocaleString("pt-BR")}</span></div><div className="mt-2 text-xs" style={{ color: textMuted }}>{p.state}</div><Button className="mt-4 w-full rounded-full text-white" style={{ background: primary }}>Adicionar ao carrinho</Button></div></div>)}
             </div>
           </div>
         </section>
@@ -1430,10 +1440,10 @@ function Gallery({ entity, records, section }: { entity?: Entity; records: Rec[]
       ) : (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {items.slice(0, 8).map((r) => {
-            const src = Object.values(r.data ?? {}).find((v) => typeof v === "string" && /^(https?:|\/)/.test(v)) as string | undefined;
+            const src = imageFromData(r.data ?? {});
             return (
               <div key={r.id} className="aspect-square overflow-hidden rounded bg-black/30">
-                {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-slate-500">sem imagem</div>}
+                {src ? <img src={src} alt="" onError={hideBrokenImage} loading="lazy" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-slate-500">sem imagem</div>}
               </div>
             );
           })}

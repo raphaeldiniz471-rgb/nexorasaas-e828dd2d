@@ -108,7 +108,7 @@ const VISUAL_STEPS: Step[] = [
     question: "Qual paleta de cores você deseja?",
     options: [
       "Preto e Dourado", "Preto e Vermelho", "Azul e Branco", "Azul Escuro Premium",
-      "Verde e Branco", "Roxo Moderno", "Vermelho Premium", "Preto e Branco", "Outra Cor",
+      "Verde e Branco", "Roxo Moderno", "Vermelho Premium", "Preto e Branco", "Branco", "Claro", "Outra Cor",
     ].map((l) => ({ label: l, value: l })),
     allowOtherColor: true,
     skipIf: (p) => has(p, "cor ", "cores ", "paleta", "#"),
@@ -364,6 +364,18 @@ function resolvePaletteTokens(answer: string) {
   return null;
 }
 
+function inferPaletteFromPrompt(prompt = "") {
+  const p = prompt.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (/\b(branco|branca|claro|clara|clean|light)\b/.test(p)) return "Branco";
+  for (const key of Object.keys(PALETTE_TOKENS)) if (p.includes(key)) return key;
+  return "";
+}
+
+function extractNameFromPrompt(prompt = "") {
+  const m = prompt.match(/Nome(?:\s+(?:do\s+neg[óo]cio|da\s+loja|da\s+plataforma|do\s+projeto|do\s+aplicativo|da\s+empresa|da\s+barbearia|da\s+cl[íi]nica|do\s+restaurante|do\s+blog|do\s+marketplace|do\s+crm|do\s+erp|do\s+produto|da\s+oferta))?\s*(?:[:\-]|é)\s*"?([A-Za-zÀ-ÿ0-9][^\n"|]{1,60}?)"?\s*(?:\n|$|—|\.|,)/i);
+  return m?.[1]?.trim().replace(/\s+/g, " ") ?? "";
+}
+
 function fmtAnswer(v: string): string {
   if (!v) return "";
   if (v.includes("\n")) return "\n  " + v.split("\n").map((l) => l.trim()).filter(Boolean).join("\n  ");
@@ -374,6 +386,7 @@ export function buildBriefing(
   answers: Record<string, string>,
   category?: ProjectCategory,
   fileCounts?: Record<string, number>,
+  sourcePrompt = "",
 ) {
   const lines = Object.entries(answers)
     .filter(([, v]) => v && v.trim() && v.trim().toLowerCase() !== "não")
@@ -386,8 +399,8 @@ export function buildBriefing(
   if (lines.length === 0 && fileLines.length === 0) return "";
 
   // RESTRIÇÕES OBRIGATÓRIAS — respeitadas por LLM, blueprint planner e fallback local.
-  const brand = (answers.brandName || answers.product || "").trim();
-  const paletteAnswer = (answers.paleta || "").trim();
+  const brand = (answers.brandName || answers.product || extractNameFromPrompt(sourcePrompt)).trim();
+  const paletteAnswer = (answers.paleta || inferPaletteFromPrompt(sourcePrompt)).trim();
   const tokens = resolvePaletteTokens(paletteAnswer);
   const locks: string[] = [];
   if (brand) locks.push(`- Nome do negócio: "${brand}" — use EXATAMENTE este nome. PROIBIDO inventar outro (ex.: PrimeLoja, ClientFlow, Cartiva, VitrineX).`);
@@ -452,7 +465,7 @@ export function BriefingWizard({ open, prompt, loading, onClose, onFinish }: Pro
   const step = visibleSteps[safeIdx];
   const isLast = safeIdx >= visibleSteps.length - 1;
 
-  const finish = (next: Record<string, string>) => onFinish(buildBriefing(next, category, fileCounts));
+  const finish = (next: Record<string, string>) => onFinish(buildBriefing(next, category, fileCounts, prompt));
 
   const advance = (value?: string) => {
     const next = value !== undefined && step ? { ...answers, [step.id]: value } : answers;

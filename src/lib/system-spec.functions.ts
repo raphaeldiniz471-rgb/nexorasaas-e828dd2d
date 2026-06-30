@@ -27,6 +27,76 @@ async function safeInsertBuilderMessage(
   if (error) console.warn("[system-spec] não foi possível registrar mensagem", error);
 }
 
+function normalizeHex(v: string) {
+  return v.startsWith("#") ? v : `#${v}`;
+}
+
+function extractLockedName(prompt: string) {
+  const m = prompt.match(/Nome(?:\s+(?:do\s+neg[óo]cio|da\s+loja|da\s+plataforma|do\s+projeto|do\s+aplicativo|da\s+empresa|da\s+barbearia|da\s+cl[íi]nica|do\s+restaurante|do\s+blog|do\s+marketplace|do\s+crm|do\s+erp|do\s+produto|da\s+oferta))?\s*(?:[:\-]|é)\s*"?([A-Za-zÀ-ÿ0-9][^\n"|]{1,60}?)"?\s*(?:\n|$|—|\.|,)/i);
+  return m?.[1]?.trim().replace(/\s+/g, " ") ?? "";
+}
+
+const LIGHT_TOKENS = { mood: "ivory", surface: "#FFFFFF", surfaceMuted: "#F8FAFC", text: "#0F172A", textMuted: "#475569", primary: "#0F172A", accent: "#2563EB" };
+
+function parseMoney(value: string) {
+  const cleaned = value.replace(/[^\d,.]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : null;
+}
+
+function extractUserProducts(prompt: string) {
+  const products: Array<Record<string, unknown>> = [];
+  const block = prompt.match(/(?:Produtos?|Lista de produtos|Produto\/Servi[çc]o)\s*:\s*([\s\S]*?)(?:\n-\s*[A-ZÁ-Ú][^:]{2,45}:|\nUse estas informações|$)/i)?.[1] ?? "";
+  const lines = block.split(/\n+/).map((l) => l.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean);
+  for (const line of lines) {
+    const parts = line.split("|").map((p) => p.trim());
+    if (parts.length >= 2) {
+      const price = parseMoney(parts[1]);
+      products.push({ title: parts[0], price: price ?? parts[1], link: parts[2] || undefined, image: parts[3] || undefined, description: parts[4] || undefined, category: parts[5] || undefined, stock: parseMoney(parts[6] || "") ?? undefined });
+    }
+  }
+  if (!products.length) {
+    const single = prompt.match(/(?:Produto\/Servi[çc]o|Produto|Nome do produto)\s*:\s*([^\n]+).*?(?:Oferta|pre[çc]o|valor)\s*:\s*([^\n]+)/is);
+    if (single) products.push({ title: single[1].trim(), price: parseMoney(single[2]) ?? single[2].trim() });
+  }
+  return products.filter((p) => String(p.title ?? "").trim());
+}
+
+function applyUserBriefingLocks(spec: Record<string, unknown>, prompt: string) {
+  const name = extractLockedName(prompt);
+  const intention = (spec.intention ?? {}) as Record<string, unknown>;
+  if (name) { intention.business = name; spec.intention = intention; }
+
+  const tokensMatch = prompt.match(/Tokens obrigat[óo]rios:\s*mood=(\S+)\s+surface=(#?[0-9A-Fa-f]+)\s+surfaceMuted=(#?[0-9A-Fa-f]+)\s+text=(#?[0-9A-Fa-f]+)\s+textMuted=(#?[0-9A-Fa-f]+)\s+primary=(#?[0-9A-Fa-f]+)\s+accent=(#?[0-9A-Fa-f]+)/);
+  if (tokensMatch) {
+    const [, mood, surface, surfaceMuted, text, textMuted, primary, accent] = tokensMatch;
+    const blueprint = ((spec.blueprint ?? {}) as Record<string, unknown>);
+    blueprint.design = { ...((blueprint.design ?? {}) as Record<string, unknown>), mood, surface: normalizeHex(surface), surfaceMuted: normalizeHex(surfaceMuted), text: normalizeHex(text), textMuted: normalizeHex(textMuted), primary: normalizeHex(primary), accent: normalizeHex(accent), userLocked: true };
+    spec.blueprint = blueprint;
+  } else if (/\b(branco|branca|claro|clara|clean|light)\b/i.test(prompt)) {
+    const blueprint = ((spec.blueprint ?? {}) as Record<string, unknown>);
+    blueprint.design = { ...((blueprint.design ?? {}) as Record<string, unknown>), ...LIGHT_TOKENS, userLocked: true };
+    spec.blueprint = blueprint;
+  } else if (/design\.userLocked\s*=\s*true/i.test(prompt)) {
+    const blueprint = ((spec.blueprint ?? {}) as Record<string, unknown>);
+    blueprint.design = { ...((blueprint.design ?? {}) as Record<string, unknown>), userLocked: true };
+    spec.blueprint = blueprint;
+  }
+
+  const products = extractUserProducts(prompt);
+  if (products.length) {
+    const entities = (spec.entities ?? []) as Array<{ name: string; fields: Array<{ name: string; type: string; required?: boolean; label?: string }> }>;
+    const productEntity = entities.find((e) => /products?|produtos?|items?|catalog|listings?/.test(e.name));
+    if (productEntity) {
+      const fields = new Set(productEntity.fields.map((f) => f.name));
+      for (const f of [{ name: "title", type: "string", required: true, label: "Produto" }, { name: "price", type: "number", required: true, label: "Preço" }, { name: "image", type: "image", label: "Imagem" }, { name: "description", type: "text", label: "Descrição" }]) {
+        if (!fields.has(f.name)) productEntity.fields.push(f as never);
+      }
+      spec.seed = [{ entity: productEntity.name, records: products }, ...(((spec.seed ?? []) as Array<{ entity: string; records: unknown[] }>).filter((s) => s.entity !== productEntity.name))];
+    }
+  }
+}
+
 /** Gera SystemSpec a partir do prompt + projeto + categoria (obrigatória) e persiste tudo. */
 export const generateAndPersistSystem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -52,25 +122,7 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
 
       // ── RESPEITAR RESTRIÇÕES DO BRIEFING (nome + paleta) ───────────────
       // Evita PrimeLoja/ClientFlow genérico e tema midnight quando o cliente pediu outra cor.
-      const nameMatch = data.prompt.match(/Nome(?:\s+(?:do\s+neg[óo]cio|da\s+loja|da\s+plataforma|do\s+projeto|do\s+aplicativo|da\s+empresa|da\s+barbearia|da\s+cl[íi]nica|do\s+restaurante|do\s+blog|do\s+marketplace|do\s+crm|do\s+erp))?\s*:\s*"?([A-Za-zÀ-ÿ0-9][^\n"|]{1,60}?)"?\s*(?:\n|$|—|\.|,)/i);
-      if (nameMatch && spec.intention) {
-        spec.intention.business = nameMatch[1].trim().replace(/\s+/g, " ");
-      }
-      const tokensMatch = data.prompt.match(/Tokens obrigat[óo]rios:\s*mood=(\S+)\s+surface=(#?[0-9A-Fa-f]+)\s+surfaceMuted=(#?[0-9A-Fa-f]+)\s+text=(#?[0-9A-Fa-f]+)\s+textMuted=(#?[0-9A-Fa-f]+)\s+primary=(#?[0-9A-Fa-f]+)\s+accent=(#?[0-9A-Fa-f]+)/);
-      if (tokensMatch) {
-        const [, mood, surface, surfaceMuted, text, textMuted, primary, accent] = tokensMatch;
-        const m = spec as unknown as { blueprint?: { design?: Record<string, unknown> } };
-        m.blueprint = m.blueprint ?? {};
-        m.blueprint.design = {
-          ...(m.blueprint.design ?? {}),
-          mood, surface, surfaceMuted, text, textMuted, primary, accent,
-          userLocked: true,
-        };
-      } else if (/design\.userLocked\s*=\s*true/i.test(data.prompt)) {
-        const m = spec as unknown as { blueprint?: { design?: Record<string, unknown> } };
-        m.blueprint = m.blueprint ?? {};
-        m.blueprint.design = { ...(m.blueprint.design ?? {}), userLocked: true };
-      }
+      applyUserBriefingLocks(spec as unknown as Record<string, unknown>, data.prompt);
 
       // versão incremental
       const { data: prev } = await context.supabase
@@ -142,9 +194,16 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         spec.states.map((s) => [s.entity, s.machine.find((state) => state.initial)?.name ?? null]),
       );
 
-      // SEM SEED — regra Application Builder: aplicação inicia zerada de dados.
-      // Estrutura, CRUDs, dashboard e fluxos ficam prontos; o cliente cadastra os próprios registros.
-      void initialStateByEntity;
+      const lockedSeed = ((spec as unknown as { seed?: Array<{ entity: string; records: Array<Record<string, unknown>> }> }).seed ?? [])
+        .filter((s) => s.records.length && /products?|produtos?|items?|catalog|listings?/.test(s.entity));
+      if (lockedSeed.length) {
+        const rows = lockedSeed.flatMap((s) => s.records.map((r, i) => ({
+          spec_id: specId, user_id: context.userId, entity_name: s.entity,
+          data: r as never, state: initialStateByEntity.get(s.entity) ?? null, order_index: i,
+        })));
+        const { error } = await context.supabase.from("system_records").insert(rows);
+        if (error) throw error;
+      }
 
       // roles + permissions (Phase 1 — Permission Engine). Não bloqueia o core do projeto.
       const roles = (spec as unknown as { roles?: Array<{ name: string; label?: string; description?: string; isDefault?: boolean }> }).roles ?? [];

@@ -297,12 +297,54 @@ export function SystemRenderEngine({
     );
   }
 
-  if (["landing", "institutional"].includes(experienceType)) {
+  // Quando o blueprint traz pages[].sections, o Preview renderiza EXATAMENTE
+  // o que a spec descreve (regra absoluta de geração da interface). Os
+  // templates Landing/Storefront só são usados como fallback quando a spec
+  // não trouxe seções — isso impede que projetos diferentes pareçam iguais.
+  const specHasSections = pages.some((p) => (p.sections ?? []).length > 0);
+
+  if (["landing", "institutional"].includes(experienceType) && !specHasSections) {
     return <LandingExperience projectName={projectName} niche={niche} goal={goal} pages={pages} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
   }
 
-  if (["ecommerce", "marketplace"].includes(experienceType)) {
+  if (["ecommerce", "marketplace"].includes(experienceType) && !specHasSections) {
     return <StorefrontExperience kind={experienceType as "ecommerce" | "marketplace"} projectName={projectName} niche={niche} goal={goal} entities={entities} pages={pages} records={records} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
+  }
+
+  if (["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType) && specHasSections) {
+    return (
+      <SpecDrivenPublicShell
+        projectName={projectName}
+        niche={niche}
+        pages={pages}
+        currentPage={currentPage}
+        setView={(s) => { setView(s); setPage(1); setQuery(""); }}
+        style={themeStyle}
+        primary={primary}
+        accent={accent}
+        text={text}
+        textMuted={textMuted}
+        rendererProps={{
+          entities, records, flows, states, permissions,
+          primary, accent, query, setQuery, page, setPage, busyId,
+          onEdit: (rec, ent) => { if (!readOnly) setEditing({ rec, entity: ent }); },
+          onCreate: (ent) => { if (!readOnly) setEditing({ entity: ent }); },
+          onDelete: async (rec) => {
+            if (readOnly) return;
+            if (!confirm("Excluir este registro?")) return;
+            setBusyId(rec.id);
+            try { await removeRecord({ data: { id: rec.id } }); await reload(); }
+            finally { setBusyId(null); }
+          },
+          onTransition: async (rec, trigger) => {
+            if (readOnly) return;
+            setBusyId(rec.id);
+            try { await fireTransition({ data: { recordId: rec.id, trigger } }); await reload(); }
+            finally { setBusyId(null); }
+          },
+        }}
+      />
+    );
   }
 
   // agrupa nav

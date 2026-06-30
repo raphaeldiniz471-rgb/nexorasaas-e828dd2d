@@ -58,7 +58,16 @@ const BRAND_POOLS: Record<string, string[]> = {
   booking: ["Agendaê", "Bookly", "ScheduPro"],
 };
 function hashText(v: string) { let h = 0; for (let i = 0; i < v.length; i++) h = (h * 31 + v.charCodeAt(i)) >>> 0; return h; }
+function extractBrandFromPrompt(prompt: string): string | null {
+  // Respeita "Nome do negócio: "X"" / "Nome: X" / "Nome da loja: X" do briefing.
+  const re = /Nome(?:\s+(?:do\s+neg[óo]cio|da\s+loja|da\s+plataforma|do\s+projeto|do\s+aplicativo|da\s+empresa|da\s+barbearia|da\s+cl[íi]nica|do\s+restaurante|do\s+blog|do\s+marketplace|do\s+crm|do\s+erp))?\s*:\s*"?([A-Za-zÀ-ÿ0-9][^\n"|]{1,60}?)"?\s*(?:\n|$|—|\.|,)/i;
+  const m = prompt.match(re);
+  if (m && m[1]) return m[1].trim().replace(/\s+/g, " ");
+  return null;
+}
 function pickBrand(prompt: string, category: string) {
+  const explicit = extractBrandFromPrompt(prompt);
+  if (explicit) return explicit;
   const pool = BRAND_POOLS[category] ?? BRAND_POOLS.saas;
   return pool[hashText(`${category}:${prompt}`) % pool.length];
 }

@@ -673,22 +673,26 @@ function SpecDrivenPublicShell({
   const sectionLabels = pages.map((p) => p.title).filter(Boolean);
   return (
     <div className="min-h-full overflow-y-auto" style={style}>
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/25 px-5 py-3 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/40 px-5 py-3 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-7xl items-center gap-4">
           <ExperienceNavSheet projectName={projectName} niche={niche} sections={sectionLabels} primary={primary} text={text} textMuted={textMuted} />
-          <div className="text-sm font-semibold" style={{ color: text }}>{projectName}</div>
-          <nav className="ml-4 hidden flex-1 items-center gap-4 text-xs md:flex" style={{ color: textMuted }}>
+          <div className="flex items-center gap-2.5">
+            <span className="inline-block h-6 w-6 rounded-lg shadow-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
+            <div className="text-sm font-semibold tracking-tight" style={{ color: text }}>{projectName}</div>
+          </div>
+          <nav className="ml-6 hidden flex-1 items-center gap-1 text-[13px] md:flex" style={{ color: textMuted }}>
             {pages.slice(0, 6).map((p) => {
               const active = currentPage?.slug === p.slug;
               return (
                 <button
                   key={p.slug}
                   onClick={() => setView(p.slug.replace(/^\/+/, ""))}
-                  className="rounded-full px-3 py-1 transition"
+                  className="rounded-full px-3.5 py-1.5 font-medium transition-all duration-200 hover:text-white"
                   style={{
-                    background: active ? `${primary}22` : "transparent",
+                    background: active ? `linear-gradient(135deg, ${primary}33, ${accent}22)` : "transparent",
                     color: active ? text : textMuted,
-                    border: active ? `1px solid ${primary}55` : "1px solid transparent",
+                    border: active ? `1px solid ${primary}66` : "1px solid transparent",
+                    boxShadow: active ? `0 0 20px ${primary}33, inset 0 1px 0 rgba(255,255,255,.08)` : "none",
                   }}
                 >
                   {p.title}
@@ -698,26 +702,40 @@ function SpecDrivenPublicShell({
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl space-y-6 px-5 py-8">
+      <main className="mx-auto max-w-7xl space-y-8 px-5 py-10 md:py-14">
         {currentPage && (
-          <div>
-            <div className="text-[11px] uppercase tracking-widest" style={{ color: textMuted }}>{niche || "Página"}</div>
-            <h1 className="mt-1 text-3xl font-semibold md:text-4xl" style={{ color: text }}>{currentPage.title}</h1>
+          <div className="animate-fade-in">
+            <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: textMuted }}>
+              <span className="inline-block h-px w-8" style={{ background: `linear-gradient(90deg, ${primary}, transparent)` }} />
+              {niche || "Página"}
+            </div>
+            <h1
+              className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl"
+              style={{ backgroundImage: `linear-gradient(135deg, ${text} 30%, ${accent})`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}
+            >
+              {currentPage.title}
+            </h1>
           </div>
         )}
         {(currentPage?.sections ?? []).map((sec, i) => (
-          <SectionRenderer key={`${currentPage?.slug}-${i}`} {...rendererProps} section={sec} />
+          <div key={`${currentPage?.slug}-${i}`} className="animate-fade-in" style={{ animationDelay: `${Math.min(i, 6) * 60}ms`, animationFillMode: "both" }}>
+            <SectionRenderer {...rendererProps} section={sec} />
+          </div>
         ))}
       </main>
       <footer className="border-t border-white/10 px-5 py-8 text-sm" style={{ color: textMuted }}>
-        <div className="mx-auto flex max-w-7xl justify-between">
-          <span>{projectName}</span>
+        <div className="mx-auto flex max-w-7xl items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="inline-block h-4 w-4 rounded" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }} />
+            <span>{projectName}</span>
+          </div>
           <span>Gerado pela Nexora a partir da especificação do projeto.</span>
         </div>
       </footer>
     </div>
   );
 }
+
 
 
 function StorefrontExperience({ kind, projectName, niche, goal, entities, pages, records, style, primary, accent, text, textMuted }: PublicExperienceProps & { kind: "ecommerce" | "marketplace"; entities: Entity[]; records: Rec[] }) {

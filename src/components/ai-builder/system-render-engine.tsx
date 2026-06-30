@@ -297,12 +297,54 @@ export function SystemRenderEngine({
     );
   }
 
-  if (["landing", "institutional"].includes(experienceType)) {
+  // Quando o blueprint traz pages[].sections, o Preview renderiza EXATAMENTE
+  // o que a spec descreve (regra absoluta de geração da interface). Os
+  // templates Landing/Storefront só são usados como fallback quando a spec
+  // não trouxe seções — isso impede que projetos diferentes pareçam iguais.
+  const specHasSections = pages.some((p) => (p.sections ?? []).length > 0);
+
+  if (["landing", "institutional"].includes(experienceType) && !specHasSections) {
     return <LandingExperience projectName={projectName} niche={niche} goal={goal} pages={pages} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
   }
 
-  if (["ecommerce", "marketplace"].includes(experienceType)) {
+  if (["ecommerce", "marketplace"].includes(experienceType) && !specHasSections) {
     return <StorefrontExperience kind={experienceType as "ecommerce" | "marketplace"} projectName={projectName} niche={niche} goal={goal} entities={entities} pages={pages} records={records} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
+  }
+
+  if (["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType) && specHasSections) {
+    return (
+      <SpecDrivenPublicShell
+        projectName={projectName}
+        niche={niche}
+        pages={pages}
+        currentPage={currentPage}
+        setView={(s) => { setView(s); setPage(1); setQuery(""); }}
+        style={themeStyle}
+        primary={primary}
+        accent={accent}
+        text={text}
+        textMuted={textMuted}
+        rendererProps={{
+          entities, records, flows, states, permissions,
+          primary, accent, query, setQuery, page, setPage, busyId,
+          onEdit: (rec: Rec, ent: string) => { if (!readOnly) setEditing({ rec, entity: ent }); },
+          onCreate: (ent: string) => { if (!readOnly) setEditing({ entity: ent }); },
+          onDelete: async (rec: Rec) => {
+            if (readOnly) return;
+            if (!confirm("Excluir este registro?")) return;
+            setBusyId(rec.id);
+            try { await removeRecord({ data: { id: rec.id } }); await reload(); }
+            finally { setBusyId(null); }
+          },
+          onTransition: async (rec: Rec, trigger: string) => {
+            if (readOnly) return;
+            setBusyId(rec.id);
+            try { await fireTransition({ data: { recordId: rec.id, trigger } }); await reload(); }
+            finally { setBusyId(null); }
+          },
+        }}
+      />
+    );
   }
 
   // agrupa nav
@@ -604,6 +646,79 @@ function LandingExperience({ projectName, niche, goal, pages, style, primary, ac
     </div>
   );
 }
+
+
+/* ============================================================
+ * SpecDrivenPublicShell — header público + nav por pages[] +
+ * renderização de TODAS as sections via SectionRenderer.
+ * Garante que landing/ecommerce/marketplace sigam EXATAMENTE a
+ * especificação (regra absoluta de geração da interface).
+ * ============================================================ */
+function SpecDrivenPublicShell({
+  projectName, niche, pages, currentPage, setView,
+  style, primary, accent, text, textMuted, rendererProps,
+}: {
+  projectName: string;
+  niche: string;
+  pages: Page[];
+  currentPage: Page | undefined;
+  setView: (slug: string) => void;
+  style: React.CSSProperties;
+  primary: string;
+  accent: string;
+  text: string;
+  textMuted: string;
+  rendererProps: Omit<RendererProps, "section">;
+}) {
+  const sectionLabels = pages.map((p) => p.title).filter(Boolean);
+  return (
+    <div className="min-h-full overflow-y-auto" style={style}>
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/25 px-5 py-3 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center gap-4">
+          <ExperienceNavSheet projectName={projectName} niche={niche} sections={sectionLabels} primary={primary} text={text} textMuted={textMuted} />
+          <div className="text-sm font-semibold" style={{ color: text }}>{projectName}</div>
+          <nav className="ml-4 hidden flex-1 items-center gap-4 text-xs md:flex" style={{ color: textMuted }}>
+            {pages.slice(0, 6).map((p) => {
+              const active = currentPage?.slug === p.slug;
+              return (
+                <button
+                  key={p.slug}
+                  onClick={() => setView(p.slug.replace(/^\/+/, ""))}
+                  className="rounded-full px-3 py-1 transition"
+                  style={{
+                    background: active ? `${primary}22` : "transparent",
+                    color: active ? text : textMuted,
+                    border: active ? `1px solid ${primary}55` : "1px solid transparent",
+                  }}
+                >
+                  {p.title}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </header>
+      <main className="mx-auto max-w-7xl space-y-6 px-5 py-8">
+        {currentPage && (
+          <div>
+            <div className="text-[11px] uppercase tracking-widest" style={{ color: textMuted }}>{niche || "Página"}</div>
+            <h1 className="mt-1 text-3xl font-semibold md:text-4xl" style={{ color: text }}>{currentPage.title}</h1>
+          </div>
+        )}
+        {(currentPage?.sections ?? []).map((sec, i) => (
+          <SectionRenderer key={`${currentPage?.slug}-${i}`} {...rendererProps} section={sec} />
+        ))}
+      </main>
+      <footer className="border-t border-white/10 px-5 py-8 text-sm" style={{ color: textMuted }}>
+        <div className="mx-auto flex max-w-7xl justify-between">
+          <span>{projectName}</span>
+          <span>Gerado pela Nexora a partir da especificação do projeto.</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
 
 function StorefrontExperience({ kind, projectName, niche, goal, entities, pages, records, style, primary, accent, text, textMuted }: PublicExperienceProps & { kind: "ecommerce" | "marketplace"; entities: Entity[]; records: Rec[] }) {
   const productEntity = entities.find((e) => /product|produto|listing|anuncio|item|catalog/.test(e.name)) ?? entities[0];

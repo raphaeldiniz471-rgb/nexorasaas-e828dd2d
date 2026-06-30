@@ -32,9 +32,11 @@ function normalizeHex(v: string) {
 }
 
 function extractLockedName(prompt: string) {
-  const m = prompt.match(/Nome(?:\s+(?:do\s+neg[óo]cio|da\s+loja|da\s+plataforma|do\s+projeto|do\s+aplicativo|da\s+empresa|da\s+barbearia|da\s+cl[íi]nica|do\s+restaurante|do\s+blog|do\s+marketplace|do\s+crm|do\s+erp|do\s+produto|da\s+oferta))?\s*[:\-]\s*"?([A-Za-zÀ-ÿ0-9][^\n"|]{1,60}?)"?\s*(?:\n|$|—|\.|,)/i);
+  const m = prompt.match(/Nome(?:\s+(?:do\s+neg[óo]cio|da\s+loja|da\s+plataforma|do\s+projeto|do\s+aplicativo|da\s+empresa|da\s+barbearia|da\s+cl[íi]nica|do\s+restaurante|do\s+blog|do\s+marketplace|do\s+crm|do\s+erp|do\s+produto|da\s+oferta))?\s*(?:[:\-]|é|e)\s*"?([A-Za-zÀ-ÿ0-9][^\n"|]{1,60}?)"?\s*(?:\n|$|—|\.|,)/i);
   return m?.[1]?.trim().replace(/\s+/g, " ") ?? "";
 }
+
+const LIGHT_TOKENS = { mood: "ivory", surface: "#FFFFFF", surfaceMuted: "#F8FAFC", text: "#0F172A", textMuted: "#475569", primary: "#0F172A", accent: "#2563EB" };
 
 function parseMoney(value: string) {
   const cleaned = value.replace(/[^\d,.]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
@@ -70,6 +72,10 @@ function applyUserBriefingLocks(spec: Record<string, unknown>, prompt: string) {
     const [, mood, surface, surfaceMuted, text, textMuted, primary, accent] = tokensMatch;
     const blueprint = ((spec.blueprint ?? {}) as Record<string, unknown>);
     blueprint.design = { ...((blueprint.design ?? {}) as Record<string, unknown>), mood, surface: normalizeHex(surface), surfaceMuted: normalizeHex(surfaceMuted), text: normalizeHex(text), textMuted: normalizeHex(textMuted), primary: normalizeHex(primary), accent: normalizeHex(accent), userLocked: true };
+    spec.blueprint = blueprint;
+  } else if (/\b(branco|branca|claro|clara|clean|light)\b/i.test(prompt)) {
+    const blueprint = ((spec.blueprint ?? {}) as Record<string, unknown>);
+    blueprint.design = { ...((blueprint.design ?? {}) as Record<string, unknown>), ...LIGHT_TOKENS, userLocked: true };
     spec.blueprint = blueprint;
   } else if (/design\.userLocked\s*=\s*true/i.test(prompt)) {
     const blueprint = ((spec.blueprint ?? {}) as Record<string, unknown>);

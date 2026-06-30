@@ -463,15 +463,19 @@ useEffect(() => {
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="p-6 space-y-6">
+          <div key={currentPage?.slug ?? "home"} className="mx-auto max-w-7xl px-6 py-8 space-y-8 animate-in fade-in slide-in-from-bottom-1 duration-500">
             {currentPage && (
               <div>
-                <h1 className="text-2xl font-semibold tracking-tight">{currentPage.title}</h1>
+                {currentPage.module && (
+                  <div className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.16em]" style={{ color: textMuted }}>{currentPage.module}</div>
+                )}
+                <h1 className="text-3xl font-semibold leading-tight tracking-tight md:text-[34px]" style={{ letterSpacing: "-0.02em" }}>{currentPage.title}</h1>
                 {currentPage === pages[0] && goal && (
-                  <p className="mt-1 text-sm text-slate-400 max-w-3xl">{goal}</p>
+                  <p className="mt-2 max-w-3xl text-[14px] leading-relaxed" style={{ color: textMuted }}>{goal}</p>
                 )}
               </div>
             )}
+
             {(currentPage?.sections ?? []).map((sec, i) => (
               <SectionRenderer
                 key={`${currentPage?.slug}-${i}`}

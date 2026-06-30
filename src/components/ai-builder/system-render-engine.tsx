@@ -590,18 +590,20 @@ function LandingExperience({ projectName, niche, goal, pages, style, primary, ac
   const value = copyLine(goal, `Uma página comercial completa para ${niche || "marcas ambiciosas"}, com narrativa clara, prova visual e chamadas de ação focadas em conversão.`);
   return (
     <div className="min-h-full overflow-y-auto" style={style}>
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/20 px-5 py-3 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/40 px-5 py-3 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <ExperienceNavSheet projectName={projectName} niche={niche} sections={sections} primary={primary} text={text} textMuted={textMuted} />
-            <div className="text-sm font-semibold">{projectName}</div>
+            <span className="inline-block h-6 w-6 rounded-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
+            <div className="text-sm font-semibold tracking-tight">{projectName}</div>
           </div>
-          <nav className="hidden items-center gap-5 text-xs md:flex" style={{ color: textMuted }}>
-            {sections.slice(0, 4).map((s) => <span key={s}>{s}</span>)}
+          <nav className="hidden items-center gap-5 text-[13px] md:flex" style={{ color: textMuted }}>
+            {sections.slice(0, 4).map((s) => <span key={s} className="cursor-pointer transition hover:text-white">{s}</span>)}
           </nav>
-          <Button size="sm" className="rounded-full text-white" style={{ background: primary }}>Começar agora</Button>
+          <Button size="sm" className="rounded-full text-white shadow-lg" style={{ background: primary, boxShadow: `0 8px 24px ${primary}66` }}>Começar agora</Button>
         </div>
       </header>
+
       <main>
         <section className="relative isolate overflow-hidden px-5 pb-20 pt-16 md:pt-24">
           <div className="absolute inset-0 -z-10" style={{ background: `linear-gradient(135deg, ${primary}44 0%, ${accent}22 38%, transparent 72%), linear-gradient(180deg, rgba(255,255,255,.08), transparent 45%)` }} />
@@ -673,22 +675,26 @@ function SpecDrivenPublicShell({
   const sectionLabels = pages.map((p) => p.title).filter(Boolean);
   return (
     <div className="min-h-full overflow-y-auto" style={style}>
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/25 px-5 py-3 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/40 px-5 py-3 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-7xl items-center gap-4">
           <ExperienceNavSheet projectName={projectName} niche={niche} sections={sectionLabels} primary={primary} text={text} textMuted={textMuted} />
-          <div className="text-sm font-semibold" style={{ color: text }}>{projectName}</div>
-          <nav className="ml-4 hidden flex-1 items-center gap-4 text-xs md:flex" style={{ color: textMuted }}>
+          <div className="flex items-center gap-2.5">
+            <span className="inline-block h-6 w-6 rounded-lg shadow-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
+            <div className="text-sm font-semibold tracking-tight" style={{ color: text }}>{projectName}</div>
+          </div>
+          <nav className="ml-6 hidden flex-1 items-center gap-1 text-[13px] md:flex" style={{ color: textMuted }}>
             {pages.slice(0, 6).map((p) => {
               const active = currentPage?.slug === p.slug;
               return (
                 <button
                   key={p.slug}
                   onClick={() => setView(p.slug.replace(/^\/+/, ""))}
-                  className="rounded-full px-3 py-1 transition"
+                  className="rounded-full px-3.5 py-1.5 font-medium transition-all duration-200 hover:text-white"
                   style={{
-                    background: active ? `${primary}22` : "transparent",
+                    background: active ? `linear-gradient(135deg, ${primary}33, ${accent}22)` : "transparent",
                     color: active ? text : textMuted,
-                    border: active ? `1px solid ${primary}55` : "1px solid transparent",
+                    border: active ? `1px solid ${primary}66` : "1px solid transparent",
+                    boxShadow: active ? `0 0 20px ${primary}33, inset 0 1px 0 rgba(255,255,255,.08)` : "none",
                   }}
                 >
                   {p.title}
@@ -698,26 +704,40 @@ function SpecDrivenPublicShell({
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl space-y-6 px-5 py-8">
+      <main className="mx-auto max-w-7xl space-y-8 px-5 py-10 md:py-14">
         {currentPage && (
-          <div>
-            <div className="text-[11px] uppercase tracking-widest" style={{ color: textMuted }}>{niche || "Página"}</div>
-            <h1 className="mt-1 text-3xl font-semibold md:text-4xl" style={{ color: text }}>{currentPage.title}</h1>
+          <div className="animate-fade-in">
+            <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: textMuted }}>
+              <span className="inline-block h-px w-8" style={{ background: `linear-gradient(90deg, ${primary}, transparent)` }} />
+              {niche || "Página"}
+            </div>
+            <h1
+              className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl"
+              style={{ backgroundImage: `linear-gradient(135deg, ${text} 30%, ${accent})`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}
+            >
+              {currentPage.title}
+            </h1>
           </div>
         )}
         {(currentPage?.sections ?? []).map((sec, i) => (
-          <SectionRenderer key={`${currentPage?.slug}-${i}`} {...rendererProps} section={sec} />
+          <div key={`${currentPage?.slug}-${i}`} className="animate-fade-in" style={{ animationDelay: `${Math.min(i, 6) * 60}ms`, animationFillMode: "both" }}>
+            <SectionRenderer {...rendererProps} section={sec} />
+          </div>
         ))}
       </main>
       <footer className="border-t border-white/10 px-5 py-8 text-sm" style={{ color: textMuted }}>
-        <div className="mx-auto flex max-w-7xl justify-between">
-          <span>{projectName}</span>
+        <div className="mx-auto flex max-w-7xl items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="inline-block h-4 w-4 rounded" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }} />
+            <span>{projectName}</span>
+          </div>
           <span>Gerado pela Nexora a partir da especificação do projeto.</span>
         </div>
       </footer>
     </div>
   );
 }
+
 
 
 function StorefrontExperience({ kind, projectName, niche, goal, entities, pages, records, style, primary, accent, text, textMuted }: PublicExperienceProps & { kind: "ecommerce" | "marketplace"; entities: Entity[]; records: Rec[] }) {
@@ -729,27 +749,38 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
   const demoProducts = productRecords.length ? productRecords.slice(0, 6).map((r) => ({ name: pickTitle(r.data, productEntity?.schema?.fields ?? []), price: Number(Object.values(r.data).find((v) => typeof v === "number") ?? 129), state: r.state ?? "Disponível" })) : categories.slice(0, 6).map((c, i) => ({ name: c, price: [129, 189, 249, 319, 459, 690][i] ?? 199, state: kind === "marketplace" ? "Vendedor verificado" : "Pronta entrega" }));
   return (
     <div className="min-h-full overflow-y-auto" style={style}>
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/25 px-5 py-3 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/40 px-5 py-3 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-7xl items-center gap-4">
           <ExperienceNavSheet projectName={title} niche={niche} sections={categories} primary={primary} text={text} textMuted={textMuted} />
-          <div className="text-sm font-semibold">{title}</div>
-          <div className="relative hidden flex-1 md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: textMuted }} /><Input className="rounded-full border-white/10 bg-white/10 pl-9 text-slate-100" placeholder={kind === "marketplace" ? "Buscar lojas, vendedores ou produtos" : "Buscar produtos"} /></div>
-          <Button size="icon" variant="outline" className="rounded-full border-white/15 bg-white/10 text-slate-100"><Heart className="h-4 w-4" /></Button>
-          <Button size="icon" className="rounded-full text-white" style={{ background: primary }}><ShoppingCart className="h-4 w-4" /></Button>
+          <div className="flex items-center gap-2.5">
+            <span className="inline-block h-6 w-6 rounded-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
+            <div className="text-sm font-semibold tracking-tight">{title}</div>
+          </div>
+          <div className="relative hidden flex-1 md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: textMuted }} /><Input className="rounded-full border-white/10 bg-white/10 pl-9 text-slate-100 placeholder:text-slate-400" placeholder={kind === "marketplace" ? "Buscar lojas, vendedores ou produtos" : "Buscar produtos"} /></div>
+          <Button size="icon" variant="outline" className="rounded-full border-white/15 bg-white/10 text-slate-100 hover:bg-white/15"><Heart className="h-4 w-4" /></Button>
+          <Button size="icon" className="rounded-full text-white shadow-lg" style={{ background: primary, boxShadow: `0 8px 24px ${primary}66` }}><ShoppingCart className="h-4 w-4" /></Button>
         </div>
       </header>
       <main>
-        <section className="px-5 py-10 md:py-14">
-          <div className="mx-auto grid max-w-7xl gap-6 md:grid-cols-[1.25fr_.75fr]">
-            <div className="rounded-[2rem] border border-white/10 p-8 md:p-12" style={{ background: `linear-gradient(135deg, ${primary}33, ${accent}18)` }}>
-              <div className="text-xs uppercase tracking-widest" style={{ color: textMuted }}>{kind === "marketplace" ? "Marketplace" : "E-commerce"}</div>
-              <h1 className="mt-3 max-w-3xl text-4xl font-semibold md:text-6xl" style={{ color: text }}>{title}</h1>
+        <section className="relative px-5 py-12 md:py-20">
+          <div aria-hidden className="pointer-events-none absolute inset-0 opacity-60" style={{ backgroundImage: `radial-gradient(60% 50% at 20% 20%, ${primary}26, transparent 60%), radial-gradient(40% 40% at 90% 80%, ${accent}22, transparent 60%)` }} />
+          <div className="relative mx-auto grid max-w-7xl gap-6 md:grid-cols-[1.25fr_.75fr]">
+            <div className="animate-fade-in rounded-[2rem] border border-white/10 p-8 backdrop-blur-xl md:p-12" style={{ background: `linear-gradient(135deg, ${primary}33, ${accent}18), rgba(255,255,255,0.03)`, boxShadow: `inset 0 1px 0 rgba(255,255,255,.08), 0 30px 80px -40px ${primary}88` }}>
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: textMuted }}>
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: accent, boxShadow: `0 0 8px ${accent}` }} />
+                {kind === "marketplace" ? "Marketplace" : "E-commerce"}
+              </span>
+              <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight md:text-6xl" style={{ backgroundImage: `linear-gradient(135deg, ${text}, ${accent})`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{title}</h1>
               <p className="mt-4 max-w-2xl leading-7" style={{ color: textMuted }}>{subtitle}</p>
-              <Button className="mt-8 rounded-full px-6 text-white" style={{ background: primary }}>Comprar agora</Button>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Button className="rounded-full px-6 text-white shadow-lg" style={{ background: primary, boxShadow: `0 12px 32px ${primary}66` }}>Comprar agora</Button>
+                <Button variant="outline" className="rounded-full border-white/15 bg-white/5 px-6 text-slate-100 hover:bg-white/10">Ver catálogo</Button>
+              </div>
             </div>
-            <div className="grid gap-3">{categories.slice(0, 3).map((c, i) => <div key={c} className="rounded-3xl border border-white/10 bg-white/[0.06] p-5"><div className="text-3xl font-semibold" style={{ color: i === 1 ? accent : primary }}>{i + 1}</div><div className="mt-8 font-medium">{c}</div></div>)}</div>
+            <div className="grid gap-3">{categories.slice(0, 3).map((c, i) => <div key={c} className="rounded-3xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-white/[0.09]"><div className="text-3xl font-semibold" style={{ color: i === 1 ? accent : primary }}>0{i + 1}</div><div className="mt-8 font-medium">{c}</div></div>)}</div>
           </div>
         </section>
+
         <section className="px-5 pb-16">
           <div className="mx-auto max-w-7xl">
             <div className="mb-5 flex items-end justify-between"><div><h2 className="text-2xl font-semibold">{kind === "marketplace" ? "Vitrines em destaque" : "Produtos em destaque"}</h2><p className="mt-1 text-sm" style={{ color: textMuted }}>Catálogo, filtros, carrinho, favoritos e checkout já representados no preview.</p></div><Button variant="outline" className="hidden rounded-full border-white/15 bg-white/10 text-slate-100 md:inline-flex">Ver tudo</Button></div>

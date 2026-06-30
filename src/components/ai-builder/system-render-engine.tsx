@@ -1496,7 +1496,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
   );
 }
 
-function TabsBlock({ section, entities, records, primary }: { section: Section; entities: Entity[]; records: Rec[]; primary: string }) {
+function TabsBlock({ section, entities, records, primary, onEdit, onCreate }: { section: Section; entities: Entity[]; records: Rec[]; primary: string; onEdit?: (rec: Rec, entity: string) => void; onCreate?: (entity: string) => void }) {
   const [tab, setTab] = useState(0);
   const tabs = entities.slice(0, 4);
   if (!tabs.length) return null;
@@ -1506,7 +1506,14 @@ function TabsBlock({ section, entities, records, primary }: { section: Section; 
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="text-sm font-medium">{section.title || "Visões"}</div>
-        <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-slate-400">{records.filter((r) => r.entity_name === active.name).length} reg.</span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-slate-400">{records.filter((r) => r.entity_name === active.name).length} reg.</span>
+          {onCreate && (
+            <Button size="sm" className="h-7 rounded-full px-3 text-[11px] text-white" style={{ background: primary }} onClick={() => onCreate(active.name)}>
+              <Plus className="mr-1 h-3 w-3" /> Novo
+            </Button>
+          )}
+        </div>
       </div>
       <div className="flex flex-wrap gap-1 border-b border-white/5">
         {tabs.map((t, i) => (
@@ -1524,16 +1531,18 @@ function TabsBlock({ section, entities, records, primary }: { section: Section; 
           </div>
         )}
         {rows.map((r) => (
-          <div key={r.id} className="flex items-center gap-3 rounded-md bg-black/20 px-3 py-2 text-sm">
+          <button key={r.id} type="button" onClick={() => onEdit?.(r, active.name)} disabled={!onEdit}
+            className="flex w-full items-center gap-3 rounded-md bg-black/20 px-3 py-2 text-left text-sm transition hover:bg-black/30 disabled:cursor-default">
             <span className="grid h-7 w-7 place-items-center rounded-md" style={{ background: `${primary}1f`, color: primary }}>{iconFor(active.name)}</span>
             <span className="flex-1 truncate text-slate-200">{pickTitle(r.data, active.schema?.fields ?? [])}</span>
             <span className="text-[10px] text-slate-500">{r.state ?? "—"}</span>
-          </div>
+          </button>
         ))}
       </div>
     </Card>
   );
 }
+
 
 function Stepper({ section, primary }: { section: Section; primary: string }) {
   const steps = (Array.isArray(section.props?.steps) ? section.props!.steps as string[] : ["Iniciar", "Configurar", "Concluir"]);

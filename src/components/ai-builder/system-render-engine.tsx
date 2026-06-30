@@ -554,6 +554,12 @@ useEffect(() => {
           }}
         />
       )}
+      <IntegrationsDialog
+        open={integrationsOpen}
+        onOpenChange={setIntegrationsOpen}
+        integrations={integrations}
+        setIntegrations={setIntegrations}
+      />
     </div>
   );
 }

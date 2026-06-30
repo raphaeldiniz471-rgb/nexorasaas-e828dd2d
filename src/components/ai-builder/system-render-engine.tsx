@@ -41,6 +41,8 @@ import {
   MapPin, Receipt, ListChecks, Zap, ShieldCheck, KeyRound, Globe2, Menu,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { IntegrationsDialog, type IntegrationConfig } from "@/components/IntegrationsDialog";
+import { Plug } from "lucide-react";
 
 /* ============================================================
  * Tipos

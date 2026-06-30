@@ -32,7 +32,7 @@ function normalizeHex(v: string) {
 }
 
 function extractLockedName(prompt: string) {
-  const m = prompt.match(/Nome(?:\s+(?:do\s+neg[óo]cio|da\s+loja|da\s+plataforma|do\s+projeto|do\s+aplicativo|da\s+empresa|da\s+barbearia|da\s+cl[íi]nica|do\s+restaurante|do\s+blog|do\s+marketplace|do\s+crm|do\s+erp|do\s+produto|da\s+oferta))?\s*(?:[:\-]|é|e)\s*"?([A-Za-zÀ-ÿ0-9][^\n"|]{1,60}?)"?\s*(?:\n|$|—|\.|,)/i);
+  const m = prompt.match(/Nome(?:\s+(?:do\s+neg[óo]cio|da\s+loja|da\s+plataforma|do\s+projeto|do\s+aplicativo|da\s+empresa|da\s+barbearia|da\s+cl[íi]nica|do\s+restaurante|do\s+blog|do\s+marketplace|do\s+crm|do\s+erp|do\s+produto|da\s+oferta))?\s*(?:[:\-]|é)\s*"?([A-Za-zÀ-ÿ0-9][^\n"|]{1,60}?)"?\s*(?:\n|$|—|\.|,)/i);
   return m?.[1]?.trim().replace(/\s+/g, " ") ?? "";
 }
 

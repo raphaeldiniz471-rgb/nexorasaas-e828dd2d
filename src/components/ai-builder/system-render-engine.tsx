@@ -459,6 +459,21 @@ useEffect(() => {
                 <Plus className="mr-1 h-4 w-4" /> Novo
               </Button>
             )}
+            {!readOnly && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
+                onClick={() => setIntegrationsOpen(true)}
+                title="Adicionar integração"
+              >
+                <Plug className="mr-1 h-4 w-4" />
+                <span className="hidden sm:inline">Adicionar integração</span>
+                {integrations.length > 0 && (
+                  <span className="ml-2 rounded-full bg-emerald-400/20 px-1.5 text-[10px] text-emerald-300">{integrations.length}</span>
+                )}
+              </Button>
+            )}
             <div className="hidden h-9 items-center gap-2 rounded-full border border-white/10 bg-white/5 pl-1 pr-3 sm:flex">
               <span className="grid h-7 w-7 place-items-center rounded-full text-[11px] font-semibold text-white" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>{(projectName[0] || "N").toUpperCase()}</span>
               <span className="text-xs font-medium" style={{ color: text }}>Admin</span>

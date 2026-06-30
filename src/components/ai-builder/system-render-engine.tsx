@@ -353,8 +353,9 @@ useEffect(() => {
     return acc;
   }, {});
 
-  const ctxEntity = currentPage?.entity ? entities.find((e) => e.name === currentPage.entity) : undefined;
+  const ctxEntity = (currentPage?.entity ? entities.find((e) => e.name === currentPage.entity) : undefined) ?? entities[0];
   const canCreateHere = ctxEntity ? can(permissions, "admin", ctxEntity.name, "can_create") : false;
+
 
   return (
     <div className="flex h-full overflow-hidden" style={themeStyle}>

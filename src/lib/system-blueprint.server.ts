@@ -91,7 +91,15 @@ Regras OBRIGATÓRIAS:
 - Para cada página, defina seções concretas em "sections" (kind ∈ hero, banner, benefits, features, testimonials, faq, cta, product-grid, category-grid, cart, checkout, sellers, customer-area, kpi-grid, table, kanban, chart-line, chart-bar, chart-donut, calendar, activity-feed, form, detail, gallery, map, timeline, settings-form, filters).
 - Navegação agrupada por contexto quando fizer sentido.
 - O bloco "design" é OBRIGATÓRIO. Escolha paleta, fonte, densidade e layout que combinem com o nicho/marca (ex.: clínica = ivory + sans + spacious; fintech = midnight + display + comfortable; food = sunset + serif + comfortable). NUNCA devolva sempre o mesmo midnight/indigo.
-- Cores em HEX 6 dígitos. Garanta contraste (text claro sobre surface escuro e vice-versa).`;
+- Cores em HEX 6 dígitos. Garanta contraste (text claro sobre surface escuro e vice-versa).
+
+REGRA ABSOLUTA DE GERAÇÃO DA INTERFACE (prioridade máxima, igual à identidade visual):
+- A interface final é construída EXCLUSIVAMENTE a partir desta especificação. PROIBIDO usar template fixo como estrutura principal.
+- "pages" DEVE conter TODAS as páginas/dashboards/abas/áreas pedidas (admin, cliente, autenticação, fluxos, relatórios, configurações etc.). Nada implícito — se foi pedido, está aqui.
+- Cada página DEVE listar em "sections" TODOS os componentes reais que aparecem nela (forms, tabelas, gráficos, cards, KPIs, kanban, calendário, chat, galeria, integrações etc.). Vazio = a página não renderiza nada — é proibido.
+- "navigation" DEVE refletir a arquitetura completa (admin + cliente + auth), nunca apenas as entidades.
+- Proibido: ignorar páginas/componentes/módulos/navegação do prompt, substituir por templates genéricos, mostrar só CRUD quando o pedido é aplicação completa, derivar navegação só de entidades.
+- O Preview renderizará exatamente o que estiver aqui. Cada projeto é uma aplicação NOVA e ÚNICA — nunca dois projetos com a mesma arquitetura.`;
 
 function extractJson(text: string): string {
   const m = text.match(/```json\s*([\s\S]*?)```/i) || text.match(/```\s*([\s\S]*?)```/);

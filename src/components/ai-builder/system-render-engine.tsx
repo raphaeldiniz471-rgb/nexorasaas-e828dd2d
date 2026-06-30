@@ -41,6 +41,8 @@ import {
   MapPin, Receipt, ListChecks, Zap, ShieldCheck, KeyRound, Globe2, Menu,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { IntegrationsDialog, type IntegrationConfig } from "@/components/IntegrationsDialog";
+import { Plug } from "lucide-react";
 
 /* ============================================================
  * Tipos
@@ -164,6 +166,8 @@ export function SystemRenderEngine({
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<{ rec?: Rec; entity: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [integrationsOpen, setIntegrationsOpen] = useState(false);
+  const [integrations, setIntegrations] = useState<IntegrationConfig[]>([]);
 
   const reload = async () => {
     if (readOnly) return;
@@ -455,6 +459,21 @@ useEffect(() => {
                 <Plus className="mr-1 h-4 w-4" /> Novo
               </Button>
             )}
+            {!readOnly && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
+                onClick={() => setIntegrationsOpen(true)}
+                title="Adicionar integração"
+              >
+                <Plug className="mr-1 h-4 w-4" />
+                <span className="hidden sm:inline">Adicionar integração</span>
+                {integrations.length > 0 && (
+                  <span className="ml-2 rounded-full bg-emerald-400/20 px-1.5 text-[10px] text-emerald-300">{integrations.length}</span>
+                )}
+              </Button>
+            )}
             <div className="hidden h-9 items-center gap-2 rounded-full border border-white/10 bg-white/5 pl-1 pr-3 sm:flex">
               <span className="grid h-7 w-7 place-items-center rounded-full text-[11px] font-semibold text-white" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>{(projectName[0] || "N").toUpperCase()}</span>
               <span className="text-xs font-medium" style={{ color: text }}>Admin</span>
@@ -535,6 +554,12 @@ useEffect(() => {
           }}
         />
       )}
+      <IntegrationsDialog
+        open={integrationsOpen}
+        onOpenChange={setIntegrationsOpen}
+        integrations={integrations}
+        setIntegrations={setIntegrations}
+      />
     </div>
   );
 }
@@ -1609,7 +1634,7 @@ function RecordDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-lg border-white/10 bg-[var(--nx-surface-muted)] text-slate-100">
+      <DialogContent className="max-w-lg border-white/10 bg-slate-950 text-slate-100 shadow-2xl">
         <DialogHeader>
           <DialogTitle>{record ? "Editar" : "Novo"} · {prettyName(entity.label ?? entity.name)}</DialogTitle>
         </DialogHeader>

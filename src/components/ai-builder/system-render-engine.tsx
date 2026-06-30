@@ -353,30 +353,37 @@ useEffect(() => {
     return acc;
   }, {});
 
-  const ctxEntity = currentPage?.entity ? entities.find((e) => e.name === currentPage.entity) : undefined;
+  const ctxEntity = (currentPage?.entity ? entities.find((e) => e.name === currentPage.entity) : undefined) ?? entities[0];
   const canCreateHere = ctxEntity ? can(permissions, "admin", ctxEntity.name, "can_create") : false;
+
 
   return (
     <div className="flex h-full overflow-hidden" style={themeStyle}>
       {/* Sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-white/5 md:flex" style={{ background: surfaceMuted }}>
-        <div className="border-b border-white/5 px-4 py-4">
-          <div className="text-[10px] uppercase tracking-widest text-slate-500">{niche || "Aplicação"}</div>
-          <div className="mt-0.5 truncate text-sm font-semibold">{projectName}</div>
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-white/[0.06] md:flex" style={{ background: surfaceMuted }}>
+        <div className="border-b border-white/[0.06] px-5 py-5">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-8 w-8 place-items-center rounded-[10px] text-[11px] font-semibold text-white" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 6px 24px ${primary}55, inset 0 1px 0 rgba(255,255,255,.18)` }}>{(projectName[0] || "N").toUpperCase()}</span>
+            <div className="min-w-0">
+              <div className="truncate text-[13px] font-semibold leading-tight tracking-tight" style={{ color: text }}>{projectName}</div>
+              <div className="truncate text-[10px] uppercase tracking-[0.14em]" style={{ color: textMuted }}>{niche || "Workspace"}</div>
+            </div>
+          </div>
         </div>
-        <nav className="flex-1 overflow-y-auto p-2">
+        <nav className="flex-1 overflow-y-auto px-2 py-3">
           {Object.entries(groups).map(([group, items]) => (
-            <div key={group}>
-              <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">{group}</div>
+            <div key={group} className="mb-4">
+              <div className="px-3 pb-1.5 text-[10px] font-medium uppercase tracking-[0.16em]" style={{ color: textMuted }}>{group}</div>
               {items.map((n) => {
                 const slug = n.route.replace(/^\/+/, "");
                 const active = (currentPage?.slug ?? "") === slug || `/${currentPage?.slug ?? ""}` === n.route;
                 return (
                   <button key={n.route} onClick={() => { setView(slug); setPage(1); setQuery(""); }}
-                    className={`mt-0.5 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition ${
-                      active ? "bg-[var(--nx-primary)]/15 text-[var(--nx-primary)]" : "text-slate-300 hover:bg-white/5"
+                    className={`relative mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] transition-all duration-200 ${
+                      active ? "bg-white/[0.07] font-medium text-white" : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-100"
                     }`}>
-                    {iconFor(n.icon || n.label || slug)}
+                    {active && <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full" style={{ background: primary, boxShadow: `0 0 12px ${primary}` }} />}
+                    <span className={active ? "" : "opacity-70"}>{iconFor(n.icon || n.label || slug)}</span>
                     <span className="flex-1 truncate">{n.label}</span>
                   </button>
                 );
@@ -386,9 +393,10 @@ useEffect(() => {
         </nav>
       </aside>
 
+
       {/* Main */}
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between gap-2 border-b border-white/5 px-3 sm:px-4 backdrop-blur" style={{ background: `${surfaceMuted}cc` }}>
+        <header className="flex h-16 items-center justify-between gap-2 border-b border-white/[0.06] px-4 sm:px-6 backdrop-blur-2xl" style={{ background: `${surfaceMuted}d9` }}>
           <div className="flex min-w-0 items-center gap-2">
             <Sheet>
               <SheetTrigger asChild>
@@ -436,7 +444,7 @@ useEffect(() => {
           <div className="flex items-center gap-2">
             <div className="relative hidden md:block">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
-              <Input placeholder="Buscar em tudo…" className="h-9 w-56 rounded-full border-white/10 bg-white/5 pl-8 text-xs text-slate-200 placeholder:text-slate-500" />
+              <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Buscar registros…" className="h-9 w-64 rounded-full border-white/10 bg-white/[0.04] pl-8 text-xs text-slate-200 placeholder:text-slate-500 focus-visible:ring-1 focus-visible:ring-white/20" />
             </div>
             <button type="button" aria-label="Notificações" className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10">
               <Bell className="h-4 w-4" />
@@ -455,15 +463,19 @@ useEffect(() => {
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="p-6 space-y-6">
+          <div key={currentPage?.slug ?? "home"} className="mx-auto max-w-7xl px-6 py-8 space-y-8 animate-in fade-in slide-in-from-bottom-1 duration-500">
             {currentPage && (
               <div>
-                <h1 className="text-2xl font-semibold tracking-tight">{currentPage.title}</h1>
+                {currentPage.module && (
+                  <div className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.16em]" style={{ color: textMuted }}>{currentPage.module}</div>
+                )}
+                <h1 className="text-3xl font-semibold leading-tight tracking-tight md:text-[34px]" style={{ letterSpacing: "-0.02em" }}>{currentPage.title}</h1>
                 {currentPage === pages[0] && goal && (
-                  <p className="mt-1 text-sm text-slate-400 max-w-3xl">{goal}</p>
+                  <p className="mt-2 max-w-3xl text-[14px] leading-relaxed" style={{ color: textMuted }}>{goal}</p>
                 )}
               </div>
             )}
+
             {(currentPage?.sections ?? []).map((sec, i) => (
               <SectionRenderer
                 key={`${currentPage?.slug}-${i}`}
@@ -917,7 +929,8 @@ function SectionRenderer(p: RendererProps) {
     return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;
 
   if (kind === "tabs")
-    return <TabsBlock section={section} entities={p.entities} records={p.records} primary={p.primary} />;
+    return <TabsBlock section={section} entities={p.entities} records={p.records} primary={p.primary} onEdit={p.onEdit} onCreate={p.onCreate} />;
+
 
   if (kind === "wizard" || kind === "stepper")
     return <Stepper section={section} primary={p.primary} />;
@@ -1483,7 +1496,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
   );
 }
 
-function TabsBlock({ section, entities, records, primary }: { section: Section; entities: Entity[]; records: Rec[]; primary: string }) {
+function TabsBlock({ section, entities, records, primary, onEdit, onCreate }: { section: Section; entities: Entity[]; records: Rec[]; primary: string; onEdit?: (rec: Rec, entity: string) => void; onCreate?: (entity: string) => void }) {
   const [tab, setTab] = useState(0);
   const tabs = entities.slice(0, 4);
   if (!tabs.length) return null;
@@ -1493,7 +1506,14 @@ function TabsBlock({ section, entities, records, primary }: { section: Section; 
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="text-sm font-medium">{section.title || "Visões"}</div>
-        <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-slate-400">{records.filter((r) => r.entity_name === active.name).length} reg.</span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-slate-400">{records.filter((r) => r.entity_name === active.name).length} reg.</span>
+          {onCreate && (
+            <Button size="sm" className="h-7 rounded-full px-3 text-[11px] text-white" style={{ background: primary }} onClick={() => onCreate(active.name)}>
+              <Plus className="mr-1 h-3 w-3" /> Novo
+            </Button>
+          )}
+        </div>
       </div>
       <div className="flex flex-wrap gap-1 border-b border-white/5">
         {tabs.map((t, i) => (
@@ -1511,16 +1531,18 @@ function TabsBlock({ section, entities, records, primary }: { section: Section; 
           </div>
         )}
         {rows.map((r) => (
-          <div key={r.id} className="flex items-center gap-3 rounded-md bg-black/20 px-3 py-2 text-sm">
+          <button key={r.id} type="button" onClick={() => onEdit?.(r, active.name)} disabled={!onEdit}
+            className="flex w-full items-center gap-3 rounded-md bg-black/20 px-3 py-2 text-left text-sm transition hover:bg-black/30 disabled:cursor-default">
             <span className="grid h-7 w-7 place-items-center rounded-md" style={{ background: `${primary}1f`, color: primary }}>{iconFor(active.name)}</span>
             <span className="flex-1 truncate text-slate-200">{pickTitle(r.data, active.schema?.fields ?? [])}</span>
             <span className="text-[10px] text-slate-500">{r.state ?? "—"}</span>
-          </div>
+          </button>
         ))}
       </div>
     </Card>
   );
 }
+
 
 function Stepper({ section, primary }: { section: Section; primary: string }) {
   const steps = (Array.isArray(section.props?.steps) ? section.props!.steps as string[] : ["Iniciar", "Configurar", "Concluir"]);

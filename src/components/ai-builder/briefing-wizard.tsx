@@ -342,6 +342,28 @@ const PRETTY_LABELS: Record<string, string> = {
   insurance: "Convênios",
 };
 
+// Mapa de paletas escolhidas pelo usuário → tokens hex (orienta o gerador de design).
+const PALETTE_TOKENS: Record<string, { mood: string; primary: string; accent: string; surface: string; surfaceMuted: string; text: string; textMuted: string }> = {
+  "preto e dourado":     { mood: "luxury",   primary: "#D4AF37", accent: "#F2D27A", surface: "#0B0B0B", surfaceMuted: "#1A1A1A", text: "#F5F5F5", textMuted: "#A3A3A3" },
+  "preto e vermelho":    { mood: "bold",     primary: "#E11D48", accent: "#FB7185", surface: "#0B0B0B", surfaceMuted: "#171717", text: "#F5F5F5", textMuted: "#A3A3A3" },
+  "azul e branco":       { mood: "clean",    primary: "#2563EB", accent: "#60A5FA", surface: "#FFFFFF", surfaceMuted: "#F1F5F9", text: "#0F172A", textMuted: "#475569" },
+  "azul escuro premium": { mood: "midnight", primary: "#3B82F6", accent: "#60A5FA", surface: "#0B1220", surfaceMuted: "#111827", text: "#F8FAFC", textMuted: "#94A3B8" },
+  "verde e branco":      { mood: "fresh",    primary: "#16A34A", accent: "#4ADE80", surface: "#FFFFFF", surfaceMuted: "#F0FDF4", text: "#0F172A", textMuted: "#475569" },
+  "roxo moderno":        { mood: "neon",     primary: "#7C3AED", accent: "#A78BFA", surface: "#0B0B12", surfaceMuted: "#15131F", text: "#F5F3FF", textMuted: "#A1A1AA" },
+  "vermelho premium":    { mood: "luxury",   primary: "#DC2626", accent: "#F87171", surface: "#0B0B0B", surfaceMuted: "#171717", text: "#FAFAFA", textMuted: "#A3A3A3" },
+  "preto e branco":      { mood: "mono",     primary: "#0F172A", accent: "#475569", surface: "#FFFFFF", surfaceMuted: "#F5F5F5", text: "#0F172A", textMuted: "#525252" },
+  "branco":              { mood: "ivory",    primary: "#0F172A", accent: "#2563EB", surface: "#FFFFFF", surfaceMuted: "#F8FAFC", text: "#0F172A", textMuted: "#475569" },
+  "claro":               { mood: "ivory",    primary: "#0F172A", accent: "#2563EB", surface: "#FFFFFF", surfaceMuted: "#F8FAFC", text: "#0F172A", textMuted: "#475569" },
+};
+
+function resolvePaletteTokens(answer: string) {
+  if (!answer) return null;
+  const norm = answer.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  if (PALETTE_TOKENS[norm]) return PALETTE_TOKENS[norm];
+  for (const key of Object.keys(PALETTE_TOKENS)) if (norm.includes(key)) return PALETTE_TOKENS[key];
+  return null;
+}
+
 function fmtAnswer(v: string): string {
   if (!v) return "";
   if (v.includes("\n")) return "\n  " + v.split("\n").map((l) => l.trim()).filter(Boolean).join("\n  ");
@@ -362,11 +384,30 @@ export function buildBriefing(
         .map(([k, n]) => `- ${PRETTY_LABELS[k] ?? k}: ${n} arquivo(s) enviado(s) pelo cliente`)
     : [];
   if (lines.length === 0 && fileLines.length === 0) return "";
+
+  // RESTRIÇÕES OBRIGATÓRIAS — respeitadas por LLM, blueprint planner e fallback local.
+  const brand = (answers.brandName || answers.product || "").trim();
+  const paletteAnswer = (answers.paleta || "").trim();
+  const tokens = resolvePaletteTokens(paletteAnswer);
+  const locks: string[] = [];
+  if (brand) locks.push(`- Nome do negócio: "${brand}" — use EXATAMENTE este nome. PROIBIDO inventar outro (ex.: PrimeLoja, ClientFlow, Cartiva, VitrineX).`);
+  if (paletteAnswer) {
+    locks.push(`- Paleta escolhida: "${paletteAnswer}". USE como identidade final. PROIBIDO trocar por tema escuro/indigo padrão.`);
+    if (tokens) {
+      locks.push(`- Tokens obrigatórios: mood=${tokens.mood} surface=${tokens.surface} surfaceMuted=${tokens.surfaceMuted} text=${tokens.text} textMuted=${tokens.textMuted} primary=${tokens.primary} accent=${tokens.accent}.`);
+      locks.push(`- design.userLocked = true (não aplicar auto-revalidação de design).`);
+    }
+  }
+  if (answers.logo === "Não") {
+    locks.push(`- Sem logotipo: NÃO inferir nicho/nome a partir disso. Gerar wordmark usando exatamente o "Nome do negócio" acima.`);
+  }
+
   return [
     "",
     "",
     "═══ BRIEFING DO CLIENTE ═══",
     category ? `Categoria identificada: ${CATEGORY_LABEL[category]}` : "",
+    ...(locks.length ? ["", "▶ RESTRIÇÕES OBRIGATÓRIAS (prioridade máxima — não podem ser sobrescritas):", ...locks, ""] : []),
     ...lines,
     ...fileLines,
     "Use estas informações como contexto principal: design, layout, copy, imagens, CTAs e estrutura de seções devem refletir essas escolhas.",

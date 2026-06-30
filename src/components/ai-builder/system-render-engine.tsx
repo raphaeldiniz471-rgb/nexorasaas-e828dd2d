@@ -590,18 +590,20 @@ function LandingExperience({ projectName, niche, goal, pages, style, primary, ac
   const value = copyLine(goal, `Uma página comercial completa para ${niche || "marcas ambiciosas"}, com narrativa clara, prova visual e chamadas de ação focadas em conversão.`);
   return (
     <div className="min-h-full overflow-y-auto" style={style}>
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/20 px-5 py-3 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-black/40 px-5 py-3 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <ExperienceNavSheet projectName={projectName} niche={niche} sections={sections} primary={primary} text={text} textMuted={textMuted} />
-            <div className="text-sm font-semibold">{projectName}</div>
+            <span className="inline-block h-6 w-6 rounded-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
+            <div className="text-sm font-semibold tracking-tight">{projectName}</div>
           </div>
-          <nav className="hidden items-center gap-5 text-xs md:flex" style={{ color: textMuted }}>
-            {sections.slice(0, 4).map((s) => <span key={s}>{s}</span>)}
+          <nav className="hidden items-center gap-5 text-[13px] md:flex" style={{ color: textMuted }}>
+            {sections.slice(0, 4).map((s) => <span key={s} className="cursor-pointer transition hover:text-white">{s}</span>)}
           </nav>
-          <Button size="sm" className="rounded-full text-white" style={{ background: primary }}>Começar agora</Button>
+          <Button size="sm" className="rounded-full text-white shadow-lg" style={{ background: primary, boxShadow: `0 8px 24px ${primary}66` }}>Começar agora</Button>
         </div>
       </header>
+
       <main>
         <section className="relative isolate overflow-hidden px-5 pb-20 pt-16 md:pt-24">
           <div className="absolute inset-0 -z-10" style={{ background: `linear-gradient(135deg, ${primary}44 0%, ${accent}22 38%, transparent 72%), linear-gradient(180deg, rgba(255,255,255,.08), transparent 45%)` }} />

@@ -250,8 +250,11 @@ export const revalidateProjectDesign = createServerFn({ method: "POST" })
     const manifest = ((spec as { manifest?: Record<string, unknown> }).manifest ?? {}) as Record<string, unknown> & { blueprint?: { design?: Record<string, unknown> }; systemType?: string };
     const category = String(manifest.systemType ?? "saas").toLowerCase();
     const refs = await loadActiveDesignReferences(category);
-    const official = refs.find((r) => r.tags?.includes("nexora-official") && r.preferred_categories?.includes(category))
-      ?? refs.find((r) => r.tags?.includes("nexora-official"));
+    const userLocked = Boolean((manifest.blueprint?.design as { userLocked?: boolean } | undefined)?.userLocked);
+    const official = userLocked
+      ? null
+      : (refs.find((r) => r.tags?.includes("nexora-official") && r.preferred_categories?.includes(category))
+          ?? refs.find((r) => r.tags?.includes("nexora-official")));
     if (official) {
       const tokens = (official.style_tokens ?? {}) as Record<string, unknown>;
       manifest.blueprint = manifest.blueprint ?? {};

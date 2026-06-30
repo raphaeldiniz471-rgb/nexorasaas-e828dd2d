@@ -327,16 +327,16 @@ export function SystemRenderEngine({
         rendererProps={{
           entities, records, flows, states, permissions,
           primary, accent, query, setQuery, page, setPage, busyId,
-          onEdit: (rec, ent) => { if (!readOnly) setEditing({ rec, entity: ent }); },
-          onCreate: (ent) => { if (!readOnly) setEditing({ entity: ent }); },
-          onDelete: async (rec) => {
+          onEdit: (rec: Rec, ent: string) => { if (!readOnly) setEditing({ rec, entity: ent }); },
+          onCreate: (ent: string) => { if (!readOnly) setEditing({ entity: ent }); },
+          onDelete: async (rec: Rec) => {
             if (readOnly) return;
             if (!confirm("Excluir este registro?")) return;
             setBusyId(rec.id);
             try { await removeRecord({ data: { id: rec.id } }); await reload(); }
             finally { setBusyId(null); }
           },
-          onTransition: async (rec, trigger) => {
+          onTransition: async (rec: Rec, trigger: string) => {
             if (readOnly) return;
             setBusyId(rec.id);
             try { await fireTransition({ data: { recordId: rec.id, trigger } }); await reload(); }

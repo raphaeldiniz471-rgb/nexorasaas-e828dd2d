@@ -176,10 +176,19 @@ export function SystemRenderEngine({
   /* eslint-disable-next-line */
   }, [projectId]);
 
-  // Regra: a UI/UX gerada na criação é IMUTÁVEL — não revalida nem reescreve
-  // o design em acessos posteriores. Mantém exatamente o que foi gerado.
-  // (revalidateDesign permanece importado para uso manual futuro, se preciso.)
-  void revalidateDesign; void revalidating; void setRevalidating;
+// Auto-refinamento: quando o spec marca needs_revalidation, recarrega tokens
+// oficiais, aplica ao blueprint e zera a flag silenciosamente.
+useEffect(() => {
+  const spec = bundle?.spec as { id?: string; needs_revalidation?: boolean } | undefined;
+  if (!spec?.id || !spec.needs_revalidation || revalidating || readOnly) return;
+  setRevalidating(true);
+  void (async () => {
+    try { await revalidateDesign({ data: { projectId } }); await reload(); }
+    catch (e) { console.error("[revalidate]", e); }
+    finally { setRevalidating(false); }
+  })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [bundle?.spec?.id, (bundle?.spec as { needs_revalidation?: boolean } | undefined)?.needs_revalidation]);
 
 
   useEffect(() => {

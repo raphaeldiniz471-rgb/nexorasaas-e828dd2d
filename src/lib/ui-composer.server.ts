@@ -191,19 +191,47 @@ export function composeUI(spec: SystemSpec, category: string): SystemSpec {
 
   const pages: BlueprintPage[] = [...(blueprint.pages ?? [])];
 
-  // NAV COVERAGE GATE — cada rota da navegação PRECISA ter uma página com
-  // seções coerentes com o tipo de SaaS antes de liberar o build.
-  const nav = spec.navigation ?? [];
+  // EXPECTED TABS GATE — garante que as abas obrigatórias da categoria
+  // existam na navegação e estejam conectadas à entidade correta.
+  const nav = [...(spec.navigation ?? [])];
   const norm = (s: string) => (s || "").toLowerCase().replace(/^\/+|\/+$/g, "") || "home";
   const bySlug = new Map(pages.map((p) => [norm(p.slug), p]));
+  const navSlugs = new Set(nav.map((n) => norm((n as { route?: string }).route || (n as { label?: string }).label || "")));
+
+  const expected = EXPECTED_TABS[cat] ?? EXPECTED_TABS.saas;
+  for (const tab of expected) {
+    const entity = pickEntity(tab.entity, entities);
+    if (!navSlugs.has(tab.slug)) {
+      nav.push({ label: tab.label, route: `/${tab.slug}` });
+      navSlugs.add(tab.slug);
+    }
+    if (!bySlug.has(tab.slug)) {
+      const synth: BlueprintPage = {
+        slug: tab.slug,
+        title: tab.label,
+        type: tab.type,
+        module: entity,
+        sections: [],
+      };
+      pages.push(synth);
+      bySlug.set(tab.slug, synth);
+    } else {
+      // aba já existe — garante conexão à entidade esperada quando ausente
+      const existing = bySlug.get(tab.slug)!;
+      if (!existing.module && entity) existing.module = entity;
+    }
+  }
+  spec.navigation = nav;
+
+  // NAV COVERAGE GATE — cada rota da navegação precisa ter página coerente.
   for (const n of nav) {
     const slug = norm((n as { route?: string; label?: string }).route || (n as { label?: string }).label || "");
     if (!slug) continue;
     if (!bySlug.has(slug)) {
       const type =
         /dashboard|home|inicio|painel/.test(slug) ? "dashboard"
-        : /settings|config|perfil|profile/.test(slug) ? "settings"
-        : /report|relat|analytics/.test(slug) ? "report"
+        : /settings|config|perfil|profile|admin/.test(slug) ? "settings"
+        : /report|relat|analytics|faturamento/.test(slug) ? "report"
         : /calendar|agenda/.test(slug) ? "calendar"
         : /kanban|board/.test(slug) ? "kanban"
         : "list";

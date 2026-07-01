@@ -250,11 +250,6 @@ export async function generateSystemSpec(
       }
       if (missing.length) {
         console.warn("[system-spec] NAV COVERAGE FAIL — rotas sem página completa:", missing.join(", "));
-        // composeUI já garantiu fallback, mas registramos para o learning engine.
-        try {
-          const { recordFailure } = await import("./system-learning.server");
-          await recordFailure(category ?? "saas", `nav_coverage_gap:${missing.join(",")}`);
-        } catch { /* opcional */ }
       }
       return composed;
     }

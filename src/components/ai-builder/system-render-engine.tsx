@@ -145,6 +145,90 @@ function hideBrokenImage(e: React.SyntheticEvent<HTMLImageElement>) {
   e.currentTarget.style.display = "none";
 }
 
+/**
+ * Sintetiza uma página quando a navegação aponta para uma rota sem página
+ * correspondente no manifesto. Garante que TODAS as abas do SaaS sejam
+ * funcionais (renderizem seções coerentes com o rótulo/slug).
+ */
+function synthesizePageFromNav(
+  slug: string,
+  label: string,
+  entities: Array<{ name: string; label?: string }>,
+): { slug: string; title: string; type: string; module?: string; sections: Array<Record<string, unknown>> } {
+  const key = `${slug} ${label}`.toLowerCase();
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const matchEntity = entities.find((e) => {
+    const en = norm(e.name);
+    const el = norm(e.label ?? "");
+    return en && (key.includes(en) || key.includes(en.replace(/s$/, "")) || (el && key.includes(el)));
+  });
+  const eName = matchEntity?.name ?? entities[0]?.name;
+  const has = (re: RegExp) => re.test(key);
+
+  let sections: Array<Record<string, unknown>> = [];
+  let type = "custom";
+  if (has(/dashboard|painel|visao|overview|inicio|home/)) {
+    type = "dashboard";
+    sections = [
+      { kind: "kpi-grid", title: "Indicadores" },
+      { kind: "chart-line", title: "Evolução" },
+      { kind: "chart-bar", title: "Distribuição" },
+      { kind: "activity-feed", title: "Atividade recente" },
+    ];
+  } else if (has(/config|settings|preferenc|perfil|profile|conta/)) {
+    type = "settings";
+    sections = [{ kind: "tabs", title: label }, { kind: "settings-form", title: "Preferências" }];
+  } else if (has(/integra|conect|connector/)) {
+    type = "custom";
+    sections = [{ kind: "integrations", title: "Integrações disponíveis" }];
+  } else if (has(/relat|report|analytic|analis/)) {
+    type = "report";
+    sections = [
+      { kind: "kpi-grid", title: "Resumo" },
+      { kind: "chart-line", title: "Tendência" },
+      { kind: "chart-bar", title: "Comparativo" },
+      { kind: "table", title: "Detalhamento", data: eName },
+    ];
+  } else if (has(/kanban|pipeline|funil/)) {
+    type = "kanban";
+    sections = [{ kind: "kanban", title: label, data: eName }];
+  } else if (has(/calend|agenda|schedule/)) {
+    type = "calendar";
+    sections = [{ kind: "calendar", title: label }];
+  } else if (has(/notific|mensag|chat|inbox/)) {
+    type = "list";
+    sections = [{ kind: "activity-feed", title: "Histórico" }, { kind: "table", title: label, data: eName }];
+  } else if (has(/admin|adm/)) {
+    type = "dashboard";
+    sections = [
+      { kind: "kpi-grid", title: "Indicadores administrativos" },
+      { kind: "tabs", title: "Gestão", data: eName },
+      { kind: "activity-feed", title: "Atividade" },
+    ];
+  } else if (has(/funcao|funcoes|feature|recurso|modulo|servico|servicos|plano|planos|pricing/)) {
+    type = "custom";
+    sections = [
+      { kind: "kpi-grid", title: "Destaques" },
+      { kind: "tabs", title: label, data: eName },
+    ];
+  } else if (matchEntity) {
+    type = "list";
+    sections = [
+      { kind: "table", title: label, data: eName },
+      { kind: "activity-feed", title: "Atividade" },
+    ];
+  } else {
+    type = "custom";
+    sections = [
+      { kind: "kpi-grid", title: label },
+      { kind: "tabs", title: "Visões", data: eName },
+      { kind: "activity-feed", title: "Atividade" },
+    ];
+  }
+  return { slug, title: label || slug, type, sections };
+}
+
+
 /* ============================================================
  * Engine principal
  * ============================================================ */
@@ -268,8 +352,21 @@ useEffect(() => {
   const pages: Page[] = useMemo(() => {
     const bpPages = manifest.blueprint?.pages ?? [];
     const mPages = manifest.pages ?? [];
-    return bpPages.length ? bpPages : mPages;
-  }, [manifest.blueprint?.pages, manifest.pages]);
+    const base = bpPages.length ? bpPages : mPages;
+    const navSrc = manifest.blueprint?.navigation?.length
+      ? manifest.blueprint.navigation
+      : (manifest.navigation ?? []);
+    const known = new Set(base.map((p) => p.slug.replace(/^\/+/, "")));
+    const synth: Page[] = [];
+    for (const n of navSrc) {
+      const slug = n.route.replace(/^\/+/, "");
+      if (!slug || known.has(slug)) continue;
+      known.add(slug);
+      synth.push(synthesizePageFromNav(slug, n.label, entities.map((e) => ({ name: e.name, label: e.label ?? undefined }))) as unknown as Page);
+    }
+    return [...base, ...synth];
+  }, [manifest.blueprint?.pages, manifest.pages, manifest.blueprint?.navigation, manifest.navigation, entities]);
+
 
   // Sidebar/navigation: usa manifest.navigation se disponível; senão deriva de pages.
   const navItems: NavItem[] = useMemo(() => {

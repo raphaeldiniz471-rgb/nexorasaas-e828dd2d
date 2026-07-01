@@ -567,8 +567,12 @@ export function BriefingWizard({ open, prompt, loading, onClose, onFinish }: Pro
                 value={freeValue}
                 onChange={(e) => setFreeValue(e.target.value)}
               />
-              <Button size="sm" disabled={loading} onClick={() => advance(freeValue.trim() || undefined)}>
-                {freeValue.trim() ? "Usar" : "Pular"}
+              <Button
+                size="sm"
+                disabled={loading || (!!step.required && !freeValue.trim())}
+                onClick={() => advance(freeValue.trim() || undefined)}
+              >
+                {freeValue.trim() || !step.required ? (freeValue.trim() ? "Usar" : "Pular") : "Responder"}
               </Button>
             </div>
           )}
@@ -582,12 +586,17 @@ export function BriefingWizard({ open, prompt, loading, onClose, onFinish }: Pro
                 onChange={(e) => setFreeValue(e.target.value)}
               />
               <div className="flex justify-end">
-                <Button size="sm" disabled={loading} onClick={() => advance(freeValue.trim() || undefined)}>
-                  {freeValue.trim() ? "Usar" : "Pular"}
+                <Button
+                  size="sm"
+                  disabled={loading || (!!step.required && !freeValue.trim())}
+                  onClick={() => advance(freeValue.trim() || undefined)}
+                >
+                  {freeValue.trim() || !step.required ? (freeValue.trim() ? "Usar" : "Pular") : "Responder"}
                 </Button>
               </div>
             </div>
           )}
+
 
           {kind === "files" && (
             <div className="space-y-2">

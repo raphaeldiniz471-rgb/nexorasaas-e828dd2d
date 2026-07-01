@@ -250,6 +250,12 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         content: `Projeto completo gerado: ${spec.systemType}. Criei entidades, telas, rotas, dados iniciais, fluxos e permissões.`,
       });
 
+      // APRENDIZADO — reforça padrões do spec recém-criado (weight positivo).
+      try {
+        const { extractPatterns, recordPatterns } = await import("./system-learning.server");
+        await recordPatterns(data.category, extractPatterns(spec), true);
+      } catch (e) { console.warn("[learning] record success falhou:", (e as Error).message); }
+
       return { specId, version, systemType: spec.systemType };
     } catch (error) {
       await safeInsertBuilderMessage(context.supabase as never, {

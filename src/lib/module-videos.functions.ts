@@ -227,19 +227,5 @@ export const expandModuleLessons = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     void data;
     throw new Error("[NEXORA] expandModuleLessons desativado: conexão com Lovable AI removida (independência total).");
-    // eslint-disable-next-line @typescript-eslint/no-unreachable-code
-    const res = { ok: false, status: 410, json: async () => ({}) } as unknown as Response;
 
-    const j = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-    let parsed: { lessons?: { index: number; expanded: string }[] } = {};
-    try {
-      parsed = JSON.parse(j.choices?.[0]?.message?.content ?? "{}");
-    } catch {
-      parsed = {};
-    }
-    const map: Record<number, string> = {};
-    for (const l of parsed.lessons ?? []) {
-      if (typeof l.index === "number" && typeof l.expanded === "string") map[l.index] = l.expanded;
-    }
-    return { expansions: data.parts.map((_, i) => map[i] ?? "") };
   });

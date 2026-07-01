@@ -126,14 +126,18 @@ export async function planBlueprint(
 ): Promise<Blueprint | null> {
   try {
     const { loadActiveDesignReferences, designReferencesToDirective } = await import("./design-references.server");
+    const { loadLearningDirective } = await import("./system-learning.server");
     const refs = await loadActiveDesignReferences(category);
     const refDirective = designReferencesToDirective(refs, category);
+    const learnDirective = await loadLearningDirective(category ?? "saas");
     const res = await aiGateway.generate({
       userId,
       taskType: "complex",
       request: {
-        system: PLANNER_SYSTEM + (refDirective ? `\n\n${refDirective}` : ""),
-        prompt: `CATEGORIA: ${category ?? "auto"}\n\nPROMPT:\n"""${prompt}"""\n\nDevolva apenas o JSON do Blueprint.`,
+        system: PLANNER_SYSTEM
+          + (refDirective ? `\n\n${refDirective}` : "")
+          + (learnDirective ? `\n\n${learnDirective}` : ""),
+        prompt: `CATEGORIA: ${category ?? "auto"}\n\nPROMPT:\n"""${prompt}"""\n\nDevolva apenas o JSON do Blueprint em PORTUGUÊS DO BRASIL.`,
         temperature: 0.6,
       },
     });

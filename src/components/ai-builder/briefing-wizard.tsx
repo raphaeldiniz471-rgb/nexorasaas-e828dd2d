@@ -336,6 +336,8 @@ const PRETTY_LABELS: Record<string, string> = {
   problem: "Problema resolvido",
   audience: "Público-alvo",
   features: "Funcionalidades",
+  purpose: "Para que serve e funcionalidades",
+
   plans: "Planos",
   trial: "Teste gratuito",
   auth: "Login",

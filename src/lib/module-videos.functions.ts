@@ -226,8 +226,11 @@ export const expandModuleLessons = createServerFn({ method: "POST" })
   .inputValidator((d) => ExpandInput.parse(d))
   .handler(async ({ data }) => {
     void data;
-    throw new Error("[NEXORA] expandModuleLessons desativado: conexão com Lovable AI removida (independência total).");
+    if (true as boolean) {
+      throw new Error("[NEXORA] expandModuleLessons desativado: conexão com Lovable AI removida (independência total).");
+    }
     return { expansions: [] as string[] };
+
 
 
   });

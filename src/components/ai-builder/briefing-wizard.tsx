@@ -19,11 +19,14 @@ type Step = {
   options?: Option[];
   placeholder?: string;
   allowOtherColor?: boolean;
+  /** Obrigatória: bloqueia "Pular" e "Pular tudo" enquanto não respondida. */
+  required?: boolean;
   /** Pula se o prompt já contém qualquer um destes termos. */
   skipIf?: (prompt: string) => boolean;
   /** Pula se uma resposta anterior tornou esta pergunta irrelevante. */
   condition?: (answers: Record<string, string>) => boolean;
 };
+
 
 const has = (p: string, ...words: string[]) =>
   words.some((w) => p.toLowerCase().includes(w));

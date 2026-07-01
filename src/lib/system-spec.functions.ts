@@ -210,8 +210,10 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         spec.states.map((s) => [s.entity, s.machine.find((state) => state.initial)?.name ?? null]),
       );
 
+      const userProducts = extractUserProducts(data.prompt);
+      const userProductEntities = new Set(userProducts.length ? spec.entities.filter((e) => spec.seed?.some((s) => s.entity === e.name && s.records.length === userProducts.length)).map((e) => e.name) : []);
       const lockedSeed = ((spec as unknown as { seed?: Array<{ entity: string; records: Array<Record<string, unknown>> }> }).seed ?? [])
-        .filter((s) => s.records.length && /products?|produtos?|items?|catalog|listings?/.test(s.entity));
+        .filter((s) => s.records.length && (/products?|produtos?|items?|itens|catalog|cat[áa]logo|listings?|servi[çc]os?|menu|pratos?/i.test(s.entity) || userProductEntities.has(s.entity)));
       if (lockedSeed.length) {
         const rows = lockedSeed.flatMap((s) => s.records.map((r, i) => ({
           spec_id: specId, user_id: context.userId, entity_name: s.entity,

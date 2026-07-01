@@ -352,8 +352,21 @@ useEffect(() => {
   const pages: Page[] = useMemo(() => {
     const bpPages = manifest.blueprint?.pages ?? [];
     const mPages = manifest.pages ?? [];
-    return bpPages.length ? bpPages : mPages;
-  }, [manifest.blueprint?.pages, manifest.pages]);
+    const base = bpPages.length ? bpPages : mPages;
+    const navSrc = manifest.blueprint?.navigation?.length
+      ? manifest.blueprint.navigation
+      : (manifest.navigation ?? []);
+    const known = new Set(base.map((p) => p.slug.replace(/^\/+/, "")));
+    const synth: Page[] = [];
+    for (const n of navSrc) {
+      const slug = n.route.replace(/^\/+/, "");
+      if (!slug || known.has(slug)) continue;
+      known.add(slug);
+      synth.push(synthesizePageFromNav(slug, n.label, entities) as unknown as Page);
+    }
+    return [...base, ...synth];
+  }, [manifest.blueprint?.pages, manifest.pages, manifest.blueprint?.navigation, manifest.navigation, entities]);
+
 
   // Sidebar/navigation: usa manifest.navigation se disponível; senão deriva de pages.
   const navItems: NavItem[] = useMemo(() => {

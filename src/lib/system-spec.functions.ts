@@ -83,16 +83,32 @@ function applyUserBriefingLocks(spec: Record<string, unknown>, prompt: string) {
     spec.blueprint = blueprint;
   }
 
+  // Público/Objetivo/Funcionalidades/Áreas — força para intention + summary
+  const briefBlock = prompt.match(/═══ BRIEFING DO CLIENTE ═══[\s\S]*/i)?.[0] ?? "";
+  if (briefBlock) {
+    const pick = (label: RegExp) => briefBlock.match(new RegExp(`-\\s*${label.source}\\s*:\\s*([^\\n]+(?:\\n\\s{2,}[^\\n-][^\\n]*)*)`, "i"))?.[1]?.trim();
+    const audience = pick(/P[úu]blico(?:-alvo)?/);
+    const goal = pick(/Objetivo(?:\s+principal)?/);
+    const funcoes = pick(/Fun[çc][õo]es?|Funcionalidades(?:\s+essenciais)?/);
+    const areas = pick(/[ÁA]reas(?:\/se[çc][õo]es)?|Se[çc][õo]es/);
+    if (audience) intention.audience = audience;
+    if (goal) intention.goal = goal;
+    const extras = [funcoes && `Funcionalidades pedidas: ${funcoes}`, areas && `Áreas pedidas: ${areas}`].filter(Boolean).join(" | ");
+    if (extras) intention.summary = [intention.summary, extras].filter(Boolean).join(" — ");
+    spec.intention = intention;
+  }
+
   const products = extractUserProducts(prompt);
   if (products.length) {
-    const entities = (spec.entities ?? []) as Array<{ name: string; fields: Array<{ name: string; type: string; required?: boolean; label?: string }> }>;
-    const productEntity = entities.find((e) => /products?|produtos?|items?|catalog|listings?/.test(e.name));
+    const entities = (spec.entities ?? []) as Array<{ name: string; label?: string; fields: Array<{ name: string; type: string; required?: boolean; label?: string }> }>;
+    let productEntity = entities.find((e) => /products?|produtos?|items?|itens|catalog|cat[áa]logo|listings?|servi[çc]os?|menu|pratos?/i.test(e.name) || /produto|item|servi[çc]o|prato/i.test(e.label ?? ""));
+    if (!productEntity && entities.length) productEntity = entities[0];
     if (productEntity) {
       const fields = new Set(productEntity.fields.map((f) => f.name));
       for (const f of [{ name: "title", type: "string", required: true, label: "Produto" }, { name: "price", type: "number", required: true, label: "Preço" }, { name: "image", type: "image", label: "Imagem" }, { name: "description", type: "text", label: "Descrição" }]) {
         if (!fields.has(f.name)) productEntity.fields.push(f as never);
       }
-      spec.seed = [{ entity: productEntity.name, records: products }, ...(((spec.seed ?? []) as Array<{ entity: string; records: unknown[] }>).filter((s) => s.entity !== productEntity.name))];
+      spec.seed = [{ entity: productEntity.name, records: products }, ...(((spec.seed ?? []) as Array<{ entity: string; records: unknown[] }>).filter((s) => s.entity !== productEntity!.name))];
     }
   }
 }

@@ -13,6 +13,8 @@
  */
 import { generateText, type LanguageModel } from "ai";
 import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 
 
 type GenerateTextReturn = Awaited<ReturnType<typeof generateText>>;
@@ -25,28 +27,39 @@ export interface ChainEntry {
   model: string;
 }
 
-// Nexora — independente: apenas Anthropic (Claude). OpenAI/Gemini/Lovable removidos.
+// Nexora — independente: OpenAI + Gemini + Anthropic com chaves próprias da Nexora.
+// Lovable AI Gateway permanece PROIBIDO (mem://constraints/zero-lovable).
 const BASE_CHAINS: Record<TaskType, ChainEntry[]> = {
   simple: [
+    { provider: "gemini", model: "gemini-1.5-flash" },
+    { provider: "openai", model: "gpt-4o-mini" },
     { provider: "anthropic", model: "claude-3-5-haiku-20241022" },
   ],
   medium: [
+    { provider: "gemini", model: "gemini-1.5-pro" },
+    { provider: "openai", model: "gpt-4o-mini" },
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
   ],
   complex: [
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
+    { provider: "openai", model: "gpt-4o" },
+    { provider: "gemini", model: "gemini-1.5-pro" },
   ],
 };
 
 function buildChain(taskType: TaskType): ChainEntry[] {
   const hasAnthropic = !!process.env.ANTHROPIC_API_KEY;
+  const hasOpenAI = !!process.env.OPENAI_API_KEY;
+  const hasGemini = !!process.env.GEMINI_API_KEY;
   const filtered = BASE_CHAINS[taskType].filter((e) => {
     if (e.provider === "anthropic") return hasAnthropic;
+    if (e.provider === "openai") return hasOpenAI;
+    if (e.provider === "gemini") return hasGemini;
     return false;
   });
   if (filtered.length) return filtered;
   throw new Error(
-    "[NEXORA] Nenhuma chave de IA configurada. Cadastre ANTHROPIC_API_KEY.",
+    "[NEXORA] Nenhuma chave de IA configurada. Cadastre OPENAI_API_KEY, GEMINI_API_KEY ou ANTHROPIC_API_KEY.",
   );
 }
 
@@ -69,8 +82,19 @@ function getModel(provider: ProviderId, model: string): LanguageModel {
     if (!key) throw new Error("ANTHROPIC_API_KEY missing");
     return createAnthropic({ apiKey: key })(model);
   }
-  throw new Error(`[NEXORA] provider ${provider} desativado (independência total: apenas Anthropic).`);
+  if (provider === "openai") {
+    const key = process.env.OPENAI_API_KEY;
+    if (!key) throw new Error("OPENAI_API_KEY missing");
+    return createOpenAI({ apiKey: key })(model);
+  }
+  if (provider === "gemini") {
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) throw new Error("GEMINI_API_KEY missing");
+    return createGoogleGenerativeAI({ apiKey: key })(model);
+  }
+  throw new Error(`[NEXORA] provider ${provider} desativado (Lovable AI proibido).`);
 }
+
 
 
 // ---------- Cache em memória (TTL) ----------

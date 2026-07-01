@@ -12,6 +12,74 @@ import type { Blueprint, BlueprintPage } from "./system-blueprint.server";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
+/**
+ * Abas obrigatórias por categoria de SaaS. Cada aba declara:
+ *  - slug   : rota canônica
+ *  - label  : rótulo em pt-BR
+ *  - type   : tipo de página (dashboard|list|settings|report|...)
+ *  - entity : padrão(ões) para casar com uma entidade real do spec
+ */
+type ExpectedTab = {
+  slug: string;
+  label: string;
+  type: BlueprintPage["type"];
+  entity: RegExp;
+};
+
+const EXPECTED_TABS: Record<string, ExpectedTab[]> = {
+  saas: [
+    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
+    { slug: "assinaturas", label: "Assinaturas", type: "list", entity: /subscription|assinatura|plan/i },
+    { slug: "funcoes", label: "Funções", type: "list", entity: /feature|function|modul|role/i },
+    { slug: "usuarios", label: "Usuários", type: "list", entity: /user|usuario|member|conta/i },
+    { slug: "faturamento", label: "Faturamento", type: "report", entity: /invoice|billing|payment|fatura/i },
+    { slug: "admin", label: "Painel de administração", type: "settings", entity: /.*/ },
+    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
+  ],
+  crm: [
+    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
+    { slug: "clientes", label: "Clientes", type: "list", entity: /client|contact|lead/i },
+    { slug: "kanban", label: "Kanban", type: "kanban", entity: /deal|opportun|negoci/i },
+    { slug: "atividades", label: "Atividades", type: "list", entity: /activit|task|atividade/i },
+    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
+    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
+  ],
+  ecommerce: [
+    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
+    { slug: "produtos", label: "Produtos", type: "list", entity: /product|produto|item/i },
+    { slug: "pedidos", label: "Pedidos", type: "list", entity: /order|pedido/i },
+    { slug: "clientes", label: "Clientes", type: "list", entity: /customer|client|user/i },
+    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
+    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
+  ],
+  marketplace: [
+    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
+    { slug: "vendedores", label: "Vendedores", type: "list", entity: /seller|vendedor|store|loja/i },
+    { slug: "produtos", label: "Produtos", type: "list", entity: /product|produto/i },
+    { slug: "pedidos", label: "Pedidos", type: "list", entity: /order|pedido|transaction/i },
+    { slug: "financeiro", label: "Financeiro", type: "report", entity: /payout|financ|invoice/i },
+    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
+  ],
+  financial: [
+    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
+    { slug: "lancamentos", label: "Lançamentos", type: "list", entity: /transaction|entry|lancamento|movimenta/i },
+    { slug: "categorias", label: "Categorias", type: "list", entity: /categor/i },
+    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
+    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
+  ],
+  erp: [
+    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
+    { slug: "estoque", label: "Estoque", type: "list", entity: /inventor|stock|estoque|product/i },
+    { slug: "ordens", label: "Ordens", type: "list", entity: /order|ordem|workorder/i },
+    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
+    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
+  ],
+};
+
+function pickEntity(pattern: RegExp, entities: string[]): string | undefined {
+  return entities.find((e) => pattern.test(e)) ?? entities[0];
+}
+
 
 function dashboardByCategory(category: string, entities: string[]): Section[] {
   const e0 = entities[0];

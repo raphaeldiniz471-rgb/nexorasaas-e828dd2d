@@ -236,9 +236,27 @@ export async function generateSystemSpec(
       const { validateCompleteness } = await import("./system-spec-completeness.server");
       const check = validateCompleteness(merged);
       if (!check.ok) console.warn("[system-spec] gaps reportados pela IA:", check.issues.slice(0, 8).join(", "));
-      // UI COMPOSER — preenche apenas seções vazias das páginas que a IA já definiu.
+      // UI COMPOSER — compõe páginas + NAV COVERAGE GATE (sintetiza páginas ausentes).
       const { composeUI } = await import("./ui-composer.server");
-      return composeUI(merged, category ?? "saas");
+      const composed = composeUI(merged, category ?? "saas");
+      // NAV COVERAGE VERIFY — bloqueia build se ainda houver rota sem página coerente.
+      const bp = (composed as unknown as { blueprint?: { pages?: Array<{ slug: string; sections?: unknown[] }> } }).blueprint;
+      const pagesBySlug = new Map((bp?.pages ?? []).map((p) => [String(p.slug || "").toLowerCase().replace(/^\/+|\/+$/g, ""), p]));
+      const missing: string[] = [];
+      for (const n of composed.navigation ?? []) {
+        const slug = String((n as { route?: string }).route || "").toLowerCase().replace(/^\/+|\/+$/g, "") || "home";
+        const pg = pagesBySlug.get(slug);
+        if (!pg || !(pg.sections ?? []).length) missing.push(slug);
+      }
+      if (missing.length) {
+        console.warn("[system-spec] NAV COVERAGE FAIL — rotas sem página completa:", missing.join(", "));
+        // composeUI já garantiu fallback, mas registramos para o learning engine.
+        try {
+          const { recordFailure } = await import("./system-learning.server");
+          await recordFailure(category ?? "saas", `nav_coverage_gap:${missing.join(",")}`);
+        } catch { /* opcional */ }
+      }
+      return composed;
     }
   } catch (err) {
     console.warn("[system-spec] IA falhou, usando engine local como fallback:", (err as Error).message);

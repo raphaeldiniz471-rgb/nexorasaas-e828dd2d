@@ -2352,6 +2352,45 @@ export type Database = {
           },
         ]
       }
+      system_learning_patterns: {
+        Row: {
+          category: string
+          created_at: string
+          example: Json
+          fail_count: number
+          id: string
+          kind: string
+          pattern: string
+          success_count: number
+          updated_at: string
+          weight: number
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          example?: Json
+          fail_count?: number
+          id?: string
+          kind?: string
+          pattern: string
+          success_count?: number
+          updated_at?: string
+          weight?: number
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          example?: Json
+          fail_count?: number
+          id?: string
+          kind?: string
+          pattern?: string
+          success_count?: number
+          updated_at?: string
+          weight?: number
+        }
+        Relationships: []
+      }
       system_permissions: {
         Row: {
           can_create: boolean
@@ -2945,6 +2984,16 @@ export type Database = {
       }
       nexora_next_reset: { Args: never; Returns: string }
       published_site_image_exists: { Args: { _path: string }; Returns: boolean }
+      record_learning_pattern: {
+        Args: {
+          _category: string
+          _example: Json
+          _kind: string
+          _pattern: string
+          _success: boolean
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "user"

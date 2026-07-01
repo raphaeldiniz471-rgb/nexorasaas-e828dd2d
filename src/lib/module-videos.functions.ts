@@ -81,15 +81,10 @@ Módulo: "${moduleTitle}"
 Tópicos: ${topics.join(" | ") || moduleTitle}
 
 Responda APENAS JSON: {"queries":[{"topic":"...","query":"..."}]}`;
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({
-      model: "google/gemini-2.5-flash",
-      messages: [{ role: "user", content: prompt }],
-      response_format: { type: "json_object" },
-    }),
-  });
+  void apiKey;
+  void prompt;
+  const res = await Promise.resolve({ ok: false, status: 410, json: async () => ({}) } as unknown as Response);
+
   if (!res.ok)
     return topics
       .slice(0, count)

@@ -250,6 +250,12 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         content: `Projeto completo gerado: ${spec.systemType}. Criei entidades, telas, rotas, dados iniciais, fluxos e permissões.`,
       });
 
+      // APRENDIZADO — reforça padrões do spec recém-criado (weight positivo).
+      try {
+        const { extractPatterns, recordPatterns } = await import("./system-learning.server");
+        await recordPatterns(data.category, extractPatterns(spec), true);
+      } catch (e) { console.warn("[learning] record success falhou:", (e as Error).message); }
+
       return { specId, version, systemType: spec.systemType };
     } catch (error) {
       await safeInsertBuilderMessage(context.supabase as never, {
@@ -331,6 +337,17 @@ export const revalidateProjectDesign = createServerFn({ method: "POST" })
     const composed = composeUI(manifest as never, category);
     await context.supabase.from("system_specs").update({ manifest: composed as never }).eq("id", (spec as { id: string }).id);
     await context.supabase.from("ai_builder_projects").update({ needs_revalidation: false }).eq("id", data.projectId);
+    // APRENDIZADO — revalidação = sinal de que o design anterior precisou ser refeito.
+    try {
+      const { extractPatterns, recordPatterns } = await import("./system-learning.server");
+      const prevDesign = ((manifest.blueprint?.design ?? {}) as Record<string, unknown>);
+      const negatives = ["mood","font","layout","density"]
+        .filter((k) => prevDesign[k])
+        .map((k) => ({ kind: "design", pattern: `${k}:${String(prevDesign[k]).toLowerCase()}` }));
+      if (negatives.length) await recordPatterns(category, negatives, false);
+      // e reforça o novo design aplicado
+      await recordPatterns(category, extractPatterns(composed), true);
+    } catch (e) { console.warn("[learning] record revalidation falhou:", (e as Error).message); }
     return { ok: true, applied: true };
   });
 

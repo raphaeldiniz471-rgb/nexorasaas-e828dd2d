@@ -61,6 +61,19 @@ Antes de qualquer geração, você analisa o pedido e devolve um BLUEPRINT em JS
 KPIs e telas precisam variar conforme nicho/objetivo/público. Nunca devolva o mesmo
 esqueleto entre dois pedidos diferentes.
 
+IDIOMA OBRIGATÓRIO: PORTUGUÊS DO BRASIL (pt-BR) em 100% dos textos visíveis —
+businessName, títulos de páginas, labels de navegação, nomes de módulos, títulos
+de seções, títulos de KPIs, títulos de gráficos, textos de integrações, uxNotes,
+summary, goal, audience. PROIBIDO retornar qualquer palavra em inglês em campos
+de exibição (ex.: "Dashboard" → "Painel"; "Settings" → "Configurações";
+"Reports" → "Relatórios"; "Overview" → "Visão geral"; "Products" → "Produtos";
+"Orders" → "Pedidos"; "Customers" → "Clientes"; "Sales" → "Vendas";
+"Analytics" → "Análises"; "Users" → "Usuários"; "Profile" → "Perfil";
+"Notifications" → "Notificações"; "Integrations" → "Integrações";
+"Home" → "Início"; "About" → "Sobre"; "Contact" → "Contato";
+"Pricing" → "Planos"). Os NOMES INTERNOS de entidades (para o banco) permanecem
+em inglês minúsculo/snake_case (products, orders, users, subscriptions).
+
 Devolva exatamente:
 {
   "summary": "...", "goal": "...", "audience": "...",
@@ -113,14 +126,18 @@ export async function planBlueprint(
 ): Promise<Blueprint | null> {
   try {
     const { loadActiveDesignReferences, designReferencesToDirective } = await import("./design-references.server");
+    const { loadLearningDirective } = await import("./system-learning.server");
     const refs = await loadActiveDesignReferences(category);
     const refDirective = designReferencesToDirective(refs, category);
+    const learnDirective = await loadLearningDirective(category ?? "saas");
     const res = await aiGateway.generate({
       userId,
       taskType: "complex",
       request: {
-        system: PLANNER_SYSTEM + (refDirective ? `\n\n${refDirective}` : ""),
-        prompt: `CATEGORIA: ${category ?? "auto"}\n\nPROMPT:\n"""${prompt}"""\n\nDevolva apenas o JSON do Blueprint.`,
+        system: PLANNER_SYSTEM
+          + (refDirective ? `\n\n${refDirective}` : "")
+          + (learnDirective ? `\n\n${learnDirective}` : ""),
+        prompt: `CATEGORIA: ${category ?? "auto"}\n\nPROMPT:\n"""${prompt}"""\n\nDevolva apenas o JSON do Blueprint em PORTUGUÊS DO BRASIL.`,
         temperature: 0.6,
       },
     });

@@ -4,7 +4,9 @@
 Nexora = infra 100% própria. PROIBIDO usar Lovable AI Gateway, LOVABLE_API_KEY, AI Actions, agentes Lovable, ou qualquer recurso que consuma créditos Lovable em runtime. Toda IA deve passar por providers externos (OpenAI/Gemini/Anthropic/etc.) com chaves da Nexora.
 Lovable é apenas ferramenta de dev — código deve rodar sem ele em produção.
 Idioma: português. Edições mínimas, sem reconstruções.
+Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em PT-BR; nomes internos (entity/field/state/slug/role) em snake_case inglês.
 
 ## Memories
 - [Zero-Lovable](mem://constraints/zero-lovable) — proibições de uso da infra Lovable
 - [DATA-FIRST Orchestrator](mem://features/data-first-orchestrator) — pipeline system-builder (entities/states/flows/records), tabelas system_*, server fns e RenderEngine
+- [Learning engine](mem://features/system-learning) — tabela system_learning_patterns + RPC record_learning_pattern; helpers em src/lib/system-learning.server.ts injetados nos prompts do blueprint e do spec; sucesso reforça, revalidação penaliza.

@@ -12,6 +12,74 @@ import type { Blueprint, BlueprintPage } from "./system-blueprint.server";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
+/**
+ * Abas obrigatórias por categoria de SaaS. Cada aba declara:
+ *  - slug   : rota canônica
+ *  - label  : rótulo em pt-BR
+ *  - type   : tipo de página (dashboard|list|settings|report|...)
+ *  - entity : padrão(ões) para casar com uma entidade real do spec
+ */
+type ExpectedTab = {
+  slug: string;
+  label: string;
+  type: BlueprintPage["type"];
+  entity: RegExp;
+};
+
+const EXPECTED_TABS: Record<string, ExpectedTab[]> = {
+  saas: [
+    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
+    { slug: "assinaturas", label: "Assinaturas", type: "list", entity: /subscription|assinatura|plan/i },
+    { slug: "funcoes", label: "Funções", type: "list", entity: /feature|function|modul|role/i },
+    { slug: "usuarios", label: "Usuários", type: "list", entity: /user|usuario|member|conta/i },
+    { slug: "faturamento", label: "Faturamento", type: "report", entity: /invoice|billing|payment|fatura/i },
+    { slug: "admin", label: "Painel de administração", type: "settings", entity: /.*/ },
+    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
+  ],
+  crm: [
+    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
+    { slug: "clientes", label: "Clientes", type: "list", entity: /client|contact|lead/i },
+    { slug: "kanban", label: "Kanban", type: "kanban", entity: /deal|opportun|negoci/i },
+    { slug: "atividades", label: "Atividades", type: "list", entity: /activit|task|atividade/i },
+    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
+    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
+  ],
+  ecommerce: [
+    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
+    { slug: "produtos", label: "Produtos", type: "list", entity: /product|produto|item/i },
+    { slug: "pedidos", label: "Pedidos", type: "list", entity: /order|pedido/i },
+    { slug: "clientes", label: "Clientes", type: "list", entity: /customer|client|user/i },
+    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
+    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
+  ],
+  marketplace: [
+    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
+    { slug: "vendedores", label: "Vendedores", type: "list", entity: /seller|vendedor|store|loja/i },
+    { slug: "produtos", label: "Produtos", type: "list", entity: /product|produto/i },
+    { slug: "pedidos", label: "Pedidos", type: "list", entity: /order|pedido|transaction/i },
+    { slug: "financeiro", label: "Financeiro", type: "report", entity: /payout|financ|invoice/i },
+    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
+  ],
+  financial: [
+    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
+    { slug: "lancamentos", label: "Lançamentos", type: "list", entity: /transaction|entry|lancamento|movimenta/i },
+    { slug: "categorias", label: "Categorias", type: "list", entity: /categor/i },
+    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
+    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
+  ],
+  erp: [
+    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
+    { slug: "estoque", label: "Estoque", type: "list", entity: /inventor|stock|estoque|product/i },
+    { slug: "ordens", label: "Ordens", type: "list", entity: /order|ordem|workorder/i },
+    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
+    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
+  ],
+};
+
+function pickEntity(pattern: RegExp, entities: string[]): string | undefined {
+  return entities.find((e) => pattern.test(e)) ?? entities[0];
+}
+
 
 function dashboardByCategory(category: string, entities: string[]): Section[] {
   const e0 = entities[0];
@@ -123,19 +191,47 @@ export function composeUI(spec: SystemSpec, category: string): SystemSpec {
 
   const pages: BlueprintPage[] = [...(blueprint.pages ?? [])];
 
-  // NAV COVERAGE GATE — cada rota da navegação PRECISA ter uma página com
-  // seções coerentes com o tipo de SaaS antes de liberar o build.
-  const nav = spec.navigation ?? [];
+  // EXPECTED TABS GATE — garante que as abas obrigatórias da categoria
+  // existam na navegação e estejam conectadas à entidade correta.
+  const nav = [...(spec.navigation ?? [])];
   const norm = (s: string) => (s || "").toLowerCase().replace(/^\/+|\/+$/g, "") || "home";
   const bySlug = new Map(pages.map((p) => [norm(p.slug), p]));
+  const navSlugs = new Set(nav.map((n) => norm((n as { route?: string }).route || (n as { label?: string }).label || "")));
+
+  const expected = EXPECTED_TABS[cat] ?? EXPECTED_TABS.saas;
+  for (const tab of expected) {
+    const entity = pickEntity(tab.entity, entities);
+    if (!navSlugs.has(tab.slug)) {
+      nav.push({ label: tab.label, route: `/${tab.slug}` });
+      navSlugs.add(tab.slug);
+    }
+    if (!bySlug.has(tab.slug)) {
+      const synth: BlueprintPage = {
+        slug: tab.slug,
+        title: tab.label,
+        type: tab.type,
+        module: entity,
+        sections: [],
+      };
+      pages.push(synth);
+      bySlug.set(tab.slug, synth);
+    } else {
+      // aba já existe — garante conexão à entidade esperada quando ausente
+      const existing = bySlug.get(tab.slug)!;
+      if (!existing.module && entity) existing.module = entity;
+    }
+  }
+  spec.navigation = nav;
+
+  // NAV COVERAGE GATE — cada rota da navegação precisa ter página coerente.
   for (const n of nav) {
     const slug = norm((n as { route?: string; label?: string }).route || (n as { label?: string }).label || "");
     if (!slug) continue;
     if (!bySlug.has(slug)) {
       const type =
         /dashboard|home|inicio|painel/.test(slug) ? "dashboard"
-        : /settings|config|perfil|profile/.test(slug) ? "settings"
-        : /report|relat|analytics/.test(slug) ? "report"
+        : /settings|config|perfil|profile|admin/.test(slug) ? "settings"
+        : /report|relat|analytics|faturamento/.test(slug) ? "report"
         : /calendar|agenda/.test(slug) ? "calendar"
         : /kanban|board/.test(slug) ? "kanban"
         : "list";
@@ -167,6 +263,22 @@ export function composeUI(spec: SystemSpec, category: string): SystemSpec {
           ],
         },
   );
+
+  // TAB VALIDATION — confirma que cada aba esperada está: (a) presente
+  // na navegação, (b) conectada a uma entidade real quando aplicável, e
+  // (c) com seções funcionais (não vazias). Loga divergências sem bloquear.
+  const violations: string[] = [];
+  const entitySet = new Set(entities);
+  for (const tab of expected) {
+    const page = safe.find((p) => norm(p.slug) === tab.slug);
+    if (!page) { violations.push(`aba ausente: ${tab.slug}`); continue; }
+    const needsEntity = tab.type === "list" || tab.type === "kanban" || tab.type === "detail";
+    if (needsEntity && (!page.module || !entitySet.has(page.module))) {
+      violations.push(`aba ${tab.slug} sem entidade válida (module=${page.module ?? "∅"})`);
+    }
+    if (!(page.sections ?? []).length) violations.push(`aba ${tab.slug} sem conteúdo funcional`);
+  }
+  if (violations.length) console.warn("[ui-composer] TAB VALIDATION:", violations.join(" | "));
 
   const newBlueprint: Blueprint = { ...blueprint, pages: safe };
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;

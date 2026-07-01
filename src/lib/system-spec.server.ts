@@ -159,7 +159,8 @@ Regras:
 - Se for marketplace, a primeira página deve ser home marketplace; dashboard administrativo só se solicitado separadamente.
 - Se for SaaS/CRM/ERP, dashboard é permitido, mas precisa ser específico ao negócio descrito.
 - Inclua seed mínimo (2-3 registros) por entidade principal para o sistema funcionar imediatamente.
-- types: string|text|number|boolean|date|image|url|json|ref (use ref+ref:"entity" para relacionamento).`;
+- types: string|text|number|boolean|date|image|url|json|ref (use ref+ref:"entity" para relacionamento).
+- IDIOMA: TODOS os textos visíveis (labels de campos, labels de entidades, labels de estados, títulos de páginas, títulos de módulos, labels de navegação, descrições de roles) OBRIGATORIAMENTE em PORTUGUÊS DO BRASIL. Nomes internos (entity.name, field.name, state.name, page.slug, role.name) permanecem em inglês/snake_case.`;
 
 function extractJson(text: string): string {
   const m = text.match(/```json\s*([\s\S]*?)```/i) || text.match(/```\s*([\s\S]*?)```/);

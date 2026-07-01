@@ -112,8 +112,9 @@ export const ensureModuleVideos = createServerFn({ method: "POST" })
     });
     if (!isAdmin) throw new Error("Acesso negado");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const apiKey = process.env.LOVABLE_API_KEY;
-    if (!apiKey) throw new Error("LOVABLE_API_KEY missing");
+    const apiKey = process.env.LOVABLE_API_KEY ?? "";
+    if (!apiKey) console.warn("[NEXORA] módulo-vídeos: Lovable removido; usando fallbacks locais.");
+
 
     // Ensure module row
     const { data: existingModule } = await supabaseAdmin

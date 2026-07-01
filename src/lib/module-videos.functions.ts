@@ -225,33 +225,11 @@ export const expandModuleLessons = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d) => ExpandInput.parse(d))
   .handler(async ({ data }) => {
-    const apiKey = process.env.LOVABLE_API_KEY;
-    if (!apiKey) throw new Error("LOVABLE_API_KEY missing");
+    void data;
+    throw new Error("[NEXORA] expandModuleLessons desativado: conexão com Lovable AI removida (independência total).");
+    // eslint-disable-next-line @typescript-eslint/no-unreachable-code
+    const res = { ok: false, status: 410, json: async () => ({}) } as unknown as Response;
 
-    const prompt = `Você é instrutor brasileiro de um curso premium sobre criação de sites com IA. Reescreva e EXPANDA cada aula abaixo do módulo "${data.moduleTitle}".
-
-Para CADA aula entregue uma explicação completa, didática e prática em PORTUGUÊS do Brasil:
-- 4 a 6 parágrafos curtos.
-- Linguagem simples (como se explicasse para um iniciante), porém profissional.
-- Inclua: o que é, por que importa, como aplicar passo a passo, exemplo prático real e um erro comum a evitar.
-- Sem listas numeradas longas. Use parágrafos fluidos. Pode usar **negrito** em pontos-chave.
-- NÃO mencione "como instrutor" ou frases meta. Vá direto ao conteúdo.
-
-Aulas:
-${data.parts.map((p, i) => `[${i}] ${p.title}\nResumo base: ${p.body}`).join("\n\n")}
-
-Responda APENAS JSON: {"lessons":[{"index":0,"expanded":"texto longo aqui..."}]}`;
-
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-      }),
-    });
-    if (!res.ok) throw new Error(`AI error ${res.status}`);
     const j = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
     let parsed: { lessons?: { index: number; expanded: string }[] } = {};
     try {

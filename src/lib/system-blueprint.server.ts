@@ -137,7 +137,7 @@ export async function planBlueprint(
         system: PLANNER_SYSTEM
           + (refDirective ? `\n\n${refDirective}` : "")
           + (learnDirective ? `\n\n${learnDirective}` : ""),
-        prompt: `CATEGORIA: ${category ?? "auto"}\n\nPROMPT:\n"""${prompt}"""\n\nDevolva apenas o JSON do Blueprint em PORTUGUÊS DO BRASIL.`,
+        prompt: `CATEGORIA: ${category ?? "auto"}\n\nPROMPT:\n"""${prompt}"""\n\nATENÇÃO CRÍTICA: se houver um bloco "═══ BRIEFING DO CLIENTE ═══" no PROMPT, cada linha dele é uma RESTRIÇÃO OBRIGATÓRIA e literal. Nome do negócio, paleta, funcionalidades, áreas/seções, público, objetivo, estilo e destaques informados pelo cliente DEVEM aparecer fielmente no blueprint (businessName, audience, goal, modules, pages.sections, navigation e design). PROIBIDO ignorar, resumir de forma que perca informação, trocar por sinônimos genéricos ou inventar itens não pedidos. Se o cliente listou funcionalidades/áreas, cada item vira uma página ou seção real. Devolva apenas o JSON do Blueprint em PORTUGUÊS DO BRASIL.`,
         temperature: 0.6,
       },
     });

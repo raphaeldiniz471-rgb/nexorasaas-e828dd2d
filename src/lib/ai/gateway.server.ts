@@ -12,10 +12,8 @@
  *  - Tratamento uniforme de saldo esgotado (402)
  */
 import { generateText, type LanguageModel } from "ai";
-import { createOpenAI } from "@ai-sdk/openai";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createAnthropic } from "@ai-sdk/anthropic";
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+
 
 type GenerateTextReturn = Awaited<ReturnType<typeof generateText>>;
 
@@ -27,45 +25,31 @@ export interface ChainEntry {
   model: string;
 }
 
-// Nexora — Lovable AI Gateway é prioridade (infra própria, sem custo direto de provider externo).
+// Nexora — independente: apenas Anthropic (Claude). OpenAI/Gemini/Lovable removidos.
 const BASE_CHAINS: Record<TaskType, ChainEntry[]> = {
   simple: [
-    { provider: "lovable", model: "google/gemini-3-flash-preview" },
-    { provider: "gemini", model: "gemini-2.0-flash" },
-    { provider: "openai", model: "gpt-4o-mini" },
     { provider: "anthropic", model: "claude-3-5-haiku-20241022" },
   ],
   medium: [
-    { provider: "lovable", model: "google/gemini-3-flash-preview" },
-    { provider: "gemini", model: "gemini-2.0-flash" },
-    { provider: "openai", model: "gpt-4o-mini" },
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
   ],
   complex: [
-    { provider: "lovable", model: "google/gemini-3-flash-preview" },
-    { provider: "gemini", model: "gemini-2.0-flash" },
-    { provider: "openai", model: "gpt-4o" },
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
   ],
 };
 
 function buildChain(taskType: TaskType): ChainEntry[] {
-  const hasLovable = !!process.env.LOVABLE_API_KEY;
-  const hasOpenAI = !!process.env.OPENAI_API_KEY;
-  const hasGemini = !!process.env.GEMINI_API_KEY;
   const hasAnthropic = !!process.env.ANTHROPIC_API_KEY;
   const filtered = BASE_CHAINS[taskType].filter((e) => {
-    if (e.provider === "lovable") return hasLovable;
-    if (e.provider === "openai") return hasOpenAI;
-    if (e.provider === "gemini") return hasGemini;
     if (e.provider === "anthropic") return hasAnthropic;
     return false;
   });
   if (filtered.length) return filtered;
   throw new Error(
-    "[NEXORA] Nenhuma chave de IA configurada. Cadastre LOVABLE_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY ou ANTHROPIC_API_KEY.",
+    "[NEXORA] Nenhuma chave de IA configurada. Cadastre ANTHROPIC_API_KEY.",
   );
 }
+
 
 function isTransient(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
@@ -80,32 +64,14 @@ function isProviderBillingError(err: unknown): boolean {
 }
 
 function getModel(provider: ProviderId, model: string): LanguageModel {
-  if (provider === "lovable") {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("LOVABLE_API_KEY missing");
-    return createOpenAICompatible({
-      name: "lovable",
-      baseURL: "https://ai.gateway.lovable.dev/v1",
-      headers: { "Lovable-API-Key": key },
-    }).chatModel(model);
-  }
-  if (provider === "openai") {
-    const key = process.env.OPENAI_API_KEY;
-    if (!key) throw new Error("OPENAI_API_KEY missing");
-    return createOpenAI({ apiKey: key })(model);
-  }
-  if (provider === "gemini") {
-    const key = process.env.GEMINI_API_KEY;
-    if (!key) throw new Error("GEMINI_API_KEY missing");
-    return createGoogleGenerativeAI({ apiKey: key })(model);
-  }
   if (provider === "anthropic") {
     const key = process.env.ANTHROPIC_API_KEY;
     if (!key) throw new Error("ANTHROPIC_API_KEY missing");
     return createAnthropic({ apiKey: key })(model);
   }
-  throw new Error(`provider ${provider} não configurado`);
+  throw new Error(`[NEXORA] provider ${provider} desativado (independência total: apenas Anthropic).`);
 }
+
 
 // ---------- Cache em memória (TTL) ----------
 type CacheEntry = { value: GenerateResult; expires: number };

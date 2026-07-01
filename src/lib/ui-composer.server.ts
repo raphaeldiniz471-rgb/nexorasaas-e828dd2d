@@ -121,13 +121,54 @@ export function composeUI(spec: SystemSpec, category: string): SystemSpec {
   const entities = (spec.entities ?? []).map((e) => e.name);
   const cat = (category || "").toLowerCase();
 
-  const pages: BlueprintPage[] = blueprint.pages ?? [];
-  // Preenche seções faltantes apenas em páginas existentes.
+  const pages: BlueprintPage[] = [...(blueprint.pages ?? [])];
+
+  // NAV COVERAGE GATE — cada rota da navegação PRECISA ter uma página com
+  // seções coerentes com o tipo de SaaS antes de liberar o build.
+  const nav = spec.navigation ?? [];
+  const norm = (s: string) => (s || "").toLowerCase().replace(/^\/+|\/+$/g, "") || "home";
+  const bySlug = new Map(pages.map((p) => [norm(p.slug), p]));
+  for (const n of nav) {
+    const slug = norm((n as { route?: string; label?: string }).route || (n as { label?: string }).label || "");
+    if (!slug) continue;
+    if (!bySlug.has(slug)) {
+      const type =
+        /dashboard|home|inicio|painel/.test(slug) ? "dashboard"
+        : /settings|config|perfil|profile/.test(slug) ? "settings"
+        : /report|relat|analytics/.test(slug) ? "report"
+        : /calendar|agenda/.test(slug) ? "calendar"
+        : /kanban|board/.test(slug) ? "kanban"
+        : "list";
+      const synth: BlueprintPage = {
+        slug,
+        title: (n as { label?: string }).label || slug,
+        type,
+        module: entities[0],
+        sections: [],
+      };
+      pages.push(synth);
+      bySlug.set(slug, synth);
+    }
+  }
+
   const enriched = pages.map((p) =>
     (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities) },
   );
 
-  const newBlueprint: Blueprint = { ...blueprint, pages: enriched };
+  // Verificação final: página sem seções recebe fallback mínimo consistente.
+  const safe = enriched.map((p) =>
+    (p.sections ?? []).length > 0
+      ? p
+      : {
+          ...p,
+          sections: [
+            { kind: "kpi-grid", title: p.title } as Section,
+            { kind: "activity-feed", title: "Atividade" } as Section,
+          ],
+        },
+  );
+
+  const newBlueprint: Blueprint = { ...blueprint, pages: safe };
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;
   return spec;
 }

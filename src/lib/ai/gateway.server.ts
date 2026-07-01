@@ -66,32 +66,14 @@ function isProviderBillingError(err: unknown): boolean {
 }
 
 function getModel(provider: ProviderId, model: string): LanguageModel {
-  if (provider === "lovable") {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("LOVABLE_API_KEY missing");
-    return createOpenAICompatible({
-      name: "lovable",
-      baseURL: "https://ai.gateway.lovable.dev/v1",
-      headers: { "Lovable-API-Key": key },
-    }).chatModel(model);
-  }
-  if (provider === "openai") {
-    const key = process.env.OPENAI_API_KEY;
-    if (!key) throw new Error("OPENAI_API_KEY missing");
-    return createOpenAI({ apiKey: key })(model);
-  }
-  if (provider === "gemini") {
-    const key = process.env.GEMINI_API_KEY;
-    if (!key) throw new Error("GEMINI_API_KEY missing");
-    return createGoogleGenerativeAI({ apiKey: key })(model);
-  }
   if (provider === "anthropic") {
     const key = process.env.ANTHROPIC_API_KEY;
     if (!key) throw new Error("ANTHROPIC_API_KEY missing");
     return createAnthropic({ apiKey: key })(model);
   }
-  throw new Error(`provider ${provider} não configurado`);
+  throw new Error(`[NEXORA] provider ${provider} desativado (independência total: apenas Anthropic).`);
 }
+
 
 // ---------- Cache em memória (TTL) ----------
 type CacheEntry = { value: GenerateResult; expires: number };

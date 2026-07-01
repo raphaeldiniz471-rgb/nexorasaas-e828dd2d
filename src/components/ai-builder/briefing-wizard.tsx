@@ -619,16 +619,29 @@ export function BriefingWizard({ open, prompt, loading, onClose, onFinish }: Pro
         </div>
 
         <div className="flex items-center justify-between pt-2">
-          <Button variant="ghost" size="sm" disabled={loading} onClick={() => advance(undefined)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={loading || !!step.required}
+            title={step.required ? "Esta pergunta é obrigatória" : undefined}
+            onClick={() => advance(undefined)}
+          >
             Pular
           </Button>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" disabled={loading} onClick={skipAll}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={loading || !!step.required}
+              title={step.required ? "Responda esta pergunta obrigatória para continuar" : undefined}
+              onClick={skipAll}
+            >
               Pular tudo e gerar
             </Button>
             {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
           </div>
         </div>
+
       </DialogContent>
     </Dialog>
   );

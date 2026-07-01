@@ -19,11 +19,14 @@ type Step = {
   options?: Option[];
   placeholder?: string;
   allowOtherColor?: boolean;
+  /** Obrigatória: bloqueia "Pular" e "Pular tudo" enquanto não respondida. */
+  required?: boolean;
   /** Pula se o prompt já contém qualquer um destes termos. */
   skipIf?: (prompt: string) => boolean;
   /** Pula se uma resposta anterior tornou esta pergunta irrelevante. */
   condition?: (answers: Record<string, string>) => boolean;
 };
+
 
 const has = (p: string, ...words: string[]) =>
   words.some((w) => p.toLowerCase().includes(w));
@@ -163,17 +166,47 @@ const CATEGORY_STEPS: Record<ProjectCategory, Step[]> = {
     longtext("shippingPolicy", "Política de frete", "Frete grátis acima de R$..."),
   ],
   saas: [
-    text("brandName", "Nome da plataforma"),
-    longtext("problem", "Qual problema seu SaaS resolve?"),
-    text("audience", "Público-alvo", "Ex.: agências de marketing"),
-    longtext("features", "Principais funcionalidades (uma por linha)"),
-    longtext("plans", "Planos (nome | preço | benefícios principais)", "Starter | R$ 49 | 3 usuários, 1 projeto"),
-    choice("trial", "Existe teste gratuito?", ["Sim, 7 dias", "Sim, 14 dias", "Sim, 30 dias", "Não"]),
-    choice("auth", "Precisa de login?", ["Sim", "Não"]),
-    choice("dashboard", "Tipo de dashboard desejado", ["Métricas/KPIs", "Tabelas + filtros", "Kanban", "Analytics avançado", "Não precisa"]),
-    text("integrations", "Integrações desejadas", "Ex.: Stripe, Slack, Google"),
+    text("brandName", "Qual o nome do SaaS?", "Ex.: FluxoPro"),
+    {
+      id: "purpose",
+      question: "Para que serve este SaaS e quais são as principais funcionalidades? (obrigatório)",
+      kind: "longtext",
+      required: true,
+      placeholder: "Descreva o objetivo do SaaS e liste as funcionalidades principais (uma por linha).",
+    },
+    // As perguntas abaixo são moldadas pela resposta acima: só aparecem
+    // quando o usuário ainda não cobriu o tópico no campo "purpose".
+    {
+      ...longtext("problem", "Qual problema específico ele resolve para o usuário?"),
+      condition: (a) => !!a.purpose && !/problema|resolve|dor\b/i.test(a.purpose),
+    },
+    {
+      ...text("audience", "Público-alvo", "Ex.: agências de marketing"),
+      condition: (a) => !!a.purpose && !/p[úu]blico|cliente|usu[áa]rio|para (?:agências|empresas|pessoas|times|profissionais)/i.test(a.purpose),
+    },
+    {
+      ...longtext("plans", "Planos (nome | preço | benefícios principais)", "Starter | R$ 49 | 3 usuários, 1 projeto"),
+      condition: (a) => !!a.purpose && !/plano|assinatura|mensalidade|r\$\s?\d/i.test(a.purpose),
+    },
+    {
+      ...choice("trial", "Existe teste gratuito?", ["Sim, 7 dias", "Sim, 14 dias", "Sim, 30 dias", "Não"]),
+      condition: (a) => !!a.purpose && !/trial|teste gratuito|free\b/i.test(a.purpose),
+    },
+    {
+      ...choice("auth", "Precisa de login?", ["Sim", "Não"]),
+      condition: (a) => !!a.purpose && !/login|autentica|cadastro de usu/i.test(a.purpose),
+    },
+    {
+      ...choice("dashboard", "Tipo de dashboard desejado", ["Métricas/KPIs", "Tabelas + filtros", "Kanban", "Analytics avançado", "Não precisa"]),
+      condition: (a) => !!a.purpose && !/dashboard|painel|kpi|m[ée]tricas|kanban|analytics/i.test(a.purpose),
+    },
+    {
+      ...text("integrations", "Integrações desejadas", "Ex.: Stripe, Slack, Google"),
+      condition: (a) => !!a.purpose && !/integra|stripe|slack|whats|google|api\b/i.test(a.purpose),
+    },
     files("screenshots", "Envie capturas de tela do produto (opcional)"),
   ],
+
   webapp: [
     text("brandName", "Nome do aplicativo"),
     longtext("goal", "Objetivo do aplicativo"),
@@ -303,6 +336,8 @@ const PRETTY_LABELS: Record<string, string> = {
   problem: "Problema resolvido",
   audience: "Público-alvo",
   features: "Funcionalidades",
+  purpose: "Para que serve e funcionalidades",
+
   plans: "Planos",
   trial: "Teste gratuito",
   auth: "Login",
@@ -534,8 +569,12 @@ export function BriefingWizard({ open, prompt, loading, onClose, onFinish }: Pro
                 value={freeValue}
                 onChange={(e) => setFreeValue(e.target.value)}
               />
-              <Button size="sm" disabled={loading} onClick={() => advance(freeValue.trim() || undefined)}>
-                {freeValue.trim() ? "Usar" : "Pular"}
+              <Button
+                size="sm"
+                disabled={loading || (!!step.required && !freeValue.trim())}
+                onClick={() => advance(freeValue.trim() || undefined)}
+              >
+                {freeValue.trim() || !step.required ? (freeValue.trim() ? "Usar" : "Pular") : "Responder"}
               </Button>
             </div>
           )}
@@ -549,12 +588,17 @@ export function BriefingWizard({ open, prompt, loading, onClose, onFinish }: Pro
                 onChange={(e) => setFreeValue(e.target.value)}
               />
               <div className="flex justify-end">
-                <Button size="sm" disabled={loading} onClick={() => advance(freeValue.trim() || undefined)}>
-                  {freeValue.trim() ? "Usar" : "Pular"}
+                <Button
+                  size="sm"
+                  disabled={loading || (!!step.required && !freeValue.trim())}
+                  onClick={() => advance(freeValue.trim() || undefined)}
+                >
+                  {freeValue.trim() || !step.required ? (freeValue.trim() ? "Usar" : "Pular") : "Responder"}
                 </Button>
               </div>
             </div>
           )}
+
 
           {kind === "files" && (
             <div className="space-y-2">
@@ -586,16 +630,29 @@ export function BriefingWizard({ open, prompt, loading, onClose, onFinish }: Pro
         </div>
 
         <div className="flex items-center justify-between pt-2">
-          <Button variant="ghost" size="sm" disabled={loading} onClick={() => advance(undefined)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={loading || !!step.required}
+            title={step.required ? "Esta pergunta é obrigatória" : undefined}
+            onClick={() => advance(undefined)}
+          >
             Pular
           </Button>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" disabled={loading} onClick={skipAll}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={loading || !!step.required}
+              title={step.required ? "Responda esta pergunta obrigatória para continuar" : undefined}
+              onClick={skipAll}
+            >
               Pular tudo e gerar
             </Button>
             {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
           </div>
         </div>
+
       </DialogContent>
     </Dialog>
   );

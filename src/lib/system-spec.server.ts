@@ -173,7 +173,7 @@ async function callLLM(prompt: string, userId: string, extra = ""): Promise<Syst
     taskType: "complex",
     request: {
       system: SYSTEM_PROMPT + (extra ? `\n\n${extra}` : ""),
-      prompt: `PROMPT DO USUÁRIO:\n"""${prompt}"""\n\nDevolva apenas o JSON do SystemSpec.`,
+      prompt: `PROMPT DO USUÁRIO:\n"""${prompt}"""\n\nATENÇÃO CRÍTICA: se o PROMPT contiver o bloco "═══ BRIEFING DO CLIENTE ═══", cada linha é uma RESTRIÇÃO OBRIGATÓRIA. Nome do negócio, paleta, funcionalidades, áreas/seções, público, objetivo, estilo, destaques e produtos informados pelo cliente DEVEM aparecer literalmente no SystemSpec (intention, entities, seed, pages, navigation, modules). Cada funcionalidade/área listada vira página, módulo ou seção real. PROIBIDO ignorar, substituir por genéricos ou inventar itens que o cliente não pediu. Devolva apenas o JSON do SystemSpec.`,
       temperature: 0.2,
     },
   });

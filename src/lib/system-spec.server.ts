@@ -205,7 +205,9 @@ export async function generateSystemSpec(
   const blueprintDirective = blueprint ? blueprintToDirective(blueprint) : "";
 
   try {
-    const extra = [category ? `CATEGORIA: ${category}` : "", blueprintDirective].filter(Boolean).join("\n\n");
+    const { loadLearningDirective } = await import("./system-learning.server");
+    const learnDirective = await loadLearningDirective(category ?? "saas");
+    const extra = [category ? `CATEGORIA: ${category}` : "", blueprintDirective, learnDirective].filter(Boolean).join("\n\n");
     const aiSpec = await callLLM(prompt, userId, extra);
     // IA é a ÚNICA fonte da arquitetura funcional (pages/modules/entities/
     // navigation/components/roles/permissions). O engine local apenas valida,

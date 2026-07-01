@@ -362,7 +362,7 @@ useEffect(() => {
       const slug = n.route.replace(/^\/+/, "");
       if (!slug || known.has(slug)) continue;
       known.add(slug);
-      synth.push(synthesizePageFromNav(slug, n.label, entities) as unknown as Page);
+      synth.push(synthesizePageFromNav(slug, n.label, entities.map((e) => ({ name: e.name, label: e.label ?? undefined }))) as unknown as Page);
     }
     return [...base, ...synth];
   }, [manifest.blueprint?.pages, manifest.pages, manifest.blueprint?.navigation, manifest.navigation, entities]);

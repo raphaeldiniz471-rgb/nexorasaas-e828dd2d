@@ -912,12 +912,12 @@ function BuilderPage() {
         );
 
         const PreviewPanel = (
-          <aside className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain border-l border-white/8 bg-[#070817] p-3 text-white">
-            <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
+          <aside className="flex h-full min-h-0 flex-col gap-3 overflow-hidden border-l border-white/8 bg-[#070817] p-3 text-white">
+            <section className="flex min-h-0 flex-1 flex-col rounded-xl border border-white/8 bg-white/[0.03] p-4">
               <div className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
                 <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
               </div>
-              <div className={`overflow-hidden rounded-lg border border-dashed border-violet-400/20 bg-[#050b1a] text-center ${hasSystemSpec ? "h-[520px]" : html ? "h-80" : "grid h-36 place-items-center"}`}>
+              <div className={`min-h-0 flex-1 overflow-hidden rounded-lg border border-dashed border-violet-400/20 bg-[#050b1a] text-center ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
                 {hasSystemSpec && activeId ? (
                   <div className="h-full w-full text-left">
                     <SystemRenderEngine projectId={activeId} />
@@ -946,72 +946,15 @@ function BuilderPage() {
                 <button
                   type="button"
                   onClick={() => setInternalView("editor")}
-                  className="mt-3 w-full rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 px-3 py-2 text-xs font-semibold text-white shadow-[0_0_24px_rgba(124,58,237,0.35)] hover:from-violet-400 hover:to-indigo-600"
+                  className="mt-3 w-full shrink-0 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 px-3 py-2 text-xs font-semibold text-white shadow-[0_0_24px_rgba(124,58,237,0.35)] hover:from-violet-400 hover:to-indigo-600"
                 >
                   Abrir projeto completo
                 </button>
               )}
             </section>
-
-            <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
-              <div className="mb-4 text-sm font-bold text-white">Progresso</div>
-              <div className="flex items-center gap-4">
-                <div
-                  className="grid h-20 w-20 shrink-0 place-items-center rounded-full p-2"
-                  style={{
-                    background: `conic-gradient(#8b5cf6 0 ${progressPct}%, rgba(255,255,255,0.09) ${progressPct}% 100%)`,
-                  }}
-                >
-                  <div className="grid h-full w-full place-items-center rounded-full bg-[#070817] text-2xl font-extrabold">{progressPct}%</div>
-                </div>
-                <p className="text-sm leading-relaxed text-white/74">
-                  {hasSystemSpec
-                    ? "Sistema gerado com entidades, dados e fluxos. Você já pode visualizar, editar e publicar."
-                    : html
-                    ? "Seu site já tem uma versão gerada. Continue refinando pelo chat."
-                    : messages.length === 0
-                      ? "Descreva seu projeto no chat para começarmos a construir."
-                      : "Continue conversando para avançarmos na criação do seu site."}
-                </p>
-              </div>
-            </section>
-
-
-
-            <section className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
-              <div className="mb-3 text-sm font-bold text-white">Ações Rápidas</div>
-              <div className="grid grid-cols-6 gap-2">
-                {editMode ? (
-                  <Button size="icon" onClick={handleSaveEdit} disabled={savingEdit} title="Salvar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
-                    {savingEdit ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  </Button>
-                ) : (
-                  <Button size="icon" variant="ghost" onClick={() => setEditMode(true)} disabled={!hasContent} title="Editar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
-                    <MousePointerClick className="h-4 w-4" />
-                  </Button>
-                )}
-                <Button size="icon" variant="ghost" onClick={() => setPreviewKey((value) => value + 1)} disabled={!hasContent} title="Atualizar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
-                  <RefreshCw className="h-4 w-4" />
-                </Button>
-                <Button size="icon" variant="ghost" onClick={improveSite} disabled={!hasContent || sending} title="Aprimorar" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
-                  <Wand2 className="h-4 w-4" />
-                </Button>
-                <Button size="icon" variant="ghost" onClick={() => setHealthOpen(true)} disabled={!hasContent} title="Saúde do site" className="h-9 w-9 rounded-lg bg-white/[0.06] text-white hover:bg-white/[0.1]">
-                  <Activity className="h-4 w-4" />
-                </Button>
-                <Button size="icon" variant="ghost" onClick={openExternalPreview} disabled={!hasContent} title="Visualizar site em nova aba" className="h-9 w-9 rounded-lg bg-gradient-to-br from-sky-500/20 to-indigo-500/20 text-sky-200 hover:from-sky-500/30 hover:to-indigo-500/30">
-                  <Eye className="h-4 w-4" />
-                </Button>
-                <Button size="icon" variant="ghost" disabled={!hasContent} title="Publicar" className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-200 hover:from-emerald-500/30 hover:to-teal-500/30" onClick={() => {
-                  setSlugInput(publishedSlug ?? slugifySiteName(extractSiteNameFromHtml(detail.data?.current?.html) || detail.data?.project?.name));
-                  setPublishOpen(true);
-                }}>
-                  <Globe className="h-4 w-4" />
-                </Button>
-              </div>
-            </section>
           </aside>
         );
+
 
         return (
           <>

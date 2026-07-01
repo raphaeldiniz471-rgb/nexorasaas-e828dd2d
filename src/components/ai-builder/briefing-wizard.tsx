@@ -166,17 +166,47 @@ const CATEGORY_STEPS: Record<ProjectCategory, Step[]> = {
     longtext("shippingPolicy", "Política de frete", "Frete grátis acima de R$..."),
   ],
   saas: [
-    text("brandName", "Nome da plataforma"),
-    longtext("problem", "Qual problema seu SaaS resolve?"),
-    text("audience", "Público-alvo", "Ex.: agências de marketing"),
-    longtext("features", "Principais funcionalidades (uma por linha)"),
-    longtext("plans", "Planos (nome | preço | benefícios principais)", "Starter | R$ 49 | 3 usuários, 1 projeto"),
-    choice("trial", "Existe teste gratuito?", ["Sim, 7 dias", "Sim, 14 dias", "Sim, 30 dias", "Não"]),
-    choice("auth", "Precisa de login?", ["Sim", "Não"]),
-    choice("dashboard", "Tipo de dashboard desejado", ["Métricas/KPIs", "Tabelas + filtros", "Kanban", "Analytics avançado", "Não precisa"]),
-    text("integrations", "Integrações desejadas", "Ex.: Stripe, Slack, Google"),
+    text("brandName", "Qual o nome do SaaS?", "Ex.: FluxoPro"),
+    {
+      id: "purpose",
+      question: "Para que serve este SaaS e quais são as principais funcionalidades? (obrigatório)",
+      kind: "longtext",
+      required: true,
+      placeholder: "Descreva o objetivo do SaaS e liste as funcionalidades principais (uma por linha).",
+    },
+    // As perguntas abaixo são moldadas pela resposta acima: só aparecem
+    // quando o usuário ainda não cobriu o tópico no campo "purpose".
+    {
+      ...longtext("problem", "Qual problema específico ele resolve para o usuário?"),
+      condition: (a) => !!a.purpose && !/problema|resolve|dor\b/i.test(a.purpose),
+    },
+    {
+      ...text("audience", "Público-alvo", "Ex.: agências de marketing"),
+      condition: (a) => !!a.purpose && !/p[úu]blico|cliente|usu[áa]rio|para (?:agências|empresas|pessoas|times|profissionais)/i.test(a.purpose),
+    },
+    {
+      ...longtext("plans", "Planos (nome | preço | benefícios principais)", "Starter | R$ 49 | 3 usuários, 1 projeto"),
+      condition: (a) => !!a.purpose && !/plano|assinatura|mensalidade|r\$\s?\d/i.test(a.purpose),
+    },
+    {
+      ...choice("trial", "Existe teste gratuito?", ["Sim, 7 dias", "Sim, 14 dias", "Sim, 30 dias", "Não"]),
+      condition: (a) => !!a.purpose && !/trial|teste gratuito|free\b/i.test(a.purpose),
+    },
+    {
+      ...choice("auth", "Precisa de login?", ["Sim", "Não"]),
+      condition: (a) => !!a.purpose && !/login|autentica|cadastro de usu/i.test(a.purpose),
+    },
+    {
+      ...choice("dashboard", "Tipo de dashboard desejado", ["Métricas/KPIs", "Tabelas + filtros", "Kanban", "Analytics avançado", "Não precisa"]),
+      condition: (a) => !!a.purpose && !/dashboard|painel|kpi|m[ée]tricas|kanban|analytics/i.test(a.purpose),
+    },
+    {
+      ...text("integrations", "Integrações desejadas", "Ex.: Stripe, Slack, Google"),
+      condition: (a) => !!a.purpose && !/integra|stripe|slack|whats|google|api\b/i.test(a.purpose),
+    },
     files("screenshots", "Envie capturas de tela do produto (opcional)"),
   ],
+
   webapp: [
     text("brandName", "Nome do aplicativo"),
     longtext("goal", "Objetivo do aplicativo"),

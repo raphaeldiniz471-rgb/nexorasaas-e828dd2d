@@ -264,6 +264,22 @@ export function composeUI(spec: SystemSpec, category: string): SystemSpec {
         },
   );
 
+  // TAB VALIDATION — confirma que cada aba esperada está: (a) presente
+  // na navegação, (b) conectada a uma entidade real quando aplicável, e
+  // (c) com seções funcionais (não vazias). Loga divergências sem bloquear.
+  const violations: string[] = [];
+  const entitySet = new Set(entities);
+  for (const tab of expected) {
+    const page = safe.find((p) => norm(p.slug) === tab.slug);
+    if (!page) { violations.push(`aba ausente: ${tab.slug}`); continue; }
+    const needsEntity = tab.type === "list" || tab.type === "kanban" || tab.type === "detail";
+    if (needsEntity && (!page.module || !entitySet.has(page.module))) {
+      violations.push(`aba ${tab.slug} sem entidade válida (module=${page.module ?? "∅"})`);
+    }
+    if (!(page.sections ?? []).length) violations.push(`aba ${tab.slug} sem conteúdo funcional`);
+  }
+  if (violations.length) console.warn("[ui-composer] TAB VALIDATION:", violations.join(" | "));
+
   const newBlueprint: Blueprint = { ...blueprint, pages: safe };
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;
   return spec;

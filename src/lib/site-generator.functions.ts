@@ -1080,7 +1080,7 @@ Cada resposta acima é requisito final. Nome, cor/paleta, oferta, depoimentos, C
 
 Retorne EXATAMENTE este JSON (sem markdown, sem comentários):
 {
-  "brand": "nome comercial inventado, curto (1-3 palavras), memorável",
+  "brand": "se o briefing trouxe nome/marca/oferta, use EXATAMENTE esse nome; senão invente nome curto (1-3 palavras)",
   "tagline": "posicionamento autoral do nicho ${analysis.niche} (até 90 caracteres)",
   "palette": { "bg": "#hex", "surface": "#hex", "text": "#hex", "muted": "#hex", "accent": "#hex", "accent2": "#hex" },
   "font": "Inter|Manrope|Plus Jakarta Sans|Space Grotesk|Sora|Outfit|Lexend",

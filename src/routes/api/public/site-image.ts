@@ -18,10 +18,11 @@ export const Route = createFileRoute("/api/public/site-image")({
         );
         let versionAllowed = false;
         if (!allowed) {
+          const encodedPath = encodeURIComponent(path);
           const { count } = await supabaseAdmin
             .from("ai_builder_versions")
             .select("id", { count: "exact", head: true })
-            .ilike("html", `%${path}%`);
+            .or(`html.ilike.%${path}%,html.ilike.%${encodedPath}%`);
           versionAllowed = (count ?? 0) > 0;
         }
         if (!allowed && !versionAllowed) {

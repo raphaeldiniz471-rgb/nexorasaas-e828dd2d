@@ -230,6 +230,7 @@ const CATEGORY_STEPS: Record<ProjectCategory, Step[]> = {
     files("companyPhotos", "Envie fotos da empresa (opcional)"),
   ],
   landing: [
+    text("brandName", "Qual o nome da marca/oferta?"),
     text("product", "Qual produto ou serviço será divulgado?"),
     text("audience", "Público-alvo"),
     longtext("benefit", "Principal benefício / promessa"),

@@ -24,8 +24,8 @@ function ensureImgSafety(tag: string) {
 export function repairSiteHtmlImages(html: string, allowedImages: string[] = []) {
   const pool = allowedImages.filter(Boolean);
   let i = 0;
-  return html.replace(/<img\b[^>]*?(?:\bsrc\s*=\s*["']([^"']*)["'])?[^>]*>/gi, (tag, src = "") => {
-    let next = String(src || "").trim();
+  return html.replace(/<img\b[^>]*>/gi, (tag) => {
+    let next = tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1]?.trim() ?? "";
     if (!next || BAD_URL_RE.test(next) || (pool.length && !pool.includes(next) && !next.startsWith("data:image/"))) {
       next = pool[i++ % pool.length] || FALLBACK_IMAGE;
       tag = /\bsrc\s*=\s*["'][^"']*["']/i.test(tag)

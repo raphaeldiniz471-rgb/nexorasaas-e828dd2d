@@ -62,6 +62,91 @@ function extractUserProducts(prompt: string) {
   return products.filter((p) => String(p.title ?? "").trim());
 }
 
+function slugifyBriefing(value: string) {
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 42) || "item";
+}
+
+function extractBriefingAnswers(prompt: string) {
+  const block = prompt.match(/═══ BRIEFING DO CLIENTE ═══[\s\S]*/i)?.[0] ?? "";
+  const answers: Record<string, string> = {};
+  let current = "";
+  for (const raw of block.split("\n")) {
+    const line = raw.trimEnd();
+    const m = line.match(/^-\s*([^:]{2,80}):\s*(.*)$/);
+    if (m) {
+      current = m[1].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      answers[current] = m[2].trim();
+    } else if (current && /^\s{2,}\S/.test(line)) {
+      answers[current] = [answers[current], line.trim()].filter(Boolean).join("\n");
+    }
+  }
+  return answers;
+}
+
+function pickBriefing(answers: Record<string, string>, ...needles: string[]) {
+  const norm = needles.map((n) => n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+  const hit = Object.entries(answers).find(([k, v]) => v && norm.some((n) => k.includes(n)));
+  return hit?.[1]?.trim() ?? "";
+}
+
+function splitBriefingItems(value: string) {
+  if (!value) return [];
+  const rows = value.split(/\n|;|•/).flatMap((v) => v.includes(",") && v.length < 180 ? v.split(",") : [v]);
+  return [...new Set(rows.map((v) => v.replace(/^[-–]\s*/, "").trim()).filter((v) => v.length > 2))].slice(0, 14);
+}
+
+function ensureBriefingDrivenStructure(spec: Record<string, unknown>, prompt: string) {
+  const answers = extractBriefingAnswers(prompt);
+  if (!Object.keys(answers).length) return;
+  const requested = [
+    ...splitBriefingItems(pickBriefing(answers, "areas", "secoes", "telas", "modulos")),
+    ...splitBriefingItems(pickBriefing(answers, "funcoes", "funcionalidades", "features", "servicos", "para que serve")),
+  ].filter((item) => !/^(sim|não|nao|opcional|vou enviar depois)$/i.test(item));
+  if (!requested.length) return;
+
+  const entities = ((spec.entities ?? []) as Array<{ name: string; label?: string; fields: Array<Record<string, unknown>> }>);
+  const pages = ((spec.pages ?? []) as Array<Record<string, unknown>>);
+  const navigation = ((spec.navigation ?? []) as Array<Record<string, unknown>>);
+  const modules = ((spec.modules ?? []) as Array<Record<string, unknown>>);
+  const blueprint = ((spec.blueprint ?? {}) as Record<string, unknown>);
+  const bpPages = ((blueprint.pages ?? []) as Array<Record<string, unknown>>);
+  const hasRoute = new Set(navigation.map((n) => String(n.route ?? "").replace(/^\/+|\/+$/g, "").toLowerCase()));
+  const hasPage = new Set([...pages, ...bpPages].map((p) => String(p.slug ?? "").replace(/^\/+|\/+$/g, "").toLowerCase()));
+  const hasEntity = new Set(entities.map((e) => e.name));
+
+  for (const item of requested) {
+    const slug = slugifyBriefing(item);
+    const entityName = slug.replace(/-/g, "_");
+    if (!hasEntity.has(entityName) && !/(dashboard|painel|relat|config|admin|login|home|inicio)/i.test(item)) {
+      entities.push({ name: entityName, label: item, fields: [
+        { name: "title", type: "string", required: true, label: "Título" },
+        { name: "status", type: "string", label: "Status" },
+        { name: "value", type: "number", label: "Valor" },
+        { name: "notes", type: "text", label: "Observações" },
+      ] });
+      hasEntity.add(entityName);
+    }
+    if (!hasRoute.has(slug)) {
+      navigation.push({ label: item, route: `/${slug}`, group: "Briefing do cliente" });
+      hasRoute.add(slug);
+    }
+    if (!hasPage.has(slug)) {
+      const isDash = /(dashboard|painel|vis[aã]o|home|inicio)/i.test(item);
+      const isReport = /(relat|anal[ií]tic|m[eé]trica|financeiro|faturamento)/i.test(item);
+      const page = { slug, title: item, type: isDash ? "dashboard" : isReport ? "report" : "list", module: hasEntity.has(entityName) ? entityName : entities[0]?.name, components: ["search", "filters", "table", "form"], sections: [
+        { kind: isDash ? "kpi-grid" : "table", title: item, data: hasEntity.has(entityName) ? entityName : entities[0]?.name },
+        { kind: "form", title: `Adicionar ${item}`, data: hasEntity.has(entityName) ? entityName : entities[0]?.name },
+      ] };
+      pages.push(page);
+      bpPages.push(page);
+      modules.push({ name: entityName, label: item, description: `Funcionalidade solicitada no briefing: ${item}`, entities: hasEntity.has(entityName) ? [entityName] : [], routes: [`/${slug}`] });
+      hasPage.add(slug);
+    }
+  }
+  spec.entities = entities; spec.pages = pages; spec.navigation = navigation; spec.modules = modules;
+  blueprint.pages = bpPages; spec.blueprint = blueprint;
+}
+
 function applyUserBriefingLocks(spec: Record<string, unknown>, prompt: string) {
   const name = extractLockedName(prompt);
   const intention = (spec.intention ?? {}) as Record<string, unknown>;
@@ -111,6 +196,7 @@ function applyUserBriefingLocks(spec: Record<string, unknown>, prompt: string) {
       spec.seed = [{ entity: productEntity.name, records: products }, ...(((spec.seed ?? []) as Array<{ entity: string; records: unknown[] }>).filter((s) => s.entity !== productEntity!.name))];
     }
   }
+  ensureBriefingDrivenStructure(spec, prompt);
 }
 
 /** Gera SystemSpec a partir do prompt + projeto + categoria (obrigatória) e persiste tudo. */

@@ -449,6 +449,27 @@ const FALLBACK_GALLERY = [
   "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=1200&q=80&auto=format&fit=crop",
 ];
 
+function briefingFallbackImages(message: string) {
+  const p = message.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (/\b(curso|mentoria|treinamento)\b/.test(p) && /\b(venda|vendas|vender|dinheiro|dolar|lucro|faturamento|receita)\b/.test(p)) {
+    return [
+      "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=1200&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1553729459-efe14ef6055d?w=1200&q=80&auto=format&fit=crop",
+    ];
+  }
+  if (/\b(culinaria|cozinha|chef|receita|gastronomia)\b/.test(p)) {
+    return [
+      "https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=1600&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=1200&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1507048331197-7d4ac70811cf?w=1200&q=80&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1600891964599-f61ba0e24092?w=1200&q=80&auto=format&fit=crop",
+    ];
+  }
+  return [FALLBACK_HERO_IMG, ...FALLBACK_GALLERY];
+}
+
 function buildLocalBuilderHtml(
   message: string,
   projectName: string,
@@ -471,8 +492,9 @@ function buildLocalBuilderHtml(
   const heroTitle = escapeHtml(copy.heroTitle(brand));
   const heroLayout = plan.hero === "center" ? "center" : "split";
   const pool = images.filter(Boolean);
-  const heroImg = pool[0] || FALLBACK_HERO_IMG;
-  const gallery = (pool.slice(1, 4).length === 3 ? pool.slice(1, 4) : FALLBACK_GALLERY).slice(0, 3);
+  const fallbackImages = briefingFallbackImages(message);
+  const heroImg = pool[0] || fallbackImages[0];
+  const gallery = (pool.slice(1, 4).length === 3 ? pool.slice(1, 4) : fallbackImages.slice(1, 4)).slice(0, 3);
   const heroVisual =
     heroLayout === "split"
       ? `<div class="visual"><img src="${heroImg}" alt="${brand}" loading="eager" decoding="async" onerror="this.style.display='none'"></div>`

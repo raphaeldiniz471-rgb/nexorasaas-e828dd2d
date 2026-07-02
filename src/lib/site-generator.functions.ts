@@ -425,7 +425,7 @@ function cleanHex(value: string | undefined, fallback: string) {
 
 function extractBriefingValue(prompt: string, label: RegExp) {
   const block = prompt.match(/═══ BRIEFING DO CLIENTE ═══[\s\S]*/i)?.[0] ?? prompt;
-  return block.match(new RegExp(`-\\s*${label.source}\\s*:\\s*([^\\n]+(?:\\n\\s{2,}[^\\n-][^\\n]*)*)`, "i"))?.[1]
+  return block.match(new RegExp(`-\\s*(?:${label.source})\\s*:\\s*([^\\n]+(?:\\n\\s{2,}[^\\n-][^\\n]*)*)`, "i"))?.[1]
     ?.replace(/^"|"$/g, "")
     .trim() ?? "";
 }

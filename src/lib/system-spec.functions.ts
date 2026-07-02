@@ -195,7 +195,7 @@ function applyUserBriefingLocks(spec: Record<string, unknown>, prompt: string) {
   // Público/Objetivo/Funcionalidades/Áreas — força para intention + summary
   const briefBlock = prompt.match(/═══ BRIEFING DO CLIENTE ═══[\s\S]*/i)?.[0] ?? "";
   if (briefBlock) {
-    const pick = (label: RegExp) => briefBlock.match(new RegExp(`-\\s*${label.source}\\s*:\\s*([^\\n]+(?:\\n\\s{2,}[^\\n-][^\\n]*)*)`, "i"))?.[1]?.trim();
+    const pick = (label: RegExp) => briefBlock.match(new RegExp(`-\\s*(?:${label.source})\\s*:\\s*([^\\n]+(?:\\n\\s{2,}[^\\n-][^\\n]*)*)`, "i"))?.[1]?.trim();
     const audience = pick(/P[úu]blico(?:-alvo)?/);
     const goal = pick(/Objetivo(?:\s+principal)?/);
     const funcoes = pick(/Fun[çc][õo]es?|Funcionalidades(?:\s+essenciais)?/);

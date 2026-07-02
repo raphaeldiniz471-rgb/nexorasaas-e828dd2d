@@ -387,7 +387,7 @@ function escapeHtml(value: string) {
 }
 
 function extractBriefLine(message: string, label: RegExp) {
-  return message.match(new RegExp(`-\\s*${label.source}\\s*:\\s*([^\\n]+(?:\\n\\s{2,}[^\\n-][^\\n]*)*)`, "i"))?.[1]?.trim() ?? "";
+  return message.match(new RegExp(`-\\s*(?:${label.source})\\s*:\\s*([^\\n]+(?:\\n\\s{2,}[^\\n-][^\\n]*)*)`, "i"))?.[1]?.trim() ?? "";
 }
 
 function lockedPalette(message: string) {

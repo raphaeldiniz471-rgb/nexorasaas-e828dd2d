@@ -35,6 +35,38 @@ const GENERIC_PRICING: SiteSpec["pricing"] = [
 
 const NICHES: NichePreset[] = [
   {
+    match: /(?:curso|mentoria|treinamento).*(?:venda|vendas|vender|dinheiro|d[oó]lar|lucro|faturamento|receita)|(?:venda|vendas|vender).*(?:curso|mentoria|treinamento)/i,
+    nicheKey: "curso",
+    brandSuffix: "Sales",
+    tagline: "Venda mais com método, prática e previsibilidade.",
+    mood: "curso de vendas, dinheiro, gráficos e crescimento",
+    fonts: ["Sora", "Space Grotesk", "Manrope"],
+    palettes: [{ bg: "#FFFFFF", surface: "#F8FAFC", text: "#0F172A", muted: "#475569", accent: "#16A34A", accent2: "#F59E0B" }],
+    imageKeywords: ["online sales course instructor", "entrepreneur holding cash money", "revenue chart going up", "sales training workshop", "dollar bills business growth"],
+    features: [
+      { title: "Método de vendas", desc: "Aprenda abordagem, oferta e fechamento com processos simples de aplicar.", icon: "📈" },
+      { title: "Scripts prontos", desc: "Use modelos de conversa para quebrar objeções e vender com segurança.", icon: "💬" },
+      { title: "Oferta irresistível", desc: "Estruture preço, bônus e garantia para aumentar conversão.", icon: "💵" },
+      { title: "Prática guiada", desc: "Exercícios para transformar aula em vendas reais no dia a dia.", icon: "🎯" },
+    ],
+    testimonials: [
+      { quote: "Fechei minhas primeiras vendas usando o roteiro da aula 2.", name: "Mariana Alves", role: "Aluna" },
+      { quote: "Parei de improvisar e comecei a vender com previsibilidade.", name: "Carlos Mendes", role: "Empreendedor" },
+      { quote: "O módulo de objeções mudou minha taxa de fechamento.", name: "Rafaela Costa", role: "Vendedora" },
+    ],
+    pricing: [
+      { name: "Acesso Básico", price: "R$ 297", features: ["Aulas gravadas", "Scripts de vendas", "Garantia de 7 dias"], highlight: false },
+      { name: "Aluno Pro", price: "12x R$ 49", features: ["Curso completo", "Bônus de oferta", "Comunidade", "Aulas ao vivo"], highlight: true },
+      { name: "Mentoria", price: "R$ 1.497", features: ["Tudo do Pro", "Análise de oferta", "Acompanhamento individual"], highlight: false },
+    ],
+    faq: [
+      { q: "Serve para iniciantes?", a: "Sim. O método começa do zero e avança até fechamento e escala." },
+      { q: "Tem garantia?", a: "Sim, garantia incondicional de 7 dias." },
+      { q: "Quando recebo acesso?", a: "O acesso é liberado logo após a confirmação da inscrição." },
+    ],
+    hero: [{ eyebrow: "CURSO DE VENDAS", headline: "Venda com método, não com sorte", sub: "Aprenda scripts, oferta e fechamento para transformar conversas em receita.", ctaPrimary: "Quero aprender a vender", ctaSecondary: "Ver módulos" }],
+  },
+  {
     match: /barbear|barber/i,
     nicheKey: "barbearia",
     brandSuffix: "Barber Club",
@@ -284,6 +316,24 @@ const EMPTY_CONTACT: SiteSpec["contact"] = {
   phone: "", email: "", address: "", whatsapp: "", instagram: "",
 };
 
+function extractBriefingValue(prompt: string, label: RegExp) {
+  const block = prompt.match(/═══ BRIEFING DO CLIENTE ═══[\s\S]*/i)?.[0] ?? prompt;
+  return block.match(new RegExp(`-\\s*(?:${label.source})\\s*:\\s*([^\\n]+(?:\\n\\s{2,}[^\\n-][^\\n]*)*)`, "i"))?.[1]?.replace(/^"|"$/g, "").trim() ?? "";
+}
+
+function lockedPalette(prompt: string): SiteSpec["palette"] | null {
+  const t = prompt.match(/Tokens obrigat[óo]rios:\s*mood=\S+\s+surface=(#?[0-9A-Fa-f]+)\s+surfaceMuted=(#?[0-9A-Fa-f]+)\s+text=(#?[0-9A-Fa-f]+)\s+textMuted=(#?[0-9A-Fa-f]+)\s+primary=(#?[0-9A-Fa-f]+)\s+accent=(#?[0-9A-Fa-f]+)/);
+  const hex = (v: string) => v.startsWith("#") ? v : `#${v}`;
+  if (t) return { bg: hex(t[1]), surface: hex(t[2]), text: hex(t[3]), muted: hex(t[4]), accent: hex(t[5]), accent2: hex(t[6]) };
+  if (/\b(branco|branca|claro|clara|clean|light)\b/i.test(prompt)) return { bg: "#FFFFFF", surface: "#F8FAFC", text: "#0F172A", muted: "#475569", accent: "#0F172A", accent2: "#2563EB" };
+  return null;
+}
+
+function lockedTestimonials(prompt: string): SiteSpec["testimonials"] {
+  const raw = extractBriefingValue(prompt, /Depoimentos?/);
+  return raw ? raw.split(/\n|;/).map((line) => line.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).slice(0, 4).map((line, i) => { const [name, quote, role] = line.split("|").map((p) => p.trim()); return { name: name || `Cliente ${i + 1}`, quote: quote || line, role: role || "Cliente" }; }) : [];
+}
+
 
 function seedFrom(s: string): number {
   let h = 2166136261;
@@ -315,10 +365,11 @@ async function fetchImages(preset: NichePreset, ownerId: string): Promise<{ hero
 export async function buildLocalSite(prompt: string, seedKey: string, userId: string): Promise<SiteSpec> {
   const preset = detectNiche(prompt);
   const seed = seedFrom((seedKey ?? "") + prompt);
-  const palette = pick(preset.palettes, seed);
+  const palette = lockedPalette(prompt) ?? pick(preset.palettes, seed);
   const font = pick(preset.fonts, seed, 1);
   const hero = pick(preset.hero, seed, 2);
-  const brand = pickBrandFromPool(preset.nicheKey, seedKey + preset.nicheKey);
+  const lockedBrand = extractBriefingValue(prompt, /Nome(?:\s+do\s+neg[óo]cio)?|Produto\/Servi[çc]o|Produto|Nome\s+da\s+oferta/).split("—")[0].trim();
+  const brand = lockedBrand || pickBrandFromPool(preset.nicheKey, seedKey + preset.nicheKey);
   const contact = EMPTY_CONTACT;
 
   const images = await fetchImages(preset, userId);
@@ -334,7 +385,7 @@ export async function buildLocalSite(prompt: string, seedKey: string, userId: st
       { value: "4.9/5", label: "avaliação média" },
       { value: "24h", label: "tempo de resposta" },
     ],
-    testimonials: preset.testimonials,
+    testimonials: lockedTestimonials(prompt).concat(preset.testimonials).slice(0, 4),
     pricing: preset.pricing,
     faq: preset.faq,
     cta: {
@@ -378,10 +429,11 @@ export const generateSiteLocal = createServerFn({ method: "POST" })
     try {
       const preset = detectNiche(data.prompt);
       const seed = seedFrom((data.seed ?? "") + data.prompt);
-      const palette = pick(preset.palettes, seed);
+      const palette = lockedPalette(data.prompt) ?? pick(preset.palettes, seed);
       const font = pick(preset.fonts, seed, 1);
       const hero = pick(preset.hero, seed, 2);
-      const brand = pickBrandFromPool(preset.nicheKey, (data.seed ?? "") + preset.nicheKey);
+      const lockedBrand = extractBriefingValue(data.prompt, /Nome(?:\s+do\s+neg[óo]cio)?|Produto\/Servi[çc]o|Produto|Nome\s+da\s+oferta/).split("—")[0].trim();
+      const brand = lockedBrand || pickBrandFromPool(preset.nicheKey, (data.seed ?? "") + preset.nicheKey);
       const contact = EMPTY_CONTACT;
 
       const images = await fetchImages(preset, context.userId);
@@ -398,7 +450,7 @@ export const generateSiteLocal = createServerFn({ method: "POST" })
           { value: "4.9/5", label: "avaliação média" },
           { value: "24h", label: "tempo de resposta" },
         ],
-        testimonials: preset.testimonials,
+        testimonials: lockedTestimonials(data.prompt).concat(preset.testimonials).slice(0, 4),
         pricing: preset.pricing,
         faq: preset.faq,
         cta: {

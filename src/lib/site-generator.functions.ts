@@ -449,6 +449,17 @@ function extractLockedPalette(prompt: string): SiteSpec["palette"] | null {
   return null;
 }
 
+function lockedImageKeywords(prompt: string, niche: string) {
+  const p = prompt.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (/\b(curso|mentoria|treinamento)\b/.test(p) && /\b(venda|vendas|vender|dinheiro|dolar|lucro|faturamento|receita)\b/.test(p)) {
+    return ["online sales course instructor", "entrepreneur holding cash money", "revenue chart going up", "sales training workshop", "dollar bills business growth"];
+  }
+  if (/\b(culinaria|cozinha|chef|receita|gastronomia)\b/.test(p)) {
+    return ["chef cooking professional kitchen", "cooking class people kitchen", "hands preparing food ingredients", "culinary course chef instructor", "fresh recipe kitchen lesson"];
+  }
+  return [`${niche} professional photography`, `${niche} service in action`, `${niche} customer experience`, `${niche} premium details`, `${niche} editorial 4k`];
+}
+
 function extractLockedTestimonials(prompt: string): SiteSpec["testimonials"] {
   const raw = extractBriefingValue(prompt, /Depoimentos?/);
   if (!raw) return [];
@@ -782,13 +793,13 @@ function normalizeSite(draft: z.infer<typeof DraftSiteSchema>): SiteSpec {
   });
 }
 
-async function addSearchedImages(site: SiteSpec, ownerId: string) {
+async function addSearchedImages(site: SiteSpec, ownerId: string, briefing = "") {
   const { ensureValidImages } = await import("./site-image-search.server");
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { searchAndStoreSiteImages } = await import("./site-image-search.server");
     const images = await searchAndStoreSiteImages(
-      site.imageKeywords,
+      [briefing, ...site.imageKeywords].filter(Boolean),
       site.style?.mood,
       ownerId,
       supabaseAdmin,
@@ -1236,7 +1247,8 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
         },
       };
       site = applySiteBriefingLocks(site, data.prompt);
-      return await addSearchedImages(site, context.userId);
+      site = { ...site, imageKeywords: lockedImageKeywords(data.prompt, analysis.niche) };
+      return await addSearchedImages(site, context.userId, data.prompt);
     };
 
     const runAndFinalize = async () => {

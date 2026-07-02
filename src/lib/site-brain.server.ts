@@ -130,6 +130,7 @@ const PROJECT_TYPE_HINTS: Array<[ProjectType, string[]]> = [
 ];
 
 export function detectProjectType(prompt: string): ProjectType {
+  if (detectSalesPage(prompt)) return "sales";
   const p = prompt.toLowerCase();
   for (const [type, hints] of PROJECT_TYPE_HINTS) {
     if (hints.some((h) => p.includes(h))) return type;

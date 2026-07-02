@@ -398,6 +398,33 @@ function lockedPalette(message: string) {
   return null;
 }
 
+function extractLockedTestimonials(message: string) {
+  const raw = extractBriefLine(message, /Depoimentos?/);
+  if (!raw) return [];
+  return raw.split(/\n|;/).map((line) => line.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).slice(0, 4).map((line, i) => {
+    const [name, quote, role] = line.split("|").map((p) => p.trim());
+    return { name: name || `Cliente ${i + 1}`, quote: quote || line, role: role || "Cliente" };
+  });
+}
+
+function injectBriefingTestimonials(html: string, message: string) {
+  const items = extractLockedTestimonials(message);
+  if (!items.length) return html;
+  const hay = html.toLowerCase();
+  if (items.some((t) => hay.includes(t.name.toLowerCase()) || hay.includes(t.quote.toLowerCase().slice(0, 28)))) return html;
+  const p = lockedPalette(message);
+  const section = `<section id="depoimentos-cliente" style="background:${p?.surface ?? "#fff"};color:${p?.text ?? "#111827"};padding:80px 20px"><div style="max-width:1120px;margin:0 auto"><p style="margin:0 0 12px;color:${p?.accent ?? "#2563eb"};font:700 12px system-ui;text-transform:uppercase;letter-spacing:.12em">Depoimentos</p><h2 style="margin:0 0 28px;font:800 clamp(28px,4vw,48px) system-ui;line-height:1.08">O que alunos e clientes dizem</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">${items.map((t) => `<article style="border:1px solid rgba(15,23,42,.12);border-radius:18px;padding:24px;background:${p?.bg ?? "#fff"}"><p style="margin:0 0 18px;line-height:1.65">“${escapeHtml(t.quote)}”</p><strong style="display:block">${escapeHtml(t.name)}</strong><span style="color:${p?.muted ?? "#64748b"}">${escapeHtml(t.role)}</span></article>`).join("")}</div></div></section>`;
+  if (/<\/main>/i.test(html)) return html.replace(/<\/main>/i, `${section}</main>`);
+  return html.replace(/<\/body>/i, `${section}</body>`);
+}
+
+function enforceLockedPaletteHtml(html: string, message: string) {
+  const p = lockedPalette(message);
+  if (!p) return html;
+  const style = `<style id="nexora-briefing-color-lock">:root{--nx-bg:${p.bg};--nx-surface:${p.surface};--nx-text:${p.text};--nx-muted:${p.muted};--nx-accent:${p.accent};--nx-accent2:${p.accent2}}html,body{background:var(--nx-bg)!important;color:var(--nx-text)!important}body{color-scheme:light}[class*="bg-black"],[class*="bg-slate-9"],[class*="bg-gray-9"],[class*="bg-neutral-9"],[class*="bg-zinc-9"]{background:var(--nx-bg)!important;background-image:none!important}[class*="text-white"],[class*="text-slate-100"],[class*="text-gray-100"]{color:var(--nx-text)!important}[class*="text-slate-400"],[class*="text-gray-400"],[class*="text-neutral-400"]{color:var(--nx-muted)!important}a,button,[class*="text-indigo"],[class*="text-purple"],[class*="text-violet"]{border-color:var(--nx-accent)!important}</style>`;
+  return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${style}</head>`) : style + html;
+}
+
 function inferFallbackBrand(message: string, projectName: string) {
   const locked = message.match(/-\s*Nome(?:\s+do\s+neg[óo]cio)?\s*:\s*"?([^"\n—]{2,60})/i)?.[1];
   if (locked) return locked.replace(/\s+/g, " ").trim().slice(0, 40);
@@ -518,6 +545,27 @@ function buildImageSearchQueries(brief: string) {
   const safeBrief = stripSensitiveContext(brief).replace(/\s+/g, " ").trim().slice(0, 700);
   const artDirection =
     "cinematic commercial photography luxury editorial consistent warm lighting realistic shadows shallow depth of field ultra detailed 4k no text no watermark";
+  const normalized = safeBrief.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (/\b(curso|mentoria|treinamento)\b/.test(normalized) && /\b(venda|vendas|vender|dinheiro|dolar|lucro|faturamento|receita)\b/.test(normalized)) {
+    return [
+      `curso vendas dinheiro grafico subindo pessoas com notas ${artDirection}`,
+      `online sales course instructor teaching business growth ${artDirection}`,
+      `entrepreneur holding cash money sales success ${artDirection}`,
+      `business revenue chart going up laptop ${artDirection}`,
+      `sales training workshop people learning ${artDirection}`,
+      `dollar bills financial growth strategy ${artDirection}`,
+    ];
+  }
+  if (/\b(culinaria|cozinha|chef|receita|gastronomia)\b/.test(normalized)) {
+    return [
+      `chef cooking professional kitchen ${artDirection}`,
+      `cooking class people learning in kitchen ${artDirection}`,
+      `hands preparing food culinary course ${artDirection}`,
+      `chef plating dish restaurant kitchen ${artDirection}`,
+      `home cooking lesson fresh ingredients ${artDirection}`,
+      `culinary students chef instructor kitchen ${artDirection}`,
+    ];
+  }
   return [
     `${safeBrief} premium flagship environment wide hero ${artDirection}`,
     `${safeBrief} professional service in action ${artDirection}`,
@@ -909,7 +957,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
           )
           .join(
             "\n",
-          )}\nUse obrigatoriamente estas URLs nos elementos <img>. Não invente outras URLs e não use placeholders.`;
+           )}\nUse obrigatoriamente estas URLs nos elementos <img>. Não invente outras URLs e não use placeholders. As imagens devem combinar com o nicho/subnicho descrito no briefing; se o projeto for curso de vendas, use fotos de vendas, dinheiro, gráfico subindo, negócio e alunos aprendendo — nunca moda; se for culinária, use cozinha, chef, preparo e alimentos.`;
       } catch (error) {
         console.error("[ai-builder] visual research/generation failed", error);
       }
@@ -1041,7 +1089,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         .select("plan")
         .eq("id", userId)
         .maybeSingle();
-      const repairedHtml = repairSiteHtmlImages(sanitizeSiteHtmlImages(html), availableImages);
+      const repairedHtml = enforceLockedPaletteHtml(injectBriefingTestimonials(repairSiteHtmlImages(sanitizeSiteHtmlImages(html), availableImages), data.message), data.message);
       const finalHtml =
         (prof as { plan?: string } | null)?.plan === "pro"
           ? repairedHtml

@@ -64,6 +64,40 @@ const NICHE_HINTS: Record<string, string[]> = {
 };
 
 const NICHE_PACKS: Record<string, NichePack> = {
+  curso_vendas: {
+    queries: [
+      "online sales course instructor teaching business growth",
+      "entrepreneur holding cash money sales success",
+      "business revenue chart going up laptop",
+      "sales training workshop people learning",
+      "dollar bills financial growth strategy",
+      "mentor teaching online sales marketing",
+    ],
+    relevant: ["sales", "sell", "selling", "money", "cash", "dollar", "revenue", "profit", "chart", "growth", "business", "marketing", "entrepreneur", "course", "training"],
+    fallbacks: [
+      "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1553729459-efe14ef6055d?w=2400&q=90&auto=format&fit=crop",
+    ],
+  },
+  culinaria: {
+    queries: [
+      "chef cooking in professional kitchen",
+      "cooking class people learning in kitchen",
+      "hands preparing food culinary course",
+      "chef plating dish restaurant kitchen",
+      "home cooking lesson fresh ingredients",
+      "culinary students chef instructor kitchen",
+    ],
+    relevant: ["chef", "cooking", "cook", "kitchen", "culinary", "food", "recipe", "ingredients", "dish", "restaurant", "cozinha", "culinaria"],
+    fallbacks: [
+      "https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1507048331197-7d4ac70811cf?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1600891964599-f61ba0e24092?w=2400&q=90&auto=format&fit=crop",
+    ],
+  },
   barbearia: {
     queries: [
       "luxury barber shop interior",
@@ -281,6 +315,8 @@ const CORPORATE_BLOCKLIST = [
 
 function detectNicheFromQueries(queries: string[], mood?: string): string | null {
   const blob = `${queries.join(" ")} ${mood ?? ""}`.toLowerCase();
+  if (/\b(curso|course|mentoria|training|treinamento)\b/.test(blob) && /\b(venda|vendas|vender|sales|selling|dinheiro|d[oó]lar|lucro|faturamento|receita|revenue|profit|cash|money)\b/.test(blob)) return "curso_vendas";
+  if (/\b(culin[áa]ria|cozinha|chef|receita|gastronomia|cooking|culinary|kitchen|recipe)\b/.test(blob)) return "culinaria";
   for (const [niche, hints] of Object.entries(NICHE_HINTS)) {
     if (hints.some((h) => blob.includes(h))) return niche;
   }

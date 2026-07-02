@@ -386,6 +386,18 @@ function escapeHtml(value: string) {
     .replace(/'/g, "&#39;");
 }
 
+function extractBriefLine(message: string, label: RegExp) {
+  return message.match(new RegExp(`-\\s*${label.source}\\s*:\\s*([^\\n]+(?:\\n\\s{2,}[^\\n-][^\\n]*)*)`, "i"))?.[1]?.trim() ?? "";
+}
+
+function lockedPalette(message: string) {
+  const t = message.match(/Tokens obrigat[óo]rios:\s*mood=\S+\s+surface=(#?[0-9A-Fa-f]+)\s+surfaceMuted=(#?[0-9A-Fa-f]+)\s+text=(#?[0-9A-Fa-f]+)\s+textMuted=(#?[0-9A-Fa-f]+)\s+primary=(#?[0-9A-Fa-f]+)\s+accent=(#?[0-9A-Fa-f]+)/);
+  const hex = (v: string) => v.startsWith("#") ? v : `#${v}`;
+  if (t) return { bg: hex(t[1]), surface: hex(t[2]), text: hex(t[3]), muted: hex(t[4]), accent: hex(t[5]), accent2: hex(t[6]) };
+  if (/\b(branco|branca|claro|clara|clean|light)\b/i.test(message)) return { bg: "#FFFFFF", surface: "#F8FAFC", text: "#0F172A", muted: "#475569", accent: "#0F172A", accent2: "#2563EB" };
+  return null;
+}
+
 function inferFallbackBrand(message: string, projectName: string) {
   const locked = message.match(/-\s*Nome(?:\s+do\s+neg[óo]cio)?\s*:\s*"?([^"\n—]{2,60})/i)?.[1];
   if (locked) return locked.replace(/\s+/g, " ").trim().slice(0, 40);
@@ -427,7 +439,7 @@ function buildLocalBuilderHtml(
   const plan = buildDesignPlan(niche, message);
   const copy = NICHE_COPY[niche];
   const brand = escapeHtml(inferFallbackBrand(message, projectName));
-  const p = plan.palette;
+  const p = lockedPalette(message) ?? plan.palette;
   const fontHref = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(plan.font).replace(/%20/g, "+")}:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap`;
   const heroTitle = escapeHtml(copy.heroTitle(brand));
   const heroLayout = plan.hero === "center" ? "center" : "split";
@@ -439,6 +451,8 @@ function buildLocalBuilderHtml(
       ? `<div class="visual"><img src="${heroImg}" alt="${brand}" loading="eager" decoding="async" onerror="this.style.display='none'"></div>`
       : `<img class="hero-banner" src="${heroImg}" alt="${brand}" loading="eager" decoding="async" onerror="this.style.display='none'">`;
   const galleryHtml = `<section class="block" id="galeria"><div class="wrap"><span class="stag">Galeria</span><h2 class="section-title">${escapeHtml(copy.benefitsTitle)}</h2><div class="gallery">${gallery.map((u) => `<figure><img src="${u}" alt="${brand}" loading="lazy" decoding="async" onerror="this.style.display='none'"></figure>`).join("")}</div></div></section>`;
+  const testimonials = extractBriefLine(message, /Depoimentos?/).split(/\n|;/).map((l) => l.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).slice(0, 3);
+  const testimonialsHtml = testimonials.length ? `<section class="block" id="depoimentos"><div class="wrap"><span class="stag">Depoimentos</span><h2 class="section-title">O que clientes dizem</h2><div class="cards">${testimonials.map((line) => { const [name, quote] = line.split("|").map((p) => p.trim()); return `<article class="card"><p>“${escapeHtml(quote || line)}”</p><h3>${escapeHtml(name || "Cliente")}</h3></article>`; }).join("")}</div></div></section>` : "";
 
   return `<!--SITE_START--><!DOCTYPE html>
 <html lang="pt-BR">
@@ -492,6 +506,7 @@ function buildLocalBuilderHtml(
     <section class="hero"><div class="wrap${heroLayout === "split" ? " grid" : ""}"><div><span class="eyebrow">${escapeHtml(copy.eyebrow)}</span><h1 class="h1">${heroTitle}</h1><p class="lead">${escapeHtml(copy.lead)}</p><div class="actions"><a class="btn" href="#contato">${escapeHtml(copy.cta1)}</a><a class="btn ghost" href="#diferenciais">${escapeHtml(copy.cta2)}</a></div></div>${heroVisual}</div></section>
     <section class="block" id="diferenciais"><div class="wrap"><span class="stag">${escapeHtml(copy.benefitsTag)}</span><h2 class="section-title">${escapeHtml(copy.benefitsTitle)}</h2><div class="cards">${copy.cards.map((c) => `<article class="card"><h3>${escapeHtml(c.h)}</h3><p>${escapeHtml(c.p)}</p></article>`).join("")}</div></div></section>
     ${galleryHtml}
+    ${testimonialsHtml}
     <section class="cta" id="contato"><div class="wrap"><h2 class="section-title" style="margin-left:auto;margin-right:auto">${escapeHtml(copy.contactTitle)}</h2><p class="lead" style="margin-left:auto;margin-right:auto">${escapeHtml(copy.contactLead)}</p><div class="actions" style="justify-content:center"><a class="btn" href="mailto:contato@exemplo.com">${escapeHtml(copy.contactCta)}</a></div></div></section>
   </main>
   <footer class="footer"><div class="wrap">© ${brand} · Todos os direitos reservados.</div></footer>

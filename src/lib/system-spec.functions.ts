@@ -119,6 +119,7 @@ function ensureBriefingDrivenStructure(spec: Record<string, unknown>, prompt: st
   const pages = ((spec.pages ?? []) as Array<Record<string, unknown>>);
   const navigation = ((spec.navigation ?? []) as Array<Record<string, unknown>>);
   const modules = ((spec.modules ?? []) as Array<Record<string, unknown>>);
+  const routes = ((spec.routes ?? []) as Array<Record<string, unknown>>);
   const blueprint = ((spec.blueprint ?? {}) as Record<string, unknown>);
   const bpPages = ((blueprint.pages ?? []) as Array<Record<string, unknown>>);
   const hasRoute = new Set(navigation.map((n) => String(n.route ?? "").replace(/^\/+|\/+$/g, "").toLowerCase()));
@@ -151,12 +152,12 @@ function ensureBriefingDrivenStructure(spec: Record<string, unknown>, prompt: st
       ] };
       pages.push(page);
       bpPages.push(page);
-      ((spec.routes ?? []) as Array<Record<string, unknown>>).push({ path: `/${slug}`, page: slug, auth: true, roles: [] });
+      routes.push({ path: `/${slug}`, page: slug, auth: true, roles: [] });
       modules.push({ name: entityName, label, description: `Funcionalidade solicitada no briefing: ${item}`, entities: hasEntity.has(entityName) ? [entityName] : [], routes: [`/${slug}`] });
       hasPage.add(slug);
     }
   }
-  spec.entities = entities; spec.pages = pages; spec.navigation = navigation; spec.modules = modules;
+  spec.entities = entities; spec.pages = pages; spec.navigation = navigation; spec.modules = modules; spec.routes = routes;
   blueprint.pages = bpPages; spec.blueprint = blueprint;
 }
 

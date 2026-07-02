@@ -424,7 +424,7 @@ export function buildBriefing(
   sourcePrompt = "",
 ) {
   const lines = Object.entries(answers)
-    .filter(([, v]) => v && v.trim() && v.trim().toLowerCase() !== "não")
+    .filter(([, v]) => v && v.trim())
     .map(([k, v]) => `- ${PRETTY_LABELS[k] ?? k}: ${fmtAnswer(v)}`);
   const fileLines = fileCounts
     ? Object.entries(fileCounts)
@@ -456,9 +456,10 @@ export function buildBriefing(
     "═══ BRIEFING DO CLIENTE ═══",
     category ? `Categoria identificada: ${CATEGORY_LABEL[category]}` : "",
     ...(locks.length ? ["", "▶ RESTRIÇÕES OBRIGATÓRIAS (prioridade máxima — não podem ser sobrescritas):", ...locks, ""] : []),
+    "▶ RESPOSTAS DO CLIENTE (fonte canônica do projeto — cada resposta deve virar estrutura, funcionalidade, conteúdo ou design real):",
     ...lines,
     ...fileLines,
-    "Use estas informações como contexto principal: design, layout, copy, imagens, CTAs e estrutura de seções devem refletir essas escolhas.",
+    "Use estas respostas como requisitos finais e obrigatórios: design, layout, copy, imagens, CTAs, entidades, abas, telas e estrutura de seções devem refletir essas escolhas.",
   ].filter(Boolean).join("\n");
 }
 

@@ -940,6 +940,8 @@ ${sessionContext}
 
 Pedido atual do usuário: ${data.message}
 
+Se existir o bloco "═══ BRIEFING DO CLIENTE ═══", trate cada resposta como requisito obrigatório e fonte canônica: nome, cores, estilo, público, objetivo, funcionalidades, áreas, produtos, preços, contatos e escolhas negativas devem aparecer de forma condizente na estrutura, copy, visual e interações. PROIBIDO ignorar, substituir por genéricos ou inventar outro projeto.
+
 Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e demais informações comerciais. Não omita esses dados do HTML final.${memoryContext}${libraryContext}${visualContext}${contextHtml}`;
 
     const refund = async (reason: string) => {

@@ -60,6 +60,17 @@ const EXPECTED_TABS: Record<string, ExpectedTab[]> = {
     { slug: "financeiro", label: "Financeiro", type: "report", entity: /payout|financ|invoice/i },
     { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
   ],
+  dashboard: [
+    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
+    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
+    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
+  ],
+  internal: [
+    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
+    { slug: "usuarios", label: "Usuários", type: "list", entity: /user|usuario|member|conta/i },
+    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
+    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
+  ],
   financial: [
     { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
     { slug: "lancamentos", label: "Lançamentos", type: "list", entity: /transaction|entry|lancamento|movimenta/i },
@@ -198,7 +209,7 @@ export function composeUI(spec: SystemSpec, category: string): SystemSpec {
   const bySlug = new Map(pages.map((p) => [norm(p.slug), p]));
   const navSlugs = new Set(nav.map((n) => norm((n as { route?: string }).route || (n as { label?: string }).label || "")));
 
-  const expected = EXPECTED_TABS[cat] ?? EXPECTED_TABS.saas;
+  const expected = EXPECTED_TABS[cat] ?? [];
   for (const tab of expected) {
     const entity = pickEntity(tab.entity, entities);
     if (!navSlugs.has(tab.slug)) {

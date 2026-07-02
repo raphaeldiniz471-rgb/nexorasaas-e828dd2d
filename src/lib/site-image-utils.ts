@@ -4,19 +4,44 @@ const BAD_URL_RE =
 const HIDE_ON_ERROR =
   `this.style.display='none';this.closest('picture,figure,div')&&this.closest('picture,figure,div').classList.add('img-fallback')`;
 
+const FALLBACK_IMAGE =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1' y1='0' y2='1'%3E%3Cstop stop-color='%23f8fafc'/%3E%3Cstop offset='1' stop-color='%23e2e8f0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='800' fill='url(%23g)'/%3E%3Cpath d='M250 560 470 350l150 130 120-95 210 175H250Z' fill='%23cbd5e1'/%3E%3Ccircle cx='790' cy='260' r='70' fill='%2394a3b8' opacity='.75'/%3E%3C/svg%3E";
+
 export function sanitizeImageUrl(url: string) {
-  if (!url) return "";
-  if (BAD_URL_RE.test(url)) return "";
+  if (!url) return FALLBACK_IMAGE;
+  if (BAD_URL_RE.test(url)) return FALLBACK_IMAGE;
   return url;
+}
+
+function ensureImgSafety(tag: string) {
+  let out = tag;
+  if (!/\bonerror\s*=/i.test(out)) out = out.replace(/<img\b/i, `<img onerror="${HIDE_ON_ERROR}"`);
+  if (!/\bdecoding\s*=/i.test(out)) out = out.replace(/<img\b/i, `<img decoding="async"`);
+  if (!/\bloading\s*=/i.test(out)) out = out.replace(/<img\b/i, `<img loading="lazy"`);
+  return out;
+}
+
+export function repairSiteHtmlImages(html: string, allowedImages: string[] = []) {
+  const pool = allowedImages.filter(Boolean);
+  let i = 0;
+  return html.replace(/<img\b[^>]*>/gi, (tag) => {
+    let next = tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1]?.trim() ?? "";
+    if (!next || BAD_URL_RE.test(next) || (pool.length && !pool.includes(next) && !next.startsWith("data:image/"))) {
+      next = pool[i++ % pool.length] || FALLBACK_IMAGE;
+      tag = /\bsrc\s*=\s*["'][^"']*["']/i.test(tag)
+        ? tag.replace(/\bsrc\s*=\s*["'][^"']*["']/i, `src="${next}"`)
+        : tag.replace(/<img\b/i, `<img src="${next}"`);
+    }
+    return ensureImgSafety(tag);
+  });
 }
 
 export function sanitizeSiteHtmlImages(html: string) {
   // 1) Remove <img> tags pointing to invalid/invented URLs
   let out = html.replace(/<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi, (tag, src) => {
-    if (BAD_URL_RE.test(src)) return "";
+    if (BAD_URL_RE.test(src)) return tag.replace(src, FALLBACK_IMAGE);
     // 2) Inject onerror fallback so broken images hide gracefully
-    if (/\bonerror\s*=/i.test(tag)) return tag;
-    return tag.replace(/<img\b/i, `<img onerror="${HIDE_ON_ERROR}"`);
+    return ensureImgSafety(tag);
   });
   // 3) Strip bare invalid URLs left in style/srcset/etc
   out = out

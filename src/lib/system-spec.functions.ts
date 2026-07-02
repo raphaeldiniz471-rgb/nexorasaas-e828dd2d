@@ -106,12 +106,22 @@ function functionalLabel(item: string) {
   return item.replace(/^(adicionar|cadastrar|gerenciar|controlar|acompanhar|criar|ver)\s+/i, "").trim();
 }
 
+function deriveBriefingFunctions(text: string) {
+  const out: string[] = [];
+  if (/dashboard|painel|vis[aã]o geral/i.test(text)) out.push("Dashboard");
+  if (/gasto|despesa|sa[ií]da/i.test(text)) out.push("Despesas");
+  if (/ganho|receita|entrada|sal[áa]rio|faturamento/i.test(text)) out.push("Receitas");
+  if (/relat[óo]rio|anal[ií]tico|gr[aá]fico/i.test(text)) out.push("Relatórios");
+  return out;
+}
+
 function ensureBriefingDrivenStructure(spec: Record<string, unknown>, prompt: string) {
   const answers = extractBriefingAnswers(prompt);
   if (!Object.keys(answers).length) return;
   const requested = [
     ...splitBriefingItems(pickBriefing(answers, "areas", "secoes", "telas", "modulos")),
     ...splitBriefingItems(pickBriefing(answers, "funcoes", "funcionalidades", "features", "servicos", "para que serve")),
+    ...deriveBriefingFunctions(Object.values(answers).join("\n")),
   ].filter((item) => !/^(sim|não|nao|opcional|vou enviar depois)$/i.test(item));
   if (!requested.length) return;
 

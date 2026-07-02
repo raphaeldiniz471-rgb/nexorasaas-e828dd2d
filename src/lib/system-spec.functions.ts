@@ -91,8 +91,19 @@ function pickBriefing(answers: Record<string, string>, ...needles: string[]) {
 
 function splitBriefingItems(value: string) {
   if (!value) return [];
-  const rows = value.split(/\n|;|•/).flatMap((v) => v.includes(",") && v.length < 180 ? v.split(",") : [v]);
+  const rows = value.split(/\n|;|•|\be\s+(?=(?:adicionar|cadastrar|gerenciar|controlar|acompanhar|ver|criar|editar|excluir|quanto|relat|dashboard|painel))/i).flatMap((v) => v.includes(",") && v.length < 180 ? v.split(",") : [v]);
   return [...new Set(rows.map((v) => v.replace(/^[-–]\s*/, "").trim()).filter((v) => v.length > 2))].slice(0, 14);
+}
+
+function functionalLabel(item: string) {
+  const s = item.toLowerCase();
+  if (/gasto|despesa|sa[ií]da/.test(s)) return "Despesas";
+  if (/ganho|receita|entrada|sal[áa]rio|faturamento/.test(s)) return "Receitas";
+  if (/assinatura|plano/.test(s)) return "Assinaturas";
+  if (/cliente|lead|contato/.test(s)) return "Clientes";
+  if (/produto|cat[áa]logo|estoque/.test(s)) return "Produtos";
+  if (/pedido|venda|checkout/.test(s)) return "Pedidos";
+  return item.replace(/^(adicionar|cadastrar|gerenciar|controlar|acompanhar|criar|ver)\s+/i, "").trim();
 }
 
 function ensureBriefingDrivenStructure(spec: Record<string, unknown>, prompt: string) {
@@ -115,10 +126,11 @@ function ensureBriefingDrivenStructure(spec: Record<string, unknown>, prompt: st
   const hasEntity = new Set(entities.map((e) => e.name));
 
   for (const item of requested) {
-    const slug = slugifyBriefing(item);
+    const label = functionalLabel(item);
+    const slug = slugifyBriefing(label);
     const entityName = slug.replace(/-/g, "_");
     if (!hasEntity.has(entityName) && !/(dashboard|painel|relat|config|admin|login|home|inicio)/i.test(item)) {
-      entities.push({ name: entityName, label: item, fields: [
+      entities.push({ name: entityName, label, fields: [
         { name: "title", type: "string", required: true, label: "Título" },
         { name: "status", type: "string", label: "Status" },
         { name: "value", type: "number", label: "Valor" },
@@ -127,19 +139,20 @@ function ensureBriefingDrivenStructure(spec: Record<string, unknown>, prompt: st
       hasEntity.add(entityName);
     }
     if (!hasRoute.has(slug)) {
-      navigation.push({ label: item, route: `/${slug}`, group: "Briefing do cliente" });
+      navigation.push({ label, route: `/${slug}`, group: "Briefing do cliente" });
       hasRoute.add(slug);
     }
     if (!hasPage.has(slug)) {
-      const isDash = /(dashboard|painel|vis[aã]o|home|inicio)/i.test(item);
-      const isReport = /(relat|anal[ií]tic|m[eé]trica|financeiro|faturamento)/i.test(item);
-      const page = { slug, title: item, type: isDash ? "dashboard" : isReport ? "report" : "list", module: hasEntity.has(entityName) ? entityName : entities[0]?.name, components: ["search", "filters", "table", "form"], sections: [
-        { kind: isDash ? "kpi-grid" : "table", title: item, data: hasEntity.has(entityName) ? entityName : entities[0]?.name },
-        { kind: "form", title: `Adicionar ${item}`, data: hasEntity.has(entityName) ? entityName : entities[0]?.name },
+      const isDash = /(dashboard|painel|vis[aã]o|home|inicio)/i.test(label);
+      const isReport = /(relat|anal[ií]tic|m[eé]trica|financeiro|faturamento)/i.test(label);
+      const page = { slug, title: label, type: isDash ? "dashboard" : isReport ? "report" : "list", module: hasEntity.has(entityName) ? entityName : entities[0]?.name, components: ["search", "filters", "table", "form"], sections: [
+        { kind: isDash ? "kpi-grid" : "table", title: label, data: hasEntity.has(entityName) ? entityName : entities[0]?.name },
+        { kind: "form", title: `Adicionar ${label}`, data: hasEntity.has(entityName) ? entityName : entities[0]?.name },
       ] };
       pages.push(page);
       bpPages.push(page);
-      modules.push({ name: entityName, label: item, description: `Funcionalidade solicitada no briefing: ${item}`, entities: hasEntity.has(entityName) ? [entityName] : [], routes: [`/${slug}`] });
+      ((spec.routes ?? []) as Array<Record<string, unknown>>).push({ path: `/${slug}`, page: slug, auth: true, roles: [] });
+      modules.push({ name: entityName, label, description: `Funcionalidade solicitada no briefing: ${item}`, entities: hasEntity.has(entityName) ? [entityName] : [], routes: [`/${slug}`] });
       hasPage.add(slug);
     }
   }

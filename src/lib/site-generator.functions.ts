@@ -423,6 +423,58 @@ function cleanHex(value: string | undefined, fallback: string) {
   return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hex ?? "") && hex ? hex : fallback;
 }
 
+function extractBriefingValue(prompt: string, label: RegExp) {
+  const block = prompt.match(/═══ BRIEFING DO CLIENTE ═══[\s\S]*/i)?.[0] ?? prompt;
+  return block.match(new RegExp(`-\\s*${label.source}\\s*:\\s*([^\\n]+(?:\\n\\s{2,}[^\\n-][^\\n]*)*)`, "i"))?.[1]
+    ?.replace(/^"|"$/g, "")
+    .trim() ?? "";
+}
+
+function extractLockedSiteName(prompt: string) {
+  return extractBriefingValue(prompt, /Nome(?:\s+do\s+neg[óo]cio)?|Produto\/Servi[çc]o|Produto|Nome\s+da\s+oferta/)
+    .split("—")[0]
+    .replace(/^"|"$/g, "")
+    .trim();
+}
+
+function extractLockedPalette(prompt: string): SiteSpec["palette"] | null {
+  const tokens = prompt.match(/Tokens obrigat[óo]rios:\s*mood=\S+\s+surface=(#?[0-9A-Fa-f]+)\s+surfaceMuted=(#?[0-9A-Fa-f]+)\s+text=(#?[0-9A-Fa-f]+)\s+textMuted=(#?[0-9A-Fa-f]+)\s+primary=(#?[0-9A-Fa-f]+)\s+accent=(#?[0-9A-Fa-f]+)/);
+  if (tokens) {
+    const [, bg, surface, text, muted, accent, accent2] = tokens;
+    return { bg: cleanHex(bg, "#FFFFFF"), surface: cleanHex(surface, "#F8FAFC"), text: cleanHex(text, "#0F172A"), muted: cleanHex(muted, "#475569"), accent: cleanHex(accent, "#0F172A"), accent2: cleanHex(accent2, "#2563EB") };
+  }
+  if (/\b(branco|branca|claro|clara|clean|light)\b/i.test(prompt)) {
+    return { bg: "#FFFFFF", surface: "#F8FAFC", text: "#0F172A", muted: "#475569", accent: "#0F172A", accent2: "#2563EB" };
+  }
+  return null;
+}
+
+function extractLockedTestimonials(prompt: string): SiteSpec["testimonials"] {
+  const raw = extractBriefingValue(prompt, /Depoimentos?/);
+  if (!raw) return [];
+  return raw.split(/\n|;/).map((line) => line.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).slice(0, 4).map((line, i) => {
+    const [name, result, role] = line.split("|").map((p) => p.trim());
+    return { name: name || `Cliente ${i + 1}`, quote: result || line, role: role || "Cliente" };
+  });
+}
+
+function applySiteBriefingLocks(site: SiteSpec, prompt: string): SiteSpec {
+  const lockedName = extractLockedSiteName(prompt);
+  const palette = extractLockedPalette(prompt);
+  const testimonials = extractLockedTestimonials(prompt);
+  const cta = extractBriefingValue(prompt, /CTA/);
+  const offer = extractBriefingValue(prompt, /Oferta/);
+  return {
+    ...site,
+    brand: lockedName || site.brand,
+    palette: palette ?? site.palette,
+    testimonials: testimonials.length ? testimonials.concat(site.testimonials).slice(0, 4) : site.testimonials,
+    hero: { ...site.hero, ctaPrimary: cta || site.hero.ctaPrimary },
+    cta: { ...site.cta, button: cta || site.cta.button, headline: offer || site.cta.headline },
+    footer: lockedName ? `© ${lockedName}. Todos os direitos reservados.` : site.footer,
+  };
+}
+
 function cleanFont(value: string | undefined) {
   const match = FONT_OPTIONS.find((font) => font.toLowerCase() === value?.trim().toLowerCase());
   return match ?? DEFAULT_SITE.font;
@@ -1022,6 +1074,10 @@ PROIBIDO em QUALQUER campo de texto (brand, tagline, hero, cta, features, faq, f
 - copiar o briefing como headline/sub/CTA — REESCREVA com copy comercial real.
 Dados de contato (telefone/email/whatsapp/instagram/endereço) virão de OUTRA etapa — devolva strings vazias.${refsBriefing}${integrationsBriefing}
 
+═══ BRIEFING CANÔNICO DO CLIENTE — OBRIGATÓRIO ═══
+${data.prompt}
+Cada resposta acima é requisito final. Nome, cor/paleta, oferta, depoimentos, CTA, seções e escolhas negativas devem aparecer no JSON. PROIBIDO trocar por nomes, cores, depoimentos ou seções genéricas.
+
 Retorne EXATAMENTE este JSON (sem markdown, sem comentários):
 {
   "brand": "nome comercial inventado, curto (1-3 palavras), memorável",
@@ -1085,7 +1141,7 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
             "Você atua como uma EQUIPE SÊNIOR COMPLETA da Nexora (Diretor de Arte, UX/UI, Front-end, Motion, Conversão, Branding, Performance, Responsividade, Acessibilidade, QA). Padrão obrigatório: Stripe, Linear, Vercel, Apple, Framer, Notion, Webflow, Airbnb, Shopify, Arc, Raycast. PROIBIDO layout genérico, amador, com cara de IA. " +
             "BIBLIOTECA DE REFERÊNCIAS (consulta mental obrigatória antes de gerar): UI — Aceternity, Magic UI, shadcn, Origin UI, Tailwind UI, HyperUI, Flowbite, NextUI, Mantine, Radix, Material 3. Inspiração — Mobbin, Awwwards, Landbook, Lapa Ninja, One Page Love, Godly, Collect UI, Dribbble, Behance. Motion — Framer Motion, GSAP, React Bits, Aceternity Effects, Magic UI Animations, padrões Linear/Stripe/Apple. NUNCA copiar; extrair conceitos, estrutura e padrões e elevar. " +
             "PROCESSO MENTAL: (1) analise nicho, público e objetivos de conversão; (2) selecione padrões premium da biblioteca compatíveis com o nicho; (3) defina design system coeso (paleta, escala tipográfica, espaçamento, sombras, raios, motion) antes das seções; (4) hierarquia premium com hero forte, copy específica, CTA dominante; (5) microinterações e motion contextual sem exagero; (6) identidade única, nunca template. " +
-            "REGRAS DURAS: copy PT-BR afiada e específica do nicho; headlines 5-9 palavras com promessa concreta; paleta DARK premium (bg #08-#12, accent vibrante e coerente); tipografia world-class; ZERO clichês ('revolucionário', 'transforme sua vida', 'leve seu negócio ao próximo nível'); microcopy de conversão real. " +
+            "REGRAS DURAS: copy PT-BR afiada e específica do nicho; headlines 5-9 palavras com promessa concreta; paleta deve obedecer o briefing do cliente (se ele pediu branco/claro, use branco/claro; se não pediu, escolha premium coerente); tipografia world-class; ZERO clichês ('revolucionário', 'transforme sua vida', 'leve seu negócio ao próximo nível'); microcopy de conversão real. " +
             "FRAMEWORK DE COPY DE ALTA CONVERSÃO (obrigatório aplicar em TODAS as seções textuais): " +
             "1) HEADLINE = promessa específica + benefício mensurável + diferencial; evitar adjetivos vazios. " +
             "2) SUBHEADLINE = expande a promessa, ataca a principal objeção e introduz prova/garantia em até 160 caracteres. " +
@@ -1119,10 +1175,14 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
       site = sanitizePromptEcho(site, data.prompt, analysis);
       // ❌ Contato NUNCA é extraído do prompt. Permanece como veio do JSON (ou vazio).
 
-      // Brand engine — gera nome real, garantidamente diferente do prompt
+      // Briefing Lock — respostas do cliente vencem qualquer normalizador.
+      const lockedBrand = extractLockedSiteName(data.prompt);
+      const lockedPalette = extractLockedPalette(data.prompt);
+
+      // Brand engine — só renomeia quando o cliente não travou um nome.
       const safeBrand = ensureBrand(site.brand, data.prompt, analysis.brandHints);
-      let finalBrand = safeBrand || site.brand;
-      if (!safeBrand || brandLeaksPrompt(finalBrand, data.prompt)) {
+      let finalBrand = lockedBrand || safeBrand || site.brand;
+      if (!lockedBrand && (!safeBrand || brandLeaksPrompt(finalBrand, data.prompt))) {
         finalBrand = await generateBrandName(analysis, data.prompt, context.userId, variationSeed);
       }
       if (finalBrand !== site.brand) {
@@ -1134,7 +1194,7 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
       const plan = buildDesignPlan(analysis.niche, variationSeed);
       site = {
         ...site,
-        palette: plan.palette,
+        palette: lockedPalette ?? plan.palette,
         font: plan.font,
         style: {
           layout: plan.layout,
@@ -1175,6 +1235,7 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
           })(),
         },
       };
+      site = applySiteBriefingLocks(site, data.prompt);
       return await addSearchedImages(site, context.userId);
     };
 

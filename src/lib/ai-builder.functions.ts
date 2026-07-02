@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
-import { sanitizeSiteHtmlImages } from "./site-image-utils";
+import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
 import { pickBrandFromPool } from "./site-brand-engine.server";
 import { buildDesignPlan } from "./site-design-engine.server";
@@ -387,6 +387,8 @@ function escapeHtml(value: string) {
 }
 
 function inferFallbackBrand(message: string, projectName: string) {
+  const locked = message.match(/-\s*Nome(?:\s+do\s+neg[óo]cio)?\s*:\s*"?([^"\n—]{2,60})/i)?.[1];
+  if (locked) return locked.replace(/\s+/g, " ").trim().slice(0, 40);
   // SOMENTE captura nome quando o usuário disser explicitamente "chamada/chamado/nome é/marca é X".
   const explicit = message.match(
     /(?:chamad[oa]|nome\s*(?:é|e|:)|marca\s*(?:é|e|:)|empresa\s*(?:é|e|:))\s+([A-ZÀ-Ú][\wÀ-ÿ0-9& .'-]{2,40})/i,
@@ -940,7 +942,7 @@ ${sessionContext}
 
 Pedido atual do usuário: ${data.message}
 
-Se existir o bloco "═══ BRIEFING DO CLIENTE ═══", trate cada resposta como requisito obrigatório e fonte canônica: nome, cores, estilo, público, objetivo, funcionalidades, áreas, produtos, preços, contatos e escolhas negativas devem aparecer de forma condizente na estrutura, copy, visual e interações. PROIBIDO ignorar, substituir por genéricos ou inventar outro projeto.
+Se existir o bloco "═══ BRIEFING DO CLIENTE ═══", trate cada resposta como requisito obrigatório e fonte canônica. Cada linha deve virar conteúdo, seção, estilo, interação ou dado real no HTML. Nome, cores, estilo, público, objetivo, funcionalidades, áreas, produtos, preços, depoimentos, contatos e escolhas negativas devem aparecer de forma condizente na estrutura, copy, visual e interações. PROIBIDO ignorar, substituir por genéricos ou inventar outro projeto.
 
 Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e demais informações comerciais. Não omita esses dados do HTML final.${memoryContext}${libraryContext}${visualContext}${contextHtml}`;
 
@@ -1024,7 +1026,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         .select("plan")
         .eq("id", userId)
         .maybeSingle();
-      const repairedHtml = sanitizeSiteHtmlImages(html);
+      const repairedHtml = repairSiteHtmlImages(sanitizeSiteHtmlImages(html), availableImages);
       const finalHtml =
         (prof as { plan?: string } | null)?.plan === "pro"
           ? repairedHtml

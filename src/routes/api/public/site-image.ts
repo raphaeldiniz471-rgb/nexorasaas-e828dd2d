@@ -10,12 +10,21 @@ export const Route = createFileRoute("/api/public/site-image")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-        // Only serve images that are referenced in a published site spec.
+        // Serve imagens publicadas e também imagens já salvas em versões do builder
+        // (preview autenticado usa esta rota antes da publicação).
         const { data: allowed } = await supabaseAdmin.rpc(
           "published_site_image_exists" as never,
           { _path: path } as never,
         );
+        let versionAllowed = false;
         if (!allowed) {
+          const { count } = await supabaseAdmin
+            .from("ai_builder_versions")
+            .select("id", { count: "exact", head: true })
+            .ilike("html", `%${path}%`);
+          versionAllowed = (count ?? 0) > 0;
+        }
+        if (!allowed && !versionAllowed) {
           return new Response("Imagem não encontrada", { status: 404 });
         }
 

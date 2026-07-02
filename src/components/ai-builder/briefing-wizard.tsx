@@ -424,7 +424,7 @@ export function buildBriefing(
   sourcePrompt = "",
 ) {
   const lines = Object.entries(answers)
-    .filter(([, v]) => v && v.trim() && v.trim().toLowerCase() !== "não")
+    .filter(([, v]) => v && v.trim())
     .map(([k, v]) => `- ${PRETTY_LABELS[k] ?? k}: ${fmtAnswer(v)}`);
   const fileLines = fileCounts
     ? Object.entries(fileCounts)

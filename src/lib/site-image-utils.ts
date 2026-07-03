@@ -31,6 +31,7 @@ const CURATED_IMAGE_PACKS: Record<string, string[]> = {
   clinica: ["https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1606811971618-4486d14f3f99?w=2400&q=90&auto=format&fit=crop"],
   advogado: ["https://images.unsplash.com/photo-1589994965851-a8f479c573a9?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1505664194779-8beaceb93744?w=2400&q=90&auto=format&fit=crop"],
   imobiliaria: ["https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=2400&q=90&auto=format&fit=crop"],
+  ecommerce: ["https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=2400&q=90&auto=format&fit=crop"],
   curso: ["https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1571260899304-425eee4c7efc?w=2400&q=90&auto=format&fit=crop"],
   agencia: ["https://images.unsplash.com/photo-1552664730-d307ca884978?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=2400&q=90&auto=format&fit=crop"],
   saas: ["https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1551434678-e076c223a692?w=2400&q=90&auto=format&fit=crop"],
@@ -71,6 +72,7 @@ function detectCuratedPack(value: string) {
   if (/\bclinica|clinic|dentista|medic|odontolog/.test(t)) return "clinica";
   if (/\badvogad|advocacia|juridic|lawyer|law firm/.test(t)) return "advogado";
   if (/\bimobili|imov|real estate|corretor/.test(t)) return "imobiliaria";
+  if (/\becommerce|e-commerce|loja online|loja virtual|checkout|produto/.test(t)) return "ecommerce";
   if (/\bagencia|marketing digital|trafego/.test(t)) return "agencia";
   if (/\bsaas|software|dashboard|plataforma/.test(t)) return "saas";
   if (/\bcurso|mentoria|treinamento|aula|infoproduto/.test(t)) return "curso";

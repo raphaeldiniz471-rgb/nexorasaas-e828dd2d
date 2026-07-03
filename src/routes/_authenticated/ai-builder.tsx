@@ -990,6 +990,18 @@ function BuilderPage() {
                   <div className="flex items-center gap-2 text-white/70 sm:gap-3">
                     <button
                       type="button"
+                      onClick={() => {
+                        setSlugInput((detail.data?.project?.name || "meu-site").toString().toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/^-+|-+$/g, "").slice(0, 40));
+                        setPublishOpen(true);
+                      }}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-gradient-to-r from-emerald-500/25 to-teal-500/20 px-3 text-xs font-semibold text-white transition hover:from-emerald-500/40"
+                      aria-label="Publicar site"
+                    >
+                      <Globe className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Publicar</span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={resetToNewSite}
                       className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-violet-500/30 bg-gradient-to-r from-violet-600/30 to-indigo-600/20 px-3 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:from-violet-500/40"
                       aria-label="Criar Novo Site"

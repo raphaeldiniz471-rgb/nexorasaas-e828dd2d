@@ -9,6 +9,33 @@ const OFF_NICHE_RE =
 const NON_FASHION_HINT_RE =
   /\b(curso|venda|vendas|vender|sales|money|dinheiro|renda|lucro|receita|revenue|cozinha|chef|culinaria|culinária|barber|barbearia|salao|salão|restaurante|restaurant|pet|vet|academia|gym|fitness|clinic|clínica|dentist|advog|law|imobili|real estate|saas|dashboard|agencia|agência|marketing)\b/i;
 
+const CURATED_IMAGE_PACKS: Record<string, string[]> = {
+  curso_vendas: [
+    "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=2400&q=90&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=2400&q=90&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=2400&q=90&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1553729459-efe14ef6055d?w=2400&q=90&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1579621970588-a35d0e7ab9b6?w=2400&q=90&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=2400&q=90&auto=format&fit=crop",
+  ],
+  culinaria: [
+    "https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=2400&q=90&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=2400&q=90&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1507048331197-7d4ac70811cf?w=2400&q=90&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1600891964599-f61ba0e24092?w=2400&q=90&auto=format&fit=crop",
+  ],
+  barbearia: ["https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=2400&q=90&auto=format&fit=crop"],
+  restaurante: ["https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=2400&q=90&auto=format&fit=crop"],
+  pet: ["https://images.unsplash.com/photo-1601758228041-f3b2795255f1?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=2400&q=90&auto=format&fit=crop"],
+  academia: ["https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=2400&q=90&auto=format&fit=crop"],
+  clinica: ["https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1606811971618-4486d14f3f99?w=2400&q=90&auto=format&fit=crop"],
+  advogado: ["https://images.unsplash.com/photo-1589994965851-a8f479c573a9?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1505664194779-8beaceb93744?w=2400&q=90&auto=format&fit=crop"],
+  imobiliaria: ["https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=2400&q=90&auto=format&fit=crop"],
+  curso: ["https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1571260899304-425eee4c7efc?w=2400&q=90&auto=format&fit=crop"],
+  agencia: ["https://images.unsplash.com/photo-1552664730-d307ca884978?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=2400&q=90&auto=format&fit=crop"],
+  saas: ["https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=2400&q=90&auto=format&fit=crop", "https://images.unsplash.com/photo-1551434678-e076c223a692?w=2400&q=90&auto=format&fit=crop"],
+};
+
 const HIDE_ON_ERROR =
   `this.style.display='none';this.closest('picture,figure,div')&&this.closest('picture,figure,div').classList.add('img-fallback')`;
 
@@ -29,14 +56,44 @@ function ensureImgSafety(tag: string) {
   return out;
 }
 
+function normalized(value: string) {
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function detectCuratedPack(value: string) {
+  const t = normalized(value);
+  if (/\b(curso|mentoria|treinamento|aula|infoproduto)\b/.test(t) && /\b(venda|vendas|vender|sales|dinheiro|dolar|lucro|faturamento|receita|renda|reais|ganhar)\b/.test(t)) return "curso_vendas";
+  if (/\b(culinaria|cozinha|chef|receita|gastronomia|cooking|kitchen)\b/.test(t)) return "culinaria";
+  if (/\bbarbearia|barber|barbeiro\b/.test(t)) return "barbearia";
+  if (/\brestaurante|restaurant|gourmet|pizzaria|cafeteria\b/.test(t)) return "restaurante";
+  if (/\bpet\b|petshop|veterin|cachorro|gato/.test(t)) return "pet";
+  if (/\bacademia|gym|fitness|treino|musculacao/.test(t)) return "academia";
+  if (/\bclinica|clinic|dentista|medic|odontolog/.test(t)) return "clinica";
+  if (/\badvogad|advocacia|juridic|lawyer|law firm/.test(t)) return "advogado";
+  if (/\bimobili|imov|real estate|corretor/.test(t)) return "imobiliaria";
+  if (/\bagencia|marketing digital|trafego/.test(t)) return "agencia";
+  if (/\bsaas|software|dashboard|plataforma/.test(t)) return "saas";
+  if (/\bcurso|mentoria|treinamento|aula|infoproduto/.test(t)) return "curso";
+  return null;
+}
+
+function imagePool(allowedImages: string[], context: string, html: string) {
+  const pack = detectCuratedPack(`${context} ${html}`);
+  return { pack, pool: (pack ? CURATED_IMAGE_PACKS[pack] : allowedImages).filter(Boolean) };
+}
+
+function isAvatarOrBrandImage(src: string) {
+  return src.startsWith("data:image/") || /pravatar\.cc|dicebear\.com|avatar|favicon/i.test(src);
+}
+
 export function repairSiteHtmlImages(html: string, allowedImages: string[] = [], context = "") {
-  const pool = allowedImages.filter(Boolean);
+  const { pack, pool } = imagePool(allowedImages, context, html);
   let i = 0;
   const nextPoolImage = () => pool[i++ % pool.length] || FALLBACK_IMAGE;
-  const nonFashion = NON_FASHION_HINT_RE.test(context) || NON_FASHION_HINT_RE.test(html);
+  const nonFashion = !!pack || NON_FASHION_HINT_RE.test(context) || NON_FASHION_HINT_RE.test(html);
   const isOffNiche = (s: string) => nonFashion && OFF_NICHE_RE.test(s);
   return html.replace(/url\((['"]?)(https?:\/\/[^)'"\s]+|\/api\/public\/site-image\?[^)'"\s]+)\1\)/gi, (full, quote, src) => {
-    if (!pool.length || pool.includes(src) || src.startsWith("data:image/")) {
+    if (!pool.length || pool.includes(src) || isAvatarOrBrandImage(src)) {
       if (isOffNiche(src)) return `url(${quote}${nextPoolImage()}${quote})`;
       return full;
     }
@@ -48,7 +105,7 @@ export function repairSiteHtmlImages(html: string, allowedImages: string[] = [],
     let next = tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1]?.trim() ?? "";
     const alt = tag.match(/\balt\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
     const offNiche = isOffNiche(`${next} ${alt}`);
-    if (!next || BAD_URL_RE.test(next) || offNiche || (pool.length && !pool.includes(next) && !next.startsWith("data:image/"))) {
+    if (!next || BAD_URL_RE.test(next) || offNiche || (pool.length && !pool.includes(next) && !isAvatarOrBrandImage(next))) {
       next = nextPoolImage();
       tag = /\bsrc\s*=\s*["'][^"']*["']/i.test(tag)
         ? tag.replace(/\bsrc\s*=\s*["'][^"']*["']/i, `src="${next}"`)
@@ -62,16 +119,16 @@ export function repairSiteHtmlImages(html: string, allowedImages: string[] = [],
 }
 
 export function sanitizeSiteHtmlImages(html: string, allowedImages: string[] = [], context = "") {
-  const pool = allowedImages.filter(Boolean);
+  const { pack, pool } = imagePool(allowedImages, context, html);
   let i = 0;
   const nextPoolImage = () => pool[i++ % pool.length] || FALLBACK_IMAGE;
-  const nonFashion = NON_FASHION_HINT_RE.test(context) || NON_FASHION_HINT_RE.test(html);
+  const nonFashion = !!pack || NON_FASHION_HINT_RE.test(context) || NON_FASHION_HINT_RE.test(html);
   // 1) Substitui <img> com URL inválida ou fora do nicho
   let out = html.replace(/<img\b[^>]*>/gi, (tag) => {
     const src = tag.match(/\bsrc\s*=\s*["']([^"']+)["']/i)?.[1] ?? "";
     const alt = tag.match(/\balt\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
     const off = nonFashion && OFF_NICHE_RE.test(`${src} ${alt}`);
-    if (BAD_URL_RE.test(src) || off) {
+    if (BAD_URL_RE.test(src) || off || (pack && pool.length && !pool.includes(src) && !isAvatarOrBrandImage(src))) {
       const next = nextPoolImage();
       tag = tag.replace(/\bsrc\s*=\s*["'][^"']*["']/i, `src="${next}"`);
       if (/\bsrcset\s*=/i.test(tag)) tag = tag.replace(/\bsrcset\s*=\s*["'][^"']*["']/i, `srcset="${next}"`);

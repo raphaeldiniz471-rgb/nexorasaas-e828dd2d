@@ -445,6 +445,7 @@ function applyProductLinkToCtas(html: string, message: string) {
     if (!/\brel\s*=/i.test(tag)) tag = tag.replace(/<a\b/i, `<a rel="noopener noreferrer"`);
     return tag + inner + "</a>";
   });
+  return /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${CTA_ACTIVE_STYLE}</head>`) : CTA_ACTIVE_STYLE + out;
 }
 
 function injectBriefingTestimonials(html: string, message: string) {

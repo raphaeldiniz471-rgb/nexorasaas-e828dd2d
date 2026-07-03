@@ -81,6 +81,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
       "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=2400&q=90&auto=format&fit=crop",
       "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=2400&q=90&auto=format&fit=crop",
       "https://images.unsplash.com/photo-1553729459-efe14ef6055d?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1579621970588-a35d0e7ab9b6?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1579532537598-459ecdaf39cc?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1633158829585-23ba8f7c8caf?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   culinaria: {
@@ -98,6 +102,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
       "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=2400&q=90&auto=format&fit=crop",
       "https://images.unsplash.com/photo-1507048331197-7d4ac70811cf?w=2400&q=90&auto=format&fit=crop",
       "https://images.unsplash.com/photo-1600891964599-f61ba0e24092?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1466637574441-749b8f19452f?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1495521821757-a1efb6729352?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1543353071-10c8ba85a904?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   barbearia: {
@@ -472,7 +480,10 @@ export async function searchAndStoreSiteImages(
 
   const uniqueQueries = [...new Set(effectiveQueries.map((q) => q.trim()).filter(Boolean))].slice(0, 4);
 
-  if (firecrawlKey && uniqueQueries.length > 0 && !pack?.strictCurated) {
+  // Quando um nicho curado é detectado, ignoramos Firecrawl e usamos SOMENTE
+  // o pool curado do pack — impede vazamento cross-niche (ex: moda em curso de vendas).
+  const strictNiche = Boolean(pack);
+  if (firecrawlKey && uniqueQueries.length > 0 && !strictNiche) {
     const searches = await Promise.all(
       uniqueQueries.map(async (query) => {
         try {

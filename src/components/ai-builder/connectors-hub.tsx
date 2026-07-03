@@ -203,10 +203,29 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
                 }`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className={`grid h-9 w-9 place-items-center rounded-xl text-sm font-bold ${
-                      saved ? "bg-emerald-500/15 text-emerald-200" : "bg-white/[0.04] text-white/70"
+                    <div className={`grid h-9 w-9 place-items-center overflow-hidden rounded-xl text-sm font-bold ${
+                      saved ? "bg-emerald-500/15 text-emerald-200" : "bg-white/[0.06] text-white/70"
                     }`}>
-                      {c.name.slice(0, 1)}
+                      {logoFor(c.id) ? (
+                        <img
+                          src={logoFor(c.id)!}
+                          alt={c.name}
+                          loading="lazy"
+                          className="h-5 w-5 object-contain"
+                          onError={(e) => {
+                            const el = e.currentTarget;
+                            el.style.display = "none";
+                            const parent = el.parentElement;
+                            if (parent && !parent.querySelector("span")) {
+                              const span = document.createElement("span");
+                              span.textContent = c.name.slice(0, 1);
+                              parent.appendChild(span);
+                            }
+                          }}
+                        />
+                      ) : (
+                        c.name.slice(0, 1)
+                      )}
                     </div>
                     <div className="min-w-0">
                       <div className="truncate text-sm font-semibold">{c.name}</div>

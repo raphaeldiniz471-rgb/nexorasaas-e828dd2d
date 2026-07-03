@@ -453,6 +453,10 @@ export function buildBriefing(
   if (answers.logo === "Não") {
     locks.push(`- Sem logotipo: NÃO inferir nicho/nome a partir disso. Gerar wordmark usando exatamente o "Nome do negócio" acima.`);
   }
+  const productLink = (answers.productLink || "").trim();
+  if (productLink && /^https?:\/\//i.test(productLink)) {
+    locks.push(`- Link do produto: ${productLink} — TODOS os botões CTA da página (Comprar, Comprar agora, Quero garantir, Assinar, Adicionar ao carrinho, Fazer pedido, Finalizar compra, botões principais do hero, da seção de oferta e do CTA final) DEVEM usar href="${productLink}" com target="_blank" rel="noopener". PROIBIDO href="#", "#contato", "mailto:" ou href vazio nesses botões.`);
+  }
 
   return [
     "",

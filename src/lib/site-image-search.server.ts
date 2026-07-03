@@ -81,6 +81,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
       "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=2400&q=90&auto=format&fit=crop",
       "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=2400&q=90&auto=format&fit=crop",
       "https://images.unsplash.com/photo-1553729459-efe14ef6055d?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1579621970588-a35d0e7ab9b6?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1579532537598-459ecdaf39cc?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1633158829585-23ba8f7c8caf?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   culinaria: {

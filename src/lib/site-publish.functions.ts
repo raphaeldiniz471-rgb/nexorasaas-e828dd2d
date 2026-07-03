@@ -74,7 +74,7 @@ export const publishProject = createServerFn({ method: "POST" })
         .eq("user_id", userId)
         .maybeSingle();
       if (!ver?.html) throw new Error("Versão atual sem conteúdo.");
-      spec = { kind: "ai-builder", html: sanitizeSiteHtmlImages(ver.html) };
+      spec = { kind: "ai-builder", html: sanitizeSiteHtmlImages(ver.html, [], proj.name ?? "") };
     }
 
     // Slug livre (ou já pertence ao usuário)

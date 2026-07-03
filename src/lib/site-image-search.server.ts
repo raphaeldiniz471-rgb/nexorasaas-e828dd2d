@@ -483,6 +483,9 @@ export async function searchAndStoreSiteImages(
   // Quando um nicho curado é detectado, ignoramos Firecrawl e usamos SOMENTE
   // o pool curado do pack — impede vazamento cross-niche (ex: moda em curso de vendas).
   const strictNiche = Boolean(pack);
+  if (strictNiche) {
+    return Array.from({ length: wanted }, (_, index) => fallbackPool[index % fallbackPool.length]);
+  }
   if (firecrawlKey && uniqueQueries.length > 0 && !strictNiche) {
     const searches = await Promise.all(
       uniqueQueries.map(async (query) => {

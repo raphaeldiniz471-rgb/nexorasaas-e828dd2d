@@ -426,7 +426,7 @@ function applyProductLinkToCtas(html: string, message: string) {
   const url = extractProductLink(message);
   if (!url) return html;
   const safe = url.replace(/"/g, "&quot;");
-  return html.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (full, _attrs, inner) => {
+  const out = html.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (full, _attrs, inner) => {
     const openMatch = full.match(/^<a\b[^>]*>/i);
     if (!openMatch) return full;
     let tag = openMatch[0];

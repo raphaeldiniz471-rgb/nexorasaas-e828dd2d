@@ -153,6 +153,7 @@ const CATEGORY_STEPS: Record<ProjectCategory, Step[]> = {
   ecommerce: [
     text("brandName", "Qual o nome da loja?", "Ex.: Atelier Aurora"),
     text("segment", "Qual o segmento da loja?", "Ex.: moda feminina, eletrônicos, joias"),
+    { ...text("productLink", "Link principal do produto/checkout (será usado nos botões CTA da página)", "https://sua-loja.com/checkout"), required: true },
     num("productCount", "Quantos produtos quer cadastrar inicialmente?", "Ex.: 12"),
     choice("sendNow", "Deseja cadastrar os produtos agora?", ["Sim", "Não, depois"]),
     files("productImages", "Envie as imagens dos produtos (uma por produto, na mesma ordem da lista)", (a) => a.sendNow === "Sim"),
@@ -232,6 +233,7 @@ const CATEGORY_STEPS: Record<ProjectCategory, Step[]> = {
   landing: [
     text("brandName", "Qual o nome da marca/oferta?"),
     text("product", "Qual produto ou serviço será divulgado?"),
+    { ...text("productLink", "Link do produto/checkout (será usado em todos os botões CTA da página)", "https://checkout.exemplo.com/oferta"), required: true },
     text("audience", "Público-alvo"),
     longtext("benefit", "Principal benefício / promessa"),
     longtext("offer", "Detalhes da oferta (preço, bônus, parcelamento)"),
@@ -327,6 +329,7 @@ const PRETTY_LABELS: Record<string, string> = {
   productCount: "Qtd. de produtos",
   sendNow: "Envio agora",
   productList: "Produtos",
+  productLink: "Link do produto (CTA)",
   promos: "Promoções",
   payments: "Pagamentos",
   shipping: "Entrega",
@@ -449,6 +452,10 @@ export function buildBriefing(
   }
   if (answers.logo === "Não") {
     locks.push(`- Sem logotipo: NÃO inferir nicho/nome a partir disso. Gerar wordmark usando exatamente o "Nome do negócio" acima.`);
+  }
+  const productLink = (answers.productLink || "").trim();
+  if (productLink && /^https?:\/\//i.test(productLink)) {
+    locks.push(`- Link do produto: ${productLink} — TODOS os botões CTA da página (Comprar, Comprar agora, Quero garantir, Assinar, Adicionar ao carrinho, Fazer pedido, Finalizar compra, botões principais do hero, da seção de oferta e do CTA final) DEVEM usar href="${productLink}" com target="_blank" rel="noopener". PROIBIDO href="#", "#contato", "mailto:" ou href vazio nesses botões.`);
   }
 
   return [

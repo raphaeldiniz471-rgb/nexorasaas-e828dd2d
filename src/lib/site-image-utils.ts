@@ -24,10 +24,14 @@ function ensureImgSafety(tag: string) {
 export function repairSiteHtmlImages(html: string, allowedImages: string[] = []) {
   const pool = allowedImages.filter(Boolean);
   let i = 0;
-  return html.replace(/<img\b[^>]*>/gi, (tag) => {
+  const nextPoolImage = () => pool[i++ % pool.length] || FALLBACK_IMAGE;
+  return html.replace(/url\((['"]?)(https?:\/\/[^)'"\s]+|\/api\/public\/site-image\?[^)'"\s]+)\1\)/gi, (full, quote, src) => {
+    if (!pool.length || pool.includes(src) || src.startsWith("data:image/")) return full;
+    return `url(${quote}${nextPoolImage()}${quote})`;
+  }).replace(/<img\b[^>]*>/gi, (tag) => {
     let next = tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1]?.trim() ?? "";
     if (!next || BAD_URL_RE.test(next) || (pool.length && !pool.includes(next) && !next.startsWith("data:image/"))) {
-      next = pool[i++ % pool.length] || FALLBACK_IMAGE;
+      next = nextPoolImage();
       tag = /\bsrc\s*=\s*["'][^"']*["']/i.test(tag)
         ? tag.replace(/\bsrc\s*=\s*["'][^"']*["']/i, `src="${next}"`)
         : tag.replace(/<img\b/i, `<img src="${next}"`);

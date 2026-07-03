@@ -1111,7 +1111,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         .select("plan")
         .eq("id", userId)
         .maybeSingle();
-      const repairedHtml = enforceLockedPaletteHtml(injectBriefingTestimonials(repairSiteHtmlImages(sanitizeSiteHtmlImages(html), availableImages), data.message), data.message);
+      const repairedHtml = enforceLockedPaletteHtml(injectBriefingTestimonials(repairSiteHtmlImages(sanitizeSiteHtmlImages(html, availableImages, data.message), availableImages, data.message), data.message), data.message);
       const finalHtml =
         (prof as { plan?: string } | null)?.plan === "pro"
           ? repairedHtml

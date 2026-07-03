@@ -1,6 +1,14 @@
 const BAD_URL_RE =
   /loremflickr\.com|image\.pollinations\.ai|via\.placeholder\.com|placehold\.it|placekitten\.com|placeimg\.com|images\.unsplash\.com\/photo-x+|example\.com\/.+\.(?:jpe?g|png|webp|gif|svg)/i;
 
+// Termos que indicam imagem fora do nicho (moda/bolsas/roupas) — usados como
+// filtro de segurança antes do preview/publicação para nichos não-moda.
+const OFF_NICHE_RE =
+  /\b(fashion|moda|clothing|clothes|apparel|boutique|handbag|purse|bag|bags|dress|runway|model|shoe|shoes|sneaker|jeans|jacket|coat|blouse|skirt|outfit|wardrobe|loja de roupa|roupa|bolsa)\b/i;
+
+const NON_FASHION_HINT_RE =
+  /\b(curso|venda|vendas|vender|sales|money|dinheiro|renda|lucro|receita|revenue|cozinha|chef|culinaria|culinária|barber|barbearia|salao|salão|restaurante|restaurant|pet|vet|academia|gym|fitness|clinic|clínica|dentist|advog|law|imobili|real estate|saas|dashboard|agencia|agência|marketing)\b/i;
+
 const HIDE_ON_ERROR =
   `this.style.display='none';this.closest('picture,figure,div')&&this.closest('picture,figure,div').classList.add('img-fallback')`;
 
@@ -21,19 +29,26 @@ function ensureImgSafety(tag: string) {
   return out;
 }
 
-export function repairSiteHtmlImages(html: string, allowedImages: string[] = []) {
+export function repairSiteHtmlImages(html: string, allowedImages: string[] = [], context = "") {
   const pool = allowedImages.filter(Boolean);
   let i = 0;
   const nextPoolImage = () => pool[i++ % pool.length] || FALLBACK_IMAGE;
+  const nonFashion = NON_FASHION_HINT_RE.test(context) || NON_FASHION_HINT_RE.test(html);
+  const isOffNiche = (s: string) => nonFashion && OFF_NICHE_RE.test(s);
   return html.replace(/url\((['"]?)(https?:\/\/[^)'"\s]+|\/api\/public\/site-image\?[^)'"\s]+)\1\)/gi, (full, quote, src) => {
-    if (!pool.length || pool.includes(src) || src.startsWith("data:image/")) return full;
+    if (!pool.length || pool.includes(src) || src.startsWith("data:image/")) {
+      if (isOffNiche(src)) return `url(${quote}${nextPoolImage()}${quote})`;
+      return full;
+    }
     return `url(${quote}${nextPoolImage()}${quote})`;
   }).replace(/<source\b[^>]*\bsrcset\s*=\s*["'][^"']*["'][^>]*>/gi, (tag) => {
     if (!pool.length) return tag;
     return tag.replace(/\bsrcset\s*=\s*["'][^"']*["']/i, `srcset="${nextPoolImage()}"`);
   }).replace(/<img\b[^>]*>/gi, (tag) => {
     let next = tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1]?.trim() ?? "";
-    if (!next || BAD_URL_RE.test(next) || (pool.length && !pool.includes(next) && !next.startsWith("data:image/"))) {
+    const alt = tag.match(/\balt\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+    const offNiche = isOffNiche(`${next} ${alt}`);
+    if (!next || BAD_URL_RE.test(next) || offNiche || (pool.length && !pool.includes(next) && !next.startsWith("data:image/"))) {
       next = nextPoolImage();
       tag = /\bsrc\s*=\s*["'][^"']*["']/i.test(tag)
         ? tag.replace(/\bsrc\s*=\s*["'][^"']*["']/i, `src="${next}"`)
@@ -46,14 +61,24 @@ export function repairSiteHtmlImages(html: string, allowedImages: string[] = [])
   });
 }
 
-export function sanitizeSiteHtmlImages(html: string) {
-  // 1) Remove <img> tags pointing to invalid/invented URLs
-  let out = html.replace(/<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi, (tag, src) => {
-    if (BAD_URL_RE.test(src)) return tag.replace(src, FALLBACK_IMAGE);
-    // 2) Inject onerror fallback so broken images hide gracefully
+export function sanitizeSiteHtmlImages(html: string, allowedImages: string[] = [], context = "") {
+  const pool = allowedImages.filter(Boolean);
+  let i = 0;
+  const nextPoolImage = () => pool[i++ % pool.length] || FALLBACK_IMAGE;
+  const nonFashion = NON_FASHION_HINT_RE.test(context) || NON_FASHION_HINT_RE.test(html);
+  // 1) Substitui <img> com URL inválida ou fora do nicho
+  let out = html.replace(/<img\b[^>]*>/gi, (tag) => {
+    const src = tag.match(/\bsrc\s*=\s*["']([^"']+)["']/i)?.[1] ?? "";
+    const alt = tag.match(/\balt\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+    const off = nonFashion && OFF_NICHE_RE.test(`${src} ${alt}`);
+    if (BAD_URL_RE.test(src) || off) {
+      const next = nextPoolImage();
+      tag = tag.replace(/\bsrc\s*=\s*["'][^"']*["']/i, `src="${next}"`);
+      if (/\bsrcset\s*=/i.test(tag)) tag = tag.replace(/\bsrcset\s*=\s*["'][^"']*["']/i, `srcset="${next}"`);
+    }
     return ensureImgSafety(tag);
   });
-  // 3) Strip bare invalid URLs left in style/srcset/etc
+  // 2) Limpa URLs quebradas cruas em style/srcset/etc.
   out = out
     .replace(/https?:\/\/loremflickr\.com\/[^"'\s)<>]+/gi, "")
     .replace(/https?:\/\/image\.pollinations\.ai\/prompt\/[^"'\s)<>]+/gi, "")

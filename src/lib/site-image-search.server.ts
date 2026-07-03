@@ -102,6 +102,10 @@ const NICHE_PACKS: Record<string, NichePack> = {
       "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=2400&q=90&auto=format&fit=crop",
       "https://images.unsplash.com/photo-1507048331197-7d4ac70811cf?w=2400&q=90&auto=format&fit=crop",
       "https://images.unsplash.com/photo-1600891964599-f61ba0e24092?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1466637574441-749b8f19452f?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1495521821757-a1efb6729352?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1543353071-10c8ba85a904?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   barbearia: {

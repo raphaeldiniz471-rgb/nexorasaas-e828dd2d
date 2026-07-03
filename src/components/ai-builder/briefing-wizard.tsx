@@ -233,6 +233,7 @@ const CATEGORY_STEPS: Record<ProjectCategory, Step[]> = {
   landing: [
     text("brandName", "Qual o nome da marca/oferta?"),
     text("product", "Qual produto ou serviço será divulgado?"),
+    { ...text("productLink", "Link do produto/checkout (será usado em todos os botões CTA da página)", "https://checkout.exemplo.com/oferta"), required: true },
     text("audience", "Público-alvo"),
     longtext("benefit", "Principal benefício / promessa"),
     longtext("offer", "Detalhes da oferta (preço, bônus, parcelamento)"),

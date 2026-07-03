@@ -153,6 +153,7 @@ const CATEGORY_STEPS: Record<ProjectCategory, Step[]> = {
   ecommerce: [
     text("brandName", "Qual o nome da loja?", "Ex.: Atelier Aurora"),
     text("segment", "Qual o segmento da loja?", "Ex.: moda feminina, eletrônicos, joias"),
+    { ...text("productLink", "Link principal do produto/checkout (será usado nos botões CTA da página)", "https://sua-loja.com/checkout"), required: true },
     num("productCount", "Quantos produtos quer cadastrar inicialmente?", "Ex.: 12"),
     choice("sendNow", "Deseja cadastrar os produtos agora?", ["Sim", "Não, depois"]),
     files("productImages", "Envie as imagens dos produtos (uma por produto, na mesma ordem da lista)", (a) => a.sendNow === "Sim"),

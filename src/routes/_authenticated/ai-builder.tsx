@@ -929,7 +929,7 @@ function BuilderPage() {
               <div className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
                 <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
               </div>
-              <div className={`min-h-0 flex-1 overflow-hidden bg-[#050b1a] text-center lg:rounded-lg lg:border lg:border-dashed lg:border-violet-400/20 ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
+              <div className={`min-h-[70vh] flex-1 overflow-auto bg-[#050b1a] text-center lg:rounded-lg lg:border lg:border-white/10 ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
                 {hasSystemSpec && activeId ? (
                   <div className="h-full w-full text-left">
                     <SystemRenderEngine projectId={activeId} />
@@ -940,9 +940,9 @@ function BuilderPage() {
                     ref={iframeRef}
                     title="site"
                     srcDoc={previewHtml}
-                    style={{ width: vps.w, maxWidth: "100%" }}
-                    className={`h-full w-full bg-white transition ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
-                    sandbox="allow-scripts"
+                    style={{ width: vps.w, maxWidth: "100%", minHeight: "70vh", height: "100%" }}
+                    className={`block w-full bg-white transition ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
+                    sandbox="allow-scripts allow-same-origin"
                   />
                 ) : (
                   <div className="px-4">

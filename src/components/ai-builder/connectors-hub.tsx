@@ -14,13 +14,59 @@ import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   Check, Lock, Plug, Search, Trash2, Zap, Loader2, ShieldCheck,
-  Crown, Settings, Plus, ExternalLink,
+  Crown, Settings, Plus, ExternalLink, ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
 
+const LOGO_MAP: Record<string, { slug: string; color: string }> = {
+  supabase: { slug: "supabase", color: "3FCF8E" },
+  firebase: { slug: "firebase", color: "DD2C00" },
+  postgresql: { slug: "postgresql", color: "4169E1" },
+  mysql: { slug: "mysql", color: "4479A1" },
+  mongodb: { slug: "mongodb", color: "47A248" },
+  google_login: { slug: "google", color: "4285F4" },
+  github_login: { slug: "github", color: "ffffff" },
+  microsoft_login: { slug: "microsoft", color: "5E5E5E" },
+  clerk: { slug: "clerk", color: "6C47FF" },
+  auth0: { slug: "auth0", color: "EB5424" },
+  openai: { slug: "openai", color: "ffffff" },
+  gemini: { slug: "googlegemini", color: "8E75B2" },
+  anthropic: { slug: "anthropic", color: "D97757" },
+  grok: { slug: "x", color: "ffffff" },
+  deepseek: { slug: "deepseek", color: "4D6BFE" },
+  stripe: { slug: "stripe", color: "635BFF" },
+  mercadopago: { slug: "mercadopago", color: "00B1EA" },
+  asaas: { slug: "moneygram", color: "17B26A" },
+  paypal: { slug: "paypal", color: "003087" },
+  kiwify: { slug: "kickstarter", color: "05CE78" },
+  hotmart: { slug: "hotjar", color: "FF3C00" },
+  ga: { slug: "googleanalytics", color: "E37400" },
+  meta_pixel: { slug: "meta", color: "0467DF" },
+  gsc: { slug: "googlesearchconsole", color: "458CF5" },
+  clarity: { slug: "microsoft", color: "5E5E5E" },
+  vercel: { slug: "vercel", color: "ffffff" },
+  netlify: { slug: "netlify", color: "00C7B7" },
+  cloudflare: { slug: "cloudflare", color: "F38020" },
+  whatsapp: { slug: "whatsapp", color: "25D366" },
+  telegram: { slug: "telegram", color: "26A5E4" },
+  discord: { slug: "discord", color: "5865F2" },
+  sendgrid: { slug: "sendgrid", color: "1A82E2" },
+  n8n: { slug: "n8n", color: "EA4B71" },
+  zapier: { slug: "zapier", color: "FF4A00" },
+  make: { slug: "make", color: "6D00CC" },
+  cloudflare_dns: { slug: "cloudflare", color: "F38020" },
+  registrobr: { slug: "internetarchive", color: "00A98F" },
+  godaddy: { slug: "godaddy", color: "1BDBDB" },
+  namecheap: { slug: "namecheap", color: "DE3910" },
+};
+const logoFor = (id: string) => {
+  const l = LOGO_MAP[id];
+  return l ? `https://cdn.simpleicons.org/${l.slug}/${l.color}` : null;
+};
+
 type SavedKey = { id: string; provider: string; label: string | null; status: string; last_tested_at: string | null };
 
-export function ConnectorsHub({ projectId }: { projectId: string | null }) {
+export function ConnectorsHub({ projectId, onBack }: { projectId: string | null; onBack?: () => void }) {
   if (!projectId) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-[#06081a] text-center text-sm text-white/50 p-8">
@@ -28,10 +74,10 @@ export function ConnectorsHub({ projectId }: { projectId: string | null }) {
       </div>
     );
   }
-  return <ConnectorsHubInner projectId={projectId} />;
+  return <ConnectorsHubInner projectId={projectId} onBack={onBack} />;
 }
 
-function ConnectorsHubInner({ projectId }: { projectId: string }) {
+function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?: () => void }) {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("Todos");
@@ -71,6 +117,15 @@ function ConnectorsHubInner({ projectId }: { projectId: string }) {
     <div className="flex h-full w-full flex-col bg-gradient-to-b from-[#06081a] via-[#070920] to-[#05071a] text-white">
       {/* ===== Header ===== */}
       <div className="border-b border-white/8 px-4 py-4 md:px-6 md:py-5">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="mb-3 inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-white/80 hover:border-violet-400/40 hover:bg-white/[0.06] hover:text-white"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Voltar ao chat do projeto
+          </button>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-3">
             <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-violet-500/30 to-sky-400/20 ring-1 ring-violet-400/30">
@@ -148,10 +203,29 @@ function ConnectorsHubInner({ projectId }: { projectId: string }) {
                 }`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className={`grid h-9 w-9 place-items-center rounded-xl text-sm font-bold ${
-                      saved ? "bg-emerald-500/15 text-emerald-200" : "bg-white/[0.04] text-white/70"
+                    <div className={`grid h-9 w-9 place-items-center overflow-hidden rounded-xl text-sm font-bold ${
+                      saved ? "bg-emerald-500/15 text-emerald-200" : "bg-white/[0.06] text-white/70"
                     }`}>
-                      {c.name.slice(0, 1)}
+                      {logoFor(c.id) ? (
+                        <img
+                          src={logoFor(c.id)!}
+                          alt={c.name}
+                          loading="lazy"
+                          className="h-5 w-5 object-contain"
+                          onError={(e) => {
+                            const el = e.currentTarget;
+                            el.style.display = "none";
+                            const parent = el.parentElement;
+                            if (parent && !parent.querySelector("span")) {
+                              const span = document.createElement("span");
+                              span.textContent = c.name.slice(0, 1);
+                              parent.appendChild(span);
+                            }
+                          }}
+                        />
+                      ) : (
+                        c.name.slice(0, 1)
+                      )}
                     </div>
                     <div className="min-w-0">
                       <div className="truncate text-sm font-semibold">{c.name}</div>

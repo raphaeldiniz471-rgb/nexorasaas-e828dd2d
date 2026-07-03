@@ -489,7 +489,7 @@ function BuilderPage() {
           return res;
         },
       });
-      toast.success("Projeto atualizado");
+      toast.success("Modificação feita no seu projeto");
       setAttachments([]);
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),
@@ -1035,12 +1035,12 @@ function BuilderPage() {
                 <div className="h-full overflow-y-auto bg-background text-foreground">
                   <div className="flex items-center gap-3 border-b border-white/8 bg-[#070817] px-4 py-2 text-xs text-white/70">
                     <button type="button" onClick={() => setInternalView(null)} className="rounded-md border border-white/10 px-2 py-1 hover:bg-white/[0.06]">
-                      ‹ Voltar ao construtor
+                      ‹ Voltar ao chat do projeto
                     </button>
                     <span className="font-semibold capitalize text-white/85">{internalView}</span>
                   </div>
                   {internalView === "projetos" && <ProjetosModule />}
-                  {internalView === "conectores" && <ConfiguracoesModule projectId={activeId} />}
+                  {internalView === "conectores" && <ConfiguracoesModule projectId={activeId} onBack={() => setInternalView(null)} />}
                   {internalView === "dominios" && <DominiosModule />}
                   {internalView === "analytics" && <RelatoriosModule />}
                   {(internalView === "editor" || internalView === "paginas" || internalView === "estilos" || internalView === "midia" || internalView === "seo") && (

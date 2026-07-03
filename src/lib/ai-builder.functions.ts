@@ -421,6 +421,7 @@ function extractProductLink(message: string): string | null {
 
 const CTA_TEXT_RE = /\b(comprar|assinar|quero|garantir|adicionar ao carrinho|finalizar|fazer pedido|pedir agora|come[çc]ar|comece|baixar|inscrever|inscreva|matricular|contratar|solicitar|entrar agora|acessar|ver oferta|aproveitar|checkout)\b/i;
 
+const CTA_ACTIVE_STYLE = `<style id="nexora-cta-active">a[target="_blank"][rel*="noopener"]{cursor:pointer!important;pointer-events:auto!important;opacity:1!important;filter:none!important}a[target="_blank"][rel*="noopener"][aria-disabled],a[target="_blank"][rel*="noopener"].disabled,a[target="_blank"][rel*="noopener"][disabled]{opacity:1!important;cursor:pointer!important;pointer-events:auto!important}</style>`;
 function applyProductLinkToCtas(html: string, message: string) {
   const url = extractProductLink(message);
   if (!url) return html;

@@ -472,7 +472,10 @@ export async function searchAndStoreSiteImages(
 
   const uniqueQueries = [...new Set(effectiveQueries.map((q) => q.trim()).filter(Boolean))].slice(0, 4);
 
-  if (firecrawlKey && uniqueQueries.length > 0 && !pack?.strictCurated) {
+  // Quando um nicho curado é detectado, ignoramos Firecrawl e usamos SOMENTE
+  // o pool curado do pack — impede vazamento cross-niche (ex: moda em curso de vendas).
+  const strictNiche = Boolean(pack);
+  if (firecrawlKey && uniqueQueries.length > 0 && !strictNiche) {
     const searches = await Promise.all(
       uniqueQueries.map(async (query) => {
         try {

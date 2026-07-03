@@ -489,7 +489,7 @@ function BuilderPage() {
           return res;
         },
       });
-      toast.success("Projeto atualizado");
+      toast.success("Modificação feita no seu projeto");
       setAttachments([]);
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),

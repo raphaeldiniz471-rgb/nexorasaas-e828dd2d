@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
-import { sanitizeSiteHtmlImages } from "./site-image-utils";
+import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,40}$/;
@@ -74,7 +74,8 @@ export const publishProject = createServerFn({ method: "POST" })
         .eq("user_id", userId)
         .maybeSingle();
       if (!ver?.html) throw new Error("Versão atual sem conteúdo.");
-      spec = { kind: "ai-builder", html: sanitizeSiteHtmlImages(ver.html) };
+      const safeHtml = repairSiteHtmlImages(sanitizeSiteHtmlImages(ver.html, [], proj.name ?? ""), [], proj.name ?? "");
+      spec = { kind: "ai-builder", html: safeHtml };
     }
 
     // Slug livre (ou já pertence ao usuário)

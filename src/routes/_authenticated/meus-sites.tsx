@@ -106,7 +106,7 @@ export function MySitesPage() {
 
                 <div className="flex gap-2 pt-1">
                   <Button asChild size="sm" variant="outline" className="flex-1 gap-1">
-                    <Link to="/ai-builder"><PenSquare className="h-3.5 w-3.5" /> Editar</Link>
+                    <a href={`/ai-builder?project=${s.id}`}><PenSquare className="h-3.5 w-3.5" /> Editar</a>
                   </Button>
                   <Button asChild size="sm" variant="ghost" className="gap-1">
                     <Link to="/dominios"><Globe className="h-3.5 w-3.5" /> Domínio</Link>

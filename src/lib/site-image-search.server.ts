@@ -214,17 +214,17 @@ const NICHE_PACKS: Record<string, NichePack> = {
     queries: [
       "ecommerce product photography",
       "online shopping packaging",
-      "fashion product flat lay",
-      "modern retail product display",
+      "generic product flat lay no clothing",
+      "modern ecommerce checkout packaging",
       "happy customer unboxing",
-      "premium product studio shot",
+      "premium product studio shot no fashion",
     ],
-    relevant: ["product", "shopping", "ecommerce", "retail", "package", "delivery", "fashion", "store", "shop", "boutique"],
+    relevant: ["product", "shopping", "ecommerce", "retail", "package", "delivery", "store", "shop", "checkout", "unboxing"],
     fallbacks: [
       "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=2400&q=90&auto=format&fit=crop",
       "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=2400&q=90&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=2400&q=90&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1556742502-ec7c0e9f34b1?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=2400&q=90&auto=format&fit=crop",
     ],
   },
   advogado: {
@@ -483,6 +483,9 @@ export async function searchAndStoreSiteImages(
   // Quando um nicho curado é detectado, ignoramos Firecrawl e usamos SOMENTE
   // o pool curado do pack — impede vazamento cross-niche (ex: moda em curso de vendas).
   const strictNiche = Boolean(pack);
+  if (strictNiche) {
+    return Array.from({ length: wanted }, (_, index) => fallbackPool[index % fallbackPool.length]);
+  }
   if (firecrawlKey && uniqueQueries.length > 0 && !strictNiche) {
     const searches = await Promise.all(
       uniqueQueries.map(async (query) => {

@@ -50,7 +50,6 @@ import {
   Database,
   Workflow,
   ShieldCheck,
-  Bell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -207,6 +206,7 @@ function BuilderPage() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const touchStartX = useRef<number | null>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
+  const openedProjectFromUrl = useRef(false);
 
   const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -406,6 +406,18 @@ function BuilderPage() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardPrompt, setWizardPrompt] = useState("");
   const [showHome, setShowHome] = useState(false);
+
+  useEffect(() => {
+    if (openedProjectFromUrl.current || typeof window === "undefined") return;
+    openedProjectFromUrl.current = true;
+    const projectId = new URLSearchParams(window.location.search).get("project");
+    if (!projectId) return;
+    setActiveId(projectId);
+    setInternalView(null);
+    setShowHome(false);
+    setMobilePane(1);
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   const resetToNewSite = () => {
     setActiveId(null);
@@ -912,12 +924,12 @@ function BuilderPage() {
         );
 
         const PreviewPanel = (
-          <aside className="flex h-full min-h-0 flex-col gap-3 overflow-hidden border-l border-white/8 bg-[#070817] p-3 text-white">
-            <section className="flex min-h-0 flex-1 flex-col rounded-xl border border-white/8 bg-white/[0.03] p-4">
+          <aside className="flex h-full min-h-0 flex-col gap-3 overflow-hidden text-white lg:border-l lg:border-white/8 lg:bg-[#070817] lg:p-3">
+            <section className="flex min-h-0 flex-1 flex-col bg-white/[0.03] p-0 lg:rounded-xl lg:border lg:border-white/8 lg:p-4">
               <div className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
                 <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
               </div>
-              <div className={`min-h-0 flex-1 overflow-hidden rounded-lg border border-dashed border-violet-400/20 bg-[#050b1a] text-center ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
+              <div className={`min-h-0 flex-1 overflow-hidden bg-[#050b1a] text-center lg:rounded-lg lg:border lg:border-dashed lg:border-violet-400/20 ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
                 {hasSystemSpec && activeId ? (
                   <div className="h-full w-full text-left">
                     <SystemRenderEngine projectId={activeId} />
@@ -1010,9 +1022,9 @@ function BuilderPage() {
                       <span className="hidden sm:inline">Criar Novo Site</span>
                       <span className="sm:hidden">Novo</span>
                     </button>
-                    <Link to="/mensagens" className="grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]" aria-label="Mensagens">
-                      <Bell className="h-4 w-4" />
-                    </Link>
+                    <button type="button" onClick={() => setInternalView("conectores")} className="grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]" aria-label="Extensões do projeto">
+                      <Blocks className="h-4 w-4" />
+                    </button>
                     <Link to="/perfil" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white shadow-[0_0_24px_rgba(124,58,237,0.4)]">
                       {(greeting.data?.name || "?").slice(0, 1).toUpperCase()}
                     </Link>
@@ -1439,13 +1451,13 @@ function BuilderPage() {
               </Button>
             </div>
           </div>
-          <div className="flex-1 overflow-auto bg-[#070818] p-4 grid place-items-start justify-center">
+          <div className="flex-1 overflow-hidden bg-[#070818]">
             <iframe
               key={previewKey}
               title="Pré-visualização completa"
               srcDoc={previewHtml}
-              style={{ width: VIEWPORTS[previewDevice].w, height: "100%", minHeight: "calc(100vh - 120px)" }}
-              className="rounded-xl border border-white/10 bg-white shadow-2xl shadow-black/60 transition-all"
+              style={{ width: previewDevice === "desktop" ? "100%" : VIEWPORTS[previewDevice].w, height: "100%", minHeight: "calc(100vh - 58px)", maxWidth: "100%" }}
+              className="mx-auto block border-0 bg-white transition-all"
               sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
             />
           </div>

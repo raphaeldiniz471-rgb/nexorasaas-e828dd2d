@@ -1451,13 +1451,13 @@ function BuilderPage() {
               </Button>
             </div>
           </div>
-          <div className="flex-1 overflow-auto bg-[#070818] p-4 grid place-items-start justify-center">
+          <div className="flex-1 overflow-hidden bg-[#070818]">
             <iframe
               key={previewKey}
               title="Pré-visualização completa"
               srcDoc={previewHtml}
-              style={{ width: VIEWPORTS[previewDevice].w, height: "100%", minHeight: "calc(100vh - 120px)" }}
-              className="rounded-xl border border-white/10 bg-white shadow-2xl shadow-black/60 transition-all"
+              style={{ width: previewDevice === "desktop" ? "100%" : VIEWPORTS[previewDevice].w, height: "100%", minHeight: "calc(100vh - 58px)", maxWidth: "100%" }}
+              className="mx-auto block border-0 bg-white transition-all"
               sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
             />
           </div>

@@ -66,7 +66,7 @@ const logoFor = (id: string) => {
 
 type SavedKey = { id: string; provider: string; label: string | null; status: string; last_tested_at: string | null };
 
-export function ConnectorsHub({ projectId }: { projectId: string | null }) {
+export function ConnectorsHub({ projectId, onBack }: { projectId: string | null; onBack?: () => void }) {
   if (!projectId) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-[#06081a] text-center text-sm text-white/50 p-8">
@@ -74,10 +74,10 @@ export function ConnectorsHub({ projectId }: { projectId: string | null }) {
       </div>
     );
   }
-  return <ConnectorsHubInner projectId={projectId} />;
+  return <ConnectorsHubInner projectId={projectId} onBack={onBack} />;
 }
 
-function ConnectorsHubInner({ projectId }: { projectId: string }) {
+function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?: () => void }) {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("Todos");

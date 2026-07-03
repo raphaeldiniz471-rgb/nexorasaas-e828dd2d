@@ -407,13 +407,58 @@ function extractLockedTestimonials(message: string) {
   });
 }
 
+function avatarFor(name: string) {
+  const seed = encodeURIComponent(name.trim().toLowerCase() || "cliente");
+  return `https://i.pravatar.cc/160?u=${seed}`;
+}
+
+function extractProductLink(message: string): string | null {
+  const label = message.match(/-\s*Link do produto[^:\n]*:\s*(https?:\/\/[^\s"'<>]+)/i)?.[1];
+  if (label) return label.trim();
+  const anyUrl = message.match(/https?:\/\/[^\s"'<>)]+/i)?.[0];
+  return anyUrl ? anyUrl.trim() : null;
+}
+
+const CTA_TEXT_RE = /\b(comprar|assinar|quero|garantir|adicionar ao carrinho|finalizar|fazer pedido|pedir agora|come[çc]ar|comece|baixar|inscrever|inscreva|matricular|contratar|solicitar|entrar agora|acessar|ver oferta|aproveitar|checkout)\b/i;
+
+function applyProductLinkToCtas(html: string, message: string) {
+  const url = extractProductLink(message);
+  if (!url) return html;
+  const safe = url.replace(/"/g, "&quot;");
+  return html.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (full, _attrs, inner) => {
+    const openMatch = full.match(/^<a\b[^>]*>/i);
+    if (!openMatch) return full;
+    let tag = openMatch[0];
+    const hrefMatch = tag.match(/\bhref\s*=\s*["']([^"']*)["']/i);
+    const href = hrefMatch?.[1]?.trim() ?? "";
+    const cls = tag.match(/\bclass\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+    const text = inner.replace(/<[^>]+>/g, " ");
+    const isCta = CTA_TEXT_RE.test(text)
+      || /\b(btn|button|cta)\b/i.test(cls)
+      || href === "" || /^#(?:contato|cta|comprar|oferta)?$/i.test(href) || /^mailto:/i.test(href) || /^javascript:/i.test(href);
+    if (!isCta) return full;
+    tag = hrefMatch
+      ? tag.replace(/\bhref\s*=\s*["'][^"']*["']/i, `href="${safe}"`)
+      : tag.replace(/<a\b/i, `<a href="${safe}"`);
+    if (!/\btarget\s*=/i.test(tag)) tag = tag.replace(/<a\b/i, `<a target="_blank"`);
+    if (!/\brel\s*=/i.test(tag)) tag = tag.replace(/<a\b/i, `<a rel="noopener noreferrer"`);
+    return tag + inner + "</a>";
+  });
+}
+
 function injectBriefingTestimonials(html: string, message: string) {
   const items = extractLockedTestimonials(message);
   if (!items.length) return html;
   const hay = html.toLowerCase();
   if (items.some((t) => hay.includes(t.name.toLowerCase()) || hay.includes(t.quote.toLowerCase().slice(0, 28)))) return html;
   const p = lockedPalette(message);
-  const section = `<section id="depoimentos-cliente" style="background:${p?.surface ?? "#fff"};color:${p?.text ?? "#111827"};padding:80px 20px"><div style="max-width:1120px;margin:0 auto"><p style="margin:0 0 12px;color:${p?.accent ?? "#2563eb"};font:700 12px system-ui;text-transform:uppercase;letter-spacing:.12em">Depoimentos</p><h2 style="margin:0 0 28px;font:800 clamp(28px,4vw,48px) system-ui;line-height:1.08">O que alunos e clientes dizem</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">${items.map((t) => `<article style="border:1px solid rgba(15,23,42,.12);border-radius:18px;padding:24px;background:${p?.bg ?? "#fff"}"><p style="margin:0 0 18px;line-height:1.65">“${escapeHtml(t.quote)}”</p><strong style="display:block">${escapeHtml(t.name)}</strong><span style="color:${p?.muted ?? "#64748b"}">${escapeHtml(t.role)}</span></article>`).join("")}</div></div></section>`;
+  const bg = p?.surface ?? "#ffffff";
+  const text = p?.text ?? "#0f172a";
+  const muted = p?.muted ?? "#64748b";
+  const accent = p?.accent ?? "#2563eb";
+  const card = p?.bg ?? "#ffffff";
+  const stars = `<div aria-label="Nota 5 de 5" style="display:flex;gap:2px;color:${accent};margin-bottom:14px;font-size:16px">★★★★★</div>`;
+  const section = `<section id="depoimentos-cliente" style="background:${bg};color:${text};padding:96px 20px"><div style="max-width:1180px;margin:0 auto"><header style="text-align:center;margin:0 auto 48px;max-width:720px"><p style="margin:0 0 12px;color:${accent};font:700 12px/1 system-ui;text-transform:uppercase;letter-spacing:.16em">Depoimentos</p><h2 style="margin:0;font:800 clamp(30px,4vw,48px)/1.1 system-ui;letter-spacing:-.015em">O que dizem quem já experimentou</h2></header><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px">${items.map((t) => `<article style="display:flex;flex-direction:column;gap:16px;border:1px solid rgba(15,23,42,.10);border-radius:20px;padding:28px;background:${card};box-shadow:0 1px 2px rgba(15,23,42,.04)">${stars}<p style="margin:0;font:500 16px/1.65 system-ui;color:${text}">“${escapeHtml(t.quote)}”</p><footer style="display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:8px"><img src="${avatarFor(t.name)}" alt="${escapeHtml(t.name)}" width="48" height="48" loading="lazy" decoding="async" onerror="this.style.display='none'" style="width:48px;height:48px;border-radius:999px;object-fit:cover;border:2px solid ${accent}33"><div style="display:flex;flex-direction:column;line-height:1.2"><strong style="font:700 15px system-ui;color:${text}">${escapeHtml(t.name)}</strong><span style="font:400 13px system-ui;color:${muted};margin-top:2px">${escapeHtml(t.role)}</span></div></footer></article>`).join("")}</div></div></section>`;
   if (/<\/main>/i.test(html)) return html.replace(/<\/main>/i, `${section}</main>`);
   return html.replace(/<\/body>/i, `${section}</body>`);
 }

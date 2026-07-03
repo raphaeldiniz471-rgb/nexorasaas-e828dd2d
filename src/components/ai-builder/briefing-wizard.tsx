@@ -329,6 +329,7 @@ const PRETTY_LABELS: Record<string, string> = {
   productCount: "Qtd. de produtos",
   sendNow: "Envio agora",
   productList: "Produtos",
+  productLink: "Link do produto (CTA)",
   promos: "Promoções",
   payments: "Pagamentos",
   shipping: "Entrega",

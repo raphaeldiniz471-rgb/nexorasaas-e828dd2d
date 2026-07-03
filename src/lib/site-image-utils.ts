@@ -1,6 +1,14 @@
 const BAD_URL_RE =
   /loremflickr\.com|image\.pollinations\.ai|via\.placeholder\.com|placehold\.it|placekitten\.com|placeimg\.com|images\.unsplash\.com\/photo-x+|example\.com\/.+\.(?:jpe?g|png|webp|gif|svg)/i;
 
+// Termos que indicam imagem fora do nicho (moda/bolsas/roupas) — usados como
+// filtro de segurança antes do preview/publicação para nichos não-moda.
+const OFF_NICHE_RE =
+  /\b(fashion|moda|clothing|clothes|apparel|boutique|handbag|purse|bag|bags|dress|runway|model|shoe|shoes|sneaker|jeans|jacket|coat|blouse|skirt|outfit|wardrobe|loja de roupa|roupa|bolsa)\b/i;
+
+const NON_FASHION_HINT_RE =
+  /\b(curso|venda|vendas|vender|sales|money|dinheiro|renda|lucro|receita|revenue|cozinha|chef|culinaria|culinária|barber|barbearia|salao|salão|restaurante|restaurant|pet|vet|academia|gym|fitness|clinic|clínica|dentist|advog|law|imobili|real estate|saas|dashboard|agencia|agência|marketing)\b/i;
+
 const HIDE_ON_ERROR =
   `this.style.display='none';this.closest('picture,figure,div')&&this.closest('picture,figure,div').classList.add('img-fallback')`;
 

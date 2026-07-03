@@ -50,7 +50,6 @@ import {
   Database,
   Workflow,
   ShieldCheck,
-  Bell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -207,6 +206,7 @@ function BuilderPage() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const touchStartX = useRef<number | null>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
+  const openedProjectFromUrl = useRef(false);
 
   const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -406,6 +406,18 @@ function BuilderPage() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardPrompt, setWizardPrompt] = useState("");
   const [showHome, setShowHome] = useState(false);
+
+  useEffect(() => {
+    if (openedProjectFromUrl.current || typeof window === "undefined") return;
+    openedProjectFromUrl.current = true;
+    const projectId = new URLSearchParams(window.location.search).get("project");
+    if (!projectId) return;
+    setActiveId(projectId);
+    setInternalView(null);
+    setShowHome(false);
+    setMobilePane(1);
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   const resetToNewSite = () => {
     setActiveId(null);
@@ -1010,9 +1022,9 @@ function BuilderPage() {
                       <span className="hidden sm:inline">Criar Novo Site</span>
                       <span className="sm:hidden">Novo</span>
                     </button>
-                    <Link to="/mensagens" className="grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]" aria-label="Mensagens">
-                      <Bell className="h-4 w-4" />
-                    </Link>
+                    <button type="button" onClick={() => setInternalView("conectores")} className="grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]" aria-label="Extensões do projeto">
+                      <Blocks className="h-4 w-4" />
+                    </button>
                     <Link to="/perfil" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white shadow-[0_0_24px_rgba(124,58,237,0.4)]">
                       {(greeting.data?.name || "?").slice(0, 1).toUpperCase()}
                     </Link>

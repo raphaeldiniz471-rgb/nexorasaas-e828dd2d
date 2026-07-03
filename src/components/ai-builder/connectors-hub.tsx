@@ -117,6 +117,15 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
     <div className="flex h-full w-full flex-col bg-gradient-to-b from-[#06081a] via-[#070920] to-[#05071a] text-white">
       {/* ===== Header ===== */}
       <div className="border-b border-white/8 px-4 py-4 md:px-6 md:py-5">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="mb-3 inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-white/80 hover:border-violet-400/40 hover:bg-white/[0.06] hover:text-white"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Voltar ao chat do projeto
+          </button>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-3">
             <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-violet-500/30 to-sky-400/20 ring-1 ring-violet-400/30">

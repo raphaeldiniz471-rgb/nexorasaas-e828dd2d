@@ -46,6 +46,7 @@ type NichePack = {
   queries: string[];
   relevant: string[];
   fallbacks: string[];
+  strictCurated?: boolean;
 };
 
 const NICHE_HINTS: Record<string, string[]> = {
@@ -73,7 +74,8 @@ const NICHE_PACKS: Record<string, NichePack> = {
       "dollar bills financial growth strategy",
       "mentor teaching online sales marketing",
     ],
-    relevant: ["sales", "sell", "selling", "money", "cash", "dollar", "revenue", "profit", "chart", "growth", "business", "marketing", "entrepreneur", "course", "training"],
+    strictCurated: true,
+    relevant: ["sales", "sell", "selling", "money", "cash", "dollar", "revenue", "profit", "chart", "growth", "business", "marketing", "entrepreneur", "course", "training", "renda", "reais"],
     fallbacks: [
       "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=2400&q=90&auto=format&fit=crop",
       "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=2400&q=90&auto=format&fit=crop",
@@ -314,8 +316,8 @@ const CORPORATE_BLOCKLIST = [
 ];
 
 function detectNicheFromQueries(queries: string[], mood?: string): string | null {
-  const blob = `${queries.join(" ")} ${mood ?? ""}`.toLowerCase();
-  if (/\b(curso|course|mentoria|training|treinamento)\b/.test(blob) && /\b(venda|vendas|vender|sales|selling|dinheiro|d[oó]lar|lucro|faturamento|receita|revenue|profit|cash|money)\b/.test(blob)) return "curso_vendas";
+  const blob = `${queries.join(" ")} ${mood ?? ""}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (/\b(curso|course|mentoria|training|treinamento|aula|infoproduto)\b/.test(blob) && /\b(venda|vendas|vender|sales|selling|dinheiro|dolar|lucro|faturamento|receita|revenue|profit|cash|money|reais|renda|ganhar)\b/.test(blob)) return "curso_vendas";
   if (/\b(culin[áa]ria|cozinha|chef|receita|gastronomia|cooking|culinary|kitchen|recipe)\b/.test(blob)) return "culinaria";
   for (const [niche, hints] of Object.entries(NICHE_HINTS)) {
     if (hints.some((h) => blob.includes(h))) return niche;
@@ -338,6 +340,7 @@ function isRelevantToNiche(image: SearchImage, niche: string | null): boolean {
   const pack = NICHE_PACKS[niche];
   if (!pack) return true;
   const hay = `${image.title ?? ""} ${image.url ?? ""} ${image.imageUrl ?? ""}`.toLowerCase();
+  if (niche === "curso_vendas" && /fashion|moda|clothing|clothes|apparel|boutique|handbag|purse|bag|bags|dress|runway|model|shoe|shoes|loja de roupa|roupa|bolsa/.test(hay)) return false;
   if (NON_BUSINESS_NICHES.has(niche)) {
     if (CORPORATE_BLOCKLIST.some((b) => hay.includes(b))) return false;
   }
@@ -469,7 +472,7 @@ export async function searchAndStoreSiteImages(
 
   const uniqueQueries = [...new Set(effectiveQueries.map((q) => q.trim()).filter(Boolean))].slice(0, 4);
 
-  if (firecrawlKey && uniqueQueries.length > 0) {
+  if (firecrawlKey && uniqueQueries.length > 0 && !pack?.strictCurated) {
     const searches = await Promise.all(
       uniqueQueries.map(async (query) => {
         try {

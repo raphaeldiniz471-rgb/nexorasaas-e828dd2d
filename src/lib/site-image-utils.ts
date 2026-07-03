@@ -28,6 +28,9 @@ export function repairSiteHtmlImages(html: string, allowedImages: string[] = [])
   return html.replace(/url\((['"]?)(https?:\/\/[^)'"\s]+|\/api\/public\/site-image\?[^)'"\s]+)\1\)/gi, (full, quote, src) => {
     if (!pool.length || pool.includes(src) || src.startsWith("data:image/")) return full;
     return `url(${quote}${nextPoolImage()}${quote})`;
+  }).replace(/<source\b[^>]*\bsrcset\s*=\s*["'][^"']*["'][^>]*>/gi, (tag) => {
+    if (!pool.length) return tag;
+    return tag.replace(/\bsrcset\s*=\s*["'][^"']*["']/i, `srcset="${nextPoolImage()}"`);
   }).replace(/<img\b[^>]*>/gi, (tag) => {
     let next = tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1]?.trim() ?? "";
     if (!next || BAD_URL_RE.test(next) || (pool.length && !pool.includes(next) && !next.startsWith("data:image/"))) {
@@ -35,6 +38,9 @@ export function repairSiteHtmlImages(html: string, allowedImages: string[] = [])
       tag = /\bsrc\s*=\s*["'][^"']*["']/i.test(tag)
         ? tag.replace(/\bsrc\s*=\s*["'][^"']*["']/i, `src="${next}"`)
         : tag.replace(/<img\b/i, `<img src="${next}"`);
+    }
+    if (pool.length && /\bsrcset\s*=/i.test(tag)) {
+      tag = tag.replace(/\bsrcset\s*=\s*["'][^"']*["']/i, `srcset="${next}"`);
     }
     return ensureImgSafety(tag);
   });

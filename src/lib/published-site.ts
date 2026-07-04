@@ -240,7 +240,7 @@ function normalizeStates(snapshot: SystemSnapshot) {
 
 function preferredEntity(type: string, entities: EntitySnapshot[], records: ReturnType<typeof normalizeRecords>) {
   const prefs: Record<string, string[]> = {
-    saas: ["subscriptions", "users", "plans", "sessions"],
+    saas: ["pets", "tutors", "consultations", "appointments", "users", "sessions"],
     ecommerce: ["products", "orders", "cart_items"],
     dashboard: ["metrics", "datasets", "users"],
     marketplace: ["listings", "transactions", "sellers", "buyers"],

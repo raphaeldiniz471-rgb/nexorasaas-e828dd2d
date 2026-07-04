@@ -109,8 +109,9 @@ function functionalLabel(item: string) {
 function deriveBriefingFunctions(text: string) {
   const out: string[] = [];
   if (/dashboard|painel|vis[aã]o geral/i.test(text)) out.push("Dashboard");
-  if (/gasto|despesa|sa[ií]da/i.test(text)) out.push("Despesas");
-  if (/ganho|receita|entrada|sal[áa]rio|faturamento/i.test(text)) out.push("Receitas");
+  const explicitFinance = /financeir|controle\s+financeiro|contas\s+a\s+pagar|contas\s+a\s+receber|fluxo\s+de\s+caixa/i.test(text);
+  if (explicitFinance && /gasto|despesa|sa[ií]da/i.test(text)) out.push("Despesas");
+  if (explicitFinance && /ganho|receita|entrada|sal[áa]rio|faturamento/i.test(text)) out.push("Receitas");
   if (/relat[óo]rio|anal[ií]tico|gr[aá]fico/i.test(text)) out.push("Relatórios");
   return out;
 }

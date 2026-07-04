@@ -46,6 +46,7 @@ export function AppSidebar() {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const isActive = (url: string) => pathname === url || pathname.startsWith(url + "/");
   const [isAdmin, setIsAdmin] = useState(false);
+  const { pending: waPending } = useWaNotifications();
 
   useEffect(() => {
     (async () => {

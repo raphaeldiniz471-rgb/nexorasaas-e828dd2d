@@ -107,27 +107,35 @@ function AuthPage() {
 
         <div className="card-premium rounded-3xl p-8">
           <h1 className="text-2xl font-semibold tracking-tight">
-            {mode === "login" ? "Entrar na sua conta" : "Criar conta"}
+            {mode === "login" ? "Entrar na sua conta" : mode === "signup" ? "Criar conta" : "Recuperar senha"}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {mode === "login" ? "Bem-vindo de volta à Nexora." : "Comece sua jornada de gestão e crescimento com a Nexora."}
+            {mode === "login"
+              ? "Bem-vindo de volta à Nexora."
+              : mode === "signup"
+              ? "Comece sua jornada de gestão e crescimento com a Nexora."
+              : "Informe seu e-mail e enviaremos um link para redefinir sua senha."}
           </p>
 
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleGoogle}
-            disabled={loading}
-            className="mt-6 w-full border-white/10 bg-white/[0.02] hover:bg-white/[0.05]"
-          >
-            <GoogleIcon /> Continuar com Google
-          </Button>
+          {mode !== "forgot" && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleGoogle}
+                disabled={loading}
+                className="mt-6 w-full border-white/10 bg-white/[0.02] hover:bg-white/[0.05]"
+              >
+                <GoogleIcon /> Continuar com Google
+              </Button>
 
-          <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
-            <div className="h-px flex-1 bg-white/10" /> ou com email <div className="h-px flex-1 bg-white/10" />
-          </div>
+              <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
+                <div className="h-px flex-1 bg-white/10" /> ou com email <div className="h-px flex-1 bg-white/10" />
+              </div>
+            </>
+          )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className={`space-y-4 ${mode === "forgot" ? "mt-6" : ""}`}>
             {mode === "signup" && (
               <div className="space-y-2">
                 <Label htmlFor="name">Nome completo</Label>
@@ -138,30 +146,51 @@ function AuthPage() {
               <Label htmlFor="email">Email</Label>
               <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={255} placeholder="voce@email.com" />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
-              <div className="relative">
-                <Input id="password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} maxLength={72} placeholder="Mínimo 6 caracteres" className="pr-10" />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                  className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+            {mode !== "forgot" && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password">Senha</Label>
+                  {mode === "login" && (
+                    <button
+                      type="button"
+                      onClick={() => setMode("forgot")}
+                      className="text-xs text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+                    >
+                      Esqueci minha senha
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Input id="password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} maxLength={72} placeholder="Mínimo 6 caracteres" className="pr-10" />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                    className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
             <Button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90 glow-sm">
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <>{mode === "login" ? "Entrar" : "Criar conta"} <ArrowRight className="h-4 w-4" /></>}
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <>{mode === "login" ? "Entrar" : mode === "signup" ? "Criar conta" : "Enviar link"} <ArrowRight className="h-4 w-4" /></>}
             </Button>
           </form>
 
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            {mode === "login" ? "Não tem conta?" : "Já tem conta?"}{" "}
-            <button onClick={() => setMode(mode === "login" ? "signup" : "login")} className="font-medium text-foreground underline-offset-4 hover:underline">
-              {mode === "login" ? "Criar conta" : "Entrar"}
-            </button>
+            {mode === "forgot" ? (
+              <button onClick={() => setMode("login")} className="font-medium text-foreground underline-offset-4 hover:underline">
+                Voltar para entrar
+              </button>
+            ) : (
+              <>
+                {mode === "login" ? "Não tem conta?" : "Já tem conta?"}{" "}
+                <button onClick={() => setMode(mode === "login" ? "signup" : "login")} className="font-medium text-foreground underline-offset-4 hover:underline">
+                  {mode === "login" ? "Criar conta" : "Entrar"}
+                </button>
+              </>
+            )}
           </p>
         </div>
       </div>

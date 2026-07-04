@@ -20,8 +20,7 @@ export type WaSendResult = {
   ok: boolean;
   provider: WaProviderType;
   http_code?: number;
-  waLink?: string; // sempre presente para modo manual
-  response?: unknown;
+  waLink?: string;
   error?: string;
 };
 

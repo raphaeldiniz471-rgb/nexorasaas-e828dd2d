@@ -161,7 +161,8 @@ function WhatsAppDashboard() {
                     </Button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
               {rows.length === 0 && (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">Nenhuma compra na fila.</td></tr>
               )}

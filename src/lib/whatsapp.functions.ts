@@ -201,60 +201,131 @@ export const waMarkSent = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-// Envio rápido: aplica automaticamente o template ativo de "boas_vindas",
-// registra no log, atualiza o status para "enviado" e retorna o link do WhatsApp.
+// Helper interno: monta { item, cfg, tpl, message, phoneFmt, waLink } para o template ativo de "boas_vindas".
+async function buildWelcomePayload(supabase: any, queueId: string) {
+  const [{ data: item }, { data: cfg }, { data: tpl }] = await Promise.all([
+    supabase.from("wa_queue").select("*").eq("id", queueId).single(),
+    supabase.from("wa_config").select("*").maybeSingle(),
+    supabase.from("wa_templates")
+      .select("id, body, name")
+      .eq("category", "boas_vindas")
+      .eq("is_active", true)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  if (!item) throw new Error("Item da fila não encontrado");
+  if (!tpl) throw new Error("Nenhum template ativo de 'Boas-vindas' encontrado. Crie um em Templates.");
+
+  const firstName = (item.customer_name || "").split(" ")[0] || "";
+  const message = renderTemplate(tpl.body, {
+    nome: item.customer_name,
+    primeiro_nome: firstName,
+    telefone: item.phone,
+    produto: item.product ?? "",
+    valor: item.amount != null ? `R$ ${Number(item.amount).toFixed(2)}` : "",
+    data_compra: new Date(item.purchase_date).toLocaleDateString("pt-BR"),
+    empresa: cfg?.company_name ?? "",
+    consultor: "", link: "", pix: "",
+    pedido: item.id.slice(0, 8),
+    codigo: item.id.slice(0, 8),
+  });
+  const phoneFmt = formatPhoneBR(item.phone);
+  const waLink = `https://wa.me/${phoneFmt}?text=${encodeURIComponent(message)}`;
+  return { item, cfg, tpl, message, phoneFmt, waLink };
+}
+
+// Preview do template ativo de boas-vindas (sem efeito colateral).
+export const waPreviewWelcome = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ queue_id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const p = await buildWelcomePayload(context.supabase, data.queue_id);
+    return {
+      template_id: p.tpl.id,
+      template_name: p.tpl.name,
+      message: p.message,
+      phone: p.phoneFmt,
+      wa_link: p.waLink,
+      customer_name: p.item.customer_name,
+      product: p.item.product,
+    };
+  });
+
+// Envio (ou reenvio) do template ativo de boas-vindas.
+// - Trata erro do provedor: NÃO marca como enviado; grava log com status='error' e queue.status='erro'.
+// - Não duplica registros: usa upsert (queue_id, template_id) — reenvios apenas incrementam `attempts`.
 export const waQuickSendWelcome = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ queue_id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const [{ data: item }, { data: cfg }, { data: tpl }] = await Promise.all([
-      context.supabase.from("wa_queue").select("*").eq("id", data.queue_id).single(),
-      context.supabase.from("wa_config").select("*").maybeSingle(),
-      context.supabase.from("wa_templates")
-        .select("id, body")
-        .eq("category", "boas_vindas")
-        .eq("is_active", true)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    ]);
-    if (!item) throw new Error("Item da fila não encontrado");
-    if (!tpl) throw new Error("Nenhum template ativo de 'Boas-vindas' encontrado. Crie um em Templates.");
+    const p = await buildWelcomePayload(context.supabase, data.queue_id);
 
-    const firstName = (item.customer_name || "").split(" ")[0] || "";
-    const message = renderTemplate(tpl.body, {
-      nome: item.customer_name,
-      primeiro_nome: firstName,
-      telefone: item.phone,
-      produto: item.product ?? "",
-      valor: item.amount != null ? `R$ ${Number(item.amount).toFixed(2)}` : "",
-      data_compra: new Date(item.purchase_date).toLocaleDateString("pt-BR"),
-      empresa: cfg?.company_name ?? "",
-      consultor: "",
-      link: "",
-      pix: "",
-      pedido: item.id.slice(0, 8),
-      codigo: item.id.slice(0, 8),
-    });
+    const provider = getProvider(p.cfg as WaConfig | null);
+    let sendOk = true;
+    let sendError: string | null = null;
+    let httpCode: number | null = null;
+    try {
+      const result = await provider.sendMessage({ phone: p.item.phone, message: p.message });
+      sendOk = result.ok !== false;
+      sendError = result.error ?? null;
+      httpCode = result.http_code ?? null;
+    } catch (e: any) {
+      sendOk = false;
+      sendError = e?.message ?? "Falha ao contatar o provedor";
+    }
 
-    const provider = getProvider(cfg as WaConfig | null);
-    const result = await provider.sendMessage({ phone: item.phone, message });
-    const phoneFmt = provider.formatPhone(item.phone);
-    const waLink = result.waLink ?? `https://wa.me/${phoneFmt}?text=${encodeURIComponent(message)}`;
+    // Existe log anterior para (queue, template)? Se sim, atualiza (evita duplicar).
+    const { data: existing } = await context.supabase
+      .from("wa_message_log")
+      .select("id, attempts")
+      .eq("queue_id", p.item.id)
+      .eq("template_id", p.tpl.id)
+      .maybeSingle();
 
-    await context.supabase.from("wa_message_log").insert({
+    const logRow = {
       user_id: context.userId,
-      queue_id: item.id,
-      template_id: tpl.id,
-      phone: phoneFmt,
-      message,
+      queue_id: p.item.id,
+      template_id: p.tpl.id,
+      phone: p.phoneFmt,
+      message: p.message,
       provider: provider.type,
-      status: "sent",
+      status: sendOk ? "sent" : "error",
+      error: sendError,
+      http_code: httpCode,
       sent_by: context.userId,
-    });
-    await context.supabase.from("wa_queue").update({ status: "enviado" }).eq("id", item.id);
+      sent_at: new Date().toISOString(),
+    };
 
-    return { ok: true, waLink, message, phone: phoneFmt };
+    if (existing) {
+      const { error: eUp } = await context.supabase
+        .from("wa_message_log")
+        .update({ ...logRow, attempts: (existing.attempts ?? 1) + 1 })
+        .eq("id", existing.id);
+      if (eUp) throw new Error(eUp.message);
+    } else {
+      const { error: eIn } = await context.supabase
+        .from("wa_message_log")
+        .insert({ ...logRow, attempts: 1 });
+      if (eIn) throw new Error(eIn.message);
+    }
+
+    // Só atualiza status da fila se o envio realmente foi bem-sucedido.
+    const nextStatus = sendOk ? "enviado" : "erro";
+    await context.supabase.from("wa_queue").update({ status: nextStatus }).eq("id", p.item.id);
+
+    if (!sendOk) {
+      throw new Error(sendError ?? "Falha no envio");
+    }
+
+    return {
+      ok: true,
+      waLink: p.waLink,
+      message: p.message,
+      phone: p.phoneFmt,
+      resent: !!existing,
+      attempts: existing ? (existing.attempts ?? 1) + 1 : 1,
+    };
   });
 
 // Endpoint público consumido por /obrigado/:queue_id (sem auth).

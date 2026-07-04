@@ -2858,7 +2858,9 @@ export type Database = {
       }
       wa_message_log: {
         Row: {
+          attempts: number
           created_at: string
+          error: string | null
           http_code: number | null
           id: string
           message: string
@@ -2874,7 +2876,9 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          attempts?: number
           created_at?: string
+          error?: string | null
           http_code?: number | null
           id?: string
           message: string
@@ -2890,7 +2894,9 @@ export type Database = {
           user_id: string
         }
         Update: {
+          attempts?: number
           created_at?: string
+          error?: string | null
           http_code?: number | null
           id?: string
           message?: string

@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { MessageCircle, Plus, Send, Settings2, FileText, Copy, ExternalLink, Zap, Link2 } from "lucide-react";
+import { MessageCircle, Plus, Send, Settings2, FileText, Copy, ExternalLink, Zap, Link2, RotateCw, AlertCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   waListQueue, waCreateQueueItem, waListTemplates, waPrepareMessage,
-  waMarkSent, waStats, waUpdateQueueStatus, waQuickSendWelcome,
+  waMarkSent, waStats, waUpdateQueueStatus, waQuickSendWelcome, waPreviewWelcome,
 } from "@/lib/whatsapp.functions";
 
 export const Route = createFileRoute("/_authenticated/whatsapp/")({
@@ -50,20 +50,50 @@ function WhatsAppDashboard() {
   const [q, setQ] = useState("");
   const [openNew, setOpenNew] = useState(false);
   const [sendTarget, setSendTarget] = useState<any>(null);
+  const [welcomePreview, setWelcomePreview] = useState<
+    | { queue_id: string; customer_name: string; message: string; phone: string; wa_link: string; resend: boolean }
+    | null
+  >(null);
 
   const listFn = useServerFn(waListQueue);
   const statsFn = useServerFn(waStats);
+  const previewWelcome = useServerFn(waPreviewWelcome);
   const quickSend = useServerFn(waQuickSendWelcome);
+
+  const previewMut = useMutation({
+    mutationFn: (row: any) =>
+      previewWelcome({ data: { queue_id: row.id } }).then((res) => ({
+        queue_id: row.id,
+        customer_name: res.customer_name,
+        message: res.message,
+        phone: res.phone,
+        wa_link: res.wa_link,
+        resend: row.status === "enviado" || row.status === "erro",
+      })),
+    onSuccess: (payload) => setWelcomePreview(payload),
+    onError: (e: any) => toast.error("Não foi possível gerar o preview", { description: e?.message }),
+  });
 
   const quickSendMut = useMutation({
     mutationFn: (queueId: string) => quickSend({ data: { queue_id: queueId } }),
     onSuccess: (res) => {
       window.open(res.waLink, "_blank", "noopener,noreferrer");
-      toast.success("Boas-vindas enviada", { description: "Status atualizado para Mensagem Enviada." });
+      toast.success(res.resent ? `Reenvio #${res.attempts} registrado` : "Boas-vindas enviada", {
+        description: "Status atualizado para Mensagem Enviada.",
+      });
+      setWelcomePreview(null);
       qc.invalidateQueries({ queryKey: ["wa-queue"] });
       qc.invalidateQueries({ queryKey: ["wa-stats"] });
     },
-    onError: (e: any) => toast.error(e.message ?? "Falha no envio"),
+    onError: (e: any) => {
+      // O servidor já reverteu o status para 'erro' — apenas alerta o admin.
+      toast.error("Falha no envio — status marcado como Erro", {
+        description: e?.message ?? "O provedor não confirmou a entrega. Nenhum reenvio duplicado foi criado.",
+        icon: <AlertCircle className="h-4 w-4" />,
+      });
+      qc.invalidateQueries({ queryKey: ["wa-queue"] });
+      qc.invalidateQueries({ queryKey: ["wa-stats"] });
+    },
   });
 
   const { data: rows = [] } = useQuery({
@@ -155,8 +185,16 @@ function WhatsAppDashboard() {
             <tbody>
               {rows.map((r: any) => {
                 const isNew = r.status === "novo" || r.status === "pendente";
+                const isError = r.status === "erro";
+                const alreadySent = r.status === "enviado";
+                const rowClass = isError
+                  ? "bg-red-500/5 border-l-2 border-l-red-500"
+                  : isNew
+                    ? "bg-emerald-500/5 border-l-2 border-l-emerald-500"
+                    : "";
+                const busy = previewMut.isPending && previewMut.variables?.id === r.id;
                 return (
-                <tr key={r.id} className={`border-b border-border/20 hover:bg-muted/30 ${isNew ? "bg-emerald-500/5 border-l-2 border-l-emerald-500" : ""}`}>
+                <tr key={r.id} className={`border-b border-border/20 hover:bg-muted/30 ${rowClass}`}>
                   <td className="py-2 pr-3 font-medium">{r.customer_name}</td>
                   <td className="py-2 pr-3">{r.phone}</td>
                   <td className="py-2 pr-3">{r.product ?? "—"}</td>
@@ -164,6 +202,7 @@ function WhatsAppDashboard() {
                   <td className="py-2 pr-3">{new Date(r.purchase_date).toLocaleDateString("pt-BR")}</td>
                   <td className="py-2 pr-3">
                     <Badge className={STATUS_COLOR[r.status] ?? "bg-muted"} variant="secondary">
+                      {isError && <AlertCircle className="h-3 w-3 mr-1 inline" />}
                       {STATUS_LABEL[r.status] ?? r.status}
                     </Badge>
                   </td>
@@ -181,15 +220,27 @@ function WhatsAppDashboard() {
                       >
                         <Link2 className="h-3 w-3" />
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        title="Envio rápido com template de boas-vindas"
-                        disabled={quickSendMut.isPending}
-                        onClick={() => quickSendMut.mutate(r.id)}
-                      >
-                        <Zap className="h-3 w-3 mr-1" />Boas-vindas
-                      </Button>
+                      {(alreadySent || isError) ? (
+                        <Button
+                          size="sm"
+                          variant={isError ? "destructive" : "secondary"}
+                          title={isError ? "Tentar novamente (reenvio, sem duplicar)" : "Reenviar boas-vindas (sem duplicar)"}
+                          disabled={busy}
+                          onClick={() => previewMut.mutate(r)}
+                        >
+                          <RotateCw className="h-3 w-3 mr-1" />Reenviar
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          title="Preview + envio do template de boas-vindas"
+                          disabled={busy}
+                          onClick={() => previewMut.mutate(r)}
+                        >
+                          <Zap className="h-3 w-3 mr-1" />Boas-vindas
+                        </Button>
+                      )}
                       <Button size="sm" onClick={() => setSendTarget(r)}>
                         <Send className="h-3 w-3 mr-1" />Enviar
                       </Button>
@@ -208,6 +259,51 @@ function WhatsAppDashboard() {
 
       <NewPurchaseDialog open={openNew} onOpenChange={setOpenNew} onDone={() => { qc.invalidateQueries({ queryKey: ["wa-queue"] }); qc.invalidateQueries({ queryKey: ["wa-stats"] }); }} />
       <SendDialog item={sendTarget} onOpenChange={(o) => !o && setSendTarget(null)} onDone={() => { qc.invalidateQueries({ queryKey: ["wa-queue"] }); qc.invalidateQueries({ queryKey: ["wa-stats"] }); setSendTarget(null); }} />
+
+      <Dialog open={!!welcomePreview} onOpenChange={(o) => !o && setWelcomePreview(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {welcomePreview?.resend ? <RotateCw className="h-4 w-4 text-amber-500" /> : <Zap className="h-4 w-4 text-emerald-500" />}
+              {welcomePreview?.resend ? "Reenviar" : "Enviar"} boas-vindas · {welcomePreview?.customer_name}
+            </DialogTitle>
+          </DialogHeader>
+          {welcomePreview && (
+            <div className="space-y-3">
+              <div className="text-xs text-muted-foreground">Preview · {welcomePreview.phone}</div>
+              <Card className="p-3 bg-muted/40 max-h-72 overflow-y-auto">
+                <pre className="whitespace-pre-wrap text-sm font-sans">{welcomePreview.message}</pre>
+              </Card>
+              {welcomePreview.resend && (
+                <div className="text-xs text-amber-600 dark:text-amber-500 flex items-center gap-1">
+                  <AlertCircle className="h-3 w-3" />
+                  Este é um reenvio. O registro existente será atualizado (sem duplicar).
+                </div>
+              )}
+            </div>
+          )}
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => setWelcomePreview(null)}>Cancelar</Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (!welcomePreview) return;
+                navigator.clipboard.writeText(welcomePreview.message).catch(() => {});
+                toast.success("Copiado");
+              }}
+            >
+              <Copy className="h-4 w-4 mr-1" />Copiar
+            </Button>
+            <Button
+              disabled={!welcomePreview || quickSendMut.isPending}
+              onClick={() => welcomePreview && quickSendMut.mutate(welcomePreview.queue_id)}
+            >
+              <ExternalLink className="h-4 w-4 mr-1" />
+              {welcomePreview?.resend ? "Confirmar reenvio" : "Confirmar e abrir WhatsApp"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

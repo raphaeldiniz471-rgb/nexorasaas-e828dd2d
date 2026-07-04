@@ -16,7 +16,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   waListQueue, waCreateQueueItem, waListTemplates, waPrepareMessage,
-  waMarkSent, waStats, waUpdateQueueStatus,
+  waMarkSent, waStats, waUpdateQueueStatus, waQuickSendWelcome,
 } from "@/lib/whatsapp.functions";
 
 export const Route = createFileRoute("/_authenticated/whatsapp/")({

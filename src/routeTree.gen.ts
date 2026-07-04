@@ -20,6 +20,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
+import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
 import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
 import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
@@ -116,6 +117,11 @@ const SysProjectIdRoute = SysProjectIdRouteImport.update({
 const SSlugRoute = SSlugRouteImport.update({
   id: '/s/$slug',
   path: '/s/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ObrigadoQueueIdRoute = ObrigadoQueueIdRouteImport.update({
+  id: '/obrigado/$queueId',
+  path: '/obrigado/$queueId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAssistantChatRoute = ApiAssistantChatRouteImport.update({
@@ -384,6 +390,7 @@ export interface FileRoutesByFullPath {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
+  '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
@@ -438,6 +445,7 @@ export interface FileRoutesByTo {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
+  '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
@@ -495,6 +503,7 @@ export interface FileRoutesById {
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/_authenticated/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
+  '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/_authenticated/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
@@ -552,6 +561,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/saude-nexora'
     | '/api/assistant-chat'
+    | '/obrigado/$queueId'
     | '/s/$slug'
     | '/sys/$projectId'
     | '/configuracoes/whatsapp'
@@ -606,6 +616,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/saude-nexora'
     | '/api/assistant-chat'
+    | '/obrigado/$queueId'
     | '/s/$slug'
     | '/sys/$projectId'
     | '/configuracoes/whatsapp'
@@ -662,6 +673,7 @@ export interface FileRouteTypes {
     | '/_authenticated/relatorios'
     | '/_authenticated/saude-nexora'
     | '/api/assistant-chat'
+    | '/obrigado/$queueId'
     | '/s/$slug'
     | '/sys/$projectId'
     | '/_authenticated/configuracoes/whatsapp'
@@ -697,6 +709,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAssistantChatRoute: typeof ApiAssistantChatRoute
+  ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
   SSlugRoute: typeof SSlugRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
@@ -791,6 +804,13 @@ declare module '@tanstack/react-router' {
       path: '/s/$slug'
       fullPath: '/s/$slug'
       preLoaderRoute: typeof SSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/obrigado/$queueId': {
+      id: '/obrigado/$queueId'
+      path: '/obrigado/$queueId'
+      fullPath: '/obrigado/$queueId'
+      preLoaderRoute: typeof ObrigadoQueueIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/assistant-chat': {
@@ -1199,6 +1219,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAssistantChatRoute: ApiAssistantChatRoute,
+  ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,
   SSlugRoute: SSlugRoute,
   SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,

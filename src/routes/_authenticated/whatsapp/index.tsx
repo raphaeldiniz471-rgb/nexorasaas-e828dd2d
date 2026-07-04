@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { MessageCircle, Plus, Send, Settings2, FileText, Copy, ExternalLink } from "lucide-react";
+import { MessageCircle, Plus, Send, Settings2, FileText, Copy, ExternalLink, Zap, Link2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   waListQueue, waCreateQueueItem, waListTemplates, waPrepareMessage,
-  waMarkSent, waStats, waUpdateQueueStatus,
+  waMarkSent, waStats, waUpdateQueueStatus, waQuickSendWelcome,
 } from "@/lib/whatsapp.functions";
 
 export const Route = createFileRoute("/_authenticated/whatsapp/")({
@@ -53,6 +53,18 @@ function WhatsAppDashboard() {
 
   const listFn = useServerFn(waListQueue);
   const statsFn = useServerFn(waStats);
+  const quickSend = useServerFn(waQuickSendWelcome);
+
+  const quickSendMut = useMutation({
+    mutationFn: (queueId: string) => quickSend({ data: { queue_id: queueId } }),
+    onSuccess: (res) => {
+      window.open(res.waLink, "_blank", "noopener,noreferrer");
+      toast.success("Boas-vindas enviada", { description: "Status atualizado para Mensagem Enviada." });
+      qc.invalidateQueries({ queryKey: ["wa-queue"] });
+      qc.invalidateQueries({ queryKey: ["wa-stats"] });
+    },
+    onError: (e: any) => toast.error(e.message ?? "Falha no envio"),
+  });
 
   const { data: rows = [] } = useQuery({
     queryKey: ["wa-queue", range, statusFilter, q],
@@ -156,9 +168,32 @@ function WhatsAppDashboard() {
                     </Badge>
                   </td>
                   <td className="py-2 pr-3 text-right">
-                    <Button size="sm" onClick={() => setSendTarget(r)}>
-                      <Send className="h-3 w-3 mr-1" />Enviar
-                    </Button>
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        title="Copiar link público de agradecimento"
+                        onClick={() => {
+                          const url = `${window.location.origin}/obrigado/${r.id}`;
+                          navigator.clipboard.writeText(url).catch(() => {});
+                          toast.success("Link de agradecimento copiado", { description: url });
+                        }}
+                      >
+                        <Link2 className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        title="Envio rápido com template de boas-vindas"
+                        disabled={quickSendMut.isPending}
+                        onClick={() => quickSendMut.mutate(r.id)}
+                      >
+                        <Zap className="h-3 w-3 mr-1" />Boas-vindas
+                      </Button>
+                      <Button size="sm" onClick={() => setSendTarget(r)}>
+                        <Send className="h-3 w-3 mr-1" />Enviar
+                      </Button>
+                    </div>
                   </td>
                 </tr>
                 );

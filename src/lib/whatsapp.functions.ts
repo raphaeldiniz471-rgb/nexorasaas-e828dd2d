@@ -201,6 +201,122 @@ export const waMarkSent = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// Envio rápido: aplica automaticamente o template ativo de "boas_vindas",
+// registra no log, atualiza o status para "enviado" e retorna o link do WhatsApp.
+export const waQuickSendWelcome = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ queue_id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const [{ data: item }, { data: cfg }, { data: tpl }] = await Promise.all([
+      context.supabase.from("wa_queue").select("*").eq("id", data.queue_id).single(),
+      context.supabase.from("wa_config").select("*").maybeSingle(),
+      context.supabase.from("wa_templates")
+        .select("id, body")
+        .eq("category", "boas_vindas")
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+    if (!item) throw new Error("Item da fila não encontrado");
+    if (!tpl) throw new Error("Nenhum template ativo de 'Boas-vindas' encontrado. Crie um em Templates.");
+
+    const firstName = (item.customer_name || "").split(" ")[0] || "";
+    const message = renderTemplate(tpl.body, {
+      nome: item.customer_name,
+      primeiro_nome: firstName,
+      telefone: item.phone,
+      produto: item.product ?? "",
+      valor: item.amount != null ? `R$ ${Number(item.amount).toFixed(2)}` : "",
+      data_compra: new Date(item.purchase_date).toLocaleDateString("pt-BR"),
+      empresa: cfg?.company_name ?? "",
+      consultor: "",
+      link: "",
+      pix: "",
+      pedido: item.id.slice(0, 8),
+      codigo: item.id.slice(0, 8),
+    });
+
+    const provider = getProvider(cfg as WaConfig | null);
+    const result = await provider.sendMessage({ phone: item.phone, message });
+    const phoneFmt = provider.formatPhone(item.phone);
+    const waLink = result.waLink ?? `https://wa.me/${phoneFmt}?text=${encodeURIComponent(message)}`;
+
+    await context.supabase.from("wa_message_log").insert({
+      user_id: context.userId,
+      queue_id: item.id,
+      template_id: tpl.id,
+      phone: phoneFmt,
+      message,
+      provider: provider.type,
+      status: "sent",
+      sent_by: context.userId,
+    });
+    await context.supabase.from("wa_queue").update({ status: "enviado" }).eq("id", item.id);
+
+    return { ok: true, waLink, message, phone: phoneFmt };
+  });
+
+// Endpoint público consumido por /obrigado/:queue_id (sem auth).
+// Só retorna campos seguros e usa o template ativo de "boas_vindas" do dono da fila.
+export const waPublicThankYou = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) => z.object({ queue_id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: item, error } = await supabaseAdmin
+      .from("wa_queue")
+      .select("id, user_id, customer_name, phone, product, amount, purchase_date")
+      .eq("id", data.queue_id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!item) return { found: false as const };
+
+    const [{ data: cfg }, { data: tpl }] = await Promise.all([
+      supabaseAdmin.from("wa_config")
+        .select("company_name, sender_number, provider_type")
+        .eq("user_id", item.user_id).maybeSingle(),
+      supabaseAdmin.from("wa_templates")
+        .select("body")
+        .eq("user_id", item.user_id)
+        .eq("category", "boas_vindas")
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    const firstName = (item.customer_name || "").split(" ")[0] || "";
+    const body = tpl?.body || "Olá {{primeiro_nome}}, obrigado pela sua compra! 💚";
+    const message = renderTemplate(body, {
+      nome: item.customer_name,
+      primeiro_nome: firstName,
+      telefone: item.phone,
+      produto: item.product ?? "",
+      valor: item.amount != null ? `R$ ${Number(item.amount).toFixed(2)}` : "",
+      data_compra: new Date(item.purchase_date).toLocaleDateString("pt-BR"),
+      empresa: cfg?.company_name ?? "",
+      consultor: "", link: "", pix: "",
+      pedido: item.id.slice(0, 8),
+      codigo: item.id.slice(0, 8),
+    });
+
+    // Número que o cliente contata (número do vendedor), se configurado.
+    const contactPhone = formatPhoneBR(cfg?.sender_number ?? "");
+    const waLink = contactPhone
+      ? `https://wa.me/${contactPhone}?text=${encodeURIComponent(message)}`
+      : null;
+
+    return {
+      found: true as const,
+      customer_name: item.customer_name,
+      first_name: firstName,
+      product: item.product,
+      company_name: cfg?.company_name ?? null,
+      message,
+      wa_link: waLink,
+    };
+  });
+
 export const waListLogs = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ queue_id: z.string().uuid().optional() }).partial().parse(d ?? {}))

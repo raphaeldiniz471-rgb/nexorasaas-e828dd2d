@@ -43,11 +43,14 @@ import { Route as AuthenticatedAssistenteRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAiBuilderRouteImport } from './routes/_authenticated/ai-builder'
 import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
 import { Route as AuthenticatedCrmRouteRouteImport } from './routes/_authenticated/crm/route'
+import { Route as AuthenticatedWhatsappIndexRouteImport } from './routes/_authenticated/whatsapp/index'
 import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
 import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
 import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
+import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_authenticated/whatsapp/templates'
 import { Route as AuthenticatedCrmKanbanRouteImport } from './routes/_authenticated/crm/kanban'
 import { Route as AuthenticatedCrmClientesRouteImport } from './routes/_authenticated/crm/clientes'
+import { Route as AuthenticatedConfiguracoesWhatsappRouteImport } from './routes/_authenticated/configuracoes/whatsapp'
 import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
 import { Route as ApiPublicSystemBundleProjectIdRouteImport } from './routes/api/public/system-bundle.$projectId'
 import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/public/preview.$projectId'
@@ -233,6 +236,12 @@ const AuthenticatedCrmRouteRoute = AuthenticatedCrmRouteRouteImport.update({
   path: '/crm',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedWhatsappIndexRoute =
+  AuthenticatedWhatsappIndexRouteImport.update({
+    id: '/whatsapp/',
+    path: '/whatsapp/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCrmIndexRoute = AuthenticatedCrmIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -248,6 +257,12 @@ const ApiPublicSiteImageRoute = ApiPublicSiteImageRouteImport.update({
   path: '/api/public/site-image',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedWhatsappTemplatesRoute =
+  AuthenticatedWhatsappTemplatesRouteImport.update({
+    id: '/whatsapp/templates',
+    path: '/whatsapp/templates',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCrmKanbanRoute = AuthenticatedCrmKanbanRouteImport.update({
   id: '/kanban',
   path: '/kanban',
@@ -258,6 +273,12 @@ const AuthenticatedCrmClientesRoute =
     id: '/clientes',
     path: '/clientes',
     getParentRoute: () => AuthenticatedCrmRouteRoute,
+  } as any)
+const AuthenticatedConfiguracoesWhatsappRoute =
+  AuthenticatedConfiguracoesWhatsappRouteImport.update({
+    id: '/whatsapp',
+    path: '/whatsapp',
+    getParentRoute: () => AuthenticatedConfiguracoesRoute,
   } as any)
 const ApiPublicWebhooksMpRoute = ApiPublicWebhooksMpRouteImport.update({
   id: '/api/public/webhooks/mp',
@@ -345,7 +366,7 @@ export interface FileRoutesByFullPath {
   '/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
-  '/configuracoes': typeof AuthenticatedConfiguracoesRoute
+  '/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
   '/creditos': typeof AuthenticatedCreditosRoute
   '/criativos': typeof AuthenticatedCriativosRoute
   '/cursos': typeof AuthenticatedCursosRoute
@@ -365,11 +386,14 @@ export interface FileRoutesByFullPath {
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
   '/sys/$projectId': typeof SysProjectIdRoute
+  '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
+  '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/crm/': typeof AuthenticatedCrmIndexRoute
+  '/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
@@ -396,7 +420,7 @@ export interface FileRoutesByTo {
   '/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
-  '/configuracoes': typeof AuthenticatedConfiguracoesRoute
+  '/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
   '/creditos': typeof AuthenticatedCreditosRoute
   '/criativos': typeof AuthenticatedCriativosRoute
   '/cursos': typeof AuthenticatedCursosRoute
@@ -416,11 +440,14 @@ export interface FileRoutesByTo {
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
   '/sys/$projectId': typeof SysProjectIdRoute
+  '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
+  '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/crm': typeof AuthenticatedCrmIndexRoute
+  '/whatsapp': typeof AuthenticatedWhatsappIndexRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
@@ -450,7 +477,7 @@ export interface FileRoutesById {
   '/_authenticated/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/_authenticated/assistente': typeof AuthenticatedAssistenteRoute
   '/_authenticated/biblioteca': typeof AuthenticatedBibliotecaRoute
-  '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRoute
+  '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
   '/_authenticated/creditos': typeof AuthenticatedCreditosRoute
   '/_authenticated/criativos': typeof AuthenticatedCriativosRoute
   '/_authenticated/cursos': typeof AuthenticatedCursosRoute
@@ -470,11 +497,14 @@ export interface FileRoutesById {
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/s/$slug': typeof SSlugRoute
   '/sys/$projectId': typeof SysProjectIdRoute
+  '/_authenticated/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/_authenticated/crm/kanban': typeof AuthenticatedCrmKanbanRoute
+  '/_authenticated/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
+  '/_authenticated/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/_authenticated/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
@@ -524,11 +554,14 @@ export interface FileRouteTypes {
     | '/api/assistant-chat'
     | '/s/$slug'
     | '/sys/$projectId'
+    | '/configuracoes/whatsapp'
     | '/crm/clientes'
     | '/crm/kanban'
+    | '/whatsapp/templates'
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/crm/'
+    | '/whatsapp/'
     | '/crm/cliente/$id'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
@@ -575,11 +608,14 @@ export interface FileRouteTypes {
     | '/api/assistant-chat'
     | '/s/$slug'
     | '/sys/$projectId'
+    | '/configuracoes/whatsapp'
     | '/crm/clientes'
     | '/crm/kanban'
+    | '/whatsapp/templates'
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/crm'
+    | '/whatsapp'
     | '/crm/cliente/$id'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
@@ -628,11 +664,14 @@ export interface FileRouteTypes {
     | '/api/assistant-chat'
     | '/s/$slug'
     | '/sys/$projectId'
+    | '/_authenticated/configuracoes/whatsapp'
     | '/_authenticated/crm/clientes'
     | '/_authenticated/crm/kanban'
+    | '/_authenticated/whatsapp/templates'
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/_authenticated/crm/'
+    | '/_authenticated/whatsapp/'
     | '/_authenticated/crm/cliente/$id'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
@@ -915,6 +954,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCrmRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/whatsapp/': {
+      id: '/_authenticated/whatsapp/'
+      path: '/whatsapp'
+      fullPath: '/whatsapp/'
+      preLoaderRoute: typeof AuthenticatedWhatsappIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/crm/': {
       id: '/_authenticated/crm/'
       path: '/'
@@ -936,6 +982,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSiteImageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/whatsapp/templates': {
+      id: '/_authenticated/whatsapp/templates'
+      path: '/whatsapp/templates'
+      fullPath: '/whatsapp/templates'
+      preLoaderRoute: typeof AuthenticatedWhatsappTemplatesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/crm/kanban': {
       id: '/_authenticated/crm/kanban'
       path: '/kanban'
@@ -949,6 +1002,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/crm/clientes'
       preLoaderRoute: typeof AuthenticatedCrmClientesRouteImport
       parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
+    '/_authenticated/configuracoes/whatsapp': {
+      id: '/_authenticated/configuracoes/whatsapp'
+      path: '/whatsapp'
+      fullPath: '/configuracoes/whatsapp'
+      preLoaderRoute: typeof AuthenticatedConfiguracoesWhatsappRouteImport
+      parentRoute: typeof AuthenticatedConfiguracoesRoute
     }
     '/api/public/webhooks/mp': {
       id: '/api/public/webhooks/mp'
@@ -1056,13 +1116,28 @@ const AuthenticatedCrmRouteRouteWithChildren =
     AuthenticatedCrmRouteRouteChildren,
   )
 
+interface AuthenticatedConfiguracoesRouteChildren {
+  AuthenticatedConfiguracoesWhatsappRoute: typeof AuthenticatedConfiguracoesWhatsappRoute
+}
+
+const AuthenticatedConfiguracoesRouteChildren: AuthenticatedConfiguracoesRouteChildren =
+  {
+    AuthenticatedConfiguracoesWhatsappRoute:
+      AuthenticatedConfiguracoesWhatsappRoute,
+  }
+
+const AuthenticatedConfiguracoesRouteWithChildren =
+  AuthenticatedConfiguracoesRoute._addFileChildren(
+    AuthenticatedConfiguracoesRouteChildren,
+  )
+
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCrmRouteRoute: typeof AuthenticatedCrmRouteRouteWithChildren
   AuthenticatedAgendamentosRoute: typeof AuthenticatedAgendamentosRoute
   AuthenticatedAiBuilderRoute: typeof AuthenticatedAiBuilderRoute
   AuthenticatedAssistenteRoute: typeof AuthenticatedAssistenteRoute
   AuthenticatedBibliotecaRoute: typeof AuthenticatedBibliotecaRoute
-  AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRoute
+  AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRouteWithChildren
   AuthenticatedCreditosRoute: typeof AuthenticatedCreditosRoute
   AuthenticatedCriativosRoute: typeof AuthenticatedCriativosRoute
   AuthenticatedCursosRoute: typeof AuthenticatedCursosRoute
@@ -1079,6 +1154,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProjetosRoute: typeof AuthenticatedProjetosRoute
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
   AuthenticatedSaudeNexoraRoute: typeof AuthenticatedSaudeNexoraRoute
+  AuthenticatedWhatsappTemplatesRoute: typeof AuthenticatedWhatsappTemplatesRoute
+  AuthenticatedWhatsappIndexRoute: typeof AuthenticatedWhatsappIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -1087,7 +1164,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAiBuilderRoute: AuthenticatedAiBuilderRoute,
   AuthenticatedAssistenteRoute: AuthenticatedAssistenteRoute,
   AuthenticatedBibliotecaRoute: AuthenticatedBibliotecaRoute,
-  AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRoute,
+  AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRouteWithChildren,
   AuthenticatedCreditosRoute: AuthenticatedCreditosRoute,
   AuthenticatedCriativosRoute: AuthenticatedCriativosRoute,
   AuthenticatedCursosRoute: AuthenticatedCursosRoute,
@@ -1104,6 +1181,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProjetosRoute: AuthenticatedProjetosRoute,
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
   AuthenticatedSaudeNexoraRoute: AuthenticatedSaudeNexoraRoute,
+  AuthenticatedWhatsappTemplatesRoute: AuthenticatedWhatsappTemplatesRoute,
+  AuthenticatedWhatsappIndexRoute: AuthenticatedWhatsappIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

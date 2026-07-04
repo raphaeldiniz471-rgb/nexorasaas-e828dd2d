@@ -22,7 +22,7 @@ type Entity = { name: string; label?: string; fields: Field[]; relations?: Array
 type StateMachine = { entity: string; machine: Array<{ name: string; label?: string; initial?: boolean; terminal?: boolean }> };
 type Flow = { entity: string; from: string; to: string; trigger: string; action: Record<string, unknown> };
 type Module = { name: string; label: string; description: string; icon: string; entities: string[]; routes: string[] };
-type PageDef = { slug: string; title: string; type: "dashboard" | "list" | "detail" | "form" | "auth" | "settings" | "report" | "kanban" | "calendar" | "custom"; module?: string; entity?: string; layout?: string; components: string[] };
+type PageDef = { slug: string; title: string; type: "dashboard" | "list" | "detail" | "form" | "auth" | "settings" | "report" | "kanban" | "calendar" | "custom" | "landing"; module?: string; entity?: string; layout?: string; components: string[] };
 type RouteDef = { path: string; page: string; auth: boolean; roles: string[] };
 type ComponentDef = { name: string; kind: "sidebar" | "navbar" | "topbar" | "card" | "kpi" | "chart" | "table" | "form" | "modal" | "alert" | "toast" | "skeleton" | "search" | "filters" | "pagination" | "tabs" | "breadcrumb" | "empty_state"; module?: string };
 type NavItem = { label: string; route: string; icon?: string; group?: string };
@@ -159,7 +159,7 @@ const BASE_MODULES_BY_TYPE: Record<string, ModuleKey[]> = {
   saas: ["auth", "users", "dashboard", "settings", "profile", "notifications"],
   ecommerce: ["products", "cart", "orders", "customers", "payments", "inventory", "dashboard"],
   dashboard: ["dashboard", "datasets", "metrics", "users", "reports"],
-  marketplace: ["marketplace", "listings", "users", "payments", "dashboard"],
+  marketplace: ["marketplace", "listings", "users", "dashboard"],
   crm: ["contacts", "deals", "activities", "users", "dashboard"],
   booking: ["appointments", "services", "customers", "calendar", "dashboard"],
   internal: ["users", "dashboard", "reports", "audit", "settings"],
@@ -275,7 +275,7 @@ function detectIntent(prompt: string, systemType: string): Set<ModuleKey> {
   if (out.has("subscriptions")) { out.add("plans"); out.add("billing"); out.add("users"); }
   if (out.has("deals")) { out.add("contacts"); out.add("activities"); }
   if (out.has("appointments")) { out.add("services"); out.add("customers"); }
-  if (out.has("marketplace")) { out.add("listings"); out.add("users"); out.add("payments"); }
+  if (out.has("marketplace")) { out.add("listings"); out.add("users"); }
   if (out.has("reports")) { out.add("dashboard"); }
   return out;
 }
@@ -563,6 +563,7 @@ function normalizeCategory(c?: string): { type: SystemType | string; key: string
  * ============================================================ */
 export function generateSystemSpecLocal(prompt: string, category?: string): SystemSpec {
   const { type, key } = normalizeCategory(category);
+  if (isVeterinaryPrompt(prompt || "")) return veterinarySpec(prompt || "", type, key);
   const niche = detectNiche(prompt || "");
   const brand = pickBrand(prompt || "", key);
 

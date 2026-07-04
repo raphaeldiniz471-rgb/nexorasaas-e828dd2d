@@ -28,10 +28,10 @@ export function normalizePipelineCategory(c: string | null | undefined): Pipelin
 
 export function inferPipelineCategory(prompt: string): PipelineCategory | null {
   const text = prompt.toLowerCase();
-  if (/\b(e-?commerce|loja\s+(online|virtual)|cat[áa]logo|carrinho|checkout|pedido|produto)\b/i.test(text)) return "ecommerce";
   if (/\b(marketplace|multi\s*vendedor|vendedores|compradores|intermediar|an[úu]ncios?)\b/i.test(text)) return "marketplace";
+  if (/\b(e-?commerce|loja\s+(online|virtual)|cat[áa]logo|carrinho|checkout|pedido|produto)\b/i.test(text)) return "ecommerce";
   // SaaS costuma citar dashboard/relatórios como módulos internos; a intenção de produto/plataforma tem prioridade.
-  if (/\b(saas|software|plataforma|aplicativo|app\b|login|assinaturas?|planos?|usu[áa]rios?|multi\s*tenant|recorr[êe]ncia|billing|faturamento)\b/i.test(text)) return "saas";
+  if (/\b(saas|software|plataforma|aplicativo|app\b|login|usu[áa]rios?|multi\s*tenant)\b/i.test(text)) return "saas";
   if (/\b(crm|erp|sistema\s+interno|gest[ãa]o|opera[çc][ãa]o|clientes|funil|estoque|agenda)\b/i.test(text)) return "internal";
   if (/\b(dashboard|painel|m[ée]tricas|relat[óo]rios?|bi|analytics|indicadores?)\b/i.test(text)) return "dashboard";
   if (/\b(landing|p[áa]gina\s+de\s+vendas|site\s+institucional|portf[óo]lio|one\s*page)\b/i.test(text)) return "web";

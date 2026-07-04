@@ -12,8 +12,8 @@ import { generateAndPersistSystem, SYSTEM_CATEGORIES, type SystemCategory } from
 const CATS: Array<{ id: SystemCategory; title: string; desc: string }> = [
   { id: "web", title: "Web / Interfaces", desc: "Institucional, landing, blog, portfólio" },
   { id: "ecommerce", title: "E-commerce", desc: "Produtos, carrinho, checkout, pedidos" },
-  { id: "saas", title: "SaaS", desc: "Auth, planos, assinaturas, dashboards" },
-  { id: "dashboard", title: "Dashboard", desc: "Métricas, relatórios, painéis" },
+  { id: "saas", title: "SaaS", desc: "Login, módulos do nicho e operação completa" },
+  { id: "dashboard", title: "Dashboard", desc: "BI ou painéis analíticos quando esse for o produto" },
   { id: "marketplace", title: "Marketplace", desc: "Múltiplos vendedores, transações" },
   { id: "internal", title: "Sistemas Internos", desc: "CRM, ERP, automações, gestão" },
 ];

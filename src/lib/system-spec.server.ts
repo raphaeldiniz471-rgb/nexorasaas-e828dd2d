@@ -170,7 +170,7 @@ Devolva com a forma:
 Regras:
 - Modele o SISTEMA, não a página. Pense em entidades, estados e transições reais.
 - ecommerce sempre tem: products, cart_items, orders + state machine de order (NEW→IN_CART→CHECKOUT→PAID→FULFILLED).
-- saas sempre tem: users, plans, subscriptions, sessions + state de subscription.
+- saas sempre tem: users, sessions + entidades específicas do nicho. Plans/subscriptions/billing só entram quando o usuário pedir explicitamente monetização/assinatura/planos.
 - crm sempre tem: contacts, deals, activities + state de deal (LEAD→QUALIFIED→PROPOSAL→WON|LOST).
 - booking sempre tem: services, appointments + state de appointment (REQUESTED→CONFIRMED→DONE|CANCELED).
 - Se a categoria/pedido for web, landing ou institucional, systemType deve ser "landing" e a primeira página deve ser uma experiência pública, não dashboard.
@@ -184,6 +184,21 @@ Regras:
 function extractJson(text: string): string {
   const m = text.match(/```json\s*([\s\S]*?)```/i) || text.match(/```\s*([\s\S]*?)```/);
   return (m ? m[1] : text).trim();
+}
+
+function isVeterinaryPrompt(prompt: string) {
+  return /(veterin[áa]ri|pets?|cachorr|gatos?|tutores?|vacinas?|prontu[áa]rios?|cirurgias?|internações|internacoes)/i.test(prompt);
+}
+
+function assertPromptDomainSpec(spec: SystemSpec, prompt: string) {
+  if (!isVeterinaryPrompt(prompt)) return;
+  const entities = new Set((spec.entities ?? []).map((e) => e.name.toLowerCase()));
+  const required = ["pets", "tutors", "consultations", "vaccinations", "exams", "surgeries", "hospitalizations", "medications"];
+  const missing = required.filter((name) => !entities.has(name));
+  const forbidden = ["subscriptions", "plans", "invoices", "bank_accounts", "investments", "pix_keys"].filter((name) => entities.has(name));
+  if (missing.length || forbidden.length) {
+    throw new Error(`DOMAIN_MISMATCH:veterinaria missing=${missing.join(",")} forbidden=${forbidden.join(",")}`);
+  }
 }
 
 async function callLLM(prompt: string, userId: string, extra = ""): Promise<SystemSpec> {
@@ -249,6 +264,7 @@ export async function generateSystemSpec(
     if (blueprint) {
       (merged as unknown as { blueprint?: unknown }).blueprint = blueprint;
     }
+    assertPromptDomainSpec(merged, prompt);
     const verdict = validateSystemSpec(merged);
     if (verdict.ok) {
       // Validação apenas — sem reconciliar com o engine local (IA é fonte única).

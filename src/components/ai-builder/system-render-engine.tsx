@@ -76,6 +76,7 @@ function iconFor(name: string): React.ReactNode {
   const cls = "h-4 w-4";
   if (/dash|home|overview|visao/.test(n)) return <LayoutDashboard className={cls} />;
   if (/setting|config|preferenc/.test(n)) return <Settings className={cls} />;
+  if (/(pet|pets|animal|cachorr|gato|veterin|vacina|prontuario|prontuário)/.test(n)) return <Heart className={cls} />;
   if (/(client|customer|contact|lead|user|member|people|paciente)/.test(n)) return <Users className={cls} />;
   if (/(team|equipe|staff|employee|colab)/.test(n)) return <Briefcase className={cls} />;
   if (/(order|pedido|sale|venda|checkout|cart)/.test(n)) return <ShoppingCart className={cls} />;

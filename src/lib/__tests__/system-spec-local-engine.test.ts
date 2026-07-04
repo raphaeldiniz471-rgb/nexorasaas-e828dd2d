@@ -54,10 +54,23 @@ describe("system-spec-local-engine", () => {
     expect(names).toContain("orders");
   });
 
-  it("saas tem subscriptions com máquina de estado", () => {
+  it("saas genérico não injeta assinaturas/planos/faturamento", () => {
     const spec = generateSystemSpecLocal("app", "saas");
-    const sub = spec.states.find((s) => s.entity === "subscriptions");
-    expect(sub).toBeDefined();
-    expect(sub!.machine.length).toBeGreaterThanOrEqual(2);
+    const names = spec.entities.map((e) => e.name);
+    expect(names).not.toContain("subscriptions");
+    expect(names).not.toContain("plans");
+    expect(names).not.toContain("invoices");
+  });
+
+  it("saas veterinário gera domínio clínico específico", () => {
+    const spec = generateSystemSpecLocal("Criar SaaS VetFlow Pro para clínica veterinária com pets, tutores, consultas, vacinas, exames, cirurgias e internações", "saas");
+    const names = spec.entities.map((e) => e.name);
+    expect(spec.intention.niche).toBe("veterinária");
+    expect(names).toContain("pets");
+    expect(names).toContain("tutors");
+    expect(names).toContain("consultations");
+    expect(names).toContain("vaccinations");
+    expect(names).toContain("surgeries");
+    expect(names).not.toContain("subscriptions");
   });
 });

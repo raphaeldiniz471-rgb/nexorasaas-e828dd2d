@@ -63,6 +63,8 @@ export function ClientFormDialog({
   const save = useMutation({
     mutationFn: async () => {
       if (!form.full_name.trim()) throw new Error("Nome é obrigatório");
+      const waDigits = (form.whatsapp || "").replace(/\D/g, "");
+      if (waDigits.length < 10) throw new Error("WhatsApp é obrigatório para o fluxo de CRM WhatsApp.");
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Sem sessão");
       const payload = {

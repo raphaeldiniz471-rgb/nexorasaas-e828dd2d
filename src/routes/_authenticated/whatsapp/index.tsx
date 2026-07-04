@@ -1,0 +1,320 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { MessageCircle, Plus, Send, Settings2, FileText, Copy, ExternalLink } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  waListQueue, waCreateQueueItem, waListTemplates, waPrepareMessage,
+  waMarkSent, waStats, waUpdateQueueStatus,
+} from "@/lib/whatsapp.functions";
+
+export const Route = createFileRoute("/_authenticated/whatsapp/")({
+  component: WhatsAppDashboard,
+});
+
+const STATUS_LABEL: Record<string, string> = {
+  novo: "Novo Cliente",
+  pendente: "Mensagem Pendente",
+  enviando: "Enviando",
+  enviado: "Mensagem Enviada",
+  aguardando: "Aguardando Resposta",
+  finalizado: "Atendimento Finalizado",
+  erro: "Erro",
+  cancelado: "Cancelado",
+};
+
+const STATUS_COLOR: Record<string, string> = {
+  novo: "bg-blue-500/15 text-blue-500",
+  pendente: "bg-amber-500/15 text-amber-500",
+  enviado: "bg-emerald-500/15 text-emerald-500",
+  aguardando: "bg-purple-500/15 text-purple-500",
+  finalizado: "bg-muted text-muted-foreground",
+  erro: "bg-red-500/15 text-red-500",
+};
+
+function WhatsAppDashboard() {
+  const qc = useQueryClient();
+  const [range, setRange] = useState<"today" | "yesterday" | "7d" | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [q, setQ] = useState("");
+  const [openNew, setOpenNew] = useState(false);
+  const [sendTarget, setSendTarget] = useState<any>(null);
+
+  const listFn = useServerFn(waListQueue);
+  const statsFn = useServerFn(waStats);
+
+  const { data: rows = [] } = useQuery({
+    queryKey: ["wa-queue", range, statusFilter, q],
+    queryFn: () => listFn({ data: { range, status: statusFilter === "all" ? undefined : statusFilter, q: q || undefined } }),
+  });
+  const { data: stats } = useQuery({
+    queryKey: ["wa-stats"],
+    queryFn: () => statsFn(),
+    refetchInterval: 30_000,
+  });
+
+  const kpis = useMemo(() => ([
+    { label: "Compras do dia", value: stats?.purchases_today ?? 0 },
+    { label: "Mensagens pendentes", value: stats?.pending ?? 0 },
+    { label: "Mensagens enviadas hoje", value: stats?.sent_today ?? 0 },
+    { label: "Taxa de envio", value: `${stats?.send_rate ?? 0}%` },
+  ]), [stats]);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2">
+            <MessageCircle className="h-6 w-6 text-emerald-500" />
+            WhatsApp
+          </h1>
+          <p className="text-sm text-muted-foreground">Fila de atendimento e envio de mensagens.</p>
+        </div>
+        <div className="flex gap-2">
+          <Button asChild variant="outline"><Link to="/whatsapp/templates"><FileText className="h-4 w-4 mr-2" />Templates</Link></Button>
+          <Button asChild variant="outline"><Link to="/configuracoes/whatsapp"><Settings2 className="h-4 w-4 mr-2" />Configurações</Link></Button>
+          <Button onClick={() => setOpenNew(true)}><Plus className="h-4 w-4 mr-2" />Nova compra</Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {kpis.map((k) => (
+          <Card key={k.label} className="p-4">
+            <div className="text-xs text-muted-foreground">{k.label}</div>
+            <div className="text-2xl font-bold mt-1">{k.value}</div>
+          </Card>
+        ))}
+      </div>
+
+      <Card className="p-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
+          <div>
+            <Label className="text-xs">Período</Label>
+            <Select value={range} onValueChange={(v: any) => setRange(v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="today">Hoje</SelectItem>
+                <SelectItem value="yesterday">Ontem</SelectItem>
+                <SelectItem value="7d">Últimos 7 dias</SelectItem>
+                <SelectItem value="all">Todos</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-xs">Status</Label>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos</SelectItem>
+                {Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="md:col-span-2">
+            <Label className="text-xs">Buscar (nome/telefone)</Label>
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar..." />
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-xs text-muted-foreground border-b border-border/40">
+                <th className="py-2 pr-3">Cliente</th>
+                <th className="py-2 pr-3">Telefone</th>
+                <th className="py-2 pr-3">Produto</th>
+                <th className="py-2 pr-3">Valor</th>
+                <th className="py-2 pr-3">Data</th>
+                <th className="py-2 pr-3">Status</th>
+                <th className="py-2 pr-3"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r: any) => (
+                <tr key={r.id} className="border-b border-border/20 hover:bg-muted/30">
+                  <td className="py-2 pr-3 font-medium">{r.customer_name}</td>
+                  <td className="py-2 pr-3">{r.phone}</td>
+                  <td className="py-2 pr-3">{r.product ?? "—"}</td>
+                  <td className="py-2 pr-3">{r.amount != null ? `R$ ${Number(r.amount).toFixed(2)}` : "—"}</td>
+                  <td className="py-2 pr-3">{new Date(r.purchase_date).toLocaleDateString("pt-BR")}</td>
+                  <td className="py-2 pr-3">
+                    <Badge className={STATUS_COLOR[r.status] ?? "bg-muted"} variant="secondary">
+                      {STATUS_LABEL[r.status] ?? r.status}
+                    </Badge>
+                  </td>
+                  <td className="py-2 pr-3 text-right">
+                    <Button size="sm" onClick={() => setSendTarget(r)}>
+                      <Send className="h-3 w-3 mr-1" />Enviar
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+              {rows.length === 0 && (
+                <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">Nenhuma compra na fila.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <NewPurchaseDialog open={openNew} onOpenChange={setOpenNew} onDone={() => { qc.invalidateQueries({ queryKey: ["wa-queue"] }); qc.invalidateQueries({ queryKey: ["wa-stats"] }); }} />
+      <SendDialog item={sendTarget} onOpenChange={(o) => !o && setSendTarget(null)} onDone={() => { qc.invalidateQueries({ queryKey: ["wa-queue"] }); qc.invalidateQueries({ queryKey: ["wa-stats"] }); setSendTarget(null); }} />
+    </div>
+  );
+}
+
+function NewPurchaseDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
+  const [f, setF] = useState({ customer_name: "", phone: "", product: "", amount: "" });
+  const create = useServerFn(waCreateQueueItem);
+  const m = useMutation({
+    mutationFn: () => create({ data: {
+      customer_name: f.customer_name,
+      phone: f.phone,
+      product: f.product || null,
+      amount: f.amount ? Number(f.amount) : null,
+    } }),
+    onSuccess: () => { toast.success("Compra registrada na fila"); setF({ customer_name: "", phone: "", product: "", amount: "" }); onDone(); onOpenChange(false); },
+    onError: (e: any) => toast.error(e.message),
+  });
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Nova compra</DialogTitle></DialogHeader>
+        <div className="grid gap-3">
+          <div><Label>Nome do cliente *</Label><Input value={f.customer_name} onChange={(e) => setF({ ...f, customer_name: e.target.value })} /></div>
+          <div><Label>Telefone *</Label><Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="(21) 99999-9999" /></div>
+          <div><Label>Produto</Label><Input value={f.product} onChange={(e) => setF({ ...f, product: e.target.value })} /></div>
+          <div><Label>Valor</Label><Input type="number" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button onClick={() => m.mutate()} disabled={!f.customer_name || !f.phone || m.isPending}>Registrar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function SendDialog({ item, onOpenChange, onDone }: { item: any; onOpenChange: (o: boolean) => void; onDone: () => void }) {
+  const listTpls = useServerFn(waListTemplates);
+  const prepare = useServerFn(waPrepareMessage);
+  const mark = useServerFn(waMarkSent);
+  const updateStatus = useServerFn(waUpdateQueueStatus);
+
+  const { data: templates = [] } = useQuery({
+    queryKey: ["wa-templates-active"],
+    queryFn: () => listTpls(),
+    enabled: !!item,
+  });
+
+  const [templateId, setTemplateId] = useState<string>("");
+  const [body, setBody] = useState<string>("");
+  const [preview, setPreview] = useState<{ message: string; phone: string; waLink?: string } | null>(null);
+
+  const buildPreview = useMutation({
+    mutationFn: async () => {
+      const res = await prepare({ data: {
+        queue_id: item.id,
+        template_id: templateId || null,
+        override_body: body || null,
+      } });
+      return res;
+    },
+    onSuccess: (res) => setPreview({ message: res.message, phone: res.phone, waLink: res.result.waLink }),
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const send = useMutation({
+    mutationFn: async () => {
+      if (!preview) throw new Error("Gere a pré-visualização primeiro");
+      await navigator.clipboard.writeText(preview.message).catch(() => {});
+      window.open(preview.waLink ?? `https://wa.me/${preview.phone}?text=${encodeURIComponent(preview.message)}`, "_blank");
+      return { ok: true };
+    },
+  });
+
+  const confirmSent = useMutation({
+    mutationFn: async () => {
+      if (!preview) return;
+      await mark({ data: {
+        queue_id: item.id,
+        template_id: templateId || null,
+        phone: preview.phone,
+        message: preview.message,
+        provider: "manual",
+      } });
+    },
+    onSuccess: () => { toast.success("Registrado como enviado"); onDone(); },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  return (
+    <Dialog open={!!item} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader><DialogTitle>Enviar mensagem — {item?.customer_name}</DialogTitle></DialogHeader>
+        {item && (
+          <div className="grid gap-3">
+            <div className="grid grid-cols-3 gap-3 text-sm">
+              <div><Label className="text-xs">Nome</Label><div>{item.customer_name}</div></div>
+              <div><Label className="text-xs">Telefone</Label><div>{item.phone}</div></div>
+              <div><Label className="text-xs">Produto</Label><div>{item.product ?? "—"}</div></div>
+            </div>
+            <div>
+              <Label>Template</Label>
+              <Select value={templateId} onValueChange={setTemplateId}>
+                <SelectTrigger><SelectValue placeholder="Selecionar template..." /></SelectTrigger>
+                <SelectContent>
+                  {templates.filter((t: any) => t.is_active).map((t: any) => (
+                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Mensagem (opcional — sobrescreve o template)</Label>
+              <Textarea rows={5} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Ex: Olá {{primeiro_nome}}, obrigado pela compra de {{produto}}!" />
+              <p className="text-xs text-muted-foreground mt-1">
+                Variáveis: {"{{nome}}, {{primeiro_nome}}, {{telefone}}, {{produto}}, {{valor}}, {{data_compra}}, {{empresa}}"}
+              </p>
+            </div>
+            <Button variant="outline" onClick={() => buildPreview.mutate()} disabled={buildPreview.isPending}>
+              Gerar pré-visualização
+            </Button>
+            {preview && (
+              <Card className="p-3 bg-muted/40">
+                <div className="text-xs text-muted-foreground mb-1">Pré-visualização · {preview.phone}</div>
+                <pre className="whitespace-pre-wrap text-sm">{preview.message}</pre>
+              </Card>
+            )}
+          </div>
+        )}
+        <DialogFooter className="gap-2">
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>Fechar</Button>
+          <Button variant="outline" onClick={() => updateStatus({ data: { id: item.id, status: "aguardando" } }).then(() => { toast.success("Status atualizado"); onDone(); })}>
+            Marcar aguardando
+          </Button>
+          <Button variant="outline" disabled={!preview} onClick={() => { if (preview) { navigator.clipboard.writeText(preview.message); toast.success("Copiado"); } }}>
+            <Copy className="h-4 w-4 mr-1" />Copiar
+          </Button>
+          <Button disabled={!preview} onClick={() => send.mutate()}>
+            <ExternalLink className="h-4 w-4 mr-1" />Abrir WhatsApp
+          </Button>
+          <Button disabled={!preview || confirmSent.isPending} onClick={() => confirmSent.mutate()}>
+            Marcar enviado
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

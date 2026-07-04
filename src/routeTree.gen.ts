@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as InstallRouteImport } from './routes/install'
 import { Route as GeradorRouteImport } from './routes/gerador'
 import { Route as CentralRouteImport } from './routes/central'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -79,6 +80,11 @@ const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstallRoute = InstallRouteImport.update({
+  id: '/install',
+  path: '/install',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GeradorRoute = GeradorRouteImport.update({
@@ -371,6 +377,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/central': typeof CentralRoute
   '/gerador': typeof GeradorRoute
+  '/install': typeof InstallRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -428,6 +435,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/central': typeof CentralRoute
   '/gerador': typeof GeradorRoute
+  '/install': typeof InstallRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -486,6 +494,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/central': typeof CentralRoute
   '/gerador': typeof GeradorRoute
+  '/install': typeof InstallRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -545,6 +554,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/central'
     | '/gerador'
+    | '/install'
     | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
@@ -602,6 +612,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/central'
     | '/gerador'
+    | '/install'
     | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
@@ -659,6 +670,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/central'
     | '/gerador'
+    | '/install'
     | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
@@ -718,6 +730,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CentralRoute: typeof CentralRoute
   GeradorRoute: typeof GeradorRoute
+  InstallRoute: typeof InstallRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -761,6 +774,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/install': {
+      id: '/install'
+      path: '/install'
+      fullPath: '/install'
+      preLoaderRoute: typeof InstallRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gerador': {
@@ -1236,6 +1256,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CentralRoute: CentralRoute,
   GeradorRoute: GeradorRoute,
+  InstallRoute: InstallRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

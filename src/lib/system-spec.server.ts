@@ -170,7 +170,7 @@ Devolva com a forma:
 Regras:
 - Modele o SISTEMA, não a página. Pense em entidades, estados e transições reais.
 - ecommerce sempre tem: products, cart_items, orders + state machine de order (NEW→IN_CART→CHECKOUT→PAID→FULFILLED).
-- saas sempre tem: users, plans, subscriptions, sessions + state de subscription.
+- saas sempre tem: users, sessions + entidades específicas do nicho. Plans/subscriptions/billing só entram quando o usuário pedir explicitamente monetização/assinatura/planos.
 - crm sempre tem: contacts, deals, activities + state de deal (LEAD→QUALIFIED→PROPOSAL→WON|LOST).
 - booking sempre tem: services, appointments + state de appointment (REQUESTED→CONFIRMED→DONE|CANCELED).
 - Se a categoria/pedido for web, landing ou institucional, systemType deve ser "landing" e a primeira página deve ser uma experiência pública, não dashboard.

@@ -168,9 +168,32 @@ function WhatsAppDashboard() {
                     </Badge>
                   </td>
                   <td className="py-2 pr-3 text-right">
-                    <Button size="sm" onClick={() => setSendTarget(r)}>
-                      <Send className="h-3 w-3 mr-1" />Enviar
-                    </Button>
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        title="Copiar link público de agradecimento"
+                        onClick={() => {
+                          const url = `${window.location.origin}/obrigado/${r.id}`;
+                          navigator.clipboard.writeText(url).catch(() => {});
+                          toast.success("Link de agradecimento copiado", { description: url });
+                        }}
+                      >
+                        <Link2 className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        title="Envio rápido com template de boas-vindas"
+                        disabled={quickSendMut.isPending}
+                        onClick={() => quickSendMut.mutate(r.id)}
+                      >
+                        <Zap className="h-3 w-3 mr-1" />Boas-vindas
+                      </Button>
+                      <Button size="sm" onClick={() => setSendTarget(r)}>
+                        <Send className="h-3 w-3 mr-1" />Enviar
+                      </Button>
+                    </div>
                   </td>
                 </tr>
                 );

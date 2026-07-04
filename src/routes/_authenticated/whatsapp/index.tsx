@@ -259,6 +259,51 @@ function WhatsAppDashboard() {
 
       <NewPurchaseDialog open={openNew} onOpenChange={setOpenNew} onDone={() => { qc.invalidateQueries({ queryKey: ["wa-queue"] }); qc.invalidateQueries({ queryKey: ["wa-stats"] }); }} />
       <SendDialog item={sendTarget} onOpenChange={(o) => !o && setSendTarget(null)} onDone={() => { qc.invalidateQueries({ queryKey: ["wa-queue"] }); qc.invalidateQueries({ queryKey: ["wa-stats"] }); setSendTarget(null); }} />
+
+      <Dialog open={!!welcomePreview} onOpenChange={(o) => !o && setWelcomePreview(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {welcomePreview?.resend ? <RotateCw className="h-4 w-4 text-amber-500" /> : <Zap className="h-4 w-4 text-emerald-500" />}
+              {welcomePreview?.resend ? "Reenviar" : "Enviar"} boas-vindas · {welcomePreview?.customer_name}
+            </DialogTitle>
+          </DialogHeader>
+          {welcomePreview && (
+            <div className="space-y-3">
+              <div className="text-xs text-muted-foreground">Preview · {welcomePreview.phone}</div>
+              <Card className="p-3 bg-muted/40 max-h-72 overflow-y-auto">
+                <pre className="whitespace-pre-wrap text-sm font-sans">{welcomePreview.message}</pre>
+              </Card>
+              {welcomePreview.resend && (
+                <div className="text-xs text-amber-600 dark:text-amber-500 flex items-center gap-1">
+                  <AlertCircle className="h-3 w-3" />
+                  Este é um reenvio. O registro existente será atualizado (sem duplicar).
+                </div>
+              )}
+            </div>
+          )}
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => setWelcomePreview(null)}>Cancelar</Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (!welcomePreview) return;
+                navigator.clipboard.writeText(welcomePreview.message).catch(() => {});
+                toast.success("Copiado");
+              }}
+            >
+              <Copy className="h-4 w-4 mr-1" />Copiar
+            </Button>
+            <Button
+              disabled={!welcomePreview || quickSendMut.isPending}
+              onClick={() => welcomePreview && quickSendMut.mutate(welcomePreview.queue_id)}
+            >
+              <ExternalLink className="h-4 w-4 mr-1" />
+              {welcomePreview?.resend ? "Confirmar reenvio" : "Confirmar e abrir WhatsApp"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

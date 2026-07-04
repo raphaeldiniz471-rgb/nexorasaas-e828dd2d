@@ -77,7 +77,6 @@ function WhatsAppDashboard() {
   const quickSendMut = useMutation({
     mutationFn: (queueId: string) => quickSend({ data: { queue_id: queueId } }),
     onSuccess: (res) => {
-      window.open(res.waLink, "_blank", "noopener,noreferrer");
       toast.success(res.resent ? `Reenvio #${res.attempts} registrado` : "Boas-vindas enviada", {
         description: "Status atualizado para Mensagem Enviada.",
       });

@@ -185,8 +185,16 @@ function WhatsAppDashboard() {
             <tbody>
               {rows.map((r: any) => {
                 const isNew = r.status === "novo" || r.status === "pendente";
+                const isError = r.status === "erro";
+                const alreadySent = r.status === "enviado";
+                const rowClass = isError
+                  ? "bg-red-500/5 border-l-2 border-l-red-500"
+                  : isNew
+                    ? "bg-emerald-500/5 border-l-2 border-l-emerald-500"
+                    : "";
+                const busy = previewMut.isPending && previewMut.variables?.id === r.id;
                 return (
-                <tr key={r.id} className={`border-b border-border/20 hover:bg-muted/30 ${isNew ? "bg-emerald-500/5 border-l-2 border-l-emerald-500" : ""}`}>
+                <tr key={r.id} className={`border-b border-border/20 hover:bg-muted/30 ${rowClass}`}>
                   <td className="py-2 pr-3 font-medium">{r.customer_name}</td>
                   <td className="py-2 pr-3">{r.phone}</td>
                   <td className="py-2 pr-3">{r.product ?? "—"}</td>
@@ -194,6 +202,7 @@ function WhatsAppDashboard() {
                   <td className="py-2 pr-3">{new Date(r.purchase_date).toLocaleDateString("pt-BR")}</td>
                   <td className="py-2 pr-3">
                     <Badge className={STATUS_COLOR[r.status] ?? "bg-muted"} variant="secondary">
+                      {isError && <AlertCircle className="h-3 w-3 mr-1 inline" />}
                       {STATUS_LABEL[r.status] ?? r.status}
                     </Badge>
                   </td>
@@ -211,15 +220,27 @@ function WhatsAppDashboard() {
                       >
                         <Link2 className="h-3 w-3" />
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        title="Envio rápido com template de boas-vindas"
-                        disabled={quickSendMut.isPending}
-                        onClick={() => quickSendMut.mutate(r.id)}
-                      >
-                        <Zap className="h-3 w-3 mr-1" />Boas-vindas
-                      </Button>
+                      {(alreadySent || isError) ? (
+                        <Button
+                          size="sm"
+                          variant={isError ? "destructive" : "secondary"}
+                          title={isError ? "Tentar novamente (reenvio, sem duplicar)" : "Reenviar boas-vindas (sem duplicar)"}
+                          disabled={busy}
+                          onClick={() => previewMut.mutate(r)}
+                        >
+                          <RotateCw className="h-3 w-3 mr-1" />Reenviar
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          title="Preview + envio do template de boas-vindas"
+                          disabled={busy}
+                          onClick={() => previewMut.mutate(r)}
+                        >
+                          <Zap className="h-3 w-3 mr-1" />Boas-vindas
+                        </Button>
+                      )}
                       <Button size="sm" onClick={() => setSendTarget(r)}>
                         <Send className="h-3 w-3 mr-1" />Enviar
                       </Button>

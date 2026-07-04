@@ -144,6 +144,11 @@ REGRA DE PRIORIDADE MÁXIMA (prevalece sobre qualquer template, memória, fallba
 - Identifique o NICHO real do pedido e modele entidades, fluxos, estados e seed específicos daquele mercado. Qualidade equivalente a Notion, Shopify, Stripe, HubSpot, Discord, Airbnb, Mercado Livre, TikTok Shop ou referência do nicho.
 - PROIBIDO reutilizar spec financeiro/genérico quando o pedido não é financeiro.
 
+ESTRUTURA PADRÃO OBRIGATÓRIA DE TODO SAAS (aplicada automaticamente em qualquer nicho):
+- Todo SaaS DEVE ter as entidades base: users (auth), sessions, além das entidades específicas do nicho.
+- O fluxo canônico é: Landing pública → Cadastro (/signup) → Login (/login com layout split e área lateral informativa específica do nicho) → Dashboard premium pós-login com sidebar/header/perfil/busca/notificações/cards/gráficos/atividades.
+- Módulos e entidades devem ser ADAPTADOS AO NICHO real (veterinária: pets, tutores, agendamentos, vacinas, consultas, internações, estoque_medicamentos; restaurante: pedidos, mesas, delivery, cozinha; academia: alunos, treinos, avaliações, mensalidades; etc.). Nunca produzir spec genérico.
+
 Devolva APENAS um JSON puro (sem markdown, sem comentários) com entidades, estados, fluxos e arquitetura funcional.
 NÃO devolva HTML. Páginas e navegação devem refletir o produto real solicitado, sem transformar tudo em dashboard.
 Devolva com a forma:

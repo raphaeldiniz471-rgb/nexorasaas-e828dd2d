@@ -141,8 +141,10 @@ function WhatsAppDashboard() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r: any) => (
-                <tr key={r.id} className="border-b border-border/20 hover:bg-muted/30">
+              {rows.map((r: any) => {
+                const isNew = r.status === "novo" || r.status === "pendente";
+                return (
+                <tr key={r.id} className={`border-b border-border/20 hover:bg-muted/30 ${isNew ? "bg-emerald-500/5 border-l-2 border-l-emerald-500" : ""}`}>
                   <td className="py-2 pr-3 font-medium">{r.customer_name}</td>
                   <td className="py-2 pr-3">{r.phone}</td>
                   <td className="py-2 pr-3">{r.product ?? "—"}</td>

@@ -77,7 +77,6 @@ function WhatsAppDashboard() {
   const quickSendMut = useMutation({
     mutationFn: (queueId: string) => quickSend({ data: { queue_id: queueId } }),
     onSuccess: (res) => {
-      window.open(res.waLink, "_blank", "noopener,noreferrer");
       toast.success(res.resent ? `Reenvio #${res.attempts} registrado` : "Boas-vindas enviada", {
         description: "Status atualizado para Mensagem Enviada.",
       });
@@ -296,7 +295,15 @@ function WhatsAppDashboard() {
             </Button>
             <Button
               disabled={!welcomePreview || quickSendMut.isPending}
-              onClick={() => welcomePreview && quickSendMut.mutate(welcomePreview.queue_id)}
+              onClick={() => {
+                if (!welcomePreview) return;
+                // Abrir a janela DENTRO do gesto do clique para não ser bloqueado.
+                const win = window.open(welcomePreview.wa_link, "_blank", "noopener,noreferrer");
+                if (!win) {
+                  toast.error("Popup bloqueado", { description: "Permita popups deste site e tente novamente." });
+                }
+                quickSendMut.mutate(welcomePreview.queue_id);
+              }}
             >
               <ExternalLink className="h-4 w-4 mr-1" />
               {welcomePreview?.resend ? "Confirmar reenvio" : "Confirmar e abrir WhatsApp"}

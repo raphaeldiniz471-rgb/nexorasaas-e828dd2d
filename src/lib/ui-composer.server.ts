@@ -209,7 +209,13 @@ export function composeUI(spec: SystemSpec, category: string): SystemSpec {
 
   const expected = EXPECTED_TABS[cat] ?? [];
   for (const tab of expected) {
+    // Abas com entidade específica (regex ≠ /.*/) só são injetadas se a
+    // entidade correspondente REALMENTE existir no spec. Evita herdar
+    // "Assinaturas", "Faturamento", "Kanban" etc. em nichos que não pediram.
+    const requiresEntity = tab.entity.source !== ".*";
     const entity = pickEntity(tab.entity, entities);
+    const entityMatches = requiresEntity ? entities.some((e) => tab.entity.test(e)) : true;
+    if (requiresEntity && !entityMatches) continue;
     if (!navSlugs.has(tab.slug)) {
       nav.push({ label: tab.label, route: `/${tab.slug}` });
       navSlugs.add(tab.slug);
@@ -225,7 +231,6 @@ export function composeUI(spec: SystemSpec, category: string): SystemSpec {
       pages.push(synth);
       bySlug.set(tab.slug, synth);
     } else {
-      // aba já existe — garante conexão à entidade esperada quando ausente
       const existing = bySlug.get(tab.slug)!;
       if (!existing.module && entity) existing.module = entity;
     }

@@ -90,10 +90,10 @@ const SYSTEM_BRANDS: Record<string, string> = {
 
 const SYSTEM_COPY: Record<string, { title: string; lead: string; primary: string; secondary: string; accent: string }> = {
   saas: {
-    title: "Gestão de clientes, planos e assinaturas em um painel único.",
-    lead: "Controle usuários, sessões, billing e ciclo de vida da assinatura com dados estruturados desde o primeiro acesso.",
+    title: "Gestão operacional com módulos específicos do negócio.",
+    lead: "Controle usuários, sessões e processos do nicho com dados estruturados desde o primeiro acesso.",
     primary: "Abrir painel",
-    secondary: "Ver planos",
+    secondary: "Ver módulos",
     accent: "#38bdf8",
   },
   ecommerce: {

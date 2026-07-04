@@ -50,20 +50,50 @@ function WhatsAppDashboard() {
   const [q, setQ] = useState("");
   const [openNew, setOpenNew] = useState(false);
   const [sendTarget, setSendTarget] = useState<any>(null);
+  const [welcomePreview, setWelcomePreview] = useState<
+    | { queue_id: string; customer_name: string; message: string; phone: string; wa_link: string; resend: boolean }
+    | null
+  >(null);
 
   const listFn = useServerFn(waListQueue);
   const statsFn = useServerFn(waStats);
+  const previewWelcome = useServerFn(waPreviewWelcome);
   const quickSend = useServerFn(waQuickSendWelcome);
+
+  const previewMut = useMutation({
+    mutationFn: (row: any) =>
+      previewWelcome({ data: { queue_id: row.id } }).then((res) => ({
+        queue_id: row.id,
+        customer_name: res.customer_name,
+        message: res.message,
+        phone: res.phone,
+        wa_link: res.wa_link,
+        resend: row.status === "enviado" || row.status === "erro",
+      })),
+    onSuccess: (payload) => setWelcomePreview(payload),
+    onError: (e: any) => toast.error("Não foi possível gerar o preview", { description: e?.message }),
+  });
 
   const quickSendMut = useMutation({
     mutationFn: (queueId: string) => quickSend({ data: { queue_id: queueId } }),
     onSuccess: (res) => {
       window.open(res.waLink, "_blank", "noopener,noreferrer");
-      toast.success("Boas-vindas enviada", { description: "Status atualizado para Mensagem Enviada." });
+      toast.success(res.resent ? `Reenvio #${res.attempts} registrado` : "Boas-vindas enviada", {
+        description: "Status atualizado para Mensagem Enviada.",
+      });
+      setWelcomePreview(null);
       qc.invalidateQueries({ queryKey: ["wa-queue"] });
       qc.invalidateQueries({ queryKey: ["wa-stats"] });
     },
-    onError: (e: any) => toast.error(e.message ?? "Falha no envio"),
+    onError: (e: any) => {
+      // O servidor já reverteu o status para 'erro' — apenas alerta o admin.
+      toast.error("Falha no envio — status marcado como Erro", {
+        description: e?.message ?? "O provedor não confirmou a entrega. Nenhum reenvio duplicado foi criado.",
+        icon: <AlertCircle className="h-4 w-4" />,
+      });
+      qc.invalidateQueries({ queryKey: ["wa-queue"] });
+      qc.invalidateQueries({ queryKey: ["wa-stats"] });
+    },
   });
 
   const { data: rows = [] } = useQuery({

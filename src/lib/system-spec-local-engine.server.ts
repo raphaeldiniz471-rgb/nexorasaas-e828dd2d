@@ -31,6 +31,7 @@ type NavItem = { label: string; route: string; icon?: string; group?: string };
  * 1) SEMANTIC ANALYZER
  * ============================================================ */
 const NICHE_HINTS: Array<{ k: RegExp; v: string }> = [
+  { k: /(veterin[áa]ri|pet\s*shop|pets?|cachorr|gatos?|animais|vacinas?|prontu[áa]rio|cirurgias?|internações|internacoes)/i, v: "veterinária" },
   { k: /(saude|sa[úu]de|cl[íi]nic|hospital|consult[óo]rio|paciente)/i, v: "saúde" },
   { k: /(educa[çc][ãa]o|escola|curso|aluno|professor|ead)/i, v: "educação" },
   { k: /(financ|cont[áa]bil|banc[áa]rio|cr[ée]dito|emprestimo)/i, v: "financeiro" },
@@ -63,6 +64,8 @@ function extractBrandFromPrompt(prompt: string): string | null {
   const re = /Nome(?:\s+(?:do\s+neg[óo]cio|da\s+loja|da\s+plataforma|do\s+projeto|do\s+aplicativo|da\s+empresa|da\s+barbearia|da\s+cl[íi]nica|do\s+restaurante|do\s+blog|do\s+marketplace|do\s+crm|do\s+erp))?\s*:\s*"?([A-Za-zÀ-ÿ0-9][^\n"|]{1,60}?)"?\s*(?:\n|$|—|\.|,)/i;
   const m = prompt.match(re);
   if (m && m[1]) return m[1].trim().replace(/\s+/g, " ");
+  const inline = prompt.match(/(?:^|\n)\s*-?\s*Nome\s+([A-Z][A-Za-zÀ-ÿ0-9]*(?:\s+[A-Z][A-Za-zÀ-ÿ0-9]*){0,3})\s*(?:\n|$)/);
+  if (inline?.[1]) return inline[1].trim().replace(/\s+/g, " ");
   return null;
 }
 function pickBrand(prompt: string, category: string) {
@@ -73,8 +76,9 @@ function pickBrand(prompt: string, category: string) {
 }
 
 function goalFor(systemType: string, niche: string): string {
+  if (niche === "veterinária") return "Gerenciar clínicas veterinárias com pets, tutores, consultas, vacinas, exames, cirurgias, internações, prontuários, medicamentos e estoque clínico.";
   const base: Record<string, string> = {
-    saas: "Operar um produto SaaS com usuários, planos, assinaturas e governança.",
+    saas: "Operar um produto SaaS com usuários, autenticação, módulos do domínio e governança.",
     ecommerce: "Operar uma loja digital com catálogo, carrinho, pedidos e pagamento.",
     dashboard: "Consolidar dados, métricas e indicadores em painéis acionáveis.",
     marketplace: "Conectar vendedores e compradores em um ecossistema transacional.",
@@ -98,6 +102,34 @@ type ModuleKey =
   | "marketplace" | "listings"
   | "reports" | "audit" | "notifications" | "settings" | "profile"
   | "datasets" | "metrics" | "messages" | "files";
+
+function slugify(value: string) {
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "item";
+}
+
+function moduleNameFromLabel(label: string) {
+  const s = slugify(label);
+  const map: Record<string, string> = {
+    dashboard: "dashboard",
+    agenda: "calendar",
+    consultas: "consultations",
+    "pacientes-pets": "pets",
+    pacientes: "pets",
+    pets: "pets",
+    tutores: "tutors",
+    vacinacao: "vaccinations",
+    prontuarios: "medical_records",
+    exames: "exams",
+    cirurgias: "surgeries",
+    internacoes: "hospitalizations",
+    medicamentos: "medications",
+    estoque: "inventory_items",
+    funcionarios: "employees",
+    relatorios: "reports",
+    configuracoes: "settings",
+  };
+  return map[s] ?? s.replace(/-/g, "_");
+}
 
 const MODULE_HINTS: Array<{ k: RegExp; m: ModuleKey[] }> = [
   { k: /(login|logar|autentic|signin|sign\s*in|sign\s*up|cadastr|recuperar\s*senha)/i, m: ["auth", "users", "profile"] },
@@ -132,6 +164,106 @@ const BASE_MODULES_BY_TYPE: Record<string, ModuleKey[]> = {
   booking: ["appointments", "services", "customers", "calendar", "dashboard"],
   internal: ["users", "dashboard", "reports", "audit", "settings"],
 };
+
+function isVeterinaryPrompt(prompt: string) {
+  return /(veterin[áa]ri|pets?|cachorr|gatos?|tutores?|vacinas?|prontu[áa]rios?|cirurgias?|internações|internacoes)/i.test(prompt);
+}
+
+function veterinarySpec(prompt: string, type: SystemType | string, key: string): SystemSpec {
+  const brand = extractBrandFromPrompt(prompt) || "VetFlow Pro";
+  const entities: Entity[] = [
+    { name: "clinics", label: "Clínicas", fields: [{ name: "name", type: "string", required: true, label: "Nome da clínica" }, { name: "cnpj", type: "string", label: "CNPJ" }, { name: "address", type: "text", label: "Endereço" }, { name: "phone", type: "string", label: "Telefone" }] },
+    { name: "veterinarians", label: "Veterinários", fields: [{ name: "name", type: "string", required: true, label: "Nome" }, { name: "crmv", type: "string", required: true, label: "CRMV" }, { name: "specialty", type: "string", label: "Especialidade" }, { name: "phone", type: "string", label: "Telefone" }] },
+    { name: "employees", label: "Funcionários", fields: [{ name: "name", type: "string", required: true, label: "Nome" }, { name: "role", type: "string", label: "Cargo" }, { name: "shift", type: "string", label: "Turno" }, { name: "active", type: "boolean", label: "Ativo" }] },
+    { name: "tutors", label: "Tutores", fields: [{ name: "name", type: "string", required: true, label: "Nome" }, { name: "phone", type: "string", required: true, label: "Telefone" }, { name: "email", type: "string", label: "E-mail" }, { name: "address", type: "text", label: "Endereço" }] },
+    { name: "pets", label: "Pacientes (Pets)", fields: [{ name: "name", type: "string", required: true, label: "Nome do pet" }, { name: "species", type: "string", required: true, label: "Espécie" }, { name: "breed", type: "string", label: "Raça" }, { name: "birth_date", type: "date", label: "Nascimento" }, { name: "tutor_id", type: "ref", ref: "tutors", required: true, label: "Tutor" }], relations: [{ to: "tutors", kind: "belongs_to" }] },
+    { name: "consultations", label: "Consultas", fields: [{ name: "pet_id", type: "ref", ref: "pets", required: true, label: "Pet" }, { name: "veterinarian_id", type: "ref", ref: "veterinarians", label: "Veterinário" }, { name: "scheduled_at", type: "date", required: true, label: "Data e hora" }, { name: "reason", type: "text", label: "Motivo" }, { name: "diagnosis", type: "text", label: "Diagnóstico" }], relations: [{ to: "pets", kind: "belongs_to" }, { to: "veterinarians", kind: "belongs_to" }] },
+    { name: "vaccinations", label: "Vacinação", fields: [{ name: "pet_id", type: "ref", ref: "pets", required: true, label: "Pet" }, { name: "vaccine", type: "string", required: true, label: "Vacina" }, { name: "due_at", type: "date", label: "Vencimento" }, { name: "applied_at", type: "date", label: "Aplicada em" }], relations: [{ to: "pets", kind: "belongs_to" }] },
+    { name: "medical_records", label: "Prontuários", fields: [{ name: "pet_id", type: "ref", ref: "pets", required: true, label: "Pet" }, { name: "summary", type: "text", required: true, label: "Resumo clínico" }, { name: "allergies", type: "text", label: "Alergias" }, { name: "weight_kg", type: "number", label: "Peso (kg)" }], relations: [{ to: "pets", kind: "belongs_to" }] },
+    { name: "exams", label: "Exames", fields: [{ name: "pet_id", type: "ref", ref: "pets", required: true, label: "Pet" }, { name: "type", type: "string", required: true, label: "Tipo de exame" }, { name: "scheduled_at", type: "date", label: "Agendado para" }, { name: "result", type: "text", label: "Resultado" }], relations: [{ to: "pets", kind: "belongs_to" }] },
+    { name: "surgeries", label: "Cirurgias", fields: [{ name: "pet_id", type: "ref", ref: "pets", required: true, label: "Pet" }, { name: "procedure", type: "string", required: true, label: "Procedimento" }, { name: "scheduled_at", type: "date", label: "Data" }, { name: "surgeon_id", type: "ref", ref: "veterinarians", label: "Cirurgião" }], relations: [{ to: "pets", kind: "belongs_to" }, { to: "veterinarians", kind: "belongs_to" }] },
+    { name: "hospitalizations", label: "Internações", fields: [{ name: "pet_id", type: "ref", ref: "pets", required: true, label: "Pet" }, { name: "bed", type: "string", label: "Baia/leito" }, { name: "admitted_at", type: "date", label: "Entrada" }, { name: "care_plan", type: "text", label: "Plano de cuidado" }], relations: [{ to: "pets", kind: "belongs_to" }] },
+    { name: "prescriptions", label: "Receitas", fields: [{ name: "pet_id", type: "ref", ref: "pets", required: true, label: "Pet" }, { name: "medication", type: "string", required: true, label: "Medicamento" }, { name: "dosage", type: "string", label: "Dosagem" }, { name: "instructions", type: "text", label: "Orientações" }], relations: [{ to: "pets", kind: "belongs_to" }] },
+    { name: "medications", label: "Medicamentos", fields: [{ name: "name", type: "string", required: true, label: "Nome" }, { name: "active_principle", type: "string", label: "Princípio ativo" }, { name: "stock", type: "number", label: "Quantidade" }, { name: "expires_at", type: "date", label: "Validade" }] },
+    { name: "inventory_items", label: "Estoque", fields: [{ name: "name", type: "string", required: true, label: "Item" }, { name: "category", type: "string", label: "Categoria" }, { name: "quantity", type: "number", label: "Quantidade" }, { name: "minimum_stock", type: "number", label: "Estoque mínimo" }] },
+    { name: "reports", label: "Relatórios clínicos", fields: [{ name: "title", type: "string", required: true, label: "Título" }, { name: "period", type: "string", label: "Período" }, { name: "summary", type: "text", label: "Resumo" }] },
+    { name: "notifications", label: "Notificações", fields: [{ name: "title", type: "string", required: true, label: "Título" }, { name: "body", type: "text", label: "Mensagem" }, { name: "due_at", type: "date", label: "Quando avisar" }, { name: "read", type: "boolean", label: "Lida" }] },
+    { name: "settings", label: "Configurações", fields: [{ name: "key", type: "string", required: true, label: "Chave" }, { name: "value", type: "json", label: "Valor" }] },
+    ...MODULE_LIBRARY.users.entities,
+    ...MODULE_LIBRARY.auth.entities,
+  ];
+  const states: StateMachine[] = [
+    { entity: "consultations", machine: [{ name: "SCHEDULED", label: "Agendada", initial: true }, { name: "CONFIRMED", label: "Confirmada" }, { name: "IN_PROGRESS", label: "Em atendimento" }, { name: "DONE", label: "Finalizada", terminal: true }, { name: "CANCELED", label: "Cancelada", terminal: true }] },
+    { entity: "vaccinations", machine: [{ name: "PENDING", label: "Pendente", initial: true }, { name: "APPLIED", label: "Aplicada", terminal: true }, { name: "OVERDUE", label: "Atrasada" }] },
+    { entity: "exams", machine: [{ name: "REQUESTED", label: "Solicitado", initial: true }, { name: "SCHEDULED", label: "Agendado" }, { name: "COMPLETED", label: "Concluído" }, { name: "DELIVERED", label: "Entregue", terminal: true }] },
+    { entity: "surgeries", machine: [{ name: "SCHEDULED", label: "Marcada", initial: true }, { name: "IN_SURGERY", label: "Em cirurgia" }, { name: "RECOVERY", label: "Recuperação" }, { name: "COMPLETED", label: "Concluída", terminal: true }, { name: "CANCELED", label: "Cancelada", terminal: true }] },
+    { entity: "hospitalizations", machine: [{ name: "ADMITTED", label: "Internado", initial: true }, { name: "UNDER_CARE", label: "Em cuidado" }, { name: "DISCHARGED", label: "Alta", terminal: true }] },
+    { entity: "prescriptions", machine: [{ name: "ACTIVE", label: "Ativa", initial: true }, { name: "DISPENSED", label: "Dispensada" }, { name: "CLOSED", label: "Encerrada", terminal: true }] },
+  ];
+  const flows: Flow[] = states.flatMap((s) => s.machine.slice(1).map((to, i) => ({ entity: s.entity, from: s.machine[i].name, to: to.name, trigger: `MOVER_PARA_${to.name}`, action: {} })));
+  const modules: Module[] = [
+    { name: "dashboard", label: "Dashboard", description: "Visão operacional da clínica veterinária.", icon: "LayoutDashboard", entities: [], routes: ["/dashboard"] },
+    ...["Agenda", "Consultas", "Pacientes (Pets)", "Tutores", "Vacinação", "Prontuários", "Exames", "Cirurgias", "Internações", "Medicamentos", "Estoque", "Funcionários", "Relatórios", "Configurações"].map((label) => {
+      const name = moduleNameFromLabel(label);
+      return { name, label, description: `Módulo veterinário: ${label}.`, icon: label.includes("Pet") ? "PawPrint" : label, entities: entities.some((e) => e.name === name) ? [name] : [], routes: [`/${slugify(label)}`] };
+    }),
+  ];
+  const pages: PageDef[] = [
+    { slug: "landing", title: "VetFlow Pro", type: "landing", module: "landing", components: ["card"] },
+    { slug: "signup", title: "Criar conta", type: "auth", module: "auth", components: ["form"] },
+    { slug: "login", title: "Entrar", type: "auth", module: "auth", components: ["form"] },
+    { slug: "recover", title: "Recuperar senha", type: "auth", module: "auth", components: ["form"] },
+    { slug: "dashboard", title: "Dashboard", type: "dashboard", module: "dashboard", components: ["sidebar", "topbar", "kpi", "chart"] },
+    ...modules.slice(1).map((m) => ({ slug: slugify(m.label), title: m.label, type: m.name === "calendar" ? "calendar" as const : m.name === "reports" ? "report" as const : m.name === "settings" ? "settings" as const : "list" as const, entity: m.entities[0], module: m.name, components: ["table", "search", "filters", "form"] })),
+    { slug: "admin", title: "Painel Administrativo", type: "dashboard", module: "admin", components: ["sidebar", "topbar", "kpi", "table"] },
+  ];
+  const navigation = ["Dashboard", "Agenda", "Consultas", "Pacientes (Pets)", "Tutores", "Vacinação", "Prontuários", "Exames", "Cirurgias", "Internações", "Medicamentos", "Estoque", "Funcionários", "Relatórios", "Configurações"]
+    .map((label) => ({ label, route: label === "Dashboard" ? "/dashboard" : `/${slugify(label)}`, icon: moduleNameFromLabel(label), group: "Clínica" }));
+  const seed = [
+    { entity: "tutors", records: [{ name: "Mariana Alves", phone: "+55 11 90000-1001", email: "mariana@email.com" }, { name: "Rafael Costa", phone: "+55 11 90000-1002", email: "rafael@email.com" }] },
+    { entity: "pets", records: [{ name: "Thor", species: "Cachorro", breed: "Golden Retriever", tutor_id: "Mariana Alves" }, { name: "Mia", species: "Gato", breed: "Siamês", tutor_id: "Rafael Costa" }] },
+    { entity: "consultations", records: [{ pet_id: "Thor", scheduled_at: "2026-07-04T10:00:00", reason: "Check-up anual", __state: "SCHEDULED" }, { pet_id: "Mia", scheduled_at: "2026-07-04T14:00:00", reason: "Retorno dermatológico", __state: "CONFIRMED" }] },
+    { entity: "vaccinations", records: [{ pet_id: "Thor", vaccine: "V10", due_at: "2026-07-12", __state: "PENDING" }] },
+    { entity: "exams", records: [{ pet_id: "Mia", type: "Hemograma", scheduled_at: "2026-07-05", __state: "SCHEDULED" }] },
+  ];
+  const spec: SystemSpec = {
+    systemType: type,
+    intention: { goal: goalFor(key, "veterinária"), audience: "Veterinários, recepcionistas, gestores de clínicas e equipes de atendimento animal", business: brand, summary: "SaaS veterinário completo com gestão clínica, agenda, pacientes pets, tutores, vacinação, exames, cirurgias, internações e estoque.", niche: "veterinária" },
+    entities: entities.map((e) => ({ name: e.name, label: e.label ?? e.name, fields: e.fields, relations: e.relations ?? [] })),
+    states, flows, seed,
+    roles: ROLES.map((r) => ({ ...r })),
+    permissions: buildPermissions(entities, new Set(states.map((s) => s.entity))),
+    modules, pages,
+    routes: pages.map((p) => ({ path: p.slug === "landing" ? "/" : `/${p.slug}`, page: p.slug, auth: !["landing", "signup", "login", "recover"].includes(p.slug), roles: p.slug === "admin" ? ["admin"] : [] })),
+    components: buildComponents([{ name: "dashboard", label: "Dashboard", description: "", icon: "LayoutDashboard", entities: [], routes: [] }]),
+    navigation,
+    integrations: [{ name: "E-mail transacional", kind: "email", optional: true }, { name: "OAuth (Google)", kind: "oauth", optional: true }],
+  };
+  (spec as unknown as { blueprint: unknown }).blueprint = {
+    summary: spec.intention.summary,
+    goal: spec.intention.goal,
+    audience: spec.intention.audience,
+    businessName: brand,
+    niche: "veterinária",
+    modules: modules.map((m) => ({ name: m.name, purpose: m.description, entities: m.entities })),
+    navigation,
+    kpis: ["Consultas de hoje", "Pets cadastrados", "Vacinas pendentes", "Exames agendados", "Cirurgias marcadas", "Internações", "Agenda do dia", "Próximos retornos"],
+    charts: ["Agenda por dia", "Vacinas por status", "Internações por evolução"],
+    integrations: ["E-mail transacional", "Google OAuth"],
+    uxNotes: "Interface premium com linguagem visual de clínica veterinária moderna, sem indicadores financeiros como foco principal.",
+    design: { mood: "ivory", primary: "#0F766E", accent: "#F59E0B", surface: "#F8FAFC", surfaceMuted: "#FFFFFF", text: "#0F172A", textMuted: "#64748B", font: "sans", density: "comfortable", layout: "sidebar" },
+    pages: [
+      { slug: "landing", title: "VetFlow Pro", type: "landing", module: "landing", sections: [{ kind: "hero", title: "VetFlow Pro" }, { kind: "benefits", title: "Benefícios para clínicas veterinárias" }, { kind: "features", title: "Recursos clínicos" }, { kind: "testimonials", title: "Depoimentos" }, { kind: "features", title: "Planos" }, { kind: "faq", title: "FAQ" }, { kind: "cta", title: "Começar agora" }, { kind: "footer", title: "VetFlow Pro" }] },
+      { slug: "signup", title: "Criar conta", type: "auth", module: "auth", sections: [{ kind: "form", title: "Cadastro da clínica" }] },
+      { slug: "login", title: "Entrar", type: "auth", module: "auth", sections: [{ kind: "hero", title: "Gestão veterinária premium" }, { kind: "form", title: "Login" }] },
+      { slug: "recover", title: "Recuperar senha", type: "auth", module: "auth", sections: [{ kind: "form", title: "Recuperar senha" }] },
+      { slug: "dashboard", title: "Dashboard", type: "dashboard", module: "dashboard", sections: [{ kind: "kpi-grid", title: "Indicadores clínicos", props: { items: ["Consultas de hoje", "Pets cadastrados", "Vacinas pendentes", "Exames agendados", "Cirurgias marcadas", "Internações", "Agenda do dia", "Próximos retornos"] } }, { kind: "calendar", title: "Agenda do dia", data: "consultations" }, { kind: "table", title: "Próximos atendimentos", data: "consultations" }, { kind: "activity-feed", title: "Notificações clínicas" }] },
+      ...modules.slice(1).map((m) => ({ slug: slugify(m.label), title: m.label, type: m.name === "calendar" ? "calendar" : m.name === "reports" ? "report" : m.name === "settings" ? "settings" : "list", module: m.name, sections: m.name === "calendar" ? [{ kind: "calendar", title: "Agenda da clínica", data: "consultations" }] : [{ kind: "table", title: m.label, data: m.entities[0] }, { kind: "form", title: `Cadastrar ${m.label}`, data: m.entities[0] }] })),
+      { slug: "admin", title: "Painel Administrativo", type: "dashboard", module: "admin", sections: [{ kind: "kpi-grid", title: "Gestão da operação" }, { kind: "table", title: "Equipe", data: "employees" }, { kind: "settings-form", title: "Governança" }] },
+    ],
+  };
+  return spec;
+}
 
 function detectIntent(prompt: string, systemType: string): Set<ModuleKey> {
   const out = new Set<ModuleKey>(BASE_MODULES_BY_TYPE[systemType] ?? BASE_MODULES_BY_TYPE.saas);

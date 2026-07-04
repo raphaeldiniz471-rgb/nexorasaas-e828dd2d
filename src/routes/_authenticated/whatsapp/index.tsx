@@ -53,6 +53,18 @@ function WhatsAppDashboard() {
 
   const listFn = useServerFn(waListQueue);
   const statsFn = useServerFn(waStats);
+  const quickSend = useServerFn(waQuickSendWelcome);
+
+  const quickSendMut = useMutation({
+    mutationFn: (queueId: string) => quickSend({ data: { queue_id: queueId } }),
+    onSuccess: (res) => {
+      window.open(res.waLink, "_blank", "noopener,noreferrer");
+      toast.success("Boas-vindas enviada", { description: "Status atualizado para Mensagem Enviada." });
+      qc.invalidateQueries({ queryKey: ["wa-queue"] });
+      qc.invalidateQueries({ queryKey: ["wa-stats"] });
+    },
+    onError: (e: any) => toast.error(e.message ?? "Falha no envio"),
+  });
 
   const { data: rows = [] } = useQuery({
     queryKey: ["wa-queue", range, statusFilter, q],

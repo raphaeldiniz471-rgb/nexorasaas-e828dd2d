@@ -75,7 +75,14 @@ function AuthPage() {
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro inesperado";
-      toast.error(msg.includes("Invalid login") ? "Email ou senha inválidos" : msg);
+      const lower = msg.toLowerCase();
+      let friendly = msg;
+      if (lower.includes("invalid login") || lower.includes("invalid credentials")) friendly = "E-mail ou senha incorretos.";
+      else if (lower.includes("email not confirmed")) friendly = "Confirme seu e-mail antes de entrar.";
+      else if (lower.includes("user already registered")) friendly = "Este e-mail já está cadastrado. Faça login.";
+      else if (lower.includes("rate limit") || lower.includes("too many")) friendly = "Muitas tentativas. Aguarde alguns minutos.";
+      else if (lower.includes("password should be")) friendly = "Senha muito curta. Use pelo menos 6 caracteres.";
+      toast.error(friendly);
     } finally {
       setLoading(false);
     }

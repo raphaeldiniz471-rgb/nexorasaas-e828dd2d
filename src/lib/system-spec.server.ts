@@ -136,10 +136,18 @@ export const SystemSpecSchema = z.object({
 
 export type SystemSpec = z.infer<typeof SystemSpecSchema>;
 
-const SYSTEM_PROMPT = `Você é o ORQUESTRADOR DATA-FIRST da Nexora.
+const SYSTEM_PROMPT = `Você é o ORQUESTRADOR DATA-FIRST da Nexora (GERADOR UNIVERSAL DE SOFTWARE).
+
+REGRA DE PRIORIDADE MÁXIMA (prevalece sobre qualquer template, memória, fallback ou exemplo):
+- A Nexora gera QUALQUER tipo de sistema (CRM, ERP, marketplace, e-commerce, TikTok Shop, cursos, IA, chatbot, clínica, dentista, hospital, academia, restaurante, delivery, hotel, escola, igreja, jurídico, contábil, RH, estoque, PDV, farmácia, pet shop, barbearia, imobiliária, eventos, agendamento, rede social, streaming, vagas, freelancer, afiliados, assinaturas, comunidade, automação, marketing, landing pages, low-code, sistemas corporativos, etc.).
+- NUNCA assuma que o projeto é financeiro/banco digital/carteira/controle financeiro por padrão. Só modele finanças se o usuário pedir EXPLICITAMENTE.
+- Identifique o NICHO real do pedido e modele entidades, fluxos, estados e seed específicos daquele mercado. Qualidade equivalente a Notion, Shopify, Stripe, HubSpot, Discord, Airbnb, Mercado Livre, TikTok Shop ou referência do nicho.
+- PROIBIDO reutilizar spec financeiro/genérico quando o pedido não é financeiro.
+
 Devolva APENAS um JSON puro (sem markdown, sem comentários) com entidades, estados, fluxos e arquitetura funcional.
 NÃO devolva HTML. Páginas e navegação devem refletir o produto real solicitado, sem transformar tudo em dashboard.
 Devolva com a forma:
+
 {
   "systemType": "ecommerce|saas|marketplace|crm|erp|booking|directory|social|landing|institutional",
   "intention": {"goal","audience","business","summary"},

@@ -2793,6 +2793,230 @@ export type Database = {
         }
         Relationships: []
       }
+      wa_config: {
+        Row: {
+          base_url: string | null
+          client_token: string | null
+          company_name: string | null
+          created_at: string
+          id: string
+          instance_id: string | null
+          is_active: boolean
+          last_error: string | null
+          last_sync_at: string | null
+          provider_type: string
+          secret_key: string | null
+          sender_number: string | null
+          timeout_ms: number | null
+          token: string | null
+          updated_at: string
+          user_id: string
+          webhook_token: string | null
+          webhook_url: string | null
+        }
+        Insert: {
+          base_url?: string | null
+          client_token?: string | null
+          company_name?: string | null
+          created_at?: string
+          id?: string
+          instance_id?: string | null
+          is_active?: boolean
+          last_error?: string | null
+          last_sync_at?: string | null
+          provider_type?: string
+          secret_key?: string | null
+          sender_number?: string | null
+          timeout_ms?: number | null
+          token?: string | null
+          updated_at?: string
+          user_id: string
+          webhook_token?: string | null
+          webhook_url?: string | null
+        }
+        Update: {
+          base_url?: string | null
+          client_token?: string | null
+          company_name?: string | null
+          created_at?: string
+          id?: string
+          instance_id?: string | null
+          is_active?: boolean
+          last_error?: string | null
+          last_sync_at?: string | null
+          provider_type?: string
+          secret_key?: string | null
+          sender_number?: string | null
+          timeout_ms?: number | null
+          token?: string | null
+          updated_at?: string
+          user_id?: string
+          webhook_token?: string | null
+          webhook_url?: string | null
+        }
+        Relationships: []
+      }
+      wa_message_log: {
+        Row: {
+          created_at: string
+          http_code: number | null
+          id: string
+          message: string
+          phone: string
+          provider: string
+          queue_id: string | null
+          request_payload: Json | null
+          response_payload: Json | null
+          sent_at: string
+          sent_by: string | null
+          status: string
+          template_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          http_code?: number | null
+          id?: string
+          message: string
+          phone: string
+          provider?: string
+          queue_id?: string | null
+          request_payload?: Json | null
+          response_payload?: Json | null
+          sent_at?: string
+          sent_by?: string | null
+          status?: string
+          template_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          http_code?: number | null
+          id?: string
+          message?: string
+          phone?: string
+          provider?: string
+          queue_id?: string | null
+          request_payload?: Json | null
+          response_payload?: Json | null
+          sent_at?: string
+          sent_by?: string | null
+          status?: string
+          template_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wa_message_log_queue_id_fkey"
+            columns: ["queue_id"]
+            isOneToOne: false
+            referencedRelation: "wa_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wa_message_log_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "wa_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wa_queue: {
+        Row: {
+          amount: number | null
+          attempts: number
+          client_id: string | null
+          created_at: string
+          customer_name: string
+          id: string
+          last_error: string | null
+          notes: string | null
+          phone: string
+          priority: number
+          product: string | null
+          purchase_date: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number | null
+          attempts?: number
+          client_id?: string | null
+          created_at?: string
+          customer_name: string
+          id?: string
+          last_error?: string | null
+          notes?: string | null
+          phone: string
+          priority?: number
+          product?: string | null
+          purchase_date?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number | null
+          attempts?: number
+          client_id?: string | null
+          created_at?: string
+          customer_name?: string
+          id?: string
+          last_error?: string | null
+          notes?: string | null
+          phone?: string
+          priority?: number
+          product?: string | null
+          purchase_date?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wa_queue_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "crm_clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wa_templates: {
+        Row: {
+          body: string
+          category: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

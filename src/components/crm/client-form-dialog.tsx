@@ -63,6 +63,8 @@ export function ClientFormDialog({
   const save = useMutation({
     mutationFn: async () => {
       if (!form.full_name.trim()) throw new Error("Nome é obrigatório");
+      const waDigits = (form.whatsapp || "").replace(/\D/g, "");
+      if (waDigits.length < 10) throw new Error("WhatsApp é obrigatório para o fluxo de CRM WhatsApp.");
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Sem sessão");
       const payload = {
@@ -109,7 +111,16 @@ export function ClientFormDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div><Label>Telefone</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
-            <div><Label>WhatsApp</Label><Input value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} /></div>
+            <div>
+              <Label>WhatsApp *</Label>
+              <Input
+                required
+                placeholder="(21) 99700-2538"
+                value={form.whatsapp}
+                onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
+              />
+              <p className="text-xs text-muted-foreground mt-1">Obrigatório para envio de templates via WhatsApp.</p>
+            </div>
           </div>
           <div><Label>E-mail</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
           <div>

@@ -437,9 +437,13 @@ export function generateSystemSpecLocal(prompt: string, category?: string): Syst
   // 1) Detecta módulos (explícitos do prompt + base da categoria + implícitos)
   const picked = detectIntent(prompt || "", key);
 
-  // 2) Garante entidades mínimas obrigatórias por categoria
+  // 2) Garante entidades mínimas obrigatórias por categoria.
+  //    IMPORTANTE: "saas" NÃO injeta subscriptions/plans/billing automaticamente
+  //    — só entram se o prompt pedir explicitamente (via MODULE_HINTS).
+  //    Isso impede que qualquer nicho (veterinária, restaurante, escola)
+  //    herde dashboards financeiros genéricos.
   if (key === "ecommerce") { picked.add("products"); picked.add("orders"); picked.add("cart"); }
-  if (key === "saas") { picked.add("users"); picked.add("subscriptions"); picked.add("plans"); }
+  if (key === "saas") { picked.add("users"); }
   if (key === "dashboard") { picked.add("datasets"); picked.add("metrics"); }
   if (key === "marketplace") { picked.add("marketplace"); picked.add("listings"); }
   if (key === "crm") { picked.add("contacts"); picked.add("deals"); picked.add("activities"); }

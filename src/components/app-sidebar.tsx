@@ -11,6 +11,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { supabase } from "@/integrations/supabase/client";
+import { useWaNotifications } from "@/hooks/use-wa-notifications";
+import { Badge } from "@/components/ui/badge";
 
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },

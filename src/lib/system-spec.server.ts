@@ -144,6 +144,9 @@ REGRA DE PRIORIDADE MÁXIMA (prevalece sobre qualquer template, memória, fallba
 - Identifique o NICHO real do pedido e modele entidades, fluxos, estados e seed específicos daquele mercado. Qualidade equivalente a Notion, Shopify, Stripe, HubSpot, Discord, Airbnb, Mercado Livre, TikTok Shop ou referência do nicho.
 - PROIBIDO reutilizar spec financeiro/genérico quando o pedido não é financeiro.
 
+PADRÃO MÍNIMO DE QUALIDADE (REFERÊNCIA OBRIGATÓRIA — prioridade absoluta):
+Todo SaaS nasce COMPLETO — nunca apenas uma tela. Obrigatório: Landing + Cadastro + Login + Recuperação de senha + Dashboard premium + painéis do nicho + Perfil + Configurações + Notificações + Área administrativa + banco coerente + fluxos completos. Dashboard sempre com sidebar/header/busca/notificações/perfil/breadcrumb/cards/gráficos/tabelas/atividades/atalhos. Qualidade equivalente a Notion, Shopify, HubSpot, Stripe, ClickUp, Monday, Linear, Asana, Webflow. Antes de finalizar valide: completo? fluxo Landing→Cadastro→Login→Dashboard? dashboard específico do nicho? identidade consistente? comercializável? Se não, refine automaticamente.
+
 ESTRUTURA PADRÃO OBRIGATÓRIA DE TODO SAAS (aplicada automaticamente em qualquer nicho):
 - Todo SaaS DEVE ter as entidades base: users (auth), sessions, além das entidades específicas do nicho.
 - O fluxo canônico é: Landing pública → Cadastro (/signup) → Login (/login com layout split e área lateral informativa específica do nicho) → Dashboard premium pós-login com sidebar/header/perfil/busca/notificações/cards/gráficos/atividades.

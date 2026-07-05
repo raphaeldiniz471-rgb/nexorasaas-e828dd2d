@@ -20,7 +20,7 @@ export const Route = createFileRoute("/api/public/webhooks/stripe/$gatewayId")({
       POST: async ({ request, params }) => {
         const body = await request.text();
         const gateway = await loadGateway(params.gatewayId, "stripe");
-        if (!gateway) return jsonResponse({ error: "unknown gateway" }, 404);
+        if (!gateway) return rejectWebhook("stripe", params.gatewayId, null, "unknown_gateway");
 
         const sigHeader = request.headers.get("stripe-signature") ?? "";
         const parts = Object.fromEntries(
@@ -31,24 +31,26 @@ export const Route = createFileRoute("/api/public/webhooks/stripe/$gatewayId")({
         );
 
         if (!gateway.webhook_secret)
-          return jsonResponse({ error: "webhook secret not configured" }, 401);
+          return rejectWebhook("stripe", params.gatewayId, gateway.user_id, "secret_not_configured");
         {
           const t = parts.t;
           const v1 = parts.v1;
-          if (!t || !v1) return jsonResponse({ error: "missing signature" }, 401);
-          // tolerance: 5 min
+          if (!t || !v1)
+            return rejectWebhook("stripe", params.gatewayId, gateway.user_id, "missing_signature");
+          // tolerance: 5 min (replay protection)
           const age = Math.abs(Date.now() / 1000 - Number(t));
           if (!Number.isFinite(age) || age > 300)
-            return jsonResponse({ error: "stale signature" }, 401);
+            return rejectWebhook("stripe", params.gatewayId, gateway.user_id, "stale_signature", { age });
           const expected = hmacHex(gateway.webhook_secret, `${t}.${body}`);
-          if (!safeEqual(expected, v1)) return jsonResponse({ error: "invalid signature" }, 401);
+          if (!safeEqual(expected, v1))
+            return rejectWebhook("stripe", params.gatewayId, gateway.user_id, "invalid_signature");
         }
 
         let payload: Record<string, unknown> = {};
         try {
           payload = JSON.parse(body);
         } catch {
-          return jsonResponse({ error: "invalid json" }, 400);
+          return rejectWebhook("stripe", params.gatewayId, gateway.user_id, "invalid_json");
         }
         const eventId = String(payload.id ?? crypto.randomUUID());
         const eventType = String(payload.type ?? "");

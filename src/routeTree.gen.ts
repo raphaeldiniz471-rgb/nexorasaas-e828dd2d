@@ -23,6 +23,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
+import { Route as ApiCreativeImageRouteImport } from './routes/api/creative-image'
 import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
 import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
@@ -136,6 +137,11 @@ const SSlugRoute = SSlugRouteImport.update({
 const ObrigadoQueueIdRoute = ObrigadoQueueIdRouteImport.update({
   id: '/obrigado/$queueId',
   path: '/obrigado/$queueId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCreativeImageRoute = ApiCreativeImageRouteImport.update({
+  id: '/api/creative-image',
+  path: '/api/creative-image',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAssistantChatRoute = ApiAssistantChatRouteImport.update({
@@ -418,6 +424,7 @@ export interface FileRoutesByFullPath {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
+  '/api/creative-image': typeof ApiCreativeImageRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/sys/$projectId': typeof SysProjectIdRoute
@@ -477,6 +484,7 @@ export interface FileRoutesByTo {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
+  '/api/creative-image': typeof ApiCreativeImageRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/sys/$projectId': typeof SysProjectIdRoute
@@ -539,6 +547,7 @@ export interface FileRoutesById {
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/_authenticated/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
+  '/api/creative-image': typeof ApiCreativeImageRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/sys/$projectId': typeof SysProjectIdRoute
@@ -601,6 +610,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/saude-nexora'
     | '/api/assistant-chat'
+    | '/api/creative-image'
     | '/obrigado/$queueId'
     | '/s/$slug'
     | '/sys/$projectId'
@@ -660,6 +670,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/saude-nexora'
     | '/api/assistant-chat'
+    | '/api/creative-image'
     | '/obrigado/$queueId'
     | '/s/$slug'
     | '/sys/$projectId'
@@ -721,6 +732,7 @@ export interface FileRouteTypes {
     | '/_authenticated/relatorios'
     | '/_authenticated/saude-nexora'
     | '/api/assistant-chat'
+    | '/api/creative-image'
     | '/obrigado/$queueId'
     | '/s/$slug'
     | '/sys/$projectId'
@@ -760,6 +772,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAssistantChatRoute: typeof ApiAssistantChatRoute
+  ApiCreativeImageRoute: typeof ApiCreativeImageRoute
   ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
   SSlugRoute: typeof SSlugRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
@@ -876,6 +889,13 @@ declare module '@tanstack/react-router' {
       path: '/obrigado/$queueId'
       fullPath: '/obrigado/$queueId'
       preLoaderRoute: typeof ObrigadoQueueIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/creative-image': {
+      id: '/api/creative-image'
+      path: '/api/creative-image'
+      fullPath: '/api/creative-image'
+      preLoaderRoute: typeof ApiCreativeImageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/assistant-chat': {
@@ -1313,6 +1333,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAssistantChatRoute: ApiAssistantChatRoute,
+  ApiCreativeImageRoute: ApiCreativeImageRoute,
   ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,
   SSlugRoute: SSlugRoute,
   SysProjectIdRoute: SysProjectIdRoute,

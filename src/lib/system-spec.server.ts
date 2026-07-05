@@ -329,6 +329,8 @@ export async function generateSystemSpec(
   };
   (base as unknown as { blueprint?: unknown }).blueprint = synth;
   const { composeUI } = await import("./ui-composer.server");
-  return composeUI(base, category ?? "saas");
+  const { detectNiche } = await import("./niche-library.server");
+  const fbPack = detectNiche(prompt);
+  return composeUI(base, category ?? "saas", fbPack ?? undefined);
 }
 

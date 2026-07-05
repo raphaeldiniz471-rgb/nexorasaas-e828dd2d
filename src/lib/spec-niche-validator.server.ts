@@ -1,0 +1,96 @@
+/**
+ * VALIDADOR DE COMPLETUDE POR NICHO — recebe o SystemSpec já gerado + o
+ * NichePack detectado e verifica se as entidades essenciais, páginas típicas
+ * e KPIs do domínio foram cobertos. Devolve lacunas e sugestões de refino.
+ */
+import type { NichePack } from "./niche-library.server";
+
+type LoosePage = { slug?: string; title?: string; type?: string; sections?: unknown[] };
+type LooseNav = { route?: string; label?: string };
+type LooseEntity = { name?: string };
+type LooseModule = { name?: string };
+type LooseSpec = {
+  entities?: LooseEntity[];
+  modules?: LooseModule[];
+  pages?: LoosePage[];
+  navigation?: LooseNav[];
+  blueprint?: { pages?: LoosePage[]; kpis?: string[] };
+};
+
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+
+export type NicheValidation = {
+  ok: boolean;
+  score: number;
+  gaps: string[];
+  suggestions: string[];
+};
+
+export function validateSpecAgainstNiche(spec: LooseSpec, pack: NichePack): NicheValidation {
+  const gaps: string[] = [];
+  const suggestions: string[] = [];
+
+  const specEntities = new Set((spec.entities ?? []).map((e) => norm(e?.name ?? "")));
+  const missingEntities = pack.entities.filter((e) => !specEntities.has(norm(e)));
+  if (missingEntities.length) {
+    gaps.push(`Entidades ausentes: ${missingEntities.join(", ")}`);
+    suggestions.push(`Adicione ao banco/entidades do spec: ${missingEntities.join(", ")}`);
+  }
+
+  const specModuleNames = new Set((spec.modules ?? []).map((m) => norm(m?.name ?? "")));
+  const missingModules = pack.modules.filter((m) => !specModuleNames.has(norm(m)));
+  if (missingModules.length >= Math.ceil(pack.modules.length / 2)) {
+    gaps.push(`Módulos essenciais ausentes: ${missingModules.join(", ")}`);
+    suggestions.push(`Crie módulos com entidades reais: ${missingModules.join(" · ")}`);
+  }
+
+  const pages: LoosePage[] = [...(spec.pages ?? []), ...(spec.blueprint?.pages ?? [])];
+  const pageSlugs = new Set(pages.map((p) => norm(p?.slug ?? "")));
+  const missingPages = pack.pages.filter((pg) => !pageSlugs.has(norm(pg.slug)));
+  if (missingPages.length) {
+    gaps.push(`Páginas típicas ausentes: ${missingPages.map((p) => p.slug).join(", ")}`);
+    suggestions.push(
+      "Inclua no blueprint as páginas do nicho com sections mínimas: " +
+        missingPages.map((p) => `${p.slug} [${p.type}] → ${p.sections.join(",")}`).join(" | "),
+    );
+  }
+
+  const emptyPages = pages.filter((p) => !(p?.sections ?? []).length).map((p) => p?.slug ?? "?");
+  if (emptyPages.length) {
+    gaps.push(`Páginas sem seções: ${emptyPages.slice(0, 6).join(", ")}`);
+    suggestions.push("Toda página listada deve ter ao menos 2 sections (kpi-grid/table/form/gallery/chart-*) coerentes com sua função.");
+  }
+
+  const nav = spec.navigation ?? [];
+  const orphanNav = nav
+    .map((n) => (n?.route ?? "").toString())
+    .filter((r) => r && !pageSlugs.has(norm(r)));
+  if (orphanNav.length) {
+    gaps.push(`Rotas de navegação sem página correspondente: ${orphanNav.slice(0, 6).join(", ")}`);
+    suggestions.push("Toda entrada em navigation.route deve ter uma page.slug equivalente.");
+  }
+
+  const kpis = spec.blueprint?.kpis ?? [];
+  const hasNicheKpi = pack.kpis.some((k) => kpis.some((sk) => norm(sk).includes(norm(k.split(" ")[0]))));
+  if (!hasNicheKpi && kpis.length) {
+    gaps.push("KPIs genéricos — nenhum KPI típico do nicho detectado");
+    suggestions.push(`Use KPIs do domínio: ${pack.kpis.join(" · ")}`);
+  }
+
+  const totalChecks = 5;
+  const failed = gaps.length;
+  const score = Math.max(0, (totalChecks - failed) / totalChecks);
+  return { ok: failed === 0, score, gaps, suggestions };
+}
+
+export function validationToRetryDirective(v: NicheValidation, pack: NichePack): string {
+  if (v.ok) return "";
+  return [
+    `═══ REFINO OBRIGATÓRIO — nicho ${pack.label} ═══`,
+    "A versão anterior foi REPROVADA pelo validador de completude do nicho. Corrija integralmente:",
+    ...v.gaps.map((g) => `- ${g}`),
+    "AJUSTES:",
+    ...v.suggestions.map((s) => `- ${s}`),
+    "Refaça o spec preservando o que já estava correto e adicionando o que falta. Não remova telas já solicitadas pelo usuário.",
+  ].join("\n");
+}

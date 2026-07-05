@@ -404,7 +404,19 @@ export function getNicheByKey(key: string | null | undefined): NichePack | null 
   return KEY_TO_PACK.get(key.toLowerCase()) ?? null;
 }
 
+const VISUAL_REFERENCES: Record<string, string> = {
+  clinica: "Sidebar rosa/roxo suave, header com busca + notificações, KPIs (Consultas hoje / Pacientes / Pacientes hoje / Receita), 2 gráficos (barra + donut de especialidades), agenda semanal colorida por profissional, tabela de pacientes com avatar, prontuário com abas (Resumo, Consultas, Exames, Receitas) + histórico clínico em timeline.",
+  restaurante: "Sidebar escura âmbar, dashboard com KPIs (Pedidos hoje / Faturamento / Ticket médio / Mesas ocupadas), gráfico de faturamento + donut por canal (Salão/Delivery/Balcão), tabela de pedidos com status colorido, cardápio em cards com foto/preço/switch ativo, cozinha em kanban (Novos → Em preparo → Prontos).",
+  academia: "Sidebar verde escura, KPIs (Alunos ativos / Check-ins hoje / Novos alunos / Receita), gráfico de check-ins últimos 7 dias + donut por plano, lista de alunos com plano + vencimento + status, treinos em cards (Treino A/B/C/D com exercícios), financeiro com receitas/despesas/saldo e evolução.",
+  petshop: "Sidebar roxa clara, KPIs (Agendamentos / Pets / Emergências / Faturamento), gráfico mensal + donut de atendimentos por tipo, agenda semanal colorida, tabela de pets (Nome, Tutor, Espécie, Raça, Ações), consultas em lista com veterinário + status, vacinas em atraso destacadas.",
+  crm: "Sidebar azul, KPIs (Leads / Oportunidades / Negociações / Faturamento), funil de vendas em barras horizontais + conversão por etapa, pipeline em kanban (Novo Lead → Qualificação → Proposta → Negociação → Fechado), lista de leads (Nome, Empresa, Origem, Status), relatórios com taxa de conversão + ciclo médio + ticket médio.",
+  ecommerce: "Sidebar clara, KPIs (Vendas hoje / Pedidos / Clientes / Ticket médio), gráfico de vendas últimos 7 dias + donut por canal, lista de pedidos com pagamento/entrega colorido, produtos em cards com foto/preço/estoque, clientes com total gasto e nº pedidos.",
+  marketplace: "Home pública tipo Mercado Livre + área do vendedor com KPIs (GMV, comissão, pedidos), catálogo, gestão de anúncios, mensagens, avaliações, financeiro com saques.",
+  imobiliaria: "Grid de imóveis com fotos, filtros (tipo, quartos, preço), mapa, ficha detalhada (galeria + descrição + características), agenda de visitas, contratos, corretores.",
+};
+
 export function nichePackToDirective(pack: NichePack): string {
+  const visual = VISUAL_REFERENCES[pack.key];
   return [
     `═══ BIBLIOTECA DO NICHO: ${pack.label} (${pack.key}) ═══`,
     "Restrições OBRIGATÓRIAS deste nicho (aplicar SEM negociação, exceto se o prompt do usuário contradizer explicitamente):",
@@ -417,6 +429,8 @@ export function nichePackToDirective(pack: NichePack): string {
     `- Integrações típicas: ${pack.integrations.join(", ")}.`,
     `- Navegação sugerida: ${pack.navigation.join(" › ")}.`,
     `- Sugestão de design: mood=${pack.mood}, font=${pack.font}, density=${pack.density} (varie tonalidades específicas para o negócio pedido; nunca copie a mesma paleta em dois projetos).`,
+    visual ? `\n═══ REFERÊNCIA VISUAL OBRIGATÓRIA (${pack.key}) ═══\n${visual}\nReproduza este nível de organização, densidade de informação e componentização. NÃO copie literalmente — recrie com identidade própria mantendo layout, hierarquia, tipos de gráficos, colunas de tabela e fluxos.` : "",
     "PROIBIDO substituir estas entidades/módulos por CRUDs genéricos ou por template financeiro. Cada tela deve refletir a operação real deste segmento.",
-  ].join("\n");
+    "PROIBIDO entregar apenas Dashboard + Usuários + Configurações. TODA entidade listada acima DEVE ter: listagem (filtros/pesquisa/paginação/botão Novo), detalhe, criação, edição, exclusão — CRUD completo real.",
+  ].filter(Boolean).join("\n");
 }

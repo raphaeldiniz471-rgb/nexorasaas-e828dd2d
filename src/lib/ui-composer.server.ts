@@ -222,7 +222,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
  * das páginas que a IA já definiu. NÃO injeta páginas, navegação ou módulos
  * extras (IA é a fonte única da arquitetura).
  */
-export function composeUI(spec: SystemSpec, category: string): SystemSpec {
+export function composeUI(spec: SystemSpec, category: string, pack?: NichePack): SystemSpec {
   const blueprint = (spec as unknown as { blueprint?: Blueprint }).blueprint;
   if (!blueprint) return spec;
 

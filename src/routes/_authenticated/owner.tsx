@@ -56,12 +56,18 @@ function OwnerContent() {
   const setPlanFn = useServerFn(ownerSetPlan);
   const setRoleFn = useServerFn(ownerSetRole);
   const adjustFn = useServerFn(ownerAdjustCredits);
+  const seriesFn = useServerFn(ownerSeries);
+  const logFn = useServerFn(ownerAdminLog);
+  const suspendFn = useServerFn(ownerSuspendUser);
+  const deleteFn = useServerFn(ownerDeleteUser);
 
   const [q, setQ] = useState("");
   const [plan, setPlan] = useState<"all" | "free" | "pro">("all");
   const [role, setRole] = useState<"all" | "owner" | "admin" | "user">("all");
+  const [days, setDays] = useState<number>(30);
   const [openUser, setOpenUser] = useState<OwnerUserRow | null>(null);
   const [confirm, setConfirm] = useState<{ title: string; description: string; onConfirm: () => void } | null>(null);
+  const feed = useOwnerRealtime(true);
 
   const metrics = useQuery({ queryKey: ["owner-metrics"], queryFn: () => metricsFn() });
   const users = useQuery({

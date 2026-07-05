@@ -147,42 +147,72 @@ function dashboardByCategory(category: string, entities: string[]): Section[] {
 
 function sectionsForPage(page: BlueprintPage, category: string, entities: string[]): Section[] {
   const t = (page.type || "").toLowerCase();
-  const slug = (page.slug || "").toLowerCase();
-  if (t === "dashboard" || slug === "dashboard" || slug === "home")
-    return dashboardByCategory(category, entities);
-  if (t === "list" || slug === "notifications")
+  const slug = (page.slug || "").toLowerCase().replace(/^\/+|\/+$/g, "");
+  const entity = page.module ?? entities[0];
+
+  // Landing pública separada do dashboard (nunca colapsar).
+  if (t === "landing" || slug === "" || slug === "home" || slug === "index" ||
+      slug === "landing" || slug === "inicio")
     return [
-      { kind: "table", title: page.title, data: page.module ?? entities[0] },
-      { kind: "activity-feed", title: "Histórico" },
+      { kind: "hero", title: page.title },
+      { kind: "benefits", title: "Benefícios" },
+      { kind: "features", title: "Recursos" },
+      { kind: "testimonials", title: "Depoimentos" },
+      { kind: "pricing", title: "Planos" },
+      { kind: "faq", title: "Perguntas frequentes" },
+      { kind: "cta", title: "Comece agora" },
+      { kind: "footer", title: "" },
+    ];
+  if (t === "auth" || /^(signup|login|cadastro|entrar|recuperar-senha|reset)$/.test(slug))
+    return [
+      { kind: "auth-split", title: page.title },
+      { kind: "form", title: page.title, data: entity },
+    ];
+  if (t === "dashboard" || slug === "dashboard" || slug === "painel")
+    return dashboardByCategory(category, entities);
+  if (t === "list" || slug === "notifications" || slug === "notificacoes")
+    return [
+      { kind: "page-header", title: page.title, data: entity },
+      { kind: "filters", title: "Filtros", data: entity },
+      { kind: "table", title: page.title, data: entity },
+      { kind: "pagination", title: "" },
+      { kind: "form", title: `Novo ${page.title}`, data: entity },
     ];
   if (t === "form")
-    return [{ kind: "form", title: page.title, data: page.module ?? entities[0] }];
+    return [
+      { kind: "page-header", title: page.title, data: entity },
+      { kind: "form", title: page.title, data: entity },
+    ];
   if (t === "detail")
     return [
-      { kind: "detail", title: page.title, data: page.module ?? entities[0] },
+      { kind: "detail", title: page.title, data: entity },
       { kind: "tabs", title: "Mais informações" },
+      { kind: "timeline", title: "Histórico", data: entity },
+      { kind: "activity-feed", title: "Atividade" },
     ];
-  if (t === "report" || slug === "reports")
+  if (t === "report" || slug === "reports" || slug === "relatorios")
     return [
       { kind: "kpi-grid", title: "Resumo" },
       { kind: "chart-line", title: "Tendência" },
       { kind: "chart-bar", title: "Comparativo" },
-      { kind: "table", title: "Detalhamento" },
+      { kind: "table", title: "Detalhamento", data: entity },
     ];
-  if (t === "settings" || slug === "settings" || slug === "profile")
+  if (t === "settings" || slug === "settings" || slug === "configuracoes" ||
+      slug === "profile" || slug === "perfil")
     return [
       { kind: "tabs", title: page.title },
       { kind: "settings-form", title: "Preferências" },
     ];
-  if (slug === "integrations")
+  if (slug === "integrations" || slug === "integracoes")
     return [{ kind: "integrations", title: "Integrações disponíveis" }];
-  if (slug === "calendar" || t === "calendar")
-    return [{ kind: "calendar", title: page.title }];
-  if (slug === "kanban" || t === "kanban")
-    return [{ kind: "kanban", title: page.title, data: entities[0] }];
+  if (slug === "calendar" || t === "calendar" || slug === "agenda")
+    return [{ kind: "calendar", title: page.title }, { kind: "form", title: "Novo evento", data: entity }];
+  if (slug === "kanban" || t === "kanban" || slug === "board")
+    return [{ kind: "kanban", title: page.title, data: entity }, { kind: "filters", title: "Filtros" }];
   if (slug === "chat" || t === "chat") return [{ kind: "chat", title: page.title }];
   return [
     { kind: "kpi-grid", title: page.title },
+    { kind: "table", title: page.title, data: entity },
     { kind: "activity-feed", title: "Atividade" },
   ];
 }

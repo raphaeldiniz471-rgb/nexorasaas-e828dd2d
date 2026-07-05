@@ -1,22 +1,31 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "crypto";
 
-function verifySignature(req: Request, dataId: string | null): boolean {
+function verifySignature(
+  req: Request,
+  dataId: string | null,
+): { ok: true } | { ok: false; reason: "missing_signature" | "stale_signature" | "invalid_signature" } {
   const secret = process.env.MP_WEBHOOK_SECRET;
-  if (!secret) return false;
+  if (!secret) return { ok: false, reason: "missing_signature" };
   const sig = req.headers.get("x-signature");
   const reqId = req.headers.get("x-request-id");
-  if (!sig || !reqId || !dataId) return false;
+  if (!sig || !reqId || !dataId) return { ok: false, reason: "missing_signature" };
   const parts = Object.fromEntries(sig.split(",").map((p) => p.trim().split("=")));
   const ts = parts.ts;
   const v1 = parts.v1;
-  if (!ts || !v1) return false;
+  if (!ts || !v1) return { ok: false, reason: "missing_signature" };
+  // Replay protection: reject timestamps outside a 5-minute window.
+  const age = Math.abs(Date.now() / 1000 - Number(ts) / 1000);
+  if (!Number.isFinite(age) || age > 300) return { ok: false, reason: "stale_signature" };
   const manifest = `id:${dataId};request-id:${reqId};ts:${ts};`;
   const expected = createHmac("sha256", secret).update(manifest).digest("hex");
   try {
-    return timingSafeEqual(Buffer.from(v1, "hex"), Buffer.from(expected, "hex"));
+    const a = Buffer.from(v1, "hex");
+    const b = Buffer.from(expected, "hex");
+    if (a.length !== b.length) return { ok: false, reason: "invalid_signature" };
+    return timingSafeEqual(a, b) ? { ok: true } : { ok: false, reason: "invalid_signature" };
   } catch {
-    return false;
+    return { ok: false, reason: "invalid_signature" };
   }
 }
 

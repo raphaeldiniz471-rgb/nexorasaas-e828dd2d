@@ -16,18 +16,12 @@ import { Badge } from "@/components/ui/badge";
 
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "CRM Nexora", url: "/crm", icon: Users },
   { title: "Finanças", url: "/financas", icon: Wallet },
   { title: "Central de Pagamentos", url: "/pagamentos", icon: CreditCard },
   { title: "Agendamentos", url: "/agendamentos", icon: Calendar },
   { title: "Mensagens", url: "/mensagens", icon: MessageSquare },
-  { title: "WhatsApp CRM", url: "/whatsapp", icon: MessageCircle },
-  { title: "Portfólio", url: "/portfolio", icon: ImageIcon },
   { title: "Criador IA", url: "/ai-builder", icon: Rocket },
   { title: "Criativos IA", url: "/criativos", icon: Film },
-
-  { title: "Biblioteca Design", url: "/biblioteca", icon: Library },
-  { title: "IA Nexora", url: "/ia", icon: Sparkles },
   { title: "Assistente Nexora", url: "/assistente", icon: Bot },
   { title: "Cursos", url: "/cursos", icon: GraduationCap },
 ] as const;

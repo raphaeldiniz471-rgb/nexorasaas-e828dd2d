@@ -201,3 +201,125 @@ export const ownerAdjustCredits = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+// ============ FASE 2 ============
+
+export const ownerSeries = createServerFn({ method: "GET" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: { days?: number } | undefined) => ({ days: Math.min(365, Math.max(7, d?.days ?? 30)) }))
+  .handler(async ({ data, context }) => {
+    await ensureOwner(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const since = new Date(Date.now() - data.days * 86400000).toISOString();
+
+    const { data: list } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const users = list?.users ?? [];
+    const { data: ledger } = await supabaseAdmin
+      .from("nexora_credit_ledger")
+      .select("delta,created_at")
+      .lt("delta", 0)
+      .gte("created_at", since);
+
+    // Build day buckets
+    const days: { date: string; signups: number; consumed: number }[] = [];
+    const byDay = new Map<string, { signups: number; consumed: number }>();
+    for (let i = data.days - 1; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 86400000);
+      const key = d.toISOString().slice(0, 10);
+      byDay.set(key, { signups: 0, consumed: 0 });
+      days.push({ date: key, signups: 0, consumed: 0 });
+    }
+    for (const u of users) {
+      const key = (u.created_at ?? "").slice(0, 10);
+      const b = byDay.get(key);
+      if (b) b.signups += 1;
+    }
+    for (const l of ledger ?? []) {
+      const key = (l.created_at ?? "").slice(0, 10);
+      const b = byDay.get(key);
+      if (b) b.consumed += Math.abs(l.delta ?? 0);
+    }
+    return days.map((d) => ({ date: d.date, ...byDay.get(d.date)! }));
+  });
+
+export const ownerAdminLog = createServerFn({ method: "GET" })
+  .middleware([requireVerifiedAuth])
+  .handler(async ({ context }) => {
+    await ensureOwner(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("nexora_admin_actions")
+      .select("id,admin_id,target_user_id,action,daily_delta,bonus_delta,reason,note,created_at")
+      .order("created_at", { ascending: false })
+      .limit(100);
+    return data ?? [];
+  });
+
+export const ownerUserDetail = createServerFn({ method: "GET" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: { userId: string }) => d)
+  .handler(async ({ data, context }) => {
+    await ensureOwner(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ data: u }, { data: prof }, { data: cred }, { data: roles }, { data: ledger }, { data: actions }, { data: projects }, { data: susp }] = await Promise.all([
+      supabaseAdmin.auth.admin.getUserById(data.userId),
+      supabaseAdmin.from("profiles").select("full_name,avatar_url,plan,created_at,last_seen_at").eq("id", data.userId).maybeSingle(),
+      supabaseAdmin.from("nexora_credits").select("daily_balance,bonus_balance").eq("user_id", data.userId).maybeSingle(),
+      supabaseAdmin.from("user_roles").select("role").eq("user_id", data.userId),
+      supabaseAdmin.from("nexora_credit_ledger").select("id,delta,kind,description,created_at").eq("user_id", data.userId).order("created_at", { ascending: false }).limit(50),
+      supabaseAdmin.from("nexora_admin_actions").select("id,action,daily_delta,bonus_delta,reason,created_at,admin_id").eq("target_user_id", data.userId).order("created_at", { ascending: false }).limit(50),
+      supabaseAdmin.from("ai_builder_projects").select("id,name,status,created_at").eq("user_id", data.userId).order("created_at", { ascending: false }).limit(20),
+      supabaseAdmin.from("user_suspensions").select("suspended,reason,created_at").eq("user_id", data.userId).order("created_at", { ascending: false }).limit(1),
+    ]);
+    const roleSet = new Set((roles ?? []).map((r) => r.role as string));
+    const role: "owner" | "admin" | "user" = roleSet.has("owner") ? "owner" : roleSet.has("admin") ? "admin" : "user";
+    return {
+      id: data.userId,
+      email: u?.user?.email ?? null,
+      banned_until: (u?.user as { banned_until?: string | null } | undefined)?.banned_until ?? null,
+      profile: prof ?? null,
+      credits: cred ?? { daily_balance: 0, bonus_balance: 0 },
+      role,
+      ledger: ledger ?? [],
+      actions: actions ?? [],
+      projects: projects ?? [],
+      last_sign_in_at: u?.user?.last_sign_in_at ?? null,
+      created_at: u?.user?.created_at ?? null,
+      suspension: susp?.[0] ?? null,
+    };
+  });
+
+export const ownerSuspendUser = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: { userId: string; suspend: boolean; reason?: string }) => d)
+  .handler(async ({ data, context }) => {
+    await ensureOwner(context.userId);
+    if (data.userId === context.userId) throw new Error("CANNOT_CHANGE_SELF");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, {
+      ban_duration: data.suspend ? "876000h" : "none",
+    });
+    if (error) throw new Error(error.message);
+    await supabaseAdmin.from("user_suspensions").insert({
+      user_id: data.userId,
+      suspended: data.suspend,
+      reason: data.reason ?? null,
+      by_admin: context.userId,
+    });
+    return { ok: true };
+  });
+
+export const ownerDeleteUser = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: { userId: string }) => d)
+  .handler(async ({ data, context }) => {
+    await ensureOwner(context.userId);
+    if (data.userId === context.userId) throw new Error("CANNOT_CHANGE_SELF");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Refuse to delete another owner
+    const { data: r } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", data.userId).eq("role", "owner").maybeSingle();
+    if (r) throw new Error("CANNOT_DELETE_OWNER");
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });

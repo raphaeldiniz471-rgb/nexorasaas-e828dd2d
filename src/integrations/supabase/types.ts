@@ -3328,6 +3328,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      user_api_keys_get_masked: { Args: { _id: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user" | "owner"

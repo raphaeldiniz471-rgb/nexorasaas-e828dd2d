@@ -22,10 +22,16 @@ export const getUserApiKey = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
+    // Never return raw field values. Fetch safe columns via user client (RLS-protected),
+    // then load masked preview via SECURITY DEFINER RPC.
     const { data: row, error } = await context.supabase
-      .from("user_api_keys").select("*").eq("id", data.id).maybeSingle();
+      .from("user_api_keys")
+      .select("id,provider,label,status,last_tested_at,created_at,project_id,user_id")
+      .eq("id", data.id).maybeSingle();
     if (error) throw new Error(error.message);
-    return row;
+    if (!row) return null;
+    const { data: masked } = await context.supabase.rpc("user_api_keys_get_masked" as never, { _id: data.id } as never);
+    return { ...row, fields_preview: (masked ?? {}) as Record<string, string> };
   });
 
 export const saveUserApiKey = createServerFn({ method: "POST" })

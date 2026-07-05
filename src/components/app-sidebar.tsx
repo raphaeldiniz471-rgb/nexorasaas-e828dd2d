@@ -83,16 +83,23 @@ export function AppSidebar() {
           <SidebarGroupLabel>Plataforma</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {items.map((item) => {
-                const isWa = item.url === "/whatsapp";
-                const showBadge = isWa && waPending > 0;
-                return (
+              {items.map((item) => (
                 <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton asChild isActive={isActive(item.url)}>
                     <Link to={item.url} className="flex items-center gap-2">
                       <item.icon className="h-4 w-4" />
                       {!collapsed && <span className="flex-1">{item.title}</span>}
-                      {showBadge && (
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+              {(isOwner || isAffiliate) && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isActive("/whatsapp")}>
+                    <Link to="/whatsapp" className="flex items-center gap-2">
+                      <MessageCircle className="h-4 w-4" />
+                      {!collapsed && <span className="flex-1">WhatsApp CRM</span>}
+                      {waPending > 0 && (
                         <Badge variant="secondary" className="ml-auto bg-emerald-500/20 text-emerald-500 h-5 px-1.5 text-[10px]">
                           {waPending}
                         </Badge>
@@ -100,11 +107,21 @@ export function AppSidebar() {
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-                );
-              })}
+              )}
+              {isOwner && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isActive("/biblioteca")}>
+                    <Link to="/biblioteca" className="flex items-center gap-2">
+                      <Library className="h-4 w-4" />
+                      {!collapsed && <span className="flex-1">Biblioteca Design</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
 
         {isAdmin && (
           <SidebarGroup>

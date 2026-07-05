@@ -16,18 +16,12 @@ import { Badge } from "@/components/ui/badge";
 
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "CRM Nexora", url: "/crm", icon: Users },
   { title: "Finanças", url: "/financas", icon: Wallet },
   { title: "Central de Pagamentos", url: "/pagamentos", icon: CreditCard },
   { title: "Agendamentos", url: "/agendamentos", icon: Calendar },
   { title: "Mensagens", url: "/mensagens", icon: MessageSquare },
-  { title: "WhatsApp CRM", url: "/whatsapp", icon: MessageCircle },
-  { title: "Portfólio", url: "/portfolio", icon: ImageIcon },
   { title: "Criador IA", url: "/ai-builder", icon: Rocket },
   { title: "Criativos IA", url: "/criativos", icon: Film },
-
-  { title: "Biblioteca Design", url: "/biblioteca", icon: Library },
-  { title: "IA Nexora", url: "/ia", icon: Sparkles },
   { title: "Assistente Nexora", url: "/assistente", icon: Bot },
   { title: "Cursos", url: "/cursos", icon: GraduationCap },
 ] as const;
@@ -47,6 +41,7 @@ export function AppSidebar() {
   const isActive = (url: string) => pathname === url || pathname.startsWith(url + "/");
   const [isAdmin, setIsAdmin] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
+  const [isAffiliate, setIsAffiliate] = useState(false);
   const { pending: waPending } = useWaNotifications();
 
   useEffect(() => {
@@ -57,6 +52,7 @@ export function AppSidebar() {
       const roles = new Set((data ?? []).map((r) => r.role as string));
       setIsAdmin(roles.has("admin") || roles.has("owner"));
       setIsOwner(roles.has("owner"));
+      setIsAffiliate(roles.has("affiliate") || roles.has("afiliado"));
     })();
   }, []);
 
@@ -87,16 +83,23 @@ export function AppSidebar() {
           <SidebarGroupLabel>Plataforma</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {items.map((item) => {
-                const isWa = item.url === "/whatsapp";
-                const showBadge = isWa && waPending > 0;
-                return (
+              {items.map((item) => (
                 <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton asChild isActive={isActive(item.url)}>
                     <Link to={item.url} className="flex items-center gap-2">
                       <item.icon className="h-4 w-4" />
                       {!collapsed && <span className="flex-1">{item.title}</span>}
-                      {showBadge && (
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+              {(isOwner || isAffiliate) && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isActive("/whatsapp")}>
+                    <Link to="/whatsapp" className="flex items-center gap-2">
+                      <MessageCircle className="h-4 w-4" />
+                      {!collapsed && <span className="flex-1">WhatsApp CRM</span>}
+                      {waPending > 0 && (
                         <Badge variant="secondary" className="ml-auto bg-emerald-500/20 text-emerald-500 h-5 px-1.5 text-[10px]">
                           {waPending}
                         </Badge>
@@ -104,11 +107,21 @@ export function AppSidebar() {
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-                );
-              })}
+              )}
+              {isOwner && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isActive("/biblioteca")}>
+                    <Link to="/biblioteca" className="flex items-center gap-2">
+                      <Library className="h-4 w-4" />
+                      {!collapsed && <span className="flex-1">Biblioteca Design</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
 
         {isAdmin && (
           <SidebarGroup>

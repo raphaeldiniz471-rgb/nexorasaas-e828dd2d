@@ -1,22 +1,31 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "crypto";
 
-function verifySignature(req: Request, dataId: string | null): boolean {
+function verifySignature(
+  req: Request,
+  dataId: string | null,
+): { ok: true } | { ok: false; reason: "missing_signature" | "stale_signature" | "invalid_signature" } {
   const secret = process.env.MP_WEBHOOK_SECRET;
-  if (!secret) return false;
+  if (!secret) return { ok: false, reason: "missing_signature" };
   const sig = req.headers.get("x-signature");
   const reqId = req.headers.get("x-request-id");
-  if (!sig || !reqId || !dataId) return false;
+  if (!sig || !reqId || !dataId) return { ok: false, reason: "missing_signature" };
   const parts = Object.fromEntries(sig.split(",").map((p) => p.trim().split("=")));
   const ts = parts.ts;
   const v1 = parts.v1;
-  if (!ts || !v1) return false;
+  if (!ts || !v1) return { ok: false, reason: "missing_signature" };
+  // Replay protection: reject timestamps outside a 5-minute window.
+  const age = Math.abs(Date.now() / 1000 - Number(ts) / 1000);
+  if (!Number.isFinite(age) || age > 300) return { ok: false, reason: "stale_signature" };
   const manifest = `id:${dataId};request-id:${reqId};ts:${ts};`;
   const expected = createHmac("sha256", secret).update(manifest).digest("hex");
   try {
-    return timingSafeEqual(Buffer.from(v1, "hex"), Buffer.from(expected, "hex"));
+    const a = Buffer.from(v1, "hex");
+    const b = Buffer.from(expected, "hex");
+    if (a.length !== b.length) return { ok: false, reason: "invalid_signature" };
+    return timingSafeEqual(a, b) ? { ok: true } : { ok: false, reason: "invalid_signature" };
   } catch {
-    return false;
+    return { ok: false, reason: "invalid_signature" };
   }
 }
 
@@ -55,8 +64,19 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
           payload.data?.id || url.searchParams.get("id") || url.searchParams.get("data.id") || null;
         const eventId = String(payload.id ?? `${type}:${dataId}`);
 
-        if (!verifySignature(request, dataId)) {
-          return new Response("invalid signature", { status: 401 });
+        const verified = verifySignature(request, dataId);
+        if (!verified.ok) {
+          try {
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            await supabaseAdmin.from("security_events").insert({
+              actor_id: null,
+              target_user_id: null,
+              event: "payment_webhook.rejected",
+              severity: "warning",
+              metadata: { gateway: "mercadopago", route: "mp", reason: verified.reason },
+            });
+          } catch { /* never break webhook on audit failure */ }
+          return new Response(verified.reason, { status: 401 });
         }
         if (!dataId) return new Response("ok");
 

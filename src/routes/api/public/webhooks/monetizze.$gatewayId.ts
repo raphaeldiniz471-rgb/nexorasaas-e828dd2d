@@ -6,6 +6,7 @@ import {
   mapStatus,
   optionsResponse,
   recordEvent,
+  rejectWebhook,
   safeEqual,
   upsertSale,
 } from "@/lib/payment-webhooks.server";
@@ -33,16 +34,16 @@ export const Route = createFileRoute("/api/public/webhooks/monetizze/$gatewayId"
       OPTIONS: async () => optionsResponse(),
       POST: async ({ request, params }) => {
         const gateway = await loadGateway(params.gatewayId, "monetizze");
-        if (!gateway) return jsonResponse({ error: "unknown gateway" }, 404);
+        if (!gateway) return rejectWebhook("monetizze", params.gatewayId, null, "unknown_gateway");
 
         const payload = await parseBody(request);
 
         if (!gateway.webhook_secret)
-          return jsonResponse({ error: "webhook secret not configured" }, 401);
+          return rejectWebhook("monetizze", params.gatewayId, gateway.user_id, "secret_not_configured");
         {
           const chave = String(payload.chave ?? "") || (request.headers.get("verificador") ?? "");
           if (!safeEqual(chave, gateway.webhook_secret)) {
-            return jsonResponse({ error: "invalid chave" }, 401);
+            return rejectWebhook("monetizze", params.gatewayId, gateway.user_id, "invalid_chave");
           }
         }
 

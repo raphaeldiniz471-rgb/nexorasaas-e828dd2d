@@ -7,6 +7,7 @@ import {
   mapStatus,
   optionsResponse,
   recordEvent,
+  rejectWebhook,
   safeEqual,
   upsertSale,
 } from "@/lib/payment-webhooks.server";
@@ -20,21 +21,21 @@ export const Route = createFileRoute("/api/public/webhooks/kiwify/$gatewayId")({
         const sigQuery = url.searchParams.get("signature") ?? "";
         const body = await request.text();
         const gateway = await loadGateway(params.gatewayId, "kiwify");
-        if (!gateway) return jsonResponse({ error: "unknown gateway" }, 404);
+        if (!gateway) return rejectWebhook("kiwify", params.gatewayId, null, "unknown_gateway");
 
         if (!gateway.webhook_secret)
-          return jsonResponse({ error: "webhook secret not configured" }, 401);
+          return rejectWebhook("kiwify", params.gatewayId, gateway.user_id, "secret_not_configured");
         {
           const expected = hmacHex(gateway.webhook_secret, body, "sha1");
           if (!safeEqual(expected, sigQuery))
-            return jsonResponse({ error: "invalid signature" }, 401);
+            return rejectWebhook("kiwify", params.gatewayId, gateway.user_id, "invalid_signature");
         }
 
         let payload: Record<string, unknown> = {};
         try {
           payload = JSON.parse(body);
         } catch {
-          return jsonResponse({ error: "invalid json" }, 400);
+          return rejectWebhook("kiwify", params.gatewayId, gateway.user_id, "invalid_json");
         }
 
         const orderId = String((payload.order_id as string) ?? (payload.id as string) ?? "");

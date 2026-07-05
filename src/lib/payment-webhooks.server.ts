@@ -33,6 +33,42 @@ export function optionsResponse() {
   return new Response(null, { status: 204, headers: CORS });
 }
 
+/**
+ * Log a webhook validation failure to security_events and return an error response.
+ * NEVER logs the raw body, secret, or signature — only the reason + safe metadata.
+ */
+export async function rejectWebhook(
+  gatewayName: string,
+  gatewayId: string,
+  userId: string | null,
+  reason:
+    | 'missing_signature'
+    | 'invalid_signature'
+    | 'stale_signature'
+    | 'secret_not_configured'
+    | 'invalid_hottok'
+    | 'invalid_api_key'
+    | 'invalid_chave'
+    | 'unknown_gateway'
+    | 'invalid_json',
+  meta: Record<string, unknown> = {},
+) {
+  try {
+    await supabaseAdmin.from('security_events').insert({
+      actor_id: null,
+      target_user_id: userId,
+      event: 'payment_webhook.rejected',
+      severity:
+        reason === 'unknown_gateway' || reason === 'invalid_json' ? 'info' : 'warning',
+      metadata: { gateway: gatewayName, gateway_id: gatewayId, reason, ...meta },
+    });
+  } catch {
+    // never let audit-logging failures break webhook flow
+  }
+  const status = reason === 'unknown_gateway' ? 404 : reason === 'invalid_json' ? 400 : 401;
+  return jsonResponse({ error: reason }, status);
+}
+
 export function safeEqual(a: string, b: string): boolean {
   const ba = Buffer.from(a);
   const bb = Buffer.from(b);

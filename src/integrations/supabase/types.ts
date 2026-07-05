@@ -2793,6 +2793,33 @@ export type Database = {
         }
         Relationships: []
       }
+      user_suspensions: {
+        Row: {
+          by_admin: string | null
+          created_at: string
+          id: string
+          reason: string | null
+          suspended: boolean
+          user_id: string
+        }
+        Insert: {
+          by_admin?: string | null
+          created_at?: string
+          id?: string
+          reason?: string | null
+          suspended?: boolean
+          user_id: string
+        }
+        Update: {
+          by_admin?: string | null
+          created_at?: string
+          id?: string
+          reason?: string | null
+          suspended?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       wa_config: {
         Row: {
           base_url: string | null

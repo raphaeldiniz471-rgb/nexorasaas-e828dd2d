@@ -12,6 +12,24 @@ async function ensureOwner(userId: string) {
   if (!data) throw new Error("OWNER_ONLY");
 }
 
+async function rateLimit(actorId: string, bucket: string, max = 30, windowSeconds = 60) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin.rpc("owner_check_rate_limit" as never, {
+    _actor_id: actorId, _bucket: bucket, _max: max, _window_seconds: windowSeconds,
+  } as never);
+  if (error) {
+    if (/RATE_LIMIT_EXCEEDED/.test(error.message)) throw new Error("RATE_LIMIT_EXCEEDED");
+    // ignore other RPC noise
+  }
+}
+
+async function logSecurity(actor: string, target: string | null, event: string, severity: "info" | "warn" | "critical", metadata: Record<string, unknown> = {}) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  await supabaseAdmin.rpc("log_security_event" as never, {
+    _actor: actor, _target: target, _event: event, _severity: severity, _metadata: metadata,
+  } as never).then(() => undefined, () => undefined);
+}
+
 export type OwnerUserRow = {
   id: string;
   email: string | null;

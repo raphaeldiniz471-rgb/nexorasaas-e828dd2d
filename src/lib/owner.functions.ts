@@ -290,10 +290,16 @@ export const ownerSecurityEvents = createServerFn({ method: "GET" })
       .select("id,actor_id,target_user_id,event,severity,metadata,created_at")
       .order("created_at", { ascending: false })
       .limit(200);
-    return (data ?? []) as Array<{
-      id: string; actor_id: string | null; target_user_id: string | null;
-      event: string; severity: string; metadata: unknown; created_at: string;
-    }>;
+    const rows = (data ?? []) as Array<{ id: string; actor_id: string | null; target_user_id: string | null; event: string; severity: string; metadata: unknown; created_at: string }>;
+    return rows.map((r) => ({
+      id: r.id,
+      actor_id: r.actor_id,
+      target_user_id: r.target_user_id,
+      event: r.event,
+      severity: r.severity,
+      metadata: JSON.stringify(r.metadata ?? {}),
+      created_at: r.created_at,
+    }));
   });
 
 export const ownerUserDetail = createServerFn({ method: "GET" })

@@ -459,7 +459,88 @@ useEffect(() => {
     );
   }
 
+  // SaaS gate — antes do painel autenticado, mostra a landing pública com
+  // botões funcionais "Entrar" / "Criar conta". Somente após submissão do
+  // AuthDialog o usuário entra no dashboard (view=dashboard).
+  const landingPage = pages.find((p) => {
+    const s = p.slug.replace(/^\/+/, "");
+    return p.type === "landing" || s === "" || s === "home" || s === "inicio" || s === "landing" || s === "index";
+  });
+  const isSaasLike = !["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType);
+  if (isSaasLike && !entered && landingPage && !readOnly) {
+    return (
+      <>
+        <SpecDrivenPublicShell
+          projectName={projectName}
+          niche={niche}
+          pages={[landingPage]}
+          currentPage={landingPage}
+          setView={() => { /* landing pública — nav interna desabilitada até login */ }}
+          style={themeStyle}
+          primary={primary}
+          accent={accent}
+          text={text}
+          textMuted={textMuted}
+          headerCta={
+            <div className="ml-auto flex items-center gap-2">
+              <button
+                onClick={() => setAuthMode("login")}
+                className="rounded-full px-4 py-1.5 text-[13px] font-medium transition"
+                style={{ color: text, border: `1px solid ${primary}55`, background: "transparent" }}
+              >
+                Entrar
+              </button>
+              <button
+                onClick={() => setAuthMode("signup")}
+                className="rounded-full px-4 py-1.5 text-[13px] font-semibold text-white transition"
+                style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 6px 20px ${primary}55` }}
+              >
+                Criar conta
+              </button>
+            </div>
+          }
+          heroCta={
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                onClick={() => setAuthMode("signup")}
+                className="rounded-full px-6 py-3 text-sm font-semibold text-white"
+                style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 10px 30px ${primary}55` }}
+              >
+                Começar agora
+              </button>
+              <button
+                onClick={() => setAuthMode("login")}
+                className="rounded-full px-6 py-3 text-sm font-medium"
+                style={{ color: text, border: `1px solid ${primary}55` }}
+              >
+                Já tenho conta
+              </button>
+            </div>
+          }
+          rendererProps={{
+            entities, records, flows, states, permissions,
+            primary, accent, query, setQuery, page, setPage, busyId,
+            onEdit: () => {}, onCreate: () => setAuthMode("signup"),
+            onDelete: async () => {}, onTransition: async () => {},
+          }}
+        />
+        {authMode && (
+          <AuthGateDialog
+            mode={authMode}
+            projectName={projectName}
+            primary={primary}
+            accent={accent}
+            onSwitch={(m) => setAuthMode(m)}
+            onClose={() => setAuthMode(null)}
+            onSubmit={() => { setAuthMode(null); setEntered(true); setView("dashboard"); }}
+          />
+        )}
+      </>
+    );
+  }
+
   // agrupa nav
+
   const groups = navItems.reduce<Record<string, NavItem[]>>((acc, it) => {
     const g = it.group || "Aplicação";
     (acc[g] ||= []).push(it);

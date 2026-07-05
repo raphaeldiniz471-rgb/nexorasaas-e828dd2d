@@ -34,16 +34,16 @@ export const Route = createFileRoute("/api/public/webhooks/eduzz/$gatewayId")({
       OPTIONS: async () => optionsResponse(),
       POST: async ({ request, params }) => {
         const gateway = await loadGateway(params.gatewayId, "eduzz");
-        if (!gateway) return jsonResponse({ error: "unknown gateway" }, 404);
+        if (!gateway) return rejectWebhook("eduzz", params.gatewayId, null, "unknown_gateway");
 
         const payload = await parseBody(request);
 
         if (!gateway.webhook_secret)
-          return jsonResponse({ error: "webhook secret not configured" }, 401);
+          return rejectWebhook("eduzz", params.gatewayId, gateway.user_id, "secret_not_configured");
         {
           const apiKey = String(payload.api_key ?? payload.apiKey ?? "");
           if (!safeEqual(apiKey, gateway.webhook_secret)) {
-            return jsonResponse({ error: "invalid api_key" }, 401);
+            return rejectWebhook("eduzz", params.gatewayId, gateway.user_id, "invalid_api_key");
           }
         }
 

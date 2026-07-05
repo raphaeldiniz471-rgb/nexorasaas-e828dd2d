@@ -9,6 +9,7 @@
  */
 import type { SystemSpec } from "./system-spec.server";
 import type { Blueprint, BlueprintPage } from "./system-blueprint.server";
+import type { NichePack } from "./niche-library.server";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 

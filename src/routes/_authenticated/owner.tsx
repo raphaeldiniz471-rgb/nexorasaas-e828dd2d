@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -8,14 +8,18 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Crown, Users, Sparkles, TrendingUp, DollarSign, Search, ShieldCheck, Loader2, Plus, Minus, UserCog } from "lucide-react";
+import { Crown, Users, Sparkles, TrendingUp, DollarSign, Search, ShieldCheck, Loader2, Plus, Minus, UserCog, Bell, BarChart3, ScrollText, Download, Ban, Trash2, ExternalLink } from "lucide-react";
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import {
   ownerCheck, ownerMetrics, ownerListUsers, ownerSetPlan, ownerSetRole, ownerAdjustCredits,
+  ownerSeries, ownerAdminLog, ownerSuspendUser, ownerDeleteUser,
   type OwnerUserRow,
 } from "@/lib/owner.functions";
+import { useOwnerRealtime } from "@/hooks/use-owner-realtime";
 
 export const Route = createFileRoute("/_authenticated/owner")({
   component: OwnerPanel,

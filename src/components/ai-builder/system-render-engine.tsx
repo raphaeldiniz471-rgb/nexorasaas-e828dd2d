@@ -1880,3 +1880,75 @@ function defaultFor(t: FieldType): unknown {
   if (t === "boolean") return false;
   return "";
 }
+
+/* ============================================================
+ * AuthGateDialog — modal público de login/cadastro do SaaS gerado.
+ * Não persiste dados: simula autenticação para conceder acesso
+ * ao painel autenticado do preview. Botões 100% funcionais.
+ * ============================================================ */
+function AuthGateDialog({
+  mode, projectName, primary, accent, onSwitch, onClose, onSubmit,
+}: {
+  mode: "login" | "signup";
+  projectName: string;
+  primary: string;
+  accent: string;
+  onSwitch: (m: "login" | "signup") => void;
+  onClose: () => void;
+  onSubmit: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [pwd, setPwd] = useState("");
+  const isSignup = mode === "signup";
+  const canSubmit = email.trim().length > 3 && pwd.trim().length >= 4 && (!isSignup || name.trim().length > 1);
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm animate-fade-in" onClick={onClose}>
+      <div
+        className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0b0e14] p-6 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+        style={{ boxShadow: `0 30px 80px ${primary}33` }}
+      >
+        <div className="flex items-center gap-2.5">
+          <span className="inline-block h-8 w-8 rounded-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
+          <div className="text-base font-semibold text-white">{projectName}</div>
+        </div>
+        <h2 className="mt-5 text-xl font-semibold text-white">{isSignup ? "Criar sua conta" : "Entrar na sua conta"}</h2>
+        <p className="mt-1 text-[13px] text-slate-400">{isSignup ? "Cadastre-se para acessar o painel." : "Acesse o painel com seus dados."}</p>
+        <form
+          className="mt-5 space-y-3"
+          onSubmit={(e) => { e.preventDefault(); if (canSubmit) onSubmit(); }}
+        >
+          {isSignup && (
+            <div>
+              <Label className="text-[12px] text-slate-300">Nome</Label>
+              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" className="mt-1 bg-white/5 border-white/10 text-white" />
+            </div>
+          )}
+          <div>
+            <Label className="text-[12px] text-slate-300">E-mail</Label>
+            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@exemplo.com" className="mt-1 bg-white/5 border-white/10 text-white" />
+          </div>
+          <div>
+            <Label className="text-[12px] text-slate-300">Senha</Label>
+            <Input type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} placeholder="••••••••" className="mt-1 bg-white/5 border-white/10 text-white" />
+          </div>
+          <button
+            type="submit"
+            disabled={!canSubmit}
+            className="mt-2 w-full rounded-full py-2.5 text-sm font-semibold text-white transition disabled:opacity-50"
+            style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 10px 30px ${primary}55` }}
+          >
+            {isSignup ? "Criar conta e entrar" : "Entrar no painel"}
+          </button>
+        </form>
+        <div className="mt-4 flex items-center justify-between text-[12px] text-slate-400">
+          <button onClick={() => onSwitch(isSignup ? "login" : "signup")} className="hover:text-white transition">
+            {isSignup ? "Já tenho conta" : "Criar uma conta"}
+          </button>
+          <button onClick={onClose} className="hover:text-white transition">Fechar</button>
+        </div>
+      </div>
+    </div>
+  );
+}

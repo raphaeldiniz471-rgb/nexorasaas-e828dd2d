@@ -77,7 +77,31 @@ export function validateSpecAgainstNiche(spec: LooseSpec, pack: NichePack): Nich
     suggestions.push(`Use KPIs do domínio: ${pack.kpis.join(" · ")}`);
   }
 
-  const totalChecks = 5;
+  // Volume mínimo — SaaS completo, nunca apenas dashboard.
+  const minPages = pack.entities.length >= 8 ? 25 : 15;
+  if (pages.length < minPages) {
+    gaps.push(`Volume insuficiente: ${pages.length} páginas (mínimo ${minPages}).`);
+    suggestions.push(`Adicione páginas globais obrigatórias (landing, signup, login, recuperar-senha, perfil, configurações, notificações, permissões, relatórios) e CRUD (lista + detalhe + form) para cada entidade principal até totalizar ao menos ${minPages}.`);
+  }
+
+  // CRUD por entidade — cada entidade principal deve ter lista e detalhe.
+  const entityNames = (spec.entities ?? []).map((e) => norm(e?.name ?? "")).filter(Boolean);
+  const pagesText = pages.map((p) => `${norm(p?.slug ?? "")} ${norm(p?.title ?? "")}`).join(" ");
+  const entitiesWithoutCrud = entityNames.filter((en) => !pagesText.includes(en));
+  if (entitiesWithoutCrud.length) {
+    gaps.push(`Entidades sem CRUD/telas: ${entitiesWithoutCrud.slice(0, 8).join(", ")}`);
+    suggestions.push("Cada entidade principal deve ter páginas de lista, detalhe e formulário (criar/editar) com sections reais.");
+  }
+
+  // Globais obrigatórios de todo SaaS.
+  const requiredGlobals = ["/", "/signup", "/login", "/dashboard", "/perfil", "/configuracoes"];
+  const missingGlobals = requiredGlobals.filter((g) => !pageSlugs.has(norm(g)));
+  if (missingGlobals.length) {
+    gaps.push(`Páginas globais ausentes: ${missingGlobals.join(", ")}`);
+    suggestions.push("Todo SaaS precisa de landing, cadastro, login, dashboard, perfil e configurações.");
+  }
+
+  const totalChecks = 8;
   const failed = gaps.length;
   const score = Math.max(0, (totalChecks - failed) / totalChecks);
   return { ok: failed === 0, score, gaps, suggestions };

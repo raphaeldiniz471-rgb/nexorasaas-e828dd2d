@@ -41,6 +41,7 @@ export function AppSidebar() {
   const isActive = (url: string) => pathname === url || pathname.startsWith(url + "/");
   const [isAdmin, setIsAdmin] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
+  const [isAffiliate, setIsAffiliate] = useState(false);
   const { pending: waPending } = useWaNotifications();
 
   useEffect(() => {
@@ -51,6 +52,7 @@ export function AppSidebar() {
       const roles = new Set((data ?? []).map((r) => r.role as string));
       setIsAdmin(roles.has("admin") || roles.has("owner"));
       setIsOwner(roles.has("owner"));
+      setIsAffiliate(roles.has("affiliate") || roles.has("afiliado"));
     })();
   }, []);
 

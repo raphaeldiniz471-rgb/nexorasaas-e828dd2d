@@ -268,6 +268,70 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack):
   }
   spec.navigation = nav;
 
+  // NICHE PACK GATE — se detectado nicho, injeta páginas típicas + navegação.
+  if (pack) {
+    for (const p of pack.pages) {
+      const slug = norm(p.slug);
+      if (bySlug.has(slug)) continue;
+      const entity = entities.find((e) => slug.includes(norm(e))) ?? entities[0];
+      const synth: BlueprintPage = {
+        slug: p.slug.replace(/^\/+/, ""),
+        title: p.slug.replace(/^\//, "").replace(/[-/]/g, " ").replace(/\$id/, "detalhe") || "Página",
+        type: p.type as BlueprintPage["type"],
+        module: entity,
+        sections: (p.sections ?? []).map((k) => ({ kind: k, title: "" })) as Section[],
+      };
+      pages.push(synth);
+      bySlug.set(slug, synth);
+    }
+    for (const label of pack.navigation) {
+      const slug = norm(label);
+      if (navSlugs.has(slug)) continue;
+      if (!bySlug.has(slug)) continue;
+      nav.push({ label, route: `/${slug}` });
+      navSlugs.add(slug);
+    }
+  }
+
+  // CRUD POR ENTIDADE — cada entidade principal ganha lista + detalhe + form.
+  for (const entName of entities) {
+    const base = norm(entName);
+    if (!base) continue;
+    const listSlug = base;
+    const detailSlug = `${base}/$id`;
+    const formSlug = `${base}/novo`;
+    if (!bySlug.has(listSlug)) {
+      const p: BlueprintPage = { slug: listSlug, title: entName, type: "list", module: entName, sections: [] };
+      pages.push(p); bySlug.set(listSlug, p);
+    }
+    if (!bySlug.has(norm(detailSlug))) {
+      const p: BlueprintPage = { slug: detailSlug, title: `Detalhes de ${entName}`, type: "detail", module: entName, sections: [] };
+      pages.push(p); bySlug.set(norm(detailSlug), p);
+    }
+    if (!bySlug.has(norm(formSlug))) {
+      const p: BlueprintPage = { slug: formSlug, title: `Novo ${entName}`, type: "form", module: entName, sections: [] };
+      pages.push(p); bySlug.set(norm(formSlug), p);
+    }
+  }
+
+  // GLOBAIS OBRIGATÓRIOS — todo SaaS tem landing/auth/perfil/config/notificações.
+  const globals: Array<{ slug: string; title: string; type: BlueprintPage["type"] }> = [
+    { slug: "", title: "Início", type: "landing" as BlueprintPage["type"] },
+    { slug: "signup", title: "Cadastro", type: "auth" as BlueprintPage["type"] },
+    { slug: "login", title: "Entrar", type: "auth" as BlueprintPage["type"] },
+    { slug: "recuperar-senha", title: "Recuperar senha", type: "auth" as BlueprintPage["type"] },
+    { slug: "dashboard", title: "Painel", type: "dashboard" },
+    { slug: "perfil", title: "Perfil", type: "settings" },
+    { slug: "configuracoes", title: "Configurações", type: "settings" },
+    { slug: "notificacoes", title: "Notificações", type: "list" },
+  ];
+  for (const g of globals) {
+    if (!bySlug.has(g.slug || "home")) {
+      const p: BlueprintPage = { slug: g.slug, title: g.title, type: g.type, module: entities[0], sections: [] };
+      pages.push(p); bySlug.set(g.slug || "home", p);
+    }
+  }
+
   // NAV COVERAGE GATE — cada rota da navegação precisa ter página coerente.
   for (const n of nav) {
     const slug = norm((n as { route?: string; label?: string }).route || (n as { label?: string }).label || "");

@@ -82,7 +82,7 @@ function OwnerUserPage() {
                     <div className="text-sm font-medium">{p.name}</div>
                     <div className="text-xs text-muted-foreground">{new Date(p.created_at).toLocaleDateString("pt-BR")}</div>
                   </div>
-                  <Badge variant="outline">{p.status ?? "—"}</Badge>
+                  <Badge variant="outline">projeto</Badge>
                 </li>
               ))}
             </ul>

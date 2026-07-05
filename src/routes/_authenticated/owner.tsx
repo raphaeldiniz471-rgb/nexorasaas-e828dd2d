@@ -436,7 +436,45 @@ function OwnerContent() {
                     </Button>
                   </div>
                 </div>
+
+                {/* Danger zone */}
+                {openUser.role !== "owner" && (
+                  <div>
+                    <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Zona crítica</div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" variant="outline" onClick={() => setConfirm({
+                        title: "Suspender usuário?",
+                        description: `${openUser.email} não conseguirá mais entrar até ser reativado.`,
+                        onConfirm: async () => {
+                          try { await suspendFn({ data: { userId: openUser.id, suspend: true } }); toast.success("Usuário suspenso"); setOpenUser(null); refetchAll(); }
+                          catch (e) { toast.error((e as Error).message); }
+                        },
+                      })}><Ban className="mr-1 h-4 w-4" />Suspender</Button>
+                      <Button size="sm" variant="outline" onClick={() => setConfirm({
+                        title: "Reativar acesso?",
+                        description: `${openUser.email} poderá entrar novamente.`,
+                        onConfirm: async () => {
+                          try { await suspendFn({ data: { userId: openUser.id, suspend: false } }); toast.success("Acesso reativado"); setOpenUser(null); refetchAll(); }
+                          catch (e) { toast.error((e as Error).message); }
+                        },
+                      })}>Reativar</Button>
+                      <Button size="sm" variant="destructive" onClick={() => setConfirm({
+                        title: "Excluir usuário permanentemente?",
+                        description: `Todos os dados de ${openUser.email} serão apagados. Ação irreversível.`,
+                        onConfirm: async () => {
+                          try { await deleteFn({ data: { userId: openUser.id } }); toast.success("Usuário excluído"); setOpenUser(null); refetchAll(); }
+                          catch (e) { toast.error((e as Error).message); }
+                        },
+                      })}><Trash2 className="mr-1 h-4 w-4" />Excluir</Button>
+                    </div>
+                  </div>
+                )}
               </div>
+              <DialogFooter>
+                <Button asChild variant="secondary">
+                  <Link to="/owner/$userId" params={{ userId: openUser.id }}><ExternalLink className="mr-1 h-4 w-4" />Página completa</Link>
+                </Button>
+              </DialogFooter>
             </>
           )}
         </DialogContent>

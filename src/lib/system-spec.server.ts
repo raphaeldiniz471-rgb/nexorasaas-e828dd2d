@@ -240,82 +240,78 @@ export async function generateSystemSpec(
 
   try {
     const { loadLearningDirective } = await import("./system-learning.server");
+    const { detectNiche } = await import("./niche-library.server");
+    const { validateSpecAgainstNiche, validationToRetryDirective } = await import("./spec-niche-validator.server");
     const learnDirective = await loadLearningDirective(category ?? "saas");
-    const extra = [category ? `CATEGORIA: ${category}` : "", blueprintDirective, learnDirective].filter(Boolean).join("\n\n");
-    const aiSpec = await callLLM(prompt, userId, extra);
-    // IA é a ÚNICA fonte da arquitetura funcional (pages/modules/entities/
-    // navigation/components/roles/permissions). O engine local apenas valida,
-    // normaliza e garante consistência — NÃO injeta estrutura.
-    const merged: SystemSpec = {
-      ...aiSpec,
-      systemType: aiSpec.systemType || localSpec.systemType,
-      intention: { ...localSpec.intention, ...aiSpec.intention },
-      entities: aiSpec.entities ?? [],
-      states: aiSpec.states ?? [],
-      flows: aiSpec.flows ?? [],
-      modules: aiSpec.modules ?? [],
-      pages: aiSpec.pages ?? [],
-      routes: aiSpec.routes ?? [],
-      components: aiSpec.components ?? [],
-      navigation: aiSpec.navigation ?? [],
-      roles: aiSpec.roles ?? [],
-      permissions: aiSpec.permissions ?? [],
-    };
-    if (blueprint) {
-      (merged as unknown as { blueprint?: unknown }).blueprint = blueprint;
-    }
-    assertPromptDomainSpec(merged, prompt);
-    const verdict = validateSystemSpec(merged);
-    if (verdict.ok) {
-      // Validação apenas — sem reconciliar com o engine local (IA é fonte única).
-      const { validateCompleteness } = await import("./system-spec-completeness.server");
-      const check = validateCompleteness(merged);
-      if (!check.ok) console.warn("[system-spec] gaps reportados pela IA:", check.issues.slice(0, 8).join(", "));
-      // UI COMPOSER — compõe páginas + NAV COVERAGE GATE (sintetiza páginas ausentes).
+    const pack = detectNiche(prompt);
+
+    let composed: SystemSpec | null = null;
+    let lastValidation: ReturnType<typeof validateSpecAgainstNiche> | null = null;
+    let retryDirective = "";
+    const MAX_ATTEMPTS = 3;
+
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      const extra = [
+        category ? `CATEGORIA: ${category}` : "",
+        blueprintDirective,
+        learnDirective,
+        retryDirective,
+      ].filter(Boolean).join("\n\n");
+
+      const aiSpec = await callLLM(prompt, userId, extra);
+      const merged: SystemSpec = {
+        ...aiSpec,
+        systemType: aiSpec.systemType || localSpec.systemType,
+        intention: { ...localSpec.intention, ...aiSpec.intention },
+        entities: aiSpec.entities ?? [],
+        states: aiSpec.states ?? [],
+        flows: aiSpec.flows ?? [],
+        modules: aiSpec.modules ?? [],
+        pages: aiSpec.pages ?? [],
+        routes: aiSpec.routes ?? [],
+        components: aiSpec.components ?? [],
+        navigation: aiSpec.navigation ?? [],
+        roles: aiSpec.roles ?? [],
+        permissions: aiSpec.permissions ?? [],
+      };
+      if (blueprint) (merged as unknown as { blueprint?: unknown }).blueprint = blueprint;
+      assertPromptDomainSpec(merged, prompt);
+      const verdict = validateSystemSpec(merged);
+      if (!verdict.ok) throw new Error("SYSTEM_SPEC_INVALID_STRUCTURE");
+
       const { composeUI } = await import("./ui-composer.server");
-      const composed = composeUI(merged, category ?? "saas");
-      // NAV COVERAGE VERIFY — bloqueia build se ainda houver rota sem página coerente.
-      const bp = (composed as unknown as { blueprint?: { pages?: Array<{ slug: string; sections?: unknown[] }> } }).blueprint;
-      const pagesBySlug = new Map((bp?.pages ?? []).map((p) => [String(p.slug || "").toLowerCase().replace(/^\/+|\/+$/g, ""), p]));
-      const missing: string[] = [];
-      for (const n of composed.navigation ?? []) {
-        const slug = String((n as { route?: string }).route || "").toLowerCase().replace(/^\/+|\/+$/g, "") || "home";
-        const pg = pagesBySlug.get(slug);
-        if (!pg || !(pg.sections ?? []).length) missing.push(slug);
+      composed = composeUI(merged, category ?? "saas", pack ?? undefined);
+
+      if (!pack) return composed;
+
+      lastValidation = validateSpecAgainstNiche(
+        composed as unknown as Parameters<typeof validateSpecAgainstNiche>[0],
+        pack,
+      );
+      (composed as unknown as { nicheValidation?: unknown }).nicheValidation = lastValidation;
+
+      if (lastValidation.ok) {
+        console.log(`[system-spec] niche ok (${pack.key}) attempt=${attempt}`);
+        return composed;
       }
-      if (missing.length) {
-        console.warn("[system-spec] NAV COVERAGE FAIL — rotas sem página completa:", missing.join(", "));
-      }
-      // NICHE COMPLETENESS — valida o spec contra a biblioteca de nichos.
-      try {
-        const { detectNiche } = await import("./niche-library.server");
-        const { validateSpecAgainstNiche } = await import("./spec-niche-validator.server");
-        const pack = detectNiche(prompt);
-        if (pack) {
-          const nv = validateSpecAgainstNiche(composed as unknown as Parameters<typeof validateSpecAgainstNiche>[0], pack);
-          (composed as unknown as { nicheValidation?: unknown }).nicheValidation = nv;
-          if (!nv.ok) {
-            console.warn(`[system-spec] niche gaps (${pack.key}, score=${nv.score.toFixed(2)}):`, nv.gaps.join(" | "));
-            // Aprendizado — grava padrões para futuras gerações do mesmo nicho.
-            try {
-              const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-              await supabaseAdmin.rpc("record_learning_pattern", {
-                _category: pack.key,
-                _pattern: nv.gaps.slice(0, 3).join(" | ").slice(0, 240) || "niche_gap",
-                _kind: "niche_gap",
-                _success: false,
-                _example: { suggestions: nv.suggestions.slice(0, 3) },
-              });
-            } catch { /* aprendizado é best-effort */ }
-          } else {
-            console.log(`[system-spec] niche ok (${pack.key})`);
-          }
-        }
-      } catch (e) {
-        console.warn("[system-spec] niche validator falhou:", (e as Error).message);
-      }
-      return composed;
+
+      console.warn(`[system-spec] niche gaps attempt=${attempt} (${pack.key}, score=${lastValidation.score.toFixed(2)}):`, lastValidation.gaps.join(" | "));
+      if (attempt < MAX_ATTEMPTS) retryDirective = validationToRetryDirective(lastValidation, pack);
     }
+
+    if (lastValidation && !lastValidation.ok && pack) {
+      try {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        await supabaseAdmin.rpc("record_learning_pattern", {
+          _category: pack.key,
+          _pattern: lastValidation.gaps.slice(0, 3).join(" | ").slice(0, 240) || "niche_gap",
+          _kind: "niche_gap",
+          _success: false,
+          _example: { suggestions: lastValidation.suggestions.slice(0, 3) },
+        });
+      } catch { /* best-effort */ }
+    }
+    if (composed) return composed;
   } catch (err) {
     console.warn("[system-spec] IA falhou, usando engine local como fallback:", (err as Error).message);
   }
@@ -333,6 +329,8 @@ export async function generateSystemSpec(
   };
   (base as unknown as { blueprint?: unknown }).blueprint = synth;
   const { composeUI } = await import("./ui-composer.server");
-  return composeUI(base, category ?? "saas");
+  const { detectNiche } = await import("./niche-library.server");
+  const fbPack = detectNiche(prompt);
+  return composeUI(base, category ?? "saas", fbPack ?? undefined);
 }
 

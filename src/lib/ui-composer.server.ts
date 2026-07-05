@@ -9,6 +9,7 @@
  */
 import type { SystemSpec } from "./system-spec.server";
 import type { Blueprint, BlueprintPage } from "./system-blueprint.server";
+import type { NichePack } from "./niche-library.server";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
@@ -146,42 +147,72 @@ function dashboardByCategory(category: string, entities: string[]): Section[] {
 
 function sectionsForPage(page: BlueprintPage, category: string, entities: string[]): Section[] {
   const t = (page.type || "").toLowerCase();
-  const slug = (page.slug || "").toLowerCase();
-  if (t === "dashboard" || slug === "dashboard" || slug === "home")
-    return dashboardByCategory(category, entities);
-  if (t === "list" || slug === "notifications")
+  const slug = (page.slug || "").toLowerCase().replace(/^\/+|\/+$/g, "");
+  const entity = page.module ?? entities[0];
+
+  // Landing pública separada do dashboard (nunca colapsar).
+  if (t === "landing" || slug === "" || slug === "home" || slug === "index" ||
+      slug === "landing" || slug === "inicio")
     return [
-      { kind: "table", title: page.title, data: page.module ?? entities[0] },
-      { kind: "activity-feed", title: "Histórico" },
+      { kind: "hero", title: page.title },
+      { kind: "benefits", title: "Benefícios" },
+      { kind: "features", title: "Recursos" },
+      { kind: "testimonials", title: "Depoimentos" },
+      { kind: "pricing", title: "Planos" },
+      { kind: "faq", title: "Perguntas frequentes" },
+      { kind: "cta", title: "Comece agora" },
+      { kind: "footer", title: "" },
+    ];
+  if (t === "auth" || /^(signup|login|cadastro|entrar|recuperar-senha|reset)$/.test(slug))
+    return [
+      { kind: "auth-split", title: page.title },
+      { kind: "form", title: page.title, data: entity },
+    ];
+  if (t === "dashboard" || slug === "dashboard" || slug === "painel")
+    return dashboardByCategory(category, entities);
+  if (t === "list" || slug === "notifications" || slug === "notificacoes")
+    return [
+      { kind: "page-header", title: page.title, data: entity },
+      { kind: "filters", title: "Filtros", data: entity },
+      { kind: "table", title: page.title, data: entity },
+      { kind: "pagination", title: "" },
+      { kind: "form", title: `Novo ${page.title}`, data: entity },
     ];
   if (t === "form")
-    return [{ kind: "form", title: page.title, data: page.module ?? entities[0] }];
+    return [
+      { kind: "page-header", title: page.title, data: entity },
+      { kind: "form", title: page.title, data: entity },
+    ];
   if (t === "detail")
     return [
-      { kind: "detail", title: page.title, data: page.module ?? entities[0] },
+      { kind: "detail", title: page.title, data: entity },
       { kind: "tabs", title: "Mais informações" },
+      { kind: "timeline", title: "Histórico", data: entity },
+      { kind: "activity-feed", title: "Atividade" },
     ];
-  if (t === "report" || slug === "reports")
+  if (t === "report" || slug === "reports" || slug === "relatorios")
     return [
       { kind: "kpi-grid", title: "Resumo" },
       { kind: "chart-line", title: "Tendência" },
       { kind: "chart-bar", title: "Comparativo" },
-      { kind: "table", title: "Detalhamento" },
+      { kind: "table", title: "Detalhamento", data: entity },
     ];
-  if (t === "settings" || slug === "settings" || slug === "profile")
+  if (t === "settings" || slug === "settings" || slug === "configuracoes" ||
+      slug === "profile" || slug === "perfil")
     return [
       { kind: "tabs", title: page.title },
       { kind: "settings-form", title: "Preferências" },
     ];
-  if (slug === "integrations")
+  if (slug === "integrations" || slug === "integracoes")
     return [{ kind: "integrations", title: "Integrações disponíveis" }];
-  if (slug === "calendar" || t === "calendar")
-    return [{ kind: "calendar", title: page.title }];
-  if (slug === "kanban" || t === "kanban")
-    return [{ kind: "kanban", title: page.title, data: entities[0] }];
+  if (slug === "calendar" || t === "calendar" || slug === "agenda")
+    return [{ kind: "calendar", title: page.title }, { kind: "form", title: "Novo evento", data: entity }];
+  if (slug === "kanban" || t === "kanban" || slug === "board")
+    return [{ kind: "kanban", title: page.title, data: entity }, { kind: "filters", title: "Filtros" }];
   if (slug === "chat" || t === "chat") return [{ kind: "chat", title: page.title }];
   return [
     { kind: "kpi-grid", title: page.title },
+    { kind: "table", title: page.title, data: entity },
     { kind: "activity-feed", title: "Atividade" },
   ];
 }
@@ -191,7 +222,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
  * das páginas que a IA já definiu. NÃO injeta páginas, navegação ou módulos
  * extras (IA é a fonte única da arquitetura).
  */
-export function composeUI(spec: SystemSpec, category: string): SystemSpec {
+export function composeUI(spec: SystemSpec, category: string, pack?: NichePack): SystemSpec {
   const blueprint = (spec as unknown as { blueprint?: Blueprint }).blueprint;
   if (!blueprint) return spec;
 
@@ -236,6 +267,70 @@ export function composeUI(spec: SystemSpec, category: string): SystemSpec {
     }
   }
   spec.navigation = nav;
+
+  // NICHE PACK GATE — se detectado nicho, injeta páginas típicas + navegação.
+  if (pack) {
+    for (const p of pack.pages) {
+      const slug = norm(p.slug);
+      if (bySlug.has(slug)) continue;
+      const entity = entities.find((e) => slug.includes(norm(e))) ?? entities[0];
+      const synth: BlueprintPage = {
+        slug: p.slug.replace(/^\/+/, ""),
+        title: p.slug.replace(/^\//, "").replace(/[-/]/g, " ").replace(/\$id/, "detalhe") || "Página",
+        type: p.type as BlueprintPage["type"],
+        module: entity,
+        sections: (p.sections ?? []).map((k) => ({ kind: k, title: "" })) as Section[],
+      };
+      pages.push(synth);
+      bySlug.set(slug, synth);
+    }
+    for (const label of pack.navigation) {
+      const slug = norm(label);
+      if (navSlugs.has(slug)) continue;
+      if (!bySlug.has(slug)) continue;
+      nav.push({ label, route: `/${slug}` });
+      navSlugs.add(slug);
+    }
+  }
+
+  // CRUD POR ENTIDADE — cada entidade principal ganha lista + detalhe + form.
+  for (const entName of entities) {
+    const base = norm(entName);
+    if (!base) continue;
+    const listSlug = base;
+    const detailSlug = `${base}/$id`;
+    const formSlug = `${base}/novo`;
+    if (!bySlug.has(listSlug)) {
+      const p: BlueprintPage = { slug: listSlug, title: entName, type: "list", module: entName, sections: [] };
+      pages.push(p); bySlug.set(listSlug, p);
+    }
+    if (!bySlug.has(norm(detailSlug))) {
+      const p: BlueprintPage = { slug: detailSlug, title: `Detalhes de ${entName}`, type: "detail", module: entName, sections: [] };
+      pages.push(p); bySlug.set(norm(detailSlug), p);
+    }
+    if (!bySlug.has(norm(formSlug))) {
+      const p: BlueprintPage = { slug: formSlug, title: `Novo ${entName}`, type: "form", module: entName, sections: [] };
+      pages.push(p); bySlug.set(norm(formSlug), p);
+    }
+  }
+
+  // GLOBAIS OBRIGATÓRIOS — todo SaaS tem landing/auth/perfil/config/notificações.
+  const globals: Array<{ slug: string; title: string; type: BlueprintPage["type"] }> = [
+    { slug: "", title: "Início", type: "landing" as BlueprintPage["type"] },
+    { slug: "signup", title: "Cadastro", type: "auth" as BlueprintPage["type"] },
+    { slug: "login", title: "Entrar", type: "auth" as BlueprintPage["type"] },
+    { slug: "recuperar-senha", title: "Recuperar senha", type: "auth" as BlueprintPage["type"] },
+    { slug: "dashboard", title: "Painel", type: "dashboard" },
+    { slug: "perfil", title: "Perfil", type: "settings" },
+    { slug: "configuracoes", title: "Configurações", type: "settings" },
+    { slug: "notificacoes", title: "Notificações", type: "list" },
+  ];
+  for (const g of globals) {
+    if (!bySlug.has(g.slug || "home")) {
+      const p: BlueprintPage = { slug: g.slug, title: g.title, type: g.type, module: entities[0], sections: [] };
+      pages.push(p); bySlug.set(g.slug || "home", p);
+    }
+  }
 
   // NAV COVERAGE GATE — cada rota da navegação precisa ter página coerente.
   for (const n of nav) {

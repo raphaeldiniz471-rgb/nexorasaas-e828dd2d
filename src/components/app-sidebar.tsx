@@ -46,14 +46,17 @@ export function AppSidebar() {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const isActive = (url: string) => pathname === url || pathname.startsWith(url + "/");
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
   const { pending: waPending } = useWaNotifications();
 
   useEffect(() => {
     (async () => {
       const { data: s } = await supabase.auth.getSession();
       if (!s.session) return;
-      const { data } = await supabase.from("user_roles").select("role").eq("user_id", s.session.user.id).eq("role", "admin").maybeSingle();
-      setIsAdmin(!!data);
+      const { data } = await supabase.from("user_roles").select("role").eq("user_id", s.session.user.id);
+      const roles = new Set((data ?? []).map((r) => r.role as string));
+      setIsAdmin(roles.has("admin") || roles.has("owner"));
+      setIsOwner(roles.has("owner"));
     })();
   }, []);
 

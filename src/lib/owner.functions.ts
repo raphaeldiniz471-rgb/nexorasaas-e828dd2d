@@ -292,7 +292,7 @@ export const ownerSecurityEvents = createServerFn({ method: "GET" })
       .limit(200);
     return (data ?? []) as Array<{
       id: string; actor_id: string | null; target_user_id: string | null;
-      event: string; severity: string; metadata: Record<string, unknown>; created_at: string;
+      event: string; severity: string; metadata: unknown; created_at: string;
     }>;
   });
 

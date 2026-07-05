@@ -81,6 +81,10 @@ PROIBIÇÃO ABSOLUTA DE ENTREGA PARCIAL (prioridade máxima — sobrepõe qualqu
 - REGRA MÍNIMA DE NAVEGAÇÃO: "navigation" DEVE cobrir todas as áreas do sistema agrupadas (Operação, Cadastros, Relatórios, Configurações, Conta), refletindo a totalidade do produto — não só os primeiros itens.
 - CRITÉRIO DE CONCLUSÃO: o projeto só é válido quando um avaliador sênior conseguiria usar o sistema para operar o negócio do nicho de ponta a ponta (cadastrar, listar, editar, excluir, relacionar entidades, gerar relatórios, gerenciar usuários/permissões, configurar integrações). Se faltar QUALQUER fluxo essencial do nicho, o blueprint está incompleto e DEVE ser expandido antes de retornar.
 - Resultado esperado: parece desenvolvido por uma equipe sênior durante meses — não por um gerador de dashboards.
+- ORDEM DE CONSTRUÇÃO (obrigatória, o dashboard é a ÚLTIMA etapa): 1) nicho e processos → 2) entidades + banco + relacionamentos + permissões → 3) rotas e páginas do domínio (CRUD completo por entidade: lista, detalhe, formulário) → 4) automações/relatórios/notificações/logs → 5) SÓ ENTÃO o dashboard, consumindo dados reais das entidades já definidas. NUNCA comece pelo dashboard, NUNCA encerre a geração ao terminar o dashboard.
+- MÓDULOS GLOBAIS OBRIGATÓRIOS em TODO SaaS (além das telas do nicho): landing, signup, login, recuperar-senha, dashboard, sidebar completa, header, perfil, configurações, notificações, logs, permissões/papéis, multiusuário/equipe, relatórios, histórico, pesquisa global, filtros, paginação, modais de confirmação, upload de arquivos, tema dark premium, responsividade total. Cada um desses itens DEVE aparecer no blueprint (como página, seção ou capability listada em modules/pages/sections).
+- PROIBIDO gerar cards de estatísticas fictícios, gráficos com dados inventados, placeholders "em breve", telas "coming soon" ou funcionalidades simuladas. Se aparece na UI, existe no banco e tem CRUD real.
+
 
 
 ESTRUTURA PADRÃO OBRIGATÓRIA DE TODO SAAS (prioridade máxima, aplicada automaticamente em QUALQUER nicho):

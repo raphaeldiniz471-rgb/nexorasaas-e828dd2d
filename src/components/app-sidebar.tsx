@@ -93,7 +93,7 @@ export function AppSidebar() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
-              {(isOwner || isAffiliate) && (
+              {isAdmin && (
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild isActive={isActive("/whatsapp")}>
                     <Link to="/whatsapp" className="flex items-center gap-2">
@@ -108,7 +108,7 @@ export function AppSidebar() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               )}
-              {isOwner && (
+              {isAdmin && (
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild isActive={isActive("/biblioteca")}>
                     <Link to="/biblioteca" className="flex items-center gap-2">

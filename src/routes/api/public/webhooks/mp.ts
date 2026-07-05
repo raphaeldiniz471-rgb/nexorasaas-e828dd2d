@@ -64,8 +64,19 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
           payload.data?.id || url.searchParams.get("id") || url.searchParams.get("data.id") || null;
         const eventId = String(payload.id ?? `${type}:${dataId}`);
 
-        if (!verifySignature(request, dataId)) {
-          return new Response("invalid signature", { status: 401 });
+        const verified = verifySignature(request, dataId);
+        if (!verified.ok) {
+          try {
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            await supabaseAdmin.from("security_events").insert({
+              actor_id: null,
+              target_user_id: null,
+              event: "payment_webhook.rejected",
+              severity: "warning",
+              metadata: { gateway: "mercadopago", route: "mp", reason: verified.reason },
+            });
+          } catch { /* never break webhook on audit failure */ }
+          return new Response(verified.reason, { status: 401 });
         }
         if (!dataId) return new Response("ok");
 

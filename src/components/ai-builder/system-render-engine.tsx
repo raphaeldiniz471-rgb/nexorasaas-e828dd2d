@@ -262,6 +262,8 @@ export function SystemRenderEngine({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [integrationsOpen, setIntegrationsOpen] = useState(false);
   const [integrations, setIntegrations] = useState<IntegrationConfig[]>([]);
+  const [entered, setEntered] = useState(false);
+  const [authMode, setAuthMode] = useState<null | "login" | "signup">(null);
 
   const reload = async () => {
     if (readOnly) return;

@@ -18,14 +18,14 @@ export const Route = createFileRoute("/api/public/webhooks/hotmart/$gatewayId")(
       POST: async ({ request, params }) => {
         const body = await request.text();
         const gateway = await loadGateway(params.gatewayId, "hotmart");
-        if (!gateway) return jsonResponse({ error: "unknown gateway" }, 404);
+        if (!gateway) return rejectWebhook("hotmart", params.gatewayId, null, "unknown_gateway");
 
         if (!gateway.webhook_secret)
-          return jsonResponse({ error: "webhook secret not configured" }, 401);
+          return rejectWebhook("hotmart", params.gatewayId, gateway.user_id, "secret_not_configured");
         {
           const hottok = request.headers.get("x-hotmart-hottok") ?? "";
           if (!safeEqual(hottok, gateway.webhook_secret)) {
-            return jsonResponse({ error: "invalid hottok" }, 401);
+            return rejectWebhook("hotmart", params.gatewayId, gateway.user_id, "invalid_hottok");
           }
         }
 
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/api/public/webhooks/hotmart/$gatewayId")(
         try {
           payload = JSON.parse(body);
         } catch {
-          return jsonResponse({ error: "invalid json" }, 400);
+          return rejectWebhook("hotmart", params.gatewayId, gateway.user_id, "invalid_json");
         }
 
         const data = (payload.data as Record<string, unknown>) ?? {};

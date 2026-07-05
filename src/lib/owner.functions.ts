@@ -170,12 +170,14 @@ export const ownerSetPlan = createServerFn({ method: "POST" })
   .inputValidator((d: { userId: string; plan: "free" | "pro" }) => d)
   .handler(async ({ data, context }) => {
     await ensureOwner(context.userId);
+    await rateLimit(context.userId, "owner_mutate", 60, 60);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin
       .from("profiles")
       .update({ plan: data.plan, updated_at: new Date().toISOString() })
       .eq("id", data.userId);
     if (error) throw new Error(error.message);
+    await logSecurity(context.userId, data.userId, "owner.set_plan", "warn", { plan: data.plan });
     return { ok: true };
   });
 
@@ -184,6 +186,7 @@ export const ownerSetRole = createServerFn({ method: "POST" })
   .inputValidator((d: { userId: string; role: "admin" | "user" }) => d)
   .handler(async ({ data, context }) => {
     await ensureOwner(context.userId);
+    await rateLimit(context.userId, "owner_mutate", 60, 60);
     if (data.userId === context.userId) throw new Error("CANNOT_CHANGE_SELF");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Never touch owner role via this endpoint
@@ -199,6 +202,7 @@ export const ownerSetRole = createServerFn({ method: "POST" })
         .eq("user_id", data.userId)
         .eq("role", "admin" as never);
     }
+    await logSecurity(context.userId, data.userId, "owner.set_role", "warn", { role: data.role });
     return { ok: true };
   });
 
@@ -207,6 +211,7 @@ export const ownerAdjustCredits = createServerFn({ method: "POST" })
   .inputValidator((d: { userId: string; dailyDelta?: number; bonusDelta?: number; reason?: string }) => d)
   .handler(async ({ data, context }) => {
     await ensureOwner(context.userId);
+    await rateLimit(context.userId, "owner_mutate", 60, 60);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.rpc("nexora_admin_adjust" as never, {
       _admin_id: context.userId,
@@ -217,6 +222,9 @@ export const ownerAdjustCredits = createServerFn({ method: "POST" })
       _note: null,
     } as never);
     if (error) throw new Error(error.message);
+    await logSecurity(context.userId, data.userId, "owner.adjust_credits", "warn", {
+      daily: data.dailyDelta ?? 0, bonus: data.bonusDelta ?? 0, reason: data.reason ?? null,
+    });
     return { ok: true };
   });
 
@@ -238,7 +246,6 @@ export const ownerSeries = createServerFn({ method: "GET" })
       .lt("delta", 0)
       .gte("created_at", since);
 
-    // Build day buckets
     const days: { date: string; signups: number; consumed: number }[] = [];
     const byDay = new Map<string, { signups: number; consumed: number }>();
     for (let i = data.days - 1; i >= 0; i--) {
@@ -271,6 +278,22 @@ export const ownerAdminLog = createServerFn({ method: "GET" })
       .order("created_at", { ascending: false })
       .limit(100);
     return data ?? [];
+  });
+
+export const ownerSecurityEvents = createServerFn({ method: "GET" })
+  .middleware([requireVerifiedAuth])
+  .handler(async ({ context }) => {
+    await ensureOwner(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("security_events" as never)
+      .select("id,actor_id,target_user_id,event,severity,metadata,created_at")
+      .order("created_at", { ascending: false })
+      .limit(200);
+    return (data ?? []) as Array<{
+      id: string; actor_id: string | null; target_user_id: string | null;
+      event: string; severity: string; metadata: Record<string, unknown>; created_at: string;
+    }>;
   });
 
 export const ownerUserDetail = createServerFn({ method: "GET" })
@@ -312,6 +335,7 @@ export const ownerSuspendUser = createServerFn({ method: "POST" })
   .inputValidator((d: { userId: string; suspend: boolean; reason?: string }) => d)
   .handler(async ({ data, context }) => {
     await ensureOwner(context.userId);
+    await rateLimit(context.userId, "owner_mutate", 60, 60);
     if (data.userId === context.userId) throw new Error("CANNOT_CHANGE_SELF");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, {
@@ -324,6 +348,7 @@ export const ownerSuspendUser = createServerFn({ method: "POST" })
       reason: data.reason ?? null,
       by_admin: context.userId,
     });
+    await logSecurity(context.userId, data.userId, data.suspend ? "owner.suspend_user" : "owner.unsuspend_user", "critical", { reason: data.reason ?? null });
     return { ok: true };
   });
 
@@ -332,12 +357,13 @@ export const ownerDeleteUser = createServerFn({ method: "POST" })
   .inputValidator((d: { userId: string }) => d)
   .handler(async ({ data, context }) => {
     await ensureOwner(context.userId);
+    await rateLimit(context.userId, "owner_mutate", 30, 60);
     if (data.userId === context.userId) throw new Error("CANNOT_CHANGE_SELF");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    // Refuse to delete another owner
     const { data: r } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", data.userId).eq("role", "owner").maybeSingle();
     if (r) throw new Error("CANNOT_DELETE_OWNER");
     const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
     if (error) throw new Error(error.message);
+    await logSecurity(context.userId, data.userId, "owner.delete_user", "critical", {});
     return { ok: true };
   });

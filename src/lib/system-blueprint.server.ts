@@ -151,17 +151,22 @@ export async function planBlueprint(
   try {
     const { loadActiveDesignReferences, designReferencesToDirective } = await import("./design-references.server");
     const { loadLearningDirective } = await import("./system-learning.server");
+    const { detectNiche, nichePackToDirective } = await import("./niche-library.server");
     const refs = await loadActiveDesignReferences(category);
     const refDirective = designReferencesToDirective(refs, category);
     const learnDirective = await loadLearningDirective(category ?? "saas");
+    const nichePack = detectNiche(prompt);
+    const nicheDirective = nichePack ? nichePackToDirective(nichePack) : "";
+    if (nichePack) console.log("[blueprint] niche detected:", nichePack.key);
     const res = await aiGateway.generate({
       userId,
       taskType: "complex",
       request: {
         system: PLANNER_SYSTEM
+          + (nicheDirective ? `\n\n${nicheDirective}` : "")
           + (refDirective ? `\n\n${refDirective}` : "")
           + (learnDirective ? `\n\n${learnDirective}` : ""),
-        prompt: `CATEGORIA: ${category ?? "auto"}\n\nPROMPT:\n"""${prompt}"""\n\nATENÇÃO CRÍTICA: se houver um bloco "═══ BRIEFING DO CLIENTE ═══" no PROMPT, cada linha dele é uma RESTRIÇÃO OBRIGATÓRIA e literal. Nome do negócio, paleta, funcionalidades, áreas/seções, público, objetivo, estilo e destaques informados pelo cliente DEVEM aparecer fielmente no blueprint (businessName, audience, goal, modules, pages.sections, navigation e design). PROIBIDO ignorar, resumir de forma que perca informação, trocar por sinônimos genéricos ou inventar itens não pedidos. Se o cliente listou funcionalidades/áreas, cada item vira uma página ou seção real. Devolva apenas o JSON do Blueprint em PORTUGUÊS DO BRASIL.`,
+        prompt: `CATEGORIA: ${category ?? "auto"}\n\nPROMPT:\n"""${prompt}"""\n\nATENÇÃO CRÍTICA: se houver um bloco "═══ BRIEFING DO CLIENTE ═══" no PROMPT, cada linha dele é uma RESTRIÇÃO OBRIGATÓRIA e literal. Nome do negócio, paleta, funcionalidades, áreas/seções, público, objetivo, estilo e destaques informados pelo cliente DEVEM aparecer fielmente no blueprint (businessName, audience, goal, modules, pages.sections, navigation e design). PROIBIDO ignorar, resumir de forma que perca informação, trocar por sinônimos genéricos ou inventar itens não pedidos. Se o cliente listou funcionalidades/áreas, cada item vira uma página ou seção real. Se houver bloco "BIBLIOTECA DO NICHO", as entidades/páginas/KPIs listados são requisitos mínimos — inclua todos, complementando (nunca substituindo) o que o usuário pediu. Devolva apenas o JSON do Blueprint em PORTUGUÊS DO BRASIL.`,
         temperature: 0.6,
       },
     });

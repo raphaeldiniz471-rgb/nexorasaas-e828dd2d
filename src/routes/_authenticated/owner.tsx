@@ -108,99 +108,257 @@ function OwnerContent() {
     ];
   }, [metrics.data]);
 
+  const series = useQuery({ queryKey: ["owner-series", days], queryFn: () => seriesFn({ data: { days } }) });
+  const adminLog = useQuery({ queryKey: ["owner-admin-log"], queryFn: () => logFn() });
+
+  const exportCsv = () => {
+    const header = ["id", "email", "full_name", "plan", "role", "daily", "bonus", "total", "created_at", "last_sign_in_at"];
+    const escape = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = [header.join(",")].concat(
+      rows.map((r) => header.map((k) => escape((r as unknown as Record<string, unknown>)[k])).join(",")),
+    );
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `nexora-usuarios-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+    toast.success(`${rows.length} usuários exportados`);
+  };
+
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-3">
         <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-amber-400/20 to-fuchsia-500/20 ring-1 ring-white/10">
           <Crown className="h-5 w-5 text-amber-300" />
         </div>
-        <div>
+        <div className="flex-1">
           <h1 className="text-xl font-semibold">Painel do Dono</h1>
           <p className="text-xs text-muted-foreground">Controle total da plataforma Nexora.</p>
         </div>
+        <Badge variant="outline" className="gap-1"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> Realtime</Badge>
       </header>
 
-      {/* Dashboard */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-        {cards.map((c) => (
-          <Card key={c.label} className="p-4">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground"><c.icon className="h-3.5 w-3.5" /> {c.label}</div>
-            <div className="mt-2 text-2xl font-semibold tabular-nums">{c.value}</div>
-          </Card>
-        ))}
-      </div>
+      <Tabs defaultValue="dashboard">
+        <TabsList className="flex-wrap">
+          <TabsTrigger value="dashboard"><TrendingUp className="mr-1 h-4 w-4" />Dashboard</TabsTrigger>
+          <TabsTrigger value="users"><Users className="mr-1 h-4 w-4" />Usuários</TabsTrigger>
+          <TabsTrigger value="feed"><Bell className="mr-1 h-4 w-4" />Notificações{feed.length > 0 && <Badge className="ml-2 h-4 px-1">{feed.length}</Badge>}</TabsTrigger>
+          <TabsTrigger value="stats"><BarChart3 className="mr-1 h-4 w-4" />Estatísticas</TabsTrigger>
+          <TabsTrigger value="logs"><ScrollText className="mr-1 h-4 w-4" />Logs</TabsTrigger>
+        </TabsList>
 
-      {/* Users */}
-      <Card className="p-4">
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-[220px]">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, email ou ID…" className="pl-9" />
+        {/* DASHBOARD */}
+        <TabsContent value="dashboard" className="space-y-4 mt-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+            {cards.map((c) => (
+              <Card key={c.label} className="p-4">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground"><c.icon className="h-3.5 w-3.5" /> {c.label}</div>
+                <div className="mt-2 text-2xl font-semibold tabular-nums">{c.value}</div>
+              </Card>
+            ))}
           </div>
-          <Select value={plan} onValueChange={(v) => setPlan(v as typeof plan)}>
-            <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos planos</SelectItem>
-              <SelectItem value="free">Free</SelectItem>
-              <SelectItem value="pro">Pro</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={role} onValueChange={(v) => setRole(v as typeof role)}>
-            <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos cargos</SelectItem>
-              <SelectItem value="owner">Dono</SelectItem>
-              <SelectItem value="admin">Admin</SelectItem>
-              <SelectItem value="user">Cliente</SelectItem>
-            </SelectContent>
-          </Select>
-          <div className="ml-auto text-xs text-muted-foreground">{rows.length} usuários</div>
-        </div>
+        </TabsContent>
 
-        <div className="overflow-x-auto rounded-lg border border-border/40">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Usuário</TableHead>
-                <TableHead>Plano</TableHead>
-                <TableHead>Cargo</TableHead>
-                <TableHead className="text-right">Créditos</TableHead>
-                <TableHead>Último login</TableHead>
-                <TableHead>Cadastro</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.isLoading ? (
-                <TableRow><TableCell colSpan={7} className="py-8 text-center"><Loader2 className="inline h-4 w-4 animate-spin" /></TableCell></TableRow>
-              ) : rows.length === 0 ? (
-                <TableRow><TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">Nenhum usuário</TableCell></TableRow>
-              ) : rows.map((u) => (
-                <TableRow key={u.id} className="cursor-pointer" onClick={() => setOpenUser(u)}>
-                  <TableCell>
-                    <div className="font-medium">{u.full_name || "—"}</div>
-                    <div className="text-xs text-muted-foreground">{u.email}</div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={u.plan === "pro" ? "default" : "secondary"}>{u.plan.toUpperCase()}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={u.role === "owner" ? "default" : u.role === "admin" ? "outline" : "secondary"}>
-                      {u.role === "owner" ? "Dono" : u.role === "admin" ? "Admin" : "Cliente"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">{u.total}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleString("pt-BR") : "—"}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{u.created_at ? new Date(u.created_at).toLocaleDateString("pt-BR") : "—"}</TableCell>
-                  <TableCell className="text-right">
-                    <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setOpenUser(u); }}>Abrir</Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </Card>
+        {/* USERS */}
+        <TabsContent value="users" className="mt-4">
+          <Card className="p-4">
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[220px]">
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, email ou ID…" className="pl-9" />
+              </div>
+              <Select value={plan} onValueChange={(v) => setPlan(v as typeof plan)}>
+                <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos planos</SelectItem>
+                  <SelectItem value="free">Free</SelectItem>
+                  <SelectItem value="pro">Pro</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={role} onValueChange={(v) => setRole(v as typeof role)}>
+                <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos cargos</SelectItem>
+                  <SelectItem value="owner">Dono</SelectItem>
+                  <SelectItem value="admin">Admin</SelectItem>
+                  <SelectItem value="user">Cliente</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button size="sm" variant="outline" onClick={exportCsv}><Download className="mr-1 h-4 w-4" />CSV</Button>
+              <div className="text-xs text-muted-foreground">{rows.length} usuários</div>
+            </div>
+
+            <div className="overflow-x-auto rounded-lg border border-border/40">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Usuário</TableHead>
+                    <TableHead>Plano</TableHead>
+                    <TableHead>Cargo</TableHead>
+                    <TableHead className="text-right">Créditos</TableHead>
+                    <TableHead>Último login</TableHead>
+                    <TableHead>Cadastro</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {users.isLoading ? (
+                    <TableRow><TableCell colSpan={7} className="py-8 text-center"><Loader2 className="inline h-4 w-4 animate-spin" /></TableCell></TableRow>
+                  ) : rows.length === 0 ? (
+                    <TableRow><TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">Nenhum usuário</TableCell></TableRow>
+                  ) : rows.map((u) => (
+                    <TableRow key={u.id} className="cursor-pointer" onClick={() => setOpenUser(u)}>
+                      <TableCell>
+                        <div className="font-medium">{u.full_name || "—"}</div>
+                        <div className="text-xs text-muted-foreground">{u.email}</div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={u.plan === "pro" ? "default" : "secondary"}>{u.plan.toUpperCase()}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={u.role === "owner" ? "default" : u.role === "admin" ? "outline" : "secondary"}>
+                          {u.role === "owner" ? "Dono" : u.role === "admin" ? "Admin" : "Cliente"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{u.total}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleString("pt-BR") : "—"}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{u.created_at ? new Date(u.created_at).toLocaleDateString("pt-BR") : "—"}</TableCell>
+                      <TableCell className="text-right">
+                        <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setOpenUser(u); }}>Abrir</Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
+        </TabsContent>
+
+        {/* FEED */}
+        <TabsContent value="feed" className="mt-4">
+          <Card className="p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="text-sm font-semibold">Feed em tempo real</div>
+              <div className="text-xs text-muted-foreground">Atualizado ao vivo via Supabase Realtime</div>
+            </div>
+            {feed.length === 0 ? (
+              <div className="py-12 text-center text-sm text-muted-foreground">
+                <Bell className="mx-auto mb-2 h-6 w-6 opacity-40" />
+                Aguardando eventos… quando alguém se cadastrar, comprar créditos ou publicar, aparece aqui.
+              </div>
+            ) : (
+              <ul className="space-y-2">
+                {feed.map((e) => (
+                  <li key={e.id} className="flex items-center gap-3 rounded-lg border border-border/40 bg-muted/20 px-3 py-2">
+                    <div className="flex-1">
+                      <div className="text-sm font-medium">{e.title}</div>
+                      {e.detail && <div className="text-xs text-muted-foreground">{e.detail}</div>}
+                    </div>
+                    <div className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleTimeString("pt-BR")}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </TabsContent>
+
+        {/* STATS */}
+        <TabsContent value="stats" className="mt-4 space-y-4">
+          <Card className="p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="text-sm font-semibold">Cadastros e consumo de créditos</div>
+              <Select value={String(days)} onValueChange={(v) => setDays(parseInt(v, 10))}>
+                <SelectTrigger className="w-[130px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="7">7 dias</SelectItem>
+                  <SelectItem value="30">30 dias</SelectItem>
+                  <SelectItem value="90">90 dias</SelectItem>
+                  <SelectItem value="180">6 meses</SelectItem>
+                  <SelectItem value="365">1 ano</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="h-72">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={series.data ?? []}>
+                  <defs>
+                    <linearGradient id="signups" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.4} />
+                      <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="consumed" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.35} />
+                      <stop offset="100%" stopColor="#f59e0b" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                  <Tooltip contentStyle={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
+                  <Area type="monotone" dataKey="signups" name="Cadastros" stroke="hsl(var(--primary))" fill="url(#signups)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="consumed" name="Créditos usados" stroke="#f59e0b" fill="url(#consumed)" strokeWidth={2} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+          <div className="grid gap-3 md:grid-cols-2">
+            <Card className="p-4">
+              <div className="text-xs text-muted-foreground">Taxa de conversão Free → Pro</div>
+              <div className="mt-2 text-3xl font-semibold tabular-nums">
+                {metrics.data && metrics.data.total > 0 ? ((metrics.data.pro / metrics.data.total) * 100).toFixed(1) : "—"}%
+              </div>
+              <div className="mt-1 text-xs text-muted-foreground">
+                {metrics.data?.pro ?? 0} Pro de {metrics.data?.total ?? 0} totais
+              </div>
+            </Card>
+            <Card className="p-4">
+              <div className="text-xs text-muted-foreground">Total consumido no período</div>
+              <div className="mt-2 text-3xl font-semibold tabular-nums">
+                {(series.data ?? []).reduce((s, d) => s + d.consumed, 0)}
+              </div>
+              <div className="mt-1 text-xs text-muted-foreground">créditos</div>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* LOGS */}
+        <TabsContent value="logs" className="mt-4">
+          <Card className="p-4">
+            <div className="mb-3 text-sm font-semibold">Logs de ações administrativas</div>
+            <div className="overflow-x-auto rounded-lg border border-border/40">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Quando</TableHead>
+                    <TableHead>Ação</TableHead>
+                    <TableHead>Alvo</TableHead>
+                    <TableHead className="text-right">Δ Diário</TableHead>
+                    <TableHead className="text-right">Δ Bônus</TableHead>
+                    <TableHead>Motivo</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {adminLog.isLoading ? (
+                    <TableRow><TableCell colSpan={6} className="py-8 text-center"><Loader2 className="inline h-4 w-4 animate-spin" /></TableCell></TableRow>
+                  ) : (adminLog.data ?? []).length === 0 ? (
+                    <TableRow><TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">Nenhuma ação registrada</TableCell></TableRow>
+                  ) : (adminLog.data ?? []).map((l) => (
+                    <TableRow key={l.id}>
+                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{new Date(l.created_at).toLocaleString("pt-BR")}</TableCell>
+                      <TableCell><Badge variant="outline">{l.action}</Badge></TableCell>
+                      <TableCell className="font-mono text-xs">{l.target_user_id.slice(0, 8)}…</TableCell>
+                      <TableCell className="text-right tabular-nums">{l.daily_delta ?? 0}</TableCell>
+                      <TableCell className="text-right tabular-nums">{l.bonus_delta ?? 0}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{l.reason ?? "—"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
 
       {/* User detail dialog */}
       <Dialog open={!!openUser} onOpenChange={(o) => !o && setOpenUser(null)}>

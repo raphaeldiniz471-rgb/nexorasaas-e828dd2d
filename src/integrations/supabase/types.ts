@@ -1757,6 +1757,27 @@ export type Database = {
           },
         ]
       }
+      owner_rate_limits: {
+        Row: {
+          actor_id: string
+          bucket: string
+          request_count: number
+          window_started_at: string
+        }
+        Insert: {
+          actor_id: string
+          bucket: string
+          request_count?: number
+          window_started_at?: string
+        }
+        Update: {
+          actor_id?: string
+          bucket?: string
+          request_count?: number
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       page_components: {
         Row: {
           content: Json
@@ -2199,6 +2220,42 @@ export type Database = {
           tool?: string | null
           updated_at?: string
           url?: string | null
+        }
+        Relationships: []
+      }
+      security_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          event: string
+          id: string
+          ip: string | null
+          metadata: Json
+          severity: string
+          target_user_id: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          event: string
+          id?: string
+          ip?: string | null
+          metadata?: Json
+          severity?: string
+          target_user_id?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          event?: string
+          id?: string
+          ip?: string | null
+          metadata?: Json
+          severity?: string
+          target_user_id?: string | null
+          user_agent?: string | null
         }
         Relationships: []
       }
@@ -3106,6 +3163,16 @@ export type Database = {
         Args: { _team_id: string; _user_id: string }
         Returns: boolean
       }
+      log_security_event: {
+        Args: {
+          _actor: string
+          _event: string
+          _metadata: Json
+          _severity: string
+          _target: string
+        }
+        Returns: undefined
+      }
       nexora_admin_adjust: {
         Args: {
           _admin_id: string
@@ -3241,6 +3308,15 @@ export type Database = {
         }
       }
       nexora_next_reset: { Args: never; Returns: string }
+      owner_check_rate_limit: {
+        Args: {
+          _actor_id: string
+          _bucket: string
+          _max?: number
+          _window_seconds?: number
+        }
+        Returns: undefined
+      }
       published_site_image_exists: { Args: { _path: string }; Returns: boolean }
       record_learning_pattern: {
         Args: {

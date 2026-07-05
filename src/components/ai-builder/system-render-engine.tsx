@@ -931,6 +931,7 @@ function SpecDrivenPublicShell({
               );
             })}
           </nav>
+          {headerCta}
         </div>
       </header>
       <main className="mx-auto max-w-7xl space-y-8 px-5 py-10 md:py-14">

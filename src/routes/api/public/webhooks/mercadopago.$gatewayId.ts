@@ -20,7 +20,7 @@ export const Route = createFileRoute("/api/public/webhooks/mercadopago/$gatewayI
       POST: async ({ request, params }) => {
         const body = await request.text();
         const gateway = await loadGateway(params.gatewayId, "mercadopago");
-        if (!gateway) return jsonResponse({ error: "unknown gateway" }, 404);
+        if (!gateway) return rejectWebhook("mercadopago", params.gatewayId, null, "unknown_gateway");
 
         // Verify x-signature (ts=..., v1=...)
         const sigHeader = request.headers.get("x-signature") ?? "";
@@ -32,18 +32,23 @@ export const Route = createFileRoute("/api/public/webhooks/mercadopago/$gatewayI
         try {
           payload = JSON.parse(body);
         } catch {
-          return jsonResponse({ error: "invalid json" }, 400);
+          return rejectWebhook("mercadopago", params.gatewayId, gateway.user_id, "invalid_json");
         }
         const dataId = (payload?.data as { id?: string | number })?.id ?? "";
 
         if (!gateway.webhook_secret)
-          return jsonResponse({ error: "webhook secret not configured" }, 401);
+          return rejectWebhook("mercadopago", params.gatewayId, gateway.user_id, "secret_not_configured");
         {
-          if (!parts.ts || !parts.v1) return jsonResponse({ error: "missing signature" }, 401);
+          if (!parts.ts || !parts.v1)
+            return rejectWebhook("mercadopago", params.gatewayId, gateway.user_id, "missing_signature");
+          // replay protection: reject signatures older than 5 min
+          const age = Math.abs(Date.now() / 1000 - Number(parts.ts) / 1000);
+          if (!Number.isFinite(age) || age > 300)
+            return rejectWebhook("mercadopago", params.gatewayId, gateway.user_id, "stale_signature", { age });
           const manifest = `id:${dataId};request-id:${requestId};ts:${parts.ts};`;
           const expected = hmacHex(gateway.webhook_secret, manifest);
           if (!safeEqual(expected, parts.v1))
-            return jsonResponse({ error: "invalid signature" }, 401);
+            return rejectWebhook("mercadopago", params.gatewayId, gateway.user_id, "invalid_signature");
         }
 
         const eventId = String(payload.id ?? `mp-${parts.ts ?? ""}-${dataId}`);

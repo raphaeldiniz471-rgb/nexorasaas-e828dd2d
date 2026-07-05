@@ -1,0 +1,422 @@
+/**
+ * BIBLIOTECA DE NICHOS — catálogo curado com entidades, módulos, páginas,
+ * KPIs, integrações e navegação típicas de cada segmento. Consultada pelo
+ * blueprint planner ANTES de chamar a IA, para injetar restrições reais do
+ * domínio e evitar templates genéricos.
+ */
+
+export type NichePack = {
+  key: string;
+  aliases: string[];
+  label: string;
+  entities: string[];
+  modules: string[];
+  pages: Array<{ slug: string; type: string; sections: string[] }>;
+  kpis: string[];
+  charts: string[];
+  integrations: string[];
+  navigation: string[];
+  mood: string;
+  font: string;
+  density: string;
+};
+
+const P = (slug: string, type: string, sections: string[]) => ({ slug, type, sections });
+
+export const NICHE_LIBRARY: NichePack[] = [
+  {
+    key: "clinica", aliases: ["clinica", "clínica", "consultorio", "medico", "médico", "hospital", "saude", "saúde", "dentista", "odonto"],
+    label: "Clínica / Consultório médico",
+    entities: ["paciente", "medico", "consulta", "prontuario", "prescricao", "exame", "convenio", "agenda", "pagamento"],
+    modules: ["Agenda", "Pacientes", "Prontuários", "Prescrições", "Exames", "Financeiro", "Convênios", "Relatórios"],
+    pages: [
+      P("/dashboard", "dashboard", ["kpi-grid", "chart-line", "activity-feed", "calendar"]),
+      P("/agenda", "calendar", ["calendar", "filters", "form"]),
+      P("/pacientes", "list", ["table", "filters", "form"]),
+      P("/pacientes/$id", "detail", ["detail", "timeline", "table"]),
+      P("/prontuarios", "list", ["table", "filters"]),
+      P("/prescricoes", "list", ["table", "form"]),
+      P("/exames", "list", ["table", "gallery"]),
+      P("/financeiro", "dashboard", ["kpi-grid", "chart-bar", "table"]),
+    ],
+    kpis: ["Consultas hoje", "Pacientes ativos", "Taxa de comparecimento", "Receita do mês", "Consultas pendentes"],
+    charts: ["chart-line", "chart-donut", "chart-bar"],
+    integrations: ["WhatsApp", "Google Agenda", "Convênios", "Assinatura digital"],
+    navigation: ["Painel", "Agenda", "Pacientes", "Prontuários", "Prescrições", "Exames", "Financeiro", "Configurações"],
+    mood: "ivory", font: "sans", density: "spacious",
+  },
+  {
+    key: "restaurante", aliases: ["restaurante", "lanchonete", "bar", "cafeteria", "pizzaria", "hamburgueria", "food"],
+    label: "Restaurante / Food service",
+    entities: ["mesa", "pedido", "item", "cardapio", "cliente", "garcom", "cozinha", "delivery", "estoque", "pagamento"],
+    modules: ["Pedidos", "Mesas", "Cozinha (KDS)", "Cardápio", "Delivery", "Estoque", "Reservas", "Financeiro"],
+    pages: [
+      P("/dashboard", "dashboard", ["kpi-grid", "chart-line", "activity-feed"]),
+      P("/pedidos", "kanban", ["kanban", "filters"]),
+      P("/mesas", "grid", ["gallery", "filters"]),
+      P("/cozinha", "kanban", ["kanban"]),
+      P("/cardapio", "list", ["table", "gallery", "form"]),
+      P("/delivery", "list", ["table", "map", "filters"]),
+      P("/estoque", "list", ["table", "filters", "form"]),
+      P("/reservas", "calendar", ["calendar", "form"]),
+      P("/financeiro", "dashboard", ["kpi-grid", "chart-bar"]),
+    ],
+    kpis: ["Pedidos hoje", "Ticket médio", "Mesas ocupadas", "Tempo médio de preparo", "Receita do dia"],
+    charts: ["chart-line", "chart-donut", "chart-bar"],
+    integrations: ["iFood", "Rappi", "WhatsApp", "Impressora térmica", "Maquininha"],
+    navigation: ["Painel", "Pedidos", "Mesas", "Cozinha", "Cardápio", "Delivery", "Estoque", "Reservas", "Financeiro"],
+    mood: "sunset", font: "serif", density: "comfortable",
+  },
+  {
+    key: "academia", aliases: ["academia", "gym", "crossfit", "personal", "musculacao", "musculação", "fitness"],
+    label: "Academia / Estúdio fitness",
+    entities: ["aluno", "professor", "treino", "exercicio", "avaliacao", "mensalidade", "frequencia", "plano"],
+    modules: ["Alunos", "Treinos", "Avaliações", "Frequência", "Mensalidades", "Professores", "Aulas coletivas"],
+    pages: [
+      P("/dashboard", "dashboard", ["kpi-grid", "chart-line", "activity-feed"]),
+      P("/alunos", "list", ["table", "filters", "form"]),
+      P("/alunos/$id", "detail", ["detail", "chart-line", "timeline"]),
+      P("/treinos", "list", ["table", "form"]),
+      P("/avaliacoes", "list", ["table", "chart-line", "form"]),
+      P("/frequencia", "table", ["table", "filters", "chart-bar"]),
+      P("/mensalidades", "list", ["table", "kpi-grid"]),
+      P("/aulas", "calendar", ["calendar", "form"]),
+      P("/professores", "list", ["table", "form"]),
+    ],
+    kpis: ["Alunos ativos", "Frequência semanal", "Inadimplência", "Novos alunos", "Retenção"],
+    charts: ["chart-line", "chart-bar", "chart-donut"],
+    integrations: ["WhatsApp", "Pix", "Catraca", "Wearables"],
+    navigation: ["Painel", "Alunos", "Treinos", "Avaliações", "Frequência", "Mensalidades", "Aulas", "Professores"],
+    mood: "neon", font: "display", density: "comfortable",
+  },
+  {
+    key: "petshop", aliases: ["pet", "petshop", "veterinaria", "veterinária", "veterinario", "banho", "tosa"],
+    label: "Pet shop / Clínica veterinária",
+    entities: ["tutor", "pet", "atendimento", "vacina", "consulta", "servico", "produto", "estoque", "agenda"],
+    modules: ["Agenda", "Pets", "Tutores", "Banho & Tosa", "Vacinas", "Consultas", "Estoque", "Vendas"],
+    pages: [
+      P("/dashboard", "dashboard", ["kpi-grid", "chart-line", "activity-feed"]),
+      P("/agenda", "calendar", ["calendar", "form"]),
+      P("/pets", "list", ["table", "gallery", "filters"]),
+      P("/pets/$id", "detail", ["detail", "timeline", "gallery"]),
+      P("/tutores", "list", ["table", "form"]),
+      P("/vacinas", "list", ["table", "filters", "form"]),
+      P("/servicos", "list", ["table", "form"]),
+      P("/estoque", "list", ["table", "filters"]),
+      P("/vendas", "list", ["table", "kpi-grid"]),
+    ],
+    kpis: ["Atendimentos hoje", "Pets ativos", "Vacinas vencendo", "Receita do mês", "Ticket médio"],
+    charts: ["chart-line", "chart-donut"],
+    integrations: ["WhatsApp", "Pix", "Impressora térmica"],
+    navigation: ["Painel", "Agenda", "Pets", "Tutores", "Serviços", "Vacinas", "Estoque", "Vendas"],
+    mood: "forest", font: "sans", density: "comfortable",
+  },
+  {
+    key: "barbearia", aliases: ["barbearia", "barber", "salao", "salão", "estetica", "estética", "cabelereiro", "cabeleireiro"],
+    label: "Barbearia / Salão / Estética",
+    entities: ["cliente", "profissional", "servico", "agendamento", "comanda", "produto", "comissao"],
+    modules: ["Agenda", "Clientes", "Serviços", "Profissionais", "Comandas", "Produtos", "Financeiro", "Comissões"],
+    pages: [
+      P("/dashboard", "dashboard", ["kpi-grid", "chart-line", "activity-feed"]),
+      P("/agenda", "calendar", ["calendar", "form"]),
+      P("/clientes", "list", ["table", "form"]),
+      P("/servicos", "list", ["table", "form"]),
+      P("/profissionais", "list", ["table", "form"]),
+      P("/comandas", "list", ["table", "detail"]),
+      P("/produtos", "list", ["table", "gallery"]),
+      P("/financeiro", "dashboard", ["kpi-grid", "chart-bar"]),
+      P("/comissoes", "list", ["table", "chart-bar"]),
+    ],
+    kpis: ["Agendamentos hoje", "Faturamento", "Ticket médio", "Clientes recorrentes", "Ocupação"],
+    charts: ["chart-line", "chart-donut", "chart-bar"],
+    integrations: ["WhatsApp", "Pix", "Google Agenda"],
+    navigation: ["Painel", "Agenda", "Clientes", "Serviços", "Profissionais", "Comandas", "Produtos", "Financeiro"],
+    mood: "mono", font: "display", density: "comfortable",
+  },
+  {
+    key: "imobiliaria", aliases: ["imobiliaria", "imobiliária", "imovel", "imóvel", "corretor", "aluguel", "venda casa"],
+    label: "Imobiliária / Corretor",
+    entities: ["imovel", "cliente", "visita", "proposta", "contrato", "corretor", "documento", "captacao"],
+    modules: ["Imóveis", "Clientes", "Visitas", "Propostas", "Contratos", "Captação", "Documentos", "Financeiro"],
+    pages: [
+      P("/dashboard", "dashboard", ["kpi-grid", "chart-line", "map"]),
+      P("/imoveis", "list", ["gallery", "filters", "map"]),
+      P("/imoveis/$id", "detail", ["detail", "gallery", "map"]),
+      P("/clientes", "list", ["table", "form"]),
+      P("/visitas", "calendar", ["calendar", "form"]),
+      P("/propostas", "kanban", ["kanban", "filters"]),
+      P("/contratos", "list", ["table", "detail"]),
+      P("/documentos", "list", ["table", "gallery"]),
+    ],
+    kpis: ["Imóveis ativos", "Visitas na semana", "Propostas em andamento", "Contratos fechados", "Ticket médio"],
+    charts: ["chart-line", "chart-bar", "chart-donut"],
+    integrations: ["WhatsApp", "Portal OLX", "ZAP Imóveis", "Assinatura digital"],
+    navigation: ["Painel", "Imóveis", "Clientes", "Visitas", "Propostas", "Contratos", "Documentos"],
+    mood: "ocean", font: "serif", density: "spacious",
+  },
+  {
+    key: "escola", aliases: ["escola", "colegio", "colégio", "universidade", "curso", "ensino", "aluno escolar"],
+    label: "Escola / Instituição de ensino",
+    entities: ["aluno", "professor", "turma", "materia", "nota", "frequencia", "mensalidade", "responsavel", "aula"],
+    modules: ["Alunos", "Professores", "Turmas", "Matérias", "Notas", "Frequência", "Mensalidades", "Aulas"],
+    pages: [
+      P("/dashboard", "dashboard", ["kpi-grid", "chart-line", "activity-feed"]),
+      P("/alunos", "list", ["table", "filters", "form"]),
+      P("/professores", "list", ["table", "form"]),
+      P("/turmas", "list", ["table", "form"]),
+      P("/notas", "table", ["table", "filters"]),
+      P("/frequencia", "table", ["table", "chart-bar"]),
+      P("/mensalidades", "list", ["table", "kpi-grid"]),
+      P("/aulas", "calendar", ["calendar", "form"]),
+    ],
+    kpis: ["Alunos matriculados", "Frequência média", "Inadimplência", "Média geral", "Aulas hoje"],
+    charts: ["chart-line", "chart-bar", "chart-donut"],
+    integrations: ["Portal do responsável", "WhatsApp", "Boleto"],
+    navigation: ["Painel", "Alunos", "Professores", "Turmas", "Notas", "Frequência", "Mensalidades", "Aulas"],
+    mood: "ocean", font: "sans", density: "comfortable",
+  },
+  {
+    key: "delivery", aliases: ["delivery", "entrega", "motoboy", "logistica", "logística"],
+    label: "Delivery / Logística last-mile",
+    entities: ["pedido", "entregador", "rota", "cliente", "restaurante", "avaliacao", "pagamento"],
+    modules: ["Pedidos", "Entregadores", "Rotas", "Clientes", "Estabelecimentos", "Pagamentos", "Avaliações"],
+    pages: [
+      P("/dashboard", "dashboard", ["kpi-grid", "map", "activity-feed"]),
+      P("/pedidos", "kanban", ["kanban", "filters"]),
+      P("/entregadores", "list", ["table", "map"]),
+      P("/rotas", "list", ["map", "table"]),
+      P("/clientes", "list", ["table"]),
+      P("/estabelecimentos", "list", ["table", "gallery"]),
+      P("/avaliacoes", "list", ["table", "chart-donut"]),
+    ],
+    kpis: ["Pedidos ativos", "Tempo médio", "Entregadores online", "Taxa de sucesso", "Receita hoje"],
+    charts: ["chart-line", "chart-donut", "chart-bar"],
+    integrations: ["Google Maps", "WhatsApp", "Pix"],
+    navigation: ["Painel", "Pedidos", "Entregadores", "Rotas", "Clientes", "Estabelecimentos", "Avaliações"],
+    mood: "sunset", font: "sans", density: "compact",
+  },
+  {
+    key: "hotel", aliases: ["hotel", "pousada", "hospedagem", "airbnb", "reserva quarto"],
+    label: "Hotel / Pousada",
+    entities: ["hospede", "quarto", "reserva", "checkin", "checkout", "consumo", "tarifa", "avaliacao"],
+    modules: ["Reservas", "Quartos", "Check-in/out", "Hóspedes", "Tarifas", "Consumos", "Financeiro"],
+    pages: [
+      P("/dashboard", "dashboard", ["kpi-grid", "chart-line", "activity-feed"]),
+      P("/reservas", "calendar", ["calendar", "filters", "form"]),
+      P("/quartos", "grid", ["gallery", "filters"]),
+      P("/checkin", "list", ["table", "form"]),
+      P("/hospedes", "list", ["table", "form"]),
+      P("/tarifas", "list", ["table", "form"]),
+      P("/consumos", "list", ["table"]),
+      P("/financeiro", "dashboard", ["kpi-grid", "chart-bar"]),
+    ],
+    kpis: ["Ocupação", "Diária média", "Reservas do mês", "Check-ins hoje", "Receita"],
+    charts: ["chart-line", "chart-bar", "chart-donut"],
+    integrations: ["Booking", "Airbnb", "WhatsApp", "Cielo"],
+    navigation: ["Painel", "Reservas", "Quartos", "Check-in", "Hóspedes", "Tarifas", "Financeiro"],
+    mood: "ivory", font: "serif", density: "spacious",
+  },
+  {
+    key: "crm", aliases: ["crm", "vendas", "comercial", "leads", "pipeline"],
+    label: "CRM / Gestão comercial",
+    entities: ["lead", "contato", "empresa", "negocio", "atividade", "produto", "proposta", "vendedor"],
+    modules: ["Leads", "Contatos", "Empresas", "Pipeline", "Atividades", "Propostas", "Relatórios"],
+    pages: [
+      P("/dashboard", "dashboard", ["kpi-grid", "chart-line", "chart-bar"]),
+      P("/leads", "list", ["table", "filters", "form"]),
+      P("/pipeline", "kanban", ["kanban", "filters"]),
+      P("/contatos", "list", ["table", "form"]),
+      P("/empresas", "list", ["table", "form"]),
+      P("/atividades", "list", ["table", "calendar"]),
+      P("/propostas", "list", ["table", "detail"]),
+      P("/relatorios", "dashboard", ["kpi-grid", "chart-line", "chart-donut"]),
+    ],
+    kpis: ["Leads no funil", "Taxa de conversão", "Ticket médio", "Ciclo de vendas", "Receita prevista"],
+    charts: ["chart-line", "chart-bar", "chart-donut"],
+    integrations: ["WhatsApp", "E-mail", "Google Agenda", "Meta Ads"],
+    navigation: ["Painel", "Leads", "Pipeline", "Contatos", "Empresas", "Atividades", "Propostas", "Relatórios"],
+    mood: "midnight", font: "sans", density: "compact",
+  },
+  {
+    key: "ecommerce", aliases: ["ecommerce", "e-commerce", "loja online", "loja virtual", "shop"],
+    label: "E-commerce",
+    entities: ["produto", "categoria", "pedido", "cliente", "cupom", "estoque", "pagamento", "avaliacao"],
+    modules: ["Produtos", "Pedidos", "Clientes", "Cupons", "Estoque", "Pagamentos", "Avaliações", "Relatórios"],
+    pages: [
+      P("/", "store-home", ["hero", "product-grid", "category-grid", "testimonials", "footer"]),
+      P("/produtos", "list", ["product-grid", "filters"]),
+      P("/produto/$id", "detail", ["gallery", "detail", "reviews"]),
+      P("/carrinho", "cart", ["cart"]),
+      P("/checkout", "checkout", ["checkout"]),
+      P("/conta", "customer-area", ["detail", "table"]),
+      P("/admin", "dashboard", ["kpi-grid", "chart-line", "table"]),
+    ],
+    kpis: ["Pedidos", "Receita", "Ticket médio", "Conversão", "Carrinho abandonado"],
+    charts: ["chart-line", "chart-bar", "chart-donut"],
+    integrations: ["Stripe", "Pix", "Correios", "Meta Ads", "Google Analytics"],
+    navigation: ["Loja", "Produtos", "Pedidos", "Clientes", "Cupons", "Relatórios"],
+    mood: "custom", font: "sans", density: "comfortable",
+  },
+  {
+    key: "marketplace", aliases: ["marketplace", "multi-vendedor", "vendedores"],
+    label: "Marketplace multi-vendedor",
+    entities: ["vendedor", "produto", "categoria", "pedido", "comprador", "comissao", "avaliacao"],
+    modules: ["Vendedores", "Produtos", "Pedidos", "Compradores", "Comissões", "Avaliações", "Categorias"],
+    pages: [
+      P("/", "marketplace-home", ["hero", "category-grid", "product-grid", "sellers", "footer"]),
+      P("/buscar", "search", ["filters", "product-grid"]),
+      P("/vendedor/$id", "detail", ["detail", "product-grid", "reviews"]),
+      P("/produto/$id", "detail", ["gallery", "detail", "reviews"]),
+      P("/carrinho", "cart", ["cart"]),
+      P("/checkout", "checkout", ["checkout"]),
+      P("/vendedor/painel", "dashboard", ["kpi-grid", "chart-line", "table"]),
+      P("/admin", "dashboard", ["kpi-grid", "chart-line", "table"]),
+    ],
+    kpis: ["Vendedores ativos", "GMV", "Pedidos", "Taxa de comissão", "Novos vendedores"],
+    charts: ["chart-line", "chart-bar", "chart-donut"],
+    integrations: ["Stripe Connect", "Pix Split", "Correios"],
+    navigation: ["Loja", "Categorias", "Vendedores", "Pedidos", "Comissões", "Relatórios"],
+    mood: "custom", font: "sans", density: "comfortable",
+  },
+  {
+    key: "curso", aliases: ["curso online", "cursos", "elearning", "e-learning", "aulas online", "membros"],
+    label: "Plataforma de cursos / Área de membros",
+    entities: ["curso", "modulo", "aula", "aluno", "certificado", "progresso", "avaliacao", "assinatura"],
+    modules: ["Cursos", "Alunos", "Módulos & Aulas", "Certificados", "Progresso", "Comentários", "Assinaturas"],
+    pages: [
+      P("/dashboard", "dashboard", ["kpi-grid", "chart-line", "gallery"]),
+      P("/cursos", "list", ["gallery", "filters", "form"]),
+      P("/curso/$id", "detail", ["detail", "gallery"]),
+      P("/aluno/$id", "detail", ["detail", "chart-line", "timeline"]),
+      P("/alunos", "list", ["table", "filters"]),
+      P("/certificados", "list", ["table"]),
+      P("/assinaturas", "list", ["table", "kpi-grid"]),
+    ],
+    kpis: ["Alunos ativos", "Conclusão média", "MRR", "Novos alunos", "NPS"],
+    charts: ["chart-line", "chart-bar", "chart-donut"],
+    integrations: ["Stripe", "Hotmart", "Zoom", "E-mail"],
+    navigation: ["Painel", "Cursos", "Alunos", "Certificados", "Assinaturas", "Relatórios"],
+    mood: "ocean", font: "display", density: "comfortable",
+  },
+  {
+    key: "juridico", aliases: ["juridico", "jurídico", "advogado", "advocacia", "escritorio", "escritório"],
+    label: "Jurídico / Advocacia",
+    entities: ["cliente", "processo", "audiencia", "prazo", "documento", "honorario", "advogado"],
+    modules: ["Processos", "Clientes", "Prazos", "Audiências", "Documentos", "Honorários", "Andamentos"],
+    pages: [
+      P("/dashboard", "dashboard", ["kpi-grid", "activity-feed", "calendar"]),
+      P("/processos", "list", ["table", "filters", "form"]),
+      P("/processo/$id", "detail", ["detail", "timeline", "table"]),
+      P("/clientes", "list", ["table", "form"]),
+      P("/prazos", "calendar", ["calendar", "table"]),
+      P("/audiencias", "calendar", ["calendar", "form"]),
+      P("/documentos", "list", ["table", "gallery"]),
+      P("/honorarios", "list", ["table", "kpi-grid"]),
+    ],
+    kpis: ["Processos ativos", "Prazos vencendo", "Audiências na semana", "Honorários a receber", "Novos clientes"],
+    charts: ["chart-bar", "chart-donut", "chart-line"],
+    integrations: ["Tribunais online", "Assinatura digital", "E-mail"],
+    navigation: ["Painel", "Processos", "Clientes", "Prazos", "Audiências", "Documentos", "Honorários"],
+    mood: "mono", font: "serif", density: "spacious",
+  },
+  {
+    key: "oficina", aliases: ["oficina", "auto", "mecanica", "mecânica", "car", "carro"],
+    label: "Oficina mecânica / Auto center",
+    entities: ["cliente", "veiculo", "ordem_servico", "pecas", "mecanico", "orcamento", "estoque"],
+    modules: ["Ordens de serviço", "Veículos", "Clientes", "Peças & Estoque", "Orçamentos", "Mecânicos", "Financeiro"],
+    pages: [
+      P("/dashboard", "dashboard", ["kpi-grid", "activity-feed", "chart-line"]),
+      P("/ordens", "kanban", ["kanban", "filters"]),
+      P("/veiculos", "list", ["table", "filters", "form"]),
+      P("/clientes", "list", ["table", "form"]),
+      P("/pecas", "list", ["table", "filters"]),
+      P("/orcamentos", "list", ["table", "detail"]),
+      P("/mecanicos", "list", ["table", "form"]),
+      P("/financeiro", "dashboard", ["kpi-grid", "chart-bar"]),
+    ],
+    kpis: ["OS abertas", "Ticket médio", "Peças em estoque", "Faturamento", "Tempo médio de reparo"],
+    charts: ["chart-line", "chart-bar", "chart-donut"],
+    integrations: ["WhatsApp", "Pix", "Sindipeças"],
+    navigation: ["Painel", "Ordens", "Veículos", "Clientes", "Peças", "Orçamentos", "Financeiro"],
+    mood: "mono", font: "sans", density: "compact",
+  },
+  {
+    key: "rh", aliases: ["rh", "recursos humanos", "recrutamento", "vagas", "colaboradores", "folha"],
+    label: "RH / Gestão de pessoas",
+    entities: ["colaborador", "vaga", "candidato", "entrevista", "folha", "beneficio", "ferias", "avaliacao"],
+    modules: ["Colaboradores", "Recrutamento", "Vagas", "Entrevistas", "Folha", "Benefícios", "Férias", "Avaliações"],
+    pages: [
+      P("/dashboard", "dashboard", ["kpi-grid", "chart-line", "activity-feed"]),
+      P("/colaboradores", "list", ["table", "filters", "form"]),
+      P("/vagas", "list", ["table", "form"]),
+      P("/candidatos", "kanban", ["kanban", "filters"]),
+      P("/entrevistas", "calendar", ["calendar", "form"]),
+      P("/folha", "list", ["table", "kpi-grid"]),
+      P("/ferias", "calendar", ["calendar", "table"]),
+      P("/avaliacoes", "list", ["table", "chart-donut"]),
+    ],
+    kpis: ["Colaboradores", "Vagas abertas", "Turnover", "Absenteísmo", "Folha do mês"],
+    charts: ["chart-line", "chart-bar", "chart-donut"],
+    integrations: ["LinkedIn", "Gupy", "eSocial", "E-mail"],
+    navigation: ["Painel", "Colaboradores", "Vagas", "Candidatos", "Folha", "Férias", "Avaliações"],
+    mood: "ocean", font: "sans", density: "comfortable",
+  },
+  {
+    key: "agencia", aliases: ["agencia", "agência", "marketing", "trafego", "tráfego", "social media"],
+    label: "Agência de marketing / Tráfego",
+    entities: ["cliente", "campanha", "criativo", "tarefa", "relatorio", "meta", "briefing", "contrato"],
+    modules: ["Clientes", "Campanhas", "Criativos", "Tarefas", "Relatórios", "Metas", "Contratos"],
+    pages: [
+      P("/dashboard", "dashboard", ["kpi-grid", "chart-line", "chart-bar"]),
+      P("/clientes", "list", ["table", "form"]),
+      P("/campanhas", "list", ["table", "chart-line", "filters"]),
+      P("/criativos", "grid", ["gallery", "filters"]),
+      P("/tarefas", "kanban", ["kanban", "filters"]),
+      P("/relatorios", "dashboard", ["kpi-grid", "chart-line", "chart-donut"]),
+      P("/contratos", "list", ["table", "detail"]),
+    ],
+    kpis: ["Campanhas ativas", "ROAS médio", "CTR médio", "Verba gerenciada", "Tarefas em aberto"],
+    charts: ["chart-line", "chart-bar", "chart-donut"],
+    integrations: ["Meta Ads", "Google Ads", "TikTok Ads", "GA4", "Slack"],
+    navigation: ["Painel", "Clientes", "Campanhas", "Criativos", "Tarefas", "Relatórios", "Contratos"],
+    mood: "neon", font: "display", density: "compact",
+  },
+];
+
+const KEY_TO_PACK = new Map(NICHE_LIBRARY.map((n) => [n.key, n]));
+
+export function detectNiche(prompt: string): NichePack | null {
+  const text = prompt.toLowerCase();
+  let best: { pack: NichePack; score: number } | null = null;
+  for (const pack of NICHE_LIBRARY) {
+    let score = 0;
+    for (const alias of pack.aliases) {
+      const re = new RegExp(`\\b${alias.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&")}\\b`, "i");
+      if (re.test(text)) score += alias.length >= 6 ? 3 : 2;
+    }
+    if (score > (best?.score ?? 0)) best = { pack, score };
+  }
+  return best && best.score >= 2 ? best.pack : null;
+}
+
+export function getNicheByKey(key: string | null | undefined): NichePack | null {
+  if (!key) return null;
+  return KEY_TO_PACK.get(key.toLowerCase()) ?? null;
+}
+
+export function nichePackToDirective(pack: NichePack): string {
+  return [
+    `═══ BIBLIOTECA DO NICHO: ${pack.label} (${pack.key}) ═══`,
+    "Restrições OBRIGATÓRIAS deste nicho (aplicar SEM negociação, exceto se o prompt do usuário contradizer explicitamente):",
+    `- Entidades reais do domínio (usar exatamente estes nomes em snake_case no banco): ${pack.entities.join(", ")}.`,
+    `- Módulos que DEVEM existir: ${pack.modules.join(" · ")}.`,
+    `- Páginas típicas (adicione TODAS às páginas do blueprint, com estas seções mínimas):`,
+    ...pack.pages.map((p) => `    • ${p.slug} [${p.type}] → sections: ${p.sections.join(", ")}`),
+    `- KPIs específicos do nicho: ${pack.kpis.join(" · ")}.`,
+    `- Gráficos recomendados: ${pack.charts.join(", ")}.`,
+    `- Integrações típicas: ${pack.integrations.join(", ")}.`,
+    `- Navegação sugerida: ${pack.navigation.join(" › ")}.`,
+    `- Sugestão de design: mood=${pack.mood}, font=${pack.font}, density=${pack.density} (varie tonalidades específicas para o negócio pedido; nunca copie a mesma paleta em dois projetos).`,
+    "PROIBIDO substituir estas entidades/módulos por CRUDs genéricos ou por template financeiro. Cada tela deve refletir a operação real deste segmento.",
+  ].join("\n");
+}

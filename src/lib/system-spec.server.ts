@@ -286,6 +286,34 @@ export async function generateSystemSpec(
       if (missing.length) {
         console.warn("[system-spec] NAV COVERAGE FAIL — rotas sem página completa:", missing.join(", "));
       }
+      // NICHE COMPLETENESS — valida o spec contra a biblioteca de nichos.
+      try {
+        const { detectNiche } = await import("./niche-library.server");
+        const { validateSpecAgainstNiche } = await import("./spec-niche-validator.server");
+        const pack = detectNiche(prompt);
+        if (pack) {
+          const nv = validateSpecAgainstNiche(composed as unknown as Parameters<typeof validateSpecAgainstNiche>[0], pack);
+          (composed as unknown as { nicheValidation?: unknown }).nicheValidation = nv;
+          if (!nv.ok) {
+            console.warn(`[system-spec] niche gaps (${pack.key}, score=${nv.score.toFixed(2)}):`, nv.gaps.join(" | "));
+            // Aprendizado — grava padrões para futuras gerações do mesmo nicho.
+            try {
+              const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+              await supabaseAdmin.rpc("record_learning_pattern", {
+                _category: pack.key,
+                _pattern: nv.gaps.slice(0, 3).join(" | ").slice(0, 240) || "niche_gap",
+                _kind: "niche_gap",
+                _success: false,
+                _example: { suggestions: nv.suggestions.slice(0, 3) },
+              });
+            } catch { /* aprendizado é best-effort */ }
+          } else {
+            console.log(`[system-spec] niche ok (${pack.key})`);
+          }
+        }
+      } catch (e) {
+        console.warn("[system-spec] niche validator falhou:", (e as Error).message);
+      }
       return composed;
     }
   } catch (err) {

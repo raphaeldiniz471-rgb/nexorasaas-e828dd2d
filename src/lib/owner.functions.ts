@@ -268,7 +268,7 @@ export const ownerUserDetail = createServerFn({ method: "GET" })
       supabaseAdmin.from("user_roles").select("role").eq("user_id", data.userId),
       supabaseAdmin.from("nexora_credit_ledger").select("id,delta,kind,description,created_at").eq("user_id", data.userId).order("created_at", { ascending: false }).limit(50),
       supabaseAdmin.from("nexora_admin_actions").select("id,action,daily_delta,bonus_delta,reason,created_at,admin_id").eq("target_user_id", data.userId).order("created_at", { ascending: false }).limit(50),
-      supabaseAdmin.from("ai_builder_projects").select("id,name,status,created_at").eq("user_id", data.userId).order("created_at", { ascending: false }).limit(20),
+      supabaseAdmin.from("ai_builder_projects").select("id,name,created_at").eq("user_id", data.userId).order("created_at", { ascending: false }).limit(20),
       supabaseAdmin.from("user_suspensions").select("suspended,reason,created_at").eq("user_id", data.userId).order("created_at", { ascending: false }).limit(1),
     ]);
     const roleSet = new Set((roles ?? []).map((r) => r.role as string));

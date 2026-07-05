@@ -885,6 +885,7 @@ function LandingExperience({ projectName, niche, goal, pages, style, primary, ac
 function SpecDrivenPublicShell({
   projectName, niche, pages, currentPage, setView,
   style, primary, accent, text, textMuted, rendererProps,
+  headerCta, heroCta,
 }: {
   projectName: string;
   niche: string;
@@ -897,6 +898,8 @@ function SpecDrivenPublicShell({
   text: string;
   textMuted: string;
   rendererProps: Omit<RendererProps, "section">;
+  headerCta?: React.ReactNode;
+  heroCta?: React.ReactNode;
 }) {
   const sectionLabels = pages.map((p) => p.title).filter(Boolean);
   return (

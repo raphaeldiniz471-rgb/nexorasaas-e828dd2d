@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import {
   LayoutDashboard, FolderKanban, Wallet, Calendar, MessageSquare,
   Image as ImageIcon, BarChart3, Sparkles, GraduationCap, User, Settings, LogOut,
-  CreditCard, Bot, Users, Rocket, Zap, Globe, Activity, Film, Library, TrendingUp, MessageCircle,
+  CreditCard, Bot, Users, Rocket, Zap, Globe, Activity, Film, Library, TrendingUp, MessageCircle, Crown,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -46,14 +46,17 @@ export function AppSidebar() {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const isActive = (url: string) => pathname === url || pathname.startsWith(url + "/");
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
   const { pending: waPending } = useWaNotifications();
 
   useEffect(() => {
     (async () => {
       const { data: s } = await supabase.auth.getSession();
       if (!s.session) return;
-      const { data } = await supabase.from("user_roles").select("role").eq("user_id", s.session.user.id).eq("role", "admin").maybeSingle();
-      setIsAdmin(!!data);
+      const { data } = await supabase.from("user_roles").select("role").eq("user_id", s.session.user.id);
+      const roles = new Set((data ?? []).map((r) => r.role as string));
+      setIsAdmin(roles.has("admin") || roles.has("owner"));
+      setIsOwner(roles.has("owner"));
     })();
   }, []);
 
@@ -112,6 +115,16 @@ export function AppSidebar() {
             <SidebarGroupLabel>Admin</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
+                {isOwner && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive={isActive("/owner")}>
+                      <Link to="/owner" className="flex items-center gap-2">
+                        <Crown className="h-4 w-4 text-amber-300" />
+                        {!collapsed && <span>👑 Painel do Dono</span>}
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild isActive={isActive("/saude-nexora")}>
                     <Link to="/saude-nexora" className="flex items-center gap-2">
@@ -124,6 +137,10 @@ export function AppSidebar() {
             </SidebarGroupContent>
           </SidebarGroup>
         )}
+
+
+
+
 
 
 

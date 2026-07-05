@@ -947,6 +947,7 @@ function SpecDrivenPublicShell({
             >
               {currentPage.title}
             </h1>
+            {heroCta}
           </div>
         )}
         {(currentPage?.sections ?? []).map((sec, i) => (

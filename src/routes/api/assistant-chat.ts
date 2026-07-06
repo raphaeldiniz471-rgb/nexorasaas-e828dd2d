@@ -25,7 +25,7 @@ async function buildContext(token: string) {
       .gte("starts_at", start)
       .lte("starts_at", end)
       .limit(40),
-    supabase.from("projects").select("title,status,progress,deadline").limit(20),
+    supabase.from("projects").select("title,status,progress").limit(20),
     supabase
       .from("transactions")
       .select("type,amount,description,occurred_at")

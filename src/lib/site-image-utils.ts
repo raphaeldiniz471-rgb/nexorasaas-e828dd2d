@@ -79,58 +79,63 @@ function detectCuratedPack(value: string) {
   return null;
 }
 
-function imagePool(allowedImages: string[], context: string, html: string) {
-  const pack = detectCuratedPack(`${context} ${html}`);
-  return { pack, pool: (pack ? CURATED_IMAGE_PACKS[pack] : allowedImages).filter(Boolean) };
+function imagePool(allowedImages: string[], _context: string, _html: string) {
+  // Não usar packs curados como pool obrigatório: imagens do usuário são preservadas.
+  // Packs só servem como fallback quando allowedImages estiver vazio e a URL for detectada como quebrada.
+  return { pack: null as string | null, pool: allowedImages.filter(Boolean) };
 }
+
+function fallbackPack(context: string, html: string) {
+  const p = detectCuratedPack(`${context} ${html}`);
+  return p ? CURATED_IMAGE_PACKS[p] : [];
+}
+
 
 function isAvatarOrBrandImage(src: string) {
   return src.startsWith("data:image/") || /pravatar\.cc|dicebear\.com|avatar|favicon/i.test(src);
 }
 
 export function repairSiteHtmlImages(html: string, allowedImages: string[] = [], context = "") {
-  const { pack, pool } = imagePool(allowedImages, context, html);
+  const { pool } = imagePool(allowedImages, context, html);
+  const fbPack = fallbackPack(context, html);
+  const replacements = pool.length ? pool : fbPack;
   let i = 0;
-  const nextPoolImage = () => pool[i++ % pool.length] || FALLBACK_IMAGE;
-  const nonFashion = !!pack || NON_FASHION_HINT_RE.test(context) || NON_FASHION_HINT_RE.test(html);
+  const nextPoolImage = () => replacements[i++ % replacements.length] || FALLBACK_IMAGE;
+  const nonFashion = NON_FASHION_HINT_RE.test(context) || NON_FASHION_HINT_RE.test(html);
   const isOffNiche = (s: string) => nonFashion && OFF_NICHE_RE.test(s);
   return html.replace(/url\((['"]?)(https?:\/\/[^)'"\s]+|\/api\/public\/site-image\?[^)'"\s]+)\1\)/gi, (full, quote, src) => {
-    if (!pool.length || pool.includes(src) || isAvatarOrBrandImage(src)) {
-      if (isOffNiche(src)) return `url(${quote}${nextPoolImage()}${quote})`;
-      return full;
-    }
-    return `url(${quote}${nextPoolImage()}${quote})`;
-  }).replace(/<source\b[^>]*\bsrcset\s*=\s*["'][^"']*["'][^>]*>/gi, (tag) => {
-    if (!pool.length) return tag;
-    return tag.replace(/\bsrcset\s*=\s*["'][^"']*["']/i, `srcset="${nextPoolImage()}"`);
+    if (BAD_URL_RE.test(src) || isOffNiche(src)) return `url(${quote}${nextPoolImage()}${quote})`;
+    return full;
   }).replace(/<img\b[^>]*>/gi, (tag) => {
     let next = tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1]?.trim() ?? "";
     const alt = tag.match(/\balt\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
     const offNiche = isOffNiche(`${next} ${alt}`);
-    if (!next || BAD_URL_RE.test(next) || offNiche || (pool.length && !pool.includes(next) && !isAvatarOrBrandImage(next))) {
+    if (!next || BAD_URL_RE.test(next) || offNiche) {
       next = nextPoolImage();
       tag = /\bsrc\s*=\s*["'][^"']*["']/i.test(tag)
         ? tag.replace(/\bsrc\s*=\s*["'][^"']*["']/i, `src="${next}"`)
         : tag.replace(/<img\b/i, `<img src="${next}"`);
-    }
-    if (pool.length && /\bsrcset\s*=/i.test(tag)) {
-      tag = tag.replace(/\bsrcset\s*=\s*["'][^"']*["']/i, `srcset="${next}"`);
+      if (/\bsrcset\s*=/i.test(tag)) {
+        tag = tag.replace(/\bsrcset\s*=\s*["'][^"']*["']/i, `srcset="${next}"`);
+      }
     }
     return ensureImgSafety(tag);
   });
 }
 
 export function sanitizeSiteHtmlImages(html: string, allowedImages: string[] = [], context = "") {
-  const { pack, pool } = imagePool(allowedImages, context, html);
+  const { pool } = imagePool(allowedImages, context, html);
+  const fbPack = fallbackPack(context, html);
+  const replacements = pool.length ? pool : fbPack;
   let i = 0;
-  const nextPoolImage = () => pool[i++ % pool.length] || FALLBACK_IMAGE;
-  const nonFashion = !!pack || NON_FASHION_HINT_RE.test(context) || NON_FASHION_HINT_RE.test(html);
-  // 1) Substitui <img> com URL inválida ou fora do nicho
+  const nextPoolImage = () => replacements[i++ % replacements.length] || FALLBACK_IMAGE;
+  const nonFashion = NON_FASHION_HINT_RE.test(context) || NON_FASHION_HINT_RE.test(html);
+  // 1) Substitui <img> apenas quando URL for inválida ou claramente fora do nicho.
   let out = html.replace(/<img\b[^>]*>/gi, (tag) => {
     const src = tag.match(/\bsrc\s*=\s*["']([^"']+)["']/i)?.[1] ?? "";
     const alt = tag.match(/\balt\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
     const off = nonFashion && OFF_NICHE_RE.test(`${src} ${alt}`);
-    if (BAD_URL_RE.test(src) || off || (pack && pool.length && !pool.includes(src) && !isAvatarOrBrandImage(src))) {
+    if (BAD_URL_RE.test(src) || off) {
       const next = nextPoolImage();
       tag = tag.replace(/\bsrc\s*=\s*["'][^"']*["']/i, `src="${next}"`);
       if (/\bsrcset\s*=/i.test(tag)) tag = tag.replace(/\bsrcset\s*=\s*["'][^"']*["']/i, `srcset="${next}"`);
@@ -144,4 +149,5 @@ export function sanitizeSiteHtmlImages(html: string, allowedImages: string[] = [
     .replace(/https?:\/\/via\.placeholder\.com\/[^"'\s)<>]+/gi, "")
     .replace(/https?:\/\/images\.unsplash\.com\/photo-X+[^"'\s)<>]*/gi, "");
   return out;
+
 }

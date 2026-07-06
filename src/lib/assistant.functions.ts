@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText, Output } from "ai";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
-import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { aiGateway } from "@/lib/ai/gateway.server";
+
 
 async function buildSnapshot(supabase: any) {
   const now = new Date();
@@ -12,7 +12,8 @@ async function buildSnapshot(supabase: any) {
 
   const [appts, projects, txs, sales, sites, crmClients, crmProjects, crmPayments] = await Promise.all([
     supabase.from("appointments").select("title,starts_at,ends_at,status,priority,category").gte("starts_at", start).lte("starts_at", end).order("starts_at").limit(40),
-    supabase.from("projects").select("title,status,progress,deadline,created_at").order("created_at", { ascending: false }).limit(20),
+    supabase.from("projects").select("title,status,progress,created_at").order("created_at", { ascending: false }).limit(20),
+
     supabase.from("transactions").select("type,amount,description,occurred_at").gte("occurred_at", start.slice(0, 10)).limit(60),
     supabase.from("payment_sales").select("amount,status,created_at,gateway").order("created_at", { ascending: false }).limit(30),
     supabase.from("published_sites").select("slug,created_at").order("created_at", { ascending: false }).limit(20),
@@ -70,11 +71,8 @@ function computeInsights(snap: Awaited<ReturnType<typeof buildSnapshot>>) {
   const upcoming = snap.appointments.filter((a: any) => a.starts_at && new Date(a.starts_at) > now);
 
   const activeProjects = snap.projects.filter((p: any) => p.status !== "done" && p.status !== "archived");
-  const projectsDueSoon = activeProjects.filter((p: any) => {
-    if (!p.deadline) return false;
-    const days = (new Date(p.deadline).getTime() - now.getTime()) / 86400000;
-    return days >= 0 && days <= 7;
-  });
+  const projectsDueSoon: any[] = [];
+
 
   const income = snap.transactions.filter((t: any) => t.type === "income").reduce((s: number, t: any) => s + Number(t.amount || 0), 0);
   const expense = snap.transactions.filter((t: any) => t.type === "expense").reduce((s: number, t: any) => s + Number(t.amount || 0), 0);
@@ -134,13 +132,13 @@ export const getAssistantInsights = createServerFn({ method: "POST" })
       ? "Foque hoje nos itens marcados como prioridade."
       : "Comece criando uma tarefa, um projeto ou publicando uma página.";
 
-    const key = process.env.LOVABLE_API_KEY;
-    if (key && hasData) {
+    if (hasData) {
       try {
-        const gateway = createLovableAiGatewayProvider(key);
-        const { text } = await generateText({
-          model: gateway("google/gemini-3-flash-preview"),
-          prompt: `Você é a Assistente Nexora. Com base nos dados reais da conta, escreva:
+        const { text } = await aiGateway.generate({
+          userId: (context as any).userId ?? null,
+          taskType: "simple",
+          request: {
+            prompt: `Você é a Assistente Nexora. Com base nos dados reais da conta, escreva:
 RESUMO: 1 frase curta (máx 25 palavras) sobre o estado da conta hoje.
 SUGESTAO: 1 sugestão concreta e acionável (máx 20 palavras).
 
@@ -156,6 +154,7 @@ ${JSON.stringify({
 Responda EXATAMENTE neste formato:
 RESUMO: ...
 SUGESTAO: ...`,
+          },
         });
         const r = text.match(/RESUMO:\s*(.+)/i)?.[1]?.trim();
         const s = text.match(/SUGESTAO:\s*(.+)/i)?.[1]?.trim();
@@ -165,6 +164,7 @@ SUGESTAO: ...`,
         console.error("[assistant-insights] AI text failed, using deterministic fallback:", err);
       }
     }
+
 
     return {
       greeting: greet(now),
@@ -192,18 +192,22 @@ export const analyzePublishedSite = createServerFn({ method: "POST" })
     const { data: site, error } = await supabase.from("published_sites").select("*").eq("slug", data.slug).maybeSingle();
     if (error || !site) throw new Error("Página não encontrada");
 
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
-    const gateway = createLovableAiGatewayProvider(key);
-
-    const { output } = await generateText({
-      model: gateway("google/gemini-3-flash-preview"),
-      output: Output.object({ schema: PageSchema }),
-      prompt: `Avalie a página abaixo (estrutura JSON do site Nexora) e devolva nota 0-100, pontos fortes e melhorias acionáveis (PT-BR).
+    const { text } = await aiGateway.generate({
+      userId: (context as any).userId ?? null,
+      taskType: "medium",
+      request: {
+        prompt: `Avalie a página abaixo (estrutura JSON do site Nexora) e devolva um JSON com { "score": 0-100, "strengths": string[] (máx 5), "improvements": string[] (máx 5), "summary": string } em PT-BR. Responda somente o JSON.
 ${JSON.stringify(site, null, 2)}`,
+      },
     });
-    return output;
+    try {
+      const raw = text.match(/\{[\s\S]*\}/)?.[0] ?? text;
+      return PageSchema.parse(JSON.parse(raw));
+    } catch {
+      return { score: 0, strengths: [], improvements: [], summary: text.slice(0, 400) };
+    }
   });
+
 
 export const getAssistantSnapshot = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])

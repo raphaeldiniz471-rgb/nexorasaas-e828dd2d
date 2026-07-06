@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText, Output } from "ai";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
-import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { aiGateway } from "@/lib/ai/gateway.server";
 
 const InsightSchema = z.object({
   summary: z.string(),
@@ -20,12 +19,8 @@ export const getAgendaInsights = createServerFn({ method: "POST" })
 
     const [{ data: appts }, { data: projects }] = await Promise.all([
       supabase.from("appointments").select("title,starts_at,ends_at,status,priority,category,location").gte("starts_at", new Date(now.getTime() - 7 * 24 * 3600 * 1000).toISOString()).lte("starts_at", in14.toISOString()).order("starts_at"),
-      supabase.from("projects").select("title,status,deadline").limit(20),
+      supabase.from("projects").select("title,status").limit(20),
     ]);
-
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
-    const gateway = createLovableAiGatewayProvider(key);
 
     const prompt = `Você é a IA da Nexora, focada em produtividade e gestão de entregas.
 Hoje é ${now.toISOString()}.
@@ -36,19 +31,26 @@ ${JSON.stringify(appts ?? [], null, 2)}
 Projetos:
 ${JSON.stringify(projects ?? [], null, 2)}
 
-Analise e devolva:
-- summary: 1 frase curta sobre como está a semana do usuário (PT-BR).
-- priorities: até 5 tarefas prioritárias do dia/semana (mais urgentes primeiro).
-- alerts: até 5 alertas críticos (atrasos, conflitos de horário, sobrecarga em um dia).
-- suggestion: 1 sugestão concreta para organizar melhor o dia.
+Analise e devolva um JSON com:
+{ "summary": string, "priorities": string[] (máx 5), "alerts": string[] (máx 5), "suggestion": string }
 
-Seja direto, sem firulas. Responda sempre em português.`;
+Seja direto, sem firulas. Responda em português. Retorne SOMENTE o JSON.`;
 
-    const { output } = await generateText({
-      model: gateway("google/gemini-3-flash-preview"),
-      output: Output.object({ schema: InsightSchema }),
-      prompt,
+    const { text } = await aiGateway.generate({
+      userId: (context as any).userId ?? null,
+      taskType: "medium",
+      request: { prompt },
     });
 
-    return output;
+    try {
+      const raw = text.match(/\{[\s\S]*\}/)?.[0] ?? text;
+      return InsightSchema.parse(JSON.parse(raw));
+    } catch {
+      return {
+        summary: text.slice(0, 200),
+        priorities: [],
+        alerts: [],
+        suggestion: "Revise sua agenda dos próximos dias.",
+      };
+    }
   });

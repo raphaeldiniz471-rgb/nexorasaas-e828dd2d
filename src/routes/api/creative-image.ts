@@ -6,70 +6,76 @@ type Body = {
   prompt: string;
   aspect?: "1:1" | "9:16" | "16:9" | "4:5";
   frames?: number;
-  duration?: number; // segundos totais do vídeo (5,10,15,20,30,45,60)
+  duration?: number;
   mode?: "photo" | "video";
 };
 
 const SIZE: Record<NonNullable<Body["aspect"]>, string> = {
   "1:1": "1024x1024",
-  "9:16": "1024x1536",
-  "16:9": "1536x1024",
+  "9:16": "1024x1792",
+  "16:9": "1792x1024",
   "4:5": "1024x1280",
 };
 
 async function generateOne(key: string, prompt: string, size: string): Promise<string> {
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
+  // OpenAI direto — independente de qualquer gateway externo (Nexora usa chave própria).
+  const res = await fetch("https://api.openai.com/v1/images/generations", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: "openai/gpt-image-2", prompt, size, quality: "high", n: 1 }),
+    body: JSON.stringify({
+      model: "gpt-image-1",
+      prompt,
+      size,
+      quality: "high",
+      n: 1,
+    }),
   });
   if (!res.ok) {
     const txt = await res.text().catch(() => "");
-    throw new Error(`AI Gateway ${res.status}: ${txt.slice(0, 300)}`);
+    throw new Error(`OpenAI Images ${res.status}: ${txt.slice(0, 300)}`);
   }
-  const json = (await res.json()) as { data?: Array<{ b64_json?: string }> };
-  const b64 = json.data?.[0]?.b64_json;
-  if (!b64) throw new Error("Resposta sem imagem");
-  return `data:image/png;base64,${b64}`;
+  const json = (await res.json()) as { data?: Array<{ b64_json?: string; url?: string }> };
+  const item = json.data?.[0];
+  if (item?.b64_json) return `data:image/png;base64,${item.b64_json}`;
+  if (item?.url) {
+    const img = await fetch(item.url);
+    const buf = new Uint8Array(await img.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+    return `data:image/png;base64,${btoa(bin)}`;
+  }
+  throw new Error("Resposta sem imagem");
 }
 
 async function generateStoryboardScript(
-  key: string,
+  userId: string,
   productPrompt: string,
   frames: number,
   duration: number,
 ): Promise<Array<{ visual: string; narration: string }>> {
   const perScene = Math.max(2, Math.round(duration / frames));
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "google/gemini-2.5-flash",
-      messages: [
-        {
-          role: "system",
-          content:
-            "Você é um diretor de vídeo brasileiro. Devolva SOMENTE JSON válido no formato {\"scenes\":[{\"visual\":\"...\",\"narration\":\"...\"}]}. Narração em português brasileiro coloquial, natural, sem clichês de IA.",
-        },
-        {
-          role: "user",
-          content: `Crie um roteiro de vídeo publicitário com EXATAMENTE ${frames} cenas, duração total ~${duration}s (~${perScene}s por cena). Tema/produto: ${productPrompt}\n\nPara cada cena devolva:\n- visual: descrição fotorrealista da imagem (inglês, detalhada, coerente entre cenas — mesma paleta, mesmo estilo, mesmo protagonista)\n- narration: fala do narrador em PT-BR, ${perScene === 2 ? "curtíssima (6-10 palavras)" : perScene <= 4 ? "curta (12-18 palavras)" : "média (20-28 palavras)"}, direta, persuasiva`,
-        },
-      ],
-      response_format: { type: "json_object" },
-    }),
+  const { aiGateway } = await import("@/lib/ai/gateway.server");
+  const prompt = `Crie um roteiro de vídeo publicitário com EXATAMENTE ${frames} cenas, duração total ~${duration}s (~${perScene}s por cena). Tema/produto: ${productPrompt}
+
+Devolva SOMENTE JSON válido, sem markdown, no formato:
+{"scenes":[{"visual":"...","narration":"..."}]}
+
+Para cada cena:
+- visual: descrição fotorrealista em inglês, detalhada, coerente entre cenas (mesma paleta, mesmo protagonista)
+- narration: PT-BR ${perScene === 2 ? "curtíssima (6-10 palavras)" : perScene <= 4 ? "curta (12-18 palavras)" : "média (20-28 palavras)"}, direta, persuasiva, sem clichês de IA`;
+  const { text } = await aiGateway.generate({
+    userId,
+    taskType: "medium",
+    costCredits: 0,
+    request: { prompt } as Parameters<typeof aiGateway.generate>[0]["request"],
   });
-  if (!res.ok) throw new Error(`Roteiro falhou: ${res.status}`);
-  const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-  const raw = json.choices?.[0]?.message?.content ?? "{}";
+  const raw = String(text ?? "").replace(/```json|```/g, "").trim();
   const parsed = JSON.parse(raw) as { scenes?: Array<{ visual?: string; narration?: string }> };
   const scenes = (parsed.scenes ?? []).slice(0, frames).map((s) => ({
     visual: String(s.visual ?? productPrompt),
     narration: String(s.narration ?? ""),
   }));
-  while (scenes.length < frames) {
-    scenes.push({ visual: productPrompt, narration: "" });
-  }
+  while (scenes.length < frames) scenes.push({ visual: productPrompt, narration: "" });
   return scenes;
 }
 
@@ -78,7 +84,6 @@ function framesFromDuration(duration: number): number {
   if (duration <= 10) return 3;
   if (duration <= 15) return 4;
   if (duration <= 20) return 5;
-  if (duration <= 30) return 6;
   return 6;
 }
 

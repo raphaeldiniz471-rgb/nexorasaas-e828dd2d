@@ -14,31 +14,35 @@ import { generateCreatives } from "@/lib/creatives-ai.functions";
 
 export const Route = createFileRoute("/_authenticated/criativos")({
   component: CriativosPage,
-  head: () => ({ meta: [{ title: "Criativos · Nexora" }] }),
+  head: () => ({ meta: [{ title: "Nexora Creative Engine" }] }),
 });
 
 type CopyResult = Awaited<ReturnType<typeof generateCreatives>>;
 type Aspect = "1:1" | "9:16" | "16:9" | "4:5";
 type Scene = { dataUrl: string; caption: string; narration: string };
+type EngineCopy = {
+  title: string; headline: string; subheadline: string; description: string;
+  caption: string; cta: string; hashtags: string[];
+};
 
 const DURATIONS = [5, 10, 15, 20, 30, 45, 60];
 
 function CriativosPage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 space-y-6">
-      <header>
-        <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-violet-300">
-          <Sparkles className="h-3 w-3" /> Cérebro de Criativos Nexora
+      <header className="rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-950/60 via-black/40 to-sky-950/40 p-6">
+        <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-violet-300">
+          <Sparkles className="h-3 w-3" /> Nexora Creative Engine
         </div>
-        <h1 className="mt-2 text-3xl font-semibold">Criativos IA — Foto & Vídeo 100% Nexora</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Fotos ultrarrealistas, vídeos com dublagem PT-BR nativa e legendas queimadas — sem depender de nenhuma IA externa.
+        <h1 className="mt-2 text-3xl font-semibold">Estúdio Criativo Nexora</h1>
+        <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
+          Uma engine proprietária da Nexora para criar imagens, vídeos, reels, stories, anúncios e copy de marketing em segundos — com identidade, qualidade e performance nível SaaS mundial.
         </p>
       </header>
 
       <Tabs defaultValue="foto" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="foto"><ImageIcon className="h-4 w-4 mr-1" /> Foto</TabsTrigger>
+          <TabsTrigger value="foto"><ImageIcon className="h-4 w-4 mr-1" /> Imagem</TabsTrigger>
           <TabsTrigger value="video"><Video className="h-4 w-4 mr-1" /> Vídeo</TabsTrigger>
           <TabsTrigger value="copy"><Sparkles className="h-4 w-4 mr-1" /> Copy</TabsTrigger>
         </TabsList>

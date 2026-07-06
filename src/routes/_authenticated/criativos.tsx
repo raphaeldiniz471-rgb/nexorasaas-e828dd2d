@@ -14,31 +14,35 @@ import { generateCreatives } from "@/lib/creatives-ai.functions";
 
 export const Route = createFileRoute("/_authenticated/criativos")({
   component: CriativosPage,
-  head: () => ({ meta: [{ title: "Criativos · Nexora" }] }),
+  head: () => ({ meta: [{ title: "Nexora Creative Engine" }] }),
 });
 
 type CopyResult = Awaited<ReturnType<typeof generateCreatives>>;
 type Aspect = "1:1" | "9:16" | "16:9" | "4:5";
 type Scene = { dataUrl: string; caption: string; narration: string };
+type EngineCopy = {
+  title: string; headline: string; subheadline: string; description: string;
+  caption: string; cta: string; hashtags: string[];
+};
 
 const DURATIONS = [5, 10, 15, 20, 30, 45, 60];
 
 function CriativosPage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 space-y-6">
-      <header>
-        <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-violet-300">
-          <Sparkles className="h-3 w-3" /> Cérebro de Criativos Nexora
+      <header className="rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-950/60 via-black/40 to-sky-950/40 p-6">
+        <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-violet-300">
+          <Sparkles className="h-3 w-3" /> Nexora Creative Engine
         </div>
-        <h1 className="mt-2 text-3xl font-semibold">Criativos IA — Foto & Vídeo 100% Nexora</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Fotos ultrarrealistas, vídeos com dublagem PT-BR nativa e legendas queimadas — sem depender de nenhuma IA externa.
+        <h1 className="mt-2 text-3xl font-semibold">Estúdio Criativo Nexora</h1>
+        <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
+          Uma engine proprietária da Nexora para criar imagens, vídeos, reels, stories, anúncios e copy de marketing em segundos — com identidade, qualidade e performance nível SaaS mundial.
         </p>
       </header>
 
       <Tabs defaultValue="foto" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="foto"><ImageIcon className="h-4 w-4 mr-1" /> Foto</TabsTrigger>
+          <TabsTrigger value="foto"><ImageIcon className="h-4 w-4 mr-1" /> Imagem</TabsTrigger>
           <TabsTrigger value="video"><Video className="h-4 w-4 mr-1" /> Vídeo</TabsTrigger>
           <TabsTrigger value="copy"><Sparkles className="h-4 w-4 mr-1" /> Copy</TabsTrigger>
         </TabsList>
@@ -51,63 +55,120 @@ function CriativosPage() {
   );
 }
 
-/* ============================= FOTO ============================= */
+/* ============================= IMAGEM ============================= */
 function PhotoPanel() {
   const [prompt, setPrompt] = useState("");
   const [aspect, setAspect] = useState<Aspect>("1:1");
+  const [quality, setQuality] = useState<"HD" | "FullHD" | "2K" | "4K" | "8K">("4K");
+  const [niche, setNiche] = useState("");
+  const [platform, setPlatform] = useState("");
+  const [audience, setAudience] = useState("");
+  const [offer, setOffer] = useState("");
+  const [cta, setCta] = useState("");
+  const [style, setStyle] = useState("");
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState<Scene[]>([]);
+  const [copyOut, setCopyOut] = useState<EngineCopy | null>(null);
 
   const submit = async () => {
-    if (prompt.trim().length < 5) return toast.error("Descreva com pelo menos 5 caracteres.");
-    setLoading(true); setImages([]);
+    if (prompt.trim().length < 5) return toast.error("Descreva o criativo com pelo menos 5 caracteres.");
+    setLoading(true); setImages([]); setCopyOut(null);
     try {
       const { data: s } = await supabase.auth.getSession();
       const token = s.session?.access_token;
-      if (!token) throw new Error("Sessão expirada.");
+      if (!token) throw new Error("Sessão Nexora expirada.");
       const res = await fetch("/api/creative-image", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ prompt, aspect, mode: "photo" }),
+        body: JSON.stringify({
+          prompt, aspect, mode: "photo", quality,
+          niche: niche || undefined, platform: platform || undefined,
+          audience: audience || undefined, offer: offer || undefined,
+          cta: cta || undefined, style: style || undefined,
+        }),
       });
       if (!res.ok) {
         if (res.status === 402) throw new Error("Créditos insuficientes.");
-        throw new Error((await res.text()) || `Erro ${res.status}`);
+        throw new Error((await res.text()) || "A Nexora Creative Engine falhou. Tente novamente.");
       }
-      const json = (await res.json()) as { images: Scene[] };
+      const json = (await res.json()) as { images: Scene[]; copy?: EngineCopy };
       setImages(json.images);
-      toast.success("Foto gerada!");
+      if (json.copy) setCopyOut(json.copy);
+      toast.success("Criativo gerado pela Nexora Creative Engine!");
     } catch (e) { toast.error((e as Error).message); }
     finally { setLoading(false); }
   };
 
   return (
     <Card className="p-5 space-y-4">
-      <label className="text-sm font-medium">Descreva a foto</label>
+      <label className="text-sm font-medium">Descreva o criativo</label>
       <Textarea value={prompt} onChange={(e) => setPrompt(e.target.value)}
         placeholder="Ex: Jovem empreendedora sorrindo com notebook, escritório moderno, luz natural quente…"
-        className="min-h-[120px]" />
-      <div>
-        <label className="text-sm font-medium">Formato</label>
-        <div className="mt-1 grid grid-cols-4 gap-1 max-w-xs">
-          {(["1:1", "9:16", "16:9", "4:5"] as Aspect[]).map((a) => (
-            <button key={a} type="button" onClick={() => setAspect(a)}
-              className={`rounded-md border px-2 py-2 text-xs ${aspect === a ? "border-violet-400 bg-violet-500/20" : "border-white/10"}`}>{a}</button>
-          ))}
+        className="min-h-[100px]" />
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div><label className="text-xs font-medium">Nicho</label>
+          <Input value={niche} onChange={(e) => setNiche(e.target.value)} placeholder="Ex: infoproduto, e-commerce…" className="mt-1" /></div>
+        <div><label className="text-xs font-medium">Plataforma</label>
+          <Input value={platform} onChange={(e) => setPlatform(e.target.value)} placeholder="Instagram, TikTok, Meta Ads…" className="mt-1" /></div>
+        <div><label className="text-xs font-medium">Público-alvo</label>
+          <Input value={audience} onChange={(e) => setAudience(e.target.value)} placeholder="Ex: mulheres 25-40, empreendedoras" className="mt-1" /></div>
+        <div><label className="text-xs font-medium">Oferta</label>
+          <Input value={offer} onChange={(e) => setOffer(e.target.value)} placeholder="Ex: Curso 12x R$97" className="mt-1" /></div>
+        <div><label className="text-xs font-medium">CTA</label>
+          <Input value={cta} onChange={(e) => setCta(e.target.value)} placeholder="Ex: Quero começar hoje" className="mt-1" /></div>
+        <div><label className="text-xs font-medium">Estilo visual</label>
+          <Input value={style} onChange={(e) => setStyle(e.target.value)} placeholder="cinematográfico, minimal, vibrante…" className="mt-1" /></div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="text-xs font-medium">Formato</label>
+          <div className="mt-1 grid grid-cols-4 gap-1">
+            {(["1:1", "9:16", "16:9", "4:5"] as Aspect[]).map((a) => (
+              <button key={a} type="button" onClick={() => setAspect(a)}
+                className={`rounded-md border px-2 py-2 text-xs ${aspect === a ? "border-violet-400 bg-violet-500/20" : "border-white/10"}`}>{a}</button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <label className="text-xs font-medium">Qualidade</label>
+          <div className="mt-1 grid grid-cols-5 gap-1">
+            {(["HD", "FullHD", "2K", "4K", "8K"] as const).map((q) => (
+              <button key={q} type="button" onClick={() => setQuality(q)}
+                className={`rounded-md border px-1 py-2 text-xs ${quality === q ? "border-violet-400 bg-violet-500/20" : "border-white/10"}`}>{q}</button>
+            ))}
+          </div>
         </div>
       </div>
+
       <Button onClick={submit} disabled={loading || !prompt.trim()}
         className="w-full bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90">
         {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
-        {loading ? "Gerando…" : "Gerar foto ultrarrealista (2 créditos)"}
+        {loading ? "Nexora Creative Engine gerando…" : "Gerar com a Nexora Creative Engine (2 créditos)"}
       </Button>
+
       {images[0] && (
         <div className="space-y-2">
           <img src={images[0].dataUrl} alt="" className="w-full rounded-xl border border-white/10" />
-          <Button size="sm" variant="outline" onClick={() => downloadDataUrl(images[0].dataUrl, `nexora-foto-${Date.now()}.png`)}>
-            <Download className="h-3 w-3 mr-1" /> Baixar PNG
+          <Button size="sm" variant="outline" onClick={() => downloadDataUrl(images[0].dataUrl, `nexora-${Date.now()}.png`)}>
+            <Download className="h-3 w-3 mr-1" /> Baixar imagem
           </Button>
         </div>
+      )}
+
+      {copyOut && (
+        <Card className="p-4 border-violet-500/30 bg-violet-950/20 space-y-2">
+          <div className="text-[11px] uppercase tracking-wider text-violet-300">Copy Nexora</div>
+          <div className="text-lg font-semibold">{copyOut.headline}</div>
+          <div className="text-sm text-muted-foreground">{copyOut.subheadline}</div>
+          <pre className="whitespace-pre-wrap text-sm font-sans">{copyOut.caption}</pre>
+          <div className="text-sm"><span className="text-muted-foreground">CTA:</span> <span className="text-violet-300 font-medium">{copyOut.cta}</span></div>
+          <div className="flex flex-wrap gap-1">{copyOut.hashtags.map((h) => <span key={h} className="text-xs text-sky-300">#{h}</span>)}</div>
+          <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard.writeText(`${copyOut.caption}\n\nCTA: ${copyOut.cta}\n\n${copyOut.hashtags.map((h) => `#${h}`).join(" ")}`); toast.success("Copy copiada!"); }}>
+            <Copy className="h-3 w-3 mr-1" /> Copiar copy
+          </Button>
+        </Card>
       )}
     </Card>
   );

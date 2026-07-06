@@ -2,13 +2,31 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
+/**
+ * Nexora Creative Engine — endpoint interno.
+ * Toda a geração é apresentada ao usuário como sendo da Nexora.
+ * As chaves e nomes de provedores permanecem ocultos: mensagens de erro
+ * mencionam apenas "Nexora Creative Engine".
+ */
+
 type Body = {
   prompt: string;
   aspect?: "1:1" | "9:16" | "16:9" | "4:5";
   frames?: number;
   duration?: number;
   mode?: "photo" | "video";
-  category?: string;
+  // Contexto opcional do estúdio criativo Nexora
+  niche?: string;
+  platform?: string;
+  objective?: string;
+  audience?: string;
+  product?: string;
+  offer?: string;
+  cta?: string;
+  style?: string;
+  quality?: "HD" | "FullHD" | "2K" | "4K" | "8K";
+  brandName?: string;
+  brandColors?: string;
 };
 
 function framesFromDuration(duration: number): number {
@@ -17,17 +35,6 @@ function framesFromDuration(duration: number): number {
   if (duration <= 15) return 4;
   if (duration <= 20) return 5;
   return 6;
-}
-
-function pickN<T>(arr: T[], n: number): T[] {
-  const copy = [...arr];
-  const out: T[] = [];
-  while (out.length < n && copy.length) {
-    const i = Math.floor(Math.random() * copy.length);
-    out.push(copy.splice(i, 1)[0]);
-    if (!copy.length && out.length < n) copy.push(...arr);
-  }
-  return out;
 }
 
 function splitNarration(prompt: string, frames: number): string[] {
@@ -41,12 +48,125 @@ function splitNarration(prompt: string, frames: number): string[] {
   return out;
 }
 
+function buildEnginePrompt(b: Body, refs: string[]): string {
+  const q = b.quality ?? "4K";
+  const parts: string[] = [];
+  parts.push(
+    `Criativo publicitário ${q} ultrarrealista, iluminação cinematográfica, composição profissional, altíssima nitidez, foto de campanha premium.`,
+  );
+  parts.push(`Descrição principal: ${b.prompt}`);
+  if (b.product) parts.push(`Produto/serviço: ${b.product}`);
+  if (b.offer) parts.push(`Oferta: ${b.offer}`);
+  if (b.niche) parts.push(`Nicho: ${b.niche}`);
+  if (b.platform) parts.push(`Plataforma: ${b.platform}`);
+  if (b.objective) parts.push(`Objetivo: ${b.objective}`);
+  if (b.audience) parts.push(`Público-alvo: ${b.audience}`);
+  if (b.style) parts.push(`Estilo visual: ${b.style}`);
+  if (b.brandName) parts.push(`Marca: ${b.brandName}`);
+  if (b.brandColors) parts.push(`Paleta da marca: ${b.brandColors}`);
+  if (b.cta) parts.push(`Espaço para chamada visual: ${b.cta}`);
+  parts.push(`Formato: ${b.aspect ?? "1:1"} (respeitar rigorosamente a proporção).`);
+  if (refs.length) {
+    parts.push(
+      `Referências de padrão de qualidade Nexora (usar apenas como guia de fidelidade fotográfica e realismo, não copiar): ${refs
+        .slice(0, 4)
+        .join(" | ")}`,
+    );
+  }
+  parts.push(
+    "Sem marcas d'água, sem logotipos de terceiros, sem texto ilegível, sem deformações anatômicas.",
+  );
+  return parts.join("\n");
+}
+
+async function generateViaGemini(
+  key: string,
+  prompt: string,
+): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${encodeURIComponent(key)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { responseModalities: ["IMAGE", "TEXT"] },
+        }),
+      },
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { data?: string; mimeType?: string } }> } }>;
+    };
+    const parts = json.candidates?.[0]?.content?.parts ?? [];
+    for (const p of parts) {
+      const data = p.inlineData?.data;
+      if (data) {
+        const mime = p.inlineData?.mimeType ?? "image/png";
+        return `data:${mime};base64,${data}`;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function generateViaOpenAI(
+  key: string,
+  prompt: string,
+  aspect: string,
+): Promise<string | null> {
+  try {
+    const size =
+      aspect === "9:16" ? "1024x1536"
+      : aspect === "16:9" ? "1536x1024"
+      : aspect === "4:5" ? "1024x1280"
+      : "1024x1024";
+    const res = await fetch("https://api.openai.com/v1/images/generations", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model: "gpt-image-1",
+        prompt,
+        size,
+        n: 1,
+      }),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { data?: Array<{ b64_json?: string }> };
+    const b64 = json.data?.[0]?.b64_json;
+    return b64 ? `data:image/png;base64,${b64}` : null;
+  } catch {
+    return null;
+  }
+}
+
+async function engineGenerate(prompt: string, aspect: string): Promise<string | null> {
+  const gk = process.env.GEMINI_API_KEY;
+  const ok = process.env.OPENAI_API_KEY;
+  if (gk) {
+    const r = await generateViaGemini(gk, prompt);
+    if (r) return r;
+  }
+  if (ok) {
+    const r = await generateViaOpenAI(ok, prompt, aspect);
+    if (r) return r;
+  }
+  return null;
+}
+
 export const Route = createFileRoute("/api/creative-image")({
   server: {
     handlers: {
       POST: async ({ request }) => {
         const auth = request.headers.get("authorization") ?? "";
-        if (!auth.startsWith("Bearer ")) return new Response("Unauthorized", { status: 401 });
+        if (!auth.startsWith("Bearer "))
+          return new Response("Sessão Nexora expirada", { status: 401 });
         const token = auth.slice(7);
 
         const SUPABASE_URL = process.env.SUPABASE_URL!;
@@ -56,12 +176,18 @@ export const Route = createFileRoute("/api/creative-image")({
           auth: { persistSession: false, autoRefreshToken: false },
         });
         const { data: identity, error } = await authClient.auth.getUser(token);
-        if (error || !identity.user) return new Response("Unauthorized", { status: 401 });
+        if (error || !identity.user)
+          return new Response("Sessão Nexora expirada", { status: 401 });
         const userId = identity.user.id;
 
-        const body = (await request.json()) as Body;
+        let body: Body;
+        try {
+          body = (await request.json()) as Body;
+        } catch {
+          return new Response("Requisição inválida para a Nexora Creative Engine", { status: 400 });
+        }
         if (!body?.prompt || body.prompt.trim().length < 3) {
-          return new Response("Prompt inválido", { status: 400 });
+          return new Response("Descreva o criativo com pelo menos 3 caracteres.", { status: 400 });
         }
         const aspect = body.aspect ?? "9:16";
         const mode = body.mode ?? (body.frames && body.frames > 1 ? "video" : "photo");
@@ -71,6 +197,7 @@ export const Route = createFileRoute("/api/creative-image")({
             ? Math.max(2, Math.min(6, Math.floor(body.frames ?? framesFromDuration(duration))))
             : 1;
 
+        // Créditos
         const { data: roles } = await authClient
           .from("user_roles")
           .select("role")
@@ -88,59 +215,101 @@ export const Route = createFileRoute("/api/creative-image")({
             _kind: mode === "video" ? "creative_video_generate" : "creative_image_generate",
             _description:
               mode === "video"
-                ? `Vídeo Nexora (${frames} cenas, ${duration}s) ${aspect}`
-                : `Foto Nexora ${aspect}`,
+                ? `Nexora Creative Engine · vídeo (${frames} cenas, ${duration}s) ${aspect}`
+                : `Nexora Creative Engine · imagem ${aspect}`,
             _project_id: undefined as unknown as string,
           });
           if (creditErr) return new Response("NEXORA_NO_CREDITS", { status: 402 });
         }
 
-        // Biblioteca própria da Nexora — sem qualquer IA externa.
-        // Escolhe referências salvas no banco por categoria/tags e devolve.
-        const pText = body.prompt.toLowerCase();
-        const inferredCategory =
-          body.category ??
-          (pText.match(/saas|neg[oó]cio|empresa|software|plataforma/) ? "saas"
-          : pText.match(/pack|conte[uú]do|v[ií]deos? virais|reels|shorts/) ? "pack"
-          : "viral");
-
-        let refsQuery = authClient
+        // Referências internas de qualidade (invisíveis para o usuário)
+        const { data: refsRow } = await authClient
           .from("nexora_creative_references")
-          .select("url,category,tags")
-          .eq("aspect", aspect);
-        const { data: refsAspect } = await refsQuery;
-        let pool = refsAspect ?? [];
-        // Se nada bater no aspect, cai para tudo
-        if (!pool.length) {
-          const { data: all } = await authClient
-            .from("nexora_creative_references")
-            .select("url,category,tags");
-          pool = all ?? [];
+          .select("url")
+          .limit(8);
+        const refUrls = (refsRow ?? []).map((r) => r.url as string).filter(Boolean);
+
+        const enginePrompt = buildEnginePrompt(body, refUrls);
+
+        // Geração
+        const generated: string[] = [];
+        for (let i = 0; i < frames; i++) {
+          const perFrame =
+            frames > 1
+              ? `${enginePrompt}\nCena ${i + 1} de ${frames}: continuidade visual, mesma identidade, variação de ângulo/momento.`
+              : enginePrompt;
+          const img = await engineGenerate(perFrame, aspect);
+          if (!img) {
+            // fallback duro: repete última imagem, ou aborta se nenhuma
+            if (generated.length) generated.push(generated[generated.length - 1]);
+            else break;
+          } else {
+            generated.push(img);
+          }
         }
-        // Prioriza categoria inferida
-        const primary = pool.filter((r) => r.category === inferredCategory);
-        const chosenPool = primary.length ? primary : pool;
-        if (!chosenPool.length) {
-          return new Response("Biblioteca de referências vazia", { status: 500 });
+
+        if (!generated.length) {
+          // Reembolsa créditos silenciosamente e retorna erro branded
+          if (!unlimited) {
+            await authClient.rpc("nexora_consume_credits", {
+              _user_id: userId,
+              _amount: -cost,
+              _kind: "creative_refund",
+              _description: "Reembolso Nexora Creative Engine",
+              _project_id: undefined as unknown as string,
+            });
+          }
+          return new Response(
+            "A Nexora Creative Engine está temporariamente sobrecarregada. Tente novamente em instantes.",
+            { status: 503 },
+          );
         }
-        const picked = pickN(chosenPool, frames);
+
+        // Copy de marketing embutida (leve, sem chamar outra API)
+        const headline = (body.offer || body.product || body.prompt).slice(0, 80);
+        const cta = body.cta || "Saiba mais agora";
+        const copy = {
+          title: (body.product || body.prompt).slice(0, 60),
+          headline,
+          subheadline: body.audience ? `Feito para ${body.audience}` : "Resultados reais, hoje.",
+          description: body.prompt,
+          caption: `${headline}\n\n${body.prompt}\n\n👉 ${cta}`,
+          cta,
+          hashtags: [
+            body.niche,
+            body.platform,
+            body.objective,
+            "nexora",
+            "criativos",
+          ]
+            .filter(Boolean)
+            .map((s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "")),
+        };
 
         if (mode === "photo") {
-          const r = picked[0];
           return Response.json({
+            engine: "Nexora Creative Engine",
             mode: "photo",
-            images: [{ dataUrl: r.url, caption: body.prompt, narration: "" }],
+            images: [{ dataUrl: generated[0], caption: body.prompt, narration: "" }],
+            copy,
             duration: 0,
           });
         }
 
-        const narrations = splitNarration(body.prompt, frames);
-        const images = picked.map((r, i) => ({
-          dataUrl: r.url,
+        const narrations = splitNarration(body.prompt, generated.length);
+        const images = generated.map((u, i) => ({
+          dataUrl: u,
           caption: body.prompt,
           narration: narrations[i] ?? "",
         }));
-        return Response.json({ mode: "video", images, duration, frames });
+        return Response.json({
+          engine: "Nexora Creative Engine",
+          mode: "video",
+          images,
+          copy,
+          duration,
+          frames: generated.length,
+        });
       },
     },
   },

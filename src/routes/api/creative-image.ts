@@ -199,7 +199,7 @@ export const Route = createFileRoute("/api/creative-image")({
 
         try {
           if (mode === "photo") {
-            const dataUrl = await generateOne(key, `${body.prompt}. ${baseDirection}`, size);
+            const dataUrl = await generateOne(openaiKey, geminiKey, `${body.prompt}. ${baseDirection}`, size);
             return Response.json({
               mode: "photo",
               images: [{ dataUrl, caption: body.prompt, narration: "" }],

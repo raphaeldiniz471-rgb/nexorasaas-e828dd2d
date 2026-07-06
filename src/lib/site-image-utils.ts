@@ -79,10 +79,17 @@ function detectCuratedPack(value: string) {
   return null;
 }
 
-function imagePool(allowedImages: string[], context: string, html: string) {
-  const pack = detectCuratedPack(`${context} ${html}`);
-  return { pack, pool: (pack ? CURATED_IMAGE_PACKS[pack] : allowedImages).filter(Boolean) };
+function imagePool(allowedImages: string[], _context: string, _html: string) {
+  // Não usar packs curados como pool obrigatório: imagens do usuário são preservadas.
+  // Packs só servem como fallback quando allowedImages estiver vazio e a URL for detectada como quebrada.
+  return { pack: null as string | null, pool: allowedImages.filter(Boolean) };
 }
+
+function fallbackPack(context: string, html: string) {
+  const p = detectCuratedPack(`${context} ${html}`);
+  return p ? CURATED_IMAGE_PACKS[p] : [];
+}
+
 
 function isAvatarOrBrandImage(src: string) {
   return src.startsWith("data:image/") || /pravatar\.cc|dicebear\.com|avatar|favicon/i.test(src);

@@ -1049,6 +1049,33 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_creative_references: {
+        Row: {
+          aspect: string
+          category: string
+          created_at: string
+          id: string
+          tags: string[]
+          url: string
+        }
+        Insert: {
+          aspect?: string
+          category?: string
+          created_at?: string
+          id?: string
+          tags?: string[]
+          url: string
+        }
+        Update: {
+          aspect?: string
+          category?: string
+          created_at?: string
+          id?: string
+          tags?: string[]
+          url?: string
+        }
+        Relationships: []
+      }
       nexora_credit_ledger: {
         Row: {
           created_at: string

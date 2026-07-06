@@ -192,18 +192,22 @@ export const analyzePublishedSite = createServerFn({ method: "POST" })
     const { data: site, error } = await supabase.from("published_sites").select("*").eq("slug", data.slug).maybeSingle();
     if (error || !site) throw new Error("Página não encontrada");
 
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
-    const gateway = createLovableAiGatewayProvider(key);
-
-    const { output } = await generateText({
-      model: gateway("google/gemini-3-flash-preview"),
-      output: Output.object({ schema: PageSchema }),
-      prompt: `Avalie a página abaixo (estrutura JSON do site Nexora) e devolva nota 0-100, pontos fortes e melhorias acionáveis (PT-BR).
+    const { text } = await aiGateway.generate({
+      userId: (context as any).userId ?? null,
+      taskType: "medium",
+      request: {
+        prompt: `Avalie a página abaixo (estrutura JSON do site Nexora) e devolva um JSON com { "score": 0-100, "strengths": string[] (máx 5), "improvements": string[] (máx 5), "summary": string } em PT-BR. Responda somente o JSON.
 ${JSON.stringify(site, null, 2)}`,
+      },
     });
-    return output;
+    try {
+      const raw = text.match(/\{[\s\S]*\}/)?.[0] ?? text;
+      return PageSchema.parse(JSON.parse(raw));
+    } catch {
+      return { score: 0, strengths: [], improvements: [], summary: text.slice(0, 400) };
+    }
   });
+
 
 export const getAssistantSnapshot = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])

@@ -166,8 +166,10 @@ export const Route = createFileRoute("/api/creative-image")({
             : 1;
         const size = SIZE[aspect];
 
-        const key = process.env.OPENAI_API_KEY;
-        if (!key) return new Response("Missing OPENAI_API_KEY", { status: 500 });
+        const openaiKey = process.env.OPENAI_API_KEY;
+        const geminiKey = process.env.GEMINI_API_KEY;
+        if (!openaiKey && !geminiKey)
+          return new Response("Missing image provider key (OPENAI_API_KEY or GEMINI_API_KEY)", { status: 500 });
 
         const { data: roles } = await authClient
           .from("user_roles")

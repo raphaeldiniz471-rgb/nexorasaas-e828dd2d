@@ -52,6 +52,11 @@ function OwnerPanel() {
   const navigate = useNavigate();
   const checkFn = useServerFn(ownerCheck);
   const check = useQuery({ queryKey: ["owner-check"], queryFn: () => checkFn() });
+  const [unlocked, setUnlocked] = useState(() =>
+    typeof window !== "undefined" && sessionStorage.getItem("nx_owner_unlocked") === "1",
+  );
+  const [pwd, setPwd] = useState("");
+  const [pwdErr, setPwdErr] = useState(false);
 
   if (check.isLoading) {
     return <div className="grid place-items-center py-24"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
@@ -64,6 +69,43 @@ function OwnerPanel() {
           <ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" />
           <h1 className="mt-4 font-semibold">Área restrita</h1>
           <p className="mt-1 text-sm text-muted-foreground">Este painel é exclusivo do proprietário.</p>
+        </Card>
+      </div>
+    );
+  }
+  if (!unlocked) {
+    return (
+      <div className="grid place-items-center py-24">
+        <Card className="p-8 max-w-sm w-full">
+          <div className="text-center">
+            <Crown className="mx-auto h-10 w-10 text-amber-400" />
+            <h1 className="mt-4 font-semibold">Acesso do Proprietário</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Digite a senha do painel do dono.</p>
+          </div>
+          <form
+            className="mt-6 space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (pwd === "220409") {
+                sessionStorage.setItem("nx_owner_unlocked", "1");
+                setUnlocked(true);
+              } else {
+                setPwdErr(true);
+              }
+            }}
+          >
+            <Input
+              type="password"
+              autoFocus
+              value={pwd}
+              onChange={(e) => { setPwd(e.target.value); setPwdErr(false); }}
+              placeholder="Senha"
+            />
+            {pwdErr && <p className="text-xs text-red-500">Senha incorreta.</p>}
+            <button type="submit" className="w-full rounded-md bg-amber-500 hover:bg-amber-400 text-black font-medium py-2 text-sm">
+              Entrar
+            </button>
+          </form>
         </Card>
       </div>
     );

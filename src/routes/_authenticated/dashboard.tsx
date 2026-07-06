@@ -49,6 +49,20 @@ function brl(v: number) {
 }
 
 function Dashboard() {
+  const navigate = useNavigate();
+  const { data: isOwner } = useQuery({
+    queryKey: ["is-owner-redirect"],
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return false;
+      const { data } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id).eq("role", "owner").maybeSingle();
+      return !!data;
+    },
+    staleTime: 60_000,
+  });
+  useEffect(() => {
+    if (isOwner) navigate({ to: "/owner", replace: true });
+  }, [isOwner, navigate]);
   const { data: profile } = useQuery({
     queryKey: ["profile-greeting"],
     queryFn: async () => {

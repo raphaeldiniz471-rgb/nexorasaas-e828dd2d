@@ -212,7 +212,8 @@ export const Route = createFileRoute("/api/creative-image")({
           const images = await Promise.all(
             script.map((s) =>
               generateOne(
-                key,
+                openaiKey,
+                geminiKey,
                 `${s.visual}. Consistent characters, palette, and lighting across all frames of the same campaign. ${baseDirection}`,
                 size,
               ).then((dataUrl) => ({

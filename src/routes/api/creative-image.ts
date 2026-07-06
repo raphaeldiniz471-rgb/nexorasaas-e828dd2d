@@ -85,7 +85,7 @@ async function generateViaGemini(
 ): Promise<string | null> {
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${encodeURIComponent(key)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(key)}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -146,15 +146,47 @@ async function generateViaOpenAI(
   }
 }
 
+async function generateViaInternal(
+  key: string,
+  prompt: string,
+): Promise<string | null> {
+  // Fallback interno da Nexora Creative Engine (nome do provedor nunca exposto na UI).
+  try {
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model: "openai/gpt-image-1-mini",
+        prompt,
+        quality: "low",
+      }),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { data?: Array<{ b64_json?: string }> };
+    const b64 = json.data?.[0]?.b64_json;
+    return b64 ? `data:image/png;base64,${b64}` : null;
+  } catch {
+    return null;
+  }
+}
+
 async function engineGenerate(prompt: string, aspect: string): Promise<string | null> {
   const gk = process.env.GEMINI_API_KEY;
   const ok = process.env.OPENAI_API_KEY;
+  const ik = process.env.LOVABLE_API_KEY;
   if (gk) {
     const r = await generateViaGemini(gk, prompt);
     if (r) return r;
   }
   if (ok) {
     const r = await generateViaOpenAI(ok, prompt, aspect);
+    if (r) return r;
+  }
+  if (ik) {
+    const r = await generateViaInternal(ik, prompt);
     if (r) return r;
   }
   return null;

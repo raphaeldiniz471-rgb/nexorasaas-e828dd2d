@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText, Output } from "ai";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
-import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { aiGateway } from "@/lib/ai/gateway.server";
+
 
 async function buildSnapshot(supabase: any) {
   const now = new Date();

@@ -17,18 +17,40 @@ const SIZE: Record<NonNullable<Body["aspect"]>, string> = {
   "4:5": "1024x1280",
 };
 
-async function generateOne(key: string, prompt: string, size: string): Promise<string> {
-  // OpenAI direto — independente de qualquer gateway externo (Nexora usa chave própria).
+async function generateViaGemini(geminiKey: string, prompt: string): Promise<string> {
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${geminiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { responseModalities: ["IMAGE", "TEXT"] },
+      }),
+    },
+  );
+  if (!res.ok) {
+    const txt = await res.text().catch(() => "");
+    throw new Error(`Gemini Images ${res.status}: ${txt.slice(0, 300)}`);
+  }
+  const json = (await res.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { data?: string; mimeType?: string } }> } }>;
+  };
+  const parts = json.candidates?.[0]?.content?.parts ?? [];
+  for (const p of parts) {
+    if (p.inlineData?.data) {
+      const mime = p.inlineData.mimeType ?? "image/png";
+      return `data:${mime};base64,${p.inlineData.data}`;
+    }
+  }
+  throw new Error("Gemini: resposta sem imagem");
+}
+
+async function generateViaOpenAI(key: string, prompt: string, size: string): Promise<string> {
   const res = await fetch("https://api.openai.com/v1/images/generations", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "gpt-image-1",
-      prompt,
-      size,
-      quality: "high",
-      n: 1,
-    }),
+    body: JSON.stringify({ model: "gpt-image-1", prompt, size, quality: "high", n: 1 }),
   });
   if (!res.ok) {
     const txt = await res.text().catch(() => "");
@@ -44,7 +66,33 @@ async function generateOne(key: string, prompt: string, size: string): Promise<s
     for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
     return `data:image/png;base64,${btoa(bin)}`;
   }
-  throw new Error("Resposta sem imagem");
+  throw new Error("OpenAI: resposta sem imagem");
+}
+
+async function generateOne(
+  openaiKey: string | undefined,
+  geminiKey: string | undefined,
+  prompt: string,
+  size: string,
+): Promise<string> {
+  // Nexora tenta Gemini (chave própria) primeiro — modelo estável e barato.
+  // Faz fallback para OpenAI se Gemini falhar. Zero dependência de gateway externo.
+  const errors: string[] = [];
+  if (geminiKey) {
+    try {
+      return await generateViaGemini(geminiKey, prompt);
+    } catch (e) {
+      errors.push(e instanceof Error ? e.message : String(e));
+    }
+  }
+  if (openaiKey) {
+    try {
+      return await generateViaOpenAI(openaiKey, prompt, size);
+    } catch (e) {
+      errors.push(e instanceof Error ? e.message : String(e));
+    }
+  }
+  throw new Error(`Falha ao gerar imagem: ${errors.join(" | ") || "sem provedores configurados"}`);
 }
 
 async function generateStoryboardScript(
@@ -118,8 +166,10 @@ export const Route = createFileRoute("/api/creative-image")({
             : 1;
         const size = SIZE[aspect];
 
-        const key = process.env.OPENAI_API_KEY;
-        if (!key) return new Response("Missing OPENAI_API_KEY", { status: 500 });
+        const openaiKey = process.env.OPENAI_API_KEY;
+        const geminiKey = process.env.GEMINI_API_KEY;
+        if (!openaiKey && !geminiKey)
+          return new Response("Missing image provider key (OPENAI_API_KEY or GEMINI_API_KEY)", { status: 500 });
 
         const { data: roles } = await authClient
           .from("user_roles")
@@ -149,7 +199,7 @@ export const Route = createFileRoute("/api/creative-image")({
 
         try {
           if (mode === "photo") {
-            const dataUrl = await generateOne(key, `${body.prompt}. ${baseDirection}`, size);
+            const dataUrl = await generateOne(openaiKey, geminiKey, `${body.prompt}. ${baseDirection}`, size);
             return Response.json({
               mode: "photo",
               images: [{ dataUrl, caption: body.prompt, narration: "" }],
@@ -162,7 +212,8 @@ export const Route = createFileRoute("/api/creative-image")({
           const images = await Promise.all(
             script.map((s) =>
               generateOne(
-                key,
+                openaiKey,
+                geminiKey,
                 `${s.visual}. Consistent characters, palette, and lighting across all frames of the same campaign. ${baseDirection}`,
                 size,
               ).then((dataUrl) => ({

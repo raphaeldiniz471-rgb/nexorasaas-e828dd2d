@@ -71,11 +71,8 @@ function computeInsights(snap: Awaited<ReturnType<typeof buildSnapshot>>) {
   const upcoming = snap.appointments.filter((a: any) => a.starts_at && new Date(a.starts_at) > now);
 
   const activeProjects = snap.projects.filter((p: any) => p.status !== "done" && p.status !== "archived");
-  const projectsDueSoon = activeProjects.filter((p: any) => {
-    if (!p.deadline) return false;
-    const days = (new Date(p.deadline).getTime() - now.getTime()) / 86400000;
-    return days >= 0 && days <= 7;
-  });
+  const projectsDueSoon: any[] = [];
+
 
   const income = snap.transactions.filter((t: any) => t.type === "income").reduce((s: number, t: any) => s + Number(t.amount || 0), 0);
   const expense = snap.transactions.filter((t: any) => t.type === "expense").reduce((s: number, t: any) => s + Number(t.amount || 0), 0);

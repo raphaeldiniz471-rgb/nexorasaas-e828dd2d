@@ -132,13 +132,13 @@ export const getAssistantInsights = createServerFn({ method: "POST" })
       ? "Foque hoje nos itens marcados como prioridade."
       : "Comece criando uma tarefa, um projeto ou publicando uma página.";
 
-    const key = process.env.LOVABLE_API_KEY;
-    if (key && hasData) {
+    if (hasData) {
       try {
-        const gateway = createLovableAiGatewayProvider(key);
-        const { text } = await generateText({
-          model: gateway("google/gemini-3-flash-preview"),
-          prompt: `Você é a Assistente Nexora. Com base nos dados reais da conta, escreva:
+        const { text } = await aiGateway.generate({
+          userId: (context as any).userId ?? null,
+          taskType: "simple",
+          request: {
+            prompt: `Você é a Assistente Nexora. Com base nos dados reais da conta, escreva:
 RESUMO: 1 frase curta (máx 25 palavras) sobre o estado da conta hoje.
 SUGESTAO: 1 sugestão concreta e acionável (máx 20 palavras).
 
@@ -154,6 +154,7 @@ ${JSON.stringify({
 Responda EXATAMENTE neste formato:
 RESUMO: ...
 SUGESTAO: ...`,
+          },
         });
         const r = text.match(/RESUMO:\s*(.+)/i)?.[1]?.trim();
         const s = text.match(/SUGESTAO:\s*(.+)/i)?.[1]?.trim();
@@ -163,6 +164,7 @@ SUGESTAO: ...`,
         console.error("[assistant-insights] AI text failed, using deterministic fallback:", err);
       }
     }
+
 
     return {
       greeting: greet(now),

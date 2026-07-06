@@ -118,8 +118,8 @@ export const Route = createFileRoute("/api/creative-image")({
             : 1;
         const size = SIZE[aspect];
 
-        const key = process.env.LOVABLE_API_KEY;
-        if (!key) return new Response("Missing LOVABLE_API_KEY", { status: 500 });
+        const key = process.env.OPENAI_API_KEY;
+        if (!key) return new Response("Missing OPENAI_API_KEY", { status: 500 });
 
         const { data: roles } = await authClient
           .from("user_roles")

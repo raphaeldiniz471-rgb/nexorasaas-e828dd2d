@@ -23,7 +23,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
-import { Route as ApiCreativeTtsRouteImport } from './routes/api/creative-tts'
 import { Route as ApiCreativeImageRouteImport } from './routes/api/creative-image'
 import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
 import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
@@ -138,11 +137,6 @@ const SSlugRoute = SSlugRouteImport.update({
 const ObrigadoQueueIdRoute = ObrigadoQueueIdRouteImport.update({
   id: '/obrigado/$queueId',
   path: '/obrigado/$queueId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiCreativeTtsRoute = ApiCreativeTtsRouteImport.update({
-  id: '/api/creative-tts',
-  path: '/api/creative-tts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCreativeImageRoute = ApiCreativeImageRouteImport.update({
@@ -431,7 +425,6 @@ export interface FileRoutesByFullPath {
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/api/creative-image': typeof ApiCreativeImageRoute
-  '/api/creative-tts': typeof ApiCreativeTtsRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/sys/$projectId': typeof SysProjectIdRoute
@@ -492,7 +485,6 @@ export interface FileRoutesByTo {
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/api/creative-image': typeof ApiCreativeImageRoute
-  '/api/creative-tts': typeof ApiCreativeTtsRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/sys/$projectId': typeof SysProjectIdRoute
@@ -556,7 +548,6 @@ export interface FileRoutesById {
   '/_authenticated/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/api/creative-image': typeof ApiCreativeImageRoute
-  '/api/creative-tts': typeof ApiCreativeTtsRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/sys/$projectId': typeof SysProjectIdRoute
@@ -620,7 +611,6 @@ export interface FileRouteTypes {
     | '/saude-nexora'
     | '/api/assistant-chat'
     | '/api/creative-image'
-    | '/api/creative-tts'
     | '/obrigado/$queueId'
     | '/s/$slug'
     | '/sys/$projectId'
@@ -681,7 +671,6 @@ export interface FileRouteTypes {
     | '/saude-nexora'
     | '/api/assistant-chat'
     | '/api/creative-image'
-    | '/api/creative-tts'
     | '/obrigado/$queueId'
     | '/s/$slug'
     | '/sys/$projectId'
@@ -744,7 +733,6 @@ export interface FileRouteTypes {
     | '/_authenticated/saude-nexora'
     | '/api/assistant-chat'
     | '/api/creative-image'
-    | '/api/creative-tts'
     | '/obrigado/$queueId'
     | '/s/$slug'
     | '/sys/$projectId'
@@ -785,7 +773,6 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAssistantChatRoute: typeof ApiAssistantChatRoute
   ApiCreativeImageRoute: typeof ApiCreativeImageRoute
-  ApiCreativeTtsRoute: typeof ApiCreativeTtsRoute
   ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
   SSlugRoute: typeof SSlugRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
@@ -902,13 +889,6 @@ declare module '@tanstack/react-router' {
       path: '/obrigado/$queueId'
       fullPath: '/obrigado/$queueId'
       preLoaderRoute: typeof ObrigadoQueueIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/creative-tts': {
-      id: '/api/creative-tts'
-      path: '/api/creative-tts'
-      fullPath: '/api/creative-tts'
-      preLoaderRoute: typeof ApiCreativeTtsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/creative-image': {
@@ -1354,7 +1334,6 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAssistantChatRoute: ApiAssistantChatRoute,
   ApiCreativeImageRoute: ApiCreativeImageRoute,
-  ApiCreativeTtsRoute: ApiCreativeTtsRoute,
   ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,
   SSlugRoute: SSlugRoute,
   SysProjectIdRoute: SysProjectIdRoute,
@@ -1378,13 +1357,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

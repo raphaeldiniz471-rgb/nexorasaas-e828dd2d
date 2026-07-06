@@ -55,7 +55,6 @@ function CriativosPage() {
   );
 }
 
-/* ============================= FOTO ============================= */
 /* ============================= IMAGEM ============================= */
 function PhotoPanel() {
   const [prompt, setPrompt] = useState("");

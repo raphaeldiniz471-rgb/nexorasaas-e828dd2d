@@ -158,7 +158,7 @@ export const Route = createFileRoute("/api/creative-image")({
           }
 
           // Vídeo: roteiro + storyboard
-          const script = await generateStoryboardScript(key, body.prompt, frames, duration);
+          const script = await generateStoryboardScript(userId, body.prompt, frames, duration);
           const images = await Promise.all(
             script.map((s) =>
               generateOne(

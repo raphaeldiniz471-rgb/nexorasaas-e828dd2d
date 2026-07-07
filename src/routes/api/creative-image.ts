@@ -9,13 +9,13 @@ import type { Database } from "@/integrations/supabase/types";
  * mencionam apenas "Nexora Creative Engine".
  */
 
+type Voice = "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer";
 type Body = {
   prompt: string;
   aspect?: "1:1" | "9:16" | "16:9" | "4:5";
   frames?: number;
   duration?: number;
   mode?: "photo" | "video";
-  // Contexto opcional do estúdio criativo Nexora
   niche?: string;
   platform?: string;
   objective?: string;
@@ -25,6 +25,7 @@ type Body = {
   cta?: string;
   style?: string;
   quality?: "HD" | "FullHD" | "2K" | "4K" | "8K";
+  voice?: Voice;
   brandName?: string;
   brandColors?: string;
 };
@@ -37,15 +38,58 @@ function framesFromDuration(duration: number): number {
   return 6;
 }
 
-function splitNarration(prompt: string, frames: number): string[] {
-  const words = prompt.trim().split(/\s+/);
-  const per = Math.max(3, Math.ceil(words.length / frames));
-  const out: string[] = [];
-  for (let i = 0; i < frames; i++) {
-    const chunk = words.slice(i * per, (i + 1) * per).join(" ");
-    out.push(chunk || prompt);
+function splitNarration(text: string, frames: number): string[] {
+  const sentences = text.split(/(?<=[.!?])\s+/).filter((s) => s.trim());
+  if (sentences.length >= frames) {
+    const per = Math.ceil(sentences.length / frames);
+    return Array.from({ length: frames }, (_, i) =>
+      sentences.slice(i * per, (i + 1) * per).join(" ").trim() || text,
+    );
   }
-  return out;
+  const words = text.trim().split(/\s+/);
+  const per = Math.max(3, Math.ceil(words.length / frames));
+  return Array.from({ length: frames }, (_, i) =>
+    words.slice(i * per, (i + 1) * per).join(" ") || text,
+  );
+}
+
+function buildNarrationScript(b: Body): string {
+  const parts: string[] = [];
+  if (b.audience) parts.push(`${b.audience}, atenção.`);
+  parts.push(b.prompt.trim().replace(/\s+/g, " "));
+  if (b.offer) parts.push(`${b.offer}.`);
+  if (b.cta) parts.push(`${b.cta}.`);
+  return parts.join(" ");
+}
+
+async function synthesizeVoice(
+  apiKey: string,
+  text: string,
+  voice: Voice,
+): Promise<{ dataUrl: string; mime: string } | null> {
+  try {
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/audio/speech", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "openai/gpt-4o-mini-tts",
+        input: text.slice(0, 3500),
+        voice,
+        response_format: "mp3",
+      }),
+    });
+    if (!res.ok) return null;
+    const buf = new Uint8Array(await res.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+    const b64 = btoa(bin);
+    return { dataUrl: `data:audio/mpeg;base64,${b64}`, mime: "audio/mpeg" };
+  } catch {
+    return null;
+  }
 }
 
 function buildEnginePrompt(b: Body, refs: string[]): string {
@@ -62,9 +106,6 @@ function buildEnginePrompt(b: Body, refs: string[]): string {
   if (b.objective) parts.push(`Objetivo: ${b.objective}`);
   if (b.audience) parts.push(`Público-alvo: ${b.audience}`);
   if (b.style) parts.push(`Estilo visual: ${b.style}`);
-  if (b.brandName) parts.push(`Marca: ${b.brandName}`);
-  if (b.brandColors) parts.push(`Paleta da marca: ${b.brandColors}`);
-  if (b.cta) parts.push(`Espaço para chamada visual: ${b.cta}`);
   parts.push(`Formato: ${b.aspect ?? "1:1"} (respeitar rigorosamente a proporção).`);
   if (refs.length) {
     parts.push(
@@ -74,7 +115,7 @@ function buildEnginePrompt(b: Body, refs: string[]): string {
     );
   }
   parts.push(
-    "Sem marcas d'água, sem logotipos de terceiros, sem texto ilegível, sem deformações anatômicas.",
+    "REGRA CRÍTICA: NÃO renderize NENHUM texto, letra, número, palavra, legenda, título, logo, marca d'água ou qualquer forma de escrita dentro da imagem. Composição puramente visual. Sem escrita alguma. Zero tipografia. Sem deformações anatômicas.",
   );
   return parts.join("\n");
 }
@@ -328,12 +369,21 @@ export const Route = createFileRoute("/api/creative-image")({
           });
         }
 
-        const narrations = splitNarration(body.prompt, generated.length);
+        const script = buildNarrationScript(body);
+        const narrations = splitNarration(script, generated.length);
         const images = generated.map((u, i) => ({
           dataUrl: u,
           caption: body.prompt,
           narration: narrations[i] ?? "",
         }));
+
+        // TTS Nexora — voz baked no vídeo
+        const voice: Voice = body.voice ?? "nova";
+        const lovableKey = process.env.LOVABLE_API_KEY;
+        const audio = lovableKey
+          ? await synthesizeVoice(lovableKey, script, voice)
+          : null;
+
         return Response.json({
           engine: "Nexora Creative Engine",
           mode: "video",
@@ -341,6 +391,9 @@ export const Route = createFileRoute("/api/creative-image")({
           copy,
           duration,
           frames: generated.length,
+          voice,
+          script,
+          audio,
         });
       },
     },

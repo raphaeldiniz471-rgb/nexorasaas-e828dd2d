@@ -38,15 +38,58 @@ function framesFromDuration(duration: number): number {
   return 6;
 }
 
-function splitNarration(prompt: string, frames: number): string[] {
-  const words = prompt.trim().split(/\s+/);
-  const per = Math.max(3, Math.ceil(words.length / frames));
-  const out: string[] = [];
-  for (let i = 0; i < frames; i++) {
-    const chunk = words.slice(i * per, (i + 1) * per).join(" ");
-    out.push(chunk || prompt);
+function splitNarration(text: string, frames: number): string[] {
+  const sentences = text.split(/(?<=[.!?])\s+/).filter((s) => s.trim());
+  if (sentences.length >= frames) {
+    const per = Math.ceil(sentences.length / frames);
+    return Array.from({ length: frames }, (_, i) =>
+      sentences.slice(i * per, (i + 1) * per).join(" ").trim() || text,
+    );
   }
-  return out;
+  const words = text.trim().split(/\s+/);
+  const per = Math.max(3, Math.ceil(words.length / frames));
+  return Array.from({ length: frames }, (_, i) =>
+    words.slice(i * per, (i + 1) * per).join(" ") || text,
+  );
+}
+
+function buildNarrationScript(b: Body): string {
+  const parts: string[] = [];
+  if (b.audience) parts.push(`${b.audience}, atenção.`);
+  parts.push(b.prompt.trim().replace(/\s+/g, " "));
+  if (b.offer) parts.push(`${b.offer}.`);
+  if (b.cta) parts.push(`${b.cta}.`);
+  return parts.join(" ");
+}
+
+async function synthesizeVoice(
+  apiKey: string,
+  text: string,
+  voice: Voice,
+): Promise<{ dataUrl: string; mime: string } | null> {
+  try {
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/audio/speech", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "openai/gpt-4o-mini-tts",
+        input: text.slice(0, 3500),
+        voice,
+        response_format: "mp3",
+      }),
+    });
+    if (!res.ok) return null;
+    const buf = new Uint8Array(await res.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+    const b64 = btoa(bin);
+    return { dataUrl: `data:audio/mpeg;base64,${b64}`, mime: "audio/mpeg" };
+  } catch {
+    return null;
+  }
 }
 
 function buildEnginePrompt(b: Body, refs: string[]): string {

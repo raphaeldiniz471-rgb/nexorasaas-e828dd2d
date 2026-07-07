@@ -49,7 +49,7 @@ export const Route = createFileRoute("/api/public/hooks/creative-worker")({
                 .from("nexora_creative_jobs")
                 .update({
                   status: "done",
-                  result: result as unknown as Record<string, unknown>,
+                  result: result as unknown as never,
                   finished_at: new Date().toISOString(),
                 })
                 .eq("id", job.id);

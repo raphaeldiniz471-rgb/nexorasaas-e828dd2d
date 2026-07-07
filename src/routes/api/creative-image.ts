@@ -3,75 +3,21 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import {
   framesFromDuration,
+  generateCreative,
   type CreativeBody,
   type CreativeResult,
 } from "@/lib/creative-engine.server";
 
 /**
- * Nexora Creative Engine — endpoint da fila.
- *  - POST  → autentica, cobra créditos, cria o job (pending) e dispara o worker
- *            (fire-and-forget). Retorna { jobId } imediatamente.
- *            Escala para milhares de pessoas em paralelo — nunca "sobrecarrega".
- *  - GET ?jobId=… → retorna { status, result?, error? } para polling.
- *  Nomes de provedores nunca são expostos: mensagens citam apenas Nexora.
+ * Nexora Creative Engine — endpoint síncrono.
+ * Sem fila. Sem IA externa. Cada requisição roda direto na Nexora e volta
+ * o resultado em até ~30s, para qualquer duração de vídeo.
+ * O sistema escala em paralelo — várias pessoas podem gerar ao mesmo tempo.
  */
-
-function siteOrigin(request: Request): string {
-  const url = new URL(request.url);
-  return `${url.protocol}//${url.host}`;
-}
-
-function kickWorker(origin: string) {
-  // Fire-and-forget: não bloqueia a resposta.
-  fetch(`${origin}/api/public/hooks/creative-worker`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: "{}",
-  }).catch(() => {});
-}
 
 export const Route = createFileRoute("/api/creative-image")({
   server: {
     handlers: {
-      GET: async ({ request }) => {
-        const auth = request.headers.get("authorization") ?? "";
-        if (!auth.startsWith("Bearer "))
-          return new Response("Sessão Nexora expirada", { status: 401 });
-        const token = auth.slice(7);
-        const url = new URL(request.url);
-        const jobId = url.searchParams.get("jobId");
-        if (!jobId) return new Response("jobId obrigatório", { status: 400 });
-
-        const supa = createClient<Database>(
-          process.env.SUPABASE_URL!,
-          process.env.SUPABASE_PUBLISHABLE_KEY!,
-          {
-            global: { headers: { Authorization: `Bearer ${token}` } },
-            auth: { persistSession: false, autoRefreshToken: false },
-          },
-        );
-        const { data: identity, error: idErr } = await supa.auth.getUser(token);
-        if (idErr || !identity.user)
-          return new Response("Sessão Nexora expirada", { status: 401 });
-
-        const { data: job, error } = await supa
-          .from("nexora_creative_jobs")
-          .select("id,status,result,error,created_at,finished_at")
-          .eq("id", jobId)
-          .maybeSingle();
-        if (error || !job) return new Response("Job não encontrado", { status: 404 });
-
-        // Reaviva o worker se o job estiver preso em pending há muito tempo
-        if (job.status === "pending") kickWorker(siteOrigin(request));
-
-        return Response.json({
-          jobId: job.id,
-          status: job.status,
-          result: job.status === "done" ? (job.result as unknown as CreativeResult) : null,
-          error: job.status === "failed" ? job.error : null,
-        });
-      },
-
       POST: async ({ request }) => {
         const auth = request.headers.get("authorization") ?? "";
         if (!auth.startsWith("Bearer "))
@@ -110,7 +56,7 @@ export const Route = createFileRoute("/api/creative-image")({
         const duration = Math.max(5, Math.min(60, Math.floor(body.duration ?? 10)));
         const frames =
           mode === "video"
-            ? Math.max(2, Math.min(6, Math.floor(body.frames ?? framesFromDuration(duration))))
+            ? Math.max(2, Math.min(4, Math.floor(body.frames ?? framesFromDuration(duration))))
             : 1;
 
         // Créditos
@@ -138,20 +84,28 @@ export const Route = createFileRoute("/api/creative-image")({
           if (creditErr) return new Response("NEXORA_NO_CREDITS", { status: 402 });
         }
 
-        // Enfileira o job
+        // Referências de qualidade (best-effort, não bloqueia)
+        let refUrls: string[] = [];
+        try {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data: refsRow } = await supabaseAdmin
+            .from("nexora_creative_references")
+            .select("url")
+            .limit(8);
+          refUrls = (refsRow ?? [])
+            .map((r) => r.url as string)
+            .filter(Boolean);
+        } catch {
+          refUrls = [];
+        }
+
+        // Execução direta — sem fila
         const input = { ...body, aspect, mode, duration, frames } as CreativeBody;
-        const { data: job, error: jobErr } = await supa
-          .from("nexora_creative_jobs")
-          .insert({
-            user_id: userId,
-            status: "pending",
-            input: input as unknown as never,
-            cost,
-            unlimited,
-          })
-          .select("id")
-          .single();
-        if (jobErr || !job) {
+        try {
+          const result: CreativeResult = await generateCreative(input, refUrls);
+          return Response.json({ status: "done", result });
+        } catch (e) {
+          const msg = (e as Error).message || "engine_failed";
           if (!unlimited) {
             await supa.rpc("nexora_consume_credits", {
               _user_id: userId,
@@ -161,13 +115,13 @@ export const Route = createFileRoute("/api/creative-image")({
               _project_id: undefined as unknown as string,
             });
           }
-          return new Response("Não foi possível enfileirar o criativo.", { status: 500 });
+          return new Response(
+            msg === "NEXORA_ENGINE_EMPTY"
+              ? "A Nexora Creative Engine não conseguiu concluir agora. Tente novamente."
+              : "Falha na Nexora Creative Engine. Tente novamente.",
+            { status: 500 },
+          );
         }
-
-        // Dispara o worker sem esperar
-        kickWorker(siteOrigin(request));
-
-        return Response.json({ jobId: job.id, status: "pending" });
       },
     },
   },

@@ -164,7 +164,8 @@ REGRA ABSOLUTA DE GERAÇÃO DA INTERFACE (prioridade máxima, igual à identidad
 - Cada página DEVE listar em "sections" TODOS os componentes reais que aparecem nela (forms, tabelas, gráficos, cards, KPIs, kanban, calendário, chat, galeria, integrações etc.). Vazio = a página não renderiza nada — é proibido.
 - "navigation" DEVE refletir a arquitetura completa (admin + cliente + auth), nunca apenas as entidades.
 - Proibido: ignorar páginas/componentes/módulos/navegação do prompt, substituir por templates genéricos, mostrar só CRUD quando o pedido é aplicação completa, derivar navegação só de entidades.
-- O Preview renderizará exatamente o que estiver aqui. Cada projeto é uma aplicação NOVA e ÚNICA — nunca dois projetos com a mesma arquitetura.`;
+- O Preview renderizará exatamente o que estiver aqui. Cada projeto é uma aplicação NOVA e ÚNICA — nunca dois projetos com a mesma arquitetura.
+${TASTE_SKILLS_DIRECTIVE}`;
 
 function extractJson(text: string): string {
   const m = text.match(/```json\s*([\s\S]*?)```/i) || text.match(/```\s*([\s\S]*?)```/);

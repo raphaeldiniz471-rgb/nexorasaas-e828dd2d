@@ -60,6 +60,7 @@ import { Route as AuthenticatedConfiguracoesWhatsappRouteImport } from './routes
 import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
 import { Route as ApiPublicSystemBundleProjectIdRouteImport } from './routes/api/public/system-bundle.$projectId'
 import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/public/preview.$projectId'
+import { Route as ApiPublicHooksCreativeWorkerRouteImport } from './routes/api/public/hooks/creative-worker'
 import { Route as AuthenticatedCrmClienteIdRouteImport } from './routes/_authenticated/crm/cliente.$id'
 import { Route as ApiPublicWebhooksStripeGatewayIdRouteImport } from './routes/api/public/webhooks/stripe.$gatewayId'
 import { Route as ApiPublicWebhooksMonetizzeGatewayIdRouteImport } from './routes/api/public/webhooks/monetizze.$gatewayId'
@@ -334,6 +335,12 @@ const ApiPublicPreviewProjectIdRoute =
     path: '/api/public/preview/$projectId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksCreativeWorkerRoute =
+  ApiPublicHooksCreativeWorkerRouteImport.update({
+    id: '/api/public/hooks/creative-worker',
+    path: '/api/public/hooks/creative-worker',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedCrmClienteIdRoute =
   AuthenticatedCrmClienteIdRouteImport.update({
     id: '/cliente/$id',
@@ -438,6 +445,7 @@ export interface FileRoutesByFullPath {
   '/crm/': typeof AuthenticatedCrmIndexRoute
   '/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
+  '/api/public/hooks/creative-worker': typeof ApiPublicHooksCreativeWorkerRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
@@ -498,6 +506,7 @@ export interface FileRoutesByTo {
   '/crm': typeof AuthenticatedCrmIndexRoute
   '/whatsapp': typeof AuthenticatedWhatsappIndexRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
+  '/api/public/hooks/creative-worker': typeof ApiPublicHooksCreativeWorkerRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
@@ -561,6 +570,7 @@ export interface FileRoutesById {
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
   '/_authenticated/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/_authenticated/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
+  '/api/public/hooks/creative-worker': typeof ApiPublicHooksCreativeWorkerRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
@@ -624,6 +634,7 @@ export interface FileRouteTypes {
     | '/crm/'
     | '/whatsapp/'
     | '/crm/cliente/$id'
+    | '/api/public/hooks/creative-worker'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
     | '/api/public/webhooks/mp'
@@ -684,6 +695,7 @@ export interface FileRouteTypes {
     | '/crm'
     | '/whatsapp'
     | '/crm/cliente/$id'
+    | '/api/public/hooks/creative-worker'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
     | '/api/public/webhooks/mp'
@@ -746,6 +758,7 @@ export interface FileRouteTypes {
     | '/_authenticated/crm/'
     | '/_authenticated/whatsapp/'
     | '/_authenticated/crm/cliente/$id'
+    | '/api/public/hooks/creative-worker'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
     | '/api/public/webhooks/mp'
@@ -778,6 +791,7 @@ export interface RootRouteChildren {
   SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
+  ApiPublicHooksCreativeWorkerRoute: typeof ApiPublicHooksCreativeWorkerRoute
   ApiPublicPreviewProjectIdRoute: typeof ApiPublicPreviewProjectIdRoute
   ApiPublicSystemBundleProjectIdRoute: typeof ApiPublicSystemBundleProjectIdRoute
   ApiPublicWebhooksMpRoute: typeof ApiPublicWebhooksMpRoute
@@ -1150,6 +1164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPreviewProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/creative-worker': {
+      id: '/api/public/hooks/creative-worker'
+      path: '/api/public/hooks/creative-worker'
+      fullPath: '/api/public/hooks/creative-worker'
+      preLoaderRoute: typeof ApiPublicHooksCreativeWorkerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/crm/cliente/$id': {
       id: '/_authenticated/crm/cliente/$id'
       path: '/cliente/$id'
@@ -1339,6 +1360,7 @@ const rootRouteChildren: RootRouteChildren = {
   SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
+  ApiPublicHooksCreativeWorkerRoute: ApiPublicHooksCreativeWorkerRoute,
   ApiPublicPreviewProjectIdRoute: ApiPublicPreviewProjectIdRoute,
   ApiPublicSystemBundleProjectIdRoute: ApiPublicSystemBundleProjectIdRoute,
   ApiPublicWebhooksMpRoute: ApiPublicWebhooksMpRoute,

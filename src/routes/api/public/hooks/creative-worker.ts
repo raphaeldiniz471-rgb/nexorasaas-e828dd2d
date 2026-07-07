@@ -22,13 +22,14 @@ export const Route = createFileRoute("/api/public/hooks/creative-worker")({
           { _limit: BATCH },
         );
         if (claimErr) return new Response(claimErr.message, { status: 500 });
-        const jobs = (claimed ?? []) as Array<{
+        const jobs = ((claimed ?? []) as unknown) as Array<{
           id: string;
           user_id: string;
           input: CreativeBody;
           cost: number;
           unlimited: boolean;
         }>;
+
         if (!jobs.length) return Response.json({ processed: 0 });
 
         // Referências de qualidade (uma leitura só, compartilhada)

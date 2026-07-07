@@ -1049,6 +1049,54 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_creative_jobs: {
+        Row: {
+          attempts: number
+          cost: number
+          created_at: string
+          error: string | null
+          finished_at: string | null
+          id: string
+          input: Json
+          result: Json | null
+          started_at: string | null
+          status: string
+          unlimited: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          cost?: number
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          input: Json
+          result?: Json | null
+          started_at?: string | null
+          status?: string
+          unlimited?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          cost?: number
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          input?: Json
+          result?: Json | null
+          started_at?: string | null
+          status?: string
+          unlimited?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       nexora_creative_references: {
         Row: {
           aspect: string
@@ -3266,6 +3314,30 @@ export type Database = {
           to: "nexora_credits"
           isOneToOne: true
           isSetofReturn: false
+        }
+      }
+      nexora_creative_claim_jobs: {
+        Args: { _limit: number }
+        Returns: {
+          attempts: number
+          cost: number
+          created_at: string
+          error: string | null
+          finished_at: string | null
+          id: string
+          input: Json
+          result: Json | null
+          started_at: string | null
+          status: string
+          unlimited: boolean
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "nexora_creative_jobs"
+          isOneToOne: false
+          isSetofReturn: true
         }
       }
       nexora_design_top: {

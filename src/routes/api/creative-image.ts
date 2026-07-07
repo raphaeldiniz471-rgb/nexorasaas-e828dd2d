@@ -84,20 +84,9 @@ export const Route = createFileRoute("/api/creative-image")({
           if (creditErr) return new Response("NEXORA_NO_CREDITS", { status: 402 });
         }
 
-        // Referências de qualidade (best-effort, não bloqueia)
-        let refUrls: string[] = [];
-        try {
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          const { data: refsRow } = await supabaseAdmin
-            .from("nexora_creative_references")
-            .select("url")
-            .limit(8);
-          refUrls = (refsRow ?? [])
-            .map((r) => r.url as string)
-            .filter(Boolean);
-        } catch {
-          refUrls = [];
-        }
+        // Sem lookup de referências — economiza latência e mantém dentro do budget.
+        const refUrls: string[] = [];
+
 
         // Execução direta — sem fila
         const input = { ...body, aspect, mode, duration, frames } as CreativeBody;

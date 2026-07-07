@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { TASTE_SKILLS_CREATIVE_DIRECTIVE } from "@/lib/taste-skills";
 
 /**
  * Nexora Creative Engine — endpoint interno.

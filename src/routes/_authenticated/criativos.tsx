@@ -300,24 +300,26 @@ function VideoPanel() {
       </div>
 
       <div className="text-xs text-muted-foreground">
-        Custo: <span className="text-violet-300 font-semibold">{cost} créditos</span> · voz Nexora sintetizada, legendas queimadas e trilha em um único MP4/WebM final.
+        Custo: <span className="text-violet-300 font-semibold">{cost} créditos</span> · voz Nexora sintetizada, legendas queimadas e trilha em um único vídeo final.
       </div>
 
       <Button onClick={generate} disabled={loading || !prompt.trim()}
         className="w-full bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90">
         {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Video className="h-4 w-4 mr-2" />}
-        {loading ? phase || "Gerando…" : "Gerar vídeo profissional"}
+        {loading ? `${phase || "Gerando…"} ~${eta}s` : `Gerar vídeo profissional (~${etaBase}s)`}
       </Button>
 
       <canvas ref={canvasRef} width={w} height={h} className="hidden" />
 
       {videoUrl && (
         <div className="space-y-2">
+          <video src={videoUrl} controls className="w-full rounded-xl border border-white/10" />
           <Button variant="outline" className="w-full"
-            onClick={() => downloadUrl(videoUrl, `nexora-video-${Date.now()}.mp4`)}>
-            <Download className="h-4 w-4 mr-2" /> Baixar MP4 do vídeo pronto
+            onClick={() => downloadUrl(videoUrl, `nexora-video-${Date.now()}.${videoExt}`)}>
+            <Download className="h-4 w-4 mr-2" /> Baixar vídeo ({videoExt.toUpperCase()})
           </Button>
         </div>
+
       )}
 
       {copyOut && (

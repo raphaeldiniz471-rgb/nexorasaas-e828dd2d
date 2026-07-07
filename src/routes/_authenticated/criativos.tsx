@@ -452,7 +452,7 @@ async function composeVideo(opts: {
   recorder.stop();
   if (audioEl) { audioEl.pause(); }
   const blob = await done;
-  return URL.createObjectURL(blob);
+  return { url: URL.createObjectURL(blob), ext: picked.ext };
 }
 
 

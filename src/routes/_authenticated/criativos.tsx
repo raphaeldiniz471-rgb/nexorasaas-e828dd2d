@@ -28,6 +28,58 @@ type EngineCopy = {
 
 const DURATIONS = [5, 10, 15, 20, 30, 45, 60];
 
+/** Poll da fila Nexora: envia o job e aguarda o resultado. */
+async function runCreativeJob(
+  token: string,
+  body: unknown,
+  onPhase?: (msg: string) => void,
+): Promise<{
+  images: Scene[];
+  duration: number;
+  copy?: EngineCopy;
+  audio?: { dataUrl: string; mime: string } | null;
+}> {
+  const res = await fetch("/api/creative-image", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    if (res.status === 402) throw new Error("Créditos insuficientes.");
+    throw new Error((await res.text()) || `Erro ${res.status}`);
+  }
+  const { jobId } = (await res.json()) as { jobId: string };
+  onPhase?.("Na fila da Nexora Creative Engine…");
+
+  // Polling adaptativo (evita sobrecarga: começa a 1.2s, sobe até 3s)
+  let delay = 1200;
+  const started = Date.now();
+  const MAX_MS = 5 * 60_000;
+  while (Date.now() - started < MAX_MS) {
+    await new Promise((r) => setTimeout(r, delay));
+    delay = Math.min(3000, delay + 200);
+    const poll = await fetch(`/api/creative-image?jobId=${encodeURIComponent(jobId)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!poll.ok) continue;
+    const data = (await poll.json()) as {
+      status: "pending" | "processing" | "done" | "failed";
+      result: {
+        images: Scene[];
+        duration: number;
+        copy?: EngineCopy;
+        audio?: { dataUrl: string; mime: string } | null;
+      } | null;
+      error: string | null;
+    };
+    if (data.status === "processing") onPhase?.("Renderizando cenas ultrarrealistas…");
+    if (data.status === "done" && data.result) return data.result;
+    if (data.status === "failed") throw new Error(data.error || "Falha na Nexora Creative Engine.");
+  }
+  throw new Error("Tempo excedido — tente novamente em instantes.");
+}
+
+
 function CriativosPage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 space-y-6">

@@ -362,13 +362,13 @@ async function composeVideo(opts: {
   audioDataUrl: string | null;
   canvas: HTMLCanvasElement;
 }): Promise<{ url: string; ext: "mp4" | "webm" }> {
-  const { scenes, fallbackDuration, audioDataUrl, canvas } = opts;
+  const { scenes, targetDuration, audioDataUrl, canvas } = opts;
   const ctx = canvas.getContext("2d")!;
   const imgs = await Promise.all(scenes.map((s) => loadImage(s.dataUrl)));
 
-  // Prepara áudio (voz Nexora) e mede duração real
+  // Prepara áudio (voz Nexora)
   let audioEl: HTMLAudioElement | null = null;
-  let totalSeconds = fallbackDuration;
+  const totalSeconds = targetDuration;
   const audioTracks: MediaStreamTrack[] = [];
   const audioCtx = audioDataUrl
     ? new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
@@ -382,9 +382,6 @@ async function composeVideo(opts: {
       audioEl!.onloadedmetadata = () => resolve();
       audioEl!.onerror = () => reject(new Error("Falha ao carregar voz"));
     });
-    if (isFinite(audioEl.duration) && audioEl.duration > 1) {
-      totalSeconds = Math.max(fallbackDuration, audioEl.duration + 0.4);
-    }
     const source = audioCtx.createMediaElementSource(audioEl);
     const dest = audioCtx.createMediaStreamDestination();
     source.connect(dest);
@@ -398,16 +395,32 @@ async function composeVideo(opts: {
     ...audioTracks,
   ]);
 
-  const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
-    ? "video/webm;codecs=vp9,opus"
-    : MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
-    ? "video/webm;codecs=vp8,opus"
-    : "video/webm";
+  // Prefere MP4 (H.264 + AAC) quando o navegador suportar
+  const mp4Candidates = [
+    "video/mp4;codecs=avc1.42E01F,mp4a.40.2",
+    "video/mp4;codecs=avc1.640028,mp4a.40.2",
+    "video/mp4",
+  ];
+  const webmCandidates = [
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm",
+  ];
+  let mime = "";
+  let ext: "mp4" | "webm" = "mp4";
+  for (const m of mp4Candidates) {
+    if (MediaRecorder.isTypeSupported(m)) { mime = m; ext = "mp4"; break; }
+  }
+  if (!mime) {
+    for (const m of webmCandidates) {
+      if (MediaRecorder.isTypeSupported(m)) { mime = m; ext = "webm"; break; }
+    }
+  }
   const recorder = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 6_000_000 });
   const chunks: Blob[] = [];
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise<Blob>((resolve) => {
-    recorder.onstop = () => resolve(new Blob(chunks, { type: "video/webm" }));
+    recorder.onstop = () => resolve(new Blob(chunks, { type: `video/${ext}` }));
   });
 
   recorder.start();

@@ -200,10 +200,14 @@ function VideoPanel() {
   const [loading, setLoading] = useState(false);
   const [phase, setPhase] = useState("");
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [videoExt, setVideoExt] = useState<"mp4" | "webm">("mp4");
   const [copyOut, setCopyOut] = useState<EngineCopy | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const etaBase = Math.max(20, framesFromDuration(duration) * 10 + duration + 6);
+  const eta = useEta(loading, etaBase);
 
   const cost = Math.max(2, Math.min(6, framesFromDuration(duration))) * 2;
+
 
   const generate = async () => {
     if (prompt.trim().length < 5) return toast.error("Descreva com pelo menos 5 caracteres.");

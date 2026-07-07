@@ -66,22 +66,6 @@ function cleanForSpeech(text: string): string {
     .trim();
 }
 
-async function polishScriptWithAI(raw: string, durationSec: number): Promise<string> {
-  try {
-    const { aiGateway } = await import("@/lib/ai/gateway.server");
-    const r = await aiGateway.generate({
-      taskType: "simple",
-      cacheable: true,
-      request: {
-        prompt: `Reescreva o roteiro abaixo como uma narração publicitária em português brasileiro, profissional, natural e persuasiva, com aproximadamente ${durationSec} segundos de fala (cerca de ${Math.round(durationSec * 2.6)} palavras). NUNCA mencione números de segundos, tempos, marcações de cena ou instruções técnicas. Corte palavras fracas. Retorne APENAS o texto falado, sem aspas, sem títulos, sem marcadores.\n\nRoteiro bruto:\n${raw}`,
-      },
-    });
-    const out = cleanForSpeech((r.text || "").trim());
-    return out.length > 10 ? out : raw;
-  } catch {
-    return raw;
-  }
-}
 
 function buildNarrationScript(b: Body): string {
   const parts: string[] = [];

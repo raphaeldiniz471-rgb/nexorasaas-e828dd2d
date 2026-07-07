@@ -54,13 +54,42 @@ function splitNarration(text: string, frames: number): string[] {
   );
 }
 
+function cleanForSpeech(text: string): string {
+  return text
+    .replace(/\((\d+)\s*s?\)/gi, "")
+    .replace(/\[[^\]]*\d[^\]]*\]/g, "")
+    .replace(/\b\d+\s*(s|seg|segundos?|min|minutos?)\b/gi, "")
+    .replace(/\b(cena|frame|take|parte|passo|etapa)\s*\d+\b[:\-–]?/gi, "")
+    .replace(/\b\d{1,2}[:.]\d{2}\b/g, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.!?])/g, "$1")
+    .trim();
+}
+
+async function polishScriptWithAI(raw: string, durationSec: number): Promise<string> {
+  try {
+    const { aiGateway } = await import("@/lib/ai/gateway.server");
+    const r = await aiGateway.generate({
+      taskType: "simple",
+      cacheable: true,
+      request: {
+        prompt: `Reescreva o roteiro abaixo como uma narração publicitária em português brasileiro, profissional, natural e persuasiva, com aproximadamente ${durationSec} segundos de fala (cerca de ${Math.round(durationSec * 2.6)} palavras). NUNCA mencione números de segundos, tempos, marcações de cena ou instruções técnicas. Corte palavras fracas. Retorne APENAS o texto falado, sem aspas, sem títulos, sem marcadores.\n\nRoteiro bruto:\n${raw}`,
+      },
+    });
+    const out = cleanForSpeech((r.text || "").trim());
+    return out.length > 10 ? out : raw;
+  } catch {
+    return raw;
+  }
+}
+
 function buildNarrationScript(b: Body): string {
   const parts: string[] = [];
-  if (b.audience) parts.push(`${b.audience}, atenção.`);
+  if (b.audience) parts.push(`${b.audience}, presta atenção.`);
   parts.push(b.prompt.trim().replace(/\s+/g, " "));
   if (b.offer) parts.push(`${b.offer}.`);
   if (b.cta) parts.push(`${b.cta}.`);
-  return parts.join(" ");
+  return cleanForSpeech(parts.join(" "));
 }
 
 async function synthesizeVoice(

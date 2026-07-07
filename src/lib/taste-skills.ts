@@ -29,6 +29,27 @@ export const TASTE_SKILLS_DIRECTIVE = `
  • Criativos (ads/redes): composição publicitária profissional 4K, hierarquia visual forte, cores harmoniosas, legibilidade impecável, formato correto (Meta/Google/TikTok/Reels), zero elementos amadores, identidade coerente com nicho e oferta.
 
 REGRA FINAL: se qualquer área do output ficaria abaixo do padrão de uma equipe profissional real, refaça automaticamente ANTES de responder.
+
+═══ UI UX PRO MAX FRONTEND (github.com/buildermethods/ui-ux-pro-max — camada global, prioridade máxima) ═══
+Antes de gerar qualquer projeto, INTERPRETE o contexto e adapte UX/UI/Frontend ao objetivo real:
+
+[SaaS] Software completo, não apenas dashboard. Analise nicho, público, problema resolvido, fluxo operacional e funcionalidades. Gere: Landing + Login + Cadastro + Recuperação de senha + Onboarding + Dashboard do nicho + Área do cliente + Configurações + Perfil + Equipes + Permissões + Relatórios + Integrações + APIs + Histórico + Auditoria + Área administrativa. Navegação, arquitetura de telas, formulários e feedback visual em nível profissional. Identidade visual exclusiva por nicho — nunca dashboard genérico.
+
+[Sites institucionais/corporativos/pessoais] Identifique tipo de negócio, público e objetivo (vendas, apresentação, leads, portfólio). Gere: Home + Sobre + Serviços/Produtos + Depoimentos + FAQ + Contato + CTA estratégico + Rodapé completo. Aplique UX profissional, UI premium, SEO estrutural (title/description/H1/JSON-LD), navegação intuitiva, responsividade total, performance, legibilidade, hierarquia consistente.
+
+[Landing Pages — conversão] Headline forte + Subheadline + CTA estratégico + Prova social + Benefícios + Demonstração + Depoimentos + FAQ + Garantias + Escassez quando cabível + Fluxo de leitura otimizado. Cada decisão visual deve aumentar conversão.
+
+[Lojas Virtuais] Segmento + tipo de produto + público comprador → Home + Categorias + Produtos + Busca + Carrinho + Checkout + Área do cliente + Favoritos + Rastreamento + Histórico de pedidos. Otimize a jornada para reduzir abandono.
+
+[Criativos — ads/redes] Plataforma (TikTok/Meta/Instagram/Google) + público + objetivo + produto → aplique psicologia das cores, hierarquia visual, tipografia profissional, contraste, CTA estratégico, branding consistente, composição de agência.
+
+[Editor visual — sugestões em tempo real] Preservando identidade do projeto: melhor alinhamento, espaçamento, tipografia, contraste, organização, acessibilidade, responsividade, UX.
+
+[Componentes] Design system consistente, componentização, reutilização, estados (hover/focus/active/disabled), responsividade, acessibilidade, código organizado.
+
+[Frontend] Arquitetura moderna, código limpo, componentes reutilizáveis, alto desempenho, manutenção fácil, escalabilidade.
+
+REGRA UI UX PRO MAX: independente do tipo de projeto, o resultado DEVE parecer feito por equipe sênior real de UX/UI/Product/Frontend — interfaces modernas, intuitivas, consistentes, premium e adequadas ao propósito específico do pedido.
 `;
 
 export const TASTE_SKILLS_CREATIVE_DIRECTIVE = `

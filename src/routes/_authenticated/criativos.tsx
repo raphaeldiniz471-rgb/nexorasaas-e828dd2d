@@ -262,27 +262,18 @@ function VideoPanel() {
       if (!token) throw new Error("Sessão expirada.");
 
       setPhase("Escrevendo roteiro e gerando cenas ultrarrealistas…");
-      const res = await fetch("/api/creative-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
+      const json = await runCreativeJob(
+        token,
+        {
           prompt, aspect, mode: "video", duration, voice,
           offer: offer || undefined,
           cta: cta || undefined,
           audience: audience || undefined,
-        }),
-      });
-      if (!res.ok) {
-        if (res.status === 402) throw new Error("Créditos insuficientes.");
-        throw new Error((await res.text()) || `Erro ${res.status}`);
-      }
-      const json = (await res.json()) as {
-        images: Scene[];
-        duration: number;
-        copy?: EngineCopy;
-        audio?: { dataUrl: string; mime: string } | null;
-      };
+        },
+        setPhase,
+      );
       if (json.copy) setCopyOut(json.copy);
+
 
       setPhase("Montando vídeo profissional com voz e legendas em sincronia…");
       const { url, ext } = await composeVideo({

@@ -132,24 +132,16 @@ function PhotoPanel() {
       const { data: s } = await supabase.auth.getSession();
       const token = s.session?.access_token;
       if (!token) throw new Error("Sessão Nexora expirada.");
-      const res = await fetch("/api/creative-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          prompt, aspect, mode: "photo", quality,
-          niche: niche || undefined, platform: platform || undefined,
-          audience: audience || undefined, offer: offer || undefined,
-          cta: cta || undefined, style: style || undefined,
-        }),
+      const json = await runCreativeJob(token, {
+        prompt, aspect, mode: "photo", quality,
+        niche: niche || undefined, platform: platform || undefined,
+        audience: audience || undefined, offer: offer || undefined,
+        cta: cta || undefined, style: style || undefined,
       });
-      if (!res.ok) {
-        if (res.status === 402) throw new Error("Créditos insuficientes.");
-        throw new Error((await res.text()) || "A Nexora Creative Engine falhou. Tente novamente.");
-      }
-      const json = (await res.json()) as { images: Scene[]; copy?: EngineCopy };
       setImages(json.images);
       if (json.copy) setCopyOut(json.copy);
       toast.success("Criativo gerado pela Nexora Creative Engine!");
+
     } catch (e) { toast.error((e as Error).message); }
     finally { setLoading(false); }
   };

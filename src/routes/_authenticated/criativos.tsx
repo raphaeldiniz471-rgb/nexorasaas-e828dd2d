@@ -392,26 +392,27 @@ async function composeVideo(opts: {
     ...audioTracks,
   ]);
 
-  // Prefere MP4 (H.264 + AAC) quando o navegador suportar
-  const mp4Candidates = [
-    "video/mp4;codecs=avc1.42E01F,mp4a.40.2",
-    "video/mp4;codecs=avc1.640028,mp4a.40.2",
-    "video/mp4",
+  // Prefere MP4 quando o navegador suportar; senão WebM
+  const candidates: Array<{ mime: string; ext: "mp4" | "webm" }> = [
+    { mime: "video/mp4;codecs=avc1.42E01F,mp4a.40.2", ext: "mp4" },
+    { mime: "video/mp4;codecs=avc1.640028,mp4a.40.2", ext: "mp4" },
+    { mime: "video/mp4", ext: "mp4" },
+    { mime: "video/webm;codecs=vp9,opus", ext: "webm" },
+    { mime: "video/webm;codecs=vp8,opus", ext: "webm" },
+    { mime: "video/webm", ext: "webm" },
   ];
-  let mime = "";
-  for (const m of mp4Candidates) {
-    if (MediaRecorder.isTypeSupported(m)) {
-      mime = m;
-      break;
-    }
+  let picked: { mime: string; ext: "mp4" | "webm" } | null = null;
+  for (const c of candidates) {
+    if (MediaRecorder.isTypeSupported(c.mime)) { picked = c; break; }
   }
-  if (!mime) throw new Error("Seu navegador não liberou exportação MP4. Atualize o Chrome e tente novamente.");
-  const recorder = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 6_000_000 });
+  if (!picked) throw new Error("Seu navegador não suporta gravação de vídeo. Use Chrome atualizado.");
+  const recorder = new MediaRecorder(combined, { mimeType: picked.mime, videoBitsPerSecond: 6_000_000 });
   const chunks: Blob[] = [];
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise<Blob>((resolve) => {
-    recorder.onstop = () => resolve(new Blob(chunks, { type: "video/mp4" }));
+    recorder.onstop = () => resolve(new Blob(chunks, { type: picked!.mime }));
   });
+
 
   recorder.start();
   if (audioEl) { try { await audioEl.play(); } catch { /* ignore */ } }

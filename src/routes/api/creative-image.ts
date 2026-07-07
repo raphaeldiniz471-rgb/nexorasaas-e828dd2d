@@ -54,13 +54,42 @@ function splitNarration(text: string, frames: number): string[] {
   );
 }
 
+function cleanForSpeech(text: string): string {
+  return text
+    .replace(/\((\d+)\s*s?\)/gi, "")
+    .replace(/\[[^\]]*\d[^\]]*\]/g, "")
+    .replace(/\b\d+\s*(s|seg|segundos?|min|minutos?)\b/gi, "")
+    .replace(/\b(cena|frame|take|parte|passo|etapa)\s*\d+\b[:\-–]?/gi, "")
+    .replace(/\b\d{1,2}[:.]\d{2}\b/g, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.!?])/g, "$1")
+    .trim();
+}
+
+async function polishScriptWithAI(raw: string, durationSec: number): Promise<string> {
+  try {
+    const { aiGateway } = await import("@/lib/ai/gateway.server");
+    const r = await aiGateway.generate({
+      taskType: "simple",
+      cacheable: true,
+      request: {
+        prompt: `Reescreva o roteiro abaixo como uma narração publicitária em português brasileiro, profissional, natural e persuasiva, com aproximadamente ${durationSec} segundos de fala (cerca de ${Math.round(durationSec * 2.6)} palavras). NUNCA mencione números de segundos, tempos, marcações de cena ou instruções técnicas. Corte palavras fracas. Retorne APENAS o texto falado, sem aspas, sem títulos, sem marcadores.\n\nRoteiro bruto:\n${raw}`,
+      },
+    });
+    const out = cleanForSpeech((r.text || "").trim());
+    return out.length > 10 ? out : raw;
+  } catch {
+    return raw;
+  }
+}
+
 function buildNarrationScript(b: Body): string {
   const parts: string[] = [];
-  if (b.audience) parts.push(`${b.audience}, atenção.`);
+  if (b.audience) parts.push(`${b.audience}, presta atenção.`);
   parts.push(b.prompt.trim().replace(/\s+/g, " "));
   if (b.offer) parts.push(`${b.offer}.`);
   if (b.cta) parts.push(`${b.cta}.`);
-  return parts.join(" ");
+  return cleanForSpeech(parts.join(" "));
 }
 
 async function synthesizeVoice(
@@ -97,7 +126,7 @@ function buildEnginePrompt(b: Body, refs: string[]): string {
   const q = b.quality ?? "4K";
   const parts: string[] = [];
   parts.push(
-    `Criativo publicitário ${q} ultrarrealista, iluminação cinematográfica, composição profissional, altíssima nitidez, foto de campanha premium.`,
+    `Criativo publicitário ${q} ultrarrealista, iluminação cinematográfica de estúdio, composição de nível agência premium, foco perfeito, pele fotográfica, detalhes finos, cores calibradas, alto contraste, ambiente coerente e crível, foto de campanha de marca premium. Sensação de anúncio de TV/Netflix, não IA.`,
   );
   parts.push(`Descrição principal: ${b.prompt}`);
   if (b.product) parts.push(`Produto/serviço: ${b.product}`);
@@ -116,7 +145,7 @@ function buildEnginePrompt(b: Body, refs: string[]): string {
     );
   }
   parts.push(
-    "REGRA CRÍTICA: NÃO renderize NENHUM texto, letra, número, palavra, legenda, título, logo, marca d'água ou qualquer forma de escrita dentro da imagem. Composição puramente visual. Sem escrita alguma. Zero tipografia. Sem deformações anatômicas.",
+    "REGRA CRÍTICA — ZERO TEXTO: NÃO renderize NENHUM texto, letra, número, palavra, frase, legenda, título, subtítulo, logo, marca d'água, placa, cartaz, outdoor, tela de computador/celular com texto legível, papel escrito, livro aberto, camiseta com escrita, ou QUALQUER forma de escrita/tipografia dentro da imagem. Se aparecer uma tela, monitor, notebook ou celular, ela deve estar apagada, borrada, ou mostrando apenas formas abstratas coloridas — NUNCA letras. Nada de rabiscos que pareçam texto (gibberish). Composição puramente visual. Sem deformações anatômicas — mãos, olhos e dentes perfeitos.",
   );
   parts.push(TASTE_SKILLS_CREATIVE_DIRECTIVE);
   return parts.join("\n");
@@ -177,6 +206,7 @@ async function generateViaOpenAI(
         model: "gpt-image-1",
         prompt,
         size,
+        quality: "high",
         n: 1,
       }),
     });
@@ -202,9 +232,9 @@ async function generateViaInternal(
         Authorization: `Bearer ${key}`,
       },
       body: JSON.stringify({
-        model: "openai/gpt-image-1-mini",
+        model: "openai/gpt-image-1",
         prompt,
-        quality: "low",
+        quality: "high",
       }),
     });
     if (!res.ok) return null;
@@ -371,7 +401,8 @@ export const Route = createFileRoute("/api/creative-image")({
           });
         }
 
-        const script = buildNarrationScript(body);
+        const rawScript = buildNarrationScript(body);
+        const script = await polishScriptWithAI(rawScript, duration);
         const narrations = splitNarration(script, generated.length);
         const images = generated.map((u, i) => ({
           dataUrl: u,

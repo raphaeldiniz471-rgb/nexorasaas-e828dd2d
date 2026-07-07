@@ -9,6 +9,7 @@
  */
 import { z } from "zod";
 import { aiGateway } from "@/lib/ai/gateway.server";
+import { TASTE_SKILLS_DIRECTIVE } from "@/lib/taste-skills";
 
 export type SystemType =
   | "ecommerce" | "saas" | "dashboard" | "marketplace" | "crm" | "erp"
@@ -179,7 +180,8 @@ Regras:
 - Se for SaaS/CRM/ERP, dashboard é permitido, mas precisa ser específico ao negócio descrito.
 - Inclua seed mínimo (2-3 registros) por entidade principal para o sistema funcionar imediatamente.
 - types: string|text|number|boolean|date|image|url|json|ref (use ref+ref:"entity" para relacionamento).
-- IDIOMA: TODOS os textos visíveis (labels de campos, labels de entidades, labels de estados, títulos de páginas, títulos de módulos, labels de navegação, descrições de roles) OBRIGATORIAMENTE em PORTUGUÊS DO BRASIL. Nomes internos (entity.name, field.name, state.name, page.slug, role.name) permanecem em inglês/snake_case.`;
+- IDIOMA: TODOS os textos visíveis (labels de campos, labels de entidades, labels de estados, títulos de páginas, títulos de módulos, labels de navegação, descrições de roles) OBRIGATORIAMENTE em PORTUGUÊS DO BRASIL. Nomes internos (entity.name, field.name, state.name, page.slug, role.name) permanecem em inglês/snake_case.
+${TASTE_SKILLS_DIRECTIVE}`;
 
 function extractJson(text: string): string {
   const m = text.match(/```json\s*([\s\S]*?)```/i) || text.match(/```\s*([\s\S]*?)```/);

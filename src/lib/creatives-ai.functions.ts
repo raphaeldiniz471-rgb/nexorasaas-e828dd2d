@@ -3,6 +3,7 @@ import { Output } from "ai";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { aiGateway } from "./ai/gateway.server";
+import { TASTE_SKILLS_CREATIVE_DIRECTIVE } from "./taste-skills";
 
 const CreativeSchema = z.object({
   platform: z.enum(["tiktok", "instagram"]),
@@ -73,7 +74,8 @@ Também devolva:
 - audience: público-alvo em 1 frase
 - angle: ângulo de copywriting principal (dor, desejo, prova social, autoridade, etc.)
 
-Regras: sem clichês de IA, sem "imagine que…", sem "no mundo atual…". Linguagem brasileira real. Hooks específicos ao produto. Diferencie cada variação por ângulo (não repita ideia).`;
+Regras: sem clichês de IA, sem "imagine que…", sem "no mundo atual…". Linguagem brasileira real. Hooks específicos ao produto. Diferencie cada variação por ângulo (não repita ideia).
+${TASTE_SKILLS_CREATIVE_DIRECTIVE}`;
 
     const { output } = await aiGateway.generate({
       userId,

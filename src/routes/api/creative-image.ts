@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { TASTE_SKILLS_CREATIVE_DIRECTIVE } from "@/lib/taste-skills";
 
 /**
  * Nexora Creative Engine — endpoint interno.
@@ -117,6 +118,7 @@ function buildEnginePrompt(b: Body, refs: string[]): string {
   parts.push(
     "REGRA CRÍTICA: NÃO renderize NENHUM texto, letra, número, palavra, legenda, título, logo, marca d'água ou qualquer forma de escrita dentro da imagem. Composição puramente visual. Sem escrita alguma. Zero tipografia. Sem deformações anatômicas.",
   );
+  parts.push(TASTE_SKILLS_CREATIVE_DIRECTIVE);
   return parts.join("\n");
 }
 

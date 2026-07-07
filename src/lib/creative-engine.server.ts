@@ -149,6 +149,8 @@ async function generateViaInternal(
   prompt: string,
   signal?: AbortSignal,
 ): Promise<string | null> {
+  // Modelo rápido do próprio gateway Nexora (~5-8s por imagem).
+  // gpt-image-1 leva 100s+ e sempre estoura o budget do Worker.
   try {
     const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
       method: "POST",
@@ -157,9 +159,8 @@ async function generateViaInternal(
         Authorization: `Bearer ${key}`,
       },
       body: JSON.stringify({
-        model: "openai/gpt-image-1",
+        model: "google/gemini-2.5-flash-image-preview",
         prompt,
-        quality: "medium",
       }),
       signal,
     });
@@ -209,7 +210,7 @@ export async function generateCreative(
       controller.abort();
 
       res(null);
-    }, 22_000),
+    }, 28_000),
   );
 
   const tasks = Array.from({ length: frames }, (_, i) => {

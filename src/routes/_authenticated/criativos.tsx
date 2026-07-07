@@ -197,6 +197,7 @@ function VideoPanel() {
   const [phase, setPhase] = useState("");
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [videoExt, setVideoExt] = useState<"mp4" | "webm">("mp4");
   const [copyOut, setCopyOut] = useState<EngineCopy | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 

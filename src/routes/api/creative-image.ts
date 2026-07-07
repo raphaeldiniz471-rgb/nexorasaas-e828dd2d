@@ -206,6 +206,7 @@ async function generateViaOpenAI(
         model: "gpt-image-1",
         prompt,
         size,
+        quality: "high",
         n: 1,
       }),
     });

@@ -159,7 +159,7 @@ async function generateViaInternal(
       body: JSON.stringify({
         model: "openai/gpt-image-1",
         prompt,
-        quality: "high",
+        quality: "medium",
       }),
       signal,
     });
@@ -175,21 +175,15 @@ async function generateViaInternal(
 async function engineGenerate(prompt: string, signal?: AbortSignal): Promise<string | null> {
   const ik = process.env.LOVABLE_API_KEY;
   if (!ik) return null;
-  // 2 tentativas rápidas. O budget global corta o que estiver atrasado.
-  for (let i = 0; i < 2; i++) {
-    if (signal?.aborted) return null;
-    const r = await generateViaInternal(ik, prompt, signal);
-    if (r) return r;
-    if (i === 0) await new Promise((res) => setTimeout(res, 200));
-  }
-  return null;
+  // Uma única tentativa — o budget global evita estourar o runtime.
+  if (signal?.aborted) return null;
+  return generateViaInternal(ik, prompt, signal);
 }
 
 /**
- * Gera o criativo completo (imagens + copy + narração + voz) SÍNCRONO.
+ * Gera o criativo completo (imagens + copy + narração) SÍNCRONO.
  * Nunca fica na fila. Nunca depende de IA externa.
- * Budget rígido: alvo ≤ 25s, teto absoluto de 30s — vale para qualquer
- * duração de vídeo (a duração afeta só a narração, não o tempo de geração).
+ * Budget rígido: 22s — cabe no runtime do Worker e volta sempre em ≤ 30s.
  */
 export async function generateCreative(
   body: CreativeBody,
@@ -198,23 +192,24 @@ export async function generateCreative(
   const aspect = body.aspect ?? "9:16";
   const mode = body.mode ?? (body.frames && body.frames > 1 ? "video" : "photo");
   const duration = Math.max(5, Math.min(60, Math.floor(body.duration ?? 10)));
-  // Máximo 4 cenas mesmo em vídeos longos — mantém o tempo total ≤ 30s.
+  // Máximo 2 cenas em vídeo — mantém o tempo total ≤ 30s no runtime edge.
   const frames =
     mode === "video"
-      ? Math.max(2, Math.min(4, Math.floor(body.frames ?? framesFromDuration(duration))))
+      ? Math.max(2, Math.min(2, Math.floor(body.frames ?? 2)))
       : 1;
 
   const enginePrompt = buildEnginePrompt({ ...body, aspect }, refUrls);
 
-  // Budget global: 25s. Depois disso aborta e usa o que estiver pronto.
+  // Budget global: 22s. Depois disso aborta e usa o que estiver pronto.
   const controller = new AbortController();
   let timedOut = false;
   const budget = new Promise<null>((res) =>
     setTimeout(() => {
       timedOut = true;
       controller.abort();
+
       res(null);
-    }, 25_000),
+    }, 22_000),
   );
 
   const tasks = Array.from({ length: frames }, (_, i) => {

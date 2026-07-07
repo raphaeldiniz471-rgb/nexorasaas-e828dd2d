@@ -241,17 +241,19 @@ function VideoPanel() {
       if (json.copy) setCopyOut(json.copy);
 
       setPhase("Montando vídeo profissional com voz e legendas em sincronia…");
-      const url = await composeVideo({
+      const { url, ext } = await composeVideo({
         scenes: json.images,
         targetDuration: duration,
         audioDataUrl: json.audio?.dataUrl ?? null,
         canvas: canvasRef.current!,
       });
       setVideoUrl(url);
+      setVideoExt(ext);
       toast.success("Vídeo profissional Nexora pronto!");
     } catch (e) { toast.error((e as Error).message); }
     finally { setLoading(false); setPhase(""); }
   };
+
 
   const [w, h] = aspectToSize(aspect);
 

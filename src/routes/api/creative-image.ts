@@ -232,9 +232,9 @@ async function generateViaInternal(
         Authorization: `Bearer ${key}`,
       },
       body: JSON.stringify({
-        model: "openai/gpt-image-1-mini",
+        model: "openai/gpt-image-1",
         prompt,
-        quality: "low",
+        quality: "high",
       }),
     });
     if (!res.ok) return null;

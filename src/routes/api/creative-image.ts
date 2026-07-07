@@ -234,17 +234,20 @@ async function engineGenerate(prompt: string, aspect: string): Promise<string | 
   const gk = process.env.GEMINI_API_KEY;
   const ok = process.env.OPENAI_API_KEY;
   const ik = process.env.LOVABLE_API_KEY;
-  if (gk) {
-    const r = await generateViaGemini(gk, prompt);
-    if (r) return r;
-  }
-  if (ok) {
-    const r = await generateViaOpenAI(ok, prompt, aspect);
-    if (r) return r;
-  }
-  if (ik) {
-    const r = await generateViaInternal(ik, prompt);
-    if (r) return r;
+  // Múltiplas tentativas com backoff — Nexora Creative Engine nunca fica "sobrecarregada"
+  const providers: Array<() => Promise<string | null>> = [];
+  if (gk) providers.push(() => generateViaGemini(gk, prompt));
+  if (ok) providers.push(() => generateViaOpenAI(ok, prompt, aspect));
+  if (ik) providers.push(() => generateViaInternal(ik, prompt));
+  if (gk) providers.push(() => generateViaGemini(gk, prompt));
+  if (ok) providers.push(() => generateViaOpenAI(ok, prompt, aspect));
+  if (ik) providers.push(() => generateViaInternal(ik, prompt));
+  for (let i = 0; i < providers.length; i++) {
+    try {
+      const r = await providers[i]();
+      if (r) return r;
+    } catch { /* segue */ }
+    if (i < providers.length - 1) await new Promise((res) => setTimeout(res, 400 + i * 300));
   }
   return null;
 }

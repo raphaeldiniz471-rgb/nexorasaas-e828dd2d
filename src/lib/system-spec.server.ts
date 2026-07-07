@@ -9,6 +9,7 @@
  */
 import { z } from "zod";
 import { aiGateway } from "@/lib/ai/gateway.server";
+import { TASTE_SKILLS_DIRECTIVE } from "@/lib/taste-skills";
 
 export type SystemType =
   | "ecommerce" | "saas" | "dashboard" | "marketplace" | "crm" | "erp"

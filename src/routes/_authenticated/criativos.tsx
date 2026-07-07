@@ -435,7 +435,6 @@ async function composeVideo(opts: {
     });
   }
 
-  await new Promise((r) => setTimeout(r, 300));
   recorder.stop();
   if (audioEl) { audioEl.pause(); }
   const blob = await done;

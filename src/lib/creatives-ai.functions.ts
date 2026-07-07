@@ -3,6 +3,7 @@ import { Output } from "ai";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { aiGateway } from "./ai/gateway.server";
+import { TASTE_SKILLS_CREATIVE_DIRECTIVE } from "./taste-skills";
 
 const CreativeSchema = z.object({
   platform: z.enum(["tiktok", "instagram"]),

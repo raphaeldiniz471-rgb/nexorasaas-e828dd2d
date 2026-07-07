@@ -175,42 +175,36 @@ function PhotoPanel() {
 }
 
 /* ============================= VÍDEO ============================= */
+type NexoraVoice = "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer";
+const NEXORA_VOICES: { id: NexoraVoice; label: string }[] = [
+  { id: "nova", label: "Nova · feminina moderna" },
+  { id: "shimmer", label: "Shimmer · feminina suave" },
+  { id: "alloy", label: "Alloy · neutra" },
+  { id: "fable", label: "Fable · narrativa" },
+  { id: "echo", label: "Echo · masculina" },
+  { id: "onyx", label: "Onyx · masculina grave" },
+];
+
 function VideoPanel() {
   const [prompt, setPrompt] = useState("");
   const [aspect, setAspect] = useState<Aspect>("9:16");
   const [duration, setDuration] = useState(15);
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const [voiceURI, setVoiceURI] = useState<string>("");
-  const [rate, setRate] = useState(1.0);
-  const [pitch, setPitch] = useState(1.0);
+  const [voice, setVoice] = useState<NexoraVoice>("nova");
+  const [offer, setOffer] = useState("");
+  const [cta, setCta] = useState("");
+  const [audience, setAudience] = useState("");
   const [loading, setLoading] = useState(false);
   const [phase, setPhase] = useState("");
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [copyOut, setCopyOut] = useState<EngineCopy | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  // Carrega vozes PT-BR do sistema operacional (nativas)
-  useEffect(() => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    const load = () => {
-      const all = window.speechSynthesis.getVoices();
-      const pt = all.filter((v) => v.lang.toLowerCase().startsWith("pt"));
-      const sorted = pt.sort((a, b) => (a.lang.includes("BR") ? -1 : 1) - (b.lang.includes("BR") ? -1 : 1));
-      setVoices(sorted);
-      if (sorted[0] && !voiceURI) setVoiceURI(sorted[0].voiceURI);
-    };
-    load();
-    window.speechSynthesis.onvoiceschanged = load;
-    return () => { window.speechSynthesis.onvoiceschanged = null; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const cost = Math.max(2, Math.min(6, framesFromDuration(duration))) * 2;
 
   const generate = async () => {
     if (prompt.trim().length < 5) return toast.error("Descreva com pelo menos 5 caracteres.");
-    if (voices.length === 0) return toast.error("Nenhuma voz PT-BR encontrada no seu sistema. Instale um pacote de voz PT-BR nas configurações do sistema operacional.");
-    setLoading(true); setScenes([]); setVideoUrl(null);
+    setLoading(true); setScenes([]); setVideoUrl(null); setCopyOut(null);
     try {
       const { data: s } = await supabase.auth.getSession();
       const token = s.session?.access_token;
@@ -220,45 +214,38 @@ function VideoPanel() {
       const res = await fetch("/api/creative-image", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ prompt, aspect, mode: "video", duration }),
+        body: JSON.stringify({
+          prompt, aspect, mode: "video", duration, voice,
+          offer: offer || undefined,
+          cta: cta || undefined,
+          audience: audience || undefined,
+        }),
       });
       if (!res.ok) {
         if (res.status === 402) throw new Error("Créditos insuficientes.");
         throw new Error((await res.text()) || `Erro ${res.status}`);
       }
-      const json = (await res.json()) as { images: Scene[]; duration: number };
+      const json = (await res.json()) as {
+        images: Scene[];
+        duration: number;
+        copy?: EngineCopy;
+        audio?: { dataUrl: string; mime: string } | null;
+      };
       setScenes(json.images);
+      if (json.copy) setCopyOut(json.copy);
 
-      setPhase("Montando vídeo com legendas queimadas em sincronia…");
-      const perScene = Math.max(2, json.duration / json.images.length);
+      setPhase("Montando vídeo profissional com voz e legendas em sincronia…");
       const url = await composeVideo({
         scenes: json.images,
-        secondsPerScene: perScene,
+        fallbackDuration: json.duration,
+        audioDataUrl: json.audio?.dataUrl ?? null,
         canvas: canvasRef.current!,
       });
       setVideoUrl(url);
-      toast.success("Vídeo pronto! Clique em 'Reproduzir com dublagem' para ouvir.");
+      toast.success("Vídeo profissional Nexora pronto!");
     } catch (e) { toast.error((e as Error).message); }
     finally { setLoading(false); setPhase(""); }
   };
-
-  const playWithNarration = () => {
-    if (!scenes.length) return;
-    const synth = window.speechSynthesis;
-    synth.cancel();
-    const voice = voices.find((v) => v.voiceURI === voiceURI) ?? voices[0];
-    scenes.forEach((sc) => {
-      if (!sc.narration.trim()) return;
-      const u = new SpeechSynthesisUtterance(sc.narration);
-      u.voice = voice;
-      u.lang = voice.lang;
-      u.rate = rate;
-      u.pitch = pitch;
-      synth.speak(u);
-    });
-  };
-
-  const stopNarration = () => window.speechSynthesis.cancel();
 
   const [w, h] = aspectToSize(aspect);
 
@@ -269,7 +256,16 @@ function VideoPanel() {
         placeholder="Ex: Reel de lançamento do meu curso de inglês — mulher estudando no app, momento de vitória, cena final no aeroporto…"
         className="min-h-[120px]" />
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div><label className="text-xs font-medium">Público-alvo</label>
+          <Input value={audience} onChange={(e) => setAudience(e.target.value)} placeholder="Ex: mulheres 25-40" className="mt-1" /></div>
+        <div><label className="text-xs font-medium">Oferta</label>
+          <Input value={offer} onChange={(e) => setOffer(e.target.value)} placeholder="Ex: Curso 12x R$97" className="mt-1" /></div>
+        <div><label className="text-xs font-medium">CTA</label>
+          <Input value={cta} onChange={(e) => setCta(e.target.value)} placeholder="Ex: Comece hoje" className="mt-1" /></div>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <div>
           <label className="text-xs font-medium">Formato</label>
           <div className="mt-1 grid grid-cols-4 gap-1">
@@ -287,30 +283,22 @@ function VideoPanel() {
           </select>
         </div>
         <div>
-          <label className="text-xs font-medium">Voz PT-BR (nativa do sistema)</label>
-          <select value={voiceURI} onChange={(e) => setVoiceURI(e.target.value)}
+          <label className="text-xs font-medium">Voz Nexora (PT-BR)</label>
+          <select value={voice} onChange={(e) => setVoice(e.target.value as NexoraVoice)}
             className="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-2 text-sm">
-            {voices.length === 0 && <option value="">Nenhuma voz PT-BR instalada</option>}
-            {voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
+            {NEXORA_VOICES.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
           </select>
-        </div>
-        <div>
-          <label className="text-xs font-medium">Velocidade {rate.toFixed(2)}x · Tom {pitch.toFixed(2)}</label>
-          <Input type="range" min={0.7} max={1.3} step={0.05} value={rate}
-            onChange={(e) => setRate(Number(e.target.value))} className="mt-2" />
-          <Input type="range" min={0.6} max={1.4} step={0.05} value={pitch}
-            onChange={(e) => setPitch(Number(e.target.value))} className="mt-1" />
         </div>
       </div>
 
       <div className="text-xs text-muted-foreground">
-        Custo: <span className="text-violet-300 font-semibold">{cost} créditos</span> · dublagem nativa do sistema (grátis, ilimitada) · vídeo montado no navegador com legendas queimadas
+        Custo: <span className="text-violet-300 font-semibold">{cost} créditos</span> · voz Nexora sintetizada, legendas queimadas e trilha em um único MP4/WebM final.
       </div>
 
       <Button onClick={generate} disabled={loading || !prompt.trim()}
         className="w-full bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90">
         {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Video className="h-4 w-4 mr-2" />}
-        {loading ? phase || "Gerando…" : "Gerar vídeo completo"}
+        {loading ? phase || "Gerando…" : "Gerar vídeo profissional"}
       </Button>
 
       <canvas ref={canvasRef} width={w} height={h} className="hidden" />
@@ -318,20 +306,26 @@ function VideoPanel() {
       {videoUrl && (
         <div className="space-y-2">
           <video src={videoUrl} controls loop playsInline className="w-full rounded-xl border border-violet-500/40 bg-black" />
-          <div className="grid grid-cols-2 gap-2">
-            <Button onClick={playWithNarration} className="bg-violet-500 hover:bg-violet-600">
-              <Volume2 className="h-4 w-4 mr-2" /> Reproduzir com dublagem
-            </Button>
-            <Button variant="outline" onClick={stopNarration}>Parar narração</Button>
-          </div>
           <Button variant="outline" className="w-full"
             onClick={() => downloadUrl(videoUrl, `nexora-video-${Date.now()}.webm`)}>
-            <Download className="h-4 w-4 mr-2" /> Baixar vídeo (WebM com legendas)
+            <Download className="h-4 w-4 mr-2" /> Baixar vídeo final (voz + legendas embutidas)
           </Button>
-          <p className="text-xs text-muted-foreground">
-            🎙️ Dublagem 100% Nexora usando as vozes PT-BR nativas do seu sistema operacional. As legendas ficam gravadas no vídeo baixado; para incluir a voz no arquivo final, grave a tela enquanto reproduz com dublagem (OBS, CapCut ou gravador de tela do celular).
-          </p>
         </div>
+      )}
+
+      {copyOut && (
+        <Card className="p-4 border-violet-500/30 bg-violet-950/20 space-y-2">
+          <div className="text-[11px] uppercase tracking-wider text-violet-300">Descrição pronta para postar</div>
+          <pre className="whitespace-pre-wrap text-sm font-sans">{copyOut.caption}</pre>
+          <div className="text-sm"><span className="text-muted-foreground">CTA:</span> <span className="text-violet-300 font-medium">{copyOut.cta}</span></div>
+          <div className="flex flex-wrap gap-1">{copyOut.hashtags.map((h) => <span key={h} className="text-xs text-sky-300">#{h}</span>)}</div>
+          <Button size="sm" variant="ghost" onClick={() => {
+            navigator.clipboard.writeText(`${copyOut.caption}\n\nCTA: ${copyOut.cta}\n\n${copyOut.hashtags.map((h) => `#${h}`).join(" ")}`);
+            toast.success("Descrição copiada!");
+          }}>
+            <Copy className="h-3 w-3 mr-1" /> Copiar descrição + hashtags
+          </Button>
+        </Card>
       )}
 
       {scenes.length > 0 && !videoUrl && (
@@ -347,6 +341,7 @@ function VideoPanel() {
     </Card>
   );
 }
+
 
 function framesFromDuration(d: number) {
   if (d <= 5) return 2; if (d <= 10) return 3; if (d <= 15) return 4;

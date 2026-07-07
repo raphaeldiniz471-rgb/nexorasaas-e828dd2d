@@ -9,13 +9,13 @@ import type { Database } from "@/integrations/supabase/types";
  * mencionam apenas "Nexora Creative Engine".
  */
 
+type Voice = "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer";
 type Body = {
   prompt: string;
   aspect?: "1:1" | "9:16" | "16:9" | "4:5";
   frames?: number;
   duration?: number;
   mode?: "photo" | "video";
-  // Contexto opcional do estúdio criativo Nexora
   niche?: string;
   platform?: string;
   objective?: string;
@@ -25,6 +25,7 @@ type Body = {
   cta?: string;
   style?: string;
   quality?: "HD" | "FullHD" | "2K" | "4K" | "8K";
+  voice?: Voice;
   brandName?: string;
   brandColors?: string;
 };

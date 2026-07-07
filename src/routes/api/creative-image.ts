@@ -401,8 +401,7 @@ export const Route = createFileRoute("/api/creative-image")({
           });
         }
 
-        const rawScript = buildNarrationScript(body);
-        const script = await polishScriptWithAI(rawScript, duration);
+        const script = buildNarrationScript(body);
         const narrations = splitNarration(script, generated.length);
         const images = generated.map((u, i) => ({
           dataUrl: u,

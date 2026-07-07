@@ -148,8 +148,9 @@ function PhotoPanel() {
       <Button onClick={submit} disabled={loading || !prompt.trim()}
         className="w-full bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90">
         {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
-        {loading ? "Nexora Creative Engine gerando…" : "Gerar com a Nexora Creative Engine (2 créditos)"}
+        {loading ? `Nexora Creative Engine gerando… ~${eta}s` : "Gerar com a Nexora Creative Engine (2 créditos)"}
       </Button>
+
 
       {images[0] && (
         <div className="space-y-2">

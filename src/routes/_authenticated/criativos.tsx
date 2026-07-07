@@ -340,6 +340,17 @@ function VideoPanel() {
   );
 }
 
+function useEta(active: boolean, base: number) {
+  const [left, setLeft] = useState(base);
+  useEffect(() => {
+    if (!active) { setLeft(base); return; }
+    setLeft(base);
+    const id = setInterval(() => setLeft((s) => (s > 1 ? s - 1 : 1)), 1000);
+    return () => clearInterval(id);
+  }, [active, base]);
+  return left;
+}
+
 
 function framesFromDuration(d: number) {
   if (d <= 5) return 2; if (d <= 10) return 3; if (d <= 15) return 4;

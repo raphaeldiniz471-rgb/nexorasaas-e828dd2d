@@ -356,18 +356,52 @@ function aspectToSize(a: Aspect): [number, number] {
 
 async function composeVideo(opts: {
   scenes: Scene[];
-  secondsPerScene: number;
+  fallbackDuration: number;
+  audioDataUrl: string | null;
   canvas: HTMLCanvasElement;
 }): Promise<string> {
-  const { scenes, secondsPerScene, canvas } = opts;
+  const { scenes, fallbackDuration, audioDataUrl, canvas } = opts;
   const ctx = canvas.getContext("2d")!;
   const imgs = await Promise.all(scenes.map((s) => loadImage(s.dataUrl)));
 
-  const stream = canvas.captureStream(30);
-  const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-    ? "video/webm;codecs=vp9"
+  // Prepara áudio (voz Nexora) e mede duração real
+  let audioEl: HTMLAudioElement | null = null;
+  let totalSeconds = fallbackDuration;
+  const audioTracks: MediaStreamTrack[] = [];
+  const audioCtx = audioDataUrl
+    ? new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
+    : null;
+
+  if (audioDataUrl && audioCtx) {
+    audioEl = new Audio();
+    audioEl.src = audioDataUrl;
+    audioEl.crossOrigin = "anonymous";
+    await new Promise<void>((resolve, reject) => {
+      audioEl!.onloadedmetadata = () => resolve();
+      audioEl!.onerror = () => reject(new Error("Falha ao carregar voz"));
+    });
+    if (isFinite(audioEl.duration) && audioEl.duration > 1) {
+      totalSeconds = Math.max(fallbackDuration, audioEl.duration + 0.4);
+    }
+    const source = audioCtx.createMediaElementSource(audioEl);
+    const dest = audioCtx.createMediaStreamDestination();
+    source.connect(dest);
+    source.connect(audioCtx.destination);
+    dest.stream.getAudioTracks().forEach((t) => audioTracks.push(t));
+  }
+
+  const videoStream = canvas.captureStream(30);
+  const combined = new MediaStream([
+    ...videoStream.getVideoTracks(),
+    ...audioTracks,
+  ]);
+
+  const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
+    ? "video/webm;codecs=vp9,opus"
+    : MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
+    ? "video/webm;codecs=vp8,opus"
     : "video/webm";
-  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_000_000 });
+  const recorder = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 6_000_000 });
   const chunks: Blob[] = [];
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise<Blob>((resolve) => {
@@ -375,6 +409,9 @@ async function composeVideo(opts: {
   });
 
   recorder.start();
+  if (audioEl) { try { await audioEl.play(); } catch { /* ignore */ } }
+
+  const secondsPerScene = totalSeconds / imgs.length;
   const dur = secondsPerScene * 1000;
 
   for (let i = 0; i < imgs.length; i++) {
@@ -394,11 +431,7 @@ async function composeVideo(opts: {
         const dy = (ch - dh) / 2;
         ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch);
         ctx.drawImage(img, dx, dy, dw, dh);
-
-        // Legenda queimada
         if (narration) drawSubtitle(ctx, narration, cw, ch);
-
-        // Fade in/out
         const fade = t < 0.08 ? t / 0.08 : t > 0.92 ? (1 - t) / 0.08 : 1;
         if (fade < 1) {
           ctx.fillStyle = `rgba(0,0,0,${1 - fade})`;
@@ -412,9 +445,11 @@ async function composeVideo(opts: {
 
   await new Promise((r) => setTimeout(r, 300));
   recorder.stop();
+  if (audioEl) { audioEl.pause(); }
   const blob = await done;
   return URL.createObjectURL(blob);
 }
+
 
 function drawSubtitle(ctx: CanvasRenderingContext2D, text: string, cw: number, ch: number) {
   const fontSize = Math.max(24, Math.round(cw * 0.038));

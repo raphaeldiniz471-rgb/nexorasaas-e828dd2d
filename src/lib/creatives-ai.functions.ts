@@ -74,7 +74,8 @@ Também devolva:
 - audience: público-alvo em 1 frase
 - angle: ângulo de copywriting principal (dor, desejo, prova social, autoridade, etc.)
 
-Regras: sem clichês de IA, sem "imagine que…", sem "no mundo atual…". Linguagem brasileira real. Hooks específicos ao produto. Diferencie cada variação por ângulo (não repita ideia).`;
+Regras: sem clichês de IA, sem "imagine que…", sem "no mundo atual…". Linguagem brasileira real. Hooks específicos ao produto. Diferencie cada variação por ângulo (não repita ideia).
+${TASTE_SKILLS_CREATIVE_DIRECTIVE}`;
 
     const { output } = await aiGateway.generate({
       userId,

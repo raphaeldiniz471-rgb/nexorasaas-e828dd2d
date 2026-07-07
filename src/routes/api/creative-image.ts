@@ -126,7 +126,7 @@ function buildEnginePrompt(b: Body, refs: string[]): string {
   const q = b.quality ?? "4K";
   const parts: string[] = [];
   parts.push(
-    `Criativo publicitário ${q} ultrarrealista, iluminação cinematográfica, composição profissional, altíssima nitidez, foto de campanha premium.`,
+    `Criativo publicitário ${q} ultrarrealista, iluminação cinematográfica de estúdio, composição de nível agência premium, foco perfeito, pele fotográfica, detalhes finos, cores calibradas, alto contraste, ambiente coerente e crível, foto de campanha de marca premium. Sensação de anúncio de TV/Netflix, não IA.`,
   );
   parts.push(`Descrição principal: ${b.prompt}`);
   if (b.product) parts.push(`Produto/serviço: ${b.product}`);
@@ -145,7 +145,7 @@ function buildEnginePrompt(b: Body, refs: string[]): string {
     );
   }
   parts.push(
-    "REGRA CRÍTICA: NÃO renderize NENHUM texto, letra, número, palavra, legenda, título, logo, marca d'água ou qualquer forma de escrita dentro da imagem. Composição puramente visual. Sem escrita alguma. Zero tipografia. Sem deformações anatômicas.",
+    "REGRA CRÍTICA — ZERO TEXTO: NÃO renderize NENHUM texto, letra, número, palavra, frase, legenda, título, subtítulo, logo, marca d'água, placa, cartaz, outdoor, tela de computador/celular com texto legível, papel escrito, livro aberto, camiseta com escrita, ou QUALQUER forma de escrita/tipografia dentro da imagem. Se aparecer uma tela, monitor, notebook ou celular, ela deve estar apagada, borrada, ou mostrando apenas formas abstratas coloridas — NUNCA letras. Nada de rabiscos que pareçam texto (gibberish). Composição puramente visual. Sem deformações anatômicas — mãos, olhos e dentes perfeitos.",
   );
   parts.push(TASTE_SKILLS_CREATIVE_DIRECTIVE);
   return parts.join("\n");

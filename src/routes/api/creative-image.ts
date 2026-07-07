@@ -369,12 +369,21 @@ export const Route = createFileRoute("/api/creative-image")({
           });
         }
 
-        const narrations = splitNarration(body.prompt, generated.length);
+        const script = buildNarrationScript(body);
+        const narrations = splitNarration(script, generated.length);
         const images = generated.map((u, i) => ({
           dataUrl: u,
           caption: body.prompt,
           narration: narrations[i] ?? "",
         }));
+
+        // TTS Nexora — voz baked no vídeo
+        const voice: Voice = body.voice ?? "nova";
+        const lovableKey = process.env.LOVABLE_API_KEY;
+        const audio = lovableKey
+          ? await synthesizeVoice(lovableKey, script, voice)
+          : null;
+
         return Response.json({
           engine: "Nexora Creative Engine",
           mode: "video",
@@ -382,6 +391,9 @@ export const Route = createFileRoute("/api/creative-image")({
           copy,
           duration,
           frames: generated.length,
+          voice,
+          script,
+          audio,
         });
       },
     },

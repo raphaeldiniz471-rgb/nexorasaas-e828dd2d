@@ -309,8 +309,8 @@ function VideoPanel() {
         <div className="space-y-2">
           <video src={videoUrl} controls loop playsInline className="w-full rounded-xl border border-violet-500/40 bg-black" />
           <Button variant="outline" className="w-full"
-            onClick={() => downloadUrl(videoUrl, `nexora-video-${Date.now()}.webm`)}>
-            <Download className="h-4 w-4 mr-2" /> Baixar vídeo final (voz + legendas embutidas)
+            onClick={() => downloadUrl(videoUrl, `nexora-video-${Date.now()}.${videoExt}`)}>
+            <Download className="h-4 w-4 mr-2" /> Baixar vídeo em {videoExt.toUpperCase()} (voz + legendas embutidas)
           </Button>
         </div>
       )}

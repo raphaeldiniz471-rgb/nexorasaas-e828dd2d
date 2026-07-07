@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -69,6 +70,8 @@ function PhotoPanel() {
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState<Scene[]>([]);
   const [copyOut, setCopyOut] = useState<EngineCopy | null>(null);
+  const eta = useEta(loading, 18);
+
 
   const submit = async () => {
     if (prompt.trim().length < 5) return toast.error("Descreva o criativo com pelo menos 5 caracteres.");
@@ -145,8 +148,9 @@ function PhotoPanel() {
       <Button onClick={submit} disabled={loading || !prompt.trim()}
         className="w-full bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90">
         {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
-        {loading ? "Nexora Creative Engine gerando…" : "Gerar com a Nexora Creative Engine (2 créditos)"}
+        {loading ? `Nexora Creative Engine gerando… ~${eta}s` : "Gerar com a Nexora Creative Engine (2 créditos)"}
       </Button>
+
 
       {images[0] && (
         <div className="space-y-2">
@@ -196,10 +200,14 @@ function VideoPanel() {
   const [loading, setLoading] = useState(false);
   const [phase, setPhase] = useState("");
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [videoExt, setVideoExt] = useState<"mp4" | "webm">("mp4");
   const [copyOut, setCopyOut] = useState<EngineCopy | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const etaBase = Math.max(20, framesFromDuration(duration) * 10 + duration + 6);
+  const eta = useEta(loading, etaBase);
 
   const cost = Math.max(2, Math.min(6, framesFromDuration(duration))) * 2;
+
 
   const generate = async () => {
     if (prompt.trim().length < 5) return toast.error("Descreva com pelo menos 5 caracteres.");
@@ -233,17 +241,19 @@ function VideoPanel() {
       if (json.copy) setCopyOut(json.copy);
 
       setPhase("Montando vídeo profissional com voz e legendas em sincronia…");
-      const url = await composeVideo({
+      const { url, ext } = await composeVideo({
         scenes: json.images,
         targetDuration: duration,
         audioDataUrl: json.audio?.dataUrl ?? null,
         canvas: canvasRef.current!,
       });
       setVideoUrl(url);
+      setVideoExt(ext);
       toast.success("Vídeo profissional Nexora pronto!");
     } catch (e) { toast.error((e as Error).message); }
     finally { setLoading(false); setPhase(""); }
   };
+
 
   const [w, h] = aspectToSize(aspect);
 
@@ -290,24 +300,26 @@ function VideoPanel() {
       </div>
 
       <div className="text-xs text-muted-foreground">
-        Custo: <span className="text-violet-300 font-semibold">{cost} créditos</span> · voz Nexora sintetizada, legendas queimadas e trilha em um único MP4/WebM final.
+        Custo: <span className="text-violet-300 font-semibold">{cost} créditos</span> · voz Nexora sintetizada, legendas queimadas e trilha em um único vídeo final.
       </div>
 
       <Button onClick={generate} disabled={loading || !prompt.trim()}
         className="w-full bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90">
         {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Video className="h-4 w-4 mr-2" />}
-        {loading ? phase || "Gerando…" : "Gerar vídeo profissional"}
+        {loading ? `${phase || "Gerando…"} ~${eta}s` : `Gerar vídeo profissional (~${etaBase}s)`}
       </Button>
 
       <canvas ref={canvasRef} width={w} height={h} className="hidden" />
 
       {videoUrl && (
         <div className="space-y-2">
+          <video src={videoUrl} controls className="w-full rounded-xl border border-white/10" />
           <Button variant="outline" className="w-full"
-            onClick={() => downloadUrl(videoUrl, `nexora-video-${Date.now()}.mp4`)}>
-            <Download className="h-4 w-4 mr-2" /> Baixar MP4 do vídeo pronto
+            onClick={() => downloadUrl(videoUrl, `nexora-video-${Date.now()}.${videoExt}`)}>
+            <Download className="h-4 w-4 mr-2" /> Baixar vídeo ({videoExt.toUpperCase()})
           </Button>
         </div>
+
       )}
 
       {copyOut && (
@@ -328,6 +340,17 @@ function VideoPanel() {
   );
 }
 
+function useEta(active: boolean, base: number) {
+  const [left, setLeft] = useState(base);
+  useEffect(() => {
+    if (!active) { setLeft(base); return; }
+    setLeft(base);
+    const id = setInterval(() => setLeft((s) => (s > 1 ? s - 1 : 1)), 1000);
+    return () => clearInterval(id);
+  }, [active, base]);
+  return left;
+}
+
 
 function framesFromDuration(d: number) {
   if (d <= 5) return 2; if (d <= 10) return 3; if (d <= 15) return 4;
@@ -345,7 +368,8 @@ async function composeVideo(opts: {
   targetDuration: number;
   audioDataUrl: string | null;
   canvas: HTMLCanvasElement;
-}): Promise<string> {
+}): Promise<{ url: string; ext: "mp4" | "webm" }> {
+
   const { scenes, targetDuration, audioDataUrl, canvas } = opts;
   const ctx = canvas.getContext("2d")!;
   const imgs = await Promise.all(scenes.map((s) => loadImage(s.dataUrl)));
@@ -379,26 +403,27 @@ async function composeVideo(opts: {
     ...audioTracks,
   ]);
 
-  // Prefere MP4 (H.264 + AAC) quando o navegador suportar
-  const mp4Candidates = [
-    "video/mp4;codecs=avc1.42E01F,mp4a.40.2",
-    "video/mp4;codecs=avc1.640028,mp4a.40.2",
-    "video/mp4",
+  // Prefere MP4 quando o navegador suportar; senão WebM
+  const candidates: Array<{ mime: string; ext: "mp4" | "webm" }> = [
+    { mime: "video/mp4;codecs=avc1.42E01F,mp4a.40.2", ext: "mp4" },
+    { mime: "video/mp4;codecs=avc1.640028,mp4a.40.2", ext: "mp4" },
+    { mime: "video/mp4", ext: "mp4" },
+    { mime: "video/webm;codecs=vp9,opus", ext: "webm" },
+    { mime: "video/webm;codecs=vp8,opus", ext: "webm" },
+    { mime: "video/webm", ext: "webm" },
   ];
-  let mime = "";
-  for (const m of mp4Candidates) {
-    if (MediaRecorder.isTypeSupported(m)) {
-      mime = m;
-      break;
-    }
+  let picked: { mime: string; ext: "mp4" | "webm" } | null = null;
+  for (const c of candidates) {
+    if (MediaRecorder.isTypeSupported(c.mime)) { picked = c; break; }
   }
-  if (!mime) throw new Error("Seu navegador não liberou exportação MP4. Atualize o Chrome e tente novamente.");
-  const recorder = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 6_000_000 });
+  if (!picked) throw new Error("Seu navegador não suporta gravação de vídeo. Use Chrome atualizado.");
+  const recorder = new MediaRecorder(combined, { mimeType: picked.mime, videoBitsPerSecond: 6_000_000 });
   const chunks: Blob[] = [];
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise<Blob>((resolve) => {
-    recorder.onstop = () => resolve(new Blob(chunks, { type: "video/mp4" }));
+    recorder.onstop = () => resolve(new Blob(chunks, { type: picked!.mime }));
   });
+
 
   recorder.start();
   if (audioEl) { try { await audioEl.play(); } catch { /* ignore */ } }
@@ -438,7 +463,7 @@ async function composeVideo(opts: {
   recorder.stop();
   if (audioEl) { audioEl.pause(); }
   const blob = await done;
-  return URL.createObjectURL(blob);
+  return { url: URL.createObjectURL(blob), ext: picked.ext };
 }
 
 

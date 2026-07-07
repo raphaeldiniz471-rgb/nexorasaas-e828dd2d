@@ -135,79 +135,11 @@ function buildEnginePrompt(b: Body, refs: string[]): string {
   return parts.join("\n");
 }
 
-async function generateViaGemini(
-  key: string,
-  prompt: string,
-): Promise<string | null> {
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(key)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { responseModalities: ["IMAGE", "TEXT"] },
-        }),
-      },
-    );
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { data?: string; mimeType?: string } }> } }>;
-    };
-    const parts = json.candidates?.[0]?.content?.parts ?? [];
-    for (const p of parts) {
-      const data = p.inlineData?.data;
-      if (data) {
-        const mime = p.inlineData?.mimeType ?? "image/png";
-        return `data:${mime};base64,${data}`;
-      }
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-async function generateViaOpenAI(
-  key: string,
-  prompt: string,
-  aspect: string,
-): Promise<string | null> {
-  try {
-    const size =
-      aspect === "9:16" ? "1024x1536"
-      : aspect === "16:9" ? "1536x1024"
-      : aspect === "4:5" ? "1024x1280"
-      : "1024x1024";
-    const res = await fetch("https://api.openai.com/v1/images/generations", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${key}`,
-      },
-      body: JSON.stringify({
-        model: "gpt-image-1",
-        prompt,
-        size,
-        quality: "high",
-        n: 1,
-      }),
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { data?: Array<{ b64_json?: string }> };
-    const b64 = json.data?.[0]?.b64_json;
-    return b64 ? `data:image/png;base64,${b64}` : null;
-  } catch {
-    return null;
-  }
-}
-
 async function generateViaInternal(
   key: string,
   prompt: string,
 ): Promise<string | null> {
-  // Fallback interno da Nexora Creative Engine (nome do provedor nunca exposto na UI).
+  // Nexora Creative Engine — usa apenas créditos internos da Nexora (AI Gateway).
   try {
     const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
       method: "POST",
@@ -230,27 +162,20 @@ async function generateViaInternal(
   }
 }
 
-async function engineGenerate(prompt: string, aspect: string): Promise<string | null> {
-  const gk = process.env.GEMINI_API_KEY;
-  const ok = process.env.OPENAI_API_KEY;
+async function engineGenerate(prompt: string, _aspect: string): Promise<string | null> {
   const ik = process.env.LOVABLE_API_KEY;
+  if (!ik) return null;
   // Múltiplas tentativas com backoff — Nexora Creative Engine nunca fica "sobrecarregada"
-  const providers: Array<() => Promise<string | null>> = [];
-  if (gk) providers.push(() => generateViaGemini(gk, prompt));
-  if (ok) providers.push(() => generateViaOpenAI(ok, prompt, aspect));
-  if (ik) providers.push(() => generateViaInternal(ik, prompt));
-  if (gk) providers.push(() => generateViaGemini(gk, prompt));
-  if (ok) providers.push(() => generateViaOpenAI(ok, prompt, aspect));
-  if (ik) providers.push(() => generateViaInternal(ik, prompt));
-  for (let i = 0; i < providers.length; i++) {
+  for (let i = 0; i < 4; i++) {
     try {
-      const r = await providers[i]();
+      const r = await generateViaInternal(ik, prompt);
       if (r) return r;
     } catch { /* segue */ }
-    if (i < providers.length - 1) await new Promise((res) => setTimeout(res, 400 + i * 300));
+    if (i < 3) await new Promise((res) => setTimeout(res, 400 + i * 300));
   }
   return null;
 }
+
 
 export const Route = createFileRoute("/api/creative-image")({
   server: {

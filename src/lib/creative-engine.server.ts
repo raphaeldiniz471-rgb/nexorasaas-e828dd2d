@@ -2,7 +2,8 @@ import { TASTE_SKILLS_CREATIVE_DIRECTIVE } from "@/lib/taste-skills";
 
 /**
  * Nexora Creative Engine — núcleo de geração (server-only).
- * Usa apenas o AI Gateway interno (LOVABLE_API_KEY). Nenhum provedor externo.
+ * Usa apenas o AI Gateway interno da Nexora (LOVABLE_API_KEY).
+ * Nenhum provedor externo. Nenhuma fila. Execução direta com budget rígido.
  */
 
 export type Voice = "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer";
@@ -42,9 +43,8 @@ export type CreativeResult = {
 export function framesFromDuration(duration: number): number {
   if (duration <= 5) return 2;
   if (duration <= 10) return 3;
-  if (duration <= 15) return 4;
-  if (duration <= 20) return 5;
-  return 6;
+  if (duration <= 20) return 4;
+  return 4;
 }
 
 function splitNarration(text: string, frames: number): string[] {
@@ -87,6 +87,7 @@ async function synthesizeVoice(
   apiKey: string,
   text: string,
   voice: Voice,
+  signal?: AbortSignal,
 ): Promise<{ dataUrl: string; mime: string } | null> {
   try {
     const res = await fetch("https://ai.gateway.lovable.dev/v1/audio/speech", {
@@ -101,6 +102,7 @@ async function synthesizeVoice(
         voice,
         response_format: "mp3",
       }),
+      signal,
     });
     if (!res.ok) return null;
     const buf = new Uint8Array(await res.arrayBuffer());
@@ -145,6 +147,7 @@ function buildEnginePrompt(b: CreativeBody, refs: string[]): string {
 async function generateViaInternal(
   key: string,
   prompt: string,
+  signal?: AbortSignal,
 ): Promise<string | null> {
   try {
     const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
@@ -158,6 +161,7 @@ async function generateViaInternal(
         prompt,
         quality: "high",
       }),
+      signal,
     });
     if (!res.ok) return null;
     const json = (await res.json()) as { data?: Array<{ b64_json?: string }> };
@@ -168,22 +172,24 @@ async function generateViaInternal(
   }
 }
 
-async function engineGenerate(prompt: string): Promise<string | null> {
+async function engineGenerate(prompt: string, signal?: AbortSignal): Promise<string | null> {
   const ik = process.env.LOVABLE_API_KEY;
   if (!ik) return null;
-  for (let i = 0; i < 4; i++) {
-    try {
-      const r = await generateViaInternal(ik, prompt);
-      if (r) return r;
-    } catch { /* segue */ }
-    if (i < 3) await new Promise((res) => setTimeout(res, 400 + i * 300));
+  // 2 tentativas rápidas. O budget global corta o que estiver atrasado.
+  for (let i = 0; i < 2; i++) {
+    if (signal?.aborted) return null;
+    const r = await generateViaInternal(ik, prompt, signal);
+    if (r) return r;
+    if (i === 0) await new Promise((res) => setTimeout(res, 200));
   }
   return null;
 }
 
 /**
- * Gera o criativo completo (imagens + copy + narração + voz).
- * Puro — recebe o body e retorna o resultado ou lança erro.
+ * Gera o criativo completo (imagens + copy + narração + voz) SÍNCRONO.
+ * Nunca fica na fila. Nunca depende de IA externa.
+ * Budget rígido: alvo ≤ 25s, teto absoluto de 30s — vale para qualquer
+ * duração de vídeo (a duração afeta só a narração, não o tempo de geração).
  */
 export async function generateCreative(
   body: CreativeBody,
@@ -192,24 +198,58 @@ export async function generateCreative(
   const aspect = body.aspect ?? "9:16";
   const mode = body.mode ?? (body.frames && body.frames > 1 ? "video" : "photo");
   const duration = Math.max(5, Math.min(60, Math.floor(body.duration ?? 10)));
+  // Máximo 4 cenas mesmo em vídeos longos — mantém o tempo total ≤ 30s.
   const frames =
     mode === "video"
-      ? Math.max(2, Math.min(6, Math.floor(body.frames ?? framesFromDuration(duration))))
+      ? Math.max(2, Math.min(4, Math.floor(body.frames ?? framesFromDuration(duration))))
       : 1;
 
   const enginePrompt = buildEnginePrompt({ ...body, aspect }, refUrls);
 
-  // Geração paralela das cenas — corta o tempo total drasticamente
+  // Budget global: 25s. Depois disso aborta e usa o que estiver pronto.
+  const controller = new AbortController();
+  let timedOut = false;
+  const budget = new Promise<null>((res) =>
+    setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+      res(null);
+    }, 25_000),
+  );
+
   const tasks = Array.from({ length: frames }, (_, i) => {
     const perFrame =
       frames > 1
         ? `${enginePrompt}\nCena ${i + 1} de ${frames}: continuidade visual, mesma identidade, variação de ângulo/momento.`
         : enginePrompt;
-    return engineGenerate(perFrame);
+    // Encapsula para nunca rejeitar
+    return engineGenerate(perFrame, controller.signal).catch(() => null);
   });
-  const settled = await Promise.all(tasks);
+
+  // Narração em paralelo com as imagens
+  const script = mode === "video" ? buildNarrationScript(body) : "";
+  const voice: Voice = body.voice ?? "nova";
+  const lovableKey = process.env.LOVABLE_API_KEY;
+  const audioTask =
+    mode === "video" && lovableKey
+      ? synthesizeVoice(lovableKey, script, voice, controller.signal)
+      : Promise.resolve(null);
+
+  // Aguarda as imagens OU o budget — o que vier primeiro
+  await Promise.race([Promise.all(tasks), budget]);
+
+  // Coleta o que já resolveu (imagens que ainda estejam pendentes viram null)
+  const resolved: Array<string | null> = await Promise.all(
+    tasks.map((t) =>
+      Promise.race<string | null>([
+        t,
+        new Promise<null>((res) => setTimeout(() => res(null), timedOut ? 0 : 50)),
+      ]),
+    ),
+  );
+
   const generated: string[] = [];
-  for (const img of settled) {
+  for (const img of resolved) {
     if (img) generated.push(img);
     else if (generated.length) generated.push(generated[generated.length - 1]);
   }
@@ -242,7 +282,6 @@ export async function generateCreative(
     };
   }
 
-  const script = buildNarrationScript(body);
   const narrations = splitNarration(script, generated.length);
   const images = generated.map((u, i) => ({
     dataUrl: u,
@@ -250,9 +289,7 @@ export async function generateCreative(
     narration: narrations[i] ?? "",
   }));
 
-  const voice: Voice = body.voice ?? "nova";
-  const lovableKey = process.env.LOVABLE_API_KEY;
-  const audio = lovableKey ? await synthesizeVoice(lovableKey, script, voice) : null;
+  const audio = await audioTask.catch(() => null);
 
   return {
     engine: "Nexora Creative Engine",

@@ -70,6 +70,8 @@ function PhotoPanel() {
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState<Scene[]>([]);
   const [copyOut, setCopyOut] = useState<EngineCopy | null>(null);
+  const eta = useEta(loading, 18);
+
 
   const submit = async () => {
     if (prompt.trim().length < 5) return toast.error("Descreva o criativo com pelo menos 5 caracteres.");

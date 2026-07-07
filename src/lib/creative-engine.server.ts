@@ -159,7 +159,7 @@ async function generateViaInternal(
       body: JSON.stringify({
         model: "openai/gpt-image-1",
         prompt,
-        quality: "high",
+        quality: "medium",
       }),
       signal,
     });

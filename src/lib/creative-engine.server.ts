@@ -209,7 +209,7 @@ export async function generateCreative(
       controller.abort();
 
       res(null);
-    }, 25_000),
+    }, 22_000),
   );
 
   const tasks = Array.from({ length: frames }, (_, i) => {

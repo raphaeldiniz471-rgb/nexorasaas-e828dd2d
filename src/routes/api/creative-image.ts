@@ -63,9 +63,6 @@ function buildEnginePrompt(b: Body, refs: string[]): string {
   if (b.objective) parts.push(`Objetivo: ${b.objective}`);
   if (b.audience) parts.push(`Público-alvo: ${b.audience}`);
   if (b.style) parts.push(`Estilo visual: ${b.style}`);
-  if (b.brandName) parts.push(`Marca: ${b.brandName}`);
-  if (b.brandColors) parts.push(`Paleta da marca: ${b.brandColors}`);
-  if (b.cta) parts.push(`Espaço para chamada visual: ${b.cta}`);
   parts.push(`Formato: ${b.aspect ?? "1:1"} (respeitar rigorosamente a proporção).`);
   if (refs.length) {
     parts.push(

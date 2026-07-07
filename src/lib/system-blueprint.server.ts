@@ -6,6 +6,7 @@
  * widgets específicos do projeto, evitando dashboards/sidebars repetidos.
  */
 import { aiGateway } from "@/lib/ai/gateway.server";
+import { TASTE_SKILLS_DIRECTIVE } from "@/lib/taste-skills";
 
 export type BlueprintDesign = {
   /** "midnight" | "ivory" | "forest" | "sunset" | "ocean" | "mono" | "neon" | custom */

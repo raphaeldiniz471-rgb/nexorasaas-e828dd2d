@@ -358,10 +358,10 @@ function aspectToSize(a: Aspect): [number, number] {
 
 async function composeVideo(opts: {
   scenes: Scene[];
-  fallbackDuration: number;
+  targetDuration: number;
   audioDataUrl: string | null;
   canvas: HTMLCanvasElement;
-}): Promise<string> {
+}): Promise<{ url: string; ext: "mp4" | "webm" }> {
   const { scenes, fallbackDuration, audioDataUrl, canvas } = opts;
   const ctx = canvas.getContext("2d")!;
   const imgs = await Promise.all(scenes.map((s) => loadImage(s.dataUrl)));

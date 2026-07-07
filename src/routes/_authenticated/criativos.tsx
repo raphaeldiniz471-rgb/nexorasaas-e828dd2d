@@ -197,6 +197,7 @@ function VideoPanel() {
   const [phase, setPhase] = useState("");
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [videoExt, setVideoExt] = useState<"mp4" | "webm">("mp4");
   const [copyOut, setCopyOut] = useState<EngineCopy | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -235,13 +236,14 @@ function VideoPanel() {
       if (json.copy) setCopyOut(json.copy);
 
       setPhase("Montando vídeo profissional com voz e legendas em sincronia…");
-      const url = await composeVideo({
+      const { url, ext } = await composeVideo({
         scenes: json.images,
-        fallbackDuration: json.duration,
+        targetDuration: duration,
         audioDataUrl: json.audio?.dataUrl ?? null,
         canvas: canvasRef.current!,
       });
       setVideoUrl(url);
+      setVideoExt(ext);
       toast.success("Vídeo profissional Nexora pronto!");
     } catch (e) { toast.error((e as Error).message); }
     finally { setLoading(false); setPhase(""); }
@@ -307,8 +309,8 @@ function VideoPanel() {
         <div className="space-y-2">
           <video src={videoUrl} controls loop playsInline className="w-full rounded-xl border border-violet-500/40 bg-black" />
           <Button variant="outline" className="w-full"
-            onClick={() => downloadUrl(videoUrl, `nexora-video-${Date.now()}.webm`)}>
-            <Download className="h-4 w-4 mr-2" /> Baixar vídeo final (voz + legendas embutidas)
+            onClick={() => downloadUrl(videoUrl, `nexora-video-${Date.now()}.${videoExt}`)}>
+            <Download className="h-4 w-4 mr-2" /> Baixar vídeo em {videoExt.toUpperCase()} (voz + legendas embutidas)
           </Button>
         </div>
       )}
@@ -356,17 +358,17 @@ function aspectToSize(a: Aspect): [number, number] {
 
 async function composeVideo(opts: {
   scenes: Scene[];
-  fallbackDuration: number;
+  targetDuration: number;
   audioDataUrl: string | null;
   canvas: HTMLCanvasElement;
-}): Promise<string> {
-  const { scenes, fallbackDuration, audioDataUrl, canvas } = opts;
+}): Promise<{ url: string; ext: "mp4" | "webm" }> {
+  const { scenes, targetDuration, audioDataUrl, canvas } = opts;
   const ctx = canvas.getContext("2d")!;
   const imgs = await Promise.all(scenes.map((s) => loadImage(s.dataUrl)));
 
-  // Prepara áudio (voz Nexora) e mede duração real
+  // Prepara áudio (voz Nexora)
   let audioEl: HTMLAudioElement | null = null;
-  let totalSeconds = fallbackDuration;
+  const totalSeconds = targetDuration;
   const audioTracks: MediaStreamTrack[] = [];
   const audioCtx = audioDataUrl
     ? new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
@@ -380,9 +382,6 @@ async function composeVideo(opts: {
       audioEl!.onloadedmetadata = () => resolve();
       audioEl!.onerror = () => reject(new Error("Falha ao carregar voz"));
     });
-    if (isFinite(audioEl.duration) && audioEl.duration > 1) {
-      totalSeconds = Math.max(fallbackDuration, audioEl.duration + 0.4);
-    }
     const source = audioCtx.createMediaElementSource(audioEl);
     const dest = audioCtx.createMediaStreamDestination();
     source.connect(dest);
@@ -396,16 +395,32 @@ async function composeVideo(opts: {
     ...audioTracks,
   ]);
 
-  const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
-    ? "video/webm;codecs=vp9,opus"
-    : MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
-    ? "video/webm;codecs=vp8,opus"
-    : "video/webm";
+  // Prefere MP4 (H.264 + AAC) quando o navegador suportar
+  const mp4Candidates = [
+    "video/mp4;codecs=avc1.42E01F,mp4a.40.2",
+    "video/mp4;codecs=avc1.640028,mp4a.40.2",
+    "video/mp4",
+  ];
+  const webmCandidates = [
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm",
+  ];
+  let mime = "";
+  let ext: "mp4" | "webm" = "mp4";
+  for (const m of mp4Candidates) {
+    if (MediaRecorder.isTypeSupported(m)) { mime = m; ext = "mp4"; break; }
+  }
+  if (!mime) {
+    for (const m of webmCandidates) {
+      if (MediaRecorder.isTypeSupported(m)) { mime = m; ext = "webm"; break; }
+    }
+  }
   const recorder = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 6_000_000 });
   const chunks: Blob[] = [];
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise<Blob>((resolve) => {
-    recorder.onstop = () => resolve(new Blob(chunks, { type: "video/webm" }));
+    recorder.onstop = () => resolve(new Blob(chunks, { type: `video/${ext}` }));
   });
 
   recorder.start();
@@ -447,7 +462,7 @@ async function composeVideo(opts: {
   recorder.stop();
   if (audioEl) { audioEl.pause(); }
   const blob = await done;
-  return URL.createObjectURL(blob);
+  return { url: URL.createObjectURL(blob), ext };
 }
 
 

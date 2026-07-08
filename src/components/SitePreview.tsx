@@ -358,28 +358,37 @@ export function SitePreview({
       )}
 
       {spec.images?.gallery?.length ? (
-        <section style={{ order: orderOf("gallery") }} className={`px-8 ${spec.style?.density === "compact" ? "py-10" : "py-20"}`} data-reveal>
-          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 md:grid-cols-3">
-            {spec.images.gallery.map((src, i) => (
-              <div
-                key={i}
-                data-reveal
-                data-delay={i * 80}
-                className="nx-card group relative overflow-hidden rounded-2xl border"
-                style={{ borderColor: `${p.text}14` }}
-              >
-                <img
-                  src={sanitizeImageUrl(src)}
-                  alt=""
-                  loading="lazy"
-                  className="h-64 w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
+        <section style={{ order: orderOf("gallery") }} className={`px-4 sm:px-8 ${spec.style?.density === "compact" ? "py-10" : "py-20"}`} data-reveal>
+          <div className="mx-auto grid max-w-6xl auto-rows-[140px] grid-cols-2 gap-3 sm:auto-rows-[180px] sm:gap-4 md:grid-cols-4 md:auto-rows-[200px]">
+            {spec.images.gallery.map((src, i) => {
+              // padrão de mosaico: destaque a cada 5 imagens, alturas variadas
+              const mod = i % 6;
+              const spanClass =
+                mod === 0 ? "row-span-2 col-span-2" :
+                mod === 3 ? "md:row-span-2" :
+                mod === 4 ? "md:col-span-2" :
+                "";
+              return (
                 <div
-                  className="pointer-events-none absolute inset-0"
-                  style={{ background: `linear-gradient(180deg, transparent 55%, ${p.bg}aa)` }}
-                />
-              </div>
-            ))}
+                  key={i}
+                  data-reveal
+                  data-delay={i * 60}
+                  className={`nx-card group relative overflow-hidden rounded-2xl border ${spanClass}`}
+                  style={{ borderColor: `${p.text}14` }}
+                >
+                  <img
+                    src={sanitizeImageUrl(src)}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-0"
+                    style={{ background: `linear-gradient(180deg, transparent 55%, ${p.bg}aa)` }}
+                  />
+                </div>
+              );
+            })}
           </div>
         </section>
       ) : null}

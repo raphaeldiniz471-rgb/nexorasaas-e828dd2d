@@ -690,7 +690,9 @@ export function SitePreview({
         <section id="ctaMid" style={{ order: orderOf("ctaMid") }} className="px-8 py-16 text-center" data-reveal>
           <div className="mx-auto max-w-3xl rounded-3xl border p-10" style={{ background: `linear-gradient(135deg, ${p.accent}1a, ${p.surface}cc)`, borderColor: `${p.accent}44` }}>
             <h3 className="text-2xl font-bold md:text-3xl">{spec.sales.ctaMid.headline}</h3>
-            <a href="#offer" className="nx-btn nx-grad-anim mt-6 inline-block px-7 py-3.5 text-sm font-semibold" style={{ background: accentBg, color: accentColor, border: accentBorder, borderRadius: btnRadius, boxShadow: `0 20px 60px -15px ${p.accent}` }}>{spec.sales.ctaMid.button}</a>
+            {(() => { const { href, external } = resolveHref((spec.sales!.ctaMid as any).link, "#offer"); return (
+              <a href={href} {...extAttrs(external)} className="nx-btn nx-grad-anim mt-6 inline-block px-7 py-3.5 text-sm font-semibold" style={{ background: accentBg, color: accentColor, border: accentBorder, borderRadius: btnRadius, boxShadow: `0 20px 60px -15px ${p.accent}` }}>{spec.sales!.ctaMid!.button}</a>
+            ); })()}
           </div>
         </section>
       )}

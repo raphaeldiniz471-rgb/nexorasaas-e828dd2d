@@ -138,13 +138,14 @@ function OwnerCoreShell() {
   );
 }
 
-function Panel({ title, subtitle, children, icon: Icon }: { title: string; subtitle?: string; children: React.ReactNode; icon?: typeof Brain }) {
+function Panel({ title, subtitle, children, icon: Icon, right }: { title: string; subtitle?: string; children: React.ReactNode; icon?: typeof Brain; right?: React.ReactNode }) {
   return (
     <section className="mb-6">
       <header className="mb-3 flex items-center gap-2">
         {Icon && <Icon className="h-4 w-4 text-cyan-400" />}
         <h2 className="text-sm font-semibold tracking-wide text-slate-100">{title}</h2>
         {subtitle && <span className="text-xs text-slate-500">— {subtitle}</span>}
+        {right && <div className="ml-auto">{right}</div>}
       </header>
       {children}
     </section>
@@ -153,7 +154,7 @@ function Panel({ title, subtitle, children, icon: Icon }: { title: string; subti
 
 function Metric({ label, value, hint, accent }: { label: string; value: string | number; hint?: string; accent?: string }) {
   return (
-    <Card className="p-4 bg-slate-900/60 border-slate-800 backdrop-blur">
+    <Card className="p-4 bg-black/60 border-white/5 backdrop-blur">
       <div className="text-[10px] uppercase tracking-widest text-slate-500">{label}</div>
       <div className={`mt-1 text-2xl font-semibold ${accent ?? "text-slate-100"}`}>{value}</div>
       {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}
@@ -162,12 +163,23 @@ function Metric({ label, value, hint, accent }: { label: string; value: string |
 }
 
 function BrainTab() {
-  const overview = useQuery({ queryKey: ["brain-overview"], queryFn: useServerFn(brainOverview) });
+  const overview = useQuery({
+    queryKey: ["brain-overview"], queryFn: useServerFn(brainOverview), refetchInterval: 5000,
+  });
   const memory = useQuery({ queryKey: ["brain-memory"], queryFn: useServerFn(brainMemory) });
+  const live = useQuery({
+    queryKey: ["brain-live"], queryFn: useServerFn(brainLiveFlow), refetchInterval: 3000,
+  });
+
+  const liveBadge = (
+    <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-emerald-400/80">
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> tempo real
+    </span>
+  );
 
   return (
     <>
-      <Panel title="Estado da Inteligência" subtitle="Visão em tempo real" icon={Brain}>
+      <Panel title="Estado da Inteligência" subtitle="Visão em tempo real" icon={Brain} right={liveBadge}>
         {overview.isLoading ? (
           <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
         ) : (
@@ -180,32 +192,29 @@ function BrainTab() {
         )}
       </Panel>
 
-      <Panel title="Rede Neural" subtitle="Inteligências conectadas" icon={Sparkles}>
-        <div className="grid gap-2 grid-cols-2 sm:grid-cols-4 lg:grid-cols-7">
-          {["Design", "Copy", "Código", "CRO", "Marketing", "Criativos", "Análise"].map((n, i) => (
-            <div key={n} className="relative p-4 rounded-xl bg-slate-900/50 border border-slate-800 text-center overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 to-violet-500/5" />
-              <div className="relative">
-                <div className="mx-auto h-8 w-8 rounded-full bg-cyan-500/10 grid place-items-center ring-1 ring-cyan-400/30 mb-2">
-                  <span className="text-[10px] font-bold text-cyan-300">IA{i + 1}</span>
-                </div>
-                <div className="text-xs font-medium text-slate-200">{n}</div>
-                <div className="mt-1 text-[9px] uppercase tracking-widest text-emerald-400/70">● online</div>
-              </div>
-            </div>
-          ))}
-        </div>
+      <Panel title="Rede Neural" subtitle="Fluxo vivo — provedores, módulos e chamadas" icon={Sparkles} right={liveBadge}>
+        {live.isLoading || !live.data ? (
+          <div className="h-[420px] grid place-items-center bg-black rounded-2xl border border-white/5">
+            <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
+          </div>
+        ) : (
+          <NeuralGraph
+            providers={live.data.providers as any}
+            calls={live.data.calls as any}
+            modules={live.data.modules as any}
+          />
+        )}
       </Panel>
 
       <Panel title="Memória Acumulada" subtitle="Padrões aprendidos" icon={BookOpen}>
-        <Card className="p-0 bg-slate-900/60 border-slate-800">
+        <Card className="p-0 bg-black/60 border-white/5">
           <ScrollArea className="h-[380px]">
-            <div className="divide-y divide-slate-800">
+            <div className="divide-y divide-white/5">
               {memory.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-cyan-400" /></div>}
               {memory.data?.length === 0 && <div className="p-6 text-sm text-slate-500">Sem aprendizados ainda.</div>}
               {memory.data?.map((r: any) => (
                 <div key={r.id} className="p-3 flex items-start gap-3">
-                  <Badge variant="outline" className="mt-0.5 shrink-0 border-slate-700 text-slate-300">{r.category}</Badge>
+                  <Badge variant="outline" className="mt-0.5 shrink-0 border-white/10 text-slate-300">{r.category}</Badge>
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium truncate text-slate-100">{r.pattern}</div>
                     <div className="mt-0.5 text-xs text-slate-500">

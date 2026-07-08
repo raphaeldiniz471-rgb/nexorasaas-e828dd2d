@@ -28,13 +28,14 @@ export function normalizePipelineCategory(c: string | null | undefined): Pipelin
 
 export function inferPipelineCategory(prompt: string): PipelineCategory | null {
   const text = prompt.toLowerCase();
+  // PRIORIDADE MÁXIMA: página de vendas / landing / VSL / one-page / institucional / portfólio.
+  // Se o usuário pediu explicitamente uma página de vendas, NUNCA promover para SaaS/ecommerce/marketplace.
+  if (/\b(p[áa]gina\s+de\s+vendas?|p[áa]gina\s+de\s+venda|carta\s+de\s+vendas?|vsl|landing\s*page|landing|one\s*page|site\s+institucional|p[áa]gina\s+institucional|portf[óo]lio|hotsite|p[áa]gina\s+[úu]nica|receitas?\s+de\s+pets?|ebook|e-?book|infoproduto)\b/i.test(text)) return "web";
   if (/\b(marketplace|multi\s*vendedor|vendedores|compradores|intermediar|an[úu]ncios?)\b/i.test(text)) return "marketplace";
-  if (/\b(e-?commerce|loja\s+(online|virtual)|cat[áa]logo|carrinho|checkout|pedido|produto)\b/i.test(text)) return "ecommerce";
-  // SaaS costuma citar dashboard/relatórios como módulos internos; a intenção de produto/plataforma tem prioridade.
-  if (/\b(saas|software|plataforma|aplicativo|app\b|login|usu[áa]rios?|multi\s*tenant)\b/i.test(text)) return "saas";
-  if (/\b(crm|erp|sistema\s+interno|gest[ãa]o|opera[çc][ãa]o|clientes|funil|estoque|agenda)\b/i.test(text)) return "internal";
-  if (/\b(dashboard|painel|m[ée]tricas|relat[óo]rios?|bi|analytics|indicadores?)\b/i.test(text)) return "dashboard";
-  if (/\b(landing|p[áa]gina\s+de\s+vendas|site\s+institucional|portf[óo]lio|one\s*page)\b/i.test(text)) return "web";
+  if (/\b(e-?commerce|loja\s+(online|virtual)|cat[áa]logo|carrinho|checkout)\b/i.test(text)) return "ecommerce";
+  if (/\b(saas|software|plataforma|aplicativo|app\b|multi\s*tenant)\b/i.test(text)) return "saas";
+  if (/\b(crm|erp|sistema\s+interno|gest[ãa]o\s+de|opera[çc][ãa]o|funil|estoque|agenda)\b/i.test(text)) return "internal";
+  if (/\b(dashboard|painel\s+admin|m[ée]tricas|bi|analytics|indicadores?)\b/i.test(text)) return "dashboard";
   return null;
 }
 

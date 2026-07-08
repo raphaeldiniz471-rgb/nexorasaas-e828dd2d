@@ -744,7 +744,9 @@ export function SitePreview({
                   <li key={i} className="flex items-start gap-2"><span style={{ color: p.accent }}>✓</span><span>{c}</span></li>
                 ))}
               </ul>
-              <a href={contactHref} className="nx-btn nx-grad-anim mt-9 inline-block px-9 py-4 text-base font-bold" style={{ background: accentGrad, color: p.bg, borderRadius: btnRadius, boxShadow: `0 24px 60px -15px ${p.accent}` }}>{spec.sales.offer.button}</a>
+              {(() => { const { href, external } = resolveHref((spec.sales!.offer as any).link); return (
+                <a href={href} {...extAttrs(external)} className="nx-btn nx-grad-anim mt-9 inline-block px-9 py-4 text-base font-bold" style={{ background: accentGrad, color: p.bg, borderRadius: btnRadius, boxShadow: `0 24px 60px -15px ${p.accent}` }}>{spec.sales!.offer!.button}</a>
+              ); })()}
             </div>
           </div>
         </section>

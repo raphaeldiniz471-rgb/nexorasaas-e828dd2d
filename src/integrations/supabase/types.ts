@@ -1085,6 +1085,96 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_ai_toggles: {
+        Row: {
+          enabled: boolean
+          notes: string | null
+          provider: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          enabled?: boolean
+          notes?: string | null
+          provider: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          enabled?: boolean
+          notes?: string | null
+          provider?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      nexora_brain_history: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          description: string | null
+          event: string
+          id: string
+          metadata: Json
+          title: string
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          description?: string | null
+          event: string
+          id?: string
+          metadata?: Json
+          title: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          description?: string | null
+          event?: string
+          id?: string
+          metadata?: Json
+          title?: string
+        }
+        Relationships: []
+      }
+      nexora_brain_rules: {
+        Row: {
+          active: boolean
+          category: string
+          content: string
+          created_at: string
+          created_by: string | null
+          id: string
+          priority: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          category: string
+          content: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          priority?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          category?: string
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          priority?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       nexora_creative_jobs: {
         Row: {
           attempts: number

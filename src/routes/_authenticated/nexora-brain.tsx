@@ -1,0 +1,274 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Brain, Activity, BookOpen, Sparkles, Cpu, History, ShieldCheck, Loader2, Trash2, Plus } from "lucide-react";
+import { ownerCheck } from "@/lib/owner.functions";
+import {
+  brainOverview, brainMemory, brainRulesList, brainRuleCreate,
+  brainRuleToggle, brainRuleDelete, brainAIMonitor, brainAIToggle, brainHistory,
+} from "@/lib/nexora-brain.functions";
+
+export const Route = createFileRoute("/_authenticated/nexora-brain")({
+  component: BrainPage,
+  head: () => ({ meta: [{ title: "Nexora Brain — Owner" }, { name: "robots", content: "noindex" }] }),
+});
+
+function BrainPage() {
+  const navigate = useNavigate();
+  const check = useQuery({ queryKey: ["owner-check"], queryFn: useServerFn(ownerCheck) });
+
+  if (check.isLoading) return <div className="grid place-items-center py-24"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
+  if (!check.data?.isOwner) {
+    if (typeof window !== "undefined") navigate({ to: "/dashboard", replace: true });
+    return (
+      <div className="grid place-items-center py-24">
+        <Card className="p-8 text-center max-w-sm">
+          <ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" />
+          <h1 className="mt-4 font-semibold">Área restrita</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Nexora Brain é exclusivo do proprietário.</p>
+        </Card>
+      </div>
+    );
+  }
+  return <BrainContent />;
+}
+
+function BrainContent() {
+  return (
+    <div className="mx-auto max-w-6xl p-4 md:p-6 space-y-6">
+      <header className="flex items-center gap-3">
+        <div className="rounded-xl bg-primary/10 p-2.5"><Brain className="h-6 w-6 text-primary" /></div>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Nexora Brain</h1>
+          <p className="text-sm text-muted-foreground">Camada de inteligência proprietária — apenas o dono.</p>
+        </div>
+        <Badge variant="secondary" className="ml-auto gap-1"><ShieldCheck className="h-3 w-3" /> OWNER_ROOT</Badge>
+      </header>
+
+      <Tabs defaultValue="overview">
+        <TabsList className="flex flex-wrap gap-1 h-auto">
+          <TabsTrigger value="overview" className="gap-1.5"><Activity className="h-3.5 w-3.5" /> Visão</TabsTrigger>
+          <TabsTrigger value="memory" className="gap-1.5"><BookOpen className="h-3.5 w-3.5" /> Memória</TabsTrigger>
+          <TabsTrigger value="training" className="gap-1.5"><Sparkles className="h-3.5 w-3.5" /> Treinamento</TabsTrigger>
+          <TabsTrigger value="ai" className="gap-1.5"><Cpu className="h-3.5 w-3.5" /> IAs</TabsTrigger>
+          <TabsTrigger value="history" className="gap-1.5"><History className="h-3.5 w-3.5" /> Evolução</TabsTrigger>
+        </TabsList>
+        <TabsContent value="overview" className="mt-4"><OverviewTab /></TabsContent>
+        <TabsContent value="memory" className="mt-4"><MemoryTab /></TabsContent>
+        <TabsContent value="training" className="mt-4"><TrainingTab /></TabsContent>
+        <TabsContent value="ai" className="mt-4"><AITab /></TabsContent>
+        <TabsContent value="history" className="mt-4"><HistoryTab /></TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
+  return (
+    <Card className="p-4">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className="mt-1 text-2xl font-semibold tracking-tight">{value}</div>
+      {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
+    </Card>
+  );
+}
+
+function OverviewTab() {
+  const q = useQuery({ queryKey: ["brain-overview"], queryFn: useServerFn(brainOverview) });
+  if (q.isLoading) return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />;
+  const d = q.data!;
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <Stat label="Saúde da IA (24h)" value={`${d.health}%`} hint={`${d.calls24h} chamadas`} />
+      <Stat label="Aprendizados" value={d.learnings} hint={`peso médio ${d.avgWeight}`} />
+      <Stat label="Regras ativas" value={`${d.activeRules}/${d.totalRules}`} />
+      <Stat label="Latência média" value={`${d.avgLatency}ms`} />
+      <Stat label="Sucessos totais" value={d.totalSuccess} />
+      <Stat label="Falhas totais" value={d.totalFail} />
+      <Stat label="Módulos OK" value={`${d.modulesOk}/${d.modules}`} />
+      <Stat label="Jobs ativos" value={d.jobsProcessing} hint={`${d.jobs} no total`} />
+    </div>
+  );
+}
+
+function MemoryTab() {
+  const q = useQuery({ queryKey: ["brain-memory"], queryFn: useServerFn(brainMemory) });
+  if (q.isLoading) return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />;
+  const rows = q.data ?? [];
+  return (
+    <Card className="p-0">
+      <ScrollArea className="h-[520px]">
+        <div className="divide-y">
+          {rows.length === 0 && <div className="p-6 text-sm text-muted-foreground">Sem aprendizados ainda.</div>}
+          {rows.map((r: any) => (
+            <div key={r.id} className="p-3 flex items-start gap-3">
+              <Badge variant="outline" className="mt-0.5 shrink-0">{r.category}</Badge>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-medium truncate">{r.pattern}</div>
+                <div className="mt-0.5 text-xs text-muted-foreground">
+                  {r.kind ?? "—"} · ✓ {r.success_count} · ✗ {r.fail_count} · peso {Number(r.weight).toFixed(2)}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </ScrollArea>
+    </Card>
+  );
+}
+
+function TrainingTab() {
+  const qc = useQueryClient();
+  const list = useQuery({ queryKey: ["brain-rules"], queryFn: useServerFn(brainRulesList) });
+  const createFn = useServerFn(brainRuleCreate);
+  const toggleFn = useServerFn(brainRuleToggle);
+  const delFn = useServerFn(brainRuleDelete);
+  const create = useMutation({
+    mutationFn: (d: any) => createFn({ data: d }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["brain-rules"] }),
+  });
+  const toggle = useMutation({
+    mutationFn: (d: any) => toggleFn({ data: d }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["brain-rules"] }),
+  });
+  const del = useMutation({
+    mutationFn: (id: string) => delFn({ data: { id } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["brain-rules"] }),
+  });
+
+  const [category, setCategory] = useState("landing");
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [priority, setPriority] = useState(0);
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+      <Card className="p-4 space-y-3 h-fit">
+        <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /><h2 className="font-medium">Nova diretriz</h2></div>
+        <div className="space-y-2">
+          <Label>Categoria</Label>
+          <Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="landing, sales, saas, ecommerce…" />
+        </div>
+        <div className="space-y-2">
+          <Label>Título</Label>
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Landing precisa de prova social" />
+        </div>
+        <div className="space-y-2">
+          <Label>Regra</Label>
+          <Textarea rows={5} value={content} onChange={(e) => setContent(e.target.value)}
+            placeholder="Toda landing de alta conversão deve ter prova social, benefícios claros, CTA estratégico e carregamento rápido." />
+        </div>
+        <div className="space-y-2">
+          <Label>Prioridade (0-100)</Label>
+          <Input type="number" min={0} max={100} value={priority} onChange={(e) => setPriority(Number(e.target.value) || 0)} />
+        </div>
+        <Button
+          className="w-full gap-2"
+          disabled={!title.trim() || !content.trim() || create.isPending}
+          onClick={() => create.mutate({ category, title, content, priority }, {
+            onSuccess: () => { setTitle(""); setContent(""); setPriority(0); },
+          })}
+        >
+          {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+          Adicionar regra
+        </Button>
+      </Card>
+
+      <Card className="p-0">
+        <ScrollArea className="h-[520px]">
+          <div className="divide-y">
+            {list.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
+            {list.data?.length === 0 && <div className="p-6 text-sm text-muted-foreground">Nenhuma regra cadastrada.</div>}
+            {list.data?.map((r: any) => (
+              <div key={r.id} className="p-3 flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Badge variant="outline">{r.category}</Badge>
+                    <span className="text-sm font-medium truncate">{r.title}</span>
+                    <span className="text-xs text-muted-foreground">P{r.priority}</span>
+                  </div>
+                  <div className="mt-1 text-xs text-muted-foreground whitespace-pre-wrap">{r.content}</div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Switch checked={r.active} onCheckedChange={(v) => toggle.mutate({ id: r.id, active: v })} />
+                  <Button variant="ghost" size="icon" onClick={() => del.mutate(r.id)}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </ScrollArea>
+      </Card>
+    </div>
+  );
+}
+
+function AITab() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["brain-ai"], queryFn: useServerFn(brainAIMonitor) });
+  const toggleFn = useServerFn(brainAIToggle);
+  const toggle = useMutation({
+    mutationFn: (d: any) => toggleFn({ data: d }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["brain-ai"] }),
+  });
+  if (q.isLoading) return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />;
+  const { toggles, stats } = q.data!;
+  const statByProv: Record<string, any> = Object.fromEntries(stats.map((s: any) => [s.provider, s]));
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {toggles.map((t: any) => {
+          const s = statByProv[t.provider] ?? { calls: 0, fails: 0, avgLatency: 0, cost: 0 };
+          return (
+            <Card key={t.provider} className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-medium capitalize">{t.provider}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {s.calls} chamadas · {s.fails} falhas · {s.avgLatency}ms · {s.cost} créd.
+                  </div>
+                </div>
+                <Switch checked={t.enabled} onCheckedChange={(v) => toggle.mutate({ provider: t.provider, enabled: v })} />
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function HistoryTab() {
+  const q = useQuery({ queryKey: ["brain-history"], queryFn: useServerFn(brainHistory) });
+  if (q.isLoading) return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />;
+  const rows = q.data ?? [];
+  return (
+    <Card className="p-0">
+      <ScrollArea className="h-[520px]">
+        <div className="divide-y">
+          {rows.length === 0 && <div className="p-6 text-sm text-muted-foreground">Sem eventos registrados.</div>}
+          {rows.map((r: any) => (
+            <div key={r.id} className="p-3">
+              <div className="flex items-center gap-2">
+                <Badge variant="outline">{r.event}</Badge>
+                <span className="text-sm font-medium">{r.title}</span>
+                <span className="ml-auto text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString("pt-BR")}</span>
+              </div>
+              {r.description && <div className="mt-1 text-xs text-muted-foreground whitespace-pre-wrap">{r.description}</div>}
+            </div>
+          ))}
+        </div>
+      </ScrollArea>
+    </Card>
+  );
+}

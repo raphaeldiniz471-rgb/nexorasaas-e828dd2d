@@ -33,6 +33,7 @@ import { Route as AuthenticatedPlanosRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedPagamentosRouteImport } from './routes/_authenticated/pagamentos'
 import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
+import { Route as AuthenticatedNexoraBrainRouteImport } from './routes/_authenticated/nexora-brain'
 import { Route as AuthenticatedMeusSitesRouteImport } from './routes/_authenticated/meus-sites'
 import { Route as AuthenticatedMensagensRouteImport } from './routes/_authenticated/mensagens'
 import { Route as AuthenticatedIaRouteImport } from './routes/_authenticated/ia'
@@ -190,6 +191,12 @@ const AuthenticatedOwnerRoute = AuthenticatedOwnerRouteImport.update({
   path: '/owner',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedNexoraBrainRoute =
+  AuthenticatedNexoraBrainRouteImport.update({
+    id: '/nexora-brain',
+    path: '/nexora-brain',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMeusSitesRoute = AuthenticatedMeusSitesRouteImport.update({
   id: '/meus-sites',
   path: '/meus-sites',
@@ -415,6 +422,7 @@ export interface FileRoutesByFullPath {
   '/ia': typeof AuthenticatedIaRoute
   '/mensagens': typeof AuthenticatedMensagensRoute
   '/meus-sites': typeof AuthenticatedMeusSitesRoute
+  '/nexora-brain': typeof AuthenticatedNexoraBrainRoute
   '/owner': typeof AuthenticatedOwnerRouteWithChildren
   '/pagamentos': typeof AuthenticatedPagamentosRoute
   '/perfil': typeof AuthenticatedPerfilRoute
@@ -475,6 +483,7 @@ export interface FileRoutesByTo {
   '/ia': typeof AuthenticatedIaRoute
   '/mensagens': typeof AuthenticatedMensagensRoute
   '/meus-sites': typeof AuthenticatedMeusSitesRoute
+  '/nexora-brain': typeof AuthenticatedNexoraBrainRoute
   '/owner': typeof AuthenticatedOwnerRouteWithChildren
   '/pagamentos': typeof AuthenticatedPagamentosRoute
   '/perfil': typeof AuthenticatedPerfilRoute
@@ -538,6 +547,7 @@ export interface FileRoutesById {
   '/_authenticated/ia': typeof AuthenticatedIaRoute
   '/_authenticated/mensagens': typeof AuthenticatedMensagensRoute
   '/_authenticated/meus-sites': typeof AuthenticatedMeusSitesRoute
+  '/_authenticated/nexora-brain': typeof AuthenticatedNexoraBrainRoute
   '/_authenticated/owner': typeof AuthenticatedOwnerRouteWithChildren
   '/_authenticated/pagamentos': typeof AuthenticatedPagamentosRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
@@ -601,6 +611,7 @@ export interface FileRouteTypes {
     | '/ia'
     | '/mensagens'
     | '/meus-sites'
+    | '/nexora-brain'
     | '/owner'
     | '/pagamentos'
     | '/perfil'
@@ -661,6 +672,7 @@ export interface FileRouteTypes {
     | '/ia'
     | '/mensagens'
     | '/meus-sites'
+    | '/nexora-brain'
     | '/owner'
     | '/pagamentos'
     | '/perfil'
@@ -723,6 +735,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ia'
     | '/_authenticated/mensagens'
     | '/_authenticated/meus-sites'
+    | '/_authenticated/nexora-brain'
     | '/_authenticated/owner'
     | '/_authenticated/pagamentos'
     | '/_authenticated/perfil'
@@ -959,6 +972,13 @@ declare module '@tanstack/react-router' {
       path: '/owner'
       fullPath: '/owner'
       preLoaderRoute: typeof AuthenticatedOwnerRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/nexora-brain': {
+      id: '/_authenticated/nexora-brain'
+      path: '/nexora-brain'
+      fullPath: '/nexora-brain'
+      preLoaderRoute: typeof AuthenticatedNexoraBrainRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/meus-sites': {
@@ -1277,6 +1297,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedIaRoute: typeof AuthenticatedIaRoute
   AuthenticatedMensagensRoute: typeof AuthenticatedMensagensRoute
   AuthenticatedMeusSitesRoute: typeof AuthenticatedMeusSitesRoute
+  AuthenticatedNexoraBrainRoute: typeof AuthenticatedNexoraBrainRoute
   AuthenticatedOwnerRoute: typeof AuthenticatedOwnerRouteWithChildren
   AuthenticatedPagamentosRoute: typeof AuthenticatedPagamentosRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
@@ -1305,6 +1326,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIaRoute: AuthenticatedIaRoute,
   AuthenticatedMensagensRoute: AuthenticatedMensagensRoute,
   AuthenticatedMeusSitesRoute: AuthenticatedMeusSitesRoute,
+  AuthenticatedNexoraBrainRoute: AuthenticatedNexoraBrainRoute,
   AuthenticatedOwnerRoute: AuthenticatedOwnerRouteWithChildren,
   AuthenticatedPagamentosRoute: AuthenticatedPagamentosRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,

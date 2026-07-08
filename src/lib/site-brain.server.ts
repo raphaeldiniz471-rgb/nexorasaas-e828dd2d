@@ -52,7 +52,7 @@ const NICHE_SECTIONS: Record<NicheKey, string[]> = {
   curso:       ["hero", "para quem é", "o que vai aprender", "módulos", "instrutor", "bônus", "depoimentos", "preço", "garantia", "faq", "cta"],
   imobiliaria: ["hero", "busca", "imóveis destaque", "regiões", "diferenciais", "depoimentos", "consultor", "contato"],
   influencer:  ["hero", "sobre", "trabalhos", "marcas", "mídia", "contato"],
-  landing:     ["hero", "problema", "solução", "benefícios", "social proof", "demonstração", "oferta", "faq", "cta final"],
+  landing:     ["hero com título impactante e subtítulo", "cta principal acima da dobra", "imagem/mockup/vídeo", "benefícios principais", "como funciona", "diferenciais", "prova social", "depoimentos", "logos de clientes", "estatísticas", "garantias", "faq", "formulário de conversão", "cta final", "rodapé simples"],
 };
 
 const NICHE_MOOD: Record<NicheKey, { palette: string; vibe: string }> = {

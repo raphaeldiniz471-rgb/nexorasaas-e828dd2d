@@ -971,6 +971,42 @@ export type Database = {
         }
         Relationships: []
       }
+      landing_leads: {
+        Row: {
+          company: string | null
+          created_at: string
+          email: string
+          id: string
+          message: string | null
+          name: string
+          source: string | null
+          user_agent: string | null
+          whatsapp: string | null
+        }
+        Insert: {
+          company?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          message?: string | null
+          name: string
+          source?: string | null
+          user_agent?: string | null
+          whatsapp?: string | null
+        }
+        Update: {
+          company?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          message?: string | null
+          name?: string
+          source?: string | null
+          user_agent?: string | null
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
       modules: {
         Row: {
           created_at: string

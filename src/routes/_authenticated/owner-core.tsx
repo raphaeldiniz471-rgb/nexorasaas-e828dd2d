@@ -75,27 +75,32 @@ function OwnerCoreShell() {
   }
 
   return (
-    <div className="min-h-dvh bg-[radial-gradient(ellipse_at_top,_rgba(34,211,238,0.08),transparent_50%),radial-gradient(ellipse_at_bottom_right,_rgba(168,85,247,0.08),transparent_50%)] bg-[#05070d] text-slate-100">
-      <header className="sticky top-0 z-30 border-b border-slate-800/60 bg-[#05070d]/85 backdrop-blur">
+    <div className="min-h-dvh bg-black text-slate-100">
+      <div className="pointer-events-none fixed inset-0 opacity-40"
+        style={{ backgroundImage: "radial-gradient(ellipse at top, rgba(34,211,238,0.08), transparent 55%), radial-gradient(ellipse at bottom right, rgba(168,85,247,0.06), transparent 55%)" }} />
+      <header className="sticky top-0 z-30 border-b border-white/5 bg-black/90 backdrop-blur-xl">
         <div className="mx-auto max-w-7xl px-4 py-3 flex items-center gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="relative h-9 w-9 rounded-xl bg-gradient-to-br from-cyan-500/30 to-violet-500/30 grid place-items-center ring-1 ring-cyan-400/30">
+            <div className="relative h-9 w-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 grid place-items-center ring-1 ring-cyan-400/30">
               <Brain className="h-5 w-5 text-cyan-300" />
               <span className="absolute inset-0 rounded-xl animate-pulse ring-1 ring-cyan-400/20" />
             </div>
             <div className="leading-tight">
-              <div className="text-sm font-semibold tracking-wider text-slate-100">NEXORA OWNER CORE</div>
-              <div className="text-[10px] uppercase tracking-[0.2em] text-cyan-400/70">Centro de Comando</div>
+              <div className="text-sm font-semibold tracking-[0.15em] text-slate-100">NEXORA OWNER CORE</div>
+              <div className="text-[10px] uppercase tracking-[0.25em] text-cyan-400/60">Centro de Comando</div>
             </div>
           </div>
           <Badge className="ml-2 bg-cyan-500/10 text-cyan-300 border-cyan-500/30 gap-1">
             <ShieldCheck className="h-3 w-3" /> OWNER_ROOT
           </Badge>
+          <span className="ml-3 hidden sm:inline-flex items-center gap-1.5 text-[10px] text-emerald-400/80 font-mono uppercase tracking-widest">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> live
+          </span>
           <div className="ml-auto flex items-center gap-1.5">
-            <Button variant="ghost" size="sm" asChild className="text-slate-400 hover:text-slate-100">
+            <Button variant="ghost" size="sm" asChild className="text-slate-400 hover:text-slate-100 hover:bg-white/5">
               <Link to="/dashboard"><ArrowLeft className="h-4 w-4 mr-1" /> SaaS</Link>
             </Button>
-            <Button variant="ghost" size="sm" onClick={signOut} className="text-slate-400 hover:text-slate-100">
+            <Button variant="ghost" size="sm" onClick={signOut} className="text-slate-400 hover:text-slate-100 hover:bg-white/5">
               <LogOut className="h-4 w-4 mr-1" /> Sair
             </Button>
           </div>
@@ -110,8 +115,8 @@ function OwnerCoreShell() {
                 onClick={() => setTab(t.key)}
                 className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition ${
                   active
-                    ? "bg-cyan-500/15 text-cyan-200 ring-1 ring-cyan-400/40"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                    ? "bg-white/5 text-cyan-200 ring-1 ring-cyan-400/30"
+                    : "text-slate-500 hover:text-slate-200 hover:bg-white/[0.03]"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" /> {t.label}
@@ -121,7 +126,7 @@ function OwnerCoreShell() {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6">
+      <main className="relative mx-auto max-w-7xl px-4 py-6">
         {tab === "brain" && <BrainTab />}
         {tab === "system" && <SystemTab />}
         {tab === "ai" && <AITab />}

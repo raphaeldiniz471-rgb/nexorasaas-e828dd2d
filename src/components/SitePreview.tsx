@@ -142,6 +142,16 @@ export function SitePreview({
       : spec.contact.email
         ? `mailto:${spec.contact.email}`
         : `mailto:contato@${spec.brand.toLowerCase().replace(/[^a-z0-9]+/g, "") || "site"}.com?subject=${encodeURIComponent("Contato via site - " + spec.brand)}`;
+  const resolveHref = (link?: string | null, fallback: string = contactHref) => {
+    const v = (link ?? "").trim();
+    if (!v) return { href: fallback, external: false };
+    if (/^(https?:)?\/\//i.test(v)) return { href: v, external: true };
+    if (v.startsWith("#") || v.startsWith("/") || v.startsWith("mailto:") || v.startsWith("tel:") || v.startsWith("https://wa.me/")) {
+      return { href: v, external: false };
+    }
+    return { href: `https://${v}`, external: true };
+  };
+  const extAttrs = (external: boolean) => external ? { target: "_blank", rel: "noopener noreferrer" } : {};
 
   const orderList = spec.style?.sectionOrder ?? ["hero", "gallery", "stats", "features", "testimonials", "faq", "cta", "footer"];
   const orderOf = (k: string) => {

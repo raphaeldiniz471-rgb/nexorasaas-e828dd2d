@@ -584,8 +584,10 @@ export function SitePreview({
             <p className="mx-auto mt-5 max-w-md text-sm md:text-base" style={{ color: p.muted }}>
               {spec.cta.sub}
             </p>
+            {(() => { const { href, external } = resolveHref((spec.cta as any).link); return (
             <a
-              href={contactHref}
+              href={href}
+              {...extAttrs(external)}
               className="nx-btn nx-grad-anim mt-9 inline-block rounded-full px-8 py-4 text-sm font-semibold"
               style={{
                 background: accentGrad,
@@ -595,6 +597,7 @@ export function SitePreview({
             >
               {spec.cta.button}
             </a>
+            ); })()}
             {(spec.contact.phone || spec.contact.email || spec.contact.address) && (
               <div className="mt-6 space-y-1 text-sm" style={{ color: p.muted }}>
                 {spec.contact.phone ? <div>{spec.contact.phone}</div> : null}

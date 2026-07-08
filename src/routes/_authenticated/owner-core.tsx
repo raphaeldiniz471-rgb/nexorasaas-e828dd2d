@@ -54,7 +54,7 @@ function OwnerCorePage() {
     if (typeof window !== "undefined") navigate({ to: "/dashboard", replace: true });
     return (
       <div className="grid place-items-center min-h-dvh bg-[#05070d] text-slate-200">
-        <Card className="p-8 text-center max-w-sm bg-slate-900/80 border-slate-800">
+        <Card className="p-8 text-center max-w-sm bg-slate-900/80 border-white/5">
           <ShieldCheck className="mx-auto h-10 w-10 text-slate-500" />
           <h1 className="mt-4 font-semibold">Acesso restrito</h1>
           <p className="mt-1 text-sm text-slate-400">Nexora Owner Core é exclusivo do proprietário.</p>
@@ -268,7 +268,7 @@ function AITab() {
         {toggles.map((t: any) => {
           const s = statByProv[t.provider] ?? { calls: 0, fails: 0, avgLatency: 0, cost: 0 };
           return (
-            <Card key={t.provider} className="p-4 bg-slate-900/60 border-slate-800">
+            <Card key={t.provider} className="p-4 bg-black/60 border-white/5">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="font-medium capitalize text-slate-100">{t.provider}</div>
@@ -305,16 +305,16 @@ function KnowledgeTab() {
   return (
     <Panel title="Base de Conhecimento" subtitle="Regras, diretrizes e estratégias" icon={BookOpen}>
       <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
-        <Card className="p-4 space-y-3 h-fit bg-slate-900/60 border-slate-800">
+        <Card className="p-4 space-y-3 h-fit bg-black/60 border-white/5">
           <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-cyan-400" /><h3 className="font-medium text-slate-100">Nova diretriz</h3></div>
           <div className="space-y-2"><Label className="text-slate-300">Categoria</Label>
-            <Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="landing, sales, saas…" className="bg-slate-950 border-slate-800" /></div>
+            <Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="landing, sales, saas…" className="bg-black border-white/5" /></div>
           <div className="space-y-2"><Label className="text-slate-300">Título</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} className="bg-slate-950 border-slate-800" /></div>
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} className="bg-black border-white/5" /></div>
           <div className="space-y-2"><Label className="text-slate-300">Regra</Label>
-            <Textarea rows={5} value={content} onChange={(e) => setContent(e.target.value)} className="bg-slate-950 border-slate-800" /></div>
+            <Textarea rows={5} value={content} onChange={(e) => setContent(e.target.value)} className="bg-black border-white/5" /></div>
           <div className="space-y-2"><Label className="text-slate-300">Prioridade (0-100)</Label>
-            <Input type="number" min={0} max={100} value={priority} onChange={(e) => setPriority(Number(e.target.value) || 0)} className="bg-slate-950 border-slate-800" /></div>
+            <Input type="number" min={0} max={100} value={priority} onChange={(e) => setPriority(Number(e.target.value) || 0)} className="bg-black border-white/5" /></div>
           <Button
             className="w-full gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950"
             disabled={!title.trim() || !content.trim() || create.isPending}
@@ -325,16 +325,16 @@ function KnowledgeTab() {
           </Button>
         </Card>
 
-        <Card className="p-0 bg-slate-900/60 border-slate-800">
+        <Card className="p-0 bg-black/60 border-white/5">
           <ScrollArea className="h-[520px]">
-            <div className="divide-y divide-slate-800">
+            <div className="divide-y divide-white/5">
               {list.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-cyan-400" /></div>}
               {list.data?.length === 0 && <div className="p-6 text-sm text-slate-500">Nenhuma regra cadastrada.</div>}
               {list.data?.map((r: any) => (
                 <div key={r.id} className="p-3 flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Badge variant="outline" className="border-slate-700 text-slate-300">{r.category}</Badge>
+                      <Badge variant="outline" className="border-white/10 text-slate-300">{r.category}</Badge>
                       <span className="text-sm font-medium truncate text-slate-100">{r.title}</span>
                       <span className="text-xs text-slate-500">P{r.priority}</span>
                     </div>
@@ -378,15 +378,15 @@ function EvolutionTab() {
       </Panel>
 
       <Panel title="Linha do Tempo da Nexora" subtitle="O que a IA aprendeu e mudou" icon={Sparkles}>
-        <Card className="p-0 bg-slate-900/60 border-slate-800">
+        <Card className="p-0 bg-black/60 border-white/5">
           <ScrollArea className="h-[420px]">
-            <div className="divide-y divide-slate-800">
+            <div className="divide-y divide-white/5">
               {history.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-cyan-400" /></div>}
               {history.data?.length === 0 && <div className="p-6 text-sm text-slate-500">Sem eventos registrados.</div>}
               {history.data?.map((r: any) => (
                 <div key={r.id} className="p-3">
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="border-slate-700 text-slate-300">{r.event}</Badge>
+                    <Badge variant="outline" className="border-white/10 text-slate-300">{r.event}</Badge>
                     <span className="text-sm font-medium text-slate-100">{r.title}</span>
                     <span className="ml-auto text-xs text-slate-500">{new Date(r.created_at).toLocaleString("pt-BR")}</span>
                   </div>
@@ -409,7 +409,7 @@ function MasterTab() {
     <>
       <Panel title="Controle Master" subtitle="Gestão exclusiva do dono" icon={ShieldCheck}>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Card className="p-4 bg-slate-900/60 border-slate-800">
+          <Card className="p-4 bg-black/60 border-white/5">
             <Users className="h-5 w-5 text-cyan-400 mb-2" />
             <div className="text-sm font-medium text-slate-100">Usuários & Permissões</div>
             <p className="mt-1 text-xs text-slate-500">Gerencie planos, roles e créditos.</p>
@@ -417,15 +417,15 @@ function MasterTab() {
               <Link to="/owner">Abrir painel</Link>
             </Button>
           </Card>
-          <Card className="p-4 bg-slate-900/60 border-slate-800">
+          <Card className="p-4 bg-black/60 border-white/5">
             <Activity className="h-5 w-5 text-emerald-400 mb-2" />
             <div className="text-sm font-medium text-slate-100">Saúde da Nexora</div>
             <p className="mt-1 text-xs text-slate-500">Monitoramento profundo do sistema.</p>
-            <Button asChild size="sm" variant="outline" className="mt-3 w-full border-slate-700 text-slate-200">
+            <Button asChild size="sm" variant="outline" className="mt-3 w-full border-white/10 text-slate-200">
               <Link to="/saude-nexora">Abrir diagnóstico</Link>
             </Button>
           </Card>
-          <Card className="p-4 bg-slate-900/60 border-slate-800">
+          <Card className="p-4 bg-black/60 border-white/5">
             <ShieldCheck className="h-5 w-5 text-amber-400 mb-2" />
             <div className="text-sm font-medium text-slate-100">Logs de Segurança</div>
             <p className="mt-1 text-xs text-slate-500">{security.data?.length ?? 0} eventos recentes.</p>
@@ -434,15 +434,15 @@ function MasterTab() {
       </Panel>
 
       <Panel title="Ações Administrativas" subtitle="Últimas operações">
-        <Card className="p-0 bg-slate-900/60 border-slate-800">
+        <Card className="p-0 bg-black/60 border-white/5">
           <ScrollArea className="h-[300px]">
-            <div className="divide-y divide-slate-800">
+            <div className="divide-y divide-white/5">
               {adminLog.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-cyan-400" /></div>}
               {adminLog.data?.length === 0 && <div className="p-6 text-sm text-slate-500">Sem ações registradas.</div>}
               {adminLog.data?.map((r: any) => (
                 <div key={r.id} className="p-3">
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="border-slate-700 text-slate-300">{r.action}</Badge>
+                    <Badge variant="outline" className="border-white/10 text-slate-300">{r.action}</Badge>
                     <span className="text-xs text-slate-400">{r.reason ?? "—"}</span>
                     <span className="ml-auto text-xs text-slate-500">{new Date(r.created_at).toLocaleString("pt-BR")}</span>
                   </div>
@@ -454,9 +454,9 @@ function MasterTab() {
       </Panel>
 
       <Panel title="Eventos de Segurança" subtitle="Auditoria crítica">
-        <Card className="p-0 bg-slate-900/60 border-slate-800">
+        <Card className="p-0 bg-black/60 border-white/5">
           <ScrollArea className="h-[300px]">
-            <div className="divide-y divide-slate-800">
+            <div className="divide-y divide-white/5">
               {security.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-cyan-400" /></div>}
               {security.data?.length === 0 && <div className="p-6 text-sm text-slate-500">Nenhum evento.</div>}
               {security.data?.map((r: any) => (

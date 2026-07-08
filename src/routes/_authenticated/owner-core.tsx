@@ -17,10 +17,11 @@ import {
 import { ownerCheck } from "@/lib/owner.functions";
 import {
   brainOverview, brainMemory, brainRulesList, brainRuleCreate,
-  brainRuleToggle, brainRuleDelete, brainAIMonitor, brainAIToggle, brainHistory,
+  brainRuleToggle, brainRuleDelete, brainAIMonitor, brainAIToggle, brainHistory, brainLiveFlow,
 } from "@/lib/nexora-brain.functions";
 import { ownerMetrics, ownerSecurityEvents, ownerAdminLog } from "@/lib/owner.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { NeuralGraph } from "@/components/owner/neural-graph";
 
 export const Route = createFileRoute("/_authenticated/owner-core")({
   component: OwnerCorePage,
@@ -53,7 +54,7 @@ function OwnerCorePage() {
     if (typeof window !== "undefined") navigate({ to: "/dashboard", replace: true });
     return (
       <div className="grid place-items-center min-h-dvh bg-[#05070d] text-slate-200">
-        <Card className="p-8 text-center max-w-sm bg-slate-900/80 border-slate-800">
+        <Card className="p-8 text-center max-w-sm bg-slate-900/80 border-white/5">
           <ShieldCheck className="mx-auto h-10 w-10 text-slate-500" />
           <h1 className="mt-4 font-semibold">Acesso restrito</h1>
           <p className="mt-1 text-sm text-slate-400">Nexora Owner Core é exclusivo do proprietário.</p>
@@ -74,27 +75,32 @@ function OwnerCoreShell() {
   }
 
   return (
-    <div className="min-h-dvh bg-[radial-gradient(ellipse_at_top,_rgba(34,211,238,0.08),transparent_50%),radial-gradient(ellipse_at_bottom_right,_rgba(168,85,247,0.08),transparent_50%)] bg-[#05070d] text-slate-100">
-      <header className="sticky top-0 z-30 border-b border-slate-800/60 bg-[#05070d]/85 backdrop-blur">
+    <div className="min-h-dvh bg-black text-slate-100">
+      <div className="pointer-events-none fixed inset-0 opacity-40"
+        style={{ backgroundImage: "radial-gradient(ellipse at top, rgba(34,211,238,0.08), transparent 55%), radial-gradient(ellipse at bottom right, rgba(168,85,247,0.06), transparent 55%)" }} />
+      <header className="sticky top-0 z-30 border-b border-white/5 bg-black/90 backdrop-blur-xl">
         <div className="mx-auto max-w-7xl px-4 py-3 flex items-center gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="relative h-9 w-9 rounded-xl bg-gradient-to-br from-cyan-500/30 to-violet-500/30 grid place-items-center ring-1 ring-cyan-400/30">
+            <div className="relative h-9 w-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 grid place-items-center ring-1 ring-cyan-400/30">
               <Brain className="h-5 w-5 text-cyan-300" />
               <span className="absolute inset-0 rounded-xl animate-pulse ring-1 ring-cyan-400/20" />
             </div>
             <div className="leading-tight">
-              <div className="text-sm font-semibold tracking-wider text-slate-100">NEXORA OWNER CORE</div>
-              <div className="text-[10px] uppercase tracking-[0.2em] text-cyan-400/70">Centro de Comando</div>
+              <div className="text-sm font-semibold tracking-[0.15em] text-slate-100">NEXORA OWNER CORE</div>
+              <div className="text-[10px] uppercase tracking-[0.25em] text-cyan-400/60">Centro de Comando</div>
             </div>
           </div>
           <Badge className="ml-2 bg-cyan-500/10 text-cyan-300 border-cyan-500/30 gap-1">
             <ShieldCheck className="h-3 w-3" /> OWNER_ROOT
           </Badge>
+          <span className="ml-3 hidden sm:inline-flex items-center gap-1.5 text-[10px] text-emerald-400/80 font-mono uppercase tracking-widest">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> live
+          </span>
           <div className="ml-auto flex items-center gap-1.5">
-            <Button variant="ghost" size="sm" asChild className="text-slate-400 hover:text-slate-100">
+            <Button variant="ghost" size="sm" asChild className="text-slate-400 hover:text-slate-100 hover:bg-white/5">
               <Link to="/dashboard"><ArrowLeft className="h-4 w-4 mr-1" /> SaaS</Link>
             </Button>
-            <Button variant="ghost" size="sm" onClick={signOut} className="text-slate-400 hover:text-slate-100">
+            <Button variant="ghost" size="sm" onClick={signOut} className="text-slate-400 hover:text-slate-100 hover:bg-white/5">
               <LogOut className="h-4 w-4 mr-1" /> Sair
             </Button>
           </div>
@@ -109,8 +115,8 @@ function OwnerCoreShell() {
                 onClick={() => setTab(t.key)}
                 className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition ${
                   active
-                    ? "bg-cyan-500/15 text-cyan-200 ring-1 ring-cyan-400/40"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                    ? "bg-white/5 text-cyan-200 ring-1 ring-cyan-400/30"
+                    : "text-slate-500 hover:text-slate-200 hover:bg-white/[0.03]"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" /> {t.label}
@@ -120,7 +126,7 @@ function OwnerCoreShell() {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6">
+      <main className="relative mx-auto max-w-7xl px-4 py-6">
         {tab === "brain" && <BrainTab />}
         {tab === "system" && <SystemTab />}
         {tab === "ai" && <AITab />}
@@ -132,13 +138,14 @@ function OwnerCoreShell() {
   );
 }
 
-function Panel({ title, subtitle, children, icon: Icon }: { title: string; subtitle?: string; children: React.ReactNode; icon?: typeof Brain }) {
+function Panel({ title, subtitle, children, icon: Icon, right }: { title: string; subtitle?: string; children: React.ReactNode; icon?: typeof Brain; right?: React.ReactNode }) {
   return (
     <section className="mb-6">
       <header className="mb-3 flex items-center gap-2">
         {Icon && <Icon className="h-4 w-4 text-cyan-400" />}
         <h2 className="text-sm font-semibold tracking-wide text-slate-100">{title}</h2>
         {subtitle && <span className="text-xs text-slate-500">— {subtitle}</span>}
+        {right && <div className="ml-auto">{right}</div>}
       </header>
       {children}
     </section>
@@ -147,7 +154,7 @@ function Panel({ title, subtitle, children, icon: Icon }: { title: string; subti
 
 function Metric({ label, value, hint, accent }: { label: string; value: string | number; hint?: string; accent?: string }) {
   return (
-    <Card className="p-4 bg-slate-900/60 border-slate-800 backdrop-blur">
+    <Card className="p-4 bg-black/60 border-white/5 backdrop-blur">
       <div className="text-[10px] uppercase tracking-widest text-slate-500">{label}</div>
       <div className={`mt-1 text-2xl font-semibold ${accent ?? "text-slate-100"}`}>{value}</div>
       {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}
@@ -156,12 +163,23 @@ function Metric({ label, value, hint, accent }: { label: string; value: string |
 }
 
 function BrainTab() {
-  const overview = useQuery({ queryKey: ["brain-overview"], queryFn: useServerFn(brainOverview) });
+  const overview = useQuery({
+    queryKey: ["brain-overview"], queryFn: useServerFn(brainOverview), refetchInterval: 5000,
+  });
   const memory = useQuery({ queryKey: ["brain-memory"], queryFn: useServerFn(brainMemory) });
+  const live = useQuery({
+    queryKey: ["brain-live"], queryFn: useServerFn(brainLiveFlow), refetchInterval: 3000,
+  });
+
+  const liveBadge = (
+    <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-emerald-400/80">
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> tempo real
+    </span>
+  );
 
   return (
     <>
-      <Panel title="Estado da Inteligência" subtitle="Visão em tempo real" icon={Brain}>
+      <Panel title="Estado da Inteligência" subtitle="Visão em tempo real" icon={Brain} right={liveBadge}>
         {overview.isLoading ? (
           <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
         ) : (
@@ -174,32 +192,29 @@ function BrainTab() {
         )}
       </Panel>
 
-      <Panel title="Rede Neural" subtitle="Inteligências conectadas" icon={Sparkles}>
-        <div className="grid gap-2 grid-cols-2 sm:grid-cols-4 lg:grid-cols-7">
-          {["Design", "Copy", "Código", "CRO", "Marketing", "Criativos", "Análise"].map((n, i) => (
-            <div key={n} className="relative p-4 rounded-xl bg-slate-900/50 border border-slate-800 text-center overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 to-violet-500/5" />
-              <div className="relative">
-                <div className="mx-auto h-8 w-8 rounded-full bg-cyan-500/10 grid place-items-center ring-1 ring-cyan-400/30 mb-2">
-                  <span className="text-[10px] font-bold text-cyan-300">IA{i + 1}</span>
-                </div>
-                <div className="text-xs font-medium text-slate-200">{n}</div>
-                <div className="mt-1 text-[9px] uppercase tracking-widest text-emerald-400/70">● online</div>
-              </div>
-            </div>
-          ))}
-        </div>
+      <Panel title="Rede Neural" subtitle="Fluxo vivo — provedores, módulos e chamadas" icon={Sparkles} right={liveBadge}>
+        {live.isLoading || !live.data ? (
+          <div className="h-[420px] grid place-items-center bg-black rounded-2xl border border-white/5">
+            <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
+          </div>
+        ) : (
+          <NeuralGraph
+            providers={live.data.providers as any}
+            calls={live.data.calls as any}
+            modules={live.data.modules as any}
+          />
+        )}
       </Panel>
 
       <Panel title="Memória Acumulada" subtitle="Padrões aprendidos" icon={BookOpen}>
-        <Card className="p-0 bg-slate-900/60 border-slate-800">
+        <Card className="p-0 bg-black/60 border-white/5">
           <ScrollArea className="h-[380px]">
-            <div className="divide-y divide-slate-800">
+            <div className="divide-y divide-white/5">
               {memory.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-cyan-400" /></div>}
               {memory.data?.length === 0 && <div className="p-6 text-sm text-slate-500">Sem aprendizados ainda.</div>}
               {memory.data?.map((r: any) => (
                 <div key={r.id} className="p-3 flex items-start gap-3">
-                  <Badge variant="outline" className="mt-0.5 shrink-0 border-slate-700 text-slate-300">{r.category}</Badge>
+                  <Badge variant="outline" className="mt-0.5 shrink-0 border-white/10 text-slate-300">{r.category}</Badge>
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium truncate text-slate-100">{r.pattern}</div>
                     <div className="mt-0.5 text-xs text-slate-500">
@@ -253,7 +268,7 @@ function AITab() {
         {toggles.map((t: any) => {
           const s = statByProv[t.provider] ?? { calls: 0, fails: 0, avgLatency: 0, cost: 0 };
           return (
-            <Card key={t.provider} className="p-4 bg-slate-900/60 border-slate-800">
+            <Card key={t.provider} className="p-4 bg-black/60 border-white/5">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="font-medium capitalize text-slate-100">{t.provider}</div>
@@ -290,16 +305,16 @@ function KnowledgeTab() {
   return (
     <Panel title="Base de Conhecimento" subtitle="Regras, diretrizes e estratégias" icon={BookOpen}>
       <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
-        <Card className="p-4 space-y-3 h-fit bg-slate-900/60 border-slate-800">
+        <Card className="p-4 space-y-3 h-fit bg-black/60 border-white/5">
           <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-cyan-400" /><h3 className="font-medium text-slate-100">Nova diretriz</h3></div>
           <div className="space-y-2"><Label className="text-slate-300">Categoria</Label>
-            <Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="landing, sales, saas…" className="bg-slate-950 border-slate-800" /></div>
+            <Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="landing, sales, saas…" className="bg-black border-white/5" /></div>
           <div className="space-y-2"><Label className="text-slate-300">Título</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} className="bg-slate-950 border-slate-800" /></div>
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} className="bg-black border-white/5" /></div>
           <div className="space-y-2"><Label className="text-slate-300">Regra</Label>
-            <Textarea rows={5} value={content} onChange={(e) => setContent(e.target.value)} className="bg-slate-950 border-slate-800" /></div>
+            <Textarea rows={5} value={content} onChange={(e) => setContent(e.target.value)} className="bg-black border-white/5" /></div>
           <div className="space-y-2"><Label className="text-slate-300">Prioridade (0-100)</Label>
-            <Input type="number" min={0} max={100} value={priority} onChange={(e) => setPriority(Number(e.target.value) || 0)} className="bg-slate-950 border-slate-800" /></div>
+            <Input type="number" min={0} max={100} value={priority} onChange={(e) => setPriority(Number(e.target.value) || 0)} className="bg-black border-white/5" /></div>
           <Button
             className="w-full gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950"
             disabled={!title.trim() || !content.trim() || create.isPending}
@@ -310,16 +325,16 @@ function KnowledgeTab() {
           </Button>
         </Card>
 
-        <Card className="p-0 bg-slate-900/60 border-slate-800">
+        <Card className="p-0 bg-black/60 border-white/5">
           <ScrollArea className="h-[520px]">
-            <div className="divide-y divide-slate-800">
+            <div className="divide-y divide-white/5">
               {list.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-cyan-400" /></div>}
               {list.data?.length === 0 && <div className="p-6 text-sm text-slate-500">Nenhuma regra cadastrada.</div>}
               {list.data?.map((r: any) => (
                 <div key={r.id} className="p-3 flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Badge variant="outline" className="border-slate-700 text-slate-300">{r.category}</Badge>
+                      <Badge variant="outline" className="border-white/10 text-slate-300">{r.category}</Badge>
                       <span className="text-sm font-medium truncate text-slate-100">{r.title}</span>
                       <span className="text-xs text-slate-500">P{r.priority}</span>
                     </div>
@@ -363,15 +378,15 @@ function EvolutionTab() {
       </Panel>
 
       <Panel title="Linha do Tempo da Nexora" subtitle="O que a IA aprendeu e mudou" icon={Sparkles}>
-        <Card className="p-0 bg-slate-900/60 border-slate-800">
+        <Card className="p-0 bg-black/60 border-white/5">
           <ScrollArea className="h-[420px]">
-            <div className="divide-y divide-slate-800">
+            <div className="divide-y divide-white/5">
               {history.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-cyan-400" /></div>}
               {history.data?.length === 0 && <div className="p-6 text-sm text-slate-500">Sem eventos registrados.</div>}
               {history.data?.map((r: any) => (
                 <div key={r.id} className="p-3">
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="border-slate-700 text-slate-300">{r.event}</Badge>
+                    <Badge variant="outline" className="border-white/10 text-slate-300">{r.event}</Badge>
                     <span className="text-sm font-medium text-slate-100">{r.title}</span>
                     <span className="ml-auto text-xs text-slate-500">{new Date(r.created_at).toLocaleString("pt-BR")}</span>
                   </div>
@@ -394,7 +409,7 @@ function MasterTab() {
     <>
       <Panel title="Controle Master" subtitle="Gestão exclusiva do dono" icon={ShieldCheck}>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Card className="p-4 bg-slate-900/60 border-slate-800">
+          <Card className="p-4 bg-black/60 border-white/5">
             <Users className="h-5 w-5 text-cyan-400 mb-2" />
             <div className="text-sm font-medium text-slate-100">Usuários & Permissões</div>
             <p className="mt-1 text-xs text-slate-500">Gerencie planos, roles e créditos.</p>
@@ -402,15 +417,15 @@ function MasterTab() {
               <Link to="/owner">Abrir painel</Link>
             </Button>
           </Card>
-          <Card className="p-4 bg-slate-900/60 border-slate-800">
+          <Card className="p-4 bg-black/60 border-white/5">
             <Activity className="h-5 w-5 text-emerald-400 mb-2" />
             <div className="text-sm font-medium text-slate-100">Saúde da Nexora</div>
             <p className="mt-1 text-xs text-slate-500">Monitoramento profundo do sistema.</p>
-            <Button asChild size="sm" variant="outline" className="mt-3 w-full border-slate-700 text-slate-200">
+            <Button asChild size="sm" variant="outline" className="mt-3 w-full border-white/10 text-slate-200">
               <Link to="/saude-nexora">Abrir diagnóstico</Link>
             </Button>
           </Card>
-          <Card className="p-4 bg-slate-900/60 border-slate-800">
+          <Card className="p-4 bg-black/60 border-white/5">
             <ShieldCheck className="h-5 w-5 text-amber-400 mb-2" />
             <div className="text-sm font-medium text-slate-100">Logs de Segurança</div>
             <p className="mt-1 text-xs text-slate-500">{security.data?.length ?? 0} eventos recentes.</p>
@@ -419,15 +434,15 @@ function MasterTab() {
       </Panel>
 
       <Panel title="Ações Administrativas" subtitle="Últimas operações">
-        <Card className="p-0 bg-slate-900/60 border-slate-800">
+        <Card className="p-0 bg-black/60 border-white/5">
           <ScrollArea className="h-[300px]">
-            <div className="divide-y divide-slate-800">
+            <div className="divide-y divide-white/5">
               {adminLog.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-cyan-400" /></div>}
               {adminLog.data?.length === 0 && <div className="p-6 text-sm text-slate-500">Sem ações registradas.</div>}
               {adminLog.data?.map((r: any) => (
                 <div key={r.id} className="p-3">
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="border-slate-700 text-slate-300">{r.action}</Badge>
+                    <Badge variant="outline" className="border-white/10 text-slate-300">{r.action}</Badge>
                     <span className="text-xs text-slate-400">{r.reason ?? "—"}</span>
                     <span className="ml-auto text-xs text-slate-500">{new Date(r.created_at).toLocaleString("pt-BR")}</span>
                   </div>
@@ -439,9 +454,9 @@ function MasterTab() {
       </Panel>
 
       <Panel title="Eventos de Segurança" subtitle="Auditoria crítica">
-        <Card className="p-0 bg-slate-900/60 border-slate-800">
+        <Card className="p-0 bg-black/60 border-white/5">
           <ScrollArea className="h-[300px]">
-            <div className="divide-y divide-slate-800">
+            <div className="divide-y divide-white/5">
               {security.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-cyan-400" /></div>}
               {security.data?.length === 0 && <div className="p-6 text-sm text-slate-500">Nenhum evento.</div>}
               {security.data?.map((r: any) => (

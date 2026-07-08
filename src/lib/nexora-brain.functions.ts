@@ -162,3 +162,48 @@ export const brainHistory = createServerFn({ method: "GET" })
     const { data } = await supabaseAdmin.from("nexora_brain_history").select("*").order("created_at", { ascending: false }).limit(100);
     return data ?? [];
   });
+
+export const brainLiveFlow = createServerFn({ method: "GET" })
+  .middleware([requireVerifiedAuth])
+  .handler(async ({ context }) => {
+    await ensureOwner(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const [{ data: calls }, { data: jobs }, { data: modules }, { data: toggles }] = await Promise.all([
+      supabaseAdmin
+        .from("ai_gateway_calls")
+        .select("id, provider, model, status, latency_ms, cost_credits, task_type, created_at")
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .limit(40),
+      supabaseAdmin
+        .from("nexora_creative_jobs")
+        .select("id, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(10),
+      supabaseAdmin.from("nexora_health_modules").select("id, name, status"),
+      supabaseAdmin.from("nexora_brain_ai_toggles").select("provider, enabled"),
+    ]);
+    const c = calls ?? [];
+    const perProvider: Record<string, { provider: string; calls: number; fails: number; latency: number; enabled: boolean }> = {};
+    for (const t of toggles ?? []) {
+      perProvider[(t as any).provider] = { provider: (t as any).provider, calls: 0, fails: 0, latency: 0, enabled: (t as any).enabled };
+    }
+    for (const r of c) {
+      const p = (r as any).provider ?? "desconhecido";
+      perProvider[p] ??= { provider: p, calls: 0, fails: 0, latency: 0, enabled: true };
+      perProvider[p].calls += 1;
+      if ((r as any).status && (r as any).status !== "success" && (r as any).status !== "ok") perProvider[p].fails += 1;
+      perProvider[p].latency += Number((r as any).latency_ms ?? 0);
+    }
+    const providers = Object.values(perProvider).map((p) => ({
+      ...p, avgLatency: p.calls ? Math.round(p.latency / p.calls) : 0,
+    }));
+    return {
+      now: Date.now(),
+      calls: c,
+      jobs: jobs ?? [],
+      modules: modules ?? [],
+      providers,
+    };
+  });

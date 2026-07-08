@@ -14,13 +14,16 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthedLayout() {
-  const isBuilder = useRouterState({
-    select: (router) => router.location.pathname === "/ai-builder",
+  const isFullscreen = useRouterState({
+    select: (router) =>
+      router.location.pathname === "/ai-builder" ||
+      router.location.pathname === "/owner-core" ||
+      router.location.pathname.startsWith("/owner-core/"),
   });
 
-  if (isBuilder) {
+  if (isFullscreen) {
     return (
-      <div className="h-dvh w-screen overflow-hidden bg-background">
+      <div className="h-dvh w-screen overflow-auto bg-background">
         <Outlet />
       </div>
     );

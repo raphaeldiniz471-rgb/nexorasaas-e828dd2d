@@ -123,26 +123,16 @@ export function AppSidebar() {
         </SidebarGroup>
 
 
-        {isAdmin && (
+        {isOwner && (
           <SidebarGroup>
-            <SidebarGroupLabel>Admin</SidebarGroupLabel>
+            <SidebarGroupLabel>Owner</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {isOwner && (
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild isActive={isActive("/owner")}>
-                      <Link to="/owner" className="flex items-center gap-2">
-                        <Crown className="h-4 w-4 text-amber-300" />
-                        {!collapsed && <span>👑 Painel do Dono</span>}
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )}
                 <SidebarMenuItem>
-                  <SidebarMenuButton asChild isActive={isActive("/saude-nexora")}>
-                    <Link to="/saude-nexora" className="flex items-center gap-2">
-                      <Activity className="h-4 w-4" />
-                      {!collapsed && <span>🩺 Saúde da Nexora</span>}
+                  <SidebarMenuButton asChild isActive={isActive("/owner-core")}>
+                    <Link to="/owner-core" className="flex items-center gap-2">
+                      <Crown className="h-4 w-4 text-amber-300" />
+                      {!collapsed && <span>🧠 Owner Core</span>}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

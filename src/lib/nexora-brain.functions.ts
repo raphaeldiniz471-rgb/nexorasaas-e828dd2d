@@ -12,7 +12,7 @@ async function ensureOwner(userId: string) {
 async function logHistory(actorId: string, event: string, title: string, description?: string, metadata: Record<string, unknown> = {}) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin.from("nexora_brain_history").insert({
-    event, title, description: description ?? null, metadata, actor_id: actorId,
+    event, title, description: description ?? null, metadata: metadata as never, actor_id: actorId,
   });
 }
 

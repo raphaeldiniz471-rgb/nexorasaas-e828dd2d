@@ -142,6 +142,16 @@ export function SitePreview({
       : spec.contact.email
         ? `mailto:${spec.contact.email}`
         : `mailto:contato@${spec.brand.toLowerCase().replace(/[^a-z0-9]+/g, "") || "site"}.com?subject=${encodeURIComponent("Contato via site - " + spec.brand)}`;
+  const resolveHref = (link?: string | null, fallback: string = contactHref) => {
+    const v = (link ?? "").trim();
+    if (!v) return { href: fallback, external: false };
+    if (/^(https?:)?\/\//i.test(v)) return { href: v, external: true };
+    if (v.startsWith("#") || v.startsWith("/") || v.startsWith("mailto:") || v.startsWith("tel:") || v.startsWith("https://wa.me/")) {
+      return { href: v, external: false };
+    }
+    return { href: `https://${v}`, external: true };
+  };
+  const extAttrs = (external: boolean) => external ? { target: "_blank", rel: "noopener noreferrer" } : {};
 
   const orderList = spec.style?.sectionOrder ?? ["hero", "gallery", "stats", "features", "testimonials", "faq", "cta", "footer"];
   const orderOf = (k: string) => {
@@ -348,28 +358,37 @@ export function SitePreview({
       )}
 
       {spec.images?.gallery?.length ? (
-        <section style={{ order: orderOf("gallery") }} className={`px-8 ${spec.style?.density === "compact" ? "py-10" : "py-20"}`} data-reveal>
-          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 md:grid-cols-3">
-            {spec.images.gallery.map((src, i) => (
-              <div
-                key={i}
-                data-reveal
-                data-delay={i * 80}
-                className="nx-card group relative overflow-hidden rounded-2xl border"
-                style={{ borderColor: `${p.text}14` }}
-              >
-                <img
-                  src={sanitizeImageUrl(src)}
-                  alt=""
-                  loading="lazy"
-                  className="h-64 w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
+        <section style={{ order: orderOf("gallery") }} className={`px-4 sm:px-8 ${spec.style?.density === "compact" ? "py-10" : "py-20"}`} data-reveal>
+          <div className="mx-auto grid max-w-6xl auto-rows-[140px] grid-cols-2 gap-3 sm:auto-rows-[180px] sm:gap-4 md:grid-cols-4 md:auto-rows-[200px]">
+            {spec.images.gallery.map((src, i) => {
+              // padrão de mosaico: destaque a cada 5 imagens, alturas variadas
+              const mod = i % 6;
+              const spanClass =
+                mod === 0 ? "row-span-2 col-span-2" :
+                mod === 3 ? "md:row-span-2" :
+                mod === 4 ? "md:col-span-2" :
+                "";
+              return (
                 <div
-                  className="pointer-events-none absolute inset-0"
-                  style={{ background: `linear-gradient(180deg, transparent 55%, ${p.bg}aa)` }}
-                />
-              </div>
-            ))}
+                  key={i}
+                  data-reveal
+                  data-delay={i * 60}
+                  className={`nx-card group relative overflow-hidden rounded-2xl border ${spanClass}`}
+                  style={{ borderColor: `${p.text}14` }}
+                >
+                  <img
+                    src={sanitizeImageUrl(src)}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-0"
+                    style={{ background: `linear-gradient(180deg, transparent 55%, ${p.bg}aa)` }}
+                  />
+                </div>
+              );
+            })}
           </div>
         </section>
       ) : null}
@@ -574,8 +593,10 @@ export function SitePreview({
             <p className="mx-auto mt-5 max-w-md text-sm md:text-base" style={{ color: p.muted }}>
               {spec.cta.sub}
             </p>
+            {(() => { const { href, external } = resolveHref((spec.cta as any).link); return (
             <a
-              href={contactHref}
+              href={href}
+              {...extAttrs(external)}
               className="nx-btn nx-grad-anim mt-9 inline-block rounded-full px-8 py-4 text-sm font-semibold"
               style={{
                 background: accentGrad,
@@ -585,6 +606,7 @@ export function SitePreview({
             >
               {spec.cta.button}
             </a>
+            ); })()}
             {(spec.contact.phone || spec.contact.email || spec.contact.address) && (
               <div className="mt-6 space-y-1 text-sm" style={{ color: p.muted }}>
                 {spec.contact.phone ? <div>{spec.contact.phone}</div> : null}
@@ -677,7 +699,9 @@ export function SitePreview({
         <section id="ctaMid" style={{ order: orderOf("ctaMid") }} className="px-8 py-16 text-center" data-reveal>
           <div className="mx-auto max-w-3xl rounded-3xl border p-10" style={{ background: `linear-gradient(135deg, ${p.accent}1a, ${p.surface}cc)`, borderColor: `${p.accent}44` }}>
             <h3 className="text-2xl font-bold md:text-3xl">{spec.sales.ctaMid.headline}</h3>
-            <a href="#offer" className="nx-btn nx-grad-anim mt-6 inline-block px-7 py-3.5 text-sm font-semibold" style={{ background: accentBg, color: accentColor, border: accentBorder, borderRadius: btnRadius, boxShadow: `0 20px 60px -15px ${p.accent}` }}>{spec.sales.ctaMid.button}</a>
+            {(() => { const { href, external } = resolveHref((spec.sales!.ctaMid as any).link, "#offer"); return (
+              <a href={href} {...extAttrs(external)} className="nx-btn nx-grad-anim mt-6 inline-block px-7 py-3.5 text-sm font-semibold" style={{ background: accentBg, color: accentColor, border: accentBorder, borderRadius: btnRadius, boxShadow: `0 20px 60px -15px ${p.accent}` }}>{spec.sales!.ctaMid!.button}</a>
+            ); })()}
           </div>
         </section>
       )}
@@ -729,7 +753,9 @@ export function SitePreview({
                   <li key={i} className="flex items-start gap-2"><span style={{ color: p.accent }}>✓</span><span>{c}</span></li>
                 ))}
               </ul>
-              <a href={contactHref} className="nx-btn nx-grad-anim mt-9 inline-block px-9 py-4 text-base font-bold" style={{ background: accentGrad, color: p.bg, borderRadius: btnRadius, boxShadow: `0 24px 60px -15px ${p.accent}` }}>{spec.sales.offer.button}</a>
+              {(() => { const { href, external } = resolveHref((spec.sales!.offer as any).link); return (
+                <a href={href} {...extAttrs(external)} className="nx-btn nx-grad-anim mt-9 inline-block px-9 py-4 text-base font-bold" style={{ background: accentGrad, color: p.bg, borderRadius: btnRadius, boxShadow: `0 24px 60px -15px ${p.accent}` }}>{spec.sales!.offer!.button}</a>
+              ); })()}
             </div>
           </div>
         </section>

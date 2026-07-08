@@ -19,10 +19,12 @@ export function isWebCategory(c: string | null | undefined): c is (typeof WEB_CA
 export function normalizePipelineCategory(c: string | null | undefined): PipelineCategory | null {
   const value = (c ?? "").toLowerCase().trim();
   if (!value) return null;
+  // Categorias de página/site sempre permanecem como "web" — nunca viram SaaS/ecommerce.
+  if (["web", "landing", "sales", "vendas", "pagina-de-vendas", "página-de-vendas", "site", "institucional", "portfolio", "portfólio", "one-page", "onepage", "hotsite", "vsl"].includes(value)) return "web";
   if (["app", "aplicativo", "mobile", "software", "plataforma"].includes(value)) return "saas";
   if (["loja", "loja-online", "loja_virtual", "commerce"].includes(value)) return "ecommerce";
   if (["crm", "erp", "sistema", "sistema-interno", "gestao", "gestão"].includes(value)) return "internal";
-  if (isSystemCategory(value) || isWebCategory(value)) return value;
+  if (isSystemCategory(value) || isWebCategory(value)) return value as PipelineCategory;
   return null;
 }
 

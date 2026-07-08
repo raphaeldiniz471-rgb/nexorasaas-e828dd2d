@@ -61,7 +61,7 @@ function Dashboard() {
     staleTime: 60_000,
   });
   useEffect(() => {
-    if (isOwner) navigate({ to: "/owner", replace: true });
+    if (isOwner) navigate({ to: "/owner-core", replace: true });
   }, [isOwner, navigate]);
   const { data: profile } = useQuery({
     queryKey: ["profile-greeting"],

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,12 +10,16 @@ import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useServerFn } from "@tanstack/react-start";
+import { simulateChatbot } from "@/lib/chatbot-simulate.functions";
 import {
   Bot, Palette, Sparkles, Brain, Layers, ShieldCheck, Languages,
   BookOpen, Headphones, FlaskConical, Plus, Trash2, Save, Edit3,
-  FileText, Image as ImageIcon, Mic, MessageSquare, ScrollText,
+  FileText, Image as ImageIcon, Mic, MessageSquare, ScrollText, Send, Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
+
 
 const STORAGE_KEY = "nexora_owner_chatbot_config_v1";
 
@@ -162,6 +166,60 @@ function SliderRow({ label, value, onChange, hint }: { label: string; value: num
 export function ChatbotConfigPage() {
   const [cfg, setCfg] = useState<Config>(DEFAULT_CONFIG);
   const [loaded, setLoaded] = useState(false);
+  const [simOpen, setSimOpen] = useState(false);
+  const [simMsgs, setSimMsgs] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
+  const [simInput, setSimInput] = useState("");
+  const [simLoading, setSimLoading] = useState(false);
+  const simScrollRef = useRef<HTMLDivElement>(null);
+  const runSim = useServerFn(simulateChatbot);
+
+  const openSim = () => {
+    setSimMsgs(cfg.greeting ? [{ role: "assistant", content: cfg.greeting }] : []);
+    setSimInput("");
+    setSimOpen(true);
+  };
+
+  const sendSim = async () => {
+    const text = simInput.trim();
+    if (!text || simLoading) return;
+    const next = [...simMsgs, { role: "user" as const, content: text }];
+    setSimMsgs(next);
+    setSimInput("");
+    setSimLoading(true);
+    try {
+      const { reply } = await runSim({
+        data: {
+          message: text,
+          history: simMsgs.slice(-10),
+          config: {
+            displayName: cfg.displayName,
+            personality: cfg.personality,
+            tone: cfg.tone,
+            goal: cfg.goal,
+            commStyle: cfg.commStyle,
+            greeting: cfg.greeting,
+            language: cfg.language,
+            bannedWords: cfg.bannedWords,
+            requiredWords: cfg.requiredWords,
+            emojisAllowed: cfg.emojisAllowed,
+            slangAllowed: cfg.slangAllowed,
+            maxLength: cfg.maxLength,
+            creativity: cfg.creativity,
+            precision: cfg.precision,
+            rules: cfg.rules.map((r) => ({ name: r.name, active: r.active, priority: r.priority })),
+          },
+        },
+      });
+      setSimMsgs([...next, { role: "assistant", content: reply }]);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha na simulação");
+      setSimMsgs(next);
+    } finally {
+      setSimLoading(false);
+      setTimeout(() => simScrollRef.current?.scrollTo({ top: 9e6, behavior: "smooth" }), 50);
+    }
+  };
+
 
   useEffect(() => {
     try {
@@ -447,19 +505,20 @@ export function ChatbotConfigPage() {
         <Section n={10} title="Testes" icon={FlaskConical}>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              { label: "Testar Assistente", icon: Bot },
-              { label: "Simular Conversa", icon: MessageSquare },
-              { label: "Testar Documento", icon: FileText },
-              { label: "Testar Imagem", icon: ImageIcon },
-              { label: "Testar Áudio", icon: Mic },
-              { label: "Visualizar Logs", icon: ScrollText },
+              { label: "Testar Assistente", icon: Bot, action: openSim },
+              { label: "Simular Conversa", icon: MessageSquare, action: openSim },
+              { label: "Testar Documento", icon: FileText, action: () => toast("Testar Documento — em breve") },
+              { label: "Testar Imagem", icon: ImageIcon, action: () => toast("Testar Imagem — em breve") },
+              { label: "Testar Áudio", icon: Mic, action: () => toast("Testar Áudio — em breve") },
+              { label: "Visualizar Logs", icon: ScrollText, action: () => toast("Visualizar Logs — em breve") },
             ].map((t) => (
-              <Button key={t.label} variant="outline" className="justify-start border-white/10 bg-black/40 hover:bg-cyan-500/5" onClick={() => toast(`${t.label} — em breve`)}>
+              <Button key={t.label} variant="outline" className="justify-start border-white/10 bg-black/40 hover:bg-cyan-500/5" onClick={t.action}>
                 <t.icon className="h-4 w-4 mr-2 text-cyan-300" /> {t.label}
               </Button>
             ))}
           </div>
         </Section>
+
       </div>
 
       {/* RIGHT: Preview */}
@@ -515,6 +574,58 @@ export function ChatbotConfigPage() {
           <div className="mt-3 text-center text-[10px] text-slate-500">A prévia atualiza em tempo real conforme você altera as configurações.</div>
         </Card>
       </div>
+
+      <Dialog open={simOpen} onOpenChange={setSimOpen}>
+        <DialogContent className="max-w-lg p-0 gap-0 bg-black/95 border-white/10 overflow-hidden">
+          <DialogHeader className="p-0">
+            <div className="p-4 flex items-center gap-3" style={{ background: `linear-gradient(135deg, ${cfg.colorPrimary}, ${cfg.colorSecondary})` }}>
+              <div className="h-10 w-10 rounded-full bg-white/20 grid place-items-center text-white font-semibold">
+                {cfg.avatarUrl ? <img src={cfg.avatarUrl} alt="" className="h-full w-full rounded-full object-cover" /> : "N"}
+              </div>
+              <div className="flex-1 min-w-0 text-left">
+                <DialogTitle className="text-white text-sm truncate">{cfg.displayName}</DialogTitle>
+                <div className="text-white/80 text-[11px]">Simulação ao vivo · {cfg.personality}</div>
+              </div>
+            </div>
+          </DialogHeader>
+          <div ref={simScrollRef} className="h-[400px] overflow-y-auto bg-slate-50 p-4 space-y-3">
+            {simMsgs.length === 0 && (
+              <div className="text-center text-xs text-slate-500 pt-16">Envie uma mensagem para testar seu chatbot com as configurações atuais.</div>
+            )}
+            {simMsgs.map((m, i) => (
+              <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                <div
+                  className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow-sm ${m.role === "user" ? "text-white rounded-tr-sm" : "bg-white border border-slate-200 text-slate-800 rounded-tl-sm"}`}
+                  style={m.role === "user" ? { background: cfg.colorPrimary } : undefined}
+                >
+                  {m.content}
+                </div>
+              </div>
+            ))}
+            {simLoading && (
+              <div className="flex justify-start">
+                <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-3 py-2 text-sm text-slate-500">
+                  <Loader2 className="h-4 w-4 animate-spin inline mr-2" />digitando…
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="p-3 border-t border-white/10 bg-black/60 flex items-center gap-2">
+            <Input
+              value={simInput}
+              onChange={(e) => setSimInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendSim(); } }}
+              placeholder="Digite sua mensagem…"
+              className="bg-black/40 border-white/10"
+              disabled={simLoading}
+            />
+            <Button onClick={sendSim} disabled={simLoading || !simInput.trim()} size="icon" style={{ background: cfg.colorPrimary }}>
+              {simLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
+
 }

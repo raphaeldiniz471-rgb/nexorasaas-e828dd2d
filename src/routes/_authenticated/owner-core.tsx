@@ -24,6 +24,7 @@ import {
 import { ownerMetrics, ownerSecurityEvents, ownerAdminLog } from "@/lib/owner.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { NeuralGraph } from "@/components/owner/neural-graph";
+import { SUB_BRAINS, type SubBrain } from "@/lib/sub-brains-catalog";
 
 export const Route = createFileRoute("/_authenticated/owner-core")({
   component: OwnerCorePage,

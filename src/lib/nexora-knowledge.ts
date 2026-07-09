@@ -183,6 +183,150 @@ export const NEXORA_KB: NexoraKBEntry[] = [
     content:
       "A Nexora recebe atualizações constantes. Sempre que uma novidade é lançada, ela aparece automaticamente na sua conta — não precisa reinstalar nada.",
   },
+  {
+    title: "Como funciona a IA da Nexora",
+    keywords: "ia, inteligência artificial, como funciona ia, ai builder, gerar com ia",
+    content:
+      "A IA da Nexora entende o objetivo do seu projeto e gera estrutura, textos, imagens e sugestões de design. Você mantém controle total: pode aceitar, editar ou refazer qualquer bloco pelo editor visual.",
+  },
+  {
+    title: "Diferença entre plano gratuito e Pro",
+    keywords: "diferença, comparar planos, gratuito vs pro, o que muda, vale a pena",
+    content:
+      "No gratuito você cria, testa, publica em subdomínio Nexora e usa recursos essenciais. No Pro você libera domínio próprio, mais projetos, mais criativos, mais armazenamento e recursos avançados de IA. Só faz sentido migrar quando o gratuito ficar apertado.",
+  },
+  {
+    title: "Como conectar meu domínio",
+    keywords: "como conectar dominio, apontar dns, dns, cname, registro.br, godaddy",
+    content:
+      "Vá em Configurações → Domínios, clique em \"Conectar domínio\", informe o endereço (ex.: seusite.com) e siga as instruções de DNS mostradas na tela (normalmente um registro A ou CNAME). A propagação pode levar de minutos até algumas horas.",
+  },
+  {
+    title: "Meu site não está aparecendo online",
+    keywords: "site fora do ar, não abre, não carrega, offline, erro publicação",
+    content:
+      "Verifique se você clicou em \"Publicar\" e se o status está como Publicado. Se conectou um domínio próprio, aguarde a propagação de DNS. Ainda assim, tente abrir em uma aba anônima para descartar cache do navegador.",
+  },
+  {
+    title: "Como editar textos e imagens",
+    keywords: "editar texto, trocar imagem, mudar foto, alterar conteúdo, personalizar bloco",
+    content:
+      "No editor, clique diretamente no texto para escrever, ou na imagem para trocar por upload, biblioteca ou gerar uma nova com IA. Tudo é salvo automaticamente.",
+  },
+  {
+    title: "Como mudar cores e fontes",
+    keywords: "mudar cor, cores, paleta, fontes, tipografia, tema",
+    content:
+      "No editor abra o painel de Design (ou Tema) e ajuste cores primária, secundária, fundo e tipografia. As mudanças aplicam ao site inteiro instantaneamente.",
+  },
+  {
+    title: "Como adicionar seções e blocos",
+    keywords: "adicionar seção, novo bloco, incluir bloco, seções extras",
+    content:
+      "No editor clique em \"+\" entre as seções, escolha o tipo de bloco (hero, features, depoimentos, FAQ, CTA, formulário, etc.) e ele entra pronto. Depois é só personalizar.",
+  },
+  {
+    title: "Formulários e captura de leads",
+    keywords: "formulário, capturar lead, contato, inscrição, newsletter",
+    content:
+      "Adicione um bloco de formulário e configure os campos (nome, e-mail, telefone, mensagem). Os envios ficam salvos na sua área de Leads e você pode exportar quando quiser.",
+  },
+  {
+    title: "SEO — como aparecer no Google",
+    keywords: "seo, google, aparecer no google, ranquear, título da página, meta descrição",
+    content:
+      "Cada página tem campos de SEO: título, descrição e imagem de compartilhamento. Preencha-os em Configurações da página. A Nexora também gera sitemap e URLs amigáveis automaticamente.",
+  },
+  {
+    title: "Como funcionam os créditos de IA",
+    keywords: "créditos, creditos, consumo, cotas, limite ia",
+    content:
+      "Cada geração de site, imagem ou criativo consome créditos. Você vê seu saldo no Dashboard. No Plano Pro os créditos são bem maiores.",
+  },
+  {
+    title: "Excluir projeto ou conta",
+    keywords: "excluir projeto, apagar projeto, deletar conta, excluir conta, remover",
+    content:
+      "Para apagar um projeto: abra o projeto → Configurações → Excluir. Para excluir sua conta: Configurações da conta → Excluir conta. Essa ação é definitiva.",
+  },
+  {
+    title: "Recuperar projeto excluído",
+    keywords: "recuperar projeto, restaurar, apaguei sem querer, voltar projeto",
+    content:
+      "Projetos excluídos ficam por um tempo limitado na Lixeira do Dashboard. Se ainda estiver lá, é só clicar em \"Restaurar\". Depois desse prazo a exclusão é definitiva.",
+  },
+  {
+    title: "Trocar e-mail ou senha",
+    keywords: "trocar email, alterar senha, mudar login, atualizar conta",
+    content:
+      "Em Configurações da conta você pode alterar seu e-mail, senha, foto e dados de perfil a qualquer momento.",
+  },
+  {
+    title: "Nota fiscal e faturas",
+    keywords: "nota fiscal, nf, fatura, recibo, comprovante",
+    content:
+      "As faturas do Plano Pro ficam disponíveis em Configurações → Pagamentos → Histórico. Você pode baixá-las quando precisar.",
+  },
+  {
+    title: "Reembolso",
+    keywords: "reembolso, devolução, estorno, cancelar cobrança",
+    content:
+      "Pedidos de reembolso seguem a política vigente informada no ato da assinatura. Me passe o motivo e a data do pagamento que eu encaminho para o time responsável.",
+  },
+  {
+    title: "Integrações",
+    keywords: "integração, integrações, api, webhook, zapier, ferramentas externas",
+    content:
+      "A Nexora suporta integrações via formulários, links externos e webhooks. Integrações avançadas com APIs de terceiros estão sendo expandidas — me diga a ferramenta que você usa que eu confirmo o suporte.",
+  },
+  {
+    title: "Idiomas do site",
+    keywords: "idioma, tradução, multilíngue, inglês, espanhol",
+    content:
+      "Você pode escrever o conteúdo em qualquer idioma. A IA gera textos no idioma que você pedir. Suporte a múltiplos idiomas dentro do mesmo site está em evolução.",
+  },
+  {
+    title: "Site responsivo (celular)",
+    keywords: "celular, mobile, responsivo, smartphone, ajustar mobile",
+    content:
+      "Todos os sites gerados são responsivos por padrão. No editor você pode alternar entre visualização desktop e mobile para ajustar detalhes específicos de cada tela.",
+  },
+  {
+    title: "Analytics e métricas",
+    keywords: "analytics, métricas, visitas, estatísticas, dados do site",
+    content:
+      "Cada projeto tem um painel com visitas, origem do tráfego e conversões básicas. Para relatórios avançados, você pode conectar Google Analytics nas configurações da página.",
+  },
+  {
+    title: "Como pedir uma funcionalidade",
+    keywords: "sugestão, sugestão de recurso, feature request, pedir novidade",
+    content:
+      "Adoramos sugestões! Me conte o que você gostaria de ver na plataforma que eu registro seu feedback para o time de produto.",
+  },
+  {
+    title: "Segurança do site publicado",
+    keywords: "https, ssl, certificado, seguro, cadeado",
+    content:
+      "Todo site publicado na Nexora recebe certificado HTTPS automaticamente, incluindo domínios próprios conectados corretamente.",
+  },
+  {
+    title: "Duplicar projeto",
+    keywords: "duplicar, copiar projeto, clonar, replicar site",
+    content:
+      "No Dashboard, clique nos três pontos do projeto e escolha \"Duplicar\". Ele cria uma cópia independente que você pode editar sem afetar o original.",
+  },
+  {
+    title: "Backup e versões",
+    keywords: "backup, versão, versões, restaurar versão, histórico",
+    content:
+      "A Nexora mantém histórico de alterações do projeto. Você pode voltar para uma versão anterior pelo menu de histórico do editor.",
+  },
+  {
+    title: "Contato comercial",
+    keywords: "contato comercial, vendas, empresa, parceria",
+    content:
+      "Para conversas comerciais, parcerias ou uso corporativo, me passe seu nome, empresa e um resumo do que precisa que eu direciono para o time responsável.",
+  },
 ];
 
 /**

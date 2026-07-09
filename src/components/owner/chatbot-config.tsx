@@ -267,9 +267,20 @@ export function ChatbotConfigPage() {
 
   const addKB = () => {
     const id = `k${Date.now()}`;
-    patch({ kb: [...cfg.kb, { id, type: "Documento", title: "Novo conteúdo" }] });
+    patch({ kb: [...cfg.kb, { id, type: "Documento", title: "Novo conteúdo", content: "", keywords: "" }] });
   };
   const removeKB = (id: string) => patch({ kb: cfg.kb.filter((k) => k.id !== id) });
+  const updateKB = (id: string, u: Partial<KBItem>) =>
+    patch({ kb: cfg.kb.map((k) => (k.id === id ? { ...k, ...u } : k)) });
+
+  const addTrigger = () => {
+    const id = `t${Date.now()}`;
+    patch({ triggers: [...cfg.triggers, { id, match: "", mode: "contains", response: "", active: true, priority: "media" }] });
+  };
+  const removeTrigger = (id: string) => patch({ triggers: cfg.triggers.filter((t) => t.id !== id) });
+  const updateTrigger = (id: string, u: Partial<Trigger>) =>
+    patch({ triggers: cfg.triggers.map((t) => (t.id === id ? { ...t, ...u } : t)) });
+
 
   const statusColor = useMemo(() => {
     if (cfg.status === "ativo") return "bg-emerald-500";

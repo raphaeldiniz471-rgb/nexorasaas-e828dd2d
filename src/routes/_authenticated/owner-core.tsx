@@ -42,10 +42,11 @@ type ViewKey =
   | "crm" | "crm.templates"
   | "projects" | "creatives"
   | "db.backend"
-  | "rules.area"
+  | "rules.global" | "rules.area"
   | "analytics"
   | "logs.performance"
   | "security.backups" | "security.global";
+
 
 type NavChild = { key: ViewKey; label: string; icon: typeof Brain };
 type NavNode = { key: ViewKey; label: string; icon: typeof Brain; children?: NavChild[] };

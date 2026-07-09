@@ -278,8 +278,8 @@ function SubBrainsTab() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {SUB_BRAINS.map((s) => {
           const Icon = s.icon;
-          const mod = (live.data?.modules ?? []).find((m: any) => m.name?.toLowerCase().includes(s.id));
-          const ok = !mod || mod.status === "ok" || mod.status === "healthy";
+          const mod = (live.data?.modules ?? []).find((m: any) => m.name?.toLowerCase().includes(s.id)) as any;
+          const ok = !mod || mod?.status === "ok" || mod?.status === "healthy";
           return (
             <button key={s.id} onClick={() => setSelected(s.id)} className="text-left">
               <Card className="p-4 bg-black/60 border-white/5 hover:border-cyan-400/30 transition h-full">

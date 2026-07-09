@@ -170,7 +170,6 @@ export function ChatbotConfigPage() {
   const [simInput, setSimInput] = useState("");
   const [simLoading, setSimLoading] = useState(false);
   const simScrollRef = useRef<HTMLDivElement>(null);
-  const runSim = useServerFn(simulateChatbot);
 
   const openSim = () => {
     setSimMsgs(cfg.greeting ? [{ role: "assistant", content: cfg.greeting }] : []);
@@ -186,29 +185,32 @@ export function ChatbotConfigPage() {
     setSimInput("");
     setSimLoading(true);
     try {
-      const { reply } = await runSim({
-        data: {
-          message: text,
-          history: simMsgs.slice(-10),
-          config: {
-            displayName: cfg.displayName,
-            personality: cfg.personality,
-            tone: cfg.tone,
-            goal: cfg.goal,
-            commStyle: cfg.commStyle,
-            greeting: cfg.greeting,
-            language: cfg.language,
-            bannedWords: cfg.bannedWords,
-            requiredWords: cfg.requiredWords,
-            emojisAllowed: cfg.emojisAllowed,
-            slangAllowed: cfg.slangAllowed,
-            maxLength: cfg.maxLength,
-            creativity: cfg.creativity,
-            precision: cfg.precision,
-            rules: cfg.rules.map((r) => ({ name: r.name, active: r.active, priority: r.priority })),
-          },
-        },
+      const reply = localBrainReply(text, simMsgs.slice(-10), {
+        displayName: cfg.displayName,
+        personality: cfg.personality,
+        tone: cfg.tone,
+        goal: cfg.goal,
+        commStyle: cfg.commStyle,
+        greeting: cfg.greeting,
+        welcome: cfg.welcome,
+        language: cfg.language,
+        bannedWords: cfg.bannedWords,
+        requiredWords: cfg.requiredWords,
+        emojisAllowed: cfg.emojisAllowed,
+        slangAllowed: cfg.slangAllowed,
+        maxLength: cfg.maxLength,
+        creativity: cfg.creativity,
+        precision: cfg.precision,
+        transferHuman: cfg.transferHuman,
+        hours: cfg.hours,
+        awayMessage: cfg.awayMessage,
+        firstMessage: cfg.firstMessage,
+        lastMessage: cfg.lastMessage,
+        rules: cfg.rules.map((r) => ({ name: r.name, active: r.active, priority: r.priority, content: r.content })),
+        kb: cfg.kb.map((k) => ({ title: k.title, type: k.type })),
       });
+      // pequeno delay para UX
+      await new Promise((r) => setTimeout(r, 250));
       setSimMsgs([...next, { role: "assistant", content: reply }]);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha na simulação");
@@ -218,6 +220,7 @@ export function ChatbotConfigPage() {
       setTimeout(() => simScrollRef.current?.scrollTo({ top: 9e6, behavior: "smooth" }), 50);
     }
   };
+
 
 
   useEffect(() => {

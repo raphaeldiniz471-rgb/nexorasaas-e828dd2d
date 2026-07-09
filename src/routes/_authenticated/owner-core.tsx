@@ -25,6 +25,7 @@ import { ownerMetrics, ownerSecurityEvents, ownerAdminLog } from "@/lib/owner.fu
 import { ownerChatbotData, ownerMessagesData, ownerCrmData, ownerBackupsData } from "@/lib/owner-tabs.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { NeuralGraph } from "@/components/owner/neural-graph";
+import { RadialBrainMap, NeuralFlowStrip, SubBrainSidePanel } from "@/components/owner/radial-brain-map";
 import { SUB_BRAINS, type SubBrain } from "@/lib/sub-brains-catalog";
 
 export const Route = createFileRoute("/_authenticated/owner-core")({
@@ -351,40 +352,17 @@ function DetailCard({ title, items }: { title: string; items: string[] }) {
 
 function NeuralConnectionTab() {
   const live = useQuery({ queryKey: ["brain-live"], queryFn: useServerFn(brainLiveFlow), refetchInterval: 3000 });
+  const [selected, setSelected] = useState<string | null>(null);
   return (
-    <>
-      <Panel title="Conexão Neural" subtitle="Cérebro principal, subcérebros e módulos" icon={Sparkles}>
-        {live.isLoading || !live.data ? (
-          <div className="h-[420px] grid place-items-center bg-black rounded-2xl border border-white/5">
-            <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
-          </div>
-        ) : (
-          <NeuralGraph providers={live.data.providers as any} calls={live.data.calls as any} modules={live.data.modules as any} />
-        )}
-      </Panel>
-      <Panel title="Conexões por Subcérebro" subtitle="Módulos, APIs, bancos e IAs" icon={Network}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {SUB_BRAINS.map((s) => {
-            const Icon = s.icon;
-            return (
-              <Card key={s.id} className="p-4 bg-black/60 border-white/5">
-                <div className="flex items-center gap-2 mb-2">
-                  <Icon className="h-4 w-4 text-cyan-400" />
-                  <div className="text-sm font-medium text-slate-100">{s.name}</div>
-                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                </div>
-                <div className="space-y-1.5">
-                  <ConnRow label="APIs" items={s.apis} tint="text-cyan-300" />
-                  <ConnRow label="IA" items={s.ai} tint="text-violet-300" />
-                  <ConnRow label="Serviços" items={s.services.slice(0, 4)} tint="text-emerald-300" />
-                  <ConnRow label="Módulos" items={s.modules} tint="text-amber-300" />
-                </div>
-              </Card>
-            );
-          })}
+    <Panel title="Conexão Neural" subtitle="Sinapses vivas entre cérebro principal e subcérebros" icon={Sparkles}>
+      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+        <div>
+          <RadialBrainMap live={live.data as any} selectedId={selected} onSelect={setSelected} variant="connections" />
+          <NeuralFlowStrip live={live.data as any} />
         </div>
-      </Panel>
-    </>
+        <SubBrainSidePanel subId={selected} live={live.data as any} />
+      </div>
+    </Panel>
   );
 }
 
@@ -469,6 +447,7 @@ function BrainTab() {
   const live = useQuery({
     queryKey: ["brain-live"], queryFn: useServerFn(brainLiveFlow), refetchInterval: 3000,
   });
+  const [selected, setSelected] = useState<string | null>(null);
 
   const liveBadge = (
     <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-emerald-400/80">
@@ -491,38 +470,13 @@ function BrainTab() {
         )}
       </Panel>
 
-      <Panel title="Rede Neural" subtitle="Fluxo vivo — provedores, módulos e chamadas" icon={Sparkles} right={liveBadge}>
-        {live.isLoading || !live.data ? (
-          <div className="h-[420px] grid place-items-center bg-black rounded-2xl border border-white/5">
-            <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
+      <Panel title="Cérebro Principal da Nexora" subtitle="Orquestrando todos os subcérebros e sistemas" icon={Sparkles} right={liveBadge}>
+        <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+          <div>
+            <RadialBrainMap live={live.data as any} selectedId={selected} onSelect={setSelected} />
+            <NeuralFlowStrip live={live.data as any} />
           </div>
-        ) : (
-          <NeuralGraph
-            providers={live.data.providers as any}
-            calls={live.data.calls as any}
-            modules={live.data.modules as any}
-          />
-        )}
-      </Panel>
-
-      <Panel title="Orquestração Viva" subtitle="Subcérebros, filas e IAs" icon={Network} right={liveBadge}>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Metric label="Subcérebros" value={SUB_BRAINS.length} accent="text-cyan-300" />
-          <Metric label="Módulos conectados" value={live.data?.modules?.length ?? 0} />
-          <Metric label="Filas / Jobs" value={overview.data?.jobsProcessing ?? 0} hint={`${overview.data?.jobs ?? 0} totais`} />
-          <Metric label="IAs ativas" value={(live.data?.providers ?? []).filter((p: any) => p.enabled).length} accent="text-violet-300" />
-        </div>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {SUB_BRAINS.slice(0, 6).map((s) => {
-            const Icon = s.icon;
-            return (
-              <div key={s.id} className="flex items-center gap-2 rounded-lg bg-black/40 border border-white/5 px-3 py-2">
-                <Icon className="h-3.5 w-3.5 text-cyan-400" />
-                <span className="text-xs text-slate-200 flex-1 truncate">{s.name}</span>
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              </div>
-            );
-          })}
+          <SubBrainSidePanel subId={selected} live={live.data as any} />
         </div>
       </Panel>
 

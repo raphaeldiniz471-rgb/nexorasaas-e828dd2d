@@ -10,6 +10,7 @@
  *
  * Zero dependências, zero rede, zero custo.
  */
+import { NEXORA_KB } from "@/lib/nexora-knowledge";
 
 export interface LocalBrainConfig {
   displayName: string;
@@ -87,11 +88,15 @@ function detectIntent(text: string): Intent {
 }
 
 function findKB(text: string, kb: LocalBrainConfig["kb"]): { title: string; content?: string } | null {
-  if (!kb?.length) return null;
+  const merged: NonNullable<LocalBrainConfig["kb"]> = [
+    ...(kb ?? []),
+    ...NEXORA_KB.map((k) => ({ title: k.title, content: k.content, keywords: k.keywords })),
+  ];
+  if (!merged.length) return null;
   const t = norm(text);
   const tokens = t.split(/\s+/).filter((w) => w.length > 3);
   let best: { title: string; content?: string; score: number } | null = null;
-  for (const item of kb) {
+  for (const item of merged) {
     const title = norm(item.title || "");
     const kws = (item.keywords || "").split(/[,;\n]/).map((s) => norm(s.trim())).filter(Boolean);
     let score = 0;
@@ -267,7 +272,7 @@ export function localBrainReply(
       core = `Eu que agradeço${userName ? `, ${userName}` : ""}! Fico feliz em poder ajudar. Precisando de mais alguma coisa, é só me chamar.`;
       break;
     case "preco":
-      core = `${ackPhrase(userName)} Você mencionou "${topic}". Trabalhamos com planos flexíveis, ajustados ao seu perfil. Prefere que eu envie uma proposta detalhada ou que te encaminhe para a página de planos?`;
+      core = `${ackPhrase(userName)} A Nexora tem um plano gratuito para você começar sem custo e o Plano Pro a partir de R$ 29,90/mês, que libera recursos extras (mais projetos, domínio próprio, mais IA e menos limitações). Quer que eu te explique qual faz mais sentido para o seu uso?`;
       break;
     case "agendar":
       core = `${ackPhrase(userName)} Ficarei feliz em agendar. Poderia me informar uma data e horário de preferência? Assim confirmo a reunião com o time.`;

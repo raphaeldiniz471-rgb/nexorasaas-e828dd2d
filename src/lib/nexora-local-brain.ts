@@ -10,6 +10,7 @@
  *
  * Zero dependências, zero rede, zero custo.
  */
+import { NEXORA_KB } from "@/lib/nexora-knowledge";
 
 export interface LocalBrainConfig {
   displayName: string;

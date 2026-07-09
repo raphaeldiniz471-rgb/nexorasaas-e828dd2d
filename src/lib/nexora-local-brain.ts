@@ -234,10 +234,26 @@ export function localBrainReply(
     );
   }
 
+  // 1) Gatilhos personalizados (controle total do OWNER — prioridade máxima)
+  const triggered = matchTrigger(message, cfg.triggers);
+  if (triggered) {
+    let out = triggered;
+    if (userName) out = out.replace(/\{nome\}/gi, userName);
+    out = out.replace(/\{assistente\}/gi, cfg.displayName);
+    return stylize(out, cfg);
+  }
+
   const kbHit = findKB(message, cfg.kb);
   const intent = detectIntent(message);
   const topic = summarizeTopic(message);
   const question = isQuestion(message);
+
+  // 2) KB com conteúdo é resposta autoritativa quando não é saudação/despedida
+  if (kbHit && kbHit.content && kbHit.content.trim().length > 0 && intent !== "saudacao" && intent !== "despedida" && intent !== "agradecimento") {
+    const prefix = userName ? `${userName}, ` : "";
+    return stylize(`${prefix}${kbHit.content.trim()}`, cfg);
+  }
+
 
   let core = "";
   switch (intent) {

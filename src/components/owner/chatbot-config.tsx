@@ -166,6 +166,60 @@ function SliderRow({ label, value, onChange, hint }: { label: string; value: num
 export function ChatbotConfigPage() {
   const [cfg, setCfg] = useState<Config>(DEFAULT_CONFIG);
   const [loaded, setLoaded] = useState(false);
+  const [simOpen, setSimOpen] = useState(false);
+  const [simMsgs, setSimMsgs] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
+  const [simInput, setSimInput] = useState("");
+  const [simLoading, setSimLoading] = useState(false);
+  const simScrollRef = useRef<HTMLDivElement>(null);
+  const runSim = useServerFn(simulateChatbot);
+
+  const openSim = () => {
+    setSimMsgs(cfg.greeting ? [{ role: "assistant", content: cfg.greeting }] : []);
+    setSimInput("");
+    setSimOpen(true);
+  };
+
+  const sendSim = async () => {
+    const text = simInput.trim();
+    if (!text || simLoading) return;
+    const next = [...simMsgs, { role: "user" as const, content: text }];
+    setSimMsgs(next);
+    setSimInput("");
+    setSimLoading(true);
+    try {
+      const { reply } = await runSim({
+        data: {
+          message: text,
+          history: simMsgs.slice(-10),
+          config: {
+            displayName: cfg.displayName,
+            personality: cfg.personality,
+            tone: cfg.tone,
+            goal: cfg.goal,
+            commStyle: cfg.commStyle,
+            greeting: cfg.greeting,
+            language: cfg.language,
+            bannedWords: cfg.bannedWords,
+            requiredWords: cfg.requiredWords,
+            emojisAllowed: cfg.emojisAllowed,
+            slangAllowed: cfg.slangAllowed,
+            maxLength: cfg.maxLength,
+            creativity: cfg.creativity,
+            precision: cfg.precision,
+            rules: cfg.rules.map((r) => ({ name: r.name, active: r.active, priority: r.priority })),
+          },
+        },
+      });
+      setSimMsgs([...next, { role: "assistant", content: reply }]);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha na simulação");
+      setSimMsgs(next);
+    } finally {
+      setSimLoading(false);
+      setTimeout(() => simScrollRef.current?.scrollTo({ top: 9e6, behavior: "smooth" }), 50);
+    }
+  };
+
 
   useEffect(() => {
     try {

@@ -509,9 +509,14 @@ export function ChatbotConfigPage() {
         </Section>
 
         <Section n={8} title="Base de Conhecimento" icon={BookOpen} right={
-          <Button size="sm" variant="outline" onClick={addKB} className="border-white/10 bg-black/40">
-            <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar
-          </Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={loadOfficialKB} className="border-cyan-500/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20">
+              <Sparkles className="h-3.5 w-3.5 mr-1" /> Carregar biblioteca Nexora
+            </Button>
+            <Button size="sm" variant="outline" onClick={addKB} className="border-white/10 bg-black/40">
+              <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar
+            </Button>
+          </div>
         }>
           <div className="mb-3 text-[11px] text-slate-500">
             Cadastre o repertório do chatbot. Ele usa <span className="text-cyan-300">palavras‑chave</span> para decidir quando responder com o <span className="text-cyan-300">conteúdo</span> de cada item.

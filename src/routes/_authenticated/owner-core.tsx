@@ -30,6 +30,7 @@ import { SUB_BRAINS, type SubBrain } from "@/lib/sub-brains-catalog";
 import { Mensagens } from "@/routes/_authenticated/mensagens";
 import { CriativosPage } from "@/routes/_authenticated/criativos";
 import { BuilderPage } from "@/routes/_authenticated/ai-builder";
+import { OwnerDatabaseBrowser } from "@/components/owner/database-browser";
 
 export const Route = createFileRoute("/_authenticated/owner-core")({
   component: OwnerCorePage,

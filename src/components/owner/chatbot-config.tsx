@@ -114,9 +114,14 @@ const DEFAULT_CONFIG: Config = {
   slangAllowed: false,
   maxLength: 500,
   kb: [
-    { id: "k1", type: "FAQ", title: "Perguntas frequentes" },
-    { id: "k2", type: "Produtos", title: "Catálogo Nexora" },
+    { id: "k1", type: "FAQ", title: "Perguntas frequentes", content: "", keywords: "faq, dúvidas, perguntas" },
+    { id: "k2", type: "Produtos", title: "Catálogo Nexora", content: "", keywords: "produto, catálogo, soluções" },
   ],
+  triggers: [
+    { id: "t1", match: "quero falar com humano", mode: "contains", response: "Claro, {nome}! Vou te transferir para um atendente agora mesmo.", active: true, priority: "alta" },
+    { id: "t2", match: "quanto custa", mode: "contains", response: "Nossos planos começam a partir de R$ 97/mês. Posso te enviar a proposta completa?", active: true, priority: "alta" },
+  ],
+
   transferHuman: true,
   hours: "Seg-Sex 09:00-18:00",
   awayMessage: "No momento estamos fora do horário. Retornaremos em breve.",

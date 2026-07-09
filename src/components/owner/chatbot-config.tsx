@@ -71,10 +71,13 @@ type Config = {
   maxLength: number;
   // 8
   kb: KBItem[];
+  // 8b — Respostas personalizadas (gatilhos)
+  triggers: Trigger[];
   // 9
   transferHuman: boolean;
   hours: string;
   awayMessage: string;
+
   firstMessage: string;
   lastMessage: string;
 };

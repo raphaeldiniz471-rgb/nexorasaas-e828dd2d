@@ -189,8 +189,13 @@ export interface GenerateOptions {
   cacheTtlMs?: number;
   /** Aplica rate limit por userId. Default true. */
   rateLimit?: boolean;
+  /** Categoria para hard-enforcement das regras do Cérebro (ex: 'landing', 'chatbot'). */
+  ruleCategory?: string;
+  /** Rótulo da ação bloqueada (para o log de violações). */
+  ruleAction?: string;
   request: Omit<Parameters<typeof generateText>[0], "model">;
 }
+
 
 export interface GenerateResult {
   text: string;
@@ -208,11 +213,30 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
     throw new Error("RATE_LIMIT: muitas requisições, tente em alguns segundos");
   }
 
+  // Hard enforcement de regras do Cérebro (globais + por área).
+  if (opts.ruleCategory) {
+    const req = opts.request as { prompt?: string; messages?: Array<{ content?: unknown }> };
+    let text = typeof req.prompt === "string" ? req.prompt : "";
+    if (Array.isArray(req.messages)) {
+      text += "\n" + req.messages.map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content ?? ""))).join("\n");
+    }
+    if (text.trim()) {
+      const { enforceRules } = await import("@/lib/nexora-brain-enforce.server");
+      await enforceRules({
+        category: opts.ruleCategory,
+        text,
+        userId: opts.userId ?? null,
+        action: opts.ruleAction,
+      });
+    }
+  }
+
   const ck = opts.cacheable ? cacheKey(opts.taskType, opts.request) : null;
   if (ck) {
     const hit = cacheGet(ck);
     if (hit) return { ...hit, cached: true };
   }
+
 
   const chain = opts.chain ?? buildChain(opts.taskType);
   if (!chain.length) throw new Error("ai-gateway: nenhum provider configurado");

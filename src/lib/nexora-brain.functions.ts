@@ -79,17 +79,38 @@ export const brainRuleCreate = createServerFn({ method: "POST" })
     title: z.string().min(1).max(200),
     content: z.string().min(1).max(4000),
     priority: z.number().int().min(0).max(100).default(0),
+    scope: z.enum(["global", "area"]).default("global"),
+    enforcement: z.enum(["block", "warn", "log"]).default("block"),
+    keywords: z.array(z.string().min(1).max(80)).max(30).default([]),
   }).parse(d))
   .handler(async ({ context, data }) => {
     await ensureOwner(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // scope: "global" grava 'global'; "area" grava o próprio nome da categoria
+    const scopeValue = data.scope === "global" ? "global" : data.category;
     const { data: row, error } = await supabaseAdmin.from("nexora_brain_rules").insert({
-      category: data.category, title: data.title, content: data.content, priority: data.priority, created_by: context.userId,
-    }).select("*").single();
+      category: data.category, title: data.title, content: data.content, priority: data.priority,
+      scope: scopeValue, enforcement: data.enforcement, keywords: data.keywords,
+      created_by: context.userId,
+    } as never).select("*").single();
     if (error) throw new Error(error.message);
-    await logHistory(context.userId, "rule_added", data.title, data.content.slice(0, 200), { rule_id: row.id, category: data.category });
+    await logHistory(context.userId, "rule_added", data.title, data.content.slice(0, 200), { rule_id: row.id, category: data.category, scope: scopeValue, enforcement: data.enforcement });
     return row;
   });
+
+export const brainRuleViolations = createServerFn({ method: "GET" })
+  .middleware([requireVerifiedAuth])
+  .handler(async ({ context }) => {
+    await ensureOwner(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("nexora_rule_violations" as never)
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100);
+    return data ?? [];
+  });
+
 
 export const brainRuleToggle = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])

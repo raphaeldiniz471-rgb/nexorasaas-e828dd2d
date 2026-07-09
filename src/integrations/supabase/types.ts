@@ -1146,8 +1146,11 @@ export type Database = {
           content: string
           created_at: string
           created_by: string | null
+          enforcement: string
           id: string
+          keywords: string[]
           priority: number
+          scope: string
           title: string
           updated_at: string
         }
@@ -1157,8 +1160,11 @@ export type Database = {
           content: string
           created_at?: string
           created_by?: string | null
+          enforcement?: string
           id?: string
+          keywords?: string[]
           priority?: number
+          scope?: string
           title: string
           updated_at?: string
         }
@@ -1168,8 +1174,11 @@ export type Database = {
           content?: string
           created_at?: string
           created_by?: string | null
+          enforcement?: string
           id?: string
+          keywords?: string[]
           priority?: number
+          scope?: string
           title?: string
           updated_at?: string
         }
@@ -1826,6 +1835,50 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      nexora_rule_violations: {
+        Row: {
+          action: string | null
+          actor_id: string | null
+          category: string
+          created_at: string
+          excerpt: string | null
+          id: string
+          matched_keyword: string | null
+          rule_id: string | null
+          scope: string
+        }
+        Insert: {
+          action?: string | null
+          actor_id?: string | null
+          category: string
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          matched_keyword?: string | null
+          rule_id?: string | null
+          scope: string
+        }
+        Update: {
+          action?: string | null
+          actor_id?: string | null
+          category?: string
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          matched_keyword?: string | null
+          rule_id?: string | null
+          scope?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_rule_violations_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_brain_rules"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       nx_conversations: {
         Row: {

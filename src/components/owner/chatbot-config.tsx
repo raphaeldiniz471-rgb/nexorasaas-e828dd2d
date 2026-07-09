@@ -224,7 +224,9 @@ export function ChatbotConfigPage() {
         firstMessage: cfg.firstMessage,
         lastMessage: cfg.lastMessage,
         rules: cfg.rules.map((r) => ({ name: r.name, active: r.active, priority: r.priority, content: r.content })),
-        kb: cfg.kb.map((k) => ({ title: k.title, type: k.type })),
+        kb: cfg.kb.map((k) => ({ title: k.title, type: k.type, content: k.content, keywords: k.keywords })),
+        triggers: cfg.triggers.map((t) => ({ match: t.match, mode: t.mode, response: t.response, active: t.active, priority: t.priority })),
+
       });
       // pequeno delay para UX
       await new Promise((r) => setTimeout(r, 250));

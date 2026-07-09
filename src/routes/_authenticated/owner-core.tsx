@@ -504,7 +504,35 @@ function BrainTab() {
         )}
       </Panel>
 
-      <Panel title="Memória Acumulada" subtitle="Padrões aprendidos" icon={BookOpen}>
+      <Panel title="Orquestração Viva" subtitle="Subcérebros, filas e IAs" icon={Network} right={liveBadge}>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Metric label="Subcérebros" value={SUB_BRAINS.length} accent="text-cyan-300" />
+          <Metric label="Módulos conectados" value={live.data?.modules?.length ?? 0} />
+          <Metric label="Filas / Jobs" value={overview.data?.jobsProcessing ?? 0} hint={`${overview.data?.jobs ?? 0} totais`} />
+          <Metric label="IAs ativas" value={(live.data?.providers ?? []).filter((p: any) => p.enabled).length} accent="text-violet-300" />
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {SUB_BRAINS.slice(0, 6).map((s) => {
+            const Icon = s.icon;
+            return (
+              <div key={s.id} className="flex items-center gap-2 rounded-lg bg-black/40 border border-white/5 px-3 py-2">
+                <Icon className="h-3.5 w-3.5 text-cyan-400" />
+                <span className="text-xs text-slate-200 flex-1 truncate">{s.name}</span>
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              </div>
+            );
+          })}
+        </div>
+      </Panel>
+
+    </>
+  );
+}
+
+function _BrainTabExtra() {
+  return (
+    <>
+
         <Card className="p-0 bg-black/60 border-white/5">
           <ScrollArea className="h-[380px]">
             <div className="divide-y divide-white/5">

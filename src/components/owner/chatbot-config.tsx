@@ -274,6 +274,25 @@ export function ChatbotConfigPage() {
   const updateKB = (id: string, u: Partial<KBItem>) =>
     patch({ kb: cfg.kb.map((k) => (k.id === id ? { ...k, ...u } : k)) });
 
+  const loadOfficialKB = () => {
+    const existingTitles = new Set(cfg.kb.map((k) => k.title.trim().toLowerCase()));
+    const toAdd = NEXORA_KB
+      .filter((e) => !existingTitles.has(e.title.trim().toLowerCase()))
+      .map((e, i) => ({
+        id: `k${Date.now()}_${i}`,
+        type: "FAQ",
+        title: e.title,
+        content: e.content,
+        keywords: e.keywords,
+      }));
+    if (toAdd.length === 0) {
+      toast.info("A biblioteca oficial já está carregada.");
+      return;
+    }
+    patch({ kb: [...cfg.kb, ...toAdd] });
+    toast.success(`${toAdd.length} itens da biblioteca oficial Nexora adicionados.`);
+  };
+
   const addTrigger = () => {
     const id = `t${Date.now()}`;
     patch({ triggers: [...cfg.triggers, { id, match: "", mode: "contains", response: "", active: true, priority: "media" }] });

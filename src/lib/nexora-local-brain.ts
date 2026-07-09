@@ -33,8 +33,17 @@ export interface LocalBrainConfig {
   firstMessage?: string;
   lastMessage?: string;
   rules: { name: string; active: boolean; priority?: string; content?: string }[];
-  kb?: { title: string; type?: string; content?: string }[];
+  kb?: { title: string; type?: string; content?: string; keywords?: string }[];
+  triggers?: {
+    match: string;
+    mode?: "contains" | "exact" | "starts" | "regex";
+    response: string;
+    active?: boolean;
+    priority?: "alta" | "media" | "baixa";
+    caseSensitive?: boolean;
+  }[];
 }
+
 
 export interface LocalBrainMessage {
   role: "user" | "assistant";

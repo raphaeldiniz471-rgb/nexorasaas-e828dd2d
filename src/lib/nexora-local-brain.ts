@@ -88,11 +88,15 @@ function detectIntent(text: string): Intent {
 }
 
 function findKB(text: string, kb: LocalBrainConfig["kb"]): { title: string; content?: string } | null {
-  if (!kb?.length) return null;
+  const merged: NonNullable<LocalBrainConfig["kb"]> = [
+    ...(kb ?? []),
+    ...NEXORA_KB.map((k) => ({ title: k.title, content: k.content, keywords: k.keywords })),
+  ];
+  if (!merged.length) return null;
   const t = norm(text);
   const tokens = t.split(/\s+/).filter((w) => w.length > 3);
   let best: { title: string; content?: string; score: number } | null = null;
-  for (const item of kb) {
+  for (const item of merged) {
     const title = norm(item.title || "");
     const kws = (item.keywords || "").split(/[,;\n]/).map((s) => norm(s.trim())).filter(Boolean);
     let score = 0;

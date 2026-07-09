@@ -93,14 +93,38 @@ function findKB(text: string, kb: LocalBrainConfig["kb"]): { title: string; cont
   let best: { title: string; content?: string; score: number } | null = null;
   for (const item of kb) {
     const title = norm(item.title || "");
-    if (!title) continue;
+    const kws = (item.keywords || "").split(/[,;\n]/).map((s) => norm(s.trim())).filter(Boolean);
     let score = 0;
-    for (const tok of tokens) if (title.includes(tok)) score += 2;
-    if (t.includes(title)) score += 5;
+    for (const tok of tokens) if (title && title.includes(tok)) score += 2;
+    for (const k of kws) if (k && t.includes(k)) score += 4;
+    if (title && t.includes(title)) score += 5;
     if (score > (best?.score ?? 1)) best = { title: item.title, content: item.content, score };
   }
   return best ? { title: best.title, content: best.content } : null;
 }
+
+function matchTrigger(text: string, triggers: LocalBrainConfig["triggers"]): string | null {
+  if (!triggers?.length) return null;
+  const ordered = [...triggers]
+    .filter((t) => t.active !== false && t.match && t.response)
+    .sort((a, b) => {
+      const rank = (p?: string) => (p === "alta" ? 0 : p === "media" ? 1 : 2);
+      return rank(a.priority) - rank(b.priority);
+    });
+  for (const tr of ordered) {
+    const hay = tr.caseSensitive ? text : norm(text);
+    const needle = tr.caseSensitive ? tr.match : norm(tr.match);
+    const mode = tr.mode || "contains";
+    try {
+      if (mode === "exact" && hay.trim() === needle.trim()) return tr.response;
+      if (mode === "starts" && hay.startsWith(needle)) return tr.response;
+      if (mode === "contains" && hay.includes(needle)) return tr.response;
+      if (mode === "regex" && new RegExp(tr.match, tr.caseSensitive ? "" : "i").test(text)) return tr.response;
+    } catch { /* regex inválida */ }
+  }
+  return null;
+}
+
 
 function checkBanned(text: string, banned: string): string | null {
   const list = banned.split(/[,;\n]/).map((s) => norm(s.trim())).filter(Boolean);

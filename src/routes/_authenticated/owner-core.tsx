@@ -24,6 +24,7 @@ import {
 import { ownerMetrics, ownerSecurityEvents, ownerAdminLog } from "@/lib/owner.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { NeuralGraph } from "@/components/owner/neural-graph";
+import { SUB_BRAINS, type SubBrain } from "@/lib/sub-brains-catalog";
 
 export const Route = createFileRoute("/_authenticated/owner-core")({
   component: OwnerCorePage,
@@ -266,30 +267,84 @@ function ExternalTab({ title, to, icon: Icon }: { title: string; to: string; ico
 }
 
 function SubBrainsTab() {
+  const [selected, setSelected] = useState<string | null>(null);
   const live = useQuery({ queryKey: ["brain-live"], queryFn: useServerFn(brainLiveFlow), refetchInterval: 3000 });
+  const sub = selected ? SUB_BRAINS.find((s) => s.id === selected) : null;
+
+  if (sub) return <SubBrainDetail sub={sub} live={live.data} onBack={() => setSelected(null)} />;
+
   return (
-    <Panel title="Subcérebros" subtitle="Orquestração viva de cada núcleo" icon={Network}>
-      {live.isLoading || !live.data ? (
-        <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {(live.data.modules ?? []).map((m: any) => {
-            const ok = m.status === "ok" || m.status === "healthy";
-            return (
-              <Card key={m.id} className="p-4 bg-black/60 border-white/5">
+    <Panel title="Subcérebros" subtitle="Núcleos ativos da orquestração" icon={Network}>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {SUB_BRAINS.map((s) => {
+          const Icon = s.icon;
+          const mod = (live.data?.modules ?? []).find((m: any) => m.name?.toLowerCase().includes(s.id)) as any;
+          const ok = !mod || mod?.status === "ok" || mod?.status === "healthy";
+          return (
+            <button key={s.id} onClick={() => setSelected(s.id)} className="text-left">
+              <Card className="p-4 bg-black/60 border-white/5 hover:border-cyan-400/30 transition h-full">
                 <div className="flex items-center gap-2">
+                  <Icon className="h-4 w-4 text-cyan-400" />
+                  <div className="text-sm font-medium text-slate-100 flex-1">{s.name}</div>
                   <span className={`h-2 w-2 rounded-full ${ok ? "bg-emerald-400" : "bg-rose-400"} animate-pulse`} />
-                  <div className="text-sm font-medium text-slate-100">{m.name}</div>
                 </div>
-                <div className="mt-1 text-[11px] text-slate-500 uppercase tracking-widest">{m.status}</div>
-                <div className="mt-3 text-xs text-slate-400">Orquestrando fluxos do módulo em tempo real.</div>
+                <div className="mt-2 text-xs text-slate-400 line-clamp-2">{s.objective}</div>
+                <div className="mt-3 flex flex-wrap gap-1">
+                  {s.ai.slice(0, 2).map((a) => (
+                    <Badge key={a} variant="outline" className="border-white/10 text-slate-400 text-[10px]">{a}</Badge>
+                  ))}
+                </div>
               </Card>
-            );
-          })}
-          {(live.data.modules ?? []).length === 0 && <div className="text-sm text-slate-500">Nenhum subcérebro ativo.</div>}
-        </div>
-      )}
+            </button>
+          );
+        })}
+      </div>
     </Panel>
+  );
+}
+
+function SubBrainDetail({ sub, live, onBack }: { sub: SubBrain; live: any; onBack: () => void }) {
+  const Icon = sub.icon;
+  const calls = (live?.calls ?? []) as any[];
+  const efficiency = calls.length ? Math.round((calls.filter((c) => c.status === "success" || c.status === "ok").length / calls.length) * 100) : 100;
+  return (
+    <>
+      <div className="mb-4 flex items-center gap-2">
+        <Button variant="ghost" size="sm" onClick={onBack} className="text-slate-400 hover:text-slate-100">
+          <ArrowLeft className="h-4 w-4 mr-1" /> Subcérebros
+        </Button>
+      </div>
+      <Panel title={sub.name} subtitle={sub.objective} icon={Icon}>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-4">
+          <Metric label="Eficiência" value={`${efficiency}%`} accent="text-cyan-300" />
+          <Metric label="Fluxos ativos" value={sub.flows.length} />
+          <Metric label="APIs" value={sub.apis.length} />
+          <Metric label="Estado" value="ativo" accent="text-emerald-300" />
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          <DetailCard title="Responsabilidades" items={sub.responsibilities} />
+          <DetailCard title="Fluxos ativos" items={sub.flows} />
+          <DetailCard title="Serviços conectados" items={sub.services} />
+          <DetailCard title="APIs utilizadas" items={sub.apis} />
+          <DetailCard title="IA utilizada" items={sub.ai} />
+          <DetailCard title="Módulos" items={sub.modules} />
+        </div>
+      </Panel>
+    </>
+  );
+}
+
+function DetailCard({ title, items }: { title: string; items: string[] }) {
+  return (
+    <Card className="p-4 bg-black/60 border-white/5">
+      <div className="text-[10px] uppercase tracking-widest text-slate-500 mb-2">{title}</div>
+      <div className="flex flex-wrap gap-1.5">
+        {items.map((it) => (
+          <Badge key={it} variant="outline" className="border-white/10 text-slate-300 text-[11px]">{it}</Badge>
+        ))}
+        {items.length === 0 && <span className="text-xs text-slate-600">—</span>}
+      </div>
+    </Card>
   );
 }
 
@@ -306,25 +361,44 @@ function NeuralConnectionTab() {
           <NeuralGraph providers={live.data.providers as any} calls={live.data.calls as any} modules={live.data.modules as any} />
         )}
       </Panel>
-      <Panel title="Conexões por Subcérebro" subtitle="Módulos, serviços e processos conectados" icon={Network}>
+      <Panel title="Conexões por Subcérebro" subtitle="Módulos, APIs, bancos e IAs" icon={Network}>
         <div className="grid gap-3 sm:grid-cols-2">
-          {(live.data?.modules ?? []).map((m: any) => (
-            <Card key={m.id} className="p-4 bg-black/60 border-white/5">
-              <div className="text-sm font-medium text-slate-100">{m.name}</div>
-              <div className="mt-2 flex flex-wrap gap-1">
-                {(live.data?.providers ?? []).slice(0, 4).map((p: any) => (
-                  <Badge key={p.provider} variant="outline" className="border-white/10 text-slate-300 text-[10px]">
-                    {p.provider} · {p.calls}
-                  </Badge>
-                ))}
-              </div>
-            </Card>
-          ))}
+          {SUB_BRAINS.map((s) => {
+            const Icon = s.icon;
+            return (
+              <Card key={s.id} className="p-4 bg-black/60 border-white/5">
+                <div className="flex items-center gap-2 mb-2">
+                  <Icon className="h-4 w-4 text-cyan-400" />
+                  <div className="text-sm font-medium text-slate-100">{s.name}</div>
+                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                </div>
+                <div className="space-y-1.5">
+                  <ConnRow label="APIs" items={s.apis} tint="text-cyan-300" />
+                  <ConnRow label="IA" items={s.ai} tint="text-violet-300" />
+                  <ConnRow label="Serviços" items={s.services.slice(0, 4)} tint="text-emerald-300" />
+                  <ConnRow label="Módulos" items={s.modules} tint="text-amber-300" />
+                </div>
+              </Card>
+            );
+          })}
         </div>
       </Panel>
     </>
   );
 }
+
+function ConnRow({ label, items, tint }: { label: string; items: string[]; tint: string }) {
+  return (
+    <div className="flex items-start gap-2 text-[11px]">
+      <span className={`shrink-0 w-14 ${tint} font-mono uppercase tracking-wider text-[9px] pt-0.5`}>{label}</span>
+      <div className="flex flex-wrap gap-1">
+        {items.map((it) => <span key={it} className="text-slate-400">· {it}</span>)}
+        {items.length === 0 && <span className="text-slate-600">—</span>}
+      </div>
+    </div>
+  );
+}
+
 
 function LogsTab() {
   const adminLog = useQuery({ queryKey: ["owner-admin-log"], queryFn: useServerFn(ownerAdminLog) });
@@ -430,6 +504,27 @@ function BrainTab() {
         )}
       </Panel>
 
+      <Panel title="Orquestração Viva" subtitle="Subcérebros, filas e IAs" icon={Network} right={liveBadge}>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Metric label="Subcérebros" value={SUB_BRAINS.length} accent="text-cyan-300" />
+          <Metric label="Módulos conectados" value={live.data?.modules?.length ?? 0} />
+          <Metric label="Filas / Jobs" value={overview.data?.jobsProcessing ?? 0} hint={`${overview.data?.jobs ?? 0} totais`} />
+          <Metric label="IAs ativas" value={(live.data?.providers ?? []).filter((p: any) => p.enabled).length} accent="text-violet-300" />
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {SUB_BRAINS.slice(0, 6).map((s) => {
+            const Icon = s.icon;
+            return (
+              <div key={s.id} className="flex items-center gap-2 rounded-lg bg-black/40 border border-white/5 px-3 py-2">
+                <Icon className="h-3.5 w-3.5 text-cyan-400" />
+                <span className="text-xs text-slate-200 flex-1 truncate">{s.name}</span>
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              </div>
+            );
+          })}
+        </div>
+      </Panel>
+
       <Panel title="Memória Acumulada" subtitle="Padrões aprendidos" icon={BookOpen}>
         <Card className="p-0 bg-black/60 border-white/5">
           <ScrollArea className="h-[380px]">
@@ -454,6 +549,7 @@ function BrainTab() {
     </>
   );
 }
+
 
 function SystemTab() {
   const overview = useQuery({ queryKey: ["brain-overview"], queryFn: useServerFn(brainOverview) });

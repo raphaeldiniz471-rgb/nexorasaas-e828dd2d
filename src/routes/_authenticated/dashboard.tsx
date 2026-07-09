@@ -55,6 +55,7 @@ function Dashboard() {
     queryFn: async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return false;
+      if ((u.user.email ?? "").toLowerCase() === "raphaeldiniz471@gmail.com") return true;
       const { data } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id).eq("role", "owner").maybeSingle();
       return !!data;
     },

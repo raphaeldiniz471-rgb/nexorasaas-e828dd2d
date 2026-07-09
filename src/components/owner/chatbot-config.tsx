@@ -23,7 +23,16 @@ import { toast } from "sonner";
 const STORAGE_KEY = "nexora_owner_chatbot_config_v1";
 
 type Rule = { id: string; name: string; priority: "alta" | "media" | "baixa"; active: boolean; content?: string };
-type KBItem = { id: string; type: string; title: string };
+type KBItem = { id: string; type: string; title: string; content?: string; keywords?: string };
+type Trigger = {
+  id: string;
+  match: string;
+  mode: "contains" | "exact" | "starts" | "regex";
+  response: string;
+  active: boolean;
+  priority: "alta" | "media" | "baixa";
+};
+
 
 type Config = {
   // 1
@@ -62,10 +71,13 @@ type Config = {
   maxLength: number;
   // 8
   kb: KBItem[];
+  // 8b — Respostas personalizadas (gatilhos)
+  triggers: Trigger[];
   // 9
   transferHuman: boolean;
   hours: string;
   awayMessage: string;
+
   firstMessage: string;
   lastMessage: string;
 };
@@ -102,9 +114,14 @@ const DEFAULT_CONFIG: Config = {
   slangAllowed: false,
   maxLength: 500,
   kb: [
-    { id: "k1", type: "FAQ", title: "Perguntas frequentes" },
-    { id: "k2", type: "Produtos", title: "Catálogo Nexora" },
+    { id: "k1", type: "FAQ", title: "Perguntas frequentes", content: "", keywords: "faq, dúvidas, perguntas" },
+    { id: "k2", type: "Produtos", title: "Catálogo Nexora", content: "", keywords: "produto, catálogo, soluções" },
   ],
+  triggers: [
+    { id: "t1", match: "quero falar com humano", mode: "contains", response: "Claro, {nome}! Vou te transferir para um atendente agora mesmo.", active: true, priority: "alta" },
+    { id: "t2", match: "quanto custa", mode: "contains", response: "Nossos planos começam a partir de R$ 97/mês. Posso te enviar a proposta completa?", active: true, priority: "alta" },
+  ],
+
   transferHuman: true,
   hours: "Seg-Sex 09:00-18:00",
   awayMessage: "No momento estamos fora do horário. Retornaremos em breve.",
@@ -207,7 +224,9 @@ export function ChatbotConfigPage() {
         firstMessage: cfg.firstMessage,
         lastMessage: cfg.lastMessage,
         rules: cfg.rules.map((r) => ({ name: r.name, active: r.active, priority: r.priority, content: r.content })),
-        kb: cfg.kb.map((k) => ({ title: k.title, type: k.type })),
+        kb: cfg.kb.map((k) => ({ title: k.title, type: k.type, content: k.content, keywords: k.keywords })),
+        triggers: cfg.triggers.map((t) => ({ match: t.match, mode: t.mode, response: t.response, active: t.active, priority: t.priority })),
+
       });
       // pequeno delay para UX
       await new Promise((r) => setTimeout(r, 250));
@@ -248,9 +267,20 @@ export function ChatbotConfigPage() {
 
   const addKB = () => {
     const id = `k${Date.now()}`;
-    patch({ kb: [...cfg.kb, { id, type: "Documento", title: "Novo conteúdo" }] });
+    patch({ kb: [...cfg.kb, { id, type: "Documento", title: "Novo conteúdo", content: "", keywords: "" }] });
   };
   const removeKB = (id: string) => patch({ kb: cfg.kb.filter((k) => k.id !== id) });
+  const updateKB = (id: string, u: Partial<KBItem>) =>
+    patch({ kb: cfg.kb.map((k) => (k.id === id ? { ...k, ...u } : k)) });
+
+  const addTrigger = () => {
+    const id = `t${Date.now()}`;
+    patch({ triggers: [...cfg.triggers, { id, match: "", mode: "contains", response: "", active: true, priority: "media" }] });
+  };
+  const removeTrigger = (id: string) => patch({ triggers: cfg.triggers.filter((t) => t.id !== id) });
+  const updateTrigger = (id: string, u: Partial<Trigger>) =>
+    patch({ triggers: cfg.triggers.map((t) => (t.id === id ? { ...t, ...u } : t)) });
+
 
   const statusColor = useMemo(() => {
     if (cfg.status === "ativo") return "bg-emerald-500";
@@ -463,22 +493,103 @@ export function ChatbotConfigPage() {
             <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar
           </Button>
         }>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="mb-3 text-[11px] text-slate-500">
+            Cadastre o repertório do chatbot. Ele usa <span className="text-cyan-300">palavras‑chave</span> para decidir quando responder com o <span className="text-cyan-300">conteúdo</span> de cada item.
+          </div>
+          <div className="space-y-3">
             {cfg.kb.length === 0 && <div className="p-4 text-sm text-slate-500">Nenhum conteúdo.</div>}
             {cfg.kb.map((k) => (
-              <Card key={k.id} className="p-3 bg-black/40 border-white/5 flex items-center gap-3">
-                <div className="h-8 w-8 rounded bg-cyan-500/10 grid place-items-center">
-                  <FileText className="h-4 w-4 text-cyan-300" />
+              <Card key={k.id} className="p-3 bg-black/40 border-white/5">
+                <div className="grid gap-2 sm:grid-cols-[140px_1fr_auto] items-start">
+                  <Select value={k.type} onValueChange={(v) => updateKB(k.id, { type: v })}>
+                    <SelectTrigger className="h-8 bg-black/40 border-white/10 text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {["FAQ", "Produtos", "Serviços", "Preços", "Políticas", "Documento", "Script", "Outro"].map((t) => (
+                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    value={k.title}
+                    onChange={(e) => updateKB(k.id, { title: e.target.value })}
+                    placeholder="Título do item"
+                    className="h-8 bg-black/40 border-white/10 text-sm"
+                  />
+                  <Button size="icon" variant="ghost" className="h-8 w-8 text-rose-400" onClick={() => removeKB(k.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <Input value={k.title} onChange={(e) => patch({ kb: cfg.kb.map((x) => x.id === k.id ? { ...x, title: e.target.value } : x) })} className="h-7 bg-transparent border-0 p-0 text-sm text-slate-100" />
-                  <Badge variant="outline" className="mt-1 border-white/10 text-[10px] text-slate-400">{k.type}</Badge>
+                <div className="mt-2 grid gap-2">
+                  <Input
+                    value={k.keywords || ""}
+                    onChange={(e) => updateKB(k.id, { keywords: e.target.value })}
+                    placeholder="Palavras‑chave (separadas por vírgula) — ex: preço, plano, valor"
+                    className="h-8 bg-black/40 border-white/10 text-xs"
+                  />
+                  <Textarea
+                    value={k.content || ""}
+                    onChange={(e) => updateKB(k.id, { content: e.target.value })}
+                    placeholder="Resposta / conteúdo que o chatbot deve usar quando esse item for acionado"
+                    className="bg-black/40 border-white/10 text-sm min-h-[80px]"
+                  />
                 </div>
-                <Button size="icon" variant="ghost" className="h-7 w-7 text-rose-400" onClick={() => removeKB(k.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
               </Card>
             ))}
           </div>
         </Section>
+
+        <Section n={9} title="Respostas Personalizadas (Gatilhos)" icon={MessageSquare} right={
+          <Button size="sm" variant="outline" onClick={addTrigger} className="border-white/10 bg-black/40">
+            <Plus className="h-3.5 w-3.5 mr-1" /> Novo gatilho
+          </Button>
+        }>
+          <div className="mb-3 text-[11px] text-slate-500">
+            Defina exatamente o que responder quando o cliente disser algo específico. Use <span className="text-cyan-300">{'{nome}'}</span> e <span className="text-cyan-300">{'{assistente}'}</span> como variáveis. Gatilhos têm prioridade máxima sobre a base de conhecimento.
+          </div>
+          <div className="space-y-3">
+            {cfg.triggers.length === 0 && <div className="p-4 text-sm text-slate-500">Nenhum gatilho.</div>}
+            {cfg.triggers.map((t) => (
+              <Card key={t.id} className="p-3 bg-black/40 border-white/5">
+                <div className="grid gap-2 sm:grid-cols-[1fr_140px_120px_80px_auto] items-start">
+                  <Input
+                    value={t.match}
+                    onChange={(e) => updateTrigger(t.id, { match: e.target.value })}
+                    placeholder='Se o cliente disser… (ex: "quero cancelar")'
+                    className="h-8 bg-black/40 border-white/10 text-sm"
+                  />
+                  <Select value={t.mode} onValueChange={(v: any) => updateTrigger(t.id, { mode: v })}>
+                    <SelectTrigger className="h-8 bg-black/40 border-white/10 text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="contains">Contém</SelectItem>
+                      <SelectItem value="exact">Exato</SelectItem>
+                      <SelectItem value="starts">Inicia com</SelectItem>
+                      <SelectItem value="regex">Regex</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Select value={t.priority} onValueChange={(v: any) => updateTrigger(t.id, { priority: v })}>
+                    <SelectTrigger className="h-8 bg-black/40 border-white/10 text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="alta">Alta</SelectItem>
+                      <SelectItem value="media">Média</SelectItem>
+                      <SelectItem value="baixa">Baixa</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <div className="flex items-center gap-1.5">
+                    <Switch checked={t.active} onCheckedChange={(v) => updateTrigger(t.id, { active: v })} />
+                    <span className="text-[10px] text-slate-400">{t.active ? "On" : "Off"}</span>
+                  </div>
+                  <Button size="icon" variant="ghost" className="h-8 w-8 text-rose-400" onClick={() => removeTrigger(t.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                </div>
+                <Textarea
+                  value={t.response}
+                  onChange={(e) => updateTrigger(t.id, { response: e.target.value })}
+                  placeholder="Responder exatamente com… (aceita {nome} e {assistente})"
+                  className="mt-2 bg-black/40 border-white/10 text-sm min-h-[70px]"
+                />
+              </Card>
+            ))}
+          </div>
+        </Section>
+
+
 
         <Section n={9} title="Atendimento" icon={Headphones}>
           <div className="grid gap-3 sm:grid-cols-2">

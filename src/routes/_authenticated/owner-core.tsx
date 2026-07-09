@@ -14,7 +14,7 @@ import {
   Brain, Activity, BookOpen, Sparkles, Cpu, TrendingUp, ShieldCheck,
   Loader2, Trash2, Plus, Server, Users, LogOut, ArrowLeft,
   ChevronRight, ChevronDown, Plug, Bot, MessageSquare, Contact, Hammer,
-  Palette, Database, ScrollText, BarChart3, Lock, Network, HardDriveDownload, Settings2,
+  Palette, Database, ScrollText, BarChart3, Lock, Network, HardDriveDownload, Settings2, Menu, X,
 } from "lucide-react";
 import { ownerCheck } from "@/lib/owner.functions";
 import {

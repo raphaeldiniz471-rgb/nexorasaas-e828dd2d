@@ -525,14 +525,7 @@ function BrainTab() {
         </div>
       </Panel>
 
-    </>
-  );
-}
-
-function _BrainTabExtra() {
-  return (
-    <>
-
+      <Panel title="Memória Acumulada" subtitle="Padrões aprendidos" icon={BookOpen}>
         <Card className="p-0 bg-black/60 border-white/5">
           <ScrollArea className="h-[380px]">
             <div className="divide-y divide-white/5">
@@ -556,6 +549,7 @@ function _BrainTabExtra() {
     </>
   );
 }
+
 
 function SystemTab() {
   const overview = useQuery({ queryKey: ["brain-overview"], queryFn: useServerFn(brainOverview) });

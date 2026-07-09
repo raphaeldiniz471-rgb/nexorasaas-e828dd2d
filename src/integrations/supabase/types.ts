@@ -2398,6 +2398,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          is_published: boolean
           project_id: string | null
           slug: string
           spec: Json
@@ -2407,6 +2408,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          is_published?: boolean
           project_id?: string | null
           slug: string
           spec: Json
@@ -2416,6 +2418,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          is_published?: boolean
           project_id?: string | null
           slug?: string
           spec?: Json

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,12 +10,16 @@ import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useServerFn } from "@tanstack/react-start";
+import { simulateChatbot } from "@/lib/chatbot-simulate.functions";
 import {
   Bot, Palette, Sparkles, Brain, Layers, ShieldCheck, Languages,
   BookOpen, Headphones, FlaskConical, Plus, Trash2, Save, Edit3,
-  FileText, Image as ImageIcon, Mic, MessageSquare, ScrollText,
+  FileText, Image as ImageIcon, Mic, MessageSquare, ScrollText, Send, Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
+
 
 const STORAGE_KEY = "nexora_owner_chatbot_config_v1";
 

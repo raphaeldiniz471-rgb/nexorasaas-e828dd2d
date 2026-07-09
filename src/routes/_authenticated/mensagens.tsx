@@ -46,7 +46,7 @@ function isOnline(seen?: string | null) {
   return seen ? Date.now() - new Date(seen).getTime() < 90_000 : false;
 }
 
-function Mensagens() {
+export function Mensagens() {
   const qc = useQueryClient();
   const [me, setMe] = useState<{ id: string; isAdmin: boolean } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);

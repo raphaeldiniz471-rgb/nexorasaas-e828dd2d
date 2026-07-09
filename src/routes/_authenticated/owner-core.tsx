@@ -27,6 +27,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { NeuralGraph } from "@/components/owner/neural-graph";
 import { RadialBrainMap, NeuralFlowStrip, SubBrainSidePanel } from "@/components/owner/radial-brain-map";
 import { SUB_BRAINS, type SubBrain } from "@/lib/sub-brains-catalog";
+import { Mensagens } from "@/routes/_authenticated/mensagens";
+import { CriativosPage } from "@/routes/_authenticated/criativos";
+import { BuilderPage } from "@/routes/_authenticated/ai-builder";
 
 export const Route = createFileRoute("/_authenticated/owner-core")({
   component: OwnerCorePage,
@@ -223,11 +226,11 @@ function OwnerCoreShell() {
           {view === "brain.neural" && <NeuralConnectionTab />}
           {view === "apis" && <AITab />}
           {view === "chatbot" && <ChatbotTab />}
-          {view === "messages" && <MessagesTab />}
+          {view === "messages" && <Mensagens />}
           {view === "crm" && <CrmTab />}
           {view === "crm.templates" && <CrmTemplatesTab />}
-          {view === "projects" && <ExternalTab title="Criador de Projetos" to="/ai-builder" icon={Hammer} />}
-          {view === "creatives" && <ExternalTab title="Criador de Criativos" to="/criativos" icon={Palette} />}
+          {view === "projects" && <BuilderPage />}
+          {view === "creatives" && <CriativosPage />}
           {view === "db.backend" && <SystemTab />}
           {view === "rules.area" && <KnowledgeTab />}
           {view === "analytics" && <EvolutionTab />}

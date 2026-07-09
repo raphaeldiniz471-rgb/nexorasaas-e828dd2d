@@ -135,7 +135,7 @@ function extractSiteNameFromHtml(html?: string | null): string {
   return title || ogTitle || h1 || "";
 }
 
-function BuilderPage() {
+export function BuilderPage() {
   const qc = useQueryClient();
   const listFn = useServerFn(listProjects);
   const createFn = useServerFn(createProject);

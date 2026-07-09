@@ -31,6 +31,7 @@ import { Mensagens } from "@/routes/_authenticated/mensagens";
 import { CriativosPage } from "@/routes/_authenticated/criativos";
 import { BuilderPage } from "@/routes/_authenticated/ai-builder";
 import { OwnerDatabaseBrowser } from "@/components/owner/database-browser";
+import { ChatbotConfigPage } from "@/components/owner/chatbot-config";
 
 export const Route = createFileRoute("/_authenticated/owner-core")({
   component: OwnerCorePage,
@@ -229,7 +230,7 @@ function OwnerCoreShell() {
           {view === "brain.sub" && <SubBrainsTab />}
           {view === "brain.neural" && <NeuralConnectionTab />}
           {view === "apis" && <AITab />}
-          {view === "chatbot" && <ChatbotTab />}
+          {view === "chatbot" && <ChatbotConfigPage />}
           {view === "messages" && <Mensagens />}
           {view === "crm" && <CrmTab />}
           {view === "crm.templates" && <CrmTemplatesTab />}

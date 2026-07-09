@@ -235,7 +235,7 @@ function OwnerCoreShell() {
           {view === "crm.templates" && <CrmTemplatesTab />}
           {view === "projects" && <BuilderPage />}
           {view === "creatives" && <CriativosPage />}
-          {view === "db.backend" && <SystemTab />}
+          {view === "db.backend" && <OwnerDatabaseBrowser />}
           {view === "rules.global" && <KnowledgeTab scope="global" />}
           {view === "rules.area" && <KnowledgeTab scope="area" />}
           {view === "analytics" && <EvolutionTab />}

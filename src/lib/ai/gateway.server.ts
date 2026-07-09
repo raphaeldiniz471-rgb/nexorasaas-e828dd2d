@@ -189,8 +189,13 @@ export interface GenerateOptions {
   cacheTtlMs?: number;
   /** Aplica rate limit por userId. Default true. */
   rateLimit?: boolean;
+  /** Categoria para hard-enforcement das regras do Cérebro (ex: 'landing', 'chatbot'). */
+  ruleCategory?: string;
+  /** Rótulo da ação bloqueada (para o log de violações). */
+  ruleAction?: string;
   request: Omit<Parameters<typeof generateText>[0], "model">;
 }
+
 
 export interface GenerateResult {
   text: string;

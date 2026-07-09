@@ -22,6 +22,7 @@ import {
   brainRuleToggle, brainRuleDelete, brainAIMonitor, brainAIToggle, brainHistory, brainLiveFlow,
 } from "@/lib/nexora-brain.functions";
 import { ownerMetrics, ownerSecurityEvents, ownerAdminLog } from "@/lib/owner.functions";
+import { ownerChatbotData, ownerMessagesData, ownerCrmData, ownerBackupsData } from "@/lib/owner-tabs.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { NeuralGraph } from "@/components/owner/neural-graph";
 import { SUB_BRAINS, type SubBrain } from "@/lib/sub-brains-catalog";
@@ -220,17 +221,17 @@ function OwnerCoreShell() {
           {view === "brain.sub" && <SubBrainsTab />}
           {view === "brain.neural" && <NeuralConnectionTab />}
           {view === "apis" && <AITab />}
-          {view === "chatbot" && <SoonTab title="Configuração do Chatbot" icon={Bot} />}
-          {view === "messages" && <SoonTab title="Mensagens" icon={MessageSquare} />}
-          {view === "crm" && <SoonTab title="CRM" icon={Contact} />}
-          {view === "crm.templates" && <SoonTab title="CRM · Templates" icon={BookOpen} />}
+          {view === "chatbot" && <ChatbotTab />}
+          {view === "messages" && <MessagesTab />}
+          {view === "crm" && <CrmTab />}
+          {view === "crm.templates" && <CrmTemplatesTab />}
           {view === "projects" && <ExternalTab title="Criador de Projetos" to="/ai-builder" icon={Hammer} />}
           {view === "creatives" && <ExternalTab title="Criador de Criativos" to="/criativos" icon={Palette} />}
           {view === "db.backend" && <SystemTab />}
           {view === "rules.area" && <KnowledgeTab />}
           {view === "analytics" && <EvolutionTab />}
           {view === "logs.performance" && <LogsTab />}
-          {view === "security.backups" && <SoonTab title="Segurança · Backups" icon={HardDriveDownload} />}
+          {view === "security.backups" && <BackupsTab />}
           {view === "security.global" && <MasterTab />}
         </main>
       </div>
@@ -786,6 +787,231 @@ function MasterTab() {
                     <span className="text-sm font-medium text-slate-100">{r.event}</span>
                     <span className="ml-auto text-xs text-slate-500">{new Date(r.created_at).toLocaleString("pt-BR")}</span>
                   </div>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        </Card>
+      </Panel>
+    </>
+  );
+}
+
+function ChatbotTab() {
+  const q = useQuery({ queryKey: ["owner-chatbot"], queryFn: useServerFn(ownerChatbotData), refetchInterval: 10000 });
+  if (q.isLoading || !q.data) return <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />;
+  const d = q.data;
+  return (
+    <>
+      <Panel title="Configuração do Chatbot" subtitle="WhatsApp e provedores conectados" icon={Bot}>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Metric label="Configurações" value={`${d.activeConfigs}/${d.totalConfigs}`} accent="text-cyan-300" />
+          <Metric label="Templates ativos" value={`${d.activeTemplates}/${d.templates.length}`} />
+          <Metric label="Fila pendente" value={d.queuePending} hint={`${d.queueTotal} totais`} />
+          <Metric label="Mensagens 7d" value={d.messages7d} accent="text-emerald-300" />
+          <Metric label="Enviadas" value={d.msgSent} />
+          <Metric label="Recebidas" value={d.msgReceived} />
+          <Metric label="Falhas" value={d.msgFailed} accent="text-rose-300" />
+          <Metric label="Provedores" value={Object.keys(d.providers).length} />
+        </div>
+      </Panel>
+      <Panel title="Provedores conectados" icon={Plug}>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {Object.entries(d.providers).map(([p, n]) => (
+            <Card key={p} className="p-3 bg-black/60 border-white/5 flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-sm capitalize text-slate-100 flex-1">{p}</span>
+              <Badge variant="outline" className="border-white/10 text-slate-300">{n as number}</Badge>
+            </Card>
+          ))}
+          {Object.keys(d.providers).length === 0 && <div className="text-sm text-slate-500">Nenhum provedor.</div>}
+        </div>
+      </Panel>
+      {d.lastErrors.length > 0 && (
+        <Panel title="Erros recentes" icon={ScrollText}>
+          <Card className="p-0 bg-black/60 border-white/5">
+            <div className="divide-y divide-white/5">
+              {d.lastErrors.map((e: any, i: number) => (
+                <div key={i} className="p-3 text-xs">
+                  <div className="flex items-center gap-2">
+                    <Badge className="bg-rose-500/15 text-rose-300 border-rose-500/30">{e.provider}</Badge>
+                    <span className="ml-auto text-slate-500">{new Date(e.at).toLocaleString("pt-BR")}</span>
+                  </div>
+                  <div className="mt-1 text-slate-400">{e.error}</div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </Panel>
+      )}
+    </>
+  );
+}
+
+function MessagesTab() {
+  const q = useQuery({ queryKey: ["owner-messages"], queryFn: useServerFn(ownerMessagesData), refetchInterval: 5000 });
+  if (q.isLoading || !q.data) return <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />;
+  const d = q.data;
+  return (
+    <>
+      <Panel title="Mensagens" subtitle="Conversas nx e suporte" icon={MessageSquare}>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Metric label="Conversas" value={d.totalConversations} accent="text-cyan-300" />
+          <Metric label="Abertas" value={d.open} />
+          <Metric label="Em andamento" value={d.inProgress} />
+          <Metric label="Resolvidas" value={d.resolved} accent="text-emerald-300" />
+          <Metric label="Não lidas (admin)" value={d.unreadAdmin} accent="text-amber-300" />
+          <Metric label="Com IA ativa" value={d.aiEnabled} accent="text-violet-300" />
+        </div>
+      </Panel>
+      <Panel title="Conversas recentes" icon={MessageSquare}>
+        <Card className="p-0 bg-black/60 border-white/5">
+          <ScrollArea className="h-[360px]">
+            <div className="divide-y divide-white/5">
+              {d.conversations.length === 0 && <div className="p-6 text-sm text-slate-500">Sem conversas.</div>}
+              {d.conversations.map((c: any) => (
+                <div key={c.id} className="p-3 flex items-start gap-2">
+                  <Badge variant="outline" className="border-white/10 text-slate-300 shrink-0">{c.status}</Badge>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs text-slate-300 truncate">{c.last_message_preview ?? "—"}</div>
+                    <div className="text-[10px] text-slate-500 mt-0.5">
+                      {new Date(c.last_message_at).toLocaleString("pt-BR")} · admin: {c.unread_for_admin} · user: {c.unread_for_user}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        </Card>
+      </Panel>
+      <Panel title="Últimas mensagens" icon={ScrollText}>
+        <Card className="p-0 bg-black/60 border-white/5">
+          <ScrollArea className="h-[280px]">
+            <div className="divide-y divide-white/5">
+              {d.recentMessages.length === 0 && <div className="p-6 text-sm text-slate-500">Sem mensagens.</div>}
+              {d.recentMessages.map((m: any) => (
+                <div key={m.id} className="p-3">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="border-white/10 text-slate-300">{m.sender_role}</Badge>
+                    <span className="text-xs text-slate-300 truncate flex-1">{m.body ?? m.attachment_name ?? "[anexo]"}</span>
+                    <span className="text-[10px] text-slate-500">{new Date(m.created_at).toLocaleTimeString("pt-BR")}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        </Card>
+      </Panel>
+    </>
+  );
+}
+
+function CrmTab() {
+  const q = useQuery({ queryKey: ["owner-crm"], queryFn: useServerFn(ownerCrmData), refetchInterval: 10000 });
+  if (q.isLoading || !q.data) return <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />;
+  const d = q.data;
+  return (
+    <>
+      <Panel title="CRM" subtitle="Clientes, projetos e pagamentos" icon={Contact}>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Metric label="Clientes" value={d.totalClients} accent="text-cyan-300" />
+          <Metric label="Leads" value={d.leads} />
+          <Metric label="Ativos" value={d.active} accent="text-emerald-300" />
+          <Metric label="Projetos" value={d.totalProjects} />
+          <Metric label="Projetos abertos" value={d.projectsOpen} accent="text-amber-300" />
+          <Metric label="Pagamentos" value={d.totalPayments} />
+          <Metric label="Recebido" value={`R$ ${d.paidTotal.toFixed(2)}`} accent="text-emerald-300" />
+          <Metric label="A receber" value={`R$ ${(d.dueTotal - d.paidTotal).toFixed(2)}`} accent="text-violet-300" />
+        </div>
+      </Panel>
+      <Panel title="Clientes recentes" icon={Users}>
+        <Card className="p-0 bg-black/60 border-white/5">
+          <div className="divide-y divide-white/5">
+            {d.recentClients.length === 0 && <div className="p-6 text-sm text-slate-500">Sem clientes.</div>}
+            {d.recentClients.map((c: any) => (
+              <div key={c.id} className="p-3 flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm text-slate-100 truncate">{c.full_name}</div>
+                  <div className="text-xs text-slate-500">{c.company ?? "—"}</div>
+                </div>
+                <Badge variant="outline" className="border-white/10 text-slate-300">{c.status}</Badge>
+                <span className="text-[10px] text-slate-500">{new Date(c.last_activity_at).toLocaleDateString("pt-BR")}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </Panel>
+      <Panel title="Atividades recentes" icon={Activity}>
+        <Card className="p-0 bg-black/60 border-white/5">
+          <ScrollArea className="h-[280px]">
+            <div className="divide-y divide-white/5">
+              {d.recentActivities.length === 0 && <div className="p-6 text-sm text-slate-500">Sem atividades.</div>}
+              {d.recentActivities.map((a: any) => (
+                <div key={a.id} className="p-3 flex items-center gap-2">
+                  <Badge variant="outline" className="border-white/10 text-slate-300">{a.type}</Badge>
+                  <span className="text-xs text-slate-300 flex-1 truncate">{a.title}</span>
+                  <span className="text-[10px] text-slate-500">{new Date(a.created_at).toLocaleString("pt-BR")}</span>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        </Card>
+      </Panel>
+    </>
+  );
+}
+
+function CrmTemplatesTab() {
+  const q = useQuery({ queryKey: ["owner-chatbot"], queryFn: useServerFn(ownerChatbotData) });
+  if (q.isLoading || !q.data) return <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />;
+  return (
+    <Panel title="CRM · Templates" subtitle="Templates de WhatsApp da base" icon={BookOpen}>
+      <Card className="p-0 bg-black/60 border-white/5">
+        <ScrollArea className="h-[520px]">
+          <div className="divide-y divide-white/5">
+            {q.data.templates.length === 0 && <div className="p-6 text-sm text-slate-500">Nenhum template.</div>}
+            {q.data.templates.map((t: any) => (
+              <div key={t.id} className="p-3 flex items-center gap-2">
+                <Badge variant="outline" className="border-white/10 text-slate-300">{t.category}</Badge>
+                <span className="text-sm text-slate-100 flex-1 truncate">{t.name}</span>
+                <span className={`h-1.5 w-1.5 rounded-full ${t.is_active ? "bg-emerald-400" : "bg-slate-600"}`} />
+                <span className="text-[10px] text-slate-500">{new Date(t.updated_at).toLocaleDateString("pt-BR")}</span>
+              </div>
+            ))}
+          </div>
+        </ScrollArea>
+      </Card>
+    </Panel>
+  );
+}
+
+function BackupsTab() {
+  const q = useQuery({ queryKey: ["owner-backups"], queryFn: useServerFn(ownerBackupsData), refetchInterval: 15000 });
+  if (q.isLoading || !q.data) return <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />;
+  const d = q.data;
+  return (
+    <>
+      <Panel title="Backups" subtitle="Snapshots automáticos e manuais" icon={HardDriveDownload}>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Metric label="Total" value={d.total} accent="text-cyan-300" />
+          <Metric label="Restaurados" value={d.restored} accent="text-emerald-300" />
+          <Metric label="Manuais" value={d.manual} />
+          <Metric label="Automáticos" value={d.auto} />
+        </div>
+      </Panel>
+      <Panel title="Histórico" icon={ScrollText}>
+        <Card className="p-0 bg-black/60 border-white/5">
+          <ScrollArea className="h-[520px]">
+            <div className="divide-y divide-white/5">
+              {d.list.length === 0 && <div className="p-6 text-sm text-slate-500">Sem backups.</div>}
+              {d.list.map((b: any) => (
+                <div key={b.id} className="p-3">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="border-white/10 text-slate-300">{b.scope}</Badge>
+                    {b.restored_at && <Badge className="bg-emerald-500/15 text-emerald-300 border-emerald-500/30">restaurado</Badge>}
+                    <span className="ml-auto text-[10px] text-slate-500">{new Date(b.created_at).toLocaleString("pt-BR")}</span>
+                  </div>
+                  {b.note && <div className="mt-1 text-xs text-slate-400">{b.note}</div>}
                 </div>
               ))}
             </div>

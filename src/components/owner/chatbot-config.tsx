@@ -1,0 +1,520 @@
+import { useEffect, useMemo, useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Bot, Palette, Sparkles, Brain, Layers, ShieldCheck, Languages,
+  BookOpen, Headphones, FlaskConical, Plus, Trash2, Save, Edit3,
+  FileText, Image as ImageIcon, Mic, MessageSquare, ScrollText,
+} from "lucide-react";
+import { toast } from "sonner";
+
+const STORAGE_KEY = "nexora_owner_chatbot_config_v1";
+
+type Rule = { id: string; name: string; priority: "alta" | "media" | "baixa"; active: boolean; content?: string };
+type KBItem = { id: string; type: string; title: string };
+
+type Config = {
+  // 1
+  name: string;
+  description: string;
+  status: "ativo" | "pausado" | "desativado";
+  // 2
+  avatarUrl: string;
+  displayName: string;
+  colorPrimary: string;
+  colorSecondary: string;
+  greeting: string;
+  welcome: string;
+  // 3
+  personality: string;
+  tone: string;
+  goal: string;
+  commStyle: string;
+  // 4
+  creativity: number;
+  precision: number;
+  contextLevel: number;
+  memory: number;
+  historyActive: boolean;
+  continuousLearning: boolean;
+  // 5
+  modal: Record<string, boolean>;
+  // 6
+  rules: Rule[];
+  // 7
+  language: string;
+  bannedWords: string;
+  requiredWords: string;
+  emojisAllowed: boolean;
+  slangAllowed: boolean;
+  maxLength: number;
+  // 8
+  kb: KBItem[];
+  // 9
+  transferHuman: boolean;
+  hours: string;
+  awayMessage: string;
+  firstMessage: string;
+  lastMessage: string;
+};
+
+const DEFAULT_CONFIG: Config = {
+  name: "Assistente Nexora",
+  description: "Assistente virtual da Nexora para tirar dúvidas, agendar reuniões e apresentar soluções.",
+  status: "ativo",
+  avatarUrl: "",
+  displayName: "Assistente Nexora",
+  colorPrimary: "#6C5CE7",
+  colorSecondary: "#8B5CF6",
+  greeting: "Olá! 👋 Como posso ajudar você hoje?",
+  welcome: "Bem-vindo à Nexora. Estou aqui para ajudar em tudo que precisar.",
+  personality: "Profissional",
+  tone: "Profissional e amigável",
+  goal: "Qualificar leads e apresentar soluções",
+  commStyle: "Educado",
+  creativity: 60,
+  precision: 80,
+  contextLevel: 70,
+  memory: 75,
+  historyActive: true,
+  continuousLearning: true,
+  modal: { texto: true, audio: true, imagens: true, pdfs: true, documentos: true, links: true, planilhas: true, arquivos: true },
+  rules: [
+    { id: "r1", name: "Nunca prometer preço sem consulta", priority: "alta", active: true },
+    { id: "r2", name: "Sempre oferecer agendamento", priority: "media", active: true },
+  ],
+  language: "pt-BR",
+  bannedWords: "",
+  requiredWords: "Nexora",
+  emojisAllowed: true,
+  slangAllowed: false,
+  maxLength: 500,
+  kb: [
+    { id: "k1", type: "FAQ", title: "Perguntas frequentes" },
+    { id: "k2", type: "Produtos", title: "Catálogo Nexora" },
+  ],
+  transferHuman: true,
+  hours: "Seg-Sex 09:00-18:00",
+  awayMessage: "No momento estamos fora do horário. Retornaremos em breve.",
+  firstMessage: "Olá! 👋 Como posso ajudar você hoje?",
+  lastMessage: "Foi um prazer atender. Volte sempre! ✨",
+};
+
+const PERSONAS = ["Profissional", "Educado", "Técnico", "Comercial", "Criativo", "Personalizado"];
+const MODALS: { key: string; label: string; icon: typeof Bot }[] = [
+  { key: "texto", label: "Texto", icon: FileText },
+  { key: "audio", label: "Áudio", icon: Mic },
+  { key: "imagens", label: "Imagens", icon: ImageIcon },
+  { key: "pdfs", label: "PDFs", icon: FileText },
+  { key: "documentos", label: "Documentos", icon: FileText },
+  { key: "links", label: "Links", icon: FileText },
+  { key: "planilhas", label: "Planilhas", icon: FileText },
+  { key: "arquivos", label: "Arquivos", icon: FileText },
+];
+
+function Section({ n, title, icon: Icon, children, right }: { n: number; title: string; icon: typeof Bot; children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <Card className="p-5 bg-black/60 border-white/5 backdrop-blur">
+      <div className="mb-4 flex items-center gap-2">
+        <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-cyan-500/20 to-violet-500/20 grid place-items-center">
+          <Icon className="h-3.5 w-3.5 text-cyan-300" />
+        </div>
+        <div className="text-[11px] uppercase tracking-widest text-slate-500">{String(n).padStart(2, "0")}</div>
+        <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
+        {right && <div className="ml-auto">{right}</div>}
+      </div>
+      {children}
+    </Card>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-xs text-slate-400">{label}</Label>
+      {children}
+    </div>
+  );
+}
+
+function SliderRow({ label, value, onChange, hint }: { label: string; value: number; onChange: (v: number) => void; hint?: string }) {
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <Label className="text-xs text-slate-400">{label}</Label>
+        <span className="text-xs text-cyan-300 font-mono">{value}%</span>
+      </div>
+      <Slider value={[value]} onValueChange={([v]) => onChange(v)} min={0} max={100} step={1} />
+      {hint && <div className="mt-1 text-[10px] text-slate-500">{hint}</div>}
+    </div>
+  );
+}
+
+export function ChatbotConfigPage() {
+  const [cfg, setCfg] = useState<Config>(DEFAULT_CONFIG);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) setCfg({ ...DEFAULT_CONFIG, ...JSON.parse(raw) });
+    } catch { /* noop */ }
+    setLoaded(true);
+  }, []);
+
+  const patch = (p: Partial<Config>) => setCfg((c) => ({ ...c, ...p }));
+
+  const save = () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    toast.success("Configuração do chatbot salva");
+  };
+
+  const addRule = () => {
+    const id = `r${Date.now()}`;
+    patch({ rules: [...cfg.rules, { id, name: "Nova regra", priority: "media", active: true }] });
+  };
+  const removeRule = (id: string) => patch({ rules: cfg.rules.filter((r) => r.id !== id) });
+  const updateRule = (id: string, u: Partial<Rule>) =>
+    patch({ rules: cfg.rules.map((r) => (r.id === id ? { ...r, ...u } : r)) });
+
+  const addKB = () => {
+    const id = `k${Date.now()}`;
+    patch({ kb: [...cfg.kb, { id, type: "Documento", title: "Novo conteúdo" }] });
+  };
+  const removeKB = (id: string) => patch({ kb: cfg.kb.filter((k) => k.id !== id) });
+
+  const statusColor = useMemo(() => {
+    if (cfg.status === "ativo") return "bg-emerald-500";
+    if (cfg.status === "pausado") return "bg-amber-500";
+    return "bg-slate-500";
+  }, [cfg.status]);
+
+  if (!loaded) return null;
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-[1fr_420px] items-start">
+      {/* LEFT: Config */}
+      <div className="space-y-5 min-w-0">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-semibold text-slate-100">Configuração do Chatbot</h1>
+            <p className="text-xs text-slate-500">Personalize a aparência, comportamento e integrações do seu assistente.</p>
+          </div>
+          <Button onClick={save} className="bg-gradient-to-r from-violet-600 to-cyan-500 text-white">
+            <Save className="h-4 w-4 mr-2" /> Salvar alterações
+          </Button>
+        </div>
+
+        <Section n={1} title="Informações Básicas" icon={Bot}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Nome do assistente">
+              <Input value={cfg.name} onChange={(e) => patch({ name: e.target.value })} className="bg-black/40 border-white/10" />
+            </Field>
+            <Field label="Status">
+              <Select value={cfg.status} onValueChange={(v: any) => patch({ status: v })}>
+                <SelectTrigger className="bg-black/40 border-white/10"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ativo">● Ativo</SelectItem>
+                  <SelectItem value="pausado">● Pausado</SelectItem>
+                  <SelectItem value="desativado">● Desativado</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label="Descrição">
+                <Textarea value={cfg.description} onChange={(e) => patch({ description: e.target.value })} className="bg-black/40 border-white/10 min-h-[80px]" />
+              </Field>
+            </div>
+          </div>
+        </Section>
+
+        <Section n={2} title="Aparência" icon={Palette}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="URL do avatar">
+              <Input value={cfg.avatarUrl} onChange={(e) => patch({ avatarUrl: e.target.value })} placeholder="https://…" className="bg-black/40 border-white/10" />
+            </Field>
+            <Field label="Nome exibido">
+              <Input value={cfg.displayName} onChange={(e) => patch({ displayName: e.target.value })} className="bg-black/40 border-white/10" />
+            </Field>
+            <Field label="Cor principal">
+              <div className="flex items-center gap-2">
+                <input type="color" value={cfg.colorPrimary} onChange={(e) => patch({ colorPrimary: e.target.value })} className="h-9 w-12 rounded border border-white/10 bg-transparent" />
+                <Input value={cfg.colorPrimary} onChange={(e) => patch({ colorPrimary: e.target.value })} className="bg-black/40 border-white/10 font-mono" />
+              </div>
+            </Field>
+            <Field label="Cor secundária">
+              <div className="flex items-center gap-2">
+                <input type="color" value={cfg.colorSecondary} onChange={(e) => patch({ colorSecondary: e.target.value })} className="h-9 w-12 rounded border border-white/10 bg-transparent" />
+                <Input value={cfg.colorSecondary} onChange={(e) => patch({ colorSecondary: e.target.value })} className="bg-black/40 border-white/10 font-mono" />
+              </div>
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label="Saudação inicial">
+                <Input value={cfg.greeting} onChange={(e) => patch({ greeting: e.target.value })} className="bg-black/40 border-white/10" />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <Field label="Mensagem de boas-vindas">
+                <Textarea value={cfg.welcome} onChange={(e) => patch({ welcome: e.target.value })} className="bg-black/40 border-white/10" />
+              </Field>
+            </div>
+          </div>
+        </Section>
+
+        <Section n={3} title="Personalidade" icon={Sparkles}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Personalidade">
+              <Select value={cfg.personality} onValueChange={(v) => patch({ personality: v })}>
+                <SelectTrigger className="bg-black/40 border-white/10"><SelectValue /></SelectTrigger>
+                <SelectContent>{PERSONAS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+              </Select>
+            </Field>
+            <Field label="Tom de voz">
+              <Input value={cfg.tone} onChange={(e) => patch({ tone: e.target.value })} className="bg-black/40 border-white/10" />
+            </Field>
+            <Field label="Objetivo principal">
+              <Input value={cfg.goal} onChange={(e) => patch({ goal: e.target.value })} className="bg-black/40 border-white/10" />
+            </Field>
+            <Field label="Estilo de comunicação">
+              <Select value={cfg.commStyle} onValueChange={(v) => patch({ commStyle: v })}>
+                <SelectTrigger className="bg-black/40 border-white/10"><SelectValue /></SelectTrigger>
+                <SelectContent>{PERSONAS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+              </Select>
+            </Field>
+          </div>
+        </Section>
+
+        <Section n={4} title="Inteligência Nexora" icon={Brain}>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <SliderRow label="Criatividade" value={cfg.creativity} onChange={(v) => patch({ creativity: v })} hint="Quão livre a IA é para inventar" />
+            <SliderRow label="Precisão" value={cfg.precision} onChange={(v) => patch({ precision: v })} hint="Quão fiel aos dados a IA precisa ser" />
+            <SliderRow label="Nível de contexto" value={cfg.contextLevel} onChange={(v) => patch({ contextLevel: v })} />
+            <SliderRow label="Memória da conversa" value={cfg.memory} onChange={(v) => patch({ memory: v })} />
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="flex items-center gap-3 p-3 rounded-lg bg-black/40 border border-white/5">
+              <Switch checked={cfg.historyActive} onCheckedChange={(v) => patch({ historyActive: v })} />
+              <div>
+                <div className="text-sm text-slate-100">Histórico ativo</div>
+                <div className="text-[10px] text-slate-500">Retomar conversas anteriores</div>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 p-3 rounded-lg bg-black/40 border border-white/5">
+              <Switch checked={cfg.continuousLearning} onCheckedChange={(v) => patch({ continuousLearning: v })} />
+              <div>
+                <div className="text-sm text-slate-100">Aprendizado contínuo</div>
+                <div className="text-[10px] text-slate-500">Ajustar respostas com base no uso</div>
+              </div>
+            </label>
+          </div>
+        </Section>
+
+        <Section n={5} title="Compreensão Multimodal" icon={Layers}>
+          <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            {MODALS.map((m) => (
+              <label key={m.key} className="flex items-center gap-2 p-3 rounded-lg bg-black/40 border border-white/5 cursor-pointer hover:border-cyan-500/30 transition">
+                <Checkbox checked={cfg.modal[m.key]} onCheckedChange={(v) => patch({ modal: { ...cfg.modal, [m.key]: Boolean(v) } })} />
+                <m.icon className="h-3.5 w-3.5 text-slate-400" />
+                <span className="text-sm text-slate-200">{m.label}</span>
+              </label>
+            ))}
+          </div>
+        </Section>
+
+        <Section n={6} title="Regras do Assistente" icon={ShieldCheck} right={
+          <Button size="sm" variant="outline" onClick={addRule} className="border-white/10 bg-black/40">
+            <Plus className="h-3.5 w-3.5 mr-1" /> Nova regra
+          </Button>
+        }>
+          <div className="rounded-lg border border-white/5 overflow-hidden">
+            <div className="grid grid-cols-[1fr_120px_100px_80px] gap-2 px-3 py-2 bg-white/[0.02] text-[10px] uppercase tracking-widest text-slate-500">
+              <div>Nome</div><div>Prioridade</div><div>Status</div><div className="text-right">Ações</div>
+            </div>
+            <div className="divide-y divide-white/5">
+              {cfg.rules.length === 0 && <div className="p-4 text-sm text-slate-500">Nenhuma regra.</div>}
+              {cfg.rules.map((r) => (
+                <div key={r.id} className="grid grid-cols-[1fr_120px_100px_80px] gap-2 px-3 py-2 items-center">
+                  <Input value={r.name} onChange={(e) => updateRule(r.id, { name: e.target.value })} className="h-8 bg-black/40 border-white/10 text-sm" />
+                  <Select value={r.priority} onValueChange={(v: any) => updateRule(r.id, { priority: v })}>
+                    <SelectTrigger className="h-8 bg-black/40 border-white/10 text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="alta">Alta</SelectItem>
+                      <SelectItem value="media">Média</SelectItem>
+                      <SelectItem value="baixa">Baixa</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <div className="flex items-center gap-2">
+                    <Switch checked={r.active} onCheckedChange={(v) => updateRule(r.id, { active: v })} />
+                    <span className="text-xs text-slate-400">{r.active ? "Ativa" : "Off"}</span>
+                  </div>
+                  <div className="flex items-center justify-end gap-1">
+                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => toast("Edição avançada em breve")}><Edit3 className="h-3.5 w-3.5" /></Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-rose-400" onClick={() => removeRule(r.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Section>
+
+        <Section n={7} title="Linguagem" icon={Languages}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Idioma padrão">
+              <Select value={cfg.language} onValueChange={(v) => patch({ language: v })}>
+                <SelectTrigger className="bg-black/40 border-white/10"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pt-BR">Português (BR)</SelectItem>
+                  <SelectItem value="en-US">English (US)</SelectItem>
+                  <SelectItem value="es-ES">Español</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Tamanho máximo da resposta (chars)">
+              <Input type="number" value={cfg.maxLength} onChange={(e) => patch({ maxLength: Number(e.target.value) })} className="bg-black/40 border-white/10" />
+            </Field>
+            <Field label="Palavras proibidas (separadas por vírgula)">
+              <Textarea value={cfg.bannedWords} onChange={(e) => patch({ bannedWords: e.target.value })} className="bg-black/40 border-white/10 min-h-[70px]" />
+            </Field>
+            <Field label="Palavras obrigatórias">
+              <Textarea value={cfg.requiredWords} onChange={(e) => patch({ requiredWords: e.target.value })} className="bg-black/40 border-white/10 min-h-[70px]" />
+            </Field>
+            <label className="flex items-center gap-3 p-3 rounded-lg bg-black/40 border border-white/5">
+              <Switch checked={cfg.emojisAllowed} onCheckedChange={(v) => patch({ emojisAllowed: v })} />
+              <span className="text-sm text-slate-100">Emojis permitidos</span>
+            </label>
+            <label className="flex items-center gap-3 p-3 rounded-lg bg-black/40 border border-white/5">
+              <Switch checked={cfg.slangAllowed} onCheckedChange={(v) => patch({ slangAllowed: v })} />
+              <span className="text-sm text-slate-100">Gírias permitidas</span>
+            </label>
+          </div>
+        </Section>
+
+        <Section n={8} title="Base de Conhecimento" icon={BookOpen} right={
+          <Button size="sm" variant="outline" onClick={addKB} className="border-white/10 bg-black/40">
+            <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar
+          </Button>
+        }>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {cfg.kb.length === 0 && <div className="p-4 text-sm text-slate-500">Nenhum conteúdo.</div>}
+            {cfg.kb.map((k) => (
+              <Card key={k.id} className="p-3 bg-black/40 border-white/5 flex items-center gap-3">
+                <div className="h-8 w-8 rounded bg-cyan-500/10 grid place-items-center">
+                  <FileText className="h-4 w-4 text-cyan-300" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <Input value={k.title} onChange={(e) => patch({ kb: cfg.kb.map((x) => x.id === k.id ? { ...x, title: e.target.value } : x) })} className="h-7 bg-transparent border-0 p-0 text-sm text-slate-100" />
+                  <Badge variant="outline" className="mt-1 border-white/10 text-[10px] text-slate-400">{k.type}</Badge>
+                </div>
+                <Button size="icon" variant="ghost" className="h-7 w-7 text-rose-400" onClick={() => removeKB(k.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+              </Card>
+            ))}
+          </div>
+        </Section>
+
+        <Section n={9} title="Atendimento" icon={Headphones}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex items-center gap-3 p-3 rounded-lg bg-black/40 border border-white/5 sm:col-span-2">
+              <Switch checked={cfg.transferHuman} onCheckedChange={(v) => patch({ transferHuman: v })} />
+              <div>
+                <div className="text-sm text-slate-100">Transferir para humano</div>
+                <div className="text-[10px] text-slate-500">Permitir handoff quando necessário</div>
+              </div>
+            </label>
+            <Field label="Horário de atendimento">
+              <Input value={cfg.hours} onChange={(e) => patch({ hours: e.target.value })} className="bg-black/40 border-white/10" />
+            </Field>
+            <Field label="Mensagem de ausência">
+              <Input value={cfg.awayMessage} onChange={(e) => patch({ awayMessage: e.target.value })} className="bg-black/40 border-white/10" />
+            </Field>
+            <Field label="Mensagem inicial">
+              <Input value={cfg.firstMessage} onChange={(e) => patch({ firstMessage: e.target.value })} className="bg-black/40 border-white/10" />
+            </Field>
+            <Field label="Mensagem final">
+              <Input value={cfg.lastMessage} onChange={(e) => patch({ lastMessage: e.target.value })} className="bg-black/40 border-white/10" />
+            </Field>
+          </div>
+        </Section>
+
+        <Section n={10} title="Testes" icon={FlaskConical}>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { label: "Testar Assistente", icon: Bot },
+              { label: "Simular Conversa", icon: MessageSquare },
+              { label: "Testar Documento", icon: FileText },
+              { label: "Testar Imagem", icon: ImageIcon },
+              { label: "Testar Áudio", icon: Mic },
+              { label: "Visualizar Logs", icon: ScrollText },
+            ].map((t) => (
+              <Button key={t.label} variant="outline" className="justify-start border-white/10 bg-black/40 hover:bg-cyan-500/5" onClick={() => toast(`${t.label} — em breve`)}>
+                <t.icon className="h-4 w-4 mr-2 text-cyan-300" /> {t.label}
+              </Button>
+            ))}
+          </div>
+        </Section>
+      </div>
+
+      {/* RIGHT: Preview */}
+      <div className="lg:sticky lg:top-4">
+        <Card className="p-4 bg-black/60 border-white/5 backdrop-blur">
+          <div className="mb-3 text-[11px] uppercase tracking-widest text-slate-500">Prévia do chatbot</div>
+          <div className="rounded-2xl overflow-hidden border border-white/10 bg-white">
+            {/* Header */}
+            <div className="p-4 flex items-center gap-3" style={{ background: `linear-gradient(135deg, ${cfg.colorPrimary}, ${cfg.colorSecondary})` }}>
+              <div className="relative">
+                <div className="h-10 w-10 rounded-full bg-white/20 grid place-items-center text-white font-semibold">
+                  {cfg.avatarUrl ? <img src={cfg.avatarUrl} alt="" className="h-full w-full rounded-full object-cover" /> : "N"}
+                </div>
+                <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white ${statusColor}`} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-white font-semibold text-sm truncate">{cfg.displayName}</div>
+                <div className="text-white/80 text-[11px]">● {cfg.status === "ativo" ? "Online agora" : cfg.status === "pausado" ? "Pausado" : "Offline"}</div>
+              </div>
+            </div>
+
+            {/* Body */}
+            <ScrollArea className="h-[300px] bg-slate-50">
+              <div className="p-4 space-y-3">
+                <div className="flex justify-center">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Hoje</span>
+                </div>
+                <div className="max-w-[85%] rounded-2xl rounded-tl-sm px-3 py-2 bg-white border border-slate-200 shadow-sm">
+                  <div className="text-sm text-slate-800">{cfg.greeting}</div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {["Falar com especialista", "Agendar reunião", "Conhecer soluções", "Tirar dúvidas"].map((q) => (
+                    <button key={q} className="rounded-xl border px-3 py-2 text-xs text-left hover:bg-slate-50" style={{ borderColor: cfg.colorPrimary + "40", color: cfg.colorPrimary }}>
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </ScrollArea>
+
+            {/* Input */}
+            <div className="p-3 border-t border-slate-200 bg-white flex items-center gap-2">
+              <div className="flex-1 text-xs text-slate-400 px-3 py-2 rounded-full bg-slate-100">Digite sua mensagem…</div>
+              <button className="h-8 w-8 rounded-full grid place-items-center text-white" style={{ background: cfg.colorPrimary }}>
+                <MessageSquare className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="text-center py-2 text-[10px] text-slate-500 bg-white border-t border-slate-100">
+              ⚡ Tecnologia Nexora • Seus dados protegidos
+            </div>
+          </div>
+          <div className="mt-3 text-center text-[10px] text-slate-500">A prévia atualiza em tempo real conforme você altera as configurações.</div>
+        </Card>
+      </div>
+    </div>
+  );
+}

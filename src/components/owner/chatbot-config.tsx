@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { localBrainReply } from "@/lib/nexora-local-brain";
+import { NEXORA_KB } from "@/lib/nexora-knowledge";
 import {
   Bot, Palette, Sparkles, Brain, Layers, ShieldCheck, Languages,
   BookOpen, Headphones, FlaskConical, Plus, Trash2, Save, Edit3,
@@ -273,6 +274,25 @@ export function ChatbotConfigPage() {
   const updateKB = (id: string, u: Partial<KBItem>) =>
     patch({ kb: cfg.kb.map((k) => (k.id === id ? { ...k, ...u } : k)) });
 
+  const loadOfficialKB = () => {
+    const existingTitles = new Set(cfg.kb.map((k) => k.title.trim().toLowerCase()));
+    const toAdd = NEXORA_KB
+      .filter((e) => !existingTitles.has(e.title.trim().toLowerCase()))
+      .map((e, i) => ({
+        id: `k${Date.now()}_${i}`,
+        type: "FAQ",
+        title: e.title,
+        content: e.content,
+        keywords: e.keywords,
+      }));
+    if (toAdd.length === 0) {
+      toast.info("A biblioteca oficial já está carregada.");
+      return;
+    }
+    patch({ kb: [...cfg.kb, ...toAdd] });
+    toast.success(`${toAdd.length} itens da biblioteca oficial Nexora adicionados.`);
+  };
+
   const addTrigger = () => {
     const id = `t${Date.now()}`;
     patch({ triggers: [...cfg.triggers, { id, match: "", mode: "contains", response: "", active: true, priority: "media" }] });
@@ -489,9 +509,14 @@ export function ChatbotConfigPage() {
         </Section>
 
         <Section n={8} title="Base de Conhecimento" icon={BookOpen} right={
-          <Button size="sm" variant="outline" onClick={addKB} className="border-white/10 bg-black/40">
-            <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar
-          </Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={loadOfficialKB} className="border-cyan-500/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20">
+              <Sparkles className="h-3.5 w-3.5 mr-1" /> Carregar biblioteca Nexora
+            </Button>
+            <Button size="sm" variant="outline" onClick={addKB} className="border-white/10 bg-black/40">
+              <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar
+            </Button>
+          </div>
         }>
           <div className="mb-3 text-[11px] text-slate-500">
             Cadastre o repertório do chatbot. Ele usa <span className="text-cyan-300">palavras‑chave</span> para decidir quando responder com o <span className="text-cyan-300">conteúdo</span> de cada item.

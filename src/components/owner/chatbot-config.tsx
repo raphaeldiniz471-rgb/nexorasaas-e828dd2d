@@ -505,19 +505,20 @@ export function ChatbotConfigPage() {
         <Section n={10} title="Testes" icon={FlaskConical}>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              { label: "Testar Assistente", icon: Bot },
-              { label: "Simular Conversa", icon: MessageSquare },
-              { label: "Testar Documento", icon: FileText },
-              { label: "Testar Imagem", icon: ImageIcon },
-              { label: "Testar Áudio", icon: Mic },
-              { label: "Visualizar Logs", icon: ScrollText },
+              { label: "Testar Assistente", icon: Bot, action: openSim },
+              { label: "Simular Conversa", icon: MessageSquare, action: openSim },
+              { label: "Testar Documento", icon: FileText, action: () => toast("Testar Documento — em breve") },
+              { label: "Testar Imagem", icon: ImageIcon, action: () => toast("Testar Imagem — em breve") },
+              { label: "Testar Áudio", icon: Mic, action: () => toast("Testar Áudio — em breve") },
+              { label: "Visualizar Logs", icon: ScrollText, action: () => toast("Visualizar Logs — em breve") },
             ].map((t) => (
-              <Button key={t.label} variant="outline" className="justify-start border-white/10 bg-black/40 hover:bg-cyan-500/5" onClick={() => toast(`${t.label} — em breve`)}>
+              <Button key={t.label} variant="outline" className="justify-start border-white/10 bg-black/40 hover:bg-cyan-500/5" onClick={t.action}>
                 <t.icon className="h-4 w-4 mr-2 text-cyan-300" /> {t.label}
               </Button>
             ))}
           </div>
         </Section>
+
       </div>
 
       {/* RIGHT: Preview */}

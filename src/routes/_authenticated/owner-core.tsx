@@ -221,17 +221,17 @@ function OwnerCoreShell() {
           {view === "brain.sub" && <SubBrainsTab />}
           {view === "brain.neural" && <NeuralConnectionTab />}
           {view === "apis" && <AITab />}
-          {view === "chatbot" && <SoonTab title="Configuração do Chatbot" icon={Bot} />}
-          {view === "messages" && <SoonTab title="Mensagens" icon={MessageSquare} />}
-          {view === "crm" && <SoonTab title="CRM" icon={Contact} />}
-          {view === "crm.templates" && <SoonTab title="CRM · Templates" icon={BookOpen} />}
+          {view === "chatbot" && <ChatbotTab />}
+          {view === "messages" && <MessagesTab />}
+          {view === "crm" && <CrmTab />}
+          {view === "crm.templates" && <CrmTemplatesTab />}
           {view === "projects" && <ExternalTab title="Criador de Projetos" to="/ai-builder" icon={Hammer} />}
           {view === "creatives" && <ExternalTab title="Criador de Criativos" to="/criativos" icon={Palette} />}
           {view === "db.backend" && <SystemTab />}
           {view === "rules.area" && <KnowledgeTab />}
           {view === "analytics" && <EvolutionTab />}
           {view === "logs.performance" && <LogsTab />}
-          {view === "security.backups" && <SoonTab title="Segurança · Backups" icon={HardDriveDownload} />}
+          {view === "security.backups" && <BackupsTab />}
           {view === "security.global" && <MasterTab />}
         </main>
       </div>

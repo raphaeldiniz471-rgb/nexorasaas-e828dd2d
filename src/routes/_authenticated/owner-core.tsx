@@ -67,9 +67,11 @@ const NAV: NavNode[] = [
   { key: "db.backend", label: "Banco de Dados", icon: Database, children: [
     { key: "db.backend", label: "Back-end", icon: Server },
   ]},
-  { key: "rules.area", label: "Regras Globais", icon: BookOpen, children: [
+  { key: "rules.global", label: "Regras", icon: BookOpen, children: [
+    { key: "rules.global", label: "Regras Globais", icon: ShieldCheck },
     { key: "rules.area", label: "Regras por Área", icon: ScrollText },
   ]},
+
   { key: "analytics", label: "Analytics", icon: BarChart3 },
   { key: "logs.performance", label: "Logs", icon: ScrollText, children: [
     { key: "logs.performance", label: "Performance", icon: TrendingUp },

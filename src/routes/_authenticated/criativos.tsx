@@ -63,7 +63,7 @@ async function runCreativeJob(
 
 
 
-function CriativosPage() {
+export function CriativosPage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 space-y-6">
       <header className="rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-950/60 via-black/40 to-sky-950/40 p-6">

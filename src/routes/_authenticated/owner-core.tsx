@@ -14,7 +14,7 @@ import {
   Brain, Activity, BookOpen, Sparkles, Cpu, TrendingUp, ShieldCheck,
   Loader2, Trash2, Plus, Server, Users, LogOut, ArrowLeft,
   ChevronRight, ChevronDown, Plug, Bot, MessageSquare, Contact, Hammer,
-  Palette, Database, ScrollText, BarChart3, Lock, Network, HardDriveDownload, Settings2,
+  Palette, Database, ScrollText, BarChart3, Lock, Network, HardDriveDownload, Settings2, Menu, X,
 } from "lucide-react";
 import { ownerCheck } from "@/lib/owner.functions";
 import {
@@ -102,6 +102,7 @@ function OwnerCorePage() {
 function OwnerCoreShell() {
   const [view, setView] = useState<ViewKey>("brain");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({ brain: true });
+  const [navOpen, setNavOpen] = useState(false);
   const navigate = useNavigate();
 
   async function signOut() {
@@ -110,21 +111,33 @@ function OwnerCoreShell() {
   }
 
   const toggleGroup = (k: string) => setExpanded((s) => ({ ...s, [k]: !s[k] }));
+  const pickView = (k: ViewKey) => { setView(k); setNavOpen(false); };
 
   return (
-    <div className="min-h-dvh bg-black text-slate-100 flex">
+    <div className="min-h-dvh bg-black text-slate-100 relative">
       <div className="pointer-events-none fixed inset-0 opacity-40"
         style={{ backgroundImage: "radial-gradient(ellipse at top, rgba(34,211,238,0.08), transparent 55%), radial-gradient(ellipse at bottom right, rgba(168,85,247,0.06), transparent 55%)" }} />
 
-      <aside className="relative z-20 w-64 shrink-0 border-r border-white/5 bg-black/90 backdrop-blur-xl flex flex-col min-h-dvh">
+      {navOpen && (
+        <div className="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm" onClick={() => setNavOpen(false)} />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 w-64 border-r border-white/5 bg-black/95 backdrop-blur-xl flex flex-col transition-transform duration-200 ${
+          navOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
         <div className="px-4 py-4 border-b border-white/5 flex items-center gap-2.5">
           <div className="relative h-9 w-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 grid place-items-center ring-1 ring-cyan-400/30">
             <Brain className="h-5 w-5 text-cyan-300" />
           </div>
-          <div className="leading-tight">
+          <div className="leading-tight flex-1">
             <div className="text-[11px] font-semibold tracking-[0.15em] text-slate-100">NEXORA</div>
             <div className="text-[9px] uppercase tracking-[0.25em] text-cyan-400/60">Owner Core</div>
           </div>
+          <button onClick={() => setNavOpen(false)} className="text-slate-500 hover:text-slate-200 p-1 rounded-md hover:bg-white/5">
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
         <ScrollArea className="flex-1">
@@ -137,7 +150,7 @@ function OwnerCoreShell() {
               return (
                 <div key={node.key}>
                   <button
-                    onClick={() => { if (hasChildren) toggleGroup(node.key); setView(node.key); }}
+                    onClick={() => { if (hasChildren) toggleGroup(node.key); else pickView(node.key); if (hasChildren) setView(node.key); }}
                     className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition ${
                       active ? "bg-white/5 text-cyan-200 ring-1 ring-cyan-400/20" : "text-slate-400 hover:text-slate-100 hover:bg-white/[0.03]"
                     }`}
@@ -154,7 +167,7 @@ function OwnerCoreShell() {
                         return (
                           <button
                             key={c.label}
-                            onClick={() => setView(c.key)}
+                            onClick={() => pickView(c.key)}
                             className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-[11px] transition ${
                               cactive ? "text-cyan-200 bg-white/5" : "text-slate-500 hover:text-slate-200 hover:bg-white/[0.03]"
                             }`}
@@ -182,18 +195,26 @@ function OwnerCoreShell() {
         </div>
       </aside>
 
-      <div className="flex-1 min-w-0 relative">
-        <header className="sticky top-0 z-10 border-b border-white/5 bg-black/80 backdrop-blur-xl px-6 py-3 flex items-center gap-3">
+      <div className="min-w-0 relative">
+        <header className="sticky top-0 z-20 border-b border-white/5 bg-black/80 backdrop-blur-xl px-4 sm:px-6 py-3 flex items-center gap-3">
+          <button
+            onClick={() => setNavOpen((v) => !v)}
+            className="h-9 w-9 grid place-items-center rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 ring-1 ring-white/10"
+            aria-label={navOpen ? "Fechar menu" : "Abrir menu"}
+          >
+            {navOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
           <Badge className="bg-cyan-500/10 text-cyan-300 border-cyan-500/30 gap-1">
             <ShieldCheck className="h-3 w-3" /> OWNER_ROOT
           </Badge>
-          <span className="inline-flex items-center gap-1.5 text-[10px] text-emerald-400/80 font-mono uppercase tracking-widest">
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] text-emerald-400/80 font-mono uppercase tracking-widest">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> live
           </span>
           <div className="ml-auto text-[10px] uppercase tracking-[0.25em] text-slate-500">Centro de Comando</div>
         </header>
 
-        <main className="relative px-6 py-6 max-w-6xl">
+        <main className="relative px-4 sm:px-6 py-6 mx-auto max-w-6xl">
+
           {view === "brain" && <BrainTab />}
           {view === "brain.sub" && <SubBrainsTab />}
           {view === "brain.neural" && <NeuralConnectionTab />}

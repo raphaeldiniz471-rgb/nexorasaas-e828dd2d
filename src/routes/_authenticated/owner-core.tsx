@@ -25,6 +25,7 @@ import { ownerMetrics, ownerSecurityEvents, ownerAdminLog } from "@/lib/owner.fu
 import { ownerChatbotData, ownerMessagesData, ownerCrmData, ownerBackupsData } from "@/lib/owner-tabs.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { NeuralGraph } from "@/components/owner/neural-graph";
+import { RadialBrainMap, NeuralFlowStrip, SubBrainSidePanel } from "@/components/owner/radial-brain-map";
 import { SUB_BRAINS, type SubBrain } from "@/lib/sub-brains-catalog";
 
 export const Route = createFileRoute("/_authenticated/owner-core")({

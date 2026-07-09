@@ -13,6 +13,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Brain, Activity, BookOpen, Sparkles, Cpu, TrendingUp, ShieldCheck,
   Loader2, Trash2, Plus, Server, Users, LogOut, ArrowLeft,
+  ChevronRight, ChevronDown, Plug, Bot, MessageSquare, Contact, Hammer,
+  Palette, Database, ScrollText, BarChart3, Lock, Network, HardDriveDownload, Settings2,
 } from "lucide-react";
 import { ownerCheck } from "@/lib/owner.functions";
 import {
@@ -28,15 +30,47 @@ export const Route = createFileRoute("/_authenticated/owner-core")({
   head: () => ({ meta: [{ title: "Nexora Owner Core" }, { name: "robots", content: "noindex" }] }),
 });
 
-type TabKey = "brain" | "system" | "ai" | "knowledge" | "evolution" | "master";
+type ViewKey =
+  | "brain" | "brain.sub" | "brain.neural"
+  | "apis" | "chatbot" | "messages"
+  | "crm" | "crm.templates"
+  | "projects" | "creatives"
+  | "db.backend"
+  | "rules.area"
+  | "analytics"
+  | "logs.performance"
+  | "security.backups" | "security.global";
 
-const TABS: { key: TabKey; label: string; icon: typeof Brain; hint: string }[] = [
-  { key: "brain", label: "Cérebro Nexora", icon: Brain, hint: "Inteligência viva" },
-  { key: "system", label: "Sistema Central", icon: Server, hint: "Infraestrutura" },
-  { key: "ai", label: "Inteligências", icon: Cpu, hint: "IAs conectadas" },
-  { key: "knowledge", label: "Base de Conhecimento", icon: BookOpen, hint: "Regras e diretrizes" },
-  { key: "evolution", label: "Evolução", icon: TrendingUp, hint: "Crescimento" },
-  { key: "master", label: "Controle Master", icon: ShieldCheck, hint: "Segurança e usuários" },
+type NavChild = { key: ViewKey; label: string; icon: typeof Brain };
+type NavNode = { key: ViewKey; label: string; icon: typeof Brain; children?: NavChild[] };
+
+const NAV: NavNode[] = [
+  { key: "brain", label: "Cérebro Principal", icon: Brain, children: [
+    { key: "brain.sub", label: "Subcérebros", icon: Network },
+    { key: "brain.neural", label: "Conexão Neural", icon: Sparkles },
+  ]},
+  { key: "apis", label: "APIs", icon: Plug },
+  { key: "chatbot", label: "Configuração do Chatbot", icon: Bot },
+  { key: "messages", label: "Mensagens", icon: MessageSquare },
+  { key: "crm", label: "CRM", icon: Contact, children: [
+    { key: "crm.templates", label: "Templates", icon: BookOpen },
+  ]},
+  { key: "projects", label: "Criador de Projetos", icon: Hammer },
+  { key: "creatives", label: "Criador de Criativos", icon: Palette },
+  { key: "db.backend", label: "Banco de Dados", icon: Database, children: [
+    { key: "db.backend", label: "Back-end", icon: Server },
+  ]},
+  { key: "rules.area", label: "Regras Globais", icon: BookOpen, children: [
+    { key: "rules.area", label: "Regras por Área", icon: ScrollText },
+  ]},
+  { key: "analytics", label: "Analytics", icon: BarChart3 },
+  { key: "logs.performance", label: "Logs", icon: ScrollText, children: [
+    { key: "logs.performance", label: "Performance", icon: TrendingUp },
+  ]},
+  { key: "security.global", label: "Segurança", icon: Lock, children: [
+    { key: "security.backups", label: "Backups", icon: HardDriveDownload },
+    { key: "security.global", label: "Configurações Globais", icon: Settings2 },
+  ]},
 ];
 
 function OwnerCorePage() {
@@ -66,7 +100,8 @@ function OwnerCorePage() {
 }
 
 function OwnerCoreShell() {
-  const [tab, setTab] = useState<TabKey>("brain");
+  const [view, setView] = useState<ViewKey>("brain");
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({ brain: true });
   const navigate = useNavigate();
 
   async function signOut() {
@@ -74,67 +109,235 @@ function OwnerCoreShell() {
     navigate({ to: "/auth", replace: true });
   }
 
+  const toggleGroup = (k: string) => setExpanded((s) => ({ ...s, [k]: !s[k] }));
+
   return (
-    <div className="min-h-dvh bg-black text-slate-100">
+    <div className="min-h-dvh bg-black text-slate-100 flex">
       <div className="pointer-events-none fixed inset-0 opacity-40"
         style={{ backgroundImage: "radial-gradient(ellipse at top, rgba(34,211,238,0.08), transparent 55%), radial-gradient(ellipse at bottom right, rgba(168,85,247,0.06), transparent 55%)" }} />
-      <header className="sticky top-0 z-30 border-b border-white/5 bg-black/90 backdrop-blur-xl">
-        <div className="mx-auto max-w-7xl px-4 py-3 flex items-center gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="relative h-9 w-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 grid place-items-center ring-1 ring-cyan-400/30">
-              <Brain className="h-5 w-5 text-cyan-300" />
-              <span className="absolute inset-0 rounded-xl animate-pulse ring-1 ring-cyan-400/20" />
-            </div>
-            <div className="leading-tight">
-              <div className="text-sm font-semibold tracking-[0.15em] text-slate-100">NEXORA OWNER CORE</div>
-              <div className="text-[10px] uppercase tracking-[0.25em] text-cyan-400/60">Centro de Comando</div>
-            </div>
+
+      <aside className="relative z-20 w-64 shrink-0 border-r border-white/5 bg-black/90 backdrop-blur-xl flex flex-col min-h-dvh">
+        <div className="px-4 py-4 border-b border-white/5 flex items-center gap-2.5">
+          <div className="relative h-9 w-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 grid place-items-center ring-1 ring-cyan-400/30">
+            <Brain className="h-5 w-5 text-cyan-300" />
           </div>
-          <Badge className="ml-2 bg-cyan-500/10 text-cyan-300 border-cyan-500/30 gap-1">
-            <ShieldCheck className="h-3 w-3" /> OWNER_ROOT
-          </Badge>
-          <span className="ml-3 hidden sm:inline-flex items-center gap-1.5 text-[10px] text-emerald-400/80 font-mono uppercase tracking-widest">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> live
-          </span>
-          <div className="ml-auto flex items-center gap-1.5">
-            <Button variant="ghost" size="sm" asChild className="text-slate-400 hover:text-slate-100 hover:bg-white/5">
-              <Link to="/dashboard"><ArrowLeft className="h-4 w-4 mr-1" /> SaaS</Link>
-            </Button>
-            <Button variant="ghost" size="sm" onClick={signOut} className="text-slate-400 hover:text-slate-100 hover:bg-white/5">
-              <LogOut className="h-4 w-4 mr-1" /> Sair
-            </Button>
+          <div className="leading-tight">
+            <div className="text-[11px] font-semibold tracking-[0.15em] text-slate-100">NEXORA</div>
+            <div className="text-[9px] uppercase tracking-[0.25em] text-cyan-400/60">Owner Core</div>
           </div>
         </div>
-        <nav className="mx-auto max-w-7xl px-4 pb-2 flex gap-1 overflow-x-auto">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.key;
+
+        <ScrollArea className="flex-1">
+          <nav className="p-2 space-y-0.5">
+            {NAV.map((node) => {
+              const Icon = node.icon;
+              const hasChildren = !!node.children?.length;
+              const isOpen = expanded[node.key];
+              const active = view === node.key || node.children?.some((c) => c.key === view);
+              return (
+                <div key={node.key}>
+                  <button
+                    onClick={() => { if (hasChildren) toggleGroup(node.key); setView(node.key); }}
+                    className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition ${
+                      active ? "bg-white/5 text-cyan-200 ring-1 ring-cyan-400/20" : "text-slate-400 hover:text-slate-100 hover:bg-white/[0.03]"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate text-left flex-1">{node.label}</span>
+                    {hasChildren && (isOpen ? <ChevronDown className="h-3 w-3 opacity-60" /> : <ChevronRight className="h-3 w-3 opacity-60" />)}
+                  </button>
+                  {hasChildren && isOpen && (
+                    <div className="ml-4 mt-0.5 border-l border-white/5 pl-2 space-y-0.5">
+                      {node.children!.map((c) => {
+                        const CIcon = c.icon;
+                        const cactive = view === c.key;
+                        return (
+                          <button
+                            key={c.label}
+                            onClick={() => setView(c.key)}
+                            className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-[11px] transition ${
+                              cactive ? "text-cyan-200 bg-white/5" : "text-slate-500 hover:text-slate-200 hover:bg-white/[0.03]"
+                            }`}
+                          >
+                            <CIcon className="h-3 w-3 shrink-0" />
+                            <span className="truncate text-left">{c.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </nav>
+        </ScrollArea>
+
+        <div className="p-2 border-t border-white/5 space-y-1">
+          <Button variant="ghost" size="sm" asChild className="w-full justify-start text-slate-400 hover:text-slate-100 hover:bg-white/5">
+            <Link to="/dashboard"><ArrowLeft className="h-4 w-4 mr-2" /> Voltar ao SaaS</Link>
+          </Button>
+          <Button variant="ghost" size="sm" onClick={signOut} className="w-full justify-start text-slate-400 hover:text-slate-100 hover:bg-white/5">
+            <LogOut className="h-4 w-4 mr-2" /> Sair
+          </Button>
+        </div>
+      </aside>
+
+      <div className="flex-1 min-w-0 relative">
+        <header className="sticky top-0 z-10 border-b border-white/5 bg-black/80 backdrop-blur-xl px-6 py-3 flex items-center gap-3">
+          <Badge className="bg-cyan-500/10 text-cyan-300 border-cyan-500/30 gap-1">
+            <ShieldCheck className="h-3 w-3" /> OWNER_ROOT
+          </Badge>
+          <span className="inline-flex items-center gap-1.5 text-[10px] text-emerald-400/80 font-mono uppercase tracking-widest">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> live
+          </span>
+          <div className="ml-auto text-[10px] uppercase tracking-[0.25em] text-slate-500">Centro de Comando</div>
+        </header>
+
+        <main className="relative px-6 py-6 max-w-6xl">
+          {view === "brain" && <BrainTab />}
+          {view === "brain.sub" && <SubBrainsTab />}
+          {view === "brain.neural" && <NeuralConnectionTab />}
+          {view === "apis" && <AITab />}
+          {view === "chatbot" && <SoonTab title="Configuração do Chatbot" icon={Bot} />}
+          {view === "messages" && <SoonTab title="Mensagens" icon={MessageSquare} />}
+          {view === "crm" && <SoonTab title="CRM" icon={Contact} />}
+          {view === "crm.templates" && <SoonTab title="CRM · Templates" icon={BookOpen} />}
+          {view === "projects" && <ExternalTab title="Criador de Projetos" to="/ai-builder" icon={Hammer} />}
+          {view === "creatives" && <ExternalTab title="Criador de Criativos" to="/criativos" icon={Palette} />}
+          {view === "db.backend" && <SystemTab />}
+          {view === "rules.area" && <KnowledgeTab />}
+          {view === "analytics" && <EvolutionTab />}
+          {view === "logs.performance" && <LogsTab />}
+          {view === "security.backups" && <SoonTab title="Segurança · Backups" icon={HardDriveDownload} />}
+          {view === "security.global" && <MasterTab />}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function SoonTab({ title, icon: Icon }: { title: string; icon: typeof Brain }) {
+  return (
+    <Panel title={title} subtitle="Em breve" icon={Icon}>
+      <Card className="p-8 bg-black/60 border-white/5 text-center">
+        <Icon className="mx-auto h-8 w-8 text-slate-600" />
+        <p className="mt-3 text-sm text-slate-400">Módulo em preparação neste centro de comando.</p>
+      </Card>
+    </Panel>
+  );
+}
+
+function ExternalTab({ title, to, icon: Icon }: { title: string; to: string; icon: typeof Brain }) {
+  return (
+    <Panel title={title} icon={Icon}>
+      <Card className="p-6 bg-black/60 border-white/5 flex items-center gap-4">
+        <Icon className="h-6 w-6 text-cyan-400" />
+        <div className="flex-1">
+          <div className="text-sm font-medium text-slate-100">{title}</div>
+          <div className="text-xs text-slate-500">Abrir ambiente completo do módulo.</div>
+        </div>
+        <Button asChild size="sm" className="bg-cyan-500 hover:bg-cyan-400 text-slate-950">
+          <Link to={to as any}>Abrir</Link>
+        </Button>
+      </Card>
+    </Panel>
+  );
+}
+
+function SubBrainsTab() {
+  const live = useQuery({ queryKey: ["brain-live"], queryFn: useServerFn(brainLiveFlow), refetchInterval: 3000 });
+  return (
+    <Panel title="Subcérebros" subtitle="Orquestração viva de cada núcleo" icon={Network}>
+      {live.isLoading || !live.data ? (
+        <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {(live.data.modules ?? []).map((m: any) => {
+            const ok = m.status === "ok" || m.status === "healthy";
             return (
-              <button
-                key={t.key}
-                onClick={() => setTab(t.key)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition ${
-                  active
-                    ? "bg-white/5 text-cyan-200 ring-1 ring-cyan-400/30"
-                    : "text-slate-500 hover:text-slate-200 hover:bg-white/[0.03]"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" /> {t.label}
-              </button>
+              <Card key={m.id} className="p-4 bg-black/60 border-white/5">
+                <div className="flex items-center gap-2">
+                  <span className={`h-2 w-2 rounded-full ${ok ? "bg-emerald-400" : "bg-rose-400"} animate-pulse`} />
+                  <div className="text-sm font-medium text-slate-100">{m.name}</div>
+                </div>
+                <div className="mt-1 text-[11px] text-slate-500 uppercase tracking-widest">{m.status}</div>
+                <div className="mt-3 text-xs text-slate-400">Orquestrando fluxos do módulo em tempo real.</div>
+              </Card>
             );
           })}
-        </nav>
-      </header>
+          {(live.data.modules ?? []).length === 0 && <div className="text-sm text-slate-500">Nenhum subcérebro ativo.</div>}
+        </div>
+      )}
+    </Panel>
+  );
+}
 
-      <main className="relative mx-auto max-w-7xl px-4 py-6">
-        {tab === "brain" && <BrainTab />}
-        {tab === "system" && <SystemTab />}
-        {tab === "ai" && <AITab />}
-        {tab === "knowledge" && <KnowledgeTab />}
-        {tab === "evolution" && <EvolutionTab />}
-        {tab === "master" && <MasterTab />}
-      </main>
-    </div>
+function NeuralConnectionTab() {
+  const live = useQuery({ queryKey: ["brain-live"], queryFn: useServerFn(brainLiveFlow), refetchInterval: 3000 });
+  return (
+    <>
+      <Panel title="Conexão Neural" subtitle="Cérebro principal, subcérebros e módulos" icon={Sparkles}>
+        {live.isLoading || !live.data ? (
+          <div className="h-[420px] grid place-items-center bg-black rounded-2xl border border-white/5">
+            <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
+          </div>
+        ) : (
+          <NeuralGraph providers={live.data.providers as any} calls={live.data.calls as any} modules={live.data.modules as any} />
+        )}
+      </Panel>
+      <Panel title="Conexões por Subcérebro" subtitle="Módulos, serviços e processos conectados" icon={Network}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {(live.data?.modules ?? []).map((m: any) => (
+            <Card key={m.id} className="p-4 bg-black/60 border-white/5">
+              <div className="text-sm font-medium text-slate-100">{m.name}</div>
+              <div className="mt-2 flex flex-wrap gap-1">
+                {(live.data?.providers ?? []).slice(0, 4).map((p: any) => (
+                  <Badge key={p.provider} variant="outline" className="border-white/10 text-slate-300 text-[10px]">
+                    {p.provider} · {p.calls}
+                  </Badge>
+                ))}
+              </div>
+            </Card>
+          ))}
+        </div>
+      </Panel>
+    </>
+  );
+}
+
+function LogsTab() {
+  const adminLog = useQuery({ queryKey: ["owner-admin-log"], queryFn: useServerFn(ownerAdminLog) });
+  const overview = useQuery({ queryKey: ["brain-overview"], queryFn: useServerFn(brainOverview) });
+  return (
+    <>
+      <Panel title="Performance" subtitle="Métricas do sistema" icon={TrendingUp}>
+        {overview.isLoading ? <Loader2 className="h-5 w-5 animate-spin text-cyan-400" /> : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Metric label="Latência" value={`${overview.data?.avgLatency ?? 0}ms`} />
+            <Metric label="Saúde" value={`${overview.data?.health ?? 0}%`} accent="text-cyan-300" />
+            <Metric label="Chamadas 24h" value={overview.data?.calls24h ?? 0} />
+            <Metric label="Jobs ativos" value={overview.data?.jobsProcessing ?? 0} />
+          </div>
+        )}
+      </Panel>
+      <Panel title="Logs Administrativos" icon={ScrollText}>
+        <Card className="p-0 bg-black/60 border-white/5">
+          <ScrollArea className="h-[400px]">
+            <div className="divide-y divide-white/5">
+              {adminLog.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-cyan-400" /></div>}
+              {adminLog.data?.length === 0 && <div className="p-6 text-sm text-slate-500">Sem ações registradas.</div>}
+              {adminLog.data?.map((r: any) => (
+                <div key={r.id} className="p-3 flex items-center gap-2">
+                  <Badge variant="outline" className="border-white/10 text-slate-300">{r.action}</Badge>
+                  <span className="text-xs text-slate-400">{r.reason ?? "—"}</span>
+                  <span className="ml-auto text-xs text-slate-500">{new Date(r.created_at).toLocaleString("pt-BR")}</span>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        </Card>
+      </Panel>
+    </>
   );
 }
 

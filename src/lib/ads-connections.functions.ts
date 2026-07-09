@@ -126,10 +126,11 @@ export const syncAdsAccount = createServerFn({ method: "POST" })
     }
 
     const prevMeta = (conn.metadata && typeof conn.metadata === "object" ? conn.metadata : {}) as Record<string, Json>;
-    await context.supabase
+    await supabaseAdmin
       .from("ads_connections")
       .update({ metadata: { ...prevMeta, last_sync: new Date().toISOString(), summary } })
       .eq("id", conn.id);
+
 
     return { ok: true, summary };
   });

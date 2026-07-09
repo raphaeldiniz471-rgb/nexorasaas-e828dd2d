@@ -574,6 +574,58 @@ export function ChatbotConfigPage() {
           <div className="mt-3 text-center text-[10px] text-slate-500">A prévia atualiza em tempo real conforme você altera as configurações.</div>
         </Card>
       </div>
+
+      <Dialog open={simOpen} onOpenChange={setSimOpen}>
+        <DialogContent className="max-w-lg p-0 gap-0 bg-black/95 border-white/10 overflow-hidden">
+          <DialogHeader className="p-0">
+            <div className="p-4 flex items-center gap-3" style={{ background: `linear-gradient(135deg, ${cfg.colorPrimary}, ${cfg.colorSecondary})` }}>
+              <div className="h-10 w-10 rounded-full bg-white/20 grid place-items-center text-white font-semibold">
+                {cfg.avatarUrl ? <img src={cfg.avatarUrl} alt="" className="h-full w-full rounded-full object-cover" /> : "N"}
+              </div>
+              <div className="flex-1 min-w-0 text-left">
+                <DialogTitle className="text-white text-sm truncate">{cfg.displayName}</DialogTitle>
+                <div className="text-white/80 text-[11px]">Simulação ao vivo · {cfg.personality}</div>
+              </div>
+            </div>
+          </DialogHeader>
+          <div ref={simScrollRef} className="h-[400px] overflow-y-auto bg-slate-50 p-4 space-y-3">
+            {simMsgs.length === 0 && (
+              <div className="text-center text-xs text-slate-500 pt-16">Envie uma mensagem para testar seu chatbot com as configurações atuais.</div>
+            )}
+            {simMsgs.map((m, i) => (
+              <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                <div
+                  className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow-sm ${m.role === "user" ? "text-white rounded-tr-sm" : "bg-white border border-slate-200 text-slate-800 rounded-tl-sm"}`}
+                  style={m.role === "user" ? { background: cfg.colorPrimary } : undefined}
+                >
+                  {m.content}
+                </div>
+              </div>
+            ))}
+            {simLoading && (
+              <div className="flex justify-start">
+                <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-3 py-2 text-sm text-slate-500">
+                  <Loader2 className="h-4 w-4 animate-spin inline mr-2" />digitando…
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="p-3 border-t border-white/10 bg-black/60 flex items-center gap-2">
+            <Input
+              value={simInput}
+              onChange={(e) => setSimInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendSim(); } }}
+              placeholder="Digite sua mensagem…"
+              className="bg-black/40 border-white/10"
+              disabled={simLoading}
+            />
+            <Button onClick={sendSim} disabled={simLoading || !simInput.trim()} size="icon" style={{ background: cfg.colorPrimary }}>
+              {simLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
+
 }

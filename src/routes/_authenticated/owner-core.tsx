@@ -570,7 +570,7 @@ function AITab() {
   );
 }
 
-function KnowledgeTab() {
+function KnowledgeTab({ scope }: { scope: "global" | "area" }) {
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ["brain-rules"], queryFn: useServerFn(brainRulesList) });
   const createFn = useServerFn(brainRuleCreate);
@@ -580,28 +580,59 @@ function KnowledgeTab() {
   const toggle = useMutation({ mutationFn: (d: any) => toggleFn({ data: d }), onSuccess: () => qc.invalidateQueries({ queryKey: ["brain-rules"] }) });
   const del = useMutation({ mutationFn: (id: string) => delFn({ data: { id } }), onSuccess: () => qc.invalidateQueries({ queryKey: ["brain-rules"] }) });
 
-  const [category, setCategory] = useState("landing");
+  const [category, setCategory] = useState(scope === "global" ? "geral" : "landing");
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [priority, setPriority] = useState(0);
+  const [enforcement, setEnforcement] = useState<"block" | "warn" | "log">("block");
+  const [keywordsRaw, setKeywordsRaw] = useState("");
+
+  const rows = (list.data ?? []).filter((r: any) =>
+    scope === "global" ? r.scope === "global" : r.scope && r.scope !== "global"
+  );
+
+  const panelTitle = scope === "global" ? "Regras Globais" : "Regras por Área";
+  const panelSubtitle = scope === "global"
+    ? "Aplicadas a toda a plataforma — bloqueiam ações em qualquer módulo"
+    : "Aplicadas apenas à categoria informada (landing, sales, chatbot, criativos…)";
 
   return (
-    <Panel title="Base de Conhecimento" subtitle="Regras, diretrizes e estratégias" icon={BookOpen}>
+    <Panel title={panelTitle} subtitle={panelSubtitle} icon={scope === "global" ? ShieldCheck : ScrollText}>
       <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
         <Card className="p-4 space-y-3 h-fit bg-black/60 border-white/5">
           <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-cyan-400" /><h3 className="font-medium text-slate-100">Nova diretriz</h3></div>
-          <div className="space-y-2"><Label className="text-slate-300">Categoria</Label>
-            <Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="landing, sales, saas…" className="bg-black border-white/5" /></div>
+          <div className="space-y-2"><Label className="text-slate-300">{scope === "global" ? "Categoria (rótulo)" : "Área / Categoria"}</Label>
+            <Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder={scope === "global" ? "geral, marca, compliance…" : "landing, sales, chatbot, criativos…"} className="bg-black border-white/5" /></div>
           <div className="space-y-2"><Label className="text-slate-300">Título</Label>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} className="bg-black border-white/5" /></div>
           <div className="space-y-2"><Label className="text-slate-300">Regra</Label>
-            <Textarea rows={5} value={content} onChange={(e) => setContent(e.target.value)} className="bg-black border-white/5" /></div>
-          <div className="space-y-2"><Label className="text-slate-300">Prioridade (0-100)</Label>
-            <Input type="number" min={0} max={100} value={priority} onChange={(e) => setPriority(Number(e.target.value) || 0)} className="bg-black border-white/5" /></div>
+            <Textarea rows={4} value={content} onChange={(e) => setContent(e.target.value)} className="bg-black border-white/5" /></div>
+          <div className="space-y-2">
+            <Label className="text-slate-300">Palavras-chave bloqueadas (separadas por vírgula)</Label>
+            <Input value={keywordsRaw} onChange={(e) => setKeywordsRaw(e.target.value)} placeholder="ex: cassino, apostas, nudez" className="bg-black border-white/5" />
+            <p className="text-[10px] text-slate-500">A regra é acionada quando qualquer palavra aparecer no input da IA/subcérebro.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-2"><Label className="text-slate-300">Prioridade</Label>
+              <Input type="number" min={0} max={100} value={priority} onChange={(e) => setPriority(Number(e.target.value) || 0)} className="bg-black border-white/5" /></div>
+            <div className="space-y-2"><Label className="text-slate-300">Enforcement</Label>
+              <select value={enforcement} onChange={(e) => setEnforcement(e.target.value as any)} className="w-full bg-black border border-white/5 rounded-md h-9 px-2 text-sm text-slate-100">
+                <option value="block">Bloquear</option>
+                <option value="warn">Avisar</option>
+                <option value="log">Registrar</option>
+              </select>
+            </div>
+          </div>
           <Button
             className="w-full gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950"
             disabled={!title.trim() || !content.trim() || create.isPending}
-            onClick={() => create.mutate({ category, title, content, priority }, { onSuccess: () => { setTitle(""); setContent(""); setPriority(0); } })}
+            onClick={() => {
+              const kws = keywordsRaw.split(",").map((s) => s.trim()).filter(Boolean);
+              create.mutate(
+                { category, title, content, priority, scope, enforcement, keywords: kws },
+                { onSuccess: () => { setTitle(""); setContent(""); setPriority(0); setKeywordsRaw(""); } }
+              );
+            }}
           >
             {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             Adicionar regra
@@ -612,16 +643,28 @@ function KnowledgeTab() {
           <ScrollArea className="h-[520px]">
             <div className="divide-y divide-white/5">
               {list.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-cyan-400" /></div>}
-              {list.data?.length === 0 && <div className="p-6 text-sm text-slate-500">Nenhuma regra cadastrada.</div>}
-              {list.data?.map((r: any) => (
+              {!list.isLoading && rows.length === 0 && <div className="p-6 text-sm text-slate-500">Nenhuma regra cadastrada nesta visão.</div>}
+              {rows.map((r: any) => (
                 <div key={r.id} className="p-3 flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <Badge variant="outline" className="border-white/10 text-slate-300">{r.category}</Badge>
+                      <Badge variant="outline" className={
+                        r.enforcement === "block" ? "border-red-500/40 text-red-300"
+                          : r.enforcement === "warn" ? "border-amber-500/40 text-amber-300"
+                          : "border-slate-500/40 text-slate-400"
+                      }>{r.enforcement ?? "block"}</Badge>
                       <span className="text-sm font-medium truncate text-slate-100">{r.title}</span>
                       <span className="text-xs text-slate-500">P{r.priority}</span>
                     </div>
                     <div className="mt-1 text-xs text-slate-400 whitespace-pre-wrap">{r.content}</div>
+                    {Array.isArray(r.keywords) && r.keywords.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {r.keywords.map((k: string) => (
+                          <span key={k} className="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-slate-400 border border-white/5">{k}</span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     <Switch checked={r.active} onCheckedChange={(v) => toggle.mutate({ id: r.id, active: v })} />
@@ -636,6 +679,7 @@ function KnowledgeTab() {
     </Panel>
   );
 }
+
 
 function EvolutionTab() {
   const metrics = useQuery({ queryKey: ["owner-metrics"], queryFn: useServerFn(ownerMetrics) });

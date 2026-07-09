@@ -22,6 +22,7 @@ import {
   brainRuleToggle, brainRuleDelete, brainAIMonitor, brainAIToggle, brainHistory, brainLiveFlow,
 } from "@/lib/nexora-brain.functions";
 import { ownerMetrics, ownerSecurityEvents, ownerAdminLog } from "@/lib/owner.functions";
+import { ownerChatbotData, ownerMessagesData, ownerCrmData, ownerBackupsData } from "@/lib/owner-tabs.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { NeuralGraph } from "@/components/owner/neural-graph";
 import { SUB_BRAINS, type SubBrain } from "@/lib/sub-brains-catalog";

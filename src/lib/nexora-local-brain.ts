@@ -272,7 +272,7 @@ export function localBrainReply(
       core = `Eu que agradeço${userName ? `, ${userName}` : ""}! Fico feliz em poder ajudar. Precisando de mais alguma coisa, é só me chamar.`;
       break;
     case "preco":
-      core = `${ackPhrase(userName)} Você mencionou "${topic}". Trabalhamos com planos flexíveis, ajustados ao seu perfil. Prefere que eu envie uma proposta detalhada ou que te encaminhe para a página de planos?`;
+      core = `${ackPhrase(userName)} A Nexora tem um plano gratuito para você começar sem custo e o Plano Pro a partir de R$ 29,90/mês, que libera recursos extras (mais projetos, domínio próprio, mais IA e menos limitações). Quer que eu te explique qual faz mais sentido para o seu uso?`;
       break;
     case "agendar":
       core = `${ackPhrase(userName)} Ficarei feliz em agendar. Poderia me informar uma data e horário de preferência? Assim confirmo a reunião com o time.`;

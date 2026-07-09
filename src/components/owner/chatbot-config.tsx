@@ -23,7 +23,16 @@ import { toast } from "sonner";
 const STORAGE_KEY = "nexora_owner_chatbot_config_v1";
 
 type Rule = { id: string; name: string; priority: "alta" | "media" | "baixa"; active: boolean; content?: string };
-type KBItem = { id: string; type: string; title: string };
+type KBItem = { id: string; type: string; title: string; content?: string; keywords?: string };
+type Trigger = {
+  id: string;
+  match: string;
+  mode: "contains" | "exact" | "starts" | "regex";
+  response: string;
+  active: boolean;
+  priority: "alta" | "media" | "baixa";
+};
+
 
 type Config = {
   // 1

@@ -457,6 +457,16 @@ function BrainTab() {
 
   return (
     <>
+      <Panel title="Cérebro Principal da Nexora" subtitle="Orquestrando todos os subcérebros e sistemas" icon={Sparkles} right={liveBadge}>
+        <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+          <div className="min-h-[560px]">
+            <RadialBrainMap live={live.data as any} selectedId={selected} onSelect={setSelected} />
+            <NeuralFlowStrip live={live.data as any} />
+          </div>
+          <SubBrainSidePanel subId={selected} live={live.data as any} />
+        </div>
+      </Panel>
+
       <Panel title="Estado da Inteligência" subtitle="Visão em tempo real" icon={Brain} right={liveBadge}>
         {overview.isLoading ? (
           <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
@@ -470,28 +480,18 @@ function BrainTab() {
         )}
       </Panel>
 
-      <Panel title="Cérebro Principal da Nexora" subtitle="Orquestrando todos os subcérebros e sistemas" icon={Sparkles} right={liveBadge}>
-        <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-          <div>
-            <RadialBrainMap live={live.data as any} selectedId={selected} onSelect={setSelected} />
-            <NeuralFlowStrip live={live.data as any} />
-          </div>
-          <SubBrainSidePanel subId={selected} live={live.data as any} />
-        </div>
-      </Panel>
-
       <Panel title="Memória Acumulada" subtitle="Padrões aprendidos" icon={BookOpen}>
         <Card className="p-0 bg-black/60 border-white/5">
-          <ScrollArea className="h-[380px]">
+          <ScrollArea className="h-[180px]">
             <div className="divide-y divide-white/5">
-              {memory.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-cyan-400" /></div>}
-              {memory.data?.length === 0 && <div className="p-6 text-sm text-slate-500">Sem aprendizados ainda.</div>}
+              {memory.isLoading && <div className="p-4"><Loader2 className="h-4 w-4 animate-spin text-cyan-400" /></div>}
+              {memory.data?.length === 0 && <div className="p-4 text-xs text-slate-500">Sem aprendizados ainda.</div>}
               {memory.data?.map((r: any) => (
-                <div key={r.id} className="p-3 flex items-start gap-3">
-                  <Badge variant="outline" className="mt-0.5 shrink-0 border-white/10 text-slate-300">{r.category}</Badge>
+                <div key={r.id} className="p-2 flex items-start gap-2">
+                  <Badge variant="outline" className="mt-0.5 shrink-0 border-white/10 text-slate-300 text-[10px]">{r.category}</Badge>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium truncate text-slate-100">{r.pattern}</div>
-                    <div className="mt-0.5 text-xs text-slate-500">
+                    <div className="text-xs font-medium truncate text-slate-100">{r.pattern}</div>
+                    <div className="mt-0.5 text-[10px] text-slate-500">
                       {r.kind ?? "—"} · ✓ {r.success_count} · ✗ {r.fail_count} · peso {Number(r.weight).toFixed(2)}
                     </div>
                   </div>
@@ -501,6 +501,7 @@ function BrainTab() {
           </ScrollArea>
         </Card>
       </Panel>
+
     </>
   );
 }

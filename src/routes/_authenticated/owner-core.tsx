@@ -352,40 +352,17 @@ function DetailCard({ title, items }: { title: string; items: string[] }) {
 
 function NeuralConnectionTab() {
   const live = useQuery({ queryKey: ["brain-live"], queryFn: useServerFn(brainLiveFlow), refetchInterval: 3000 });
+  const [selected, setSelected] = useState<string | null>(null);
   return (
-    <>
-      <Panel title="Conexão Neural" subtitle="Cérebro principal, subcérebros e módulos" icon={Sparkles}>
-        {live.isLoading || !live.data ? (
-          <div className="h-[420px] grid place-items-center bg-black rounded-2xl border border-white/5">
-            <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
-          </div>
-        ) : (
-          <NeuralGraph providers={live.data.providers as any} calls={live.data.calls as any} modules={live.data.modules as any} />
-        )}
-      </Panel>
-      <Panel title="Conexões por Subcérebro" subtitle="Módulos, APIs, bancos e IAs" icon={Network}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {SUB_BRAINS.map((s) => {
-            const Icon = s.icon;
-            return (
-              <Card key={s.id} className="p-4 bg-black/60 border-white/5">
-                <div className="flex items-center gap-2 mb-2">
-                  <Icon className="h-4 w-4 text-cyan-400" />
-                  <div className="text-sm font-medium text-slate-100">{s.name}</div>
-                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                </div>
-                <div className="space-y-1.5">
-                  <ConnRow label="APIs" items={s.apis} tint="text-cyan-300" />
-                  <ConnRow label="IA" items={s.ai} tint="text-violet-300" />
-                  <ConnRow label="Serviços" items={s.services.slice(0, 4)} tint="text-emerald-300" />
-                  <ConnRow label="Módulos" items={s.modules} tint="text-amber-300" />
-                </div>
-              </Card>
-            );
-          })}
+    <Panel title="Conexão Neural" subtitle="Sinapses vivas entre cérebro principal e subcérebros" icon={Sparkles}>
+      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+        <div>
+          <RadialBrainMap live={live.data as any} selectedId={selected} onSelect={setSelected} variant="connections" />
+          <NeuralFlowStrip live={live.data as any} />
         </div>
-      </Panel>
-    </>
+        <SubBrainSidePanel subId={selected} live={live.data as any} />
+      </div>
+    </Panel>
   );
 }
 

@@ -122,15 +122,61 @@ function stylize(text: string, cfg: LocalBrainConfig): string {
   return out;
 }
 
-function greetingVariant(cfg: LocalBrainConfig, history: LocalBrainMessage[]) {
+function greetingVariant(cfg: LocalBrainConfig, history: LocalBrainMessage[], userName?: string) {
   const already = history.some((m) => m.role === "assistant");
-  if (!already && cfg.greeting) return cfg.greeting;
+  if (!already && cfg.greeting) return userName ? `${cfg.greeting} Prazer, ${userName}!` : cfg.greeting;
+  const hi = userName ? `, ${userName}` : "";
   const base = [
-    `Oi! Sou ${cfg.displayName}.`,
-    `Olá! Aqui é ${cfg.displayName}.`,
-    `Oi, tudo bem? Sou ${cfg.displayName}.`,
+    `Olá${hi}! Sou ${cfg.displayName}, será um prazer atendê-lo.`,
+    `Oi${hi}! Aqui é ${cfg.displayName}. Como posso ajudar hoje?`,
+    `Bom te ver por aqui${hi}. Sou ${cfg.displayName} e estou à disposição.`,
   ];
   return base[Math.floor(Math.random() * base.length)];
+}
+
+function extractName(text: string): string | null {
+  const patterns = [
+    /meu nome (?:é|eh) ([a-zà-ú]+)/i,
+    /me chamo ([a-zà-ú]+)/i,
+    /(?:eu )?sou (?:o |a )?([a-zà-ú]+)/i,
+    /aqui (?:é|eh) (?:o |a )?([a-zà-ú]+)/i,
+  ];
+  for (const p of patterns) {
+    const m = text.match(p);
+    if (m && m[1] && m[1].length > 1 && m[1].length < 20) {
+      return m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
+    }
+  }
+  return null;
+}
+
+function rememberName(history: LocalBrainMessage[]): string | null {
+  for (const m of history) {
+    if (m.role === "user") {
+      const n = extractName(m.content);
+      if (n) return n;
+    }
+  }
+  return null;
+}
+
+function isQuestion(text: string): boolean {
+  if (text.trim().endsWith("?")) return true;
+  const t = norm(text);
+  return /\b(o que|qual|quais|quando|onde|por que|porque|como|quem|quanto|posso|voce pode|tem |ha |existe)\b/.test(t);
+}
+
+function summarizeTopic(text: string): string {
+  const clean = text.replace(/[?!.,;]+$/g, "").trim();
+  const stripped = clean.replace(/^(o que|qual|quais|quando|onde|por que|porque|como|quem|quanto)\s+(é|eh|sao|são|seria|seriam|posso|vc|voce|você)?\s*/i, "");
+  return stripped.length > 90 ? stripped.slice(0, 90).trim() + "…" : stripped;
+}
+
+function ackPhrase(userName?: string): string {
+  const opts = userName
+    ? [`Certo, ${userName}.`, `Entendi, ${userName}.`, `Perfeito, ${userName}.`, `Ótimo, ${userName}.`]
+    : ["Certo.", "Entendi perfeitamente.", "Compreendido.", "Ótimo."];
+  return opts[Math.floor(Math.random() * opts.length)];
 }
 
 export function localBrainReply(
@@ -138,76 +184,89 @@ export function localBrainReply(
   history: LocalBrainMessage[],
   cfg: LocalBrainConfig,
 ): string {
-  // 1. Regras (bloqueio de conteúdo do próprio usuário)
+  const userName = extractName(message) || rememberName(history) || undefined;
+
   const banned = checkBanned(message, cfg.bannedWords);
   if (banned) {
     return stylize(
-      `Não posso tratar de assuntos envolvendo "${banned}". Posso te ajudar em outra coisa relacionada à ${cfg.displayName}?`,
+      `Peço desculpas${userName ? `, ${userName}` : ""}, mas não posso tratar de assuntos envolvendo "${banned}". Posso te ajudar com algo relacionado à ${cfg.displayName}?`,
       cfg,
     );
   }
   const blocked = ruleBlock(message, cfg.rules);
   if (blocked) {
     return stylize(
-      `Essa solicitação foi bloqueada pela regra "${blocked}". Se precisar, posso te transferir para um atendente.`,
+      `Sinto muito${userName ? `, ${userName}` : ""}, essa solicitação foi bloqueada pela regra "${blocked}". Se preferir, posso te transferir para um atendente humano.`,
       cfg,
     );
   }
 
-  // 2. KB primeiro (mais específico)
   const kbHit = findKB(message, cfg.kb);
   const intent = detectIntent(message);
+  const topic = summarizeTopic(message);
+  const question = isQuestion(message);
 
   let core = "";
   switch (intent) {
     case "saudacao":
-      core = `${greetingVariant(cfg, history)} ${cfg.welcome || "Como posso ajudar hoje?"}`;
+      core = `${greetingVariant(cfg, history, userName)} ${cfg.welcome || "Em que posso ajudar hoje?"}`;
       break;
     case "despedida":
-      core = cfg.lastMessage || "Foi ótimo falar com você. Até a próxima!";
+      core = cfg.lastMessage || `Foi um prazer conversar com você${userName ? `, ${userName}` : ""}. Estarei por aqui sempre que precisar.`;
       break;
     case "agradecimento":
-      core = "Imagina! Estou aqui sempre que precisar.";
+      core = `Eu que agradeço${userName ? `, ${userName}` : ""}! Fico feliz em poder ajudar. Precisando de mais alguma coisa, é só me chamar.`;
       break;
     case "preco":
-      core = "Trabalhamos com planos flexíveis. Posso te enviar uma proposta ou te levar até a página de planos — o que prefere?";
+      core = `${ackPhrase(userName)} Você mencionou "${topic}". Trabalhamos com planos flexíveis, ajustados ao seu perfil. Prefere que eu envie uma proposta detalhada ou que te encaminhe para a página de planos?`;
       break;
     case "agendar":
-      core = "Perfeito. Me diga uma data e horário aproximado que confirmo a reunião com o time.";
+      core = `${ackPhrase(userName)} Ficarei feliz em agendar. Poderia me informar uma data e horário de preferência? Assim confirmo a reunião com o time.`;
       break;
     case "humano":
       core = cfg.transferHuman
-        ? `Vou transferir para um atendente humano${cfg.hours ? ` (horário: ${cfg.hours})` : ""}. Um momento…`
-        : "No momento não há atendimento humano ativo, mas posso registrar sua solicitação.";
+        ? `Claro${userName ? `, ${userName}` : ""}. Vou transferir você para um atendente humano${cfg.hours ? ` (horário de atendimento: ${cfg.hours})` : ""}. Um instante, por favor.`
+        : `No momento nosso atendimento humano está indisponível${userName ? `, ${userName}` : ""}, mas posso registrar sua solicitação e retornaremos o quanto antes.`;
       break;
     case "ajuda":
-      core = `Posso te ajudar com: dúvidas sobre a Nexora, agendamentos, planos e transferência para um atendente. Sobre o que você quer falar?`;
+      core = `Claro${userName ? `, ${userName}` : ""}, estou à disposição. Posso te ajudar com dúvidas sobre a ${cfg.displayName}, agendamentos, planos e transferência para um atendente. Sobre qual desses assuntos você gostaria de falar?`;
       break;
     case "sobre":
-      core = `Sou ${cfg.displayName}. ${cfg.goal || "Estou aqui para tirar dúvidas e apresentar soluções."}`;
+      core = `Com prazer${userName ? `, ${userName}` : ""}. Sou ${cfg.displayName}. ${cfg.goal || "Estou aqui para tirar dúvidas, orientar e apresentar as melhores soluções para você."}`;
       break;
     case "contato":
-      core = "Você pode falar com a gente por aqui mesmo ou solicitar transferência para um atendente humano.";
+      core = `Claro${userName ? `, ${userName}` : ""}. Você pode falar conosco por aqui mesmo, e a qualquer momento posso encaminhar sua solicitação para um atendente humano.`;
       break;
     case "afirmacao":
-      core = "Ótimo! Me conta mais detalhes para eu seguir com você.";
+      core = `Excelente${userName ? `, ${userName}` : ""}! Pode me dar mais detalhes sobre "${topic}"? Assim consigo te ajudar da melhor forma.`;
       break;
     case "negacao":
-      core = "Sem problema. Posso te ajudar em outra coisa?";
+      core = `Sem problemas${userName ? `, ${userName}` : ""}. Posso te ajudar com outro assunto?`;
       break;
     default:
-      core = kbHit
-        ? `Sobre "${kbHit.title}": ${kbHit.content || "encontrei esse item na base de conhecimento. Quer que eu detalhe?"}`
-        : `Entendi. Sobre "${message.slice(0, 80)}" — pode me dar um pouco mais de contexto para eu te ajudar melhor?`;
+      if (extractName(message) && !kbHit) {
+        core = `Prazer em conhecê-lo, ${userName}! Como posso te ajudar hoje?`;
+      } else if (kbHit) {
+        core = `${ackPhrase(userName)} Sobre "${kbHit.title}": ${kbHit.content || "encontrei este item na nossa base de conhecimento e posso te detalhar melhor, é só pedir."}`;
+      } else if (question) {
+        core = `${ackPhrase(userName)} Entendi sua pergunta sobre "${topic}". Para te dar a resposta mais precisa, poderia me dar um pouco mais de contexto? Assim consigo te atender com mais qualidade.`;
+      } else {
+        core = `${ackPhrase(userName)} Anotei o que você disse sobre "${topic}". Poderia me contar um pouco mais para eu te orientar da melhor forma?`;
+      }
   }
 
-  if (kbHit && intent !== "desconhecido" && intent !== "saudacao") {
-    core += ` (relacionado: ${kbHit.title})`;
+  if (kbHit && intent !== "desconhecido" && intent !== "saudacao" && intent !== "despedida") {
+    core += ` (Relacionado à nossa base: ${kbHit.title}.)`;
   }
 
-  // 3. Aplicação de tom leve
   const toneTag = (cfg.tone || "").toLowerCase();
-  if (toneTag.includes("formal")) core = core.replace(/\boi\b/gi, "Olá").replace(/\bvocê\b/gi, "o(a) senhor(a)");
+  if (toneTag.includes("formal")) {
+    core = core
+      .replace(/\boi\b/gi, "Olá")
+      .replace(/\bvocê\b/gi, "o(a) senhor(a)")
+      .replace(/\bte ajudar\b/gi, "auxiliá-lo(a)")
+      .replace(/\bpra\b/gi, "para");
+  }
   if (cfg.emojisAllowed && (cfg.creativity ?? 60) >= 70 && intent === "saudacao") core += " 👋";
 
   return stylize(core, cfg);

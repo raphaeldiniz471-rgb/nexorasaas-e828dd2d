@@ -28,15 +28,21 @@ function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
-    const go = (session: import("@supabase/supabase-js").Session | null) => {
+    const go = async (session: import("@supabase/supabase-js").Session | null) => {
       if (!session) return;
       const mustChange = (session.user.user_metadata as { must_change_password?: boolean } | null)?.must_change_password;
       if (mustChange) {
         toast.warning("Defina uma nova senha forte para continuar.");
         navigate({ to: "/perfil", search: { force_password: 1 } as never });
-      } else {
-        navigate({ to: "/dashboard" });
+        return;
       }
+      const email = (session.user.email ?? "").toLowerCase();
+      let isOwner = email === "raphaeldiniz471@gmail.com";
+      if (!isOwner) {
+        const { data } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id).eq("role", "owner").maybeSingle();
+        isOwner = !!data;
+      }
+      navigate({ to: isOwner ? "/owner-core" : "/dashboard" });
     };
     supabase.auth.getSession().then(({ data }) => go(data.session));
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => go(session));

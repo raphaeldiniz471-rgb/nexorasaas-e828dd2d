@@ -66,7 +66,8 @@ export const syncAdsAccount = createServerFn({ method: "POST" })
     z.object({ provider: ProviderSchema }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    const { data: conn, error } = await context.supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: conn, error } = await supabaseAdmin
       .from("ads_connections")
       .select("*")
       .eq("user_id", context.userId)
@@ -86,11 +87,12 @@ export const syncAdsAccount = createServerFn({ method: "POST" })
       const r = await refreshGoogleToken(conn.refresh_token as string);
       accessToken = r.access_token;
       const newExp = new Date(Date.now() + (r.expires_in ?? 3600) * 1000).toISOString();
-      await context.supabase
+      await supabaseAdmin
         .from("ads_connections")
         .update({ access_token: r.access_token, expires_at: newExp })
         .eq("id", conn.id);
     }
+
 
     // Provider-specific basic probe (lists accounts/properties)
     let summary: Json = {};

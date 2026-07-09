@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { localBrainReply } from "@/lib/nexora-local-brain";
+import { NEXORA_KB } from "@/lib/nexora-knowledge";
 import {
   Bot, Palette, Sparkles, Brain, Layers, ShieldCheck, Languages,
   BookOpen, Headphones, FlaskConical, Plus, Trash2, Save, Edit3,

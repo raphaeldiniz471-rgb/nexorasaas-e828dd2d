@@ -11,7 +11,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { localBrainReply } from "@/lib/nexora-local-brain";
+import { localBrainReply, needsAiFallback } from "@/lib/nexora-local-brain";
+import { nxChatbotSmartReply } from "@/lib/chatbot-brain.functions";
+import { useServerFn } from "@tanstack/react-start";
 import { NEXORA_KB, NEXORA_DEFAULT_TRIGGERS } from "@/lib/nexora-knowledge";
 import {
   Bot, Palette, Sparkles, Brain, Layers, ShieldCheck, Languages,
@@ -195,6 +197,8 @@ export function ChatbotConfigPage() {
     setSimOpen(true);
   };
 
+  const smartReplyFn = useServerFn(nxChatbotSmartReply);
+
   const sendSim = async () => {
     const text = simInput.trim();
     if (!text || simLoading) return;
@@ -203,7 +207,7 @@ export function ChatbotConfigPage() {
     setSimInput("");
     setSimLoading(true);
     try {
-      const reply = localBrainReply(text, simMsgs.slice(-10), {
+      const brainCfg = {
         displayName: cfg.displayName,
         personality: cfg.personality,
         tone: cfg.tone,
@@ -227,10 +231,36 @@ export function ChatbotConfigPage() {
         rules: cfg.rules.map((r) => ({ name: r.name, active: r.active, priority: r.priority, content: r.content })),
         kb: cfg.kb.map((k) => ({ title: k.title, type: k.type, content: k.content, keywords: k.keywords })),
         triggers: cfg.triggers.map((t) => ({ match: t.match, mode: t.mode, response: t.response, active: t.active, priority: t.priority })),
+      };
 
-      });
-      // pequeno delay para UX
-      await new Promise((r) => setTimeout(r, 250));
+      let reply: string;
+      if (needsAiFallback(text, brainCfg)) {
+        // Sem resposta programada → cérebro busca resposta profissional com IA
+        const res = await smartReplyFn({
+          data: {
+            message: text,
+            history: simMsgs.slice(-10).map((m) => ({ role: m.role, content: m.content })),
+            cfg: {
+              displayName: cfg.displayName,
+              personality: cfg.personality,
+              tone: cfg.tone,
+              goal: cfg.goal,
+              commStyle: cfg.commStyle,
+              language: cfg.language,
+              emojisAllowed: cfg.emojisAllowed,
+              slangAllowed: cfg.slangAllowed,
+              maxLength: cfg.maxLength,
+              transferHuman: cfg.transferHuman,
+              hours: cfg.hours,
+              kb: cfg.kb.map((k) => ({ title: k.title, type: k.type, content: k.content, keywords: k.keywords })),
+            },
+          },
+        });
+        reply = res.text;
+      } else {
+        reply = localBrainReply(text, simMsgs.slice(-10), brainCfg);
+        await new Promise((r) => setTimeout(r, 200));
+      }
       setSimMsgs([...next, { role: "assistant", content: reply }]);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha na simulação");
@@ -240,6 +270,7 @@ export function ChatbotConfigPage() {
       setTimeout(() => simScrollRef.current?.scrollTo({ top: 9e6, behavior: "smooth" }), 50);
     }
   };
+
 
 
 

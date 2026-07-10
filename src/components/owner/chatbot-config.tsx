@@ -187,15 +187,16 @@ export function ChatbotConfigPage() {
   const [loaded, setLoaded] = useState(false);
   const [simOpen, setSimOpen] = useState(false);
   const [simMsgs, setSimMsgs] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
-  const [simInput, setSimInput] = useState("");
+  const simInputRef = useRef<HTMLInputElement>(null);
   const [simLoading, setSimLoading] = useState(false);
   const simScrollRef = useRef<HTMLDivElement>(null);
 
   const openSim = () => {
     setSimMsgs(cfg.greeting ? [{ role: "assistant", content: cfg.greeting }] : []);
-    setSimInput("");
+    if (simInputRef.current) simInputRef.current.value = "";
     setSimOpen(true);
   };
+
 
   const smartReplyFn = useServerFn(nxChatbotSmartReply);
 

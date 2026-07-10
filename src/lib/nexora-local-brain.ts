@@ -302,12 +302,22 @@ export function localBrainReply(
         core = `Prazer em conhecê-lo, ${userName}! Como posso te ajudar hoje?`;
       } else if (kbHit) {
         core = `${ackPhrase(userName)} Sobre "${kbHit.title}": ${kbHit.content || "encontrei este item na nossa base de conhecimento e posso te detalhar melhor, é só pedir."}`;
-      } else if (question) {
-        core = `${ackPhrase(userName)} Entendi sua pergunta sobre "${topic}". Para te dar a resposta mais precisa, poderia me dar um pouco mais de contexto? Assim consigo te atender com mais qualidade.`;
       } else {
-        core = `${ackPhrase(userName)} Anotei o que você disse sobre "${topic}". Poderia me contar um pouco mais para eu te orientar da melhor forma?`;
+        // Fallback autônomo e educado: reconhece o tópico, oferece direções reais da Nexora
+        const suggestions = suggestTopics(message, cfg.kb);
+        const opener = question
+          ? `${ackPhrase(userName)} Entendi sua pergunta sobre "${topic}".`
+          : `${ackPhrase(userName)} Anotei o que você disse sobre "${topic}".`;
+        const bridge = question
+          ? `Ainda não tenho essa resposta exata no meu repertório, mas posso te ajudar com muita coisa aqui na ${cfg.displayName}.`
+          : `Para eu te orientar da melhor forma, me conta um pouco mais de contexto.`;
+        const hint = suggestions.length
+          ? ` Alguns temas em que consigo te ajudar agora: ${suggestions.join(", ")}. Sobre qual desses (ou outro) você quer falar?`
+          : ` Se preferir, posso te transferir para um atendente humano para resolver com mais precisão.`;
+        core = `${opener} ${bridge}${hint}`;
       }
   }
+
 
   if (kbHit && intent !== "desconhecido" && intent !== "saudacao" && intent !== "despedida") {
     core += ` (Relacionado à nossa base: ${kbHit.title}.)`;

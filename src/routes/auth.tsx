@@ -44,8 +44,7 @@ function AuthPage() {
       navigate({ to: isKnownOwner ? "/owner-core" : "/dashboard" });
       if (!isKnownOwner) {
         supabase.from("user_roles").select("role").eq("user_id", session.user.id).eq("role", "owner").maybeSingle()
-          .then(({ data }) => { if (data) navigate({ to: "/owner-core" }); })
-          .catch(() => {});
+          .then(({ data }) => { if (data) navigate({ to: "/owner-core" }); });
       }
     };
     supabase.auth.getSession().then(({ data }) => go(data.session)).catch(() => {});

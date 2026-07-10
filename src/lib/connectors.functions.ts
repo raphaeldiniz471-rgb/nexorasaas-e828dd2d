@@ -108,15 +108,46 @@ export const testConnector = createServerFn({ method: "POST" })
     const start = Date.now();
     let status: "ok" | "fail" = "ok";
     let message = "Credenciais salvas e validadas.";
+
+    // SSRF guard: block private / loopback / link-local / unspecified targets.
+    const isBlockedHost = (host: string): boolean => {
+      const h = host.toLowerCase().replace(/^\[|\]$/g, "");
+      if (!h || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".internal") || h.endsWith(".local")) return true;
+      // IPv6 loopback / unspecified / link-local / unique-local
+      if (h === "::1" || h === "::" || h.startsWith("fe80:") || h.startsWith("fc") || h.startsWith("fd")) return true;
+      // IPv4
+      const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+      if (m) {
+        const [a, b] = [Number(m[1]), Number(m[2])];
+        if (a === 10) return true;
+        if (a === 127) return true;
+        if (a === 0) return true;
+        if (a === 169 && b === 254) return true; // link-local incl. AWS IMDS
+        if (a === 172 && b >= 16 && b <= 31) return true;
+        if (a === 192 && b === 168) return true;
+        if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
+        if (a >= 224) return true; // multicast / reserved
+      }
+      return false;
+    };
+
     try {
       const url = data.fields.url || data.fields.webhook_url || data.fields.endpoint || data.fields.base_url || data.fields.host;
       if (url && /^https?:\/\//i.test(url)) {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 5000);
-        const res = await fetch(url, { method: "HEAD", signal: ctrl.signal }).catch(() => null);
-        clearTimeout(t);
-        if (!res || res.status >= 500) { status = "fail"; message = res ? `HTTP ${res.status}` : "Sem resposta"; }
-        else message = `HTTP ${res.status} em ${Date.now() - start}ms`;
+        let parsed: URL | null = null;
+        try { parsed = new URL(url); } catch { parsed = null; }
+        if (!parsed || (parsed.protocol !== "http:" && parsed.protocol !== "https:")) {
+          status = "fail"; message = "URL inválida.";
+        } else if (isBlockedHost(parsed.hostname)) {
+          status = "fail"; message = "URL não permitida (endereço interno/privado bloqueado).";
+        } else {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 5000);
+          const res = await fetch(parsed.toString(), { method: "HEAD", signal: ctrl.signal, redirect: "manual" }).catch(() => null);
+          clearTimeout(t);
+          if (!res || res.status >= 500) { status = "fail"; message = res ? `HTTP ${res.status}` : "Sem resposta"; }
+          else message = `HTTP ${res.status} em ${Date.now() - start}ms`;
+        }
       } else {
         const hasAnyValue = Object.values(data.fields).some(v => (v ?? "").trim().length > 0);
         if (!hasAnyValue) { status = "fail"; message = "Preencha ao menos um campo."; }
@@ -124,6 +155,7 @@ export const testConnector = createServerFn({ method: "POST" })
     } catch (e: any) {
       status = "fail"; message = e?.message ?? "Falha desconhecida";
     }
+
     const latency = Date.now() - start;
     await context.supabase.from("connector_logs").insert({
       user_id: context.userId, project_id: data.projectId, provider: data.provider, action: "test",

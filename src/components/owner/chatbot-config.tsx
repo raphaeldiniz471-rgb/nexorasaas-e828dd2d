@@ -11,7 +11,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { localBrainReply } from "@/lib/nexora-local-brain";
+import { localBrainReply, needsAiFallback } from "@/lib/nexora-local-brain";
+import { nxChatbotSmartReply } from "@/lib/chatbot-brain.functions";
+import { useServerFn } from "@tanstack/react-start";
 import { NEXORA_KB, NEXORA_DEFAULT_TRIGGERS } from "@/lib/nexora-knowledge";
 import {
   Bot, Palette, Sparkles, Brain, Layers, ShieldCheck, Languages,

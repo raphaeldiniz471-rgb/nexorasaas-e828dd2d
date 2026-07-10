@@ -282,11 +282,23 @@ export function ChatbotConfigPage() {
     setLoaded(true);
   }, []);
 
+  // Autosave: persiste toda alteração no localStorage após a carga inicial
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    } catch { /* quota / modo privado */ }
+  }, [cfg, loaded]);
+
   const patch = (p: Partial<Config>) => setCfg((c) => ({ ...c, ...p }));
 
   const save = () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
-    toast.success("Configuração do chatbot salva");
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+      toast.success("Configuração do chatbot salva");
+    } catch {
+      toast.error("Não foi possível salvar. Verifique o armazenamento do navegador.");
+    }
   };
 
   const addRule = () => {

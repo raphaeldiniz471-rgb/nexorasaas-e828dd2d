@@ -28,8 +28,10 @@ function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
-    const go = async (session: import("@supabase/supabase-js").Session | null) => {
-      if (!session) return;
+    let navigated = false;
+    const go = (session: import("@supabase/supabase-js").Session | null) => {
+      if (!session || navigated) return;
+      navigated = true;
       const mustChange = (session.user.user_metadata as { must_change_password?: boolean } | null)?.must_change_password;
       if (mustChange) {
         toast.warning("Defina uma nova senha forte para continuar.");
@@ -37,17 +39,22 @@ function AuthPage() {
         return;
       }
       const email = (session.user.email ?? "").toLowerCase();
-      let isOwner = email === "raphaeldiniz471@gmail.com";
-      if (!isOwner) {
-        const { data } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id).eq("role", "owner").maybeSingle();
-        isOwner = !!data;
+      const isKnownOwner = email === "raphaeldiniz471@gmail.com";
+      // Navigate immediately for snappier UX; verify owner role in background.
+      navigate({ to: isKnownOwner ? "/owner-core" : "/dashboard" });
+      if (!isKnownOwner) {
+        supabase.from("user_roles").select("role").eq("user_id", session.user.id).eq("role", "owner").maybeSingle()
+          .then(({ data }) => { if (data) navigate({ to: "/owner-core" }); })
+          .catch(() => {});
       }
-      navigate({ to: isOwner ? "/owner-core" : "/dashboard" });
     };
-    supabase.auth.getSession().then(({ data }) => go(data.session));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => go(session));
+    supabase.auth.getSession().then(({ data }) => go(data.session)).catch(() => {});
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" || event === "INITIAL_SESSION") go(session);
+    });
     return () => subscription.unsubscribe();
   }, [navigate]);
+
 
 
   const handleSubmit = async (e: React.FormEvent) => {

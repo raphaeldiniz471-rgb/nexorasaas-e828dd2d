@@ -102,12 +102,20 @@ function AuthPage() {
 
   const handleGoogle = async () => {
     setLoading(true);
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/dashboard" });
-    if (result.error) {
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+      if (result.error) {
+        toast.error("Falha ao entrar com Google");
+        setLoading(false);
+      }
+      // On success in iframe (web_message), onAuthStateChange handles navigation.
+      // On full-page redirect, the browser navigates away.
+    } catch {
       toast.error("Falha ao entrar com Google");
       setLoading(false);
     }
   };
+
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-background text-foreground">

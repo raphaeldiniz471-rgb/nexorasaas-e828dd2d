@@ -201,12 +201,13 @@ export function ChatbotConfigPage() {
   const smartReplyFn = useServerFn(nxChatbotSmartReply);
 
   const sendSim = async () => {
-    const text = simInput.trim();
+    const text = (simInputRef.current?.value ?? "").trim();
     if (!text || simLoading) return;
     const next = [...simMsgs, { role: "user" as const, content: text }];
     setSimMsgs(next);
-    setSimInput("");
+    if (simInputRef.current) simInputRef.current.value = "";
     setSimLoading(true);
+
     try {
       const brainCfg = {
         displayName: cfg.displayName,

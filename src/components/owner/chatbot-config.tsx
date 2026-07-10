@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { localBrainReply } from "@/lib/nexora-local-brain";
-import { NEXORA_KB } from "@/lib/nexora-knowledge";
+import { NEXORA_KB, NEXORA_DEFAULT_TRIGGERS } from "@/lib/nexora-knowledge";
 import {
   Bot, Palette, Sparkles, Brain, Layers, ShieldCheck, Languages,
   BookOpen, Headphones, FlaskConical, Plus, Trash2, Save, Edit3,
@@ -300,6 +300,26 @@ export function ChatbotConfigPage() {
   const removeTrigger = (id: string) => patch({ triggers: cfg.triggers.filter((t) => t.id !== id) });
   const updateTrigger = (id: string, u: Partial<Trigger>) =>
     patch({ triggers: cfg.triggers.map((t) => (t.id === id ? { ...t, ...u } : t)) });
+
+  const loadOfficialTriggers = () => {
+    const existing = new Set(cfg.triggers.map((t) => `${t.mode}::${t.match.trim().toLowerCase()}`));
+    const toAdd = NEXORA_DEFAULT_TRIGGERS
+      .filter((t) => !existing.has(`${t.mode}::${t.match.trim().toLowerCase()}`))
+      .map((t, i) => ({
+        id: `t${Date.now()}_${i}`,
+        match: t.match,
+        mode: t.mode,
+        response: t.response,
+        active: t.active,
+        priority: t.priority,
+      }));
+    if (toAdd.length === 0) {
+      toast.info("Todos os gatilhos oficiais já estão carregados.");
+      return;
+    }
+    patch({ triggers: [...cfg.triggers, ...toAdd] });
+    toast.success(`${toAdd.length} gatilhos oficiais Nexora adicionados.`);
+  };
 
 
   const statusColor = useMemo(() => {

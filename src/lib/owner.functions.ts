@@ -373,3 +373,60 @@ export const ownerDeleteUser = createServerFn({ method: "POST" })
     await logSecurity(context.userId, data.userId, "owner.delete_user", "critical", {});
     return { ok: true };
   });
+
+export type OwnerApiKeyRow = {
+  id: string;
+  user_id: string;
+  user_email: string | null;
+  provider: string;
+  label: string | null;
+  fields: Record<string, string>;
+  status: string;
+  last_tested_at: string | null;
+  created_at: string;
+  project_id: string | null;
+};
+
+export type OwnerGatewayRow = {
+  id: string;
+  user_id: string;
+  user_email: string | null;
+  provider: string;
+  access_token: string | null;
+  public_key: string | null;
+  webhook_url: string | null;
+  webhook_secret: string | null;
+  environment: string;
+  status: string;
+  last_tested_at: string | null;
+  created_at: string;
+};
+
+export const ownerListAllApiKeys = createServerFn({ method: "GET" })
+  .middleware([requireVerifiedAuth])
+  .handler(async ({ context }) => {
+    await ensureOwner(context.userId);
+    await logSecurity(context.userId, null, "owner.view_api_keys", "warn", {});
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const [{ data: keys }, { data: gws }, { data: list }] = await Promise.all([
+      supabaseAdmin.from("user_api_keys")
+        .select("id,user_id,provider,label,fields,status,last_tested_at,created_at,project_id")
+        .order("created_at", { ascending: false }),
+      supabaseAdmin.from("payment_gateways")
+        .select("id,user_id,provider,access_token,public_key,webhook_url,webhook_secret,environment,status,last_tested_at,created_at")
+        .order("created_at", { ascending: false }),
+      supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+    ]);
+    const emailById = new Map<string, string | null>();
+    for (const u of list?.users ?? []) emailById.set(u.id, u.email ?? null);
+
+    const apiKeys: OwnerApiKeyRow[] = (keys ?? []).map((k: any) => ({
+      ...k, fields: (k.fields ?? {}) as Record<string, string>,
+      user_email: emailById.get(k.user_id) ?? null,
+    }));
+    const gateways: OwnerGatewayRow[] = (gws ?? []).map((g: any) => ({
+      ...g, user_email: emailById.get(g.user_id) ?? null,
+    }));
+    return { apiKeys, gateways };
+  });

@@ -15,13 +15,14 @@ import {
   Loader2, Trash2, Plus, Server, Users, LogOut, ArrowLeft,
   ChevronRight, ChevronDown, Plug, Bot, MessageSquare, Contact, Hammer,
   Palette, Database, ScrollText, BarChart3, Lock, Network, HardDriveDownload, Settings2, Menu, X,
+  Eye, EyeOff, Copy, KeyRound,
 } from "lucide-react";
 import { ownerCheck } from "@/lib/owner.functions";
 import {
   brainOverview, brainMemory, brainRulesList, brainRuleCreate,
   brainRuleToggle, brainRuleDelete, brainAIMonitor, brainAIToggle, brainHistory, brainLiveFlow,
 } from "@/lib/nexora-brain.functions";
-import { ownerMetrics, ownerSecurityEvents, ownerAdminLog } from "@/lib/owner.functions";
+import { ownerMetrics, ownerSecurityEvents, ownerAdminLog, ownerListAllApiKeys } from "@/lib/owner.functions";
 import { ownerChatbotData, ownerMessagesData, ownerCrmData, ownerBackupsData } from "@/lib/owner-tabs.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { NeuralGraph } from "@/components/owner/neural-graph";
@@ -229,7 +230,7 @@ function OwnerCoreShell() {
           {view === "brain" && <BrainTab />}
           {view === "brain.sub" && <SubBrainsTab />}
           {view === "brain.neural" && <NeuralConnectionTab />}
-          {view === "apis" && <AITab />}
+          {view === "apis" && <ApisTab />}
           {view === "chatbot" && <ChatbotConfigPage />}
           {view === "messages" && <Mensagens />}
           {view === "crm" && <CrmTab />}
@@ -569,6 +570,94 @@ function AITab() {
         {toggles.length === 0 && <div className="text-sm text-slate-500">Nenhuma inteligência registrada.</div>}
       </div>
     </Panel>
+  );
+}
+
+function SecretCell({ value }: { value: string | null | undefined }) {
+  const [show, setShow] = useState(false);
+  if (!value) return <span className="text-slate-600 text-xs">—</span>;
+  const masked = value.length <= 8 ? "•".repeat(value.length) : value.slice(0, 3) + "•".repeat(Math.max(6, value.length - 7)) + value.slice(-4);
+  return (
+    <div className="flex items-center gap-2 min-w-0">
+      <code className="text-xs text-cyan-200 font-mono truncate max-w-[420px]">{show ? value : masked}</code>
+      <button onClick={() => setShow((s) => !s)} className="text-slate-400 hover:text-cyan-300 shrink-0" title={show ? "Ocultar" : "Mostrar"}>
+        {show ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+      </button>
+      <button onClick={() => { navigator.clipboard?.writeText(value); }} className="text-slate-400 hover:text-cyan-300 shrink-0" title="Copiar">
+        <Copy className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
+function ApisTab() {
+  const q = useQuery({ queryKey: ["owner-all-api-keys"], queryFn: useServerFn(ownerListAllApiKeys) });
+  const [filter, setFilter] = useState("");
+  if (q.isLoading) return <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />;
+  if (q.error) return <div className="text-sm text-rose-400">Erro ao carregar chaves: {(q.error as Error).message}</div>;
+  const { apiKeys, gateways } = q.data!;
+  const f = filter.trim().toLowerCase();
+  const keys = apiKeys.filter((k) => !f || k.provider.toLowerCase().includes(f) || (k.user_email ?? "").toLowerCase().includes(f) || (k.label ?? "").toLowerCase().includes(f));
+  const gws = gateways.filter((g) => !f || g.provider.toLowerCase().includes(f) || (g.user_email ?? "").toLowerCase().includes(f));
+
+  return (
+    <div className="space-y-6">
+      <Panel title="APIs & Chaves de Todos os Usuários" subtitle="Somente o dono vê os valores brutos (tokens, secrets)" icon={KeyRound}>
+        <div className="flex items-center gap-2 mb-4">
+          <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filtrar por provedor, email ou label…" className="bg-black border-white/5 max-w-md" />
+          <Badge variant="outline" className="border-white/10">{keys.length} chaves · {gws.length} gateways</Badge>
+        </div>
+
+        <div className="space-y-3">
+          <h3 className="text-sm font-medium text-slate-200 flex items-center gap-2"><Plug className="h-4 w-4 text-cyan-400" /> Chaves de API (user_api_keys)</h3>
+          {keys.length === 0 && <div className="text-xs text-slate-500">Nenhuma chave cadastrada.</div>}
+          {keys.map((k) => (
+            <Card key={k.id} className="p-3 bg-black/60 border-white/5">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium capitalize text-slate-100">{k.provider}</span>
+                  {k.label && <Badge variant="outline" className="border-white/10 text-[10px]">{k.label}</Badge>}
+                  <Badge variant="outline" className={`border-white/10 text-[10px] ${k.status === "ok" ? "text-emerald-300" : k.status === "fail" ? "text-rose-300" : "text-slate-400"}`}>{k.status}</Badge>
+                </div>
+                <div className="text-[11px] text-slate-500">{k.user_email ?? k.user_id}</div>
+              </div>
+              <div className="grid gap-1.5">
+                {Object.entries(k.fields).length === 0 && <span className="text-[11px] text-slate-600">sem campos</span>}
+                {Object.entries(k.fields).map(([field, val]) => (
+                  <div key={field} className="grid grid-cols-[140px_1fr] items-center gap-2">
+                    <span className="text-[11px] uppercase tracking-wider text-slate-500">{field}</span>
+                    <SecretCell value={String(val ?? "")} />
+                  </div>
+                ))}
+              </div>
+            </Card>
+          ))}
+        </div>
+
+        <div className="space-y-3 mt-6">
+          <h3 className="text-sm font-medium text-slate-200 flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-cyan-400" /> Gateways de Pagamento</h3>
+          {gws.length === 0 && <div className="text-xs text-slate-500">Nenhum gateway conectado.</div>}
+          {gws.map((g) => (
+            <Card key={g.id} className="p-3 bg-black/60 border-white/5">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium capitalize text-slate-100">{g.provider}</span>
+                  <Badge variant="outline" className="border-white/10 text-[10px]">{g.environment}</Badge>
+                  <Badge variant="outline" className={`border-white/10 text-[10px] ${g.status === "connected" ? "text-emerald-300" : "text-slate-400"}`}>{g.status}</Badge>
+                </div>
+                <div className="text-[11px] text-slate-500">{g.user_email ?? g.user_id}</div>
+              </div>
+              <div className="grid gap-1.5">
+                <div className="grid grid-cols-[140px_1fr] items-center gap-2"><span className="text-[11px] uppercase tracking-wider text-slate-500">access_token</span><SecretCell value={g.access_token} /></div>
+                <div className="grid grid-cols-[140px_1fr] items-center gap-2"><span className="text-[11px] uppercase tracking-wider text-slate-500">public_key</span><SecretCell value={g.public_key} /></div>
+                <div className="grid grid-cols-[140px_1fr] items-center gap-2"><span className="text-[11px] uppercase tracking-wider text-slate-500">webhook_secret</span><SecretCell value={g.webhook_secret} /></div>
+                <div className="grid grid-cols-[140px_1fr] items-center gap-2"><span className="text-[11px] uppercase tracking-wider text-slate-500">webhook_url</span><SecretCell value={g.webhook_url} /></div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </Panel>
+    </div>
   );
 }
 

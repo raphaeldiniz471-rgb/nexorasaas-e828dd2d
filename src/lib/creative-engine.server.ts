@@ -151,13 +151,22 @@ async function generateViaInternal(
   signal?: AbortSignal,
 ): Promise<string | null> {
   try {
+    // Modelos Gemini usam o shape chat-completions com messages+modalities.
+    // OpenAI (gpt-image-*) usa { prompt }.
+    const body = model.startsWith("google/")
+      ? {
+          model,
+          messages: [{ role: "user", content: prompt }],
+          modalities: ["image", "text"],
+        }
+      : { model, prompt };
     const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${key}`,
       },
-      body: JSON.stringify({ model, prompt }),
+      body: JSON.stringify(body),
       signal,
     });
     if (!res.ok) return null;
@@ -180,19 +189,23 @@ function softenPrompt(prompt: string): string {
 async function engineGenerate(prompt: string, signal?: AbortSignal): Promise<string | null> {
   const ik = process.env.LOVABLE_API_KEY;
   if (!ik) return null;
-  if (signal?.aborted) return null;
-  const model = "google/gemini-2.5-flash-image-preview";
-  // 1) tentativa padrão
-  const first = await generateViaInternal(ik, prompt, model, signal);
-  if (first) return first;
-  if (signal?.aborted) return null;
-  // 2) retry com prompt suavizado (contorna bloqueio de policy que devolve data:null)
-  const softened = await generateViaInternal(ik, softenPrompt(prompt), model, signal);
-  if (softened) return softened;
-  if (signal?.aborted) return null;
-  // 3) fallback em modelo alternativo
-  return generateViaInternal(ik, softenPrompt(prompt), "google/gemini-2.5-flash-image", signal);
+  // Cadeia de modelos: mais robusto primeiro, preview por último.
+  const chain = [
+    "google/gemini-2.5-flash-image",
+    "google/gemini-3.1-flash-image",
+    "google/gemini-2.5-flash-image-preview",
+  ];
+  for (const model of chain) {
+    if (signal?.aborted) return null;
+    const first = await generateViaInternal(ik, prompt, model, signal);
+    if (first) return first;
+    if (signal?.aborted) return null;
+    const soft = await generateViaInternal(ik, softenPrompt(prompt), model, signal);
+    if (soft) return soft;
+  }
+  return null;
 }
+
 
 /**
  * Gera o criativo completo (imagens + copy + narração) SÍNCRONO.

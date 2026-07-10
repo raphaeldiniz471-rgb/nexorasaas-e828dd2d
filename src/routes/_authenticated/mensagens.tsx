@@ -248,9 +248,15 @@ function ChatPane({ conversation, me, onBack }: {
     })();
   }, [messages, conversation.id, me]);
 
-  const onType = async (v: string) => {
+  const lastTypingPingRef = useRef(0);
+  const onType = (v: string) => {
     setText(v);
-    await supabase.from("nx_typing").upsert({ conversation_id: conversation.id, user_id: me.id, updated_at: new Date().toISOString() });
+    const now = Date.now();
+    if (now - lastTypingPingRef.current > 2500) {
+      lastTypingPingRef.current = now;
+      // Fire-and-forget: não bloqueia o teclado
+      supabase.from("nx_typing").upsert({ conversation_id: conversation.id, user_id: me.id, updated_at: new Date().toISOString() }).then(() => {}, () => {});
+    }
   };
 
   const send = async () => {

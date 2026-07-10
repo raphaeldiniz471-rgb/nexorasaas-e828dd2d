@@ -26,13 +26,21 @@ export const SUB_BRAINS: SubBrain[] = [
   },
   {
     id: "creatives", name: "Criador de Criativos", icon: Palette,
-    objective: "Produzir imagens, criativos e artes visuais sob demanda.",
-    responsibilities: ["Gerar imagens", "Refinar prompts", "Persistir jobs"],
-    flows: ["Job pending → claim → gerar → persistir → notificar"],
+    objective: "Produzir imagens, criativos, artes visuais e vídeos sob demanda.",
+    responsibilities: [
+      "Gerar imagens",
+      "Refinar prompts",
+      "Persistir jobs",
+      "Video Generation Engine (roteiro, cenas, timeline, animações, transições, legendas, CTA, renderização via create-video)",
+    ],
+    flows: [
+      "Job pending → claim → gerar → persistir → notificar",
+      "Prompt vídeo → roteiro → cenas → timeline → Remotion spec → render (create-video)",
+    ],
     services: ["nexora_creative_jobs", "nexora_creative_references", "site-media"],
-    apis: ["OpenAI Images", "Gemini Image", "Lovable AI"],
-    ai: ["gpt-image", "gemini-image", "nano-banana"],
-    modules: ["creative-engine", "creatives-ai"],
+    apis: ["OpenAI Images", "Gemini Image", "Lovable AI", "Remotion / create-video"],
+    ai: ["gpt-image", "gemini-image", "nano-banana", "video-engine"],
+    modules: ["creative-engine", "creatives-ai", "video-engine"],
   },
   {
     id: "crm", name: "CRM", icon: Contact,

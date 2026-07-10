@@ -108,6 +108,29 @@ function findKB(text: string, kb: LocalBrainConfig["kb"]): { title: string; cont
   return best ? { title: best.title, content: best.content } : null;
 }
 
+function suggestTopics(text: string, kb: LocalBrainConfig["kb"]): string[] {
+  const merged: NonNullable<LocalBrainConfig["kb"]> = [
+    ...(kb ?? []),
+    ...NEXORA_KB.map((k) => ({ title: k.title, content: k.content, keywords: k.keywords })),
+  ];
+  const t = norm(text);
+  const tokens = t.split(/\s+/).filter((w) => w.length > 3);
+  const scored = merged.map((item) => {
+    const title = norm(item.title || "");
+    const kws = (item.keywords || "").split(/[,;\n]/).map((s) => norm(s.trim())).filter(Boolean);
+    let score = 0;
+    for (const tok of tokens) if (title.includes(tok)) score += 1;
+    for (const k of kws) if (k && t.includes(k)) score += 2;
+    return { title: item.title, score };
+  });
+  const ranked = scored.filter((s) => s.title).sort((a, b) => b.score - a.score);
+  const top = ranked.filter((s) => s.score > 0).slice(0, 3).map((s) => s.title);
+  if (top.length) return top;
+  // sem sinal → sugere temas âncora
+  const anchors = ["planos e preços", "criar um site com IA", "publicação e domínio", "integrações e pagamentos"];
+  return anchors;
+}
+
 function matchTrigger(text: string, triggers: LocalBrainConfig["triggers"]): string | null {
   if (!triggers?.length) return null;
   const ordered = [...triggers]

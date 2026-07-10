@@ -330,15 +330,91 @@ export const NEXORA_KB: NexoraKBEntry[] = [
 ];
 
 /**
- * Gatilhos padrão da Nexora — servem quando o OWNER ainda não configurou os próprios.
- * Os gatilhos personalizados definidos no painel têm sempre prioridade.
+ * Gatilhos oficiais da Nexora — cobertura ampla de perguntas frequentes.
+ * O OWNER pode carregar todos com 1 clique no painel do chatbot.
  */
-export const NEXORA_DEFAULT_TRIGGERS = [
-  {
-    match: "quero falar com humano",
-    mode: "contains" as const,
-    response: "Claro, {nome}! Antes de transferir, me conta rapidamente o que está acontecendo? Muitas vezes consigo resolver aqui mesmo, sem você precisar esperar.",
-    priority: "alta" as const,
-    active: true,
-  },
+export interface NexoraTrigger {
+  match: string;
+  mode: "contains" | "exact" | "starts" | "regex";
+  response: string;
+  priority: "alta" | "media" | "baixa";
+  active: boolean;
+}
+
+export const NEXORA_DEFAULT_TRIGGERS: NexoraTrigger[] = [
+  // Atendimento humano / suporte
+  { match: "quero falar com humano", mode: "contains", response: "Claro, {nome}! Antes de transferir, me conta rapidamente o que está acontecendo? Muitas vezes consigo resolver aqui mesmo, sem você precisar esperar. Se ainda assim preferir, faço o encaminhamento na hora.", priority: "alta", active: true },
+  { match: "falar com atendente", mode: "contains", response: "Sem problema, {nome}. Vou registrar seu pedido para um atendente humano. Enquanto isso, posso adiantar sua dúvida por aqui?", priority: "alta", active: true },
+  { match: "suporte", mode: "contains", response: "Estou aqui como suporte oficial da Nexora, {nome}. Me conta o que aconteceu com detalhes (mensagem de erro, tela, o que estava fazendo) que eu te oriento passo a passo.", priority: "media", active: true },
+
+  // Preços / planos
+  { match: "quanto custa", mode: "contains", response: "A Nexora tem um plano gratuito para você começar sem custo e o Plano Pro a partir de R$ 29,90/mês, que libera mais projetos, domínio próprio, mais IA e menos limitações. Quer que eu te ajude a decidir qual faz mais sentido pro seu uso?", priority: "alta", active: true },
+  { match: "preço", mode: "contains", response: "O plano gratuito é R$ 0 e o Plano Pro começa em R$ 29,90/mês. O ideal é começar pelo gratuito e migrar para o Pro só quando o gratuito ficar apertado pra você.", priority: "alta", active: true },
+  { match: "plano gratuito", mode: "contains", response: "No plano gratuito você já pode criar projetos, usar a IA, publicar em subdomínio Nexora e testar templates. É perfeito para conhecer a plataforma sem pagar nada.", priority: "alta", active: true },
+  { match: "plano pro", mode: "contains", response: "O Plano Pro (a partir de R$ 29,90/mês) libera mais projetos, domínio próprio, IA avançada e recursos extras. Só recomendo migrar quando o gratuito realmente ficar apertado pro seu uso.", priority: "alta", active: true },
+  { match: "vale a pena o pro", mode: "contains", response: "Vale a pena quando você já usa a Nexora com frequência e precisa de: domínio próprio, mais projetos, mais IA ou remoção de limites do gratuito. Se ainda está testando, continue no gratuito sem pressa.", priority: "media", active: true },
+  { match: "reembolso", mode: "contains", response: "Se teve um problema com o Plano Pro, me conta rapidamente o motivo? Registro sua solicitação de reembolso para o time financeiro analisar de acordo com nossa política.", priority: "media", active: true },
+  { match: "cancelar assinatura", mode: "contains", response: "Você pode cancelar o Plano Pro a qualquer momento nas configurações da sua conta, {nome}. O acesso permanece até o fim do ciclo já pago. Antes de cancelar, quer me contar o motivo? Posso te ajudar a resolver.", priority: "alta", active: true },
+
+  // Sobre a Nexora
+  { match: "o que é a nexora", mode: "contains", response: "A Nexora é uma plataforma tudo-em-um para criar sites, landing pages, e-commerces, blogs, portfólios e SaaS com IA. Você descreve o objetivo, a IA gera o projeto, você edita visualmente e publica com 1 clique.", priority: "alta", active: true },
+  { match: "o que voces fazem", mode: "contains", response: "A Nexora cria e hospeda seu site, landing, loja ou SaaS com apoio de IA — do texto ao design, tudo em um só lugar. Quer que eu te mostre por onde começar?", priority: "media", active: true },
+  { match: "para que serve", mode: "contains", response: "A Nexora serve para quem quer criar um site profissional (institucional, vendas, loja, portfólio, SaaS) sem depender de agência ou saber programar. Você usa a IA e o editor visual.", priority: "media", active: true },
+
+  // Criação / builder
+  { match: "como criar site", mode: "contains", response: "É simples, {nome}: entre no Dashboard, clique em \"Novo projeto\", descreva o site que quer (ex.: \"landing para meu curso de inglês\") e a IA monta a estrutura. Depois é só editar e publicar.", priority: "alta", active: true },
+  { match: "criar projeto", mode: "contains", response: "Para criar um projeto: Dashboard → \"Novo projeto\" → descreva o objetivo em linguagem natural. A IA gera layout, textos e seções, e você refina no editor visual.", priority: "alta", active: true },
+  { match: "ai builder", mode: "contains", response: "O AI Builder da Nexora monta sites completos a partir da sua descrição. Quanto mais detalhe você dá (público, tom, seções desejadas), melhor o resultado.", priority: "media", active: true },
+  { match: "landing page", mode: "contains", response: "A Nexora gera landing pages otimizadas para conversão, com headline, prova social, oferta, FAQ e CTA. Tudo editável no visual.", priority: "media", active: true },
+  { match: "loja virtual", mode: "contains", response: "Você pode criar uma loja/e-commerce direto na Nexora: catálogo, carrinho, checkout e integração com pagamentos. Quer que eu te oriente por onde começar?", priority: "media", active: true },
+  { match: "portfolio", mode: "contains", response: "Para portfólios, a Nexora tem blocos prontos de galeria, cases, sobre e contato. A IA cria o rascunho e você personaliza com suas peças.", priority: "media", active: true },
+  { match: "blog", mode: "contains", response: "Você pode criar um blog na Nexora com listagem de posts, categorias e SEO pronto. A IA ajuda a redigir os primeiros artigos.", priority: "baixa", active: true },
+
+  // Publicação / domínio
+  { match: "como publicar", mode: "contains", response: "Publicar é 1 clique: no editor, clique em \"Publicar\". Seu site vai ao ar no subdomínio Nexora. Domínio próprio (ex.: seusite.com.br) é recurso do Plano Pro.", priority: "alta", active: true },
+  { match: "domínio próprio", mode: "contains", response: "Domínio próprio faz parte do Plano Pro. Você pode registrar um novo ou conectar um que já tem, seguindo os passos em Configurações → Domínios.", priority: "alta", active: true },
+  { match: "conectar dominio", mode: "contains", response: "Para conectar seu domínio: Configurações → Domínios, adicione o domínio e aponte os DNS conforme as instruções. Propagação leva de minutos até 24h.", priority: "media", active: true },
+  { match: "https", mode: "contains", response: "Todos os sites publicados na Nexora vêm com HTTPS/SSL automático, sem configuração manual e sem custo adicional.", priority: "baixa", active: true },
+
+  // SEO / performance
+  { match: "seo", mode: "contains", response: "A Nexora já entrega SEO técnico pronto: title, meta description, Open Graph, sitemap e HTTPS. Você só preenche os textos com boas palavras-chave e imagens com alt.", priority: "media", active: true },
+  { match: "google", mode: "contains", response: "Seu site Nexora é indexável no Google. Após publicar, envie o link no Google Search Console para acelerar a indexação. O sitemap é gerado automaticamente.", priority: "media", active: true },
+  { match: "velocidade", mode: "contains", response: "Os sites da Nexora são otimizados: imagens comprimidas, lazy loading e cache. Se sentir lentidão, verifique imagens muito grandes ou vídeos pesados.", priority: "baixa", active: true },
+
+  // Créditos / IA
+  { match: "créditos", mode: "contains", response: "Os créditos são usados pelas ações de IA (gerar site, textos, criativos, imagens). O gratuito tem cota mensal; o Plano Pro amplia bastante essa cota.", priority: "media", active: true },
+  { match: "acabaram meus créditos", mode: "contains", response: "Sem problema, {nome}. Você pode: 1) esperar o ciclo mensal renovar, 2) migrar para o Plano Pro (mais créditos), ou 3) continuar editando o site manualmente (isso não consome crédito).", priority: "alta", active: true },
+  { match: "como funciona a ia", mode: "contains", response: "A IA da Nexora entende o objetivo do seu projeto e cria textos, seções, imagens e criativos alinhados ao seu público. Quanto mais contexto você dá, melhor o resultado.", priority: "media", active: true },
+
+  // Pagamentos / integrações
+  { match: "meios de pagamento", mode: "contains", response: "A Nexora integra com os principais gateways (Mercado Pago, Stripe, Hotmart, Kiwify, Eduzz, Monetizze). Conecta em Configurações → Integrações e o checkout roda no seu site.", priority: "media", active: true },
+  { match: "integração", mode: "contains", response: "Em Configurações → Integrações você conecta pagamentos, e-mail, analytics, WhatsApp e outros serviços. Se me disser qual, te oriento o caminho exato.", priority: "media", active: true },
+  { match: "whatsapp", mode: "contains", response: "Você pode adicionar um botão do WhatsApp em qualquer página e, no Plano Pro, integrar notificações via WhatsApp para leads e pedidos.", priority: "media", active: true },
+  { match: "analytics", mode: "contains", response: "A Nexora integra com Google Analytics e Meta Pixel. Basta colar o ID em Configurações → Analytics do projeto para começar a medir tráfego e conversões.", priority: "baixa", active: true },
+
+  // Segurança / conta
+  { match: "segurança", mode: "contains", response: "Seus dados na Nexora ficam protegidos por HTTPS, autenticação segura e políticas de acesso por linha (RLS) no banco. Nunca compartilhamos dados com terceiros.", priority: "baixa", active: true },
+  { match: "backup", mode: "contains", response: "A Nexora mantém histórico das versões do seu projeto. Se algo der errado, você pode restaurar uma versão anterior direto do editor.", priority: "baixa", active: true },
+  { match: "esqueci a senha", mode: "contains", response: "Sem problema, {nome}. Na tela de login clique em \"Esqueci minha senha\" — você recebe um e-mail com o link para redefinir.", priority: "alta", active: true },
+  { match: "excluir conta", mode: "contains", response: "Você pode solicitar a exclusão em Configurações → Conta. Antes de confirmar, se for algo pontual, posso te ajudar a resolver sem perder seu trabalho.", priority: "alta", active: true },
+  { match: "trocar email", mode: "contains", response: "Para trocar o e-mail da conta, vá em Configurações → Perfil e edite o campo de e-mail. Você recebe uma confirmação no novo endereço.", priority: "baixa", active: true },
+
+  // Bugs / erros
+  { match: "não está funcionando", mode: "contains", response: "Vamos resolver, {nome}. Me diga: em qual tela aconteceu, o que você tentou fazer e se apareceu alguma mensagem de erro? Com esses detalhes eu te oriento em segundos.", priority: "alta", active: true },
+  { match: "está com erro", mode: "contains", response: "Me conta o erro exato (mensagem ou print), a tela e o que estava fazendo, {nome}. Assim te oriento com precisão ou encaminho para o time técnico se for algo de plataforma.", priority: "alta", active: true },
+  { match: "bug", mode: "contains", response: "Obrigado por reportar, {nome}. Preciso do passo a passo do que aconteceu, a tela e print/mensagem de erro. Com isso o time investiga rápido.", priority: "media", active: true },
+  { match: "site fora do ar", mode: "contains", response: "Vamos verificar juntos, {nome}. Confirma: é domínio próprio ou subdomínio Nexora? Quando funcionou pela última vez? Se for domínio próprio, pode ser DNS — te oriento a checar.", priority: "alta", active: true },
+  { match: "lento", mode: "contains", response: "Se o site está lento, geralmente é imagem/vídeo pesado. Comprima as imagens antes de subir e evite vídeos autoplay muito grandes. Se persistir, me manda o link que investigo.", priority: "baixa", active: true },
+
+  // Comercial suave
+  { match: "por que escolher a nexora", mode: "contains", response: "Porque você cria site, loja ou SaaS em minutos, com IA que entende o seu negócio, editor visual simples e publicação em 1 clique. Sem depender de agência ou saber programar.", priority: "baixa", active: true },
+  { match: "comparar", mode: "contains", response: "A Nexora reúne criação com IA, editor visual, hospedagem, domínio, SEO e integrações em um só lugar. Me diz com o que está comparando que eu te ajudo a pesar prós e contras.", priority: "baixa", active: true },
+
+  // Saudações / encerramento
+  { match: "obrigado", mode: "contains", response: "Eu que agradeço, {nome}! Fico feliz em ter ajudado. Se precisar de mais alguma coisa, é só chamar por aqui. 💙", priority: "baixa", active: true },
+  { match: "tchau", mode: "contains", response: "Até logo, {nome}! Foi um prazer conversar. Estarei por aqui sempre que precisar. ✨", priority: "baixa", active: true },
+  { match: "bom dia", mode: "starts", response: "Bom dia, {nome}! ☀️ Como posso ajudar você hoje na Nexora?", priority: "media", active: true },
+  { match: "boa tarde", mode: "starts", response: "Boa tarde, {nome}! Em que posso ajudar você hoje?", priority: "media", active: true },
+  { match: "boa noite", mode: "starts", response: "Boa noite, {nome}! Como posso ajudar?", priority: "media", active: true },
 ];
+

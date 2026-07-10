@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { localBrainReply } from "@/lib/nexora-local-brain";
-import { NEXORA_KB } from "@/lib/nexora-knowledge";
+import { NEXORA_KB, NEXORA_DEFAULT_TRIGGERS } from "@/lib/nexora-knowledge";
 import {
   Bot, Palette, Sparkles, Brain, Layers, ShieldCheck, Languages,
   BookOpen, Headphones, FlaskConical, Plus, Trash2, Save, Edit3,
@@ -301,6 +301,26 @@ export function ChatbotConfigPage() {
   const updateTrigger = (id: string, u: Partial<Trigger>) =>
     patch({ triggers: cfg.triggers.map((t) => (t.id === id ? { ...t, ...u } : t)) });
 
+  const loadOfficialTriggers = () => {
+    const existing = new Set(cfg.triggers.map((t) => `${t.mode}::${t.match.trim().toLowerCase()}`));
+    const toAdd = NEXORA_DEFAULT_TRIGGERS
+      .filter((t) => !existing.has(`${t.mode}::${t.match.trim().toLowerCase()}`))
+      .map((t, i) => ({
+        id: `t${Date.now()}_${i}`,
+        match: t.match,
+        mode: t.mode,
+        response: t.response,
+        active: t.active,
+        priority: t.priority,
+      }));
+    if (toAdd.length === 0) {
+      toast.info("Todos os gatilhos oficiais já estão carregados.");
+      return;
+    }
+    patch({ triggers: [...cfg.triggers, ...toAdd] });
+    toast.success(`${toAdd.length} gatilhos oficiais Nexora adicionados.`);
+  };
+
 
   const statusColor = useMemo(() => {
     if (cfg.status === "ativo") return "bg-emerald-500";
@@ -562,10 +582,16 @@ export function ChatbotConfigPage() {
         </Section>
 
         <Section n={9} title="Respostas Personalizadas (Gatilhos)" icon={MessageSquare} right={
-          <Button size="sm" variant="outline" onClick={addTrigger} className="border-white/10 bg-black/40">
-            <Plus className="h-3.5 w-3.5 mr-1" /> Novo gatilho
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={loadOfficialTriggers} className="border-cyan-500/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20">
+              <Sparkles className="h-3.5 w-3.5 mr-1" /> Carregar gatilhos Nexora
+            </Button>
+            <Button size="sm" variant="outline" onClick={addTrigger} className="border-white/10 bg-black/40">
+              <Plus className="h-3.5 w-3.5 mr-1" /> Novo gatilho
+            </Button>
+          </div>
         }>
+
           <div className="mb-3 text-[11px] text-slate-500">
             Defina exatamente o que responder quando o cliente disser algo específico. Use <span className="text-cyan-300">{'{nome}'}</span> e <span className="text-cyan-300">{'{assistente}'}</span> como variáveis. Gatilhos têm prioridade máxima sobre a base de conhecimento.
           </div>

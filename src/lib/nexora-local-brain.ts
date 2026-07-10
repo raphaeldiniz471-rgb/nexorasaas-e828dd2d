@@ -240,6 +240,23 @@ function ackPhrase(userName?: string): string {
   return opts[Math.floor(Math.random() * opts.length)];
 }
 
+/**
+ * Retorna true quando o cérebro determinístico NÃO tem uma resposta específica
+ * (nenhum gatilho, nenhuma KB relevante e intenção desconhecida). Nesse caso,
+ * o chamador deve acionar o fallback com IA para responder de forma profissional.
+ */
+export function needsAiFallback(message: string, cfg: LocalBrainConfig): boolean {
+  if (checkBanned(message, cfg.bannedWords)) return false;
+  if (ruleBlock(message, cfg.rules)) return false;
+  if (matchTrigger(message, cfg.triggers)) return false;
+  const kbHit = findKB(message, cfg.kb);
+  if (kbHit && kbHit.content && kbHit.content.trim().length > 0) return false;
+  const intent = detectIntent(message);
+  if (intent !== "desconhecido") return false;
+  if (extractName(message)) return false;
+  return true;
+}
+
 export function localBrainReply(
   message: string,
   history: LocalBrainMessage[],

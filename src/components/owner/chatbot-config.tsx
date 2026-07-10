@@ -582,10 +582,12 @@ export function ChatbotConfigPage() {
         </Section>
 
         <Section n={9} title="Respostas Personalizadas (Gatilhos)" icon={MessageSquare} right={
-          <Button size="sm" variant="outline" onClick={addTrigger} className="border-white/10 bg-black/40">
-            <Plus className="h-3.5 w-3.5 mr-1" /> Novo gatilho
-          </Button>
-        }>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={loadOfficialTriggers} className="border-cyan-500/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20">
+              <Sparkles className="h-3.5 w-3.5 mr-1" /> Carregar gatilhos Nexora
+            </Button>
+            <Button size="sm" variant="outline" onClick={addTrigger} className="border-white/10 bg-black/40">
+              <Plus className="h-3.5 w-3.5 mr-1" /> Novo gatilho
           <div className="mb-3 text-[11px] text-slate-500">
             Defina exatamente o que responder quando o cliente disser algo específico. Use <span className="text-cyan-300">{'{nome}'}</span> e <span className="text-cyan-300">{'{assistente}'}</span> como variáveis. Gatilhos têm prioridade máxima sobre a base de conhecimento.
           </div>

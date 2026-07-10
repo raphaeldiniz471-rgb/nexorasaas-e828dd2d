@@ -821,14 +821,15 @@ export function ChatbotConfigPage() {
           </div>
           <div className="p-3 border-t border-white/10 bg-black/60 flex items-center gap-2">
             <Input
-              value={simInput}
-              onChange={(e) => setSimInput(e.target.value)}
+              ref={simInputRef}
+              defaultValue=""
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendSim(); } }}
               placeholder="Digite sua mensagem…"
               className="bg-black/40 border-white/10"
               disabled={simLoading}
             />
-            <Button onClick={sendSim} disabled={simLoading || !simInput.trim()} size="icon" style={{ background: cfg.colorPrimary }}>
+            <Button onClick={sendSim} disabled={simLoading} size="icon" style={{ background: cfg.colorPrimary }}>
+
               {simLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             </Button>
           </div>

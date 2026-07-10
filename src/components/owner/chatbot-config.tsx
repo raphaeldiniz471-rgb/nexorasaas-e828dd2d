@@ -187,25 +187,27 @@ export function ChatbotConfigPage() {
   const [loaded, setLoaded] = useState(false);
   const [simOpen, setSimOpen] = useState(false);
   const [simMsgs, setSimMsgs] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
-  const [simInput, setSimInput] = useState("");
+  const simInputRef = useRef<HTMLInputElement>(null);
   const [simLoading, setSimLoading] = useState(false);
   const simScrollRef = useRef<HTMLDivElement>(null);
 
   const openSim = () => {
     setSimMsgs(cfg.greeting ? [{ role: "assistant", content: cfg.greeting }] : []);
-    setSimInput("");
+    if (simInputRef.current) simInputRef.current.value = "";
     setSimOpen(true);
   };
+
 
   const smartReplyFn = useServerFn(nxChatbotSmartReply);
 
   const sendSim = async () => {
-    const text = simInput.trim();
+    const text = (simInputRef.current?.value ?? "").trim();
     if (!text || simLoading) return;
     const next = [...simMsgs, { role: "user" as const, content: text }];
     setSimMsgs(next);
-    setSimInput("");
+    if (simInputRef.current) simInputRef.current.value = "";
     setSimLoading(true);
+
     try {
       const brainCfg = {
         displayName: cfg.displayName,
@@ -819,14 +821,15 @@ export function ChatbotConfigPage() {
           </div>
           <div className="p-3 border-t border-white/10 bg-black/60 flex items-center gap-2">
             <Input
-              value={simInput}
-              onChange={(e) => setSimInput(e.target.value)}
+              ref={simInputRef}
+              defaultValue=""
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendSim(); } }}
               placeholder="Digite sua mensagem…"
               className="bg-black/40 border-white/10"
               disabled={simLoading}
             />
-            <Button onClick={sendSim} disabled={simLoading || !simInput.trim()} size="icon" style={{ background: cfg.colorPrimary }}>
+            <Button onClick={sendSim} disabled={simLoading} size="icon" style={{ background: cfg.colorPrimary }}>
+
               {simLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             </Button>
           </div>

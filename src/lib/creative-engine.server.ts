@@ -221,7 +221,7 @@ function buildDirectorTimeline(script: string, sceneCount: number, totalSec: num
       { at: +(cta?.start ?? totalSec * 0.85).toFixed(2), action: "cut" },
     ],
   };
-  return { fps: 30, totalSec, wps: +wps.toFixed(2), words, scenes, captions, music, retentionCurve };
+  return { fps: 60, totalSec, wps: +wps.toFixed(2), words, scenes, captions, music, retentionCurve };
 }
 
 

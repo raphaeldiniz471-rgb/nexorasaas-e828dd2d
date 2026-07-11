@@ -1,9 +1,9 @@
-import { TASTE_SKILLS_CREATIVE_DIRECTIVE } from "@/lib/taste-skills";
+
 
 /**
  * Nexora Creative Engine — núcleo de geração (server-only).
- * Usa apenas o AI Gateway interno da Nexora (LOVABLE_API_KEY).
- * Nenhum provedor externo. Nenhuma fila. Execução direta com budget rígido.
+ * 100% Cérebro Nexora, ZERO IA externa. Nenhuma chamada a Lovable/OpenAI/Gemini.
+ * Consome apenas créditos Nexora (via nexora_consume_credits no chamador).
  */
 
 export type Voice = "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer";
@@ -236,295 +236,112 @@ function buildNarrationScript(b: CreativeBody): string {
   return cleanForSpeech(parts.join(" "));
 }
 
-/**
- * IA Narradora Inteligente — reinterpreta o briefing como um criador
- * experiente de TikTok. Não lê o texto literal: entende intenção, emoção,
- * público, nicho e CTA, e reescreve uma narração natural, com ritmo,
- * ênfase, pausas e copywriting. Fallback: buildNarrationScript.
- */
-async function buildAiNarration(
+// ==========================================================================
+// CÉREBRO PURO — zero IA externa. Nenhuma chamada a Lovable/OpenAI/Gemini.
+// Toda a geração (narração, storyboard visual, timeline, copy) é determinística
+// e consome APENAS créditos Nexora via nexora_consume_credits no chamador.
+// ==========================================================================
+
+// Paleta determinística por papel narrativo (usada no storyboard SVG).
+const ROLE_PALETTE: Record<SceneRole, { bg: string; accent: string; ink: string; label: string }> = {
+  hook:    { bg: "#0B0B12", accent: "#FF3B6B", ink: "#FFFFFF", label: "HOOK" },
+  problem: { bg: "#141024", accent: "#FFB020", ink: "#FFF3D6", label: "PROBLEMA" },
+  buildup: { bg: "#0E1730", accent: "#3B82F6", ink: "#DCE7FF", label: "TENSÃO" },
+  peak:    { bg: "#160B26", accent: "#A855F7", ink: "#F3E8FF", label: "PICO" },
+  proof:   { bg: "#0B1F1A", accent: "#22C55E", ink: "#DCFCE7", label: "PROVA" },
+  cta:     { bg: "#050505", accent: "#F97316", ink: "#FFEDD5", label: "CTA" },
+};
+
+function aspectSize(aspect: CreativeBody["aspect"]): { w: number; h: number } {
+  switch (aspect) {
+    case "16:9": return { w: 1280, h: 720 };
+    case "1:1":  return { w: 1080, h: 1080 };
+    case "4:5":  return { w: 1080, h: 1350 };
+    case "9:16":
+    default:     return { w: 1080, h: 1920 };
+  }
+}
+
+function esc(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+// Storyboard visual determinístico (SVG → data URL). Sem IA.
+function renderSceneStoryboard(
   b: CreativeBody,
-  signal?: AbortSignal,
-): Promise<string> {
-  const key = process.env.LOVABLE_API_KEY;
-  const fallback = buildNarrationScript(b);
-  if (!key) return fallback;
-  const duration = Math.max(5, Math.min(60, Math.floor(b.duration ?? 10)));
-  const briefing = [
-    `Intenção do criador: ${b.prompt}`,
-    b.product ? `Produto/serviço: ${b.product}` : "",
-    b.offer ? `Oferta: ${b.offer}` : "",
-    b.audience ? `Público: ${b.audience}` : "",
-    b.niche ? `Nicho: ${b.niche}` : "",
-    b.platform ? `Plataforma: ${b.platform}` : "",
-    b.objective ? `Objetivo: ${b.objective}` : "",
-    b.cta ? `CTA desejado: ${b.cta}` : "",
-    b.style ? `Estilo/tom: ${b.style}` : "",
-    b.brandName ? `Marca: ${b.brandName}` : "",
-  ].filter(Boolean).join("\n");
-  const system = `Você é roteirista/narrador brasileiro de vídeos curtos (TikTok/Reels/Shorts). O texto do usuário é apenas a INTENÇÃO — nunca leia literalmente.
-
-INTELIGÊNCIA DE COPY (obrigatória, faça mentalmente ANTES de escrever a fala — NÃO exiba no resultado):
-1) Qual HOOK prende nos 2 primeiros segundos?
-2) Qual EMOÇÃO principal (medo, desejo, raiva, curiosidade, urgência, alívio)?
-3) Qual PROBLEMA real está sendo vendido?
-4) Qual CURIOSIDADE / loop aberto manter até o fim?
-5) Onde inserir PICOS DE RETENÇÃO (viradas, quebras de padrão, promessas, provas)?
-6) Qual CTA converte mais para esse público/plataforma?
-
-Só DEPOIS de responder isso internamente, escreva a narração aplicando as respostas. Pode trocar palavras, reorganizar, resumir, expandir, criar pausas (reticências) e enfatizar palavras-chave. PT-BR coloquial, frases curtas, ritmo humano. Sem clichês de IA ("no mundo atual", "imagine que"). Sem "Cena 1", sem numeração, sem colchetes, sem instruções técnicas, sem títulos/tópicos. Retorne APENAS a fala corrida, pronta para TTS, cabendo em ~${duration}s (aprox. ${Math.round(duration * 2.6)} palavras).`;
-  try {
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${key}`,
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: briefing },
-        ],
-        temperature: 0.85,
-      }),
-      signal,
-    });
-    if (!res.ok) return fallback;
-    const json = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const raw = json.choices?.[0]?.message?.content?.trim();
-    if (!raw) return fallback;
-    return cleanForSpeech(raw);
-  } catch {
-    return fallback;
-  }
+  role: SceneRole,
+  index: number,
+  total: number,
+  caption: string,
+): string {
+  const { w, h } = aspectSize(b.aspect ?? "9:16");
+  const p = ROLE_PALETTE[role];
+  const brand = b.brandName || "NEXORA";
+  const headline = (b.offer || b.product || b.prompt).slice(0, 60);
+  const cta = b.cta || "";
+  const step = `${index + 1}/${total}`;
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${p.bg}"/>
+      <stop offset="100%" stop-color="${p.accent}" stop-opacity="0.35"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="${p.accent}" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="${p.bg}" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="${w}" height="${h}" fill="url(#bg)"/>
+  <rect width="${w}" height="${h}" fill="url(#glow)"/>
+  <g font-family="Inter, system-ui, sans-serif" fill="${p.ink}">
+    <text x="60" y="90" font-size="34" font-weight="800" letter-spacing="4" fill="${p.accent}">${esc(p.label)} · ${esc(step)}</text>
+    <text x="60" y="150" font-size="26" opacity="0.7">${esc(brand.toUpperCase())}</text>
+    <foreignObject x="60" y="${Math.round(h * 0.32)}" width="${w - 120}" height="${Math.round(h * 0.36)}">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Inter,system-ui,sans-serif;color:${p.ink};font-size:${Math.round(w / 16)}px;font-weight:800;line-height:1.05;letter-spacing:-0.02em;">
+        ${esc(caption || headline)}
+      </div>
+    </foreignObject>
+    ${cta ? `<rect x="60" y="${h - 200}" width="${w - 120}" height="120" rx="60" fill="${p.accent}"/>
+    <text x="${w / 2}" y="${h - 122}" text-anchor="middle" font-size="42" font-weight="800" fill="#0B0B12">${esc(cta)}</text>` : ""}
+  </g>
+</svg>`;
+  const b64 =
+    typeof Buffer !== "undefined"
+      ? Buffer.from(svg, "utf8").toString("base64")
+      : btoa(unescape(encodeURIComponent(svg)));
+  return `data:image/svg+xml;base64,${b64}`;
 }
-
-// Humaniza o texto antes do TTS: micro-pausas naturais, respiros e ênfase.
-function humanizeForSpeech(text: string): string {
-  return text
-    // pausa curta após conectores
-    .replace(/\b(mas|porém|então|olha|escuta|repara|sério|verdade|agora)\b/gi, "$1,")
-    // respiro após frases médias
-    .replace(/([.!?])\s+/g, "$1 … ")
-    // vírgula vira micro-pausa audível
-    .replace(/,\s*/g, ", ")
-    // ênfase em palavras-chave com reticências antes
-    .replace(/\b(grátis|hoje|agora|nunca|garantido|imperdível|zero|100%|novo|segredo)\b/gi, "… $1")
-    .replace(/\s{2,}/g, " ")
-    .trim();
-}
-
-async function synthesizeVoice(
-  apiKey: string,
-  text: string,
-  voice: Voice,
-  signal?: AbortSignal,
-): Promise<{ dataUrl: string; mime: string } | null> {
-  try {
-    const instructions = [
-      "Fale como um criador brasileiro experiente de TikTok/Reels gravando um vídeo real.",
-      "Voz natural, humana, com respirações leves e micro-pausas entre frases.",
-      "Varie o tom: mais rápido e animado em momentos de emoção, mais lento e firme no CTA.",
-      "Transmita confiança e proximidade — como se conversasse com um amigo.",
-      "Enfatize palavras-chave (agora, hoje, grátis, garantido) subindo levemente o tom.",
-      "Nunca soar robótico, monótono ou de locutor. Sem sotaque neutro artificial.",
-      "Pronuncie reticências como uma pausa curta e natural, não como 'ponto ponto ponto'.",
-    ].join(" ");
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/audio/speech", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "openai/gpt-4o-mini-tts",
-        input: humanizeForSpeech(text).slice(0, 3500),
-        voice,
-        instructions,
-        speed: 1.02,
-        response_format: "mp3",
-      }),
-      signal,
-    });
-    if (!res.ok) return null;
-    const buf = new Uint8Array(await res.arrayBuffer());
-    let bin = "";
-    for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
-    const b64 = btoa(bin);
-    return { dataUrl: `data:audio/mpeg;base64,${b64}`, mime: "audio/mpeg" };
-  } catch {
-    return null;
-  }
-}
-
-function buildEnginePrompt(b: CreativeBody, refs: string[]): string {
-  const q = b.quality ?? "4K";
-  const parts: string[] = [];
-  parts.push(
-    `PADRÃO NEXORA — QUALIDADE OBRIGATÓRIA: 4K Ultra HD (3840x2160), aparência cinematográfica, nitidez máxima, texturas realistas, iluminação profissional de estúdio, color grading premium, movimento de câmera natural, composição de agência AAA. Qualidade comparável a comerciais da Apple, Nike, Netflix e grandes marcas globais. PROIBIDO qualquer aparência de IA barata, plástica, borrada, low-res ou artificial. Se o modelo não conseguir entregar 4K real, usar a maior qualidade possível e aplicar upscale a 4K antes da entrega. Renderização ${q} ultrarrealista, foco perfeito, pele fotográfica, detalhes finos, cores calibradas, alto contraste dinâmico, ambiente coerente e crível.`,
-  );
-
-  parts.push(`Descrição principal: ${b.prompt}`);
-  if (b.product) parts.push(`Produto/serviço: ${b.product}`);
-  if (b.offer) parts.push(`Oferta: ${b.offer}`);
-  if (b.niche) parts.push(`Nicho: ${b.niche}`);
-  if (b.platform) parts.push(`Plataforma: ${b.platform}`);
-  if (b.objective) parts.push(`Objetivo: ${b.objective}`);
-  if (b.audience) parts.push(`Público-alvo: ${b.audience}`);
-  if (b.style) parts.push(`Estilo visual: ${b.style}`);
-  parts.push(`Formato: ${b.aspect ?? "1:1"} (respeitar rigorosamente a proporção).`);
-  if (refs.length) {
-    parts.push(
-      `Referências de padrão de qualidade Nexora (usar apenas como guia de fidelidade fotográfica e realismo, não copiar): ${refs
-        .slice(0, 4)
-        .join(" | ")}`,
-    );
-  }
-  parts.push(
-    "REGRA CRÍTICA — ZERO TEXTO: NÃO renderize NENHUM texto, letra, número, palavra, frase, legenda, título, subtítulo, logo, marca d'água, placa, cartaz, outdoor, tela de computador/celular com texto legível, papel escrito, livro aberto, camiseta com escrita, ou QUALQUER forma de escrita/tipografia dentro da imagem. Se aparecer uma tela, monitor, notebook ou celular, ela deve estar apagada, borrada, ou mostrando apenas formas abstratas coloridas — NUNCA letras. Nada de rabiscos que pareçam texto (gibberish). Composição puramente visual. Sem deformações anatômicas — mãos, olhos e dentes perfeitos.",
-  );
-  parts.push(TASTE_SKILLS_CREATIVE_DIRECTIVE);
-  return parts.join("\n");
-}
-
-async function generateViaInternal(
-  key: string,
-  prompt: string,
-  model: string,
-  signal?: AbortSignal,
-): Promise<string | null> {
-  try {
-    // Modelos Gemini usam o shape chat-completions com messages+modalities.
-    // OpenAI (gpt-image-*) usa { prompt }.
-    const body = model.startsWith("google/")
-      ? {
-          model,
-          messages: [{ role: "user", content: prompt }],
-          modalities: ["image", "text"],
-        }
-      : { model, prompt };
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${key}`,
-      },
-      body: JSON.stringify(body),
-      signal,
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { data?: Array<{ b64_json?: string }> | null };
-    const b64 = json.data?.[0]?.b64_json;
-    return b64 ? `data:image/png;base64,${b64}` : null;
-  } catch {
-    return null;
-  }
-}
-
-// Suaviza o prompt quando o modelo bloqueia por policy (200 com data:null).
-function softenPrompt(prompt: string): string {
-  return prompt
-    .replace(/REGRA CRÍTICA[\s\S]*?perfeitos\./i, "Composição puramente visual, sem texto ou logos visíveis.")
-    .replace(/\bcurso\b/gi, "programa")
-    .replace(/\boferta\b/gi, "promoção");
-}
-
-async function engineGenerate(prompt: string, signal?: AbortSignal): Promise<string | null> {
-  const ik = process.env.LOVABLE_API_KEY;
-  if (!ik) return null;
-  // Cadeia de modelos: mais robusto primeiro, preview por último.
-  const chain = [
-    "google/gemini-2.5-flash-image",
-    "google/gemini-3.1-flash-image",
-    "google/gemini-2.5-flash-image-preview",
-  ];
-  for (const model of chain) {
-    if (signal?.aborted) return null;
-    const first = await generateViaInternal(ik, prompt, model, signal);
-    if (first) return first;
-    if (signal?.aborted) return null;
-    const soft = await generateViaInternal(ik, softenPrompt(prompt), model, signal);
-    if (soft) return soft;
-  }
-  return null;
-}
-
 
 /**
- * Gera o criativo completo (imagens + copy + narração) SÍNCRONO.
- * Nunca fica na fila. Nunca depende de IA externa.
- * Budget rígido: 22s — cabe no runtime do Worker e volta sempre em ≤ 30s.
+ * Gera o criativo (storyboard + narração + copy + timeline) 100% pelo Cérebro
+ * Nexora. Não chama nenhuma IA. Não consome créditos Lovable.
+ * Créditos Nexora são consumidos pelo chamador (server function / rota pública).
  */
 export async function generateCreative(
   body: CreativeBody,
-  refUrls: string[],
+  _refUrls: string[],
 ): Promise<CreativeResult> {
   const aspect = body.aspect ?? "9:16";
   const mode = body.mode ?? (body.frames && body.frames > 1 ? "video" : "photo");
   const duration = Math.max(5, Math.min(60, Math.floor(body.duration ?? 10)));
-  // Máximo 2 cenas em vídeo — mantém o tempo total ≤ 30s no runtime edge.
   const frames =
     mode === "video"
       ? Math.max(2, Math.min(6, Math.floor(body.frames ?? framesFromDuration(duration))))
       : 1;
 
-  const enginePrompt = buildEnginePrompt({ ...body, aspect }, refUrls);
+  const script = mode === "video" ? buildNarrationScript({ ...body, aspect }) : "";
+  const narrations = mode === "video" ? splitNarration(script, frames) : [""];
 
-  // Budget global: 22s. Depois disso aborta e usa o que estiver pronto.
-  const controller = new AbortController();
-  let timedOut = false;
-  const budget = new Promise<null>((res) =>
-    setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-
-      res(null);
-    }, 28_000),
-  );
-
-  const tasks = Array.from({ length: frames }, (_, i) => {
-    const perFrame =
-      frames > 1
-        ? `${enginePrompt}\nCena ${i + 1} de ${frames}: continuidade visual, mesma identidade, variação de ângulo/momento.`
-        : enginePrompt;
-    // Encapsula para nunca rejeitar
-    return engineGenerate(perFrame, controller.signal).catch(() => null);
+  const images = Array.from({ length: frames }, (_, i) => {
+    const role = decideRole(i, frames);
+    const cap = narrations[i] || body.prompt;
+    return {
+      dataUrl: renderSceneStoryboard(body, role, i, frames, cap),
+      caption: body.prompt,
+      narration: narrations[i] ?? "",
+    };
   });
-
-  // Narração em paralelo com as imagens — reinterpretada pela IA Narradora
-  const script = mode === "video" ? await buildAiNarration(body, controller.signal) : "";
-  const voice: Voice = body.voice ?? "nova";
-  const lovableKey = process.env.LOVABLE_API_KEY;
-  const audioTask =
-    mode === "video" && lovableKey
-      ? synthesizeVoice(lovableKey, script, voice, controller.signal)
-      : Promise.resolve(null);
-
-  // Aguarda as imagens OU o budget — o que vier primeiro
-  await Promise.race([Promise.all(tasks), budget]);
-
-  // Coleta o que já resolveu (imagens que ainda estejam pendentes viram null)
-  const resolved: Array<string | null> = await Promise.all(
-    tasks.map((t) =>
-      Promise.race<string | null>([
-        t,
-        new Promise<null>((res) => setTimeout(() => res(null), timedOut ? 0 : 50)),
-      ]),
-    ),
-  );
-
-  const generated: string[] = [];
-  for (const img of resolved) {
-    if (img) generated.push(img);
-    else if (generated.length) generated.push(generated[generated.length - 1]);
-  }
-
-  if (!generated.length) {
-    throw new Error("NEXORA_ENGINE_EMPTY");
-  }
 
   const headline = (body.offer || body.product || body.prompt).slice(0, 80);
   const cta = body.cta || "Saiba mais agora";
@@ -544,21 +361,13 @@ export async function generateCreative(
     return {
       engine: "Nexora Creative Engine",
       mode: "photo",
-      images: [{ dataUrl: generated[0], caption: body.prompt, narration: "" }],
+      images: [images[0]],
       copy,
       duration: 0,
     };
   }
 
-  const narrations = splitNarration(script, generated.length);
-  const images = generated.map((u, i) => ({
-    dataUrl: u,
-    caption: body.prompt,
-    narration: narrations[i] ?? "",
-  }));
-
-  const audio = await audioTask.catch(() => null);
-  const director = buildDirectorTimeline(script, generated.length, duration);
+  const director = buildDirectorTimeline(script, images.length, duration);
 
   return {
     engine: "Nexora Creative Engine",
@@ -566,10 +375,10 @@ export async function generateCreative(
     images,
     copy,
     duration,
-    frames: generated.length,
-    voice,
+    frames: images.length,
+    voice: body.voice ?? "nova",
     script,
-    audio,
+    audio: null,
     director,
   };
 }

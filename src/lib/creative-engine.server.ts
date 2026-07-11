@@ -398,6 +398,19 @@ function h32(s: string): number {
   return h >>> 0;
 }
 
+function visualSubjectSvg(b: CreativeBody, w: number, h: number, accent: string, index: number): string {
+  const a = analyzeBrief(b);
+  const cx = Math.round(w * 0.58), cy = Math.round(h * 0.56);
+  const device = `<g opacity="0.96"><rect x="${cx - w * 0.25}" y="${cy - h * 0.14}" width="${w * 0.42}" height="${h * 0.23}" rx="18" fill="#10131C" stroke="${accent}" stroke-width="5"/><rect x="${cx - w * 0.22}" y="${cy - h * 0.11}" width="${w * 0.36}" height="${h * 0.16}" rx="10" fill="#EAF2FF"/><path d="M${cx - w * 0.18} ${cy - h * 0.05}h${w * 0.28}M${cx - w * 0.18} ${cy}h${w * 0.18}M${cx - w * 0.18} ${cy + h * 0.04}h${w * 0.24}" stroke="${accent}" stroke-width="7"/><rect x="${cx - w * 0.06}" y="${cy + h * 0.1}" width="${w * 0.14}" height="${h * 0.025}" rx="8" fill="#10131C"/></g>`;
+  const person = `<g opacity="0.94"><circle cx="${cx - w * 0.32}" cy="${cy - h * 0.08}" r="${w * 0.055}" fill="#FFD7B0"/><path d="M${cx - w * 0.39} ${cy + h * 0.12}c${w * 0.02}-${h * 0.11} ${w * 0.12}-${h * 0.11} ${w * 0.15} 0v${h * 0.13}h-${w * 0.2}z" fill="${accent}"/><path d="M${cx - w * 0.29} ${cy + h * 0.02}l${w * 0.12} ${h * 0.06}" stroke="#FFD7B0" stroke-width="14" stroke-linecap="round"/></g>`;
+  const niche = a.niche === "barbearia" ? `<path d="M${cx + w * 0.22} ${cy - h * 0.08}q${w * 0.07} ${h * 0.05} 0 ${h * 0.11}q-${w * 0.07}-${h * 0.06} 0-${h * 0.11}z" fill="${accent}"/>`
+    : a.niche === "restaurante" ? `<circle cx="${cx + w * 0.25}" cy="${cy}" r="${w * 0.07}" fill="none" stroke="${accent}" stroke-width="9"/><path d="M${cx + w * 0.2} ${cy}h${w * 0.1}" stroke="${accent}" stroke-width="7"/>`
+    : a.niche === "imobiliária" ? `<path d="M${cx + w * 0.18} ${cy + h * 0.02}l${w * 0.08}-${h * 0.08}l${w * 0.08} ${h * 0.08}v${h * 0.1}h-${w * 0.16}z" fill="${accent}"/>`
+    : `<path d="M${cx + w * 0.2} ${cy + h * 0.06}v-${h * 0.12}M${cx + w * 0.26} ${cy + h * 0.06}v-${h * 0.2}M${cx + w * 0.32} ${cy + h * 0.06}v-${h * 0.16}" stroke="${accent}" stroke-width="12" stroke-linecap="round"/>`;
+  const phone = a.requiresNexoraDevice ? `<rect x="${cx + w * 0.16}" y="${cy - h * 0.18}" width="${w * 0.11}" height="${h * 0.22}" rx="18" fill="#0D111B" stroke="${accent}" stroke-width="5"/><text x="${cx + w * 0.215}" y="${cy - h * 0.06}" text-anchor="middle" font-size="${Math.round(w / 48)}" font-weight="900" fill="${accent}">NX</text>` : "";
+  return `<g transform="translate(0 ${index % 2 ? h * 0.015 : 0})">${person}${device}${phone}${niche}</g>`;
+}
+
 // Storyboard cinematográfico 4K determinístico (SVG vetorial → data URL). Sem IA.
 function renderSceneStoryboard(
   b: CreativeBody,
@@ -415,6 +428,7 @@ function renderSceneStoryboard(
   const headline = (b.offer || b.product || b.prompt).slice(0, 60);
   const cta = b.cta || "";
   const punch = extractPunchWords(caption || headline, role === "hook" || role === "peak" ? 2 : 3);
+  const subject = visualSubjectSvg(b, w, h, p.accent, index);
   const seed = h32(`${role}:${index}:${brand}:${headline}`);
   // Luzes determinísticas leves (sem blur/filter pesado no Chrome Android)
   const bokeh = Array.from({ length: 6 }, (_, i) => {
@@ -452,6 +466,7 @@ function renderSceneStoryboard(
   ${bokeh}
   <rect width="${w}" height="${h}" fill="url(#key)"/>
   <rect width="${w}" height="${h}" fill="url(#vig)"/>
+  ${subject}
   <rect x="0" y="0" width="${w}" height="${letterbox}" fill="#000"/>
   <rect x="0" y="${h - letterbox}" width="${w}" height="${letterbox}" fill="#000"/>
   <g font-family="Inter, system-ui, sans-serif" fill="${p.ink}">

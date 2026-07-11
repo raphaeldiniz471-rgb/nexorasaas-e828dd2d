@@ -157,24 +157,28 @@ function buildDirectorTimeline(script: string, sceneCount: number, totalSec: num
       retentionScore: retentionCurve[i]?.score ?? 0.7,
     };
   });
-  // Legendas dinâmicas: 1-3 palavras, com placement herdado da cena onde caem.
+  // Legendas curtas: NUNCA reproduzem o roteiro. Extraem 1–3 palavras de impacto
+  // por bloco (power-words + termos curtos), viram destaques cinematográficos.
   const captions: DirectorTimeline["captions"] = [];
-  const chunkSize = 3;
+  const chunkSize = 5;
   for (let i = 0; i < words.length; i += chunkSize) {
     const chunk = words.slice(i, i + chunkSize);
     if (!chunk.length) break;
+    const raw = chunk.map((w) => w.word).join(" ");
+    const punch = extractPunchWords(raw, 3);
+    if (!punch) continue;
     const startAt = chunk[0].start;
     const owner = scenes.find((s) => startAt >= s.start && startAt < s.end) ?? scenes[0];
     captions.push({
       start: startAt,
       end: chunk[chunk.length - 1].end,
-      text: chunk.map((w) => w.word).join(" "),
+      text: punch,
       placement: owner?.textPlacement ?? "bottom",
     });
   }
   for (const s of scenes) {
     const inside = captions.filter((c) => c.start >= s.start && c.start < s.end);
-    s.caption = inside.map((c) => c.text).join(" ").slice(0, 90);
+    s.caption = inside.map((c) => c.text).join(" · ").slice(0, 60);
   }
   // Cues musicais alinhados aos papéis: build no hook, riser no buildup, drop no peak, cut no CTA.
   const peak = scenes.find((s) => s.role === "peak") ?? scenes[Math.floor(scenes.length / 2)];

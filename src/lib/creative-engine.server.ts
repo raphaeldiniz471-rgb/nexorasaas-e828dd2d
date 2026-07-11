@@ -315,8 +315,10 @@ function renderSceneStoryboard(
   const brand = b.brandName || "NEXORA";
   const headline = (b.offer || b.product || b.prompt).slice(0, 60);
   const cta = b.cta || "";
-  const step = `${index + 1}/${total}`;
+  const punch = extractPunchWords(caption || headline, role === "hook" || role === "peak" ? 2 : 3);
   const seed = h32(`${role}:${index}:${brand}:${headline}`);
+  void step;
+  const step = `${index + 1}/${total}`;
   // Bokeh determinístico (12 discos suaves)
   const bokeh = Array.from({ length: 12 }, (_, i) => {
     const s = seed + i * 2654435761;

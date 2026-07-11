@@ -342,7 +342,10 @@ function renderSceneStoryboard(
   total: number,
   caption: string,
 ): string {
-  const { w, h } = aspectSize(b.aspect ?? "9:16", b.quality);
+  // SVG é vetorial → nítido em qualquer zoom. Renderizamos o payload em
+  // tamanho seguro para mobile (evita OOM no Chrome Android ao decodificar
+  // várias cenas). O renderProfile continua declarando 4K master.
+  const { w, h } = aspectSize(b.aspect ?? "9:16", "FullHD");
   const p = ROLE_PALETTE[role];
   const brand = b.brandName || "NEXORA";
   const headline = (b.offer || b.product || b.prompt).slice(0, 60);

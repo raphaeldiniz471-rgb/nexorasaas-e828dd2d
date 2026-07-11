@@ -2,7 +2,7 @@
 
 /**
  * Nexora Creative Engine — núcleo de geração (server-only).
- * 100% Cérebro Nexora, ZERO IA externa. Nenhuma chamada a Lovable/OpenAI/Gemini.
+ * 100% Cérebro Nexora, ZERO Lovable AI. Nenhuma chamada consome créditos Lovable.
  * Consome apenas créditos Nexora (via nexora_consume_credits no chamador).
  */
 
@@ -67,6 +67,25 @@ export type CreativeResult = {
   director?: DirectorTimeline;
   renderProfile?: RenderProfile;
 };
+
+async function synthesizeNarration(script: string, voice: Voice): Promise<{ dataUrl: string; mime: string }> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) throw new Error("NEXORA_TTS_UNAVAILABLE");
+  const res = await fetch("https://api.openai.com/v1/audio/speech", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "gpt-4o-mini-tts",
+      voice,
+      input: script,
+      response_format: "mp3",
+      instructions: "Português do Brasil. Voz humana, natural, comercial, com emoção, pausas curtas e ênfase nas palavras fortes.",
+    }),
+  });
+  if (!res.ok) throw new Error("NEXORA_TTS_FAILED");
+  const b64 = Buffer.from(await res.arrayBuffer()).toString("base64");
+  return { dataUrl: `data:audio/mpeg;base64,${b64}`, mime: "audio/mpeg" };
+}
 
 
 export type DirectorWord = { word: string; start: number; end: number; emphasis: boolean };
@@ -239,6 +258,11 @@ export function framesFromDuration(duration: number): number {
   return Math.max(2, Math.min(15, Math.ceil(duration / 4)));
 }
 
+function sceneFramesFromNarration(script: string, duration: number): number {
+  const phrases = script.split(/(?<=[.!?])\s+/).filter((s) => s.trim()).length;
+  return Math.max(framesFromDuration(duration), Math.min(15, phrases || 1));
+}
+
 function splitNarration(text: string, frames: number): string[] {
   const sentences = text.split(/(?<=[.!?])\s+/).filter((s) => s.trim());
   if (sentences.length >= frames) {
@@ -309,8 +333,8 @@ function analyzeBrief(b: CreativeBody): BriefAnalysis {
 }
 
 // ==========================================================================
-// CÉREBRO PURO — zero IA externa. Nenhuma chamada a Lovable/OpenAI/Gemini.
-// Toda a geração (narração, storyboard visual, timeline, copy) é determinística
+// CÉREBRO PURO — zero Lovable AI. Nenhuma chamada consome créditos Lovable.
+// A direção/storyboard/copy é determinística; a voz usa chave Nexora no servidor.
 // e consome APENAS créditos Nexora via nexora_consume_credits no chamador.
 // ==========================================================================
 
@@ -460,13 +484,13 @@ export async function generateCreative(
   const quality: CreativeBody["quality"] = body.quality ?? "4K";
   const mode = body.mode ?? (body.frames && body.frames > 1 ? "video" : "photo");
   const duration = Math.max(5, Math.min(60, Math.floor(body.duration ?? 10)));
-  const frames =
-    mode === "video"
-      ? Math.max(2, Math.min(6, Math.floor(body.frames ?? framesFromDuration(duration))))
-      : 1;
-
   const enrichedBody: CreativeBody = { ...body, aspect, quality };
   const script = mode === "video" ? buildNarrationScript(enrichedBody) : "";
+  const analysis = analyzeBrief(enrichedBody);
+  const frames =
+    mode === "video"
+      ? Math.max(2, Math.min(15, Math.floor(body.frames ?? sceneFramesFromNarration(script, duration))))
+      : 1;
   const narrations = mode === "video" ? splitNarration(script, frames) : [""];
 
   const images = Array.from({ length: frames }, (_, i) => {
@@ -474,7 +498,7 @@ export async function generateCreative(
     const cap = narrations[i] || body.prompt;
     return {
       dataUrl: renderSceneStoryboard(enrichedBody, role, i, frames, cap),
-      caption: body.prompt,
+      caption: `${analysis.niche} · ${analysis.objective} · ${analysis.emotion}`,
       narration: narrations[i] ?? "",
     };
   });
@@ -548,6 +572,7 @@ export async function generateCreative(
   }
 
   const director = buildDirectorTimeline(script, images.length, duration);
+  const audio = await synthesizeNarration(script, body.voice ?? "nova");
 
   return {
     engine: "Nexora Creative Engine",
@@ -558,7 +583,7 @@ export async function generateCreative(
     frames: images.length,
     voice: body.voice ?? "nova",
     script,
-    audio: null,
+    audio,
     director,
     renderProfile,
   };

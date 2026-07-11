@@ -243,14 +243,30 @@ function buildNarrationScript(b: CreativeBody): string {
 // ==========================================================================
 
 // Paleta determinística por papel narrativo (usada no storyboard SVG).
-const ROLE_PALETTE: Record<SceneRole, { bg: string; accent: string; ink: string; label: string }> = {
-  hook:    { bg: "#0B0B12", accent: "#FF3B6B", ink: "#FFFFFF", label: "HOOK" },
-  problem: { bg: "#141024", accent: "#FFB020", ink: "#FFF3D6", label: "PROBLEMA" },
-  buildup: { bg: "#0E1730", accent: "#3B82F6", ink: "#DCE7FF", label: "TENSÃO" },
-  peak:    { bg: "#160B26", accent: "#A855F7", ink: "#F3E8FF", label: "PICO" },
-  proof:   { bg: "#0B1F1A", accent: "#22C55E", ink: "#DCFCE7", label: "PROVA" },
-  cta:     { bg: "#050505", accent: "#F97316", ink: "#FFEDD5", label: "CTA" },
+// Nota: nenhum rótulo técnico ("HOOK", "PROBLEMA", "CTA") é exibido na tela.
+// O papel narrativo controla apenas a direção visual (cor, câmera, efeitos).
+const ROLE_PALETTE: Record<SceneRole, { bg: string; accent: string; ink: string }> = {
+  hook:    { bg: "#0B0B12", accent: "#FF3B6B", ink: "#FFFFFF" },
+  problem: { bg: "#141024", accent: "#FFB020", ink: "#FFF3D6" },
+  buildup: { bg: "#0E1730", accent: "#3B82F6", ink: "#DCE7FF" },
+  peak:    { bg: "#160B26", accent: "#A855F7", ink: "#F3E8FF" },
+  proof:   { bg: "#0B1F1A", accent: "#22C55E", ink: "#DCFCE7" },
+  cta:     { bg: "#050505", accent: "#F97316", ink: "#FFEDD5" },
 };
+
+// Palavras "power" para destacar em legendas curtas (nunca reproduz o roteiro).
+const POWER_WORDS = /^(agora|hoje|grátis|gratis|nunca|sempre|urgente|último|ultimo|única|unica|garantido|imperdível|imperdivel|explode|dobrar|triplicar|zero|100%|novo|segredo|prova|resultado|transforma|rápido|rapido|fácil|facil|sem|pare|descubra|imagine|automático|automatico|instantâneo|instantaneo|economize|ganhe|dobre|triplo|dobro|melhor|top|premium|exclusivo|profissional|pronto|feito|criado|automatize|aumente|multiplique)$/i;
+
+// Extrai 1–4 palavras-chave a partir de um trecho de narração.
+// Prioriza power-words e substantivos curtos. Nunca devolve o texto cheio.
+function extractPunchWords(text: string, max = 3): string {
+  const clean = text.replace(/[^\p{L}\p{N}\s%]/gu, " ").split(/\s+/).filter(Boolean);
+  const power = clean.filter((w) => POWER_WORDS.test(w));
+  const short = clean.filter((w) => w.length >= 4 && w.length <= 12 && !/^(para|pelo|pela|como|essa|esse|isso|aquele|aquela|muito|muita|todos|todas|nossa|nosso|seus|suas|mais|menos|quando|onde|porque|entao|então)$/i.test(w));
+  const picked = [...new Set([...power, ...short])].slice(0, max);
+  if (picked.length === 0) return clean.slice(0, max).join(" ").toUpperCase();
+  return picked.join(" ").toUpperCase();
+}
 
 // Resolução 4K real por aspecto. O cérebro renderiza em vetor puro (SVG),
 // portanto a saída é resolução-independente e nítida em qualquer display.

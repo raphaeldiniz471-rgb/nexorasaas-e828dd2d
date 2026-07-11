@@ -2,8 +2,8 @@ import { TASTE_SKILLS_CREATIVE_DIRECTIVE } from "@/lib/taste-skills";
 
 /**
  * Nexora Creative Engine — núcleo de geração (server-only).
- * Usa apenas o AI Gateway interno da Nexora (LOVABLE_API_KEY).
- * Nenhum provedor externo. Nenhuma fila. Execução direta com budget rígido.
+ * 100% Cérebro Nexora, ZERO IA externa. Nenhuma chamada a Lovable/OpenAI/Gemini.
+ * Consome apenas créditos Nexora (via nexora_consume_credits no chamador).
  */
 
 export type Voice = "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer";

@@ -572,7 +572,6 @@ export async function generateCreative(
   }
 
   const director = buildDirectorTimeline(script, images.length, duration);
-  const audio = await synthesizeNarration(script, body.voice ?? "nova");
 
   return {
     engine: "Nexora Creative Engine",
@@ -583,7 +582,7 @@ export async function generateCreative(
     frames: images.length,
     voice: body.voice ?? "nova",
     script,
-    audio,
+    audio: null,
     director,
     renderProfile,
   };

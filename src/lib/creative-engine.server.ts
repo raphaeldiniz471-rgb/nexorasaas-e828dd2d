@@ -363,6 +363,9 @@ function renderSceneStoryboard(
   }).join("");
   const letterbox = Math.round(h * 0.06);
   const titleSize = Math.round(w / 14);
+  const titleLines = punch.split(/\s+/).slice(0, 3).map((word, line) =>
+    `<tspan x="${Math.round(w * 0.055)}" dy="${line === 0 ? 0 : Math.round(titleSize * 1.08)}">${esc(word)}</tspan>`
+  ).join("");
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
   <defs>
@@ -390,7 +393,7 @@ function renderSceneStoryboard(
   <g font-family="Inter, system-ui, sans-serif" fill="${p.ink}">
     <rect x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.03)}" width="${Math.round(w / 6)}" height="6" fill="${p.accent}"/>
     <text x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.075)}" font-size="${Math.round(w / 60)}" opacity="0.75" letter-spacing="6" font-weight="700">${esc(brand.toUpperCase())}</text>
-    <text x="${Math.round(w * 0.055)}" y="${Math.round(h * 0.47)}" font-size="${titleSize}" font-weight="900" fill="${p.ink}" text-transform="uppercase">${esc(punch)}</text>
+    <text x="${Math.round(w * 0.055)}" y="${Math.round(h * 0.42)}" font-size="${titleSize}" font-weight="900" fill="${p.ink}">${titleLines}</text>
     ${cta ? `<rect x="${Math.round(w * 0.055)}" y="${h - letterbox - Math.round(h * 0.13)}" width="${Math.round(w * 0.89)}" height="${Math.round(h * 0.075)}" rx="${Math.round(h * 0.04)}" fill="${p.accent}"/>
     <text x="${w / 2}" y="${h - letterbox - Math.round(h * 0.075)}" text-anchor="middle" font-size="${Math.round(w / 32)}" font-weight="900" fill="#0B0B12" letter-spacing="1">${esc(cta)}</text>` : ""}
   </g>

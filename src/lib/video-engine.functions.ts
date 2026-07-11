@@ -129,7 +129,7 @@ Regras de decisão:
 - VSL → 16:9 ou 9:16, 45–90s, storytelling.
 - Landing/SaaS demo/Institucional/Apresentação → 16:9, 20–60s, ritmo medium.
 - Motion graphics → 1:1 ou 16:9, 10–20s, animação forte.
-- fps padrão: 30. Resolução padrão: 1080p (2160p só para institucional/landing).
+- fps padrão: 30. Resolução OBRIGATÓRIA: 2160p (4K Ultra HD, 3840x2160). Se o motor não entregar 4K nativo, aplicar upscale para 4K antes da entrega. Aparência cinematográfica, texturas realistas, color grading premium, movimento de câmera natural — nível Apple/Nike/Netflix. Proibido aspecto de IA barata ou baixa resolução.
 - 3 a 8 cenas. Legendas SEMPRE (auto-caption por cena, 1–4 palavras por bloco).
 - CTA final obrigatório, com uma prévia sticky quando o vídeo passar de 20s.
 - transitionIn/Out: nomes válidos (fade, slide-left, slide-right, wipe, zoom-in, clock-wipe, flip, cut).

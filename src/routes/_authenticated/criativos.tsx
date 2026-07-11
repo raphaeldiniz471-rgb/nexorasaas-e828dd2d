@@ -38,6 +38,7 @@ async function runCreativeJob(
   duration: number;
   copy?: EngineCopy;
   audio?: { dataUrl: string; mime: string } | null;
+  script?: string;
 }> {
   onPhase?.("Renderizando cenas ultrarrealistas…");
   const res = await fetch("/api/creative-image", {
@@ -56,6 +57,7 @@ async function runCreativeJob(
       duration: number;
       copy?: EngineCopy;
       audio?: { dataUrl: string; mime: string } | null;
+      script?: string;
     };
   };
   return data.result;
@@ -263,6 +265,7 @@ function VideoPanel() {
         scenes: json.images,
         targetDuration: duration,
         audioDataUrl: json.audio?.dataUrl ?? null,
+        script: json.script ?? "",
         canvas: canvasRef.current!,
       });
       setVideoUrl(url);
@@ -384,15 +387,15 @@ async function composeVideo(opts: {
   scenes: Scene[];
   targetDuration: number;
   audioDataUrl: string | null;
+  script?: string;
   canvas: HTMLCanvasElement;
 }): Promise<{ url: string; ext: "mp4" | "webm" }> {
 
-  const { scenes, targetDuration, audioDataUrl, canvas } = opts;
+  const { scenes, targetDuration, audioDataUrl, script, canvas } = opts;
   const ctx = canvas.getContext("2d", { alpha: false })!;
 
-  if (!audioDataUrl) throw new Error("A narração é obrigatória. Gere novamente.");
-
-  // Prepara áudio (voz Nexora)
+  // Narração: prioridade 1 = áudio pronto (dataUrl); prioridade 2 = SpeechSynthesis
+  // nativa do navegador (Cérebro Nexora, zero IA externa, zero créditos).
   let audioEl: HTMLAudioElement | null = null;
   const totalSeconds = targetDuration;
   const audioTracks: MediaStreamTrack[] = [];
@@ -451,6 +454,23 @@ async function composeVideo(opts: {
   recorder.start(250);
   if (audioEl) { try { await audioEl.play(); } catch { /* ignore */ } }
 
+  // Narração pelo Cérebro Nexora usando a voz nativa do navegador (SpeechSynthesis).
+  // Zero IA externa, zero créditos. Voz PT-BR quando disponível.
+  let speechUtt: SpeechSynthesisUtterance | null = null;
+  if (!audioEl && script && typeof window !== "undefined" && "speechSynthesis" in window) {
+    try {
+      window.speechSynthesis.cancel();
+      speechUtt = new SpeechSynthesisUtterance(script);
+      const voices = window.speechSynthesis.getVoices();
+      const pt = voices.find((v) => /pt[-_]BR/i.test(v.lang)) || voices.find((v) => /^pt/i.test(v.lang));
+      if (pt) speechUtt.voice = pt;
+      speechUtt.lang = "pt-BR";
+      speechUtt.rate = Math.max(0.8, Math.min(1.4, (script.split(/\s+/).length / 2.6) / totalSeconds));
+      speechUtt.pitch = 1;
+      window.speechSynthesis.speak(speechUtt);
+    } catch { /* ignore */ }
+  }
+
   const secondsPerScene = totalSeconds / scenes.length;
   const startedAt = performance.now();
 
@@ -484,6 +504,9 @@ async function composeVideo(opts: {
 
   recorder.stop();
   if (audioEl) { audioEl.pause(); }
+  if (speechUtt && typeof window !== "undefined" && "speechSynthesis" in window) {
+    try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
+  }
   const blob = await done;
   return { url: URL.createObjectURL(blob), ext: picked.ext };
 }

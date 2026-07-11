@@ -317,8 +317,6 @@ function renderSceneStoryboard(
   const cta = b.cta || "";
   const punch = extractPunchWords(caption || headline, role === "hook" || role === "peak" ? 2 : 3);
   const seed = h32(`${role}:${index}:${brand}:${headline}`);
-  void step;
-  const step = `${index + 1}/${total}`;
   // Bokeh determinístico (12 discos suaves)
   const bokeh = Array.from({ length: 12 }, (_, i) => {
     const s = seed + i * 2654435761;

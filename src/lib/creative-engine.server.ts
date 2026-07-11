@@ -157,24 +157,28 @@ function buildDirectorTimeline(script: string, sceneCount: number, totalSec: num
       retentionScore: retentionCurve[i]?.score ?? 0.7,
     };
   });
-  // Legendas dinâmicas: 1-3 palavras, com placement herdado da cena onde caem.
+  // Legendas curtas: NUNCA reproduzem o roteiro. Extraem 1–3 palavras de impacto
+  // por bloco (power-words + termos curtos), viram destaques cinematográficos.
   const captions: DirectorTimeline["captions"] = [];
-  const chunkSize = 3;
+  const chunkSize = 5;
   for (let i = 0; i < words.length; i += chunkSize) {
     const chunk = words.slice(i, i + chunkSize);
     if (!chunk.length) break;
+    const raw = chunk.map((w) => w.word).join(" ");
+    const punch = extractPunchWords(raw, 3);
+    if (!punch) continue;
     const startAt = chunk[0].start;
     const owner = scenes.find((s) => startAt >= s.start && startAt < s.end) ?? scenes[0];
     captions.push({
       start: startAt,
       end: chunk[chunk.length - 1].end,
-      text: chunk.map((w) => w.word).join(" "),
+      text: punch,
       placement: owner?.textPlacement ?? "bottom",
     });
   }
   for (const s of scenes) {
     const inside = captions.filter((c) => c.start >= s.start && c.start < s.end);
-    s.caption = inside.map((c) => c.text).join(" ").slice(0, 90);
+    s.caption = inside.map((c) => c.text).join(" · ").slice(0, 60);
   }
   // Cues musicais alinhados aos papéis: build no hook, riser no buildup, drop no peak, cut no CTA.
   const peak = scenes.find((s) => s.role === "peak") ?? scenes[Math.floor(scenes.length / 2)];
@@ -243,14 +247,30 @@ function buildNarrationScript(b: CreativeBody): string {
 // ==========================================================================
 
 // Paleta determinística por papel narrativo (usada no storyboard SVG).
-const ROLE_PALETTE: Record<SceneRole, { bg: string; accent: string; ink: string; label: string }> = {
-  hook:    { bg: "#0B0B12", accent: "#FF3B6B", ink: "#FFFFFF", label: "HOOK" },
-  problem: { bg: "#141024", accent: "#FFB020", ink: "#FFF3D6", label: "PROBLEMA" },
-  buildup: { bg: "#0E1730", accent: "#3B82F6", ink: "#DCE7FF", label: "TENSÃO" },
-  peak:    { bg: "#160B26", accent: "#A855F7", ink: "#F3E8FF", label: "PICO" },
-  proof:   { bg: "#0B1F1A", accent: "#22C55E", ink: "#DCFCE7", label: "PROVA" },
-  cta:     { bg: "#050505", accent: "#F97316", ink: "#FFEDD5", label: "CTA" },
+// Nota: nenhum rótulo técnico ("HOOK", "PROBLEMA", "CTA") é exibido na tela.
+// O papel narrativo controla apenas a direção visual (cor, câmera, efeitos).
+const ROLE_PALETTE: Record<SceneRole, { bg: string; accent: string; ink: string }> = {
+  hook:    { bg: "#0B0B12", accent: "#FF3B6B", ink: "#FFFFFF" },
+  problem: { bg: "#141024", accent: "#FFB020", ink: "#FFF3D6" },
+  buildup: { bg: "#0E1730", accent: "#3B82F6", ink: "#DCE7FF" },
+  peak:    { bg: "#160B26", accent: "#A855F7", ink: "#F3E8FF" },
+  proof:   { bg: "#0B1F1A", accent: "#22C55E", ink: "#DCFCE7" },
+  cta:     { bg: "#050505", accent: "#F97316", ink: "#FFEDD5" },
 };
+
+// Palavras "power" para destacar em legendas curtas (nunca reproduz o roteiro).
+const POWER_WORDS = /^(agora|hoje|grátis|gratis|nunca|sempre|urgente|último|ultimo|única|unica|garantido|imperdível|imperdivel|explode|dobrar|triplicar|zero|100%|novo|segredo|prova|resultado|transforma|rápido|rapido|fácil|facil|sem|pare|descubra|imagine|automático|automatico|instantâneo|instantaneo|economize|ganhe|dobre|triplo|dobro|melhor|top|premium|exclusivo|profissional|pronto|feito|criado|automatize|aumente|multiplique)$/i;
+
+// Extrai 1–4 palavras-chave a partir de um trecho de narração.
+// Prioriza power-words e substantivos curtos. Nunca devolve o texto cheio.
+function extractPunchWords(text: string, max = 3): string {
+  const clean = text.replace(/[^\p{L}\p{N}\s%]/gu, " ").split(/\s+/).filter(Boolean);
+  const power = clean.filter((w) => POWER_WORDS.test(w));
+  const short = clean.filter((w) => w.length >= 4 && w.length <= 12 && !/^(para|pelo|pela|como|essa|esse|isso|aquele|aquela|muito|muita|todos|todas|nossa|nosso|seus|suas|mais|menos|quando|onde|porque|entao|então)$/i.test(w));
+  const picked = [...new Set([...power, ...short])].slice(0, max);
+  if (picked.length === 0) return clean.slice(0, max).join(" ").toUpperCase();
+  return picked.join(" ").toUpperCase();
+}
 
 // Resolução 4K real por aspecto. O cérebro renderiza em vetor puro (SVG),
 // portanto a saída é resolução-independente e nítida em qualquer display.
@@ -299,7 +319,7 @@ function renderSceneStoryboard(
   const brand = b.brandName || "NEXORA";
   const headline = (b.offer || b.product || b.prompt).slice(0, 60);
   const cta = b.cta || "";
-  const step = `${index + 1}/${total}`;
+  const punch = extractPunchWords(caption || headline, role === "hook" || role === "peak" ? 2 : 3);
   const seed = h32(`${role}:${index}:${brand}:${headline}`);
   // Bokeh determinístico (12 discos suaves)
   const bokeh = Array.from({ length: 12 }, (_, i) => {
@@ -347,11 +367,10 @@ function renderSceneStoryboard(
   <rect x="0" y="${h - letterbox}" width="${w}" height="${letterbox}" fill="#000"/>
   <g font-family="Inter, system-ui, sans-serif" fill="${p.ink}">
     <rect x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.03)}" width="${Math.round(w / 6)}" height="6" fill="${p.accent}"/>
-    <text x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.055)}" font-size="${Math.round(w / 48)}" font-weight="800" letter-spacing="8" fill="${p.accent}">${esc(p.label)} · ${esc(step)}</text>
-    <text x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.09)}" font-size="${Math.round(w / 60)}" opacity="0.7" letter-spacing="4">${esc(brand.toUpperCase())}</text>
+    <text x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.075)}" font-size="${Math.round(w / 60)}" opacity="0.75" letter-spacing="6" font-weight="700">${esc(brand.toUpperCase())}</text>
     <foreignObject x="${Math.round(w * 0.055)}" y="${Math.round(h * 0.34)}" width="${Math.round(w * 0.89)}" height="${Math.round(h * 0.4)}">
-      <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Inter,system-ui,sans-serif;color:${p.ink};font-size:${titleSize}px;font-weight:900;line-height:1.02;letter-spacing:-0.03em;text-shadow:0 8px 40px rgba(0,0,0,0.55);">
-        ${esc(caption || headline)}
+      <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Inter,system-ui,sans-serif;color:${p.ink};font-size:${titleSize}px;font-weight:900;line-height:1.02;letter-spacing:-0.03em;text-shadow:0 8px 40px rgba(0,0,0,0.55);text-transform:uppercase;">
+        ${esc(punch)}
       </div>
     </foreignObject>
     ${cta ? `<rect x="${Math.round(w * 0.055)}" y="${h - letterbox - Math.round(h * 0.13)}" width="${Math.round(w * 0.89)}" height="${Math.round(h * 0.075)}" rx="${Math.round(h * 0.04)}" fill="${p.accent}"/>

@@ -2,7 +2,7 @@
 
 /**
  * Nexora Creative Engine — núcleo de geração (server-only).
- * 100% Cérebro Nexora, ZERO IA externa. Nenhuma chamada a Lovable/OpenAI/Gemini.
+ * 100% Cérebro Nexora, ZERO Lovable AI. Nenhuma chamada consome créditos Lovable.
  * Consome apenas créditos Nexora (via nexora_consume_credits no chamador).
  */
 
@@ -68,6 +68,25 @@ export type CreativeResult = {
   renderProfile?: RenderProfile;
 };
 
+async function synthesizeNarration(script: string, voice: Voice): Promise<{ dataUrl: string; mime: string }> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) throw new Error("NEXORA_TTS_UNAVAILABLE");
+  const res = await fetch("https://api.openai.com/v1/audio/speech", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "gpt-4o-mini-tts",
+      voice,
+      input: script,
+      response_format: "mp3",
+      instructions: "Português do Brasil. Voz humana, natural, comercial, com emoção, pausas curtas e ênfase nas palavras fortes.",
+    }),
+  });
+  if (!res.ok) throw new Error("NEXORA_TTS_FAILED");
+  const b64 = Buffer.from(await res.arrayBuffer()).toString("base64");
+  return { dataUrl: `data:audio/mpeg;base64,${b64}`, mime: "audio/mpeg" };
+}
+
 
 export type DirectorWord = { word: string; start: number; end: number; emphasis: boolean };
 export type SceneRole = "hook" | "problem" | "buildup" | "peak" | "proof" | "cta";
@@ -99,6 +118,16 @@ export type DirectorTimeline = {
   captions: Array<{ start: number; end: number; text: string; placement: DirectorScene["textPlacement"] }>;
   music: { mood: string; bpm: number; cues: Array<{ at: number; action: "drop" | "build" | "cut" | "riser" }> };
   retentionCurve: Array<{ at: number; score: number }>;
+};
+
+type BriefAnalysis = {
+  objective: string;
+  niche: string;
+  audience: string;
+  emotion: string;
+  cta: string;
+  keywords: string[];
+  requiresNexoraDevice: boolean;
 };
 
 const EMPHASIS_RE = /^(agora|hoje|grátis|nunca|sempre|urgente|último|única?|garantido|imperdível|explode|dobrar|triplicar|zero|100%|novo|segredo|prova|resultado|transforma)$/i;
@@ -226,10 +255,12 @@ function buildDirectorTimeline(script: string, sceneCount: number, totalSec: num
 
 
 export function framesFromDuration(duration: number): number {
-  if (duration <= 5) return 2;
-  if (duration <= 10) return 3;
-  if (duration <= 20) return 4;
-  return 4;
+  return Math.max(2, Math.min(15, Math.ceil(duration / 4)));
+}
+
+function sceneFramesFromNarration(script: string, duration: number): number {
+  const phrases = script.split(/(?<=[.!?])\s+/).filter((s) => s.trim()).length;
+  return Math.max(framesFromDuration(duration), Math.min(15, phrases || 1));
 }
 
 function splitNarration(text: string, frames: number): string[] {
@@ -260,17 +291,50 @@ function cleanForSpeech(text: string): string {
 }
 
 function buildNarrationScript(b: CreativeBody): string {
-  const parts: string[] = [];
-  if (b.audience) parts.push(`${b.audience}, presta atenção.`);
-  parts.push(b.prompt.trim().replace(/\s+/g, " "));
+  const analysis = analyzeBrief(b);
+  const raw = cleanForSpeech(b.prompt.trim().replace(/\s+/g, " "));
+  const meaning = raw
+    .split(/(?<=[.!?])\s+/)
+    .filter(Boolean)
+    .slice(0, 5)
+    .map((s) => s.replace(/^eu quero\s+/i, "").replace(/^crie\s+/i, ""))
+    .join(" ");
+  const parts: string[] = [
+    analysis.audience ? `${analysis.audience}, presta atenção.` : `Se você atua em ${analysis.niche}, atenção.`,
+    meaning || `Existe uma forma mais simples de vender mais no ${analysis.niche}.`,
+  ];
+  if (analysis.requiresNexoraDevice) parts.push("Com a Nexora, sua presença digital aparece pronta em notebook, monitor e celular.");
   if (b.offer) parts.push(`${b.offer}.`);
-  if (b.cta) parts.push(`${b.cta}.`);
+  parts.push(analysis.cta);
   return cleanForSpeech(parts.join(" "));
 }
 
+function analyzeBrief(b: CreativeBody): BriefAnalysis {
+  const text = `${b.prompt} ${b.niche ?? ""} ${b.objective ?? ""} ${b.product ?? ""} ${b.offer ?? ""}`.toLowerCase();
+  const niche = b.niche ||
+    (/barbear|barbeir|corte/.test(text) ? "barbearia" :
+    /restaurante|pizza|food|delivery|cozinha|pedido/.test(text) ? "restaurante" :
+    /imobili|corret|casa|apartamento|imóvel|imovel/.test(text) ? "imobiliária" :
+    /marketing|campanha|anúncio|anuncio|tráfego|trafego/.test(text) ? "marketing" :
+    /curso|infoproduto|mentoria|aula/.test(text) ? "infoproduto" :
+    /loja|ecommerce|e-commerce|produto/.test(text) ? "e-commerce" : "negócios");
+  const objective = b.objective || (/lead|cliente/.test(text) ? "gerar clientes" : /venda|compr/.test(text) ? "vender" : "reter atenção e converter");
+  const emotion = /urgente|última|ultimo|perde|problema|dor/.test(text) ? "urgência" : /premium|luxo|autoridade/.test(text) ? "autoridade" : "curiosidade";
+  const keywords = extractPunchWords(`${b.prompt} ${b.offer ?? ""}`, 6).split(/\s+/).filter(Boolean);
+  return {
+    objective,
+    niche,
+    audience: b.audience || "empreendedores",
+    emotion,
+    cta: b.cta || (objective === "vender" ? "Acesse agora e comece a vender mais." : "Comece agora."),
+    keywords,
+    requiresNexoraDevice: /nexora|site|landing|página|pagina|dashboard|plataforma|automação|automacao|editor/.test(text),
+  };
+}
+
 // ==========================================================================
-// CÉREBRO PURO — zero IA externa. Nenhuma chamada a Lovable/OpenAI/Gemini.
-// Toda a geração (narração, storyboard visual, timeline, copy) é determinística
+// CÉREBRO PURO — zero Lovable AI. Nenhuma chamada consome créditos Lovable.
+// A direção/storyboard/copy é determinística; a voz usa chave Nexora no servidor.
 // e consome APENAS créditos Nexora via nexora_consume_credits no chamador.
 // ==========================================================================
 
@@ -334,6 +398,19 @@ function h32(s: string): number {
   return h >>> 0;
 }
 
+function visualSubjectSvg(b: CreativeBody, w: number, h: number, accent: string, index: number): string {
+  const a = analyzeBrief(b);
+  const cx = Math.round(w * 0.58), cy = Math.round(h * 0.56);
+  const device = `<g opacity="0.96"><rect x="${cx - w * 0.25}" y="${cy - h * 0.14}" width="${w * 0.42}" height="${h * 0.23}" rx="18" fill="#10131C" stroke="${accent}" stroke-width="5"/><rect x="${cx - w * 0.22}" y="${cy - h * 0.11}" width="${w * 0.36}" height="${h * 0.16}" rx="10" fill="#EAF2FF"/><path d="M${cx - w * 0.18} ${cy - h * 0.05}h${w * 0.28}M${cx - w * 0.18} ${cy}h${w * 0.18}M${cx - w * 0.18} ${cy + h * 0.04}h${w * 0.24}" stroke="${accent}" stroke-width="7"/><rect x="${cx - w * 0.06}" y="${cy + h * 0.1}" width="${w * 0.14}" height="${h * 0.025}" rx="8" fill="#10131C"/></g>`;
+  const person = `<g opacity="0.94"><circle cx="${cx - w * 0.32}" cy="${cy - h * 0.08}" r="${w * 0.055}" fill="#FFD7B0"/><path d="M${cx - w * 0.39} ${cy + h * 0.12}c${w * 0.02}-${h * 0.11} ${w * 0.12}-${h * 0.11} ${w * 0.15} 0v${h * 0.13}h-${w * 0.2}z" fill="${accent}"/><path d="M${cx - w * 0.29} ${cy + h * 0.02}l${w * 0.12} ${h * 0.06}" stroke="#FFD7B0" stroke-width="14" stroke-linecap="round"/></g>`;
+  const niche = a.niche === "barbearia" ? `<path d="M${cx + w * 0.22} ${cy - h * 0.08}q${w * 0.07} ${h * 0.05} 0 ${h * 0.11}q-${w * 0.07}-${h * 0.06} 0-${h * 0.11}z" fill="${accent}"/>`
+    : a.niche === "restaurante" ? `<circle cx="${cx + w * 0.25}" cy="${cy}" r="${w * 0.07}" fill="none" stroke="${accent}" stroke-width="9"/><path d="M${cx + w * 0.2} ${cy}h${w * 0.1}" stroke="${accent}" stroke-width="7"/>`
+    : a.niche === "imobiliária" ? `<path d="M${cx + w * 0.18} ${cy + h * 0.02}l${w * 0.08}-${h * 0.08}l${w * 0.08} ${h * 0.08}v${h * 0.1}h-${w * 0.16}z" fill="${accent}"/>`
+    : `<path d="M${cx + w * 0.2} ${cy + h * 0.06}v-${h * 0.12}M${cx + w * 0.26} ${cy + h * 0.06}v-${h * 0.2}M${cx + w * 0.32} ${cy + h * 0.06}v-${h * 0.16}" stroke="${accent}" stroke-width="12" stroke-linecap="round"/>`;
+  const phone = a.requiresNexoraDevice ? `<rect x="${cx + w * 0.16}" y="${cy - h * 0.18}" width="${w * 0.11}" height="${h * 0.22}" rx="18" fill="#0D111B" stroke="${accent}" stroke-width="5"/><text x="${cx + w * 0.215}" y="${cy - h * 0.06}" text-anchor="middle" font-size="${Math.round(w / 48)}" font-weight="900" fill="${accent}">NX</text>` : "";
+  return `<g transform="translate(0 ${index % 2 ? h * 0.015 : 0})">${person}${device}${phone}${niche}</g>`;
+}
+
 // Storyboard cinematográfico 4K determinístico (SVG vetorial → data URL). Sem IA.
 function renderSceneStoryboard(
   b: CreativeBody,
@@ -351,6 +428,7 @@ function renderSceneStoryboard(
   const headline = (b.offer || b.product || b.prompt).slice(0, 60);
   const cta = b.cta || "";
   const punch = extractPunchWords(caption || headline, role === "hook" || role === "peak" ? 2 : 3);
+  const subject = visualSubjectSvg(b, w, h, p.accent, index);
   const seed = h32(`${role}:${index}:${brand}:${headline}`);
   // Luzes determinísticas leves (sem blur/filter pesado no Chrome Android)
   const bokeh = Array.from({ length: 6 }, (_, i) => {
@@ -388,6 +466,7 @@ function renderSceneStoryboard(
   ${bokeh}
   <rect width="${w}" height="${h}" fill="url(#key)"/>
   <rect width="${w}" height="${h}" fill="url(#vig)"/>
+  ${subject}
   <rect x="0" y="0" width="${w}" height="${letterbox}" fill="#000"/>
   <rect x="0" y="${h - letterbox}" width="${w}" height="${letterbox}" fill="#000"/>
   <g font-family="Inter, system-ui, sans-serif" fill="${p.ink}">
@@ -420,13 +499,13 @@ export async function generateCreative(
   const quality: CreativeBody["quality"] = body.quality ?? "4K";
   const mode = body.mode ?? (body.frames && body.frames > 1 ? "video" : "photo");
   const duration = Math.max(5, Math.min(60, Math.floor(body.duration ?? 10)));
-  const frames =
-    mode === "video"
-      ? Math.max(2, Math.min(6, Math.floor(body.frames ?? framesFromDuration(duration))))
-      : 1;
-
   const enrichedBody: CreativeBody = { ...body, aspect, quality };
   const script = mode === "video" ? buildNarrationScript(enrichedBody) : "";
+  const analysis = analyzeBrief(enrichedBody);
+  const frames =
+    mode === "video"
+      ? Math.max(2, Math.min(15, Math.floor(body.frames ?? sceneFramesFromNarration(script, duration))))
+      : 1;
   const narrations = mode === "video" ? splitNarration(script, frames) : [""];
 
   const images = Array.from({ length: frames }, (_, i) => {
@@ -434,7 +513,7 @@ export async function generateCreative(
     const cap = narrations[i] || body.prompt;
     return {
       dataUrl: renderSceneStoryboard(enrichedBody, role, i, frames, cap),
-      caption: body.prompt,
+      caption: `${analysis.niche} · ${analysis.objective} · ${analysis.emotion}`,
       narration: narrations[i] ?? "",
     };
   });
@@ -508,6 +587,7 @@ export async function generateCreative(
   }
 
   const director = buildDirectorTimeline(script, images.length, duration);
+  const audio = await synthesizeNarration(script, body.voice ?? "nova");
 
   return {
     engine: "Nexora Creative Engine",
@@ -518,7 +598,7 @@ export async function generateCreative(
     frames: images.length,
     voice: body.voice ?? "nova",
     script,
-    audio: null,
+    audio,
     director,
     renderProfile,
   };

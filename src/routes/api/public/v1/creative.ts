@@ -18,7 +18,7 @@ const BodySchema = z.object({
   mode: z.enum(["photo", "video"]).optional(),
   aspect: z.enum(["1:1", "9:16", "16:9", "4:5"]).optional(),
   duration: z.number().int().min(5).max(60).optional(),
-  frames: z.number().int().min(1).max(6).optional(),
+  frames: z.number().int().min(1).max(15).optional(),
   niche: z.string().max(120).optional(),
   platform: z.string().max(60).optional(),
   objective: z.string().max(120).optional(),

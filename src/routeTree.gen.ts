@@ -47,6 +47,7 @@ import { Route as AuthenticatedCreditosRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
 import { Route as AuthenticatedBibliotecaRouteImport } from './routes/_authenticated/biblioteca'
 import { Route as AuthenticatedAssistenteRouteImport } from './routes/_authenticated/assistente'
+import { Route as AuthenticatedApiKeysRouteImport } from './routes/_authenticated/api-keys'
 import { Route as AuthenticatedAiBuilderRouteImport } from './routes/_authenticated/ai-builder'
 import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
 import { Route as AuthenticatedCrmRouteRouteImport } from './routes/_authenticated/crm/route'
@@ -60,6 +61,9 @@ import { Route as AuthenticatedCrmKanbanRouteImport } from './routes/_authentica
 import { Route as AuthenticatedCrmClientesRouteImport } from './routes/_authenticated/crm/clientes'
 import { Route as AuthenticatedConfiguracoesWhatsappRouteImport } from './routes/_authenticated/configuracoes/whatsapp'
 import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
+import { Route as ApiPublicV1OpenapiRouteImport } from './routes/api/public/v1/openapi'
+import { Route as ApiPublicV1CreativeRouteImport } from './routes/api/public/v1/creative'
+import { Route as ApiPublicV1AccountRouteImport } from './routes/api/public/v1/account'
 import { Route as ApiPublicSystemBundleProjectIdRouteImport } from './routes/api/public/system-bundle.$projectId'
 import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/public/preview.$projectId'
 import { Route as AuthenticatedCrmClienteIdRouteImport } from './routes/_authenticated/crm/cliente.$id'
@@ -264,6 +268,11 @@ const AuthenticatedAssistenteRoute = AuthenticatedAssistenteRouteImport.update({
   path: '/assistente',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedApiKeysRoute = AuthenticatedApiKeysRouteImport.update({
+  id: '/api-keys',
+  path: '/api-keys',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAiBuilderRoute = AuthenticatedAiBuilderRouteImport.update({
   id: '/ai-builder',
   path: '/ai-builder',
@@ -333,6 +342,21 @@ const AuthenticatedConfiguracoesWhatsappRoute =
 const ApiPublicWebhooksMpRoute = ApiPublicWebhooksMpRouteImport.update({
   id: '/api/public/webhooks/mp',
   path: '/api/public/webhooks/mp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1OpenapiRoute = ApiPublicV1OpenapiRouteImport.update({
+  id: '/api/public/v1/openapi',
+  path: '/api/public/v1/openapi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1CreativeRoute = ApiPublicV1CreativeRouteImport.update({
+  id: '/api/public/v1/creative',
+  path: '/api/public/v1/creative',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1AccountRoute = ApiPublicV1AccountRouteImport.update({
+  id: '/api/public/v1/account',
+  path: '/api/public/v1/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicSystemBundleProjectIdRoute =
@@ -416,6 +440,7 @@ export interface FileRoutesByFullPath {
   '/crm': typeof AuthenticatedCrmRouteRouteWithChildren
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/ai-builder': typeof AuthenticatedAiBuilderRoute
+  '/api-keys': typeof AuthenticatedApiKeysRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
@@ -455,6 +480,9 @@ export interface FileRoutesByFullPath {
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
+  '/api/public/v1/account': typeof ApiPublicV1AccountRoute
+  '/api/public/v1/creative': typeof ApiPublicV1CreativeRoute
+  '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/oauth/ads/callback': typeof ApiPublicOauthAdsCallbackRoute
@@ -478,6 +506,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/ai-builder': typeof AuthenticatedAiBuilderRoute
+  '/api-keys': typeof AuthenticatedApiKeysRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
@@ -517,6 +546,9 @@ export interface FileRoutesByTo {
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
+  '/api/public/v1/account': typeof ApiPublicV1AccountRoute
+  '/api/public/v1/creative': typeof ApiPublicV1CreativeRoute
+  '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/oauth/ads/callback': typeof ApiPublicOauthAdsCallbackRoute
@@ -543,6 +575,7 @@ export interface FileRoutesById {
   '/_authenticated/crm': typeof AuthenticatedCrmRouteRouteWithChildren
   '/_authenticated/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/_authenticated/ai-builder': typeof AuthenticatedAiBuilderRoute
+  '/_authenticated/api-keys': typeof AuthenticatedApiKeysRoute
   '/_authenticated/assistente': typeof AuthenticatedAssistenteRoute
   '/_authenticated/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
@@ -582,6 +615,9 @@ export interface FileRoutesById {
   '/_authenticated/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
+  '/api/public/v1/account': typeof ApiPublicV1AccountRoute
+  '/api/public/v1/creative': typeof ApiPublicV1CreativeRoute
+  '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/oauth/ads/callback': typeof ApiPublicOauthAdsCallbackRoute
@@ -608,6 +644,7 @@ export interface FileRouteTypes {
     | '/crm'
     | '/agendamentos'
     | '/ai-builder'
+    | '/api-keys'
     | '/assistente'
     | '/biblioteca'
     | '/configuracoes'
@@ -647,6 +684,9 @@ export interface FileRouteTypes {
     | '/crm/cliente/$id'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
+    | '/api/public/v1/account'
+    | '/api/public/v1/creative'
+    | '/api/public/v1/openapi'
     | '/api/public/webhooks/mp'
     | '/api/public/calendar/$token/ics'
     | '/api/public/oauth/ads/callback'
@@ -670,6 +710,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/agendamentos'
     | '/ai-builder'
+    | '/api-keys'
     | '/assistente'
     | '/biblioteca'
     | '/configuracoes'
@@ -709,6 +750,9 @@ export interface FileRouteTypes {
     | '/crm/cliente/$id'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
+    | '/api/public/v1/account'
+    | '/api/public/v1/creative'
+    | '/api/public/v1/openapi'
     | '/api/public/webhooks/mp'
     | '/api/public/calendar/$token/ics'
     | '/api/public/oauth/ads/callback'
@@ -734,6 +778,7 @@ export interface FileRouteTypes {
     | '/_authenticated/crm'
     | '/_authenticated/agendamentos'
     | '/_authenticated/ai-builder'
+    | '/_authenticated/api-keys'
     | '/_authenticated/assistente'
     | '/_authenticated/biblioteca'
     | '/_authenticated/configuracoes'
@@ -773,6 +818,9 @@ export interface FileRouteTypes {
     | '/_authenticated/crm/cliente/$id'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
+    | '/api/public/v1/account'
+    | '/api/public/v1/creative'
+    | '/api/public/v1/openapi'
     | '/api/public/webhooks/mp'
     | '/api/public/calendar/$token/ics'
     | '/api/public/oauth/ads/callback'
@@ -805,6 +853,9 @@ export interface RootRouteChildren {
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicPreviewProjectIdRoute: typeof ApiPublicPreviewProjectIdRoute
   ApiPublicSystemBundleProjectIdRoute: typeof ApiPublicSystemBundleProjectIdRoute
+  ApiPublicV1AccountRoute: typeof ApiPublicV1AccountRoute
+  ApiPublicV1CreativeRoute: typeof ApiPublicV1CreativeRoute
+  ApiPublicV1OpenapiRoute: typeof ApiPublicV1OpenapiRoute
   ApiPublicWebhooksMpRoute: typeof ApiPublicWebhooksMpRoute
   ApiPublicCalendarTokenIcsRoute: typeof ApiPublicCalendarTokenIcsRoute
   ApiPublicOauthAdsCallbackRoute: typeof ApiPublicOauthAdsCallbackRoute
@@ -1084,6 +1135,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAssistenteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/api-keys': {
+      id: '/_authenticated/api-keys'
+      path: '/api-keys'
+      fullPath: '/api-keys'
+      preLoaderRoute: typeof AuthenticatedApiKeysRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/ai-builder': {
       id: '/_authenticated/ai-builder'
       path: '/ai-builder'
@@ -1173,6 +1231,27 @@ declare module '@tanstack/react-router' {
       path: '/api/public/webhooks/mp'
       fullPath: '/api/public/webhooks/mp'
       preLoaderRoute: typeof ApiPublicWebhooksMpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/openapi': {
+      id: '/api/public/v1/openapi'
+      path: '/api/public/v1/openapi'
+      fullPath: '/api/public/v1/openapi'
+      preLoaderRoute: typeof ApiPublicV1OpenapiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/creative': {
+      id: '/api/public/v1/creative'
+      path: '/api/public/v1/creative'
+      fullPath: '/api/public/v1/creative'
+      preLoaderRoute: typeof ApiPublicV1CreativeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/account': {
+      id: '/api/public/v1/account'
+      path: '/api/public/v1/account'
+      fullPath: '/api/public/v1/account'
+      preLoaderRoute: typeof ApiPublicV1AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/system-bundle/$projectId': {
@@ -1304,6 +1383,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCrmRouteRoute: typeof AuthenticatedCrmRouteRouteWithChildren
   AuthenticatedAgendamentosRoute: typeof AuthenticatedAgendamentosRoute
   AuthenticatedAiBuilderRoute: typeof AuthenticatedAiBuilderRoute
+  AuthenticatedApiKeysRoute: typeof AuthenticatedApiKeysRoute
   AuthenticatedAssistenteRoute: typeof AuthenticatedAssistenteRoute
   AuthenticatedBibliotecaRoute: typeof AuthenticatedBibliotecaRoute
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRouteWithChildren
@@ -1334,6 +1414,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCrmRouteRoute: AuthenticatedCrmRouteRouteWithChildren,
   AuthenticatedAgendamentosRoute: AuthenticatedAgendamentosRoute,
   AuthenticatedAiBuilderRoute: AuthenticatedAiBuilderRoute,
+  AuthenticatedApiKeysRoute: AuthenticatedApiKeysRoute,
   AuthenticatedAssistenteRoute: AuthenticatedAssistenteRoute,
   AuthenticatedBibliotecaRoute: AuthenticatedBibliotecaRoute,
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRouteWithChildren,
@@ -1384,6 +1465,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicPreviewProjectIdRoute: ApiPublicPreviewProjectIdRoute,
   ApiPublicSystemBundleProjectIdRoute: ApiPublicSystemBundleProjectIdRoute,
+  ApiPublicV1AccountRoute: ApiPublicV1AccountRoute,
+  ApiPublicV1CreativeRoute: ApiPublicV1CreativeRoute,
+  ApiPublicV1OpenapiRoute: ApiPublicV1OpenapiRoute,
   ApiPublicWebhooksMpRoute: ApiPublicWebhooksMpRoute,
   ApiPublicCalendarTokenIcsRoute: ApiPublicCalendarTokenIcsRoute,
   ApiPublicOauthAdsCallbackRoute: ApiPublicOauthAdsCallbackRoute,

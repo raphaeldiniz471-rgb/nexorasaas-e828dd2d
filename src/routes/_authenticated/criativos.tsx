@@ -233,7 +233,7 @@ function VideoPanel() {
   const etaBase = Math.max(20, framesFromDuration(duration) * 10 + duration + 6);
   const eta = useEta(loading, etaBase);
 
-  const cost = Math.max(2, Math.min(6, framesFromDuration(duration))) * 2;
+  const cost = framesFromDuration(duration) * 2;
 
 
   const generate = async () => {
@@ -408,7 +408,9 @@ async function composeVideo(opts: {
       audioEl!.onloadedmetadata = () => resolve();
       audioEl!.onerror = () => reject(new Error("Falha ao carregar voz"));
     });
-    audioEl.playbackRate = Math.max(0.25, Math.min(4, audioEl.duration / totalSeconds));
+    const voiceDuration = Number.isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : totalSeconds;
+    audioEl.playbackRate = Math.max(0.25, Math.min(4, voiceDuration / totalSeconds));
+    await audioCtx.resume().catch(() => {});
     const source = audioCtx.createMediaElementSource(audioEl);
     const dest = audioCtx.createMediaStreamDestination();
     source.connect(dest);
@@ -444,7 +446,8 @@ async function composeVideo(opts: {
   });
 
 
-  const imgs = await Promise.all(scenes.map((s) => loadImage(s.dataUrl)));
+  const imgs: HTMLImageElement[] = [];
+  for (const scene of scenes) imgs.push(await loadImage(scene.dataUrl));
   recorder.start(250);
   if (audioEl) { try { await audioEl.play(); } catch { /* ignore */ } }
 

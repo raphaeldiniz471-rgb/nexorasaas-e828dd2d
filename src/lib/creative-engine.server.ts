@@ -68,24 +68,9 @@ export type CreativeResult = {
   renderProfile?: RenderProfile;
 };
 
-async function synthesizeNarration(script: string, voice: Voice): Promise<{ dataUrl: string; mime: string }> {
-  const key = process.env.OPENAI_API_KEY;
-  if (!key) throw new Error("NEXORA_TTS_UNAVAILABLE");
-  const res = await fetch("https://api.openai.com/v1/audio/speech", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "gpt-4o-mini-tts",
-      voice,
-      input: script,
-      response_format: "mp3",
-      instructions: "Português do Brasil. Voz humana, natural, comercial, com emoção, pausas curtas e ênfase nas palavras fortes.",
-    }),
-  });
-  if (!res.ok) throw new Error("NEXORA_TTS_FAILED");
-  const b64 = Buffer.from(await res.arrayBuffer()).toString("base64");
-  return { dataUrl: `data:audio/mpeg;base64,${b64}`, mime: "audio/mpeg" };
-}
+// Narração é orquestrada 100% pelo Cérebro Nexora: o servidor devolve o script
+// e o cliente usa Web Speech API (SpeechSynthesis) do navegador durante a
+// gravação. ZERO IA externa, ZERO créditos Lovable/OpenAI.
 
 
 export type DirectorWord = { word: string; start: number; end: number; emphasis: boolean };

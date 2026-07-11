@@ -38,6 +38,7 @@ async function runCreativeJob(
   duration: number;
   copy?: EngineCopy;
   audio?: { dataUrl: string; mime: string } | null;
+  script?: string;
 }> {
   onPhase?.("Renderizando cenas ultrarrealistas…");
   const res = await fetch("/api/creative-image", {
@@ -56,6 +57,7 @@ async function runCreativeJob(
       duration: number;
       copy?: EngineCopy;
       audio?: { dataUrl: string; mime: string } | null;
+      script?: string;
     };
   };
   return data.result;

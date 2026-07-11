@@ -109,7 +109,17 @@ async function buildAiNarration(
     b.style ? `Estilo/tom: ${b.style}` : "",
     b.brandName ? `Marca: ${b.brandName}` : "",
   ].filter(Boolean).join("\n");
-  const system = `Você é roteirista/narrador brasileiro de vídeos curtos (TikTok/Reels/Shorts). O texto do usuário é apenas a INTENÇÃO — nunca leia literalmente. Interprete objetivo, emoção, público, nicho e CTA e reescreva a narração como um criador experiente gravando o vídeo. Pode trocar palavras, reorganizar, resumir, expandir, criar pausas (com reticências) e enfatizar palavras-chave. Copywriting forte: hook nos 2s iniciais, dor/desejo, prova/benefício, CTA claro no fim. PT-BR coloquial, frases curtas, ritmo humano. Sem clichês de IA ("no mundo atual", "imagine que"). Sem "Cena 1", sem numeração, sem colchetes, sem instruções técnicas. Retorne APENAS a fala corrida, pronta para TTS, cabendo em ~${duration}s (aprox. ${Math.round(duration * 2.6)} palavras).`;
+  const system = `Você é roteirista/narrador brasileiro de vídeos curtos (TikTok/Reels/Shorts). O texto do usuário é apenas a INTENÇÃO — nunca leia literalmente.
+
+INTELIGÊNCIA DE COPY (obrigatória, faça mentalmente ANTES de escrever a fala — NÃO exiba no resultado):
+1) Qual HOOK prende nos 2 primeiros segundos?
+2) Qual EMOÇÃO principal (medo, desejo, raiva, curiosidade, urgência, alívio)?
+3) Qual PROBLEMA real está sendo vendido?
+4) Qual CURIOSIDADE / loop aberto manter até o fim?
+5) Onde inserir PICOS DE RETENÇÃO (viradas, quebras de padrão, promessas, provas)?
+6) Qual CTA converte mais para esse público/plataforma?
+
+Só DEPOIS de responder isso internamente, escreva a narração aplicando as respostas. Pode trocar palavras, reorganizar, resumir, expandir, criar pausas (reticências) e enfatizar palavras-chave. PT-BR coloquial, frases curtas, ritmo humano. Sem clichês de IA ("no mundo atual", "imagine que"). Sem "Cena 1", sem numeração, sem colchetes, sem instruções técnicas, sem títulos/tópicos. Retorne APENAS a fala corrida, pronta para TTS, cabendo em ~${duration}s (aprox. ${Math.round(duration * 2.6)} palavras).`;
   try {
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

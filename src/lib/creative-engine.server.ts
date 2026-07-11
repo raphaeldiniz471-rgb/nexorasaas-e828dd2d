@@ -363,11 +363,10 @@ function renderSceneStoryboard(
   <rect x="0" y="${h - letterbox}" width="${w}" height="${letterbox}" fill="#000"/>
   <g font-family="Inter, system-ui, sans-serif" fill="${p.ink}">
     <rect x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.03)}" width="${Math.round(w / 6)}" height="6" fill="${p.accent}"/>
-    <text x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.055)}" font-size="${Math.round(w / 48)}" font-weight="800" letter-spacing="8" fill="${p.accent}">${esc(p.label)} · ${esc(step)}</text>
-    <text x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.09)}" font-size="${Math.round(w / 60)}" opacity="0.7" letter-spacing="4">${esc(brand.toUpperCase())}</text>
+    <text x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.075)}" font-size="${Math.round(w / 60)}" opacity="0.75" letter-spacing="6" font-weight="700">${esc(brand.toUpperCase())}</text>
     <foreignObject x="${Math.round(w * 0.055)}" y="${Math.round(h * 0.34)}" width="${Math.round(w * 0.89)}" height="${Math.round(h * 0.4)}">
-      <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Inter,system-ui,sans-serif;color:${p.ink};font-size:${titleSize}px;font-weight:900;line-height:1.02;letter-spacing:-0.03em;text-shadow:0 8px 40px rgba(0,0,0,0.55);">
-        ${esc(caption || headline)}
+      <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Inter,system-ui,sans-serif;color:${p.ink};font-size:${titleSize}px;font-weight:900;line-height:1.02;letter-spacing:-0.03em;text-shadow:0 8px 40px rgba(0,0,0,0.55);text-transform:uppercase;">
+        ${esc(punch)}
       </div>
     </foreignObject>
     ${cta ? `<rect x="${Math.round(w * 0.055)}" y="${h - letterbox - Math.round(h * 0.13)}" width="${Math.round(w * 0.89)}" height="${Math.round(h * 0.075)}" rx="${Math.round(h * 0.04)}" fill="${p.accent}"/>

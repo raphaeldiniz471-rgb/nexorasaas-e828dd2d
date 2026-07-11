@@ -24,7 +24,7 @@ export const brainOverview = createServerFn({ method: "GET" })
     const [patterns, rules, modules, jobs, calls24h] = await Promise.all([
       supabaseAdmin.from("system_learning_patterns").select("id, success_count, fail_count, weight", { count: "exact", head: false }),
       supabaseAdmin.from("nexora_brain_rules").select("id, active", { count: "exact", head: false }),
-      supabaseAdmin.from("nexora_health_modules").select("id, status", { count: "exact", head: false }),
+      supabaseAdmin.from("nexora_health_modules").select("key, status", { count: "exact", head: false }),
       supabaseAdmin.from("nexora_creative_jobs").select("id, status", { count: "exact", head: false }),
       supabaseAdmin.from("ai_gateway_calls").select("id, status, latency_ms, cost_credits, created_at").gte("created_at", new Date(Date.now() - 86400000).toISOString()),
     ]);
@@ -202,7 +202,7 @@ export const brainLiveFlow = createServerFn({ method: "GET" })
         .select("id, status, created_at")
         .order("created_at", { ascending: false })
         .limit(10),
-      supabaseAdmin.from("nexora_health_modules").select("id, name, status"),
+      supabaseAdmin.from("nexora_health_modules").select("key, name, status"),
       supabaseAdmin.from("nexora_brain_ai_toggles").select("provider, enabled"),
     ]);
     const c = calls ?? [];

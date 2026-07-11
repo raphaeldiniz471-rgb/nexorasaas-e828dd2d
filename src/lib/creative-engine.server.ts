@@ -222,7 +222,7 @@ export async function generateCreative(
   // Máximo 2 cenas em vídeo — mantém o tempo total ≤ 30s no runtime edge.
   const frames =
     mode === "video"
-      ? Math.max(2, Math.min(2, Math.floor(body.frames ?? 2)))
+      ? Math.max(2, Math.min(6, Math.floor(body.frames ?? framesFromDuration(duration))))
       : 1;
 
   const enginePrompt = buildEnginePrompt({ ...body, aspect }, refUrls);

@@ -252,21 +252,41 @@ const ROLE_PALETTE: Record<SceneRole, { bg: string; accent: string; ink: string;
   cta:     { bg: "#050505", accent: "#F97316", ink: "#FFEDD5", label: "CTA" },
 };
 
-function aspectSize(aspect: CreativeBody["aspect"]): { w: number; h: number } {
-  switch (aspect) {
-    case "16:9": return { w: 1280, h: 720 };
-    case "1:1":  return { w: 1080, h: 1080 };
-    case "4:5":  return { w: 1080, h: 1350 };
-    case "9:16":
-    default:     return { w: 1080, h: 1920 };
-  }
+// Resolução 4K real por aspecto. O cérebro renderiza em vetor puro (SVG),
+// portanto a saída é resolução-independente e nítida em qualquer display.
+function aspectSize(aspect: CreativeBody["aspect"], quality?: CreativeBody["quality"]): { w: number; h: number } {
+  // Base 4K (2160p short-side). Escala conforme quality.
+  const scale =
+    quality === "8K"     ? 2
+    : quality === "4K"   ? 1
+    : quality === "2K"   ? 0.66
+    : quality === "FullHD" ? 0.5
+    : quality === "HD"   ? 0.33
+    : 1;
+  const base = (() => {
+    switch (aspect) {
+      case "16:9": return { w: 3840, h: 2160 };
+      case "1:1":  return { w: 2160, h: 2160 };
+      case "4:5":  return { w: 2160, h: 2700 };
+      case "9:16":
+      default:     return { w: 2160, h: 3840 };
+    }
+  })();
+  return { w: Math.round(base.w * scale), h: Math.round(base.h * scale) };
 }
 
 function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-// Storyboard visual determinístico (SVG → data URL). Sem IA.
+// Hash determinístico → posições reprodutíveis por cena (sem randomness real).
+function h32(s: string): number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+// Storyboard cinematográfico 4K determinístico (SVG vetorial → data URL). Sem IA.
 function renderSceneStoryboard(
   b: CreativeBody,
   role: SceneRole,
@@ -274,36 +294,68 @@ function renderSceneStoryboard(
   total: number,
   caption: string,
 ): string {
-  const { w, h } = aspectSize(b.aspect ?? "9:16");
+  const { w, h } = aspectSize(b.aspect ?? "9:16", b.quality);
   const p = ROLE_PALETTE[role];
   const brand = b.brandName || "NEXORA";
   const headline = (b.offer || b.product || b.prompt).slice(0, 60);
   const cta = b.cta || "";
   const step = `${index + 1}/${total}`;
+  const seed = h32(`${role}:${index}:${brand}:${headline}`);
+  // Bokeh determinístico (12 discos suaves)
+  const bokeh = Array.from({ length: 12 }, (_, i) => {
+    const s = seed + i * 2654435761;
+    const cx = ((s >>> 0) % 1000) / 1000 * w;
+    const cy = (((s >>> 8) >>> 0) % 1000) / 1000 * h;
+    const r  = 80 + (((s >>> 16) >>> 0) % 220);
+    const op = 0.05 + (((s >>> 20) >>> 0) % 12) / 100;
+    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${p.accent}" opacity="${op.toFixed(3)}" filter="url(#soft)"/>`;
+  }).join("");
+  const letterbox = Math.round(h * 0.06);
+  const titleSize = Math.round(w / 14);
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="${p.bg}"/>
-      <stop offset="100%" stop-color="${p.accent}" stop-opacity="0.35"/>
+      <stop offset="55%" stop-color="${p.bg}"/>
+      <stop offset="100%" stop-color="${p.accent}" stop-opacity="0.42"/>
     </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="35%" r="60%">
+    <radialGradient id="key" cx="50%" cy="28%" r="70%">
       <stop offset="0%" stop-color="${p.accent}" stop-opacity="0.55"/>
+      <stop offset="60%" stop-color="${p.accent}" stop-opacity="0.08"/>
       <stop offset="100%" stop-color="${p.bg}" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="vig" cx="50%" cy="50%" r="75%">
+      <stop offset="60%" stop-color="#000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0.65"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="${Math.round(w / 40)}"/>
+    </filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="${seed % 100}"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.06 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
   </defs>
   <rect width="${w}" height="${h}" fill="url(#bg)"/>
-  <rect width="${w}" height="${h}" fill="url(#glow)"/>
+  ${bokeh}
+  <rect width="${w}" height="${h}" fill="url(#key)"/>
+  <rect width="${w}" height="${h}" fill="url(#vig)"/>
+  <rect width="${w}" height="${h}" filter="url(#grain)" opacity="0.5"/>
+  <rect x="0" y="0" width="${w}" height="${letterbox}" fill="#000"/>
+  <rect x="0" y="${h - letterbox}" width="${w}" height="${letterbox}" fill="#000"/>
   <g font-family="Inter, system-ui, sans-serif" fill="${p.ink}">
-    <text x="60" y="90" font-size="34" font-weight="800" letter-spacing="4" fill="${p.accent}">${esc(p.label)} · ${esc(step)}</text>
-    <text x="60" y="150" font-size="26" opacity="0.7">${esc(brand.toUpperCase())}</text>
-    <foreignObject x="60" y="${Math.round(h * 0.32)}" width="${w - 120}" height="${Math.round(h * 0.36)}">
-      <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Inter,system-ui,sans-serif;color:${p.ink};font-size:${Math.round(w / 16)}px;font-weight:800;line-height:1.05;letter-spacing:-0.02em;">
+    <rect x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.03)}" width="${Math.round(w / 6)}" height="6" fill="${p.accent}"/>
+    <text x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.055)}" font-size="${Math.round(w / 48)}" font-weight="800" letter-spacing="8" fill="${p.accent}">${esc(p.label)} · ${esc(step)}</text>
+    <text x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.09)}" font-size="${Math.round(w / 60)}" opacity="0.7" letter-spacing="4">${esc(brand.toUpperCase())}</text>
+    <foreignObject x="${Math.round(w * 0.055)}" y="${Math.round(h * 0.34)}" width="${Math.round(w * 0.89)}" height="${Math.round(h * 0.4)}">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Inter,system-ui,sans-serif;color:${p.ink};font-size:${titleSize}px;font-weight:900;line-height:1.02;letter-spacing:-0.03em;text-shadow:0 8px 40px rgba(0,0,0,0.55);">
         ${esc(caption || headline)}
       </div>
     </foreignObject>
-    ${cta ? `<rect x="60" y="${h - 200}" width="${w - 120}" height="120" rx="60" fill="${p.accent}"/>
-    <text x="${w / 2}" y="${h - 122}" text-anchor="middle" font-size="42" font-weight="800" fill="#0B0B12">${esc(cta)}</text>` : ""}
+    ${cta ? `<rect x="${Math.round(w * 0.055)}" y="${h - letterbox - Math.round(h * 0.13)}" width="${Math.round(w * 0.89)}" height="${Math.round(h * 0.075)}" rx="${Math.round(h * 0.04)}" fill="${p.accent}"/>
+    <text x="${w / 2}" y="${h - letterbox - Math.round(h * 0.075)}" text-anchor="middle" font-size="${Math.round(w / 32)}" font-weight="900" fill="#0B0B12" letter-spacing="1">${esc(cta)}</text>` : ""}
   </g>
 </svg>`;
   const b64 =
@@ -312,6 +364,7 @@ function renderSceneStoryboard(
       : btoa(unescape(encodeURIComponent(svg)));
   return `data:image/svg+xml;base64,${b64}`;
 }
+
 
 /**
  * Gera o criativo (storyboard + narração + copy + timeline) 100% pelo Cérebro

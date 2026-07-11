@@ -28,6 +28,32 @@ export type CreativeBody = {
   brandColors?: string;
 };
 
+export type RenderProfile = {
+  width: number;
+  height: number;
+  fps: 60;
+  codec: "H.265" | "H.264";
+  codecFallback: "H.264";
+  container: "mp4";
+  videoBitrateMbps: { min: 35; max: 60 };
+  audio: { codec: "AAC"; sampleRateHz: 48000; bitrateKbps: 320 };
+  colorSpace: "Rec.709";
+  pixelFormat: "yuv420p";
+  scan: "progressive";
+  vectorText: true;
+  antiAliasing: true;
+  subpixelRendering: true;
+  hinting: true;
+  motionBlur: true;
+  frameBlending: true;
+  cameraSmoothing: true;
+  hdr: boolean;
+  compression: "smart-preserve";
+  masterQuality: "4K";
+  derivedVersions: Array<"2K" | "FullHD" | "HD">;
+  checks: string[];
+};
+
 export type CreativeResult = {
   engine: "Nexora Creative Engine";
   mode: "photo" | "video";
@@ -39,7 +65,9 @@ export type CreativeResult = {
   script?: string;
   audio?: { dataUrl: string; mime: string } | null;
   director?: DirectorTimeline;
+  renderProfile?: RenderProfile;
 };
+
 
 export type DirectorWord = { word: string; start: number; end: number; emphasis: boolean };
 export type SceneRole = "hook" | "problem" | "buildup" | "peak" | "proof" | "cta";

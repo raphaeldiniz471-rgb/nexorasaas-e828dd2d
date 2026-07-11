@@ -1836,6 +1836,104 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_public_api_calls: {
+        Row: {
+          created_at: string
+          credits_used: number
+          endpoint: string
+          error: string | null
+          id: string
+          ip: string | null
+          key_id: string
+          latency_ms: number | null
+          method: string
+          status_code: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          credits_used?: number
+          endpoint: string
+          error?: string | null
+          id?: string
+          ip?: string | null
+          key_id: string
+          latency_ms?: number | null
+          method: string
+          status_code: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          credits_used?: number
+          endpoint?: string
+          error?: string | null
+          id?: string
+          ip?: string | null
+          key_id?: string
+          latency_ms?: number | null
+          method?: string
+          status_code?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_public_api_calls_key_id_fkey"
+            columns: ["key_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_public_api_keys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_public_api_keys: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          id: string
+          key_hash: string
+          key_prefix: string
+          last_used_at: string | null
+          last4: string
+          name: string
+          plan: string
+          rate_limit_per_min: number
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          key_hash: string
+          key_prefix: string
+          last_used_at?: string | null
+          last4: string
+          name: string
+          plan?: string
+          rate_limit_per_min?: number
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          key_hash?: string
+          key_prefix?: string
+          last_used_at?: string | null
+          last4?: string
+          name?: string
+          plan?: string
+          rate_limit_per_min?: number
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       nexora_rule_violations: {
         Row: {
           action: string | null

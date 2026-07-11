@@ -469,6 +469,7 @@ export async function generateCreative(
   }));
 
   const audio = await audioTask.catch(() => null);
+  const director = buildDirectorTimeline(script, generated.length, duration);
 
   return {
     engine: "Nexora Creative Engine",
@@ -480,5 +481,6 @@ export async function generateCreative(
     voice,
     script,
     audio,
+    director,
   };
 }

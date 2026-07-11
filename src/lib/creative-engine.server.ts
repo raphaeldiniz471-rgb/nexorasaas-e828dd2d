@@ -344,22 +344,22 @@ function renderSceneStoryboard(
 ): string {
   // SVG é vetorial → nítido em qualquer zoom. Renderizamos o payload em
   // tamanho seguro para mobile (evita OOM no Chrome Android ao decodificar
-  // várias cenas). O renderProfile continua declarando 4K master.
-  const { w, h } = aspectSize(b.aspect ?? "9:16", "FullHD");
+  // várias cenas com filtros SVG). O renderProfile continua declarando 4K master.
+  const { w, h } = aspectSize(b.aspect ?? "9:16", "HD");
   const p = ROLE_PALETTE[role];
   const brand = b.brandName || "NEXORA";
   const headline = (b.offer || b.product || b.prompt).slice(0, 60);
   const cta = b.cta || "";
   const punch = extractPunchWords(caption || headline, role === "hook" || role === "peak" ? 2 : 3);
   const seed = h32(`${role}:${index}:${brand}:${headline}`);
-  // Bokeh determinístico (12 discos suaves)
-  const bokeh = Array.from({ length: 12 }, (_, i) => {
+  // Luzes determinísticas leves (sem blur/filter pesado no Chrome Android)
+  const bokeh = Array.from({ length: 6 }, (_, i) => {
     const s = seed + i * 2654435761;
     const cx = ((s >>> 0) % 1000) / 1000 * w;
     const cy = (((s >>> 8) >>> 0) % 1000) / 1000 * h;
     const r  = 80 + (((s >>> 16) >>> 0) % 220);
     const op = 0.05 + (((s >>> 20) >>> 0) % 12) / 100;
-    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${p.accent}" opacity="${op.toFixed(3)}" filter="url(#soft)"/>`;
+    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${p.accent}" opacity="${op.toFixed(3)}"/>`;
   }).join("");
   const letterbox = Math.round(h * 0.06);
   const titleSize = Math.round(w / 14);
@@ -380,30 +380,17 @@ function renderSceneStoryboard(
       <stop offset="60%" stop-color="#000" stop-opacity="0"/>
       <stop offset="100%" stop-color="#000" stop-opacity="0.65"/>
     </radialGradient>
-    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="${Math.round(w / 40)}"/>
-    </filter>
-    <filter id="grain" x="0" y="0" width="100%" height="100%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="${seed % 100}"/>
-      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.06 0"/>
-      <feComposite in2="SourceGraphic" operator="in"/>
-    </filter>
   </defs>
   <rect width="${w}" height="${h}" fill="url(#bg)"/>
   ${bokeh}
   <rect width="${w}" height="${h}" fill="url(#key)"/>
   <rect width="${w}" height="${h}" fill="url(#vig)"/>
-  <rect width="${w}" height="${h}" filter="url(#grain)" opacity="0.5"/>
   <rect x="0" y="0" width="${w}" height="${letterbox}" fill="#000"/>
   <rect x="0" y="${h - letterbox}" width="${w}" height="${letterbox}" fill="#000"/>
   <g font-family="Inter, system-ui, sans-serif" fill="${p.ink}">
     <rect x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.03)}" width="${Math.round(w / 6)}" height="6" fill="${p.accent}"/>
     <text x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.075)}" font-size="${Math.round(w / 60)}" opacity="0.75" letter-spacing="6" font-weight="700">${esc(brand.toUpperCase())}</text>
-    <foreignObject x="${Math.round(w * 0.055)}" y="${Math.round(h * 0.34)}" width="${Math.round(w * 0.89)}" height="${Math.round(h * 0.4)}">
-      <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Inter,system-ui,sans-serif;color:${p.ink};font-size:${titleSize}px;font-weight:900;line-height:1.02;letter-spacing:-0.03em;text-shadow:0 8px 40px rgba(0,0,0,0.55);text-transform:uppercase;">
-        ${esc(punch)}
-      </div>
-    </foreignObject>
+    <text x="${Math.round(w * 0.055)}" y="${Math.round(h * 0.47)}" font-size="${titleSize}" font-weight="900" fill="${p.ink}" text-transform="uppercase">${esc(punch)}</text>
     ${cta ? `<rect x="${Math.round(w * 0.055)}" y="${h - letterbox - Math.round(h * 0.13)}" width="${Math.round(w * 0.89)}" height="${Math.round(h * 0.075)}" rx="${Math.round(h * 0.04)}" fill="${p.accent}"/>
     <text x="${w / 2}" y="${h - letterbox - Math.round(h * 0.075)}" text-anchor="middle" font-size="${Math.round(w / 32)}" font-weight="900" fill="#0B0B12" letter-spacing="1">${esc(cta)}</text>` : ""}
   </g>

@@ -389,8 +389,7 @@ async function composeVideo(opts: {
 }): Promise<{ url: string; ext: "mp4" | "webm" }> {
 
   const { scenes, targetDuration, audioDataUrl, canvas } = opts;
-  const ctx = canvas.getContext("2d")!;
-  const imgs = await Promise.all(scenes.map((s) => loadImage(s.dataUrl)));
+  const ctx = canvas.getContext("2d", { alpha: false })!;
 
   // Prepara áudio (voz Nexora)
   let audioEl: HTMLAudioElement | null = null;
@@ -446,11 +445,11 @@ async function composeVideo(opts: {
   recorder.start();
   if (audioEl) { try { await audioEl.play(); } catch { /* ignore */ } }
 
-  const secondsPerScene = totalSeconds / imgs.length;
+  const secondsPerScene = totalSeconds / scenes.length;
   const dur = secondsPerScene * 1000;
 
-  for (let i = 0; i < imgs.length; i++) {
-    const img = imgs[i];
+  for (let i = 0; i < scenes.length; i++) {
+    const img = await loadImage(scenes[i].dataUrl);
     const narration = scenes[i].narration;
     const sceneStart = performance.now();
     await new Promise<void>((resolve) => {

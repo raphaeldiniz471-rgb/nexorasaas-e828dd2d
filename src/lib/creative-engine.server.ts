@@ -119,8 +119,9 @@ function buildEnginePrompt(b: CreativeBody, refs: string[]): string {
   const q = b.quality ?? "4K";
   const parts: string[] = [];
   parts.push(
-    `Criativo publicitário ${q} ultrarrealista, iluminação cinematográfica de estúdio, composição de nível agência premium, foco perfeito, pele fotográfica, detalhes finos, cores calibradas, alto contraste, ambiente coerente e crível, foto de campanha de marca premium. Sensação de anúncio de TV/Netflix, não IA.`,
+    `PADRÃO NEXORA — QUALIDADE OBRIGATÓRIA: 4K Ultra HD (3840x2160), aparência cinematográfica, nitidez máxima, texturas realistas, iluminação profissional de estúdio, color grading premium, movimento de câmera natural, composição de agência AAA. Qualidade comparável a comerciais da Apple, Nike, Netflix e grandes marcas globais. PROIBIDO qualquer aparência de IA barata, plástica, borrada, low-res ou artificial. Se o modelo não conseguir entregar 4K real, usar a maior qualidade possível e aplicar upscale a 4K antes da entrega. Renderização ${q} ultrarrealista, foco perfeito, pele fotográfica, detalhes finos, cores calibradas, alto contraste dinâmico, ambiente coerente e crível.`,
   );
+
   parts.push(`Descrição principal: ${b.prompt}`);
   if (b.product) parts.push(`Produto/serviço: ${b.product}`);
   if (b.offer) parts.push(`Oferta: ${b.offer}`);

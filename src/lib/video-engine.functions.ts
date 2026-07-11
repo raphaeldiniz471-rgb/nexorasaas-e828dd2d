@@ -45,7 +45,7 @@ const VideoSpecSchema = z.object({
   renderer: z.literal("remotion"),
   kind: VideoKindSchema,
   aspect: AspectSchema,
-  resolution: z.enum(["720p", "1080p", "1440p", "2160p"]),
+  resolution: z.literal("2160p"),
   fps: z.number().int().min(24).max(60),
   totalDurationSec: z.number().min(3).max(120),
   hook: z.string(),

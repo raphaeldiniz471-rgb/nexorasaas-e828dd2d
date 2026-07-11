@@ -371,8 +371,7 @@ function useEta(active: boolean, base: number) {
 
 
 function framesFromDuration(d: number) {
-  if (d <= 5) return 2; if (d <= 10) return 3; if (d <= 15) return 4;
-  if (d <= 20) return 5; return 6;
+  return Math.max(2, Math.min(15, Math.ceil(d / 4)));
 }
 function aspectToSize(a: Aspect): [number, number] {
   if (a === "9:16") return [720, 1280];
@@ -391,6 +390,8 @@ async function composeVideo(opts: {
   const { scenes, targetDuration, audioDataUrl, canvas } = opts;
   const ctx = canvas.getContext("2d", { alpha: false })!;
 
+  if (!audioDataUrl) throw new Error("A narração é obrigatória. Gere novamente.");
+
   // Prepara áudio (voz Nexora)
   let audioEl: HTMLAudioElement | null = null;
   const totalSeconds = targetDuration;
@@ -407,6 +408,7 @@ async function composeVideo(opts: {
       audioEl!.onloadedmetadata = () => resolve();
       audioEl!.onerror = () => reject(new Error("Falha ao carregar voz"));
     });
+    audioEl.playbackRate = Math.max(0.25, Math.min(4, audioEl.duration / totalSeconds));
     const source = audioCtx.createMediaElementSource(audioEl);
     const dest = audioCtx.createMediaStreamDestination();
     source.connect(dest);
@@ -442,20 +444,21 @@ async function composeVideo(opts: {
   });
 
 
-  recorder.start();
+  const imgs = await Promise.all(scenes.map((s) => loadImage(s.dataUrl)));
+  recorder.start(250);
   if (audioEl) { try { await audioEl.play(); } catch { /* ignore */ } }
 
   const secondsPerScene = totalSeconds / scenes.length;
-  const dur = secondsPerScene * 1000;
+  const startedAt = performance.now();
 
-  for (let i = 0; i < scenes.length; i++) {
-    const img = await loadImage(scenes[i].dataUrl);
-    const narration = scenes[i].narration;
-    const sceneStart = performance.now();
-    await new Promise<void>((resolve) => {
-      const draw = () => {
-        const t = (performance.now() - sceneStart) / dur;
-        if (t >= 1) return resolve();
+  await new Promise<void>((resolve) => {
+    const draw = () => {
+        const elapsed = (performance.now() - startedAt) / 1000;
+        if (elapsed >= totalSeconds) return resolve();
+        const i = Math.min(scenes.length - 1, Math.floor(elapsed / secondsPerScene));
+        const t = (elapsed - i * secondsPerScene) / secondsPerScene;
+        const img = imgs[i];
+        const narration = scenes[i].narration;
         const zoom = 1 + 0.08 * t;
         const cw = canvas.width, ch = canvas.height;
         const iw = img.width, ih = img.height;
@@ -474,8 +477,7 @@ async function composeVideo(opts: {
         requestAnimationFrame(draw);
       };
       draw();
-    });
-  }
+  });
 
   recorder.stop();
   if (audioEl) { audioEl.pause(); }

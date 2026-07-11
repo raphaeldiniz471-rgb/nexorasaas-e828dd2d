@@ -83,6 +83,62 @@ function buildNarrationScript(b: CreativeBody): string {
   return cleanForSpeech(parts.join(" "));
 }
 
+/**
+ * IA Narradora Inteligente — reinterpreta o briefing como um criador
+ * experiente de TikTok. Não lê o texto literal: entende intenção, emoção,
+ * público, nicho e CTA, e reescreve uma narração natural, com ritmo,
+ * ênfase, pausas e copywriting. Fallback: buildNarrationScript.
+ */
+async function buildAiNarration(
+  b: CreativeBody,
+  signal?: AbortSignal,
+): Promise<string> {
+  const key = process.env.LOVABLE_API_KEY;
+  const fallback = buildNarrationScript(b);
+  if (!key) return fallback;
+  const duration = Math.max(5, Math.min(60, Math.floor(b.duration ?? 10)));
+  const briefing = [
+    `Intenção do criador: ${b.prompt}`,
+    b.product ? `Produto/serviço: ${b.product}` : "",
+    b.offer ? `Oferta: ${b.offer}` : "",
+    b.audience ? `Público: ${b.audience}` : "",
+    b.niche ? `Nicho: ${b.niche}` : "",
+    b.platform ? `Plataforma: ${b.platform}` : "",
+    b.objective ? `Objetivo: ${b.objective}` : "",
+    b.cta ? `CTA desejado: ${b.cta}` : "",
+    b.style ? `Estilo/tom: ${b.style}` : "",
+    b.brandName ? `Marca: ${b.brandName}` : "",
+  ].filter(Boolean).join("\n");
+  const system = `Você é roteirista/narrador brasileiro de vídeos curtos (TikTok/Reels/Shorts). O texto do usuário é apenas a INTENÇÃO — nunca leia literalmente. Interprete objetivo, emoção, público, nicho e CTA e reescreva a narração como um criador experiente gravando o vídeo. Pode trocar palavras, reorganizar, resumir, expandir, criar pausas (com reticências) e enfatizar palavras-chave. Copywriting forte: hook nos 2s iniciais, dor/desejo, prova/benefício, CTA claro no fim. PT-BR coloquial, frases curtas, ritmo humano. Sem clichês de IA ("no mundo atual", "imagine que"). Sem "Cena 1", sem numeração, sem colchetes, sem instruções técnicas. Retorne APENAS a fala corrida, pronta para TTS, cabendo em ~${duration}s (aprox. ${Math.round(duration * 2.6)} palavras).`;
+  try {
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash",
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: briefing },
+        ],
+        temperature: 0.85,
+      }),
+      signal,
+    });
+    if (!res.ok) return fallback;
+    const json = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const raw = json.choices?.[0]?.message?.content?.trim();
+    if (!raw) return fallback;
+    return cleanForSpeech(raw);
+  } catch {
+    return fallback;
+  }
+}
+
 async function synthesizeVoice(
   apiKey: string,
   text: string,

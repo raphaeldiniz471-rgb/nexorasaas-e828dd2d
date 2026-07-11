@@ -239,6 +239,21 @@ Só DEPOIS de responder isso internamente, escreva a narração aplicando as res
   }
 }
 
+// Humaniza o texto antes do TTS: micro-pausas naturais, respiros e ênfase.
+function humanizeForSpeech(text: string): string {
+  return text
+    // pausa curta após conectores
+    .replace(/\b(mas|porém|então|olha|escuta|repara|sério|verdade|agora)\b/gi, "$1,")
+    // respiro após frases médias
+    .replace(/([.!?])\s+/g, "$1 … ")
+    // vírgula vira micro-pausa audível
+    .replace(/,\s*/g, ", ")
+    // ênfase em palavras-chave com reticências antes
+    .replace(/\b(grátis|hoje|agora|nunca|garantido|imperdível|zero|100%|novo|segredo)\b/gi, "… $1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 async function synthesizeVoice(
   apiKey: string,
   text: string,
@@ -246,6 +261,15 @@ async function synthesizeVoice(
   signal?: AbortSignal,
 ): Promise<{ dataUrl: string; mime: string } | null> {
   try {
+    const instructions = [
+      "Fale como um criador brasileiro experiente de TikTok/Reels gravando um vídeo real.",
+      "Voz natural, humana, com respirações leves e micro-pausas entre frases.",
+      "Varie o tom: mais rápido e animado em momentos de emoção, mais lento e firme no CTA.",
+      "Transmita confiança e proximidade — como se conversasse com um amigo.",
+      "Enfatize palavras-chave (agora, hoje, grátis, garantido) subindo levemente o tom.",
+      "Nunca soar robótico, monótono ou de locutor. Sem sotaque neutro artificial.",
+      "Pronuncie reticências como uma pausa curta e natural, não como 'ponto ponto ponto'.",
+    ].join(" ");
     const res = await fetch("https://ai.gateway.lovable.dev/v1/audio/speech", {
       method: "POST",
       headers: {
@@ -254,8 +278,10 @@ async function synthesizeVoice(
       },
       body: JSON.stringify({
         model: "openai/gpt-4o-mini-tts",
-        input: text.slice(0, 3500),
+        input: humanizeForSpeech(text).slice(0, 3500),
         voice,
+        instructions,
+        speed: 1.02,
         response_format: "mp3",
       }),
       signal,

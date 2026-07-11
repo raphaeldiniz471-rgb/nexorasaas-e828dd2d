@@ -42,17 +42,25 @@ export type CreativeResult = {
 };
 
 export type DirectorWord = { word: string; start: number; end: number; emphasis: boolean };
+export type SceneRole = "hook" | "problem" | "buildup" | "peak" | "proof" | "cta";
 export type DirectorScene = {
   index: number;
   start: number;
   end: number;
+  role: SceneRole;
+  shot: "close-up" | "medium" | "wide" | "over-shoulder" | "pov" | "top-down" | "macro";
+  camera: "static" | "handheld" | "dolly-in" | "dolly-out" | "pan-left" | "pan-right" | "orbit" | "crane";
   cut: "hard" | "match" | "whip" | "cross";
   zoom: { from: number; to: number; ease: "linear" | "easeOut" | "easeIn" };
   speed: number;
+  pacing: "slow" | "steady" | "fast" | "ultra";
+  bRoll: string[];
   effects: string[];
   transitionIn: string;
   transitionOut: string;
   caption: string;
+  textPlacement: "top" | "center" | "bottom" | "lower-third" | "sticker-tl" | "sticker-tr";
+  retentionScore: number;
 };
 export type DirectorTimeline = {
   fps: number;
@@ -60,11 +68,49 @@ export type DirectorTimeline = {
   wps: number;
   words: DirectorWord[];
   scenes: DirectorScene[];
-  captions: Array<{ start: number; end: number; text: string }>;
+  captions: Array<{ start: number; end: number; text: string; placement: DirectorScene["textPlacement"] }>;
   music: { mood: string; bpm: number; cues: Array<{ at: number; action: "drop" | "build" | "cut" | "riser" }> };
+  retentionCurve: Array<{ at: number; score: number }>;
 };
 
 const EMPHASIS_RE = /^(agora|hoje|grátis|nunca|sempre|urgente|último|única?|garantido|imperdível|explode|dobrar|triplicar|zero|100%|novo|segredo|prova|resultado|transforma)$/i;
+
+// Cérebro decide o papel narrativo de cada cena a partir da posição relativa.
+function decideRole(i: number, total: number): SceneRole {
+  const p = (i + 0.5) / Math.max(1, total);
+  if (p < 0.15) return "hook";
+  if (p < 0.35) return "problem";
+  if (p < 0.55) return "buildup";
+  if (p < 0.7) return "peak";
+  if (p < 0.85) return "proof";
+  return "cta";
+}
+
+// A partir do papel, o cérebro escolhe câmera, shot, ritmo, b-roll, texto e efeitos.
+function decideSceneDirectives(role: SceneRole, i: number) {
+  const map: Record<SceneRole, {
+    shot: DirectorScene["shot"];
+    camera: DirectorScene["camera"];
+    pacing: DirectorScene["pacing"];
+    bRoll: string[];
+    effects: string[];
+    textPlacement: DirectorScene["textPlacement"];
+    cut: DirectorScene["cut"];
+    speed: number;
+  }> = {
+    hook: { shot: "close-up", camera: "dolly-in", pacing: "ultra", bRoll: ["rosto-reacao", "olhar-camera", "quebra-padrao"], effects: ["shake", "flash", "chromatic"], textPlacement: "center", cut: "hard", speed: 1.08 },
+    problem: { shot: "medium", camera: "handheld", pacing: "fast", bRoll: ["cotidiano-frustracao", "objeto-simbolico", "gesto-negativo"], effects: ["grain", "vignette"], textPlacement: "top", cut: "whip", speed: 1.04 },
+    buildup: { shot: "over-shoulder", camera: "dolly-in", pacing: "steady", bRoll: ["tela-produto", "detalhe-macro", "mao-em-acao"], effects: ["parallax", "glow"], textPlacement: "lower-third", cut: "match", speed: 1 },
+    peak: { shot: "macro", camera: "orbit", pacing: "ultra", bRoll: ["revelacao-produto", "numero-crescendo", "transformacao"], effects: ["light-leak", "glow", "chromatic"], textPlacement: "center", cut: "whip", speed: 1.06 },
+    proof: { shot: "wide", camera: "pan-right", pacing: "steady", bRoll: ["depoimento", "print-resultado", "antes-depois"], effects: ["grain", "vignette"], textPlacement: "sticker-tr", cut: "cross", speed: 0.98 },
+    cta: { shot: "close-up", camera: "dolly-out", pacing: "slow", bRoll: ["botao-cta", "seta-animada", "produto-final"], effects: ["glow", "flash"], textPlacement: "bottom", cut: "hard", speed: 0.94 },
+  };
+  const base = map[role];
+  // Pequena variação para não repetir idêntico entre cenas do mesmo papel.
+  const cameras: DirectorScene["camera"][] = ["static", "handheld", "dolly-in", "dolly-out", "pan-left", "pan-right", "orbit", "crane"];
+  const camera = i % 3 === 2 ? cameras[(i * 7) % cameras.length] : base.camera;
+  return { ...base, camera };
+}
 
 function buildDirectorTimeline(script: string, sceneCount: number, totalSec: number): DirectorTimeline {
   const tokens = script.split(/\s+/).filter(Boolean);
@@ -77,58 +123,75 @@ function buildDirectorTimeline(script: string, sceneCount: number, totalSec: num
     emphasis: EMPHASIS_RE.test(w.replace(/[.,!?;:"']/g, "")),
   }));
   const sceneLen = totalSec / Math.max(1, sceneCount);
-  const cuts: DirectorScene["cut"][] = ["hard", "match", "whip", "cross"];
   const transitions = ["whip-pan", "zoom-punch", "cut", "slide-up", "flash", "mask-reveal"];
-  const effectsPool = ["grain", "glow", "chromatic", "shake", "light-leak", "vignette", "parallax"];
+  // Curva de retenção: pico no hook, vale curto, pico no peak, subida final no CTA.
+  const retentionCurve = Array.from({ length: sceneCount }, (_, i) => {
+    const p = (i + 0.5) / Math.max(1, sceneCount);
+    const score = +(0.9 - 0.35 * Math.abs(p - 0.15) + 0.4 * Math.exp(-Math.pow((p - 0.6) / 0.18, 2)) + 0.2 * p).toFixed(3);
+    return { at: +(p * totalSec).toFixed(2), score };
+  });
   const scenes: DirectorScene[] = Array.from({ length: sceneCount }, (_, i) => {
     const start = +(i * sceneLen).toFixed(3);
     const end = +((i + 1) * sceneLen).toFixed(3);
-    const zoomFrom = 1 + (i % 2 === 0 ? 0 : 0.08);
-    const zoomTo = zoomFrom + 0.12 + (i % 3) * 0.04;
+    const role = decideRole(i, sceneCount);
+    const d = decideSceneDirectives(role, i);
+    const zoomFrom = d.camera === "dolly-out" ? 1.15 : 1 + (i % 2 === 0 ? 0 : 0.06);
+    const zoomTo = d.camera === "dolly-out" ? 1 : zoomFrom + (d.pacing === "ultra" ? 0.18 : d.pacing === "fast" ? 0.12 : 0.08);
     return {
       index: i,
       start,
       end,
-      cut: cuts[i % cuts.length],
-      zoom: { from: +zoomFrom.toFixed(3), to: +zoomTo.toFixed(3), ease: i % 2 ? "easeOut" : "easeIn" },
-      speed: i === 0 ? 1.05 : i === sceneCount - 1 ? 0.95 : 1,
-      effects: [effectsPool[i % effectsPool.length], effectsPool[(i + 2) % effectsPool.length]],
+      role,
+      shot: d.shot,
+      camera: d.camera,
+      cut: d.cut,
+      zoom: { from: +zoomFrom.toFixed(3), to: +zoomTo.toFixed(3), ease: d.pacing === "slow" ? "easeOut" : "easeIn" },
+      speed: d.speed,
+      pacing: d.pacing,
+      bRoll: d.bRoll,
+      effects: d.effects,
       transitionIn: transitions[i % transitions.length],
       transitionOut: transitions[(i + 1) % transitions.length],
       caption: "",
+      textPlacement: d.textPlacement,
+      retentionScore: retentionCurve[i]?.score ?? 0.7,
     };
   });
-  // Caption chunks: 1-3 palavras por bloco, sincronizado com a fala.
+  // Legendas dinâmicas: 1-3 palavras, com placement herdado da cena onde caem.
   const captions: DirectorTimeline["captions"] = [];
   const chunkSize = 3;
   for (let i = 0; i < words.length; i += chunkSize) {
     const chunk = words.slice(i, i + chunkSize);
     if (!chunk.length) break;
+    const startAt = chunk[0].start;
+    const owner = scenes.find((s) => startAt >= s.start && startAt < s.end) ?? scenes[0];
     captions.push({
-      start: chunk[0].start,
+      start: startAt,
       end: chunk[chunk.length - 1].end,
       text: chunk.map((w) => w.word).join(" "),
+      placement: owner?.textPlacement ?? "bottom",
     });
   }
-  // Anexa legenda dominante de cada cena
   for (const s of scenes) {
     const inside = captions.filter((c) => c.start >= s.start && c.start < s.end);
     s.caption = inside.map((c) => c.text).join(" ").slice(0, 90);
   }
-  // Cues musicais: build no início, drop no primeiro pico de retenção, cut no CTA.
-  const cutAt = Math.max(0, totalSec - Math.min(2.5, totalSec * 0.15));
+  // Cues musicais alinhados aos papéis: build no hook, riser no buildup, drop no peak, cut no CTA.
+  const peak = scenes.find((s) => s.role === "peak") ?? scenes[Math.floor(scenes.length / 2)];
+  const cta = scenes.find((s) => s.role === "cta") ?? scenes[scenes.length - 1];
   const music: DirectorTimeline["music"] = {
     mood: totalSec <= 15 ? "energetic-hyperpop" : "cinematic-uplift",
     bpm: totalSec <= 15 ? 128 : 100,
     cues: [
       { at: 0, action: "build" },
-      { at: +(totalSec * 0.35).toFixed(2), action: "riser" },
-      { at: +(totalSec * 0.5).toFixed(2), action: "drop" },
-      { at: +cutAt.toFixed(2), action: "cut" },
+      { at: +(totalSec * 0.3).toFixed(2), action: "riser" },
+      { at: +(peak?.start ?? totalSec * 0.5).toFixed(2), action: "drop" },
+      { at: +(cta?.start ?? totalSec * 0.85).toFixed(2), action: "cut" },
     ],
   };
-  return { fps: 30, totalSec, wps: +wps.toFixed(2), words, scenes, captions, music };
+  return { fps: 30, totalSec, wps: +wps.toFixed(2), words, scenes, captions, music, retentionCurve };
 }
+
 
 export function framesFromDuration(duration: number): number {
   if (duration <= 5) return 2;

@@ -305,8 +305,8 @@ export async function generateCreative(
     return engineGenerate(perFrame, controller.signal).catch(() => null);
   });
 
-  // Narração em paralelo com as imagens
-  const script = mode === "video" ? buildNarrationScript(body) : "";
+  // Narração em paralelo com as imagens — reinterpretada pela IA Narradora
+  const script = mode === "video" ? await buildAiNarration(body, controller.signal) : "";
   const voice: Voice = body.voice ?? "nova";
   const lovableKey = process.env.LOVABLE_API_KEY;
   const audioTask =

@@ -263,6 +263,7 @@ function VideoPanel() {
         scenes: json.images,
         targetDuration: duration,
         audioDataUrl: json.audio?.dataUrl ?? null,
+        script: json.script ?? "",
         canvas: canvasRef.current!,
       });
       setVideoUrl(url);

@@ -56,7 +56,7 @@ export const Route = createFileRoute("/api/creative-image")({
         const duration = Math.max(5, Math.min(60, Math.floor(body.duration ?? 10)));
         const frames =
           mode === "video"
-            ? Math.max(2, Math.min(4, Math.floor(body.frames ?? framesFromDuration(duration))))
+            ? Math.max(2, Math.min(15, Math.floor(body.frames ?? framesFromDuration(duration))))
             : 1;
 
         // Créditos

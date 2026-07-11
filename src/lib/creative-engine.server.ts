@@ -101,6 +101,16 @@ export type DirectorTimeline = {
   retentionCurve: Array<{ at: number; score: number }>;
 };
 
+type BriefAnalysis = {
+  objective: string;
+  niche: string;
+  audience: string;
+  emotion: string;
+  cta: string;
+  keywords: string[];
+  requiresNexoraDevice: boolean;
+};
+
 const EMPHASIS_RE = /^(agora|hoje|grátis|nunca|sempre|urgente|último|única?|garantido|imperdível|explode|dobrar|triplicar|zero|100%|novo|segredo|prova|resultado|transforma)$/i;
 
 // Cérebro decide o papel narrativo de cada cena a partir da posição relativa.
@@ -226,10 +236,7 @@ function buildDirectorTimeline(script: string, sceneCount: number, totalSec: num
 
 
 export function framesFromDuration(duration: number): number {
-  if (duration <= 5) return 2;
-  if (duration <= 10) return 3;
-  if (duration <= 20) return 4;
-  return 4;
+  return Math.max(2, Math.min(15, Math.ceil(duration / 4)));
 }
 
 function splitNarration(text: string, frames: number): string[] {
@@ -260,12 +267,45 @@ function cleanForSpeech(text: string): string {
 }
 
 function buildNarrationScript(b: CreativeBody): string {
-  const parts: string[] = [];
-  if (b.audience) parts.push(`${b.audience}, presta atenção.`);
-  parts.push(b.prompt.trim().replace(/\s+/g, " "));
+  const analysis = analyzeBrief(b);
+  const raw = cleanForSpeech(b.prompt.trim().replace(/\s+/g, " "));
+  const meaning = raw
+    .split(/(?<=[.!?])\s+/)
+    .filter(Boolean)
+    .slice(0, 5)
+    .map((s) => s.replace(/^eu quero\s+/i, "").replace(/^crie\s+/i, ""))
+    .join(" ");
+  const parts: string[] = [
+    analysis.audience ? `${analysis.audience}, presta atenção.` : `Se você atua em ${analysis.niche}, atenção.`,
+    meaning || `Existe uma forma mais simples de vender mais no ${analysis.niche}.`,
+  ];
+  if (analysis.requiresNexoraDevice) parts.push("Com a Nexora, sua presença digital aparece pronta em notebook, monitor e celular.");
   if (b.offer) parts.push(`${b.offer}.`);
-  if (b.cta) parts.push(`${b.cta}.`);
+  parts.push(analysis.cta);
   return cleanForSpeech(parts.join(" "));
+}
+
+function analyzeBrief(b: CreativeBody): BriefAnalysis {
+  const text = `${b.prompt} ${b.niche ?? ""} ${b.objective ?? ""} ${b.product ?? ""} ${b.offer ?? ""}`.toLowerCase();
+  const niche = b.niche ||
+    (/barbear|barbeir|corte/.test(text) ? "barbearia" :
+    /restaurante|pizza|food|delivery|cozinha|pedido/.test(text) ? "restaurante" :
+    /imobili|corret|casa|apartamento|imóvel|imovel/.test(text) ? "imobiliária" :
+    /marketing|campanha|anúncio|anuncio|tráfego|trafego/.test(text) ? "marketing" :
+    /curso|infoproduto|mentoria|aula/.test(text) ? "infoproduto" :
+    /loja|ecommerce|e-commerce|produto/.test(text) ? "e-commerce" : "negócios");
+  const objective = b.objective || (/lead|cliente/.test(text) ? "gerar clientes" : /venda|compr/.test(text) ? "vender" : "reter atenção e converter");
+  const emotion = /urgente|última|ultimo|perde|problema|dor/.test(text) ? "urgência" : /premium|luxo|autoridade/.test(text) ? "autoridade" : "curiosidade";
+  const keywords = extractPunchWords(`${b.prompt} ${b.offer ?? ""}`, 6).split(/\s+/).filter(Boolean);
+  return {
+    objective,
+    niche,
+    audience: b.audience || "empreendedores",
+    emotion,
+    cta: b.cta || (objective === "vender" ? "Acesse agora e comece a vender mais." : "Comece agora."),
+    keywords,
+    requiresNexoraDevice: /nexora|site|landing|página|pagina|dashboard|plataforma|automação|automacao|editor/.test(text),
+  };
 }
 
 // ==========================================================================

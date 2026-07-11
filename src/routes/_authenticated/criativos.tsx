@@ -387,10 +387,11 @@ async function composeVideo(opts: {
   scenes: Scene[];
   targetDuration: number;
   audioDataUrl: string | null;
+  script?: string;
   canvas: HTMLCanvasElement;
 }): Promise<{ url: string; ext: "mp4" | "webm" }> {
 
-  const { scenes, targetDuration, audioDataUrl, canvas } = opts;
+  const { scenes, targetDuration, audioDataUrl, script, canvas } = opts;
   const ctx = canvas.getContext("2d", { alpha: false })!;
 
   // Narração: prioridade 1 = áudio pronto (dataUrl); prioridade 2 = SpeechSynthesis

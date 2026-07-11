@@ -390,9 +390,8 @@ async function composeVideo(opts: {
   const { scenes, targetDuration, audioDataUrl, canvas } = opts;
   const ctx = canvas.getContext("2d", { alpha: false })!;
 
-  if (!audioDataUrl) throw new Error("A narração é obrigatória. Gere novamente.");
-
-  // Prepara áudio (voz Nexora)
+  // Narração: prioridade 1 = áudio pronto (dataUrl); prioridade 2 = SpeechSynthesis
+  // nativa do navegador (Cérebro Nexora, zero IA externa, zero créditos).
   let audioEl: HTMLAudioElement | null = null;
   const totalSeconds = targetDuration;
   const audioTracks: MediaStreamTrack[] = [];

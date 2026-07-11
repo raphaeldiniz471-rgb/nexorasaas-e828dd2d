@@ -38,7 +38,97 @@ export type CreativeResult = {
   voice?: Voice;
   script?: string;
   audio?: { dataUrl: string; mime: string } | null;
+  director?: DirectorTimeline;
 };
+
+export type DirectorWord = { word: string; start: number; end: number; emphasis: boolean };
+export type DirectorScene = {
+  index: number;
+  start: number;
+  end: number;
+  cut: "hard" | "match" | "whip" | "cross";
+  zoom: { from: number; to: number; ease: "linear" | "easeOut" | "easeIn" };
+  speed: number;
+  effects: string[];
+  transitionIn: string;
+  transitionOut: string;
+  caption: string;
+};
+export type DirectorTimeline = {
+  fps: number;
+  totalSec: number;
+  wps: number;
+  words: DirectorWord[];
+  scenes: DirectorScene[];
+  captions: Array<{ start: number; end: number; text: string }>;
+  music: { mood: string; bpm: number; cues: Array<{ at: number; action: "drop" | "build" | "cut" | "riser" }> };
+};
+
+const EMPHASIS_RE = /^(agora|hoje|grátis|nunca|sempre|urgente|último|única?|garantido|imperdível|explode|dobrar|triplicar|zero|100%|novo|segredo|prova|resultado|transforma)$/i;
+
+function buildDirectorTimeline(script: string, sceneCount: number, totalSec: number): DirectorTimeline {
+  const tokens = script.split(/\s+/).filter(Boolean);
+  const wps = tokens.length > 0 ? tokens.length / Math.max(1, totalSec) : 2.6;
+  const perWord = 1 / Math.max(0.1, wps);
+  const words: DirectorWord[] = tokens.map((w, i) => ({
+    word: w,
+    start: +(i * perWord).toFixed(3),
+    end: +((i + 1) * perWord).toFixed(3),
+    emphasis: EMPHASIS_RE.test(w.replace(/[.,!?;:"']/g, "")),
+  }));
+  const sceneLen = totalSec / Math.max(1, sceneCount);
+  const cuts: DirectorScene["cut"][] = ["hard", "match", "whip", "cross"];
+  const transitions = ["whip-pan", "zoom-punch", "cut", "slide-up", "flash", "mask-reveal"];
+  const effectsPool = ["grain", "glow", "chromatic", "shake", "light-leak", "vignette", "parallax"];
+  const scenes: DirectorScene[] = Array.from({ length: sceneCount }, (_, i) => {
+    const start = +(i * sceneLen).toFixed(3);
+    const end = +((i + 1) * sceneLen).toFixed(3);
+    const zoomFrom = 1 + (i % 2 === 0 ? 0 : 0.08);
+    const zoomTo = zoomFrom + 0.12 + (i % 3) * 0.04;
+    return {
+      index: i,
+      start,
+      end,
+      cut: cuts[i % cuts.length],
+      zoom: { from: +zoomFrom.toFixed(3), to: +zoomTo.toFixed(3), ease: i % 2 ? "easeOut" : "easeIn" },
+      speed: i === 0 ? 1.05 : i === sceneCount - 1 ? 0.95 : 1,
+      effects: [effectsPool[i % effectsPool.length], effectsPool[(i + 2) % effectsPool.length]],
+      transitionIn: transitions[i % transitions.length],
+      transitionOut: transitions[(i + 1) % transitions.length],
+      caption: "",
+    };
+  });
+  // Caption chunks: 1-3 palavras por bloco, sincronizado com a fala.
+  const captions: DirectorTimeline["captions"] = [];
+  const chunkSize = 3;
+  for (let i = 0; i < words.length; i += chunkSize) {
+    const chunk = words.slice(i, i + chunkSize);
+    if (!chunk.length) break;
+    captions.push({
+      start: chunk[0].start,
+      end: chunk[chunk.length - 1].end,
+      text: chunk.map((w) => w.word).join(" "),
+    });
+  }
+  // Anexa legenda dominante de cada cena
+  for (const s of scenes) {
+    const inside = captions.filter((c) => c.start >= s.start && c.start < s.end);
+    s.caption = inside.map((c) => c.text).join(" ").slice(0, 90);
+  }
+  // Cues musicais: build no início, drop no primeiro pico de retenção, cut no CTA.
+  const cutAt = Math.max(0, totalSec - Math.min(2.5, totalSec * 0.15));
+  const music: DirectorTimeline["music"] = {
+    mood: totalSec <= 15 ? "energetic-hyperpop" : "cinematic-uplift",
+    bpm: totalSec <= 15 ? 128 : 100,
+    cues: [
+      { at: 0, action: "build" },
+      { at: +(totalSec * 0.35).toFixed(2), action: "riser" },
+      { at: +(totalSec * 0.5).toFixed(2), action: "drop" },
+      { at: +cutAt.toFixed(2), action: "cut" },
+    ],
+  };
+  return { fps: 30, totalSec, wps: +wps.toFixed(2), words, scenes, captions, music };
+}
 
 export function framesFromDuration(duration: number): number {
   if (duration <= 5) return 2;
@@ -379,6 +469,7 @@ export async function generateCreative(
   }));
 
   const audio = await audioTask.catch(() => null);
+  const director = buildDirectorTimeline(script, generated.length, duration);
 
   return {
     engine: "Nexora Creative Engine",
@@ -390,5 +481,6 @@ export async function generateCreative(
     voice,
     script,
     audio,
+    director,
   };
 }

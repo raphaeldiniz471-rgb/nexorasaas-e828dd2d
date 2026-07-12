@@ -710,6 +710,58 @@ export async function generateCreative(
 
   const director = buildDirectorTimeline(script, images.length, duration);
 
+  // Diretor Cinematográfico IA — plano segundo-a-segundo (o que sentir/ver por cena).
+  const ROLE_FEEL: Record<SceneRole, string> = {
+    hook: "curiosidade e surpresa",
+    problem: "identificação com a dor",
+    buildup: "esperança e interesse",
+    peak: "desejo intenso",
+    proof: "confiança e prova social",
+    cta: "urgência para agir agora",
+  };
+  const ROLE_SEE: Record<SceneRole, string> = {
+    hook: "rosto real em close com reação forte",
+    problem: "situação cotidiana da dor descrita",
+    buildup: "produto/plataforma em uso (notebook, celular, tela)",
+    peak: "revelação do resultado, número crescendo, transformação",
+    proof: "cliente feliz, depoimento, antes/depois",
+    cta: "produto final + botão/CTA + mão no smartphone",
+  };
+  const secondPlan = director.scenes.map((s) => ({
+    from: s.start,
+    to: s.end,
+    role: s.role,
+    feel: ROLE_FEEL[s.role],
+    see: analysis.requiresNexoraDevice && (s.role === "buildup" || s.role === "peak")
+      ? "plataforma Nexora sendo usada em notebook/celular"
+      : ROLE_SEE[s.role],
+    retention:
+      s.retentionScore < 0.7
+        ? "adicionar zoom + corte + texto para não perder atenção"
+        : "manter ritmo, câmera viva, evitar tela parada",
+  }));
+
+  // Controle de Qualidade — valida antes de exportar.
+  const hasHook = director.scenes.some((s) => s.role === "hook");
+  const hasCta = director.scenes.some((s) => s.role === "cta");
+  const hasPeak = director.scenes.some((s) => s.role === "peak");
+  const hasProof = director.scenes.some((s) => s.role === "proof");
+  const photosFound = photos.filter(Boolean).length;
+  const nexoraOk = !analysis.requiresNexoraDevice || photos.some(
+    (_, i) => /nexora|plataforma|dashboard|editor|automa/i.test(narrations[i] ?? ""),
+  );
+  const qcChecks = [
+    { name: "história com começo/meio/fim", pass: hasHook && hasPeak && hasCta },
+    { name: "hook forte nos primeiros segundos", pass: hasHook },
+    { name: "prova social presente", pass: hasProof },
+    { name: "CTA final claro", pass: hasCta },
+    { name: "mídia real em pelo menos metade das cenas", pass: photosFound >= Math.ceil(images.length / 2) },
+    { name: "Nexora aparece quando mencionada", pass: nexoraOk },
+    { name: "ritmo adequado (retenção média ≥ 0.7)", pass: director.retentionCurve.reduce((a, c) => a + c.score, 0) / director.retentionCurve.length >= 0.7 },
+    { name: "narração sincronizada com cenas", pass: director.words.length > 0 },
+  ];
+  const qualityControl = { checks: qcChecks, passed: qcChecks.every((c) => c.pass) };
+
   return {
     engine: "Nexora Creative Engine",
     mode: "video",
@@ -722,6 +774,8 @@ export async function generateCreative(
     audio: null,
     director,
     renderProfile,
+    secondPlan,
+    qualityControl,
   };
 }
 

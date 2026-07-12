@@ -294,15 +294,42 @@ function buildNarrationScript(b: CreativeBody): string {
   return cleanForSpeech(parts.join(" "));
 }
 
+// Banco de referências visuais ultra-realistas por nicho (queries curadas Pexels).
+// Ampliar aqui = melhora imediata de qualidade sem tocar em nenhuma IA externa.
+const NICHE_REFERENCES: Record<string, { keywords: string[]; queries: string[] }> = {
+  barbearia:   { keywords: ["barbear","barbeir","corte","cabelo","bigode","navalha"], queries: ["professional barber shop portrait","stylish man haircut close up","barber working cinematic"] },
+  restaurante: { keywords: ["restaurante","pizza","food","delivery","cozinha","pedido","chef","hamburguer","comida"], queries: ["gourmet food plating 4k","chef cooking cinematic","fine dining table close up"] },
+  imobiliaria: { keywords: ["imobili","corret","casa","apartamento","imóvel","imovel","aluguel"], queries: ["luxury modern house interior","real estate handshake","modern apartment sunset"] },
+  marketing:   { keywords: ["marketing","campanha","anúncio","anuncio","tráfego","trafego","ads"], queries: ["marketing team meeting laptop","social media workspace","analytics dashboard 4k"] },
+  infoproduto: { keywords: ["curso","infoproduto","mentoria","aula","ebook","treinamento"], queries: ["online course laptop cinematic","confident coach camera","study notebook cinematic"] },
+  ecommerce:   { keywords: ["loja","ecommerce","e-commerce","produto","dropshipping","checkout"], queries: ["ecommerce packaging brand","product photography studio","online shopping cinematic"] },
+  fitness:     { keywords: ["academia","fitness","musculação","musculacao","treino","personal","emagrecer","dieta"], queries: ["athletic training gym 4k","fitness workout cinematic","personal trainer coaching"] },
+  estetica:    { keywords: ["estética","estetica","beleza","skincare","botox","limpeza de pele"], queries: ["luxury skincare treatment","aesthetics clinic professional","beauty salon cinematic portrait"] },
+  saude:       { keywords: ["clínica","clinica","médico","medico","dentista","odonto","psic","terapia","saúde","saude"], queries: ["modern clinic doctor 4k","healthcare consultation warm light","dental clinic cinematic"] },
+  moda:        { keywords: ["moda","fashion","roupas","boutique","estilo","modelo","desfile"], queries: ["fashion editorial studio 4k","stylish model portrait","boutique clothing cinematic"] },
+  automotivo:  { keywords: ["carro","automóvel","automovel","oficina","funilaria","mecânico","mecanico"], queries: ["luxury car detail 4k","auto workshop cinematic","modern car showroom"] },
+  advocacia:   { keywords: ["advocacia","advogado","jurídico","juridico","direito"], queries: ["law office professional portrait","lawyer client meeting","legal books close up"] },
+  tecnologia:  { keywords: ["software","saas","tech","aplicativo","app","desenvolvedor"], queries: ["software developer workspace 4k","tech startup team","laptop code cinematic"] },
+  eventos:     { keywords: ["evento","casamento","festa","aniversário","aniversario","decoração","decoracao"], queries: ["elegant wedding cinematic","event decoration luxury","celebration golden hour"] },
+  educacao:    { keywords: ["escola","aula","professor","estudante","universidade"], queries: ["student studying cinematic","teacher classroom warm light","library 4k"] },
+  pet:         { keywords: ["pet","cachorro","gato","veterinário","veterinario","petshop"], queries: ["happy dog portrait 4k","veterinary clinic cinematic","pet grooming professional"] },
+  viagem:      { keywords: ["viagem","turismo","hotel","pousada","passagem","destino"], queries: ["luxury travel destination 4k","boutique hotel cinematic","traveler golden hour"] },
+  financas:    { keywords: ["finanças","financas","investimento","trader","bolsa","cripto","dinheiro"], queries: ["financial analyst screens","business portrait 4k","money success cinematic"] },
+  pessoas:     { keywords: ["jovem","pessoa","homem","mulher","sorrindo","retrato","rosto","face"], queries: ["young person smiling portrait 4k","natural light portrait cinematic","authentic smile close up"] },
+  negocios:    { keywords: [], queries: ["professional business portrait 4k","modern office cinematic","entrepreneur natural light"] },
+};
+
+function detectNiche(text: string): string {
+  const t = text.toLowerCase();
+  for (const [name, ref] of Object.entries(NICHE_REFERENCES)) {
+    if (ref.keywords.some((k) => t.includes(k))) return name;
+  }
+  return "negocios";
+}
+
 function analyzeBrief(b: CreativeBody): BriefAnalysis {
   const text = `${b.prompt} ${b.niche ?? ""} ${b.objective ?? ""} ${b.product ?? ""} ${b.offer ?? ""}`.toLowerCase();
-  const niche = b.niche ||
-    (/barbear|barbeir|corte/.test(text) ? "barbearia" :
-    /restaurante|pizza|food|delivery|cozinha|pedido/.test(text) ? "restaurante" :
-    /imobili|corret|casa|apartamento|imóvel|imovel/.test(text) ? "imobiliária" :
-    /marketing|campanha|anúncio|anuncio|tráfego|trafego/.test(text) ? "marketing" :
-    /curso|infoproduto|mentoria|aula/.test(text) ? "infoproduto" :
-    /loja|ecommerce|e-commerce|produto/.test(text) ? "e-commerce" : "negócios");
+  const niche = b.niche || detectNiche(text);
   const objective = b.objective || (/lead|cliente/.test(text) ? "gerar clientes" : /venda|compr/.test(text) ? "vender" : "reter atenção e converter");
   const emotion = /urgente|última|ultimo|perde|problema|dor/.test(text) ? "urgência" : /premium|luxo|autoridade/.test(text) ? "autoridade" : "curiosidade";
   const keywords = extractPunchWords(`${b.prompt} ${b.offer ?? ""}`, 6).split(/\s+/).filter(Boolean);
@@ -442,13 +469,14 @@ async function fetchPexelsPhotos(
   }
 }
 
-function buildPhotoQuery(b: CreativeBody): string {
+function buildPhotoQuery(b: CreativeBody, sceneIndex = 0): string {
   const a = analyzeBrief(b);
+  const ref = NICHE_REFERENCES[a.niche] ?? NICHE_REFERENCES.negocios;
+  const curated = ref.queries[sceneIndex % ref.queries.length];
   const raw = b.prompt.replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
   const stop = /^(uma?|umas?|uns?|o|a|os|as|de|da|do|das|dos|para|com|em|no|na|nos|nas|que|quero|crie|criar|fazer|faz|gerar|preciso|meu|minha|nosso|nossa)$/i;
-  const words = raw.split(" ").filter((w) => w.length >= 3 && !stop.test(w)).slice(0, 8);
-  const extra = [a.niche !== "negócios" ? a.niche : "", b.audience ?? ""].filter(Boolean).join(" ");
-  return [words.join(" "), extra].filter(Boolean).join(" ").trim() || a.niche;
+  const words = raw.split(" ").filter((w) => w.length >= 4 && !stop.test(w)).slice(0, 3);
+  return [words.join(" "), curated].filter(Boolean).join(" ").trim() || curated;
 }
 
 // Storyboard cinematográfico 4K determinístico (SVG vetorial → data URL).
@@ -554,7 +582,15 @@ export async function generateCreative(
 
   // Cérebro escolhe: fotos reais do Pexels (banco livre) quando disponível.
   // Fallback: pictograma vetorial. Nunca chama IA. Zero créditos Lovable.
-  const photos = await fetchPexelsPhotos(buildPhotoQuery(enrichedBody), frames, aspect);
+  // Uma query curada por cena, variando o ângulo (retrato → detalhe → wide).
+  const queries = Array.from({ length: frames }, (_, i) => buildPhotoQuery(enrichedBody, i));
+  const uniqueQueries = Array.from(new Set(queries));
+  const photoPools = await Promise.all(uniqueQueries.map((q) => fetchPexelsPhotos(q, 3, aspect)));
+  const poolByQuery = new Map(uniqueQueries.map((q, i) => [q, photoPools[i]]));
+  const photos: (string | undefined)[] = queries.map((q, i) => {
+    const pool = poolByQuery.get(q) ?? [];
+    return pool[i % Math.max(1, pool.length)];
+  });
 
   const images = Array.from({ length: frames }, (_, i) => {
     const role = decideRole(i, frames);

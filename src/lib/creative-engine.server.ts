@@ -452,8 +452,32 @@ function visualSubjectSvg(b: CreativeBody, w: number, h: number, accent: string,
   return `<g transform="translate(0 ${index % 2 ? h * 0.015 : 0})">${person}${device}${phone}${niche}</g>`;
 }
 
-// Mídia real via Openverse (keyless, agrega Wikimedia/Flickr sob CC).
-// ZERO IA externa, ZERO créditos Lovable. Tenta 3 variações de query até achar.
+// Mídia real via Pexels (API oficial, chave em PEXELS_API_KEY) com fallback keyless Openverse.
+// ZERO IA externa, ZERO créditos Lovable — apenas a biblioteca de referências da Pexels.
+async function pexelsOnce(q: string, aspect: CreativeBody["aspect"]): Promise<string | undefined> {
+  const key = process.env.PEXELS_API_KEY;
+  if (!key) return undefined;
+  try {
+    const u = new URL("https://api.pexels.com/v1/search");
+    u.searchParams.set("query", q);
+    u.searchParams.set("per_page", "15");
+    u.searchParams.set("size", "large");
+    const orient = aspect === "9:16" || aspect === "4:5"
+      ? "portrait"
+      : aspect === "16:9" ? "landscape" : "square";
+    u.searchParams.set("orientation", orient);
+    const r = await fetch(u.toString(), {
+      headers: { Authorization: key, "User-Agent": "NexoraCreativeEngine/1.0" },
+      signal: AbortSignal.timeout(4500),
+    });
+    if (!r.ok) return undefined;
+    const j = (await r.json()) as {
+      photos?: Array<{ src?: { large2x?: string; large?: string; original?: string; portrait?: string; landscape?: string } }>;
+    };
+    const p = (j.photos ?? [])[0]?.src;
+    return p?.large2x || p?.original || p?.large || p?.portrait || p?.landscape;
+  } catch { return undefined; }
+}
 async function openverseOnce(q: string, aspect: CreativeBody["aspect"], strict: boolean): Promise<string | undefined> {
   try {
     const u = new URL("https://api.openverse.org/v1/images/");
@@ -481,11 +505,14 @@ async function fetchOpenverseImage(query: string, aspect: CreativeBody["aspect"]
   const core = words.slice(0, 3).join(" ");
   const first = words[0] || query;
   return (
+    (await pexelsOnce(core, aspect)) ||
+    (await pexelsOnce(first, aspect)) ||
     (await openverseOnce(core, aspect, true)) ||
     (await openverseOnce(core, aspect, false)) ||
     (await openverseOnce(first, aspect, false))
   );
 }
+
 
 // Query por cena: contexto do script > papel narrativo > nicho.
 function buildSceneQuery(analysis: BriefAnalysis, role: SceneRole, narration: string, i: number): string {

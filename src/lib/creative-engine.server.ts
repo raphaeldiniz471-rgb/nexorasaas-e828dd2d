@@ -582,7 +582,15 @@ export async function generateCreative(
 
   // Cérebro escolhe: fotos reais do Pexels (banco livre) quando disponível.
   // Fallback: pictograma vetorial. Nunca chama IA. Zero créditos Lovable.
-  const photos = await fetchPexelsPhotos(buildPhotoQuery(enrichedBody), frames, aspect);
+  // Uma query curada por cena, variando o ângulo (retrato → detalhe → wide).
+  const queries = Array.from({ length: frames }, (_, i) => buildPhotoQuery(enrichedBody, i));
+  const uniqueQueries = Array.from(new Set(queries));
+  const photoPools = await Promise.all(uniqueQueries.map((q) => fetchPexelsPhotos(q, 3, aspect)));
+  const poolByQuery = new Map(uniqueQueries.map((q, i) => [q, photoPools[i]]));
+  const photos: (string | undefined)[] = queries.map((q, i) => {
+    const pool = poolByQuery.get(q) ?? [];
+    return pool[i % Math.max(1, pool.length)];
+  });
 
   const images = Array.from({ length: frames }, (_, i) => {
     const role = decideRole(i, frames);

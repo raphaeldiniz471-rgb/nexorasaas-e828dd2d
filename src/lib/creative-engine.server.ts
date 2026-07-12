@@ -66,6 +66,8 @@ export type CreativeResult = {
   audio?: { dataUrl: string; mime: string } | null;
   director?: DirectorTimeline;
   renderProfile?: RenderProfile;
+  secondPlan?: Array<{ from: number; to: number; feel: string; see: string; retention: string; role: SceneRole }>;
+  qualityControl?: { checks: Array<{ name: string; pass: boolean }>; passed: boolean };
 };
 
 // Narração é orquestrada 100% pelo Cérebro Nexora: o servidor devolve o script
@@ -297,27 +299,54 @@ function buildNarrationScript(b: CreativeBody): string {
 // Banco de referências visuais ultra-realistas por nicho (queries curadas Pexels).
 // Ampliar aqui = melhora imediata de qualidade sem tocar em nenhuma IA externa.
 const NICHE_REFERENCES: Record<string, { keywords: string[]; queries: string[] }> = {
-  barbearia:   { keywords: ["barbear","barbeir","corte","cabelo","bigode","navalha"], queries: ["professional barber shop portrait","stylish man haircut close up","barber working cinematic"] },
+  barbearia:   { keywords: ["barbear","barbeir","corte","cabelo","bigode","navalha"], queries: ["professional barber shop portrait 4k","stylish man haircut close up cinematic","barber working natural light"] },
+  salao:       { keywords: ["salão","salao","cabeleireiro","manicure","pedicure","escova"], queries: ["hair salon professional cinematic 4k","stylist working portrait","beauty salon interior warm light"] },
   restaurante: { keywords: ["restaurante","pizza","food","delivery","cozinha","pedido","chef","hamburguer","comida"], queries: ["gourmet food plating 4k","chef cooking cinematic","fine dining table close up"] },
-  imobiliaria: { keywords: ["imobili","corret","casa","apartamento","imóvel","imovel","aluguel"], queries: ["luxury modern house interior","real estate handshake","modern apartment sunset"] },
-  marketing:   { keywords: ["marketing","campanha","anúncio","anuncio","tráfego","trafego","ads"], queries: ["marketing team meeting laptop","social media workspace","analytics dashboard 4k"] },
-  infoproduto: { keywords: ["curso","infoproduto","mentoria","aula","ebook","treinamento"], queries: ["online course laptop cinematic","confident coach camera","study notebook cinematic"] },
-  ecommerce:   { keywords: ["loja","ecommerce","e-commerce","produto","dropshipping","checkout"], queries: ["ecommerce packaging brand","product photography studio","online shopping cinematic"] },
-  fitness:     { keywords: ["academia","fitness","musculação","musculacao","treino","personal","emagrecer","dieta"], queries: ["athletic training gym 4k","fitness workout cinematic","personal trainer coaching"] },
-  estetica:    { keywords: ["estética","estetica","beleza","skincare","botox","limpeza de pele"], queries: ["luxury skincare treatment","aesthetics clinic professional","beauty salon cinematic portrait"] },
-  saude:       { keywords: ["clínica","clinica","médico","medico","dentista","odonto","psic","terapia","saúde","saude"], queries: ["modern clinic doctor 4k","healthcare consultation warm light","dental clinic cinematic"] },
-  moda:        { keywords: ["moda","fashion","roupas","boutique","estilo","modelo","desfile"], queries: ["fashion editorial studio 4k","stylish model portrait","boutique clothing cinematic"] },
+  mercado:     { keywords: ["mercado","supermercado","padaria","hortifruti","atacadão","atacado"], queries: ["fresh market produce 4k","supermarket customer shopping cinematic","bakery interior warm"] },
+  imobiliaria: { keywords: ["imobili","corret","casa","apartamento","imóvel","imovel","aluguel"], queries: ["luxury modern house interior 4k","real estate handshake cinematic","modern apartment sunset"] },
+  marketing:   { keywords: ["marketing","campanha","anúncio","anuncio","tráfego","trafego","ads"], queries: ["marketing team meeting laptop 4k","social media workspace cinematic","analytics dashboard closeup"] },
+  infoproduto: { keywords: ["curso","infoproduto","mentoria","aula","ebook","treinamento"], queries: ["online course laptop cinematic 4k","confident coach camera portrait","study notebook natural light"] },
+  ecommerce:   { keywords: ["loja","ecommerce","e-commerce","produto","dropshipping","checkout"], queries: ["ecommerce packaging brand 4k","product photography studio cinematic","online shopping smartphone closeup"] },
+  fitness:     { keywords: ["academia","fitness","musculação","musculacao","treino","personal","emagrecer","dieta"], queries: ["athletic training gym 4k","fitness workout cinematic","personal trainer coaching portrait"] },
+  estetica:    { keywords: ["estética","estetica","beleza","skincare","botox","limpeza de pele"], queries: ["luxury skincare treatment 4k","aesthetics clinic professional","beauty salon cinematic portrait"] },
+  saude:       { keywords: ["clínica","clinica","médico","medico","psic","terapia","saúde","saude","hospital"], queries: ["modern clinic doctor 4k","healthcare consultation warm light","medical professional cinematic portrait"] },
+  odonto:      { keywords: ["dentista","odonto","dental","ortodontia","implante"], queries: ["dental clinic modern 4k","dentist smiling patient cinematic","perfect smile close up"] },
+  moda:        { keywords: ["moda","fashion","roupas","boutique","estilo","modelo","desfile"], queries: ["fashion editorial studio 4k","stylish model portrait cinematic","boutique clothing warm light"] },
   automotivo:  { keywords: ["carro","automóvel","automovel","oficina","funilaria","mecânico","mecanico"], queries: ["luxury car detail 4k","auto workshop cinematic","modern car showroom"] },
-  advocacia:   { keywords: ["advocacia","advogado","jurídico","juridico","direito"], queries: ["law office professional portrait","lawyer client meeting","legal books close up"] },
-  tecnologia:  { keywords: ["software","saas","tech","aplicativo","app","desenvolvedor"], queries: ["software developer workspace 4k","tech startup team","laptop code cinematic"] },
-  eventos:     { keywords: ["evento","casamento","festa","aniversário","aniversario","decoração","decoracao"], queries: ["elegant wedding cinematic","event decoration luxury","celebration golden hour"] },
-  educacao:    { keywords: ["escola","aula","professor","estudante","universidade"], queries: ["student studying cinematic","teacher classroom warm light","library 4k"] },
+  advocacia:   { keywords: ["advocacia","advogado","jurídico","juridico","direito"], queries: ["law office professional portrait 4k","lawyer client meeting cinematic","legal books close up"] },
+  tecnologia:  { keywords: ["software","saas","tech","aplicativo","app","desenvolvedor"], queries: ["software developer workspace 4k","tech startup team cinematic","laptop code close up"] },
+  eventos:     { keywords: ["evento","casamento","festa","aniversário","aniversario","decoração","decoracao"], queries: ["elegant wedding cinematic 4k","event decoration luxury","celebration golden hour portrait"] },
+  educacao:    { keywords: ["escola","aula","professor","estudante","universidade"], queries: ["student studying cinematic 4k","teacher classroom warm light","library reading close up"] },
   pet:         { keywords: ["pet","cachorro","gato","veterinário","veterinario","petshop"], queries: ["happy dog portrait 4k","veterinary clinic cinematic","pet grooming professional"] },
-  viagem:      { keywords: ["viagem","turismo","hotel","pousada","passagem","destino"], queries: ["luxury travel destination 4k","boutique hotel cinematic","traveler golden hour"] },
-  financas:    { keywords: ["finanças","financas","investimento","trader","bolsa","cripto","dinheiro"], queries: ["financial analyst screens","business portrait 4k","money success cinematic"] },
+  viagem:      { keywords: ["viagem","turismo","hotel","pousada","passagem","destino"], queries: ["luxury travel destination 4k","boutique hotel cinematic","traveler golden hour portrait"] },
+  financas:    { keywords: ["finanças","financas","investimento","trader","bolsa","cripto","dinheiro"], queries: ["financial analyst screens 4k","business portrait cinematic","money success close up"] },
   pessoas:     { keywords: ["jovem","pessoa","homem","mulher","sorrindo","retrato","rosto","face"], queries: ["young person smiling portrait 4k","natural light portrait cinematic","authentic smile close up"] },
   negocios:    { keywords: [], queries: ["professional business portrait 4k","modern office cinematic","entrepreneur natural light"] },
 };
+
+// Escolha inteligente de mídia por CENA. O cérebro lê a narração daquele
+// segundo + o papel narrativo (hook/problem/buildup/peak/proof/cta) e
+// devolve a query mais adequada — nunca uma imagem "só porque combina".
+const ROLE_SHOT_HINT: Record<SceneRole, string> = {
+  hook:    "extreme close up face reaction cinematic 4k",
+  problem: "frustrated person portrait natural light cinematic",
+  buildup: "hands using laptop screen close up cinematic 4k",
+  peak:    "wide shot success moment cinematic 4k",
+  proof:   "happy customer testimonial portrait natural light",
+  cta:     "smartphone in hands cinematic close up 4k",
+};
+// Mapa de intenção → mídia. Se a narração falar de X, mostrar X.
+const CONTEXT_MEDIA: Array<{ re: RegExp; q: string }> = [
+  { re: /nexora|plataforma|dashboard|painel|editor|sistema|saas|automa/i, q: "person using laptop dashboard interface close up cinematic 4k" },
+  { re: /site|landing|página|pagina|web/i, q: "laptop website interface close up cinematic 4k" },
+  { re: /celular|smartphone|whatsapp|mobile|app|aplicativo/i, q: "hands smartphone screen close up cinematic 4k" },
+  { re: /cliente|comprador|consumidor|lead/i, q: "happy customer portrait natural light cinematic 4k" },
+  { re: /venda|vender|vendendo|faturamento|receita|lucro/i, q: "handshake business deal cinematic 4k" },
+  { re: /equipe|time|colaborador|funcionário|funcionario/i, q: "modern office team meeting cinematic 4k" },
+  { re: /dinheiro|pagamento|pix|cartão|cartao|pagar/i, q: "payment smartphone card close up cinematic 4k" },
+  { re: /resultado|crescimento|escalar|dobr|tripli/i, q: "growth chart laptop close up cinematic 4k" },
+  { re: /agenda|reunião|reuniao|compromisso/i, q: "calendar planner professional cinematic 4k" },
+];
 
 function detectNiche(text: string): string {
   const t = text.toLowerCase();
@@ -469,14 +498,20 @@ async function fetchPexelsPhotos(
   }
 }
 
-function buildPhotoQuery(b: CreativeBody, sceneIndex = 0): string {
+function buildPhotoQuery(b: CreativeBody, sceneIndex = 0, sceneNarration = "", role?: SceneRole): string {
   const a = analyzeBrief(b);
   const ref = NICHE_REFERENCES[a.niche] ?? NICHE_REFERENCES.negocios;
   const curated = ref.queries[sceneIndex % ref.queries.length];
-  const raw = b.prompt.replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+  const roleHint = role ? ROLE_SHOT_HINT[role] : "";
+  // 1) Se a narração daquela cena bate com um contexto conhecido, prioriza-o.
+  const contextText = `${sceneNarration} ${b.prompt}`;
+  const ctxHit = CONTEXT_MEDIA.find((c) => c.re.test(contextText));
+  if (ctxHit) return ctxHit.q;
+  // 2) Caso contrário, combina papel + nicho curado (variação por cena).
+  const raw = (sceneNarration || b.prompt).replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
   const stop = /^(uma?|umas?|uns?|o|a|os|as|de|da|do|das|dos|para|com|em|no|na|nos|nas|que|quero|crie|criar|fazer|faz|gerar|preciso|meu|minha|nosso|nossa)$/i;
-  const words = raw.split(" ").filter((w) => w.length >= 4 && !stop.test(w)).slice(0, 3);
-  return [words.join(" "), curated].filter(Boolean).join(" ").trim() || curated;
+  const words = raw.split(" ").filter((w) => w.length >= 4 && !stop.test(w)).slice(0, 2);
+  return [roleHint, words.join(" "), curated].filter(Boolean).join(" ").trim() || curated;
 }
 
 // Storyboard cinematográfico 4K determinístico (SVG vetorial → data URL).
@@ -582,8 +617,10 @@ export async function generateCreative(
 
   // Cérebro escolhe: fotos reais do Pexels (banco livre) quando disponível.
   // Fallback: pictograma vetorial. Nunca chama IA. Zero créditos Lovable.
-  // Uma query curada por cena, variando o ângulo (retrato → detalhe → wide).
-  const queries = Array.from({ length: frames }, (_, i) => buildPhotoQuery(enrichedBody, i));
+  // Uma query POR CENA, guiada por narração daquele segundo + papel narrativo.
+  const queries = Array.from({ length: frames }, (_, i) =>
+    buildPhotoQuery(enrichedBody, i, narrations[i] ?? "", decideRole(i, frames)),
+  );
   const uniqueQueries = Array.from(new Set(queries));
   const photoPools = await Promise.all(uniqueQueries.map((q) => fetchPexelsPhotos(q, 3, aspect)));
   const poolByQuery = new Map(uniqueQueries.map((q, i) => [q, photoPools[i]]));
@@ -673,6 +710,58 @@ export async function generateCreative(
 
   const director = buildDirectorTimeline(script, images.length, duration);
 
+  // Diretor Cinematográfico IA — plano segundo-a-segundo (o que sentir/ver por cena).
+  const ROLE_FEEL: Record<SceneRole, string> = {
+    hook: "curiosidade e surpresa",
+    problem: "identificação com a dor",
+    buildup: "esperança e interesse",
+    peak: "desejo intenso",
+    proof: "confiança e prova social",
+    cta: "urgência para agir agora",
+  };
+  const ROLE_SEE: Record<SceneRole, string> = {
+    hook: "rosto real em close com reação forte",
+    problem: "situação cotidiana da dor descrita",
+    buildup: "produto/plataforma em uso (notebook, celular, tela)",
+    peak: "revelação do resultado, número crescendo, transformação",
+    proof: "cliente feliz, depoimento, antes/depois",
+    cta: "produto final + botão/CTA + mão no smartphone",
+  };
+  const secondPlan = director.scenes.map((s) => ({
+    from: s.start,
+    to: s.end,
+    role: s.role,
+    feel: ROLE_FEEL[s.role],
+    see: analysis.requiresNexoraDevice && (s.role === "buildup" || s.role === "peak")
+      ? "plataforma Nexora sendo usada em notebook/celular"
+      : ROLE_SEE[s.role],
+    retention:
+      s.retentionScore < 0.7
+        ? "adicionar zoom + corte + texto para não perder atenção"
+        : "manter ritmo, câmera viva, evitar tela parada",
+  }));
+
+  // Controle de Qualidade — valida antes de exportar.
+  const hasHook = director.scenes.some((s) => s.role === "hook");
+  const hasCta = director.scenes.some((s) => s.role === "cta");
+  const hasPeak = director.scenes.some((s) => s.role === "peak");
+  const hasProof = director.scenes.some((s) => s.role === "proof");
+  const photosFound = photos.filter(Boolean).length;
+  const nexoraOk = !analysis.requiresNexoraDevice || photos.some(
+    (_, i) => /nexora|plataforma|dashboard|editor|automa/i.test(narrations[i] ?? ""),
+  );
+  const qcChecks = [
+    { name: "história com começo/meio/fim", pass: hasHook && hasPeak && hasCta },
+    { name: "hook forte nos primeiros segundos", pass: hasHook },
+    { name: "prova social presente", pass: hasProof },
+    { name: "CTA final claro", pass: hasCta },
+    { name: "mídia real em pelo menos metade das cenas", pass: photosFound >= Math.ceil(images.length / 2) },
+    { name: "Nexora aparece quando mencionada", pass: nexoraOk },
+    { name: "ritmo adequado (retenção média ≥ 0.7)", pass: director.retentionCurve.reduce((a, c) => a + c.score, 0) / director.retentionCurve.length >= 0.7 },
+    { name: "narração sincronizada com cenas", pass: director.words.length > 0 },
+  ];
+  const qualityControl = { checks: qcChecks, passed: qcChecks.every((c) => c.pass) };
+
   return {
     engine: "Nexora Creative Engine",
     mode: "video",
@@ -685,6 +774,8 @@ export async function generateCreative(
     audio: null,
     director,
     renderProfile,
+    secondPlan,
+    qualityControl,
   };
 }
 

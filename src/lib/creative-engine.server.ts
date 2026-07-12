@@ -589,9 +589,14 @@ export async function generateCreative(
       : 1;
   const narrations = mode === "video" ? splitNarration(script, frames) : [""];
 
-  // 100% cérebro Nexora: sem Pexels, sem IA externa, sem créditos Lovable.
-  // Todas as cenas são renderizadas pelo storyboard vetorial interno.
-  const photos: (string | undefined)[] = Array.from({ length: frames }, () => undefined);
+  // 100% cérebro Nexora + mídia real keyless via Openverse.
+  // Cada cena tem sua própria query, derivada do script + papel + nicho.
+  const sceneQueries = Array.from({ length: frames }, (_, i) =>
+    buildSceneQuery(analysis, decideRole(i, frames), narrations[i] || body.prompt, i),
+  );
+  const photos: (string | undefined)[] = await Promise.all(
+    sceneQueries.map((q) => fetchOpenverseImage(q, aspect)),
+  );
 
 
   const images = Array.from({ length: frames }, (_, i) => {
@@ -603,6 +608,7 @@ export async function generateCreative(
       narration: narrations[i] ?? "",
     };
   });
+
 
 
   const headline = (body.offer || body.product || body.prompt).slice(0, 80);

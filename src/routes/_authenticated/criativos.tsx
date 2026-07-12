@@ -526,6 +526,7 @@ async function composeVideo(opts: {
   if (speechUtt && typeof window !== "undefined" && "speechSynthesis" in window) {
     try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
   }
+  if (tabAudioStream) { tabAudioStream.getTracks().forEach((t) => { try { t.stop(); } catch { /* noop */ } }); }
   const blob = await done;
   return { url: URL.createObjectURL(blob), ext: picked.ext };
 }

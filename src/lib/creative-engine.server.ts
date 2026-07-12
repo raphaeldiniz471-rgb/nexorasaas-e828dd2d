@@ -453,26 +453,38 @@ function visualSubjectSvg(b: CreativeBody, w: number, h: number, accent: string,
 }
 
 // Mídia real via Openverse (keyless, agrega Wikimedia/Flickr sob CC).
-// ZERO IA externa, ZERO créditos Lovable. Uma chamada HTTP por cena.
-async function fetchOpenverseImage(query: string, aspect: CreativeBody["aspect"]): Promise<string | undefined> {
+// ZERO IA externa, ZERO créditos Lovable. Tenta 3 variações de query até achar.
+async function openverseOnce(q: string, aspect: CreativeBody["aspect"], strict: boolean): Promise<string | undefined> {
   try {
     const u = new URL("https://api.openverse.org/v1/images/");
-    u.searchParams.set("q", query);
-    u.searchParams.set("page_size", "8");
+    u.searchParams.set("q", q);
+    u.searchParams.set("page_size", "10");
     u.searchParams.set("mature", "false");
-    u.searchParams.set("size", "large");
-    if (aspect === "9:16" || aspect === "4:5") u.searchParams.set("aspect_ratio", "tall");
-    else if (aspect === "16:9") u.searchParams.set("aspect_ratio", "wide");
-    else if (aspect === "1:1") u.searchParams.set("aspect_ratio", "square");
+    if (strict) {
+      u.searchParams.set("size", "large");
+      if (aspect === "9:16" || aspect === "4:5") u.searchParams.set("aspect_ratio", "tall");
+      else if (aspect === "16:9") u.searchParams.set("aspect_ratio", "wide");
+      else if (aspect === "1:1") u.searchParams.set("aspect_ratio", "square");
+    }
     const r = await fetch(u.toString(), {
       headers: { "User-Agent": "NexoraCreativeEngine/1.0", Accept: "application/json" },
       signal: AbortSignal.timeout(4500),
     });
     if (!r.ok) return undefined;
     const j = (await r.json()) as { results?: Array<{ url?: string; thumbnail?: string }> };
-    const pick = (j.results ?? []).find((x) => x.url) ?? (j.results ?? [])[0];
+    const pick = (j.results ?? []).find((x) => x.url);
     return pick?.url || pick?.thumbnail;
   } catch { return undefined; }
+}
+async function fetchOpenverseImage(query: string, aspect: CreativeBody["aspect"]): Promise<string | undefined> {
+  const words = query.split(/\s+/).filter(Boolean);
+  const core = words.slice(0, 3).join(" ");
+  const first = words[0] || query;
+  return (
+    (await openverseOnce(core, aspect, true)) ||
+    (await openverseOnce(core, aspect, false)) ||
+    (await openverseOnce(first, aspect, false))
+  );
 }
 
 // Query por cena: contexto do script > papel narrativo > nicho.
@@ -483,6 +495,7 @@ function buildSceneQuery(analysis: BriefAnalysis, role: SceneRole, narration: st
   const nq = nicheRef.queries[i % nicheRef.queries.length];
   return `${nq} ${ROLE_SHOT_HINT[role]}`.slice(0, 140);
 }
+
 
 
 

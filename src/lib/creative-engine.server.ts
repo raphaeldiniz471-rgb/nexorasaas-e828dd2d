@@ -496,14 +496,20 @@ async function fetchPexelsPhotos(
   }
 }
 
-function buildPhotoQuery(b: CreativeBody, sceneIndex = 0): string {
+function buildPhotoQuery(b: CreativeBody, sceneIndex = 0, sceneNarration = "", role?: SceneRole): string {
   const a = analyzeBrief(b);
   const ref = NICHE_REFERENCES[a.niche] ?? NICHE_REFERENCES.negocios;
   const curated = ref.queries[sceneIndex % ref.queries.length];
-  const raw = b.prompt.replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+  const roleHint = role ? ROLE_SHOT_HINT[role] : "";
+  // 1) Se a narração daquela cena bate com um contexto conhecido, prioriza-o.
+  const contextText = `${sceneNarration} ${b.prompt}`;
+  const ctxHit = CONTEXT_MEDIA.find((c) => c.re.test(contextText));
+  if (ctxHit) return ctxHit.q;
+  // 2) Caso contrário, combina papel + nicho curado (variação por cena).
+  const raw = (sceneNarration || b.prompt).replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
   const stop = /^(uma?|umas?|uns?|o|a|os|as|de|da|do|das|dos|para|com|em|no|na|nos|nas|que|quero|crie|criar|fazer|faz|gerar|preciso|meu|minha|nosso|nossa)$/i;
-  const words = raw.split(" ").filter((w) => w.length >= 4 && !stop.test(w)).slice(0, 3);
-  return [words.join(" "), curated].filter(Boolean).join(" ").trim() || curated;
+  const words = raw.split(" ").filter((w) => w.length >= 4 && !stop.test(w)).slice(0, 2);
+  return [roleHint, words.join(" "), curated].filter(Boolean).join(" ").trim() || curated;
 }
 
 // Storyboard cinematográfico 4K determinístico (SVG vetorial → data URL).

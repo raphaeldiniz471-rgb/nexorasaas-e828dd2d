@@ -500,18 +500,37 @@ async function openverseOnce(q: string, aspect: CreativeBody["aspect"], strict: 
     return pick?.url || pick?.thumbnail;
   } catch { return undefined; }
 }
+async function urlToDataUrl(url: string): Promise<string | undefined> {
+  try {
+    const r = await fetch(url, {
+      headers: { "User-Agent": "NexoraCreativeEngine/1.0", Accept: "image/*" },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!r.ok) return undefined;
+    const ct = r.headers.get("content-type") || "image/jpeg";
+    const buf = new Uint8Array(await r.arrayBuffer());
+    if (!buf.byteLength) return undefined;
+    const b64 =
+      typeof Buffer !== "undefined"
+        ? Buffer.from(buf).toString("base64")
+        : btoa(String.fromCharCode(...buf));
+    return `data:${ct};base64,${b64}`;
+  } catch { return undefined; }
+}
 async function fetchOpenverseImage(query: string, aspect: CreativeBody["aspect"]): Promise<string | undefined> {
   const words = query.split(/\s+/).filter(Boolean);
   const core = words.slice(0, 3).join(" ");
   const first = words[0] || query;
-  return (
+  const url =
     (await pexelsOnce(core, aspect)) ||
     (await pexelsOnce(first, aspect)) ||
     (await openverseOnce(core, aspect, true)) ||
     (await openverseOnce(core, aspect, false)) ||
-    (await openverseOnce(first, aspect, false))
-  );
+    (await openverseOnce(first, aspect, false));
+  if (!url) return undefined;
+  return await urlToDataUrl(url);
 }
+
 
 
 // Query por cena: contexto do script > papel narrativo > nicho.

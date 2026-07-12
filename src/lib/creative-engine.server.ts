@@ -452,8 +452,39 @@ function visualSubjectSvg(b: CreativeBody, w: number, h: number, accent: string,
   return `<g transform="translate(0 ${index % 2 ? h * 0.015 : 0})">${person}${device}${phone}${niche}</g>`;
 }
 
-// Pexels e busca de fotos externas foram removidos: o cérebro agora renderiza
-// tudo internamente via storyboard vetorial (SVG). Sem IA externa, sem créditos.
+// Mídia real via Openverse (keyless, agrega Wikimedia/Flickr sob CC).
+// ZERO IA externa, ZERO créditos Lovable. Uma chamada HTTP por cena.
+async function fetchOpenverseImage(query: string, aspect: CreativeBody["aspect"]): Promise<string | undefined> {
+  try {
+    const u = new URL("https://api.openverse.org/v1/images/");
+    u.searchParams.set("q", query);
+    u.searchParams.set("page_size", "8");
+    u.searchParams.set("mature", "false");
+    u.searchParams.set("size", "large");
+    if (aspect === "9:16" || aspect === "4:5") u.searchParams.set("aspect_ratio", "tall");
+    else if (aspect === "16:9") u.searchParams.set("aspect_ratio", "wide");
+    else if (aspect === "1:1") u.searchParams.set("aspect_ratio", "square");
+    const r = await fetch(u.toString(), {
+      headers: { "User-Agent": "NexoraCreativeEngine/1.0", Accept: "application/json" },
+      signal: AbortSignal.timeout(4500),
+    });
+    if (!r.ok) return undefined;
+    const j = (await r.json()) as { results?: Array<{ url?: string; thumbnail?: string }> };
+    const pick = (j.results ?? []).find((x) => x.url) ?? (j.results ?? [])[0];
+    return pick?.url || pick?.thumbnail;
+  } catch { return undefined; }
+}
+
+// Query por cena: contexto do script > papel narrativo > nicho.
+function buildSceneQuery(analysis: BriefAnalysis, role: SceneRole, narration: string, i: number): string {
+  const ctx = CONTEXT_MEDIA.find((m) => m.re.test(narration));
+  if (ctx) return ctx.q;
+  const nicheRef = NICHE_REFERENCES[analysis.niche] ?? NICHE_REFERENCES.negocios;
+  const nq = nicheRef.queries[i % nicheRef.queries.length];
+  return `${nq} ${ROLE_SHOT_HINT[role]}`.slice(0, 140);
+}
+
+
 
 
 

@@ -347,8 +347,10 @@ const ROLE_SHOT_HINT: Record<SceneRole, string> = {
 };
 // Mapa de intenção → mídia. Se a narração falar de X, mostrar X.
 const CONTEXT_MEDIA: Array<{ re: RegExp; q: string }> = [
-  { re: /nexora|plataforma|dashboard|painel|editor|sistema|saas|automa/i, q: "person using laptop dashboard interface close up cinematic 4k" },
-  { re: /site|landing|página|pagina|web/i, q: "laptop website interface close up cinematic 4k" },
+  { re: /nexora|construtor de site|site builder|criador de site|criação de site|criacao de site|landing/i, q: "entrepreneur building website laptop cinematic 4k portrait" },
+  { re: /plataforma|dashboard|painel|editor|sistema|saas|automa/i, q: "person using laptop dashboard interface close up cinematic 4k" },
+  { re: /site|página|pagina|web/i, q: "modern website mockup laptop screen close up cinematic 4k" },
+  { re: /empreendedor|freelancer|autonomo|autônomo|pequeno negocio|pequeno negócio|dono de negoc/i, q: "small business owner laptop natural light cinematic 4k portrait" },
   { re: /celular|smartphone|whatsapp|mobile|app|aplicativo/i, q: "hands smartphone screen close up cinematic 4k" },
   { re: /cliente|comprador|consumidor|lead/i, q: "happy customer portrait natural light cinematic 4k" },
   { re: /venda|vender|vendendo|faturamento|receita|lucro/i, q: "handshake business deal cinematic 4k" },

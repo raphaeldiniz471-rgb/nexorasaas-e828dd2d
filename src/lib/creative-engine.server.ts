@@ -516,8 +516,13 @@ function renderSceneStoryboard(
         const op = 0.05 + (((s >>> 20) >>> 0) % 12) / 100;
         return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${p.accent}" opacity="${op.toFixed(3)}"/>`;
       }).join("");
+  // Ken Burns: pan/zoom lento por cena. `dur` derivado do papel narrativo.
+  const kbDur = role === "hook" || role === "peak" ? 2.4 : 3.6;
+  const kbFrom = index % 2 === 0 ? 1.0 : 1.08;
+  const kbTo = index % 2 === 0 ? 1.12 : 1.0;
+  const kbTx = index % 2 === 0 ? "-3%" : "3%";
   const subject = photoDataUrl
-    ? `<image href="${photoDataUrl}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`
+    ? `<g><image href="${esc(photoDataUrl)}" xlink:href="${esc(photoDataUrl)}" x="-6%" y="-6%" width="112%" height="112%" preserveAspectRatio="xMidYMid slice"><animateTransform attributeName="transform" type="scale" from="${kbFrom}" to="${kbTo}" dur="${kbDur}s" fill="freeze"/><animateTransform attributeName="transform" type="translate" from="0 0" to="${kbTx} 0" dur="${kbDur}s" additive="sum" fill="freeze"/></image></g>`
     : visualSubjectSvg(b, w, h, p.accent, index);
   const letterbox = Math.round(h * 0.06);
   const titleSize = Math.round(w / 14);

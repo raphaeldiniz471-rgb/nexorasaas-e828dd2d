@@ -66,6 +66,8 @@ export type CreativeResult = {
   audio?: { dataUrl: string; mime: string } | null;
   director?: DirectorTimeline;
   renderProfile?: RenderProfile;
+  secondPlan?: Array<{ from: number; to: number; feel: string; see: string; retention: string; role: SceneRole }>;
+  qualityControl?: { checks: Array<{ name: string; pass: boolean }>; passed: boolean };
 };
 
 // Narração é orquestrada 100% pelo Cérebro Nexora: o servidor devolve o script

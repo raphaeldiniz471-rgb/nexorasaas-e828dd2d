@@ -552,15 +552,20 @@ export async function generateCreative(
       : 1;
   const narrations = mode === "video" ? splitNarration(script, frames) : [""];
 
+  // Cérebro escolhe: fotos reais do Pexels (banco livre) quando disponível.
+  // Fallback: pictograma vetorial. Nunca chama IA. Zero créditos Lovable.
+  const photos = await fetchPexelsPhotos(buildPhotoQuery(enrichedBody), frames, aspect);
+
   const images = Array.from({ length: frames }, (_, i) => {
     const role = decideRole(i, frames);
     const cap = narrations[i] || body.prompt;
     return {
-      dataUrl: renderSceneStoryboard(enrichedBody, role, i, frames, cap),
+      dataUrl: renderSceneStoryboard(enrichedBody, role, i, frames, cap, photos[i]),
       caption: `${analysis.niche} · ${analysis.objective} · ${analysis.emotion}`,
       narration: narrations[i] ?? "",
     };
   });
+
 
   const headline = (body.offer || body.product || body.prompt).slice(0, 80);
   const cta = body.cta || "Saiba mais agora";

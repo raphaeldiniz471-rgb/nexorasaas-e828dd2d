@@ -396,41 +396,102 @@ function visualSubjectSvg(b: CreativeBody, w: number, h: number, accent: string,
   return `<g transform="translate(0 ${index % 2 ? h * 0.015 : 0})">${person}${device}${phone}${niche}</g>`;
 }
 
-// Storyboard cinematográfico 4K determinístico (SVG vetorial → data URL). Sem IA.
+// Busca fotos reais no Pexels (banco livre para uso comercial) e devolve
+// cada foto como data URL base64 — o SVG embute a foto sem contaminar canvas.
+async function fetchPexelsPhotos(
+  query: string,
+  count: number,
+  aspect: CreativeBody["aspect"],
+): Promise<string[]> {
+  const key = process.env.PEXELS_API_KEY;
+  if (!key || count <= 0) return [];
+  const orientation =
+    aspect === "16:9" ? "landscape" : aspect === "1:1" ? "square" : "portrait";
+  try {
+    const url = `https://api.pexels.com/v1/search?query=${encodeURIComponent(
+      query.slice(0, 100),
+    )}&per_page=${Math.min(80, Math.max(count, 5))}&orientation=${orientation}`;
+    const res = await fetch(url, { headers: { Authorization: key } });
+    if (!res.ok) return [];
+    const json = (await res.json()) as {
+      photos?: Array<{ src?: { large2x?: string; large?: string; medium?: string; original?: string } }>;
+    };
+    const urls = (json.photos ?? [])
+      .map((p) => p.src?.large2x ?? p.src?.large ?? p.src?.medium ?? p.src?.original)
+      .filter((u): u is string => !!u)
+      .slice(0, count);
+    const out = await Promise.all(
+      urls.map(async (u) => {
+        try {
+          const r = await fetch(u);
+          if (!r.ok) return null;
+          const buf = new Uint8Array(await r.arrayBuffer());
+          const b64 =
+            typeof Buffer !== "undefined"
+              ? Buffer.from(buf).toString("base64")
+              : btoa(Array.from(buf, (b) => String.fromCharCode(b)).join(""));
+          return `data:image/jpeg;base64,${b64}`;
+        } catch {
+          return null;
+        }
+      }),
+    );
+    return out.filter((x): x is string => !!x);
+  } catch {
+    return [];
+  }
+}
+
+function buildPhotoQuery(b: CreativeBody): string {
+  const a = analyzeBrief(b);
+  const raw = b.prompt.replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+  const stop = /^(uma?|umas?|uns?|o|a|os|as|de|da|do|das|dos|para|com|em|no|na|nos|nas|que|quero|crie|criar|fazer|faz|gerar|preciso|meu|minha|nosso|nossa)$/i;
+  const words = raw.split(" ").filter((w) => w.length >= 3 && !stop.test(w)).slice(0, 8);
+  const extra = [a.niche !== "negócios" ? a.niche : "", b.audience ?? ""].filter(Boolean).join(" ");
+  return [words.join(" "), extra].filter(Boolean).join(" ").trim() || a.niche;
+}
+
+// Storyboard cinematográfico 4K determinístico (SVG vetorial → data URL).
+// Se houver foto real do Pexels, ela vira o plano de fundo (sujeito real);
+// caso contrário, cai no pictograma vetorial.
 function renderSceneStoryboard(
   b: CreativeBody,
   role: SceneRole,
   index: number,
   total: number,
   caption: string,
+  photoDataUrl?: string,
 ): string {
-  // SVG é vetorial → nítido em qualquer zoom. Renderizamos o payload em
-  // tamanho seguro para mobile (evita OOM no Chrome Android ao decodificar
-  // várias cenas com filtros SVG). O renderProfile continua declarando 4K master.
   const { w, h } = aspectSize(b.aspect ?? "9:16", "HD");
   const p = ROLE_PALETTE[role];
   const brand = b.brandName || "NEXORA";
   const headline = (b.offer || b.product || b.prompt).slice(0, 60);
   const cta = b.cta || "";
   const punch = extractPunchWords(caption || headline, role === "hook" || role === "peak" ? 2 : 3);
-  const subject = visualSubjectSvg(b, w, h, p.accent, index);
   const seed = h32(`${role}:${index}:${brand}:${headline}`);
-  // Luzes determinísticas leves (sem blur/filter pesado no Chrome Android)
-  const bokeh = Array.from({ length: 6 }, (_, i) => {
-    const s = seed + i * 2654435761;
-    const cx = ((s >>> 0) % 1000) / 1000 * w;
-    const cy = (((s >>> 8) >>> 0) % 1000) / 1000 * h;
-    const r  = 80 + (((s >>> 16) >>> 0) % 220);
-    const op = 0.05 + (((s >>> 20) >>> 0) % 12) / 100;
-    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${p.accent}" opacity="${op.toFixed(3)}"/>`;
-  }).join("");
+  const bokeh = photoDataUrl
+    ? ""
+    : Array.from({ length: 6 }, (_, i) => {
+        const s = seed + i * 2654435761;
+        const cx = ((s >>> 0) % 1000) / 1000 * w;
+        const cy = (((s >>> 8) >>> 0) % 1000) / 1000 * h;
+        const r = 80 + (((s >>> 16) >>> 0) % 220);
+        const op = 0.05 + (((s >>> 20) >>> 0) % 12) / 100;
+        return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${p.accent}" opacity="${op.toFixed(3)}"/>`;
+      }).join("");
+  const subject = photoDataUrl
+    ? `<image href="${photoDataUrl}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`
+    : visualSubjectSvg(b, w, h, p.accent, index);
   const letterbox = Math.round(h * 0.06);
   const titleSize = Math.round(w / 14);
   const titleLines = punch.split(/\s+/).slice(0, 3).map((word, line) =>
     `<tspan x="${Math.round(w * 0.055)}" dy="${line === 0 ? 0 : Math.round(titleSize * 1.08)}">${esc(word)}</tspan>`
   ).join("");
+  const bgLayer = photoDataUrl
+    ? `${subject}<rect width="${w}" height="${h}" fill="#000" opacity="0.42"/>`
+    : `<rect width="${w}" height="${h}" fill="url(#bg)"/>${bokeh}<rect width="${w}" height="${h}" fill="url(#key)"/>${subject}`;
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="${p.bg}"/>
@@ -447,17 +508,14 @@ function renderSceneStoryboard(
       <stop offset="100%" stop-color="#000" stop-opacity="0.65"/>
     </radialGradient>
   </defs>
-  <rect width="${w}" height="${h}" fill="url(#bg)"/>
-  ${bokeh}
-  <rect width="${w}" height="${h}" fill="url(#key)"/>
+  ${bgLayer}
   <rect width="${w}" height="${h}" fill="url(#vig)"/>
-  ${subject}
   <rect x="0" y="0" width="${w}" height="${letterbox}" fill="#000"/>
   <rect x="0" y="${h - letterbox}" width="${w}" height="${letterbox}" fill="#000"/>
   <g font-family="Inter, system-ui, sans-serif" fill="${p.ink}">
     <rect x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.03)}" width="${Math.round(w / 6)}" height="6" fill="${p.accent}"/>
-    <text x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.075)}" font-size="${Math.round(w / 60)}" opacity="0.75" letter-spacing="6" font-weight="700">${esc(brand.toUpperCase())}</text>
-    <text x="${Math.round(w * 0.055)}" y="${Math.round(h * 0.42)}" font-size="${titleSize}" font-weight="900" fill="${p.ink}">${titleLines}</text>
+    <text x="${Math.round(w * 0.055)}" y="${letterbox + Math.round(h * 0.075)}" font-size="${Math.round(w / 60)}" opacity="0.85" letter-spacing="6" font-weight="700">${esc(brand.toUpperCase())}</text>
+    <text x="${Math.round(w * 0.055)}" y="${Math.round(h * 0.42)}" font-size="${titleSize}" font-weight="900" fill="${p.ink}" style="paint-order:stroke;stroke:#000;stroke-width:${Math.round(titleSize / 18)};stroke-opacity:0.55">${titleLines}</text>
     ${cta ? `<rect x="${Math.round(w * 0.055)}" y="${h - letterbox - Math.round(h * 0.13)}" width="${Math.round(w * 0.89)}" height="${Math.round(h * 0.075)}" rx="${Math.round(h * 0.04)}" fill="${p.accent}"/>
     <text x="${w / 2}" y="${h - letterbox - Math.round(h * 0.075)}" text-anchor="middle" font-size="${Math.round(w / 32)}" font-weight="900" fill="#0B0B12" letter-spacing="1">${esc(cta)}</text>` : ""}
   </g>
@@ -468,6 +526,7 @@ function renderSceneStoryboard(
       : btoa(unescape(encodeURIComponent(svg)));
   return `data:image/svg+xml;base64,${b64}`;
 }
+
 
 
 /**

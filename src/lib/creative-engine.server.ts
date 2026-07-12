@@ -452,8 +452,52 @@ function visualSubjectSvg(b: CreativeBody, w: number, h: number, accent: string,
   return `<g transform="translate(0 ${index % 2 ? h * 0.015 : 0})">${person}${device}${phone}${niche}</g>`;
 }
 
-// Pexels e busca de fotos externas foram removidos: o cérebro agora renderiza
-// tudo internamente via storyboard vetorial (SVG). Sem IA externa, sem créditos.
+// Mídia real via Openverse (keyless, agrega Wikimedia/Flickr sob CC).
+// ZERO IA externa, ZERO créditos Lovable. Tenta 3 variações de query até achar.
+async function openverseOnce(q: string, aspect: CreativeBody["aspect"], strict: boolean): Promise<string | undefined> {
+  try {
+    const u = new URL("https://api.openverse.org/v1/images/");
+    u.searchParams.set("q", q);
+    u.searchParams.set("page_size", "10");
+    u.searchParams.set("mature", "false");
+    if (strict) {
+      u.searchParams.set("size", "large");
+      if (aspect === "9:16" || aspect === "4:5") u.searchParams.set("aspect_ratio", "tall");
+      else if (aspect === "16:9") u.searchParams.set("aspect_ratio", "wide");
+      else if (aspect === "1:1") u.searchParams.set("aspect_ratio", "square");
+    }
+    const r = await fetch(u.toString(), {
+      headers: { "User-Agent": "NexoraCreativeEngine/1.0", Accept: "application/json" },
+      signal: AbortSignal.timeout(4500),
+    });
+    if (!r.ok) return undefined;
+    const j = (await r.json()) as { results?: Array<{ url?: string; thumbnail?: string }> };
+    const pick = (j.results ?? []).find((x) => x.url);
+    return pick?.url || pick?.thumbnail;
+  } catch { return undefined; }
+}
+async function fetchOpenverseImage(query: string, aspect: CreativeBody["aspect"]): Promise<string | undefined> {
+  const words = query.split(/\s+/).filter(Boolean);
+  const core = words.slice(0, 3).join(" ");
+  const first = words[0] || query;
+  return (
+    (await openverseOnce(core, aspect, true)) ||
+    (await openverseOnce(core, aspect, false)) ||
+    (await openverseOnce(first, aspect, false))
+  );
+}
+
+// Query por cena: contexto do script > papel narrativo > nicho.
+function buildSceneQuery(analysis: BriefAnalysis, role: SceneRole, narration: string, i: number): string {
+  const ctx = CONTEXT_MEDIA.find((m) => m.re.test(narration));
+  if (ctx) return ctx.q;
+  const nicheRef = NICHE_REFERENCES[analysis.niche] ?? NICHE_REFERENCES.negocios;
+  const nq = nicheRef.queries[i % nicheRef.queries.length];
+  return `${nq} ${ROLE_SHOT_HINT[role]}`.slice(0, 140);
+}
+
+
+
 
 
 
@@ -485,8 +529,13 @@ function renderSceneStoryboard(
         const op = 0.05 + (((s >>> 20) >>> 0) % 12) / 100;
         return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${p.accent}" opacity="${op.toFixed(3)}"/>`;
       }).join("");
+  // Ken Burns: pan/zoom lento por cena. `dur` derivado do papel narrativo.
+  const kbDur = role === "hook" || role === "peak" ? 2.4 : 3.6;
+  const kbFrom = index % 2 === 0 ? 1.0 : 1.08;
+  const kbTo = index % 2 === 0 ? 1.12 : 1.0;
+  const kbTx = index % 2 === 0 ? "-3%" : "3%";
   const subject = photoDataUrl
-    ? `<image href="${photoDataUrl}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`
+    ? `<g><image href="${esc(photoDataUrl)}" xlink:href="${esc(photoDataUrl)}" x="-6%" y="-6%" width="112%" height="112%" preserveAspectRatio="xMidYMid slice"><animateTransform attributeName="transform" type="scale" from="${kbFrom}" to="${kbTo}" dur="${kbDur}s" fill="freeze"/><animateTransform attributeName="transform" type="translate" from="0 0" to="${kbTx} 0" dur="${kbDur}s" additive="sum" fill="freeze"/></image></g>`
     : visualSubjectSvg(b, w, h, p.accent, index);
   const letterbox = Math.round(h * 0.06);
   const titleSize = Math.round(w / 14);
@@ -558,9 +607,14 @@ export async function generateCreative(
       : 1;
   const narrations = mode === "video" ? splitNarration(script, frames) : [""];
 
-  // 100% cérebro Nexora: sem Pexels, sem IA externa, sem créditos Lovable.
-  // Todas as cenas são renderizadas pelo storyboard vetorial interno.
-  const photos: (string | undefined)[] = Array.from({ length: frames }, () => undefined);
+  // 100% cérebro Nexora + mídia real keyless via Openverse.
+  // Cada cena tem sua própria query, derivada do script + papel + nicho.
+  const sceneQueries = Array.from({ length: frames }, (_, i) =>
+    buildSceneQuery(analysis, decideRole(i, frames), narrations[i] || body.prompt, i),
+  );
+  const photos: (string | undefined)[] = await Promise.all(
+    sceneQueries.map((q) => fetchOpenverseImage(q, aspect)),
+  );
 
 
   const images = Array.from({ length: frames }, (_, i) => {
@@ -572,6 +626,7 @@ export async function generateCreative(
       narration: narrations[i] ?? "",
     };
   });
+
 
 
   const headline = (body.offer || body.product || body.prompt).slice(0, 80);

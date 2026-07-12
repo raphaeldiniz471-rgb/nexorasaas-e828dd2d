@@ -452,67 +452,10 @@ function visualSubjectSvg(b: CreativeBody, w: number, h: number, accent: string,
   return `<g transform="translate(0 ${index % 2 ? h * 0.015 : 0})">${person}${device}${phone}${niche}</g>`;
 }
 
-// Busca fotos reais no Pexels (banco livre para uso comercial) e devolve
-// cada foto como data URL base64 — o SVG embute a foto sem contaminar canvas.
-async function fetchPexelsPhotos(
-  query: string,
-  count: number,
-  aspect: CreativeBody["aspect"],
-): Promise<string[]> {
-  const key = process.env.PEXELS_API_KEY;
-  if (!key || count <= 0) return [];
-  const orientation =
-    aspect === "16:9" ? "landscape" : aspect === "1:1" ? "square" : "portrait";
-  try {
-    const url = `https://api.pexels.com/v1/search?query=${encodeURIComponent(
-      query.slice(0, 100),
-    )}&per_page=${Math.min(80, Math.max(count, 5))}&orientation=${orientation}`;
-    const res = await fetch(url, { headers: { Authorization: key } });
-    if (!res.ok) return [];
-    const json = (await res.json()) as {
-      photos?: Array<{ src?: { large2x?: string; large?: string; medium?: string; original?: string } }>;
-    };
-    const urls = (json.photos ?? [])
-      .map((p) => p.src?.large2x ?? p.src?.large ?? p.src?.medium ?? p.src?.original)
-      .filter((u): u is string => !!u)
-      .slice(0, count);
-    const out = await Promise.all(
-      urls.map(async (u) => {
-        try {
-          const r = await fetch(u);
-          if (!r.ok) return null;
-          const buf = new Uint8Array(await r.arrayBuffer());
-          const b64 =
-            typeof Buffer !== "undefined"
-              ? Buffer.from(buf).toString("base64")
-              : btoa(Array.from(buf, (b) => String.fromCharCode(b)).join(""));
-          return `data:image/jpeg;base64,${b64}`;
-        } catch {
-          return null;
-        }
-      }),
-    );
-    return out.filter((x): x is string => !!x);
-  } catch {
-    return [];
-  }
-}
+// Pexels e busca de fotos externas foram removidos: o cérebro agora renderiza
+// tudo internamente via storyboard vetorial (SVG). Sem IA externa, sem créditos.
 
-function buildPhotoQuery(b: CreativeBody, sceneIndex = 0, sceneNarration = "", role?: SceneRole): string {
-  const a = analyzeBrief(b);
-  const ref = NICHE_REFERENCES[a.niche] ?? NICHE_REFERENCES.negocios;
-  const curated = ref.queries[sceneIndex % ref.queries.length];
-  const roleHint = role ? ROLE_SHOT_HINT[role] : "";
-  // 1) Se a narração daquela cena bate com um contexto conhecido, prioriza-o.
-  const contextText = `${sceneNarration} ${b.prompt}`;
-  const ctxHit = CONTEXT_MEDIA.find((c) => c.re.test(contextText));
-  if (ctxHit) return ctxHit.q;
-  // 2) Caso contrário, combina papel + nicho curado (variação por cena).
-  const raw = (sceneNarration || b.prompt).replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
-  const stop = /^(uma?|umas?|uns?|o|a|os|as|de|da|do|das|dos|para|com|em|no|na|nos|nas|que|quero|crie|criar|fazer|faz|gerar|preciso|meu|minha|nosso|nossa)$/i;
-  const words = raw.split(" ").filter((w) => w.length >= 4 && !stop.test(w)).slice(0, 2);
-  return [roleHint, words.join(" "), curated].filter(Boolean).join(" ").trim() || curated;
-}
+
 
 // Storyboard cinematográfico 4K determinístico (SVG vetorial → data URL).
 // Se houver foto real do Pexels, ela vira o plano de fundo (sujeito real);
@@ -615,19 +558,10 @@ export async function generateCreative(
       : 1;
   const narrations = mode === "video" ? splitNarration(script, frames) : [""];
 
-  // Cérebro escolhe: fotos reais do Pexels (banco livre) quando disponível.
-  // Fallback: pictograma vetorial. Nunca chama IA. Zero créditos Lovable.
-  // Uma query POR CENA, guiada por narração daquele segundo + papel narrativo.
-  const queries = Array.from({ length: frames }, (_, i) =>
-    buildPhotoQuery(enrichedBody, i, narrations[i] ?? "", decideRole(i, frames)),
-  );
-  const uniqueQueries = Array.from(new Set(queries));
-  const photoPools = await Promise.all(uniqueQueries.map((q) => fetchPexelsPhotos(q, 3, aspect)));
-  const poolByQuery = new Map(uniqueQueries.map((q, i) => [q, photoPools[i]]));
-  const photos: (string | undefined)[] = queries.map((q, i) => {
-    const pool = poolByQuery.get(q) ?? [];
-    return pool[i % Math.max(1, pool.length)];
-  });
+  // 100% cérebro Nexora: sem Pexels, sem IA externa, sem créditos Lovable.
+  // Todas as cenas são renderizadas pelo storyboard vetorial interno.
+  const photos: (string | undefined)[] = Array.from({ length: frames }, () => undefined);
+
 
   const images = Array.from({ length: frames }, (_, i) => {
     const role = decideRole(i, frames);

@@ -469,13 +469,14 @@ async function fetchPexelsPhotos(
   }
 }
 
-function buildPhotoQuery(b: CreativeBody): string {
+function buildPhotoQuery(b: CreativeBody, sceneIndex = 0): string {
   const a = analyzeBrief(b);
+  const ref = NICHE_REFERENCES[a.niche] ?? NICHE_REFERENCES.negocios;
+  const curated = ref.queries[sceneIndex % ref.queries.length];
   const raw = b.prompt.replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
   const stop = /^(uma?|umas?|uns?|o|a|os|as|de|da|do|das|dos|para|com|em|no|na|nos|nas|que|quero|crie|criar|fazer|faz|gerar|preciso|meu|minha|nosso|nossa)$/i;
-  const words = raw.split(" ").filter((w) => w.length >= 3 && !stop.test(w)).slice(0, 8);
-  const extra = [a.niche !== "negócios" ? a.niche : "", b.audience ?? ""].filter(Boolean).join(" ");
-  return [words.join(" "), extra].filter(Boolean).join(" ").trim() || a.niche;
+  const words = raw.split(" ").filter((w) => w.length >= 4 && !stop.test(w)).slice(0, 3);
+  return [words.join(" "), curated].filter(Boolean).join(" ").trim() || curated;
 }
 
 // Storyboard cinematográfico 4K determinístico (SVG vetorial → data URL).

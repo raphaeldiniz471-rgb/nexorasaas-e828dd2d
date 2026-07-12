@@ -456,9 +456,28 @@ async function composeVideo(opts: {
 
   // Narração pelo Cérebro Nexora usando a voz nativa do navegador (SpeechSynthesis).
   // Zero IA externa, zero créditos. Voz PT-BR quando disponível.
+  // Para embutir a dublagem no MP4, pedimos captura de áudio da própria aba
+  // (getDisplayMedia com preferCurrentTab). Se o usuário negar, o vídeo sai
+  // sem voz (mas com legendas queimadas em cena).
   let speechUtt: SpeechSynthesisUtterance | null = null;
+  let tabAudioStream: MediaStream | null = null;
   if (!audioEl && script && typeof window !== "undefined" && "speechSynthesis" in window) {
     try {
+      const nav = navigator as Navigator & {
+        mediaDevices: MediaDevices & {
+          getDisplayMedia: (c: DisplayMediaStreamOptions & { preferCurrentTab?: boolean; selfBrowserSurface?: string }) => Promise<MediaStream>;
+        };
+      };
+      tabAudioStream = await nav.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: true,
+        preferCurrentTab: true,
+        selfBrowserSurface: "include",
+      }).catch(() => null);
+      if (tabAudioStream) {
+        tabAudioStream.getVideoTracks().forEach((t) => { try { t.stop(); } catch { /* noop */ } });
+        tabAudioStream.getAudioTracks().forEach((t) => combined.addTrack(t));
+      }
       window.speechSynthesis.cancel();
       speechUtt = new SpeechSynthesisUtterance(script);
       const voices = window.speechSynthesis.getVoices();
@@ -507,6 +526,7 @@ async function composeVideo(opts: {
   if (speechUtt && typeof window !== "undefined" && "speechSynthesis" in window) {
     try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
   }
+  if (tabAudioStream) { tabAudioStream.getTracks().forEach((t) => { try { t.stop(); } catch { /* noop */ } }); }
   const blob = await done;
   return { url: URL.createObjectURL(blob), ext: picked.ext };
 }

@@ -314,7 +314,17 @@ const NICHE_REFERENCES: Record<string, { keywords: string[]; queries: string[] }
   moda:        { keywords: ["moda","fashion","roupas","boutique","estilo","modelo","desfile"], queries: ["fashion editorial studio 4k","stylish model portrait cinematic","boutique clothing warm light"] },
   automotivo:  { keywords: ["carro","automóvel","automovel","oficina","funilaria","mecânico","mecanico"], queries: ["luxury car detail 4k","auto workshop cinematic","modern car showroom"] },
   advocacia:   { keywords: ["advocacia","advogado","jurídico","juridico","direito"], queries: ["law office professional portrait 4k","lawyer client meeting cinematic","legal books close up"] },
-  tecnologia:  { keywords: ["software","saas","tech","aplicativo","app","desenvolvedor"], queries: ["software developer workspace 4k","tech startup team cinematic","laptop code close up"] },
+  tecnologia:  { keywords: ["software","tech","aplicativo","app","desenvolvedor"], queries: ["software developer workspace 4k","tech startup team cinematic","laptop code close up"] },
+  saas_sites:  { keywords: ["saas","criar site","criacao de site","criação de site","construtor de site","site builder","nexora","landing page","freelancer","empreendedor","autonomo","autônomo","pequeno negocio","pequeno negócio","dono de negocio","dono de negócio"], queries: [
+    "entrepreneur building website on laptop cinematic 4k portrait",
+    "small business owner smiling looking at laptop website 4k",
+    "freelancer designing website on macbook natural light 4k",
+    "hands typing laptop modern website builder close up 4k",
+    "young woman entrepreneur laptop coffee shop cinematic 4k",
+    "smartphone showing modern website mockup close up 4k",
+    "diverse business owner celebrating laptop success cinematic 4k",
+    "clean modern website dashboard on screen macro 4k",
+  ] },
   eventos:     { keywords: ["evento","casamento","festa","aniversário","aniversario","decoração","decoracao"], queries: ["elegant wedding cinematic 4k","event decoration luxury","celebration golden hour portrait"] },
   educacao:    { keywords: ["escola","aula","professor","estudante","universidade"], queries: ["student studying cinematic 4k","teacher classroom warm light","library reading close up"] },
   pet:         { keywords: ["pet","cachorro","gato","veterinário","veterinario","petshop"], queries: ["happy dog portrait 4k","veterinary clinic cinematic","pet grooming professional"] },
@@ -337,8 +347,10 @@ const ROLE_SHOT_HINT: Record<SceneRole, string> = {
 };
 // Mapa de intenção → mídia. Se a narração falar de X, mostrar X.
 const CONTEXT_MEDIA: Array<{ re: RegExp; q: string }> = [
-  { re: /nexora|plataforma|dashboard|painel|editor|sistema|saas|automa/i, q: "person using laptop dashboard interface close up cinematic 4k" },
-  { re: /site|landing|página|pagina|web/i, q: "laptop website interface close up cinematic 4k" },
+  { re: /nexora|construtor de site|site builder|criador de site|criação de site|criacao de site|landing/i, q: "entrepreneur building website laptop cinematic 4k portrait" },
+  { re: /plataforma|dashboard|painel|editor|sistema|saas|automa/i, q: "person using laptop dashboard interface close up cinematic 4k" },
+  { re: /site|página|pagina|web/i, q: "modern website mockup laptop screen close up cinematic 4k" },
+  { re: /empreendedor|freelancer|autonomo|autônomo|pequeno negocio|pequeno negócio|dono de negoc/i, q: "small business owner laptop natural light cinematic 4k portrait" },
   { re: /celular|smartphone|whatsapp|mobile|app|aplicativo/i, q: "hands smartphone screen close up cinematic 4k" },
   { re: /cliente|comprador|consumidor|lead/i, q: "happy customer portrait natural light cinematic 4k" },
   { re: /venda|vender|vendendo|faturamento|receita|lucro/i, q: "handshake business deal cinematic 4k" },

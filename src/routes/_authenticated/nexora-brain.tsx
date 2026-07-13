@@ -276,3 +276,172 @@ function HistoryTab() {
     </Card>
   );
 }
+
+/* ============================ SUBCÉREBROS ============================ */
+type BrainOption = { id: string; name: string; objective: string; responsibilities?: string[]; services?: string[]; apis?: string[]; ai?: string[]; modules?: string[] };
+
+const PRINCIPAL: BrainOption = {
+  id: "principal",
+  name: "Cérebro Principal",
+  objective: "Núcleo Nexora — orquestra todos os subcérebros, aplica regras globais e políticas.",
+  responsibilities: ["Roteamento global", "Aplicar regras", "Consolidar aprendizado", "Segurança"],
+};
+
+const ALL_BRAINS: BrainOption[] = [PRINCIPAL, ...SUB_BRAINS.map((b) => ({
+  id: b.id, name: b.name, objective: b.objective,
+  responsibilities: b.responsibilities, services: b.services, apis: b.apis, ai: b.ai, modules: b.modules,
+}))];
+
+function categoryFor(brainId: string) { return `brain:${brainId}`; }
+
+function SubBrainsTab() {
+  const qc = useQueryClient();
+  const [brainId, setBrainId] = useState<string>("principal");
+  const brain = ALL_BRAINS.find((b) => b.id === brainId) ?? PRINCIPAL;
+
+  const list = useQuery({ queryKey: ["brain-rules"], queryFn: useServerFn(brainRulesList) });
+  const createFn = useServerFn(brainRuleCreate);
+  const toggleFn = useServerFn(brainRuleToggle);
+  const delFn = useServerFn(brainRuleDelete);
+  const create = useMutation({
+    mutationFn: (d: any) => createFn({ data: d }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["brain-rules"] }),
+  });
+  const toggle = useMutation({
+    mutationFn: (d: any) => toggleFn({ data: d }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["brain-rules"] }),
+  });
+  const del = useMutation({
+    mutationFn: (id: string) => delFn({ data: { id } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["brain-rules"] }),
+  });
+
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [priority, setPriority] = useState(0);
+  const [enforcement, setEnforcement] = useState<"block" | "warn" | "log">("log");
+  const [keywordsRaw, setKeywordsRaw] = useState("");
+
+  const category = categoryFor(brainId);
+  const rules = (list.data ?? []).filter((r: any) => r.category === category);
+
+  return (
+    <div className="space-y-4">
+      <Card className="p-4">
+        <div className="flex items-center gap-3 flex-wrap">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="gap-2">
+                <Network className="h-4 w-4" /> {brain.name}
+                <ChevronDown className="h-4 w-4 opacity-60" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-72">
+              <DropdownMenuLabel>Cérebro principal</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => setBrainId("principal")}>
+                <Brain className="h-4 w-4 mr-2" /> Cérebro Principal
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Subcérebros</DropdownMenuLabel>
+              {SUB_BRAINS.map((b) => (
+                <DropdownMenuItem key={b.id} onClick={() => setBrainId(b.id)}>
+                  <b.icon className="h-4 w-4 mr-2" /> {b.name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-medium truncate">{brain.name}</div>
+            <div className="text-xs text-muted-foreground truncate">{brain.objective}</div>
+          </div>
+          <Badge variant="secondary">{rules.length} regras</Badge>
+        </div>
+        {(brain.responsibilities?.length || brain.modules?.length) && (
+          <div className="mt-3 grid gap-2 sm:grid-cols-2 text-xs text-muted-foreground">
+            {brain.responsibilities?.length ? <div><span className="font-medium text-foreground">Responsabilidades:</span> {brain.responsibilities.join(" · ")}</div> : null}
+            {brain.modules?.length ? <div><span className="font-medium text-foreground">Módulos:</span> {brain.modules.join(" · ")}</div> : null}
+            {brain.services?.length ? <div><span className="font-medium text-foreground">Serviços:</span> {brain.services.join(" · ")}</div> : null}
+            {brain.apis?.length ? <div><span className="font-medium text-foreground">APIs:</span> {brain.apis.join(" · ")}</div> : null}
+          </div>
+        )}
+      </Card>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+        <Card className="p-4 space-y-3 h-fit">
+          <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /><h2 className="font-medium">Nova regra para {brain.name}</h2></div>
+          <div className="space-y-2">
+            <Label>Título</Label>
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Sempre usar 4K nativo" />
+          </div>
+          <div className="space-y-2">
+            <Label>Instrução / comportamento</Label>
+            <Textarea rows={6} value={content} onChange={(e) => setContent(e.target.value)}
+              placeholder="Descreva como este cérebro deve se comportar. Ex.: nunca gerar vídeo sem legenda; sempre buscar mídia real; respeitar duração pedida…" />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-2">
+              <Label>Prioridade</Label>
+              <Input type="number" min={0} max={100} value={priority} onChange={(e) => setPriority(Number(e.target.value) || 0)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Enforcement</Label>
+              <select className="w-full h-9 rounded-md border bg-background px-2 text-sm" value={enforcement} onChange={(e) => setEnforcement(e.target.value as "block" | "warn" | "log")}>
+                <option value="log">Log</option>
+                <option value="warn">Warn</option>
+                <option value="block">Bloquear</option>
+              </select>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label>Palavras-chave (opcional, separadas por vírgula)</Label>
+            <Input value={keywordsRaw} onChange={(e) => setKeywordsRaw(e.target.value)} placeholder="ex: nudez, violência, spam" />
+          </div>
+          <Button
+            className="w-full gap-2"
+            disabled={!title.trim() || !content.trim() || create.isPending}
+            onClick={() => create.mutate({
+              category, title, content, priority,
+              scope: "area", enforcement,
+              keywords: keywordsRaw.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 30),
+            }, { onSuccess: () => { setTitle(""); setContent(""); setPriority(0); setKeywordsRaw(""); } })}
+          >
+            {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+            Adicionar regra
+          </Button>
+        </Card>
+
+        <Card className="p-0">
+          <ScrollArea className="h-[520px]">
+            <div className="divide-y">
+              {list.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
+              {!list.isLoading && rules.length === 0 && (
+                <div className="p-6 text-sm text-muted-foreground">Nenhuma regra ainda para <strong>{brain.name}</strong>. Adicione a primeira ao lado.</div>
+              )}
+              {rules.map((r: any) => (
+                <div key={r.id} className="p-3 flex items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-medium truncate">{r.title}</span>
+                      <Badge variant="outline" className="uppercase text-[10px]">{r.enforcement}</Badge>
+                      <span className="text-xs text-muted-foreground">P{r.priority}</span>
+                    </div>
+                    <div className="mt-1 text-xs text-muted-foreground whitespace-pre-wrap">{r.content}</div>
+                    {Array.isArray(r.keywords) && r.keywords.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {r.keywords.map((k: string) => <Badge key={k} variant="secondary" className="text-[10px]">{k}</Badge>)}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Switch checked={r.active} onCheckedChange={(v) => toggle.mutate({ id: r.id, active: v })} />
+                    <Button variant="ghost" size="icon" onClick={() => del.mutate(r.id)}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        </Card>
+      </div>
+    </div>
+  );
+}

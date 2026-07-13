@@ -396,7 +396,7 @@ async function composeVideo(opts: {
   const ctx = canvas.getContext("2d", { alpha: false })!;
 
   // Narração embutida no arquivo final; nada toca fora do vídeo.
-  let audioEl: HTMLAudioElement | null = null;
+  let audioSource: AudioBufferSourceNode | null = null;
   const totalSeconds = targetDuration;
   const audioTracks: MediaStreamTrack[] = [];
   const audioCtx = audioDataUrl
@@ -404,20 +404,13 @@ async function composeVideo(opts: {
     : null;
 
   if (audioDataUrl && audioCtx) {
-    audioEl = new Audio();
-    audioEl.crossOrigin = "anonymous";
-    audioEl.preload = "auto";
-    audioEl.src = audioDataUrl;
-    await new Promise<void>((resolve, reject) => {
-      audioEl!.onloadedmetadata = () => resolve();
-      audioEl!.onerror = () => reject(new Error("Falha ao carregar voz"));
-    });
-    const voiceDuration = Number.isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : totalSeconds;
-    audioEl.playbackRate = Math.max(0.25, Math.min(4, voiceDuration / totalSeconds));
+    const voiceBuffer = await fetch(audioDataUrl).then((r) => r.arrayBuffer()).then((b) => audioCtx.decodeAudioData(b));
     await audioCtx.resume().catch(() => {});
-    const source = audioCtx.createMediaElementSource(audioEl);
+    audioSource = audioCtx.createBufferSource();
+    audioSource.buffer = voiceBuffer;
+    audioSource.playbackRate.value = Math.max(0.25, Math.min(4, voiceBuffer.duration / totalSeconds));
     const dest = audioCtx.createMediaStreamDestination();
-    source.connect(dest);
+    audioSource.connect(dest);
     dest.stream.getAudioTracks().forEach((t) => audioTracks.push(t));
   }
 
@@ -452,7 +445,7 @@ async function composeVideo(opts: {
   const imgs: HTMLImageElement[] = [];
   for (const scene of scenes) imgs.push(await loadImage(scene.dataUrl));
   recorder.start(250);
-  if (audioEl) { try { await audioEl.play(); } catch { /* ignore */ } }
+  if (audioSource) audioSource.start();
 
   const secondsPerScene = totalSeconds / scenes.length;
   const startedAt = performance.now();
@@ -489,7 +482,7 @@ async function composeVideo(opts: {
   });
 
   recorder.stop();
-  if (audioEl) { audioEl.pause(); }
+  if (audioSource) { try { audioSource.stop(); } catch { /* ignore */ } }
 
   
   const blob = await done;

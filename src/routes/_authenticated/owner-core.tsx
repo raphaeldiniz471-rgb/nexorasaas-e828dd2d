@@ -230,6 +230,7 @@ function OwnerCoreShell() {
 
           {view === "brain" && <BrainTab />}
           {view === "brain.sub" && <SubBrainsTab />}
+          {view === "brain.config" && <BrainConfigTab />}
           {view === "brain.neural" && <NeuralConnectionTab />}
           {view === "apis" && <ApisTab />}
           {view === "chatbot" && <ChatbotConfigPage />}

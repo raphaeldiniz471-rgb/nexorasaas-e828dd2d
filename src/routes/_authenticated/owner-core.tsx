@@ -57,6 +57,7 @@ type NavNode = { key: ViewKey; label: string; icon: typeof Brain; children?: Nav
 const NAV: NavNode[] = [
   { key: "brain", label: "Cérebro Principal", icon: Brain, children: [
     { key: "brain.sub", label: "Subcérebros", icon: Network },
+    { key: "brain.config", label: "Configurações de Cérebros", icon: Settings2 },
     { key: "brain.neural", label: "Conexão Neural", icon: Sparkles },
   ]},
   { key: "apis", label: "APIs", icon: Plug },

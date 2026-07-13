@@ -76,9 +76,8 @@ export type CreativeResult = {
   pipeline?: { modules: import("./creative-brain-directive").BrainModule[]; directive: string };
 };
 
-// Narração é orquestrada 100% pelo Cérebro Nexora: o servidor devolve o script
-// e o cliente usa Web Speech API (SpeechSynthesis) do navegador durante a
-// gravação. ZERO IA externa, ZERO créditos Lovable/OpenAI.
+// Narração é gerada no servidor e embutida no arquivo final; nunca usa
+// SpeechSynthesis do navegador por fora do vídeo.
 
 
 export type DirectorWord = { word: string; start: number; end: number; emphasis: boolean };
@@ -248,7 +247,7 @@ function buildDirectorTimeline(script: string, sceneCount: number, totalSec: num
 
 
 export function framesFromDuration(duration: number): number {
-  return Math.max(2, Math.min(15, Math.ceil(duration / 4)));
+  return Math.max(2, Math.min(8, Math.ceil(duration / 6) + 1));
 }
 
 function sceneFramesFromNarration(script: string, duration: number): number {
@@ -368,10 +367,14 @@ const CONTEXT_MEDIA: Array<{ re: RegExp; q: string }> = [
 
 function detectNiche(text: string): string {
   const t = text.toLowerCase();
+  let best = { name: "negocios", score: 0 };
   for (const [name, ref] of Object.entries(NICHE_REFERENCES)) {
-    if (ref.keywords.some((k) => t.includes(k))) return name;
+    let score = ref.keywords.reduce((acc, k) => acc + (t.includes(k) ? 1 : 0), 0);
+    if (name === "saas_sites" && /nexora|criar site|criação de site|criacao de site|site profissional|landing page|pequeno negócio|pequeno negocio|freelancer|autônomo|autonomo/.test(t)) score += 5;
+    if (name === "marketing" && /nexora|criar site|site profissional|construtor de site/.test(t)) score -= 3;
+    if (score > best.score) best = { name, score };
   }
-  return "negocios";
+  return best.score > 0 ? best.name : "negocios";
 }
 
 function analyzeBrief(b: CreativeBody): BriefAnalysis {
@@ -472,7 +475,7 @@ function visualSubjectSvg(b: CreativeBody, w: number, h: number, accent: string,
 
 // Mídia real via Pexels (API oficial, chave em PEXELS_API_KEY) com fallback keyless Openverse.
 // ZERO IA externa, ZERO créditos Lovable — apenas a biblioteca de referências da Pexels.
-async function pexelsOnce(q: string, aspect: CreativeBody["aspect"]): Promise<string | undefined> {
+async function pexelsOnce(q: string, aspect: CreativeBody["aspect"], offset = 0): Promise<string | undefined> {
   const key = process.env.PEXELS_API_KEY;
   if (!key) return undefined;
   try {
@@ -492,7 +495,8 @@ async function pexelsOnce(q: string, aspect: CreativeBody["aspect"]): Promise<st
     const j = (await r.json()) as {
       photos?: Array<{ src?: { large2x?: string; large?: string; original?: string; portrait?: string; landscape?: string } }>;
     };
-    const p = (j.photos ?? [])[0]?.src;
+    const list = j.photos ?? [];
+    const p = list[offset % Math.max(1, list.length)]?.src;
     return p?.large2x || p?.original || p?.large || p?.portrait || p?.landscape;
   } catch { return undefined; }
 }
@@ -535,13 +539,13 @@ async function urlToDataUrl(url: string): Promise<string | undefined> {
     return `data:${ct};base64,${b64}`;
   } catch { return undefined; }
 }
-async function fetchOpenverseImage(query: string, aspect: CreativeBody["aspect"]): Promise<string | undefined> {
+async function fetchOpenverseImage(query: string, aspect: CreativeBody["aspect"], offset = 0): Promise<string | undefined> {
   const words = query.split(/\s+/).filter(Boolean);
   const core = words.slice(0, 3).join(" ");
   const first = words[0] || query;
   const url =
-    (await pexelsOnce(core, aspect)) ||
-    (await pexelsOnce(first, aspect)) ||
+    (await pexelsOnce(core, aspect, offset)) ||
+    (await pexelsOnce(first, aspect, offset)) ||
     (await openverseOnce(core, aspect, true)) ||
     (await openverseOnce(core, aspect, false)) ||
     (await openverseOnce(first, aspect, false));
@@ -551,13 +555,54 @@ async function fetchOpenverseImage(query: string, aspect: CreativeBody["aspect"]
 
 
 
-// Query por cena: contexto do script > papel narrativo > nicho.
-function buildSceneQuery(analysis: BriefAnalysis, role: SceneRole, narration: string, i: number): string {
+const NICHE_ROLE_QUERIES: Partial<Record<string, Partial<Record<SceneRole, string>>>> = {
+  saas_sites: {
+    hook: "small business owner worried no website smartphone portrait cinematic 4k",
+    problem: "freelancer struggling to create professional website laptop cinematic 4k",
+    buildup: "entrepreneur building website on laptop dashboard close up 4k",
+    peak: "professional website launch laptop screen success cinematic 4k",
+    proof: "small business owner celebrating online business website laptop 4k",
+    cta: "hands smartphone modern website call to action close up 4k",
+  },
+};
+
+// Query por cena: briefing + narração + papel narrativo + nicho específico.
+function buildSceneQuery(analysis: BriefAnalysis, role: SceneRole, narration: string, i: number, briefText = ""): string {
+  void briefText;
+  const roleQuery = NICHE_ROLE_QUERIES[analysis.niche]?.[role];
+  if (roleQuery) return roleQuery;
   const ctx = CONTEXT_MEDIA.find((m) => m.re.test(narration));
   if (ctx) return ctx.q;
   const nicheRef = NICHE_REFERENCES[analysis.niche] ?? NICHE_REFERENCES.negocios;
   const nq = nicheRef.queries[i % nicheRef.queries.length];
   return `${nq} ${ROLE_SHOT_HINT[role]}`.slice(0, 140);
+}
+
+async function synthesizeNarrationAudio(script: string, voice: Voice, duration: number): Promise<{ dataUrl: string; mime: string } | null> {
+  const key = process.env.OPENAI_API_KEY;
+  const input = cleanForSpeech(script).slice(0, 1200);
+  if (!key || !input) return null;
+  const words = input.split(/\s+/).filter(Boolean).length;
+  const speed = Math.max(0.9, Math.min(1.45, words / Math.max(1, duration * 2.55)));
+  try {
+    const r = await fetch("https://api.openai.com/v1/audio/speech", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "gpt-4o-mini-tts",
+        input,
+        voice,
+        response_format: "mp3",
+        speed,
+        instructions: "Narração publicitária em português do Brasil, natural, premium, com energia de anúncio TikTok. Não leia títulos técnicos nem descrição de cena.",
+      }),
+      signal: AbortSignal.timeout(9000),
+    });
+    if (!r.ok) return null;
+    const buf = new Uint8Array(await r.arrayBuffer());
+    const b64 = typeof Buffer !== "undefined" ? Buffer.from(buf).toString("base64") : btoa(String.fromCharCode(...buf));
+    return { dataUrl: `data:audio/mpeg;base64,${b64}`, mime: "audio/mpeg" };
+  } catch { return null; }
 }
 
 
@@ -576,7 +621,7 @@ function renderSceneStoryboard(
   caption: string,
   photoDataUrl?: string,
 ): string {
-  const { w, h } = aspectSize(b.aspect ?? "9:16", "HD");
+  const { w, h } = aspectSize(b.aspect ?? "9:16", "FullHD");
   const p = ROLE_PALETTE[role];
   const brand = b.brandName || "NEXORA";
   const headline = (b.offer || b.product || b.prompt).slice(0, 60);
@@ -665,19 +710,17 @@ export async function generateCreative(
   const enrichedBody: CreativeBody = { ...body, aspect, quality };
   const script = mode === "video" ? buildNarrationScript(enrichedBody) : "";
   const analysis = analyzeBrief(enrichedBody);
-  const frames =
-    mode === "video"
-      ? Math.max(2, Math.min(15, Math.floor(body.frames ?? sceneFramesFromNarration(script, duration))))
-      : 1;
+  const frames = mode === "video" ? Math.max(2, Math.min(8, Math.floor(body.frames ?? framesFromDuration(duration)))) : 1;
   const narrations = mode === "video" ? splitNarration(script, frames) : [""];
+  const audioPromise = mode === "video" ? synthesizeNarrationAudio(script, body.voice ?? "nova", duration) : Promise.resolve(null);
 
   // 100% cérebro Nexora + mídia real keyless via Openverse.
   // Cada cena tem sua própria query, derivada do script + papel + nicho.
   const sceneQueries = Array.from({ length: frames }, (_, i) =>
-    buildSceneQuery(analysis, decideRole(i, frames), narrations[i] || body.prompt, i),
+    buildSceneQuery(analysis, decideRole(i, frames), narrations[i] || body.prompt, i, `${body.prompt} ${body.product ?? ""} ${body.offer ?? ""}`),
   );
   const photos: (string | undefined)[] = await Promise.all(
-    sceneQueries.map((q) => fetchOpenverseImage(q, aspect)),
+    sceneQueries.map((q, i) => fetchOpenverseImage(q, aspect, i)),
   );
 
 
@@ -763,6 +806,8 @@ export async function generateCreative(
   }
 
   const director = buildDirectorTimeline(script, images.length, duration);
+  const audio = await audioPromise;
+  if (!audio) throw new Error("NEXORA_TTS_FAILED");
 
   // Diretor Cinematográfico IA — plano segundo-a-segundo (o que sentir/ver por cena).
   const ROLE_FEEL: Record<SceneRole, string> = {
@@ -825,7 +870,7 @@ export async function generateCreative(
     frames: images.length,
     voice: body.voice ?? "nova",
     script,
-    audio: null,
+    audio,
     director,
     renderProfile,
     secondPlan,

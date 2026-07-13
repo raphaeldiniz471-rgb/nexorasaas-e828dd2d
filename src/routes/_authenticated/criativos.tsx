@@ -125,6 +125,7 @@ function PhotoPanel() {
       });
       setImages(json.images);
       if (json.copy) setCopyOut(json.copy);
+      if (!json.audio?.dataUrl) throw new Error("Narração não foi gerada. Tente novamente em instantes.");
       toast.success("Criativo gerado pela Nexora Creative Engine!");
 
     } catch (e) { toast.error((e as Error).message); }
@@ -374,13 +375,13 @@ function useEta(active: boolean, base: number) {
 
 
 function framesFromDuration(d: number) {
-  return Math.max(2, Math.min(15, Math.ceil(d / 4)));
+  return Math.max(2, Math.min(8, Math.ceil(d / 6) + 1));
 }
 function aspectToSize(a: Aspect): [number, number] {
-  if (a === "9:16") return [720, 1280];
-  if (a === "16:9") return [1280, 720];
-  if (a === "4:5") return [1024, 1280];
-  return [1024, 1024];
+  if (a === "9:16") return [1080, 1920];
+  if (a === "16:9") return [1920, 1080];
+  if (a === "4:5") return [1080, 1350];
+  return [1080, 1080];
 }
 
 async function composeVideo(opts: {
@@ -394,9 +395,8 @@ async function composeVideo(opts: {
   const { scenes, targetDuration, audioDataUrl, script, canvas } = opts;
   const ctx = canvas.getContext("2d", { alpha: false })!;
 
-  // Narração: prioridade 1 = áudio pronto (dataUrl); prioridade 2 = SpeechSynthesis
-  // nativa do navegador (Cérebro Nexora, zero IA externa, zero créditos).
-  let audioEl: HTMLAudioElement | null = null;
+  // Narração embutida no arquivo final; nada toca fora do vídeo.
+  let audioSource: AudioBufferSourceNode | null = null;
   const totalSeconds = targetDuration;
   const audioTracks: MediaStreamTrack[] = [];
   const audioCtx = audioDataUrl
@@ -404,20 +404,13 @@ async function composeVideo(opts: {
     : null;
 
   if (audioDataUrl && audioCtx) {
-    audioEl = new Audio();
-    audioEl.src = audioDataUrl;
-    audioEl.crossOrigin = "anonymous";
-    await new Promise<void>((resolve, reject) => {
-      audioEl!.onloadedmetadata = () => resolve();
-      audioEl!.onerror = () => reject(new Error("Falha ao carregar voz"));
-    });
-    const voiceDuration = Number.isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : totalSeconds;
-    audioEl.playbackRate = Math.max(0.25, Math.min(4, voiceDuration / totalSeconds));
+    const voiceBuffer = await fetch(audioDataUrl).then((r) => r.arrayBuffer()).then((b) => audioCtx.decodeAudioData(b));
     await audioCtx.resume().catch(() => {});
-    const source = audioCtx.createMediaElementSource(audioEl);
+    audioSource = audioCtx.createBufferSource();
+    audioSource.buffer = voiceBuffer;
+    audioSource.playbackRate.value = Math.max(0.25, Math.min(4, voiceBuffer.duration / totalSeconds));
     const dest = audioCtx.createMediaStreamDestination();
-    source.connect(dest);
-    source.connect(audioCtx.destination);
+    audioSource.connect(dest);
     dest.stream.getAudioTracks().forEach((t) => audioTracks.push(t));
   }
 
@@ -441,7 +434,7 @@ async function composeVideo(opts: {
     if (MediaRecorder.isTypeSupported(c.mime)) { picked = c; break; }
   }
   if (!picked) throw new Error("Seu navegador não suporta gravação de vídeo. Use Chrome atualizado.");
-  const recorder = new MediaRecorder(combined, { mimeType: picked.mime, videoBitsPerSecond: 6_000_000 });
+  const recorder = new MediaRecorder(combined, { mimeType: picked.mime, videoBitsPerSecond: 12_000_000 });
   const chunks: Blob[] = [];
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise<Blob>((resolve) => {
@@ -452,20 +445,18 @@ async function composeVideo(opts: {
   const imgs: HTMLImageElement[] = [];
   for (const scene of scenes) imgs.push(await loadImage(scene.dataUrl));
   recorder.start(250);
-  if (audioEl) { try { await audioEl.play(); } catch { /* ignore */ } }
-
-  // Sem narração externa: se não houver áudio embutido (audioDataUrl),
-  // o vídeo fica apenas com legendas queimadas por cena. Nada de
-  // SpeechSynthesis lendo a descrição por fora do arquivo final.
-
+  if (audioSource) audioSource.start();
 
   const secondsPerScene = totalSeconds / scenes.length;
   const startedAt = performance.now();
 
   await new Promise<void>((resolve) => {
+    let ended = false;
+    const finish = () => { if (!ended) { ended = true; resolve(); } };
+    window.setTimeout(finish, totalSeconds * 1000);
     const draw = () => {
         const elapsed = (performance.now() - startedAt) / 1000;
-        if (elapsed >= totalSeconds) return resolve();
+        if (elapsed >= totalSeconds || ended) return finish();
         const i = Math.min(scenes.length - 1, Math.floor(elapsed / secondsPerScene));
         const t = (elapsed - i * secondsPerScene) / secondsPerScene;
         const img = imgs[i];
@@ -491,7 +482,7 @@ async function composeVideo(opts: {
   });
 
   recorder.stop();
-  if (audioEl) { audioEl.pause(); }
+  if (audioSource) { try { audioSource.stop(); } catch { /* ignore */ } }
 
   
   const blob = await done;

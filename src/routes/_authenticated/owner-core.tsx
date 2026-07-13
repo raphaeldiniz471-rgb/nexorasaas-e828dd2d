@@ -348,6 +348,134 @@ function SubBrainDetail({ sub, live, onBack }: { sub: SubBrain; live: any; onBac
   );
 }
 
+type BrainConfigOption = { id: string; name: string; objective: string; icon: typeof Brain };
+const PRINCIPAL_BRAIN: BrainConfigOption = { id: "principal", name: "Cérebro Principal", objective: "Núcleo Nexora — orquestra subcérebros e aplica regras globais.", icon: Brain };
+const ALL_CONFIG_BRAINS: BrainConfigOption[] = [PRINCIPAL_BRAIN, ...SUB_BRAINS.map((b) => ({ id: b.id, name: b.name, objective: b.objective, icon: b.icon }))];
+
+function BrainConfigTab() {
+  const qc = useQueryClient();
+  const [brainId, setBrainId] = useState<string>("principal");
+  const brain = ALL_CONFIG_BRAINS.find((b) => b.id === brainId) ?? PRINCIPAL_BRAIN;
+  const category = `brain:${brainId}`;
+
+  const list = useQuery({ queryKey: ["brain-rules"], queryFn: useServerFn(brainRulesList) });
+  const createFn = useServerFn(brainRuleCreate);
+  const toggleFn = useServerFn(brainRuleToggle);
+  const delFn = useServerFn(brainRuleDelete);
+  const create = useMutation({ mutationFn: (d: any) => createFn({ data: d }), onSuccess: () => qc.invalidateQueries({ queryKey: ["brain-rules"] }) });
+  const toggle = useMutation({ mutationFn: (d: any) => toggleFn({ data: d }), onSuccess: () => qc.invalidateQueries({ queryKey: ["brain-rules"] }) });
+  const del = useMutation({ mutationFn: (id: string) => delFn({ data: { id } }), onSuccess: () => qc.invalidateQueries({ queryKey: ["brain-rules"] }) });
+
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [priority, setPriority] = useState(0);
+  const [enforcement, setEnforcement] = useState<"block" | "warn" | "log">("log");
+  const [keywordsRaw, setKeywordsRaw] = useState("");
+  const rules = (list.data ?? []).filter((r: any) => r.category === category);
+
+  return (
+    <Panel title="Configurações de Cérebros" subtitle="Adicione regras, referências e comportamentos aplicados em tempo real" icon={Settings2}>
+      <Card className="p-4 bg-black/60 border-white/5 mb-4">
+        <div className="flex items-center gap-3 flex-wrap">
+          <select
+            value={brainId}
+            onChange={(e) => setBrainId(e.target.value)}
+            className="h-9 rounded-md border border-white/10 bg-black/60 px-2 text-sm text-slate-100 min-w-[220px]"
+          >
+            <option value="principal">🧠 Cérebro Principal</option>
+            <optgroup label="Subcérebros">
+              {SUB_BRAINS.map((b) => (<option key={b.id} value={b.id}>{b.name}</option>))}
+            </optgroup>
+          </select>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-medium text-slate-100 truncate">{brain.name}</div>
+            <div className="text-xs text-slate-400 truncate">{brain.objective}</div>
+          </div>
+          <Badge variant="outline" className="border-cyan-400/30 text-cyan-300">{rules.length} regras</Badge>
+        </div>
+      </Card>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+        <Card className="p-4 bg-black/60 border-white/5 space-y-3 h-fit">
+          <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-cyan-300" /><h2 className="font-medium text-slate-100">Nova regra para {brain.name}</h2></div>
+          <div className="space-y-2">
+            <Label className="text-slate-300">Título</Label>
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Nunca gerar vídeo sem legenda" className="bg-black border-white/10" />
+          </div>
+          <div className="space-y-2">
+            <Label className="text-slate-300">Instrução / comportamento / referência</Label>
+            <Textarea rows={7} value={content} onChange={(e) => setContent(e.target.value)}
+              placeholder="Descreva como este cérebro deve se comportar, regras, exemplos, referências…"
+              className="bg-black border-white/10" />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-2">
+              <Label className="text-slate-300">Prioridade</Label>
+              <Input type="number" min={0} max={100} value={priority} onChange={(e) => setPriority(Number(e.target.value) || 0)} className="bg-black border-white/10" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-slate-300">Enforcement</Label>
+              <select className="w-full h-9 rounded-md border border-white/10 bg-black px-2 text-sm text-slate-100" value={enforcement} onChange={(e) => setEnforcement(e.target.value as any)}>
+                <option value="log">Log</option>
+                <option value="warn">Warn</option>
+                <option value="block">Bloquear</option>
+              </select>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label className="text-slate-300">Palavras-chave (opcional, separadas por vírgula)</Label>
+            <Input value={keywordsRaw} onChange={(e) => setKeywordsRaw(e.target.value)} placeholder="ex: nudez, violência, spam" className="bg-black border-white/10" />
+          </div>
+          <Button
+            className="w-full gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950"
+            disabled={!title.trim() || !content.trim() || create.isPending}
+            onClick={() => create.mutate({
+              category, title, content, priority,
+              scope: "area", enforcement,
+              keywords: keywordsRaw.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 30),
+            }, { onSuccess: () => { setTitle(""); setContent(""); setPriority(0); setKeywordsRaw(""); } })}
+          >
+            {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+            Salvar e aplicar
+          </Button>
+        </Card>
+
+        <Card className="p-0 bg-black/60 border-white/5">
+          <ScrollArea className="h-[560px]">
+            <div className="divide-y divide-white/5">
+              {list.isLoading && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-cyan-400" /></div>}
+              {!list.isLoading && rules.length === 0 && (
+                <div className="p-6 text-sm text-slate-400">Nenhuma regra ainda para <strong className="text-slate-100">{brain.name}</strong>. Adicione a primeira ao lado — ela começa a ser aplicada imediatamente.</div>
+              )}
+              {rules.map((r: any) => (
+                <div key={r.id} className="p-3 flex items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-medium truncate text-slate-100">{r.title}</span>
+                      <Badge variant="outline" className="uppercase text-[10px] border-white/10 text-slate-300">{r.enforcement}</Badge>
+                      <span className="text-xs text-slate-500">P{r.priority}</span>
+                    </div>
+                    <div className="mt-1 text-xs text-slate-400 whitespace-pre-wrap">{r.content}</div>
+                    {Array.isArray(r.keywords) && r.keywords.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {r.keywords.map((k: string) => <Badge key={k} variant="secondary" className="text-[10px] bg-white/5 text-slate-300 border-white/10">{k}</Badge>)}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Switch checked={r.active} onCheckedChange={(v) => toggle.mutate({ id: r.id, active: v })} />
+                    <Button variant="ghost" size="icon" onClick={() => del.mutate(r.id)} className="text-slate-400 hover:text-rose-300"><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        </Card>
+      </div>
+    </Panel>
+  );
+}
+
 function DetailCard({ title, items }: { title: string; items: string[] }) {
   return (
     <Card className="p-4 bg-black/60 border-white/5">

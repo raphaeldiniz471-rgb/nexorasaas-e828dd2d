@@ -6,6 +6,11 @@
  * Consome apenas créditos Nexora (via nexora_consume_credits no chamador).
  */
 
+import {
+  NEXORA_CREATIVE_PIPELINE,
+  NEXORA_CREATIVE_PIPELINE_DIRECTIVE,
+} from "./creative-brain-directive";
+
 export type Voice = "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer";
 
 export type CreativeBody = {

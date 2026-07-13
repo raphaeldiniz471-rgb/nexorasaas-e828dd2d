@@ -806,8 +806,9 @@ export async function generateCreative(
   }
 
   const director = buildDirectorTimeline(script, images.length, duration);
+  // Narração: se o servidor tiver TTS, embute no MP4. Sem TTS, segue com
+  // legendas + trilha visual — o engine NUNCA falha por falta de voz.
   const audio = await audioPromise;
-  if (!audio) throw new Error("NEXORA_TTS_FAILED");
 
   // Diretor Cinematográfico IA — plano segundo-a-segundo (o que sentir/ver por cena).
   const ROLE_FEEL: Record<SceneRole, string> = {

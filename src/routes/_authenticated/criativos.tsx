@@ -125,7 +125,6 @@ function PhotoPanel() {
       });
       setImages(json.images);
       if (json.copy) setCopyOut(json.copy);
-      if (!json.audio?.dataUrl) throw new Error("Narração não foi gerada. Tente novamente em instantes.");
       toast.success("Criativo gerado pela Nexora Creative Engine!");
 
     } catch (e) { toast.error((e as Error).message); }
@@ -259,6 +258,7 @@ function VideoPanel() {
         setPhase,
       );
       if (json.copy) setCopyOut(json.copy);
+      if (!json.audio?.dataUrl) throw new Error("Narração local não foi gerada. Tente novamente.");
 
 
       setPhase("Montando vídeo profissional com voz e legendas em sincronia…");
@@ -420,14 +420,14 @@ async function composeVideo(opts: {
     ...audioTracks,
   ]);
 
-  // Prefere MP4 quando o navegador suportar; senão WebM
+  // WebM/Opus primeiro: captura áudio do canvas com mais estabilidade que MP4 no MediaRecorder.
   const candidates: Array<{ mime: string; ext: "mp4" | "webm" }> = [
-    { mime: "video/mp4;codecs=avc1.42E01F,mp4a.40.2", ext: "mp4" },
-    { mime: "video/mp4;codecs=avc1.640028,mp4a.40.2", ext: "mp4" },
-    { mime: "video/mp4", ext: "mp4" },
     { mime: "video/webm;codecs=vp9,opus", ext: "webm" },
     { mime: "video/webm;codecs=vp8,opus", ext: "webm" },
     { mime: "video/webm", ext: "webm" },
+    { mime: "video/mp4;codecs=avc1.42E01F,mp4a.40.2", ext: "mp4" },
+    { mime: "video/mp4;codecs=avc1.640028,mp4a.40.2", ext: "mp4" },
+    { mime: "video/mp4", ext: "mp4" },
   ];
   let picked: { mime: string; ext: "mp4" | "webm" } | null = null;
   for (const c of candidates) {

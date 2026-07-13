@@ -253,8 +253,10 @@ export async function generateSystemSpec(
     const MAX_ATTEMPTS = 3;
 
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      const { PROJECT_CREATOR_DIRECTIVE } = await import("./project-creator-directive");
       const extra = [
         category ? `CATEGORIA: ${category}` : "",
+        PROJECT_CREATOR_DIRECTIVE,
         blueprintDirective,
         learnDirective,
         retryDirective,

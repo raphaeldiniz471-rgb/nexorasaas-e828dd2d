@@ -807,6 +807,7 @@ export async function generateCreative(
 
   const director = buildDirectorTimeline(script, images.length, duration);
   const audio = await audioPromise;
+  if (!audio) throw new Error("NEXORA_TTS_FAILED");
 
   // Diretor Cinematográfico IA — plano segundo-a-segundo (o que sentir/ver por cena).
   const ROLE_FEEL: Record<SceneRole, string> = {

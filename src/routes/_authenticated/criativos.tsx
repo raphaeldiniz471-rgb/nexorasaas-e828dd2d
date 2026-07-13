@@ -454,24 +454,10 @@ async function composeVideo(opts: {
   recorder.start(250);
   if (audioEl) { try { await audioEl.play(); } catch { /* ignore */ } }
 
-  // Narração pelo Cérebro Nexora via SpeechSynthesis nativa do navegador.
-  // Zero IA externa, zero créditos. Toca audível durante a montagem e
-  // as legendas ficam queimadas em cada cena. Removido getDisplayMedia
-  // porque abria o prompt de "compartilhar tela" e travava a página.
-  let speechUtt: SpeechSynthesisUtterance | null = null;
-  if (!audioEl && script && typeof window !== "undefined" && "speechSynthesis" in window) {
-    try {
-      window.speechSynthesis.cancel();
-      speechUtt = new SpeechSynthesisUtterance(script);
-      const voices = window.speechSynthesis.getVoices();
-      const pt = voices.find((v) => /pt[-_]BR/i.test(v.lang)) || voices.find((v) => /^pt/i.test(v.lang));
-      if (pt) speechUtt.voice = pt;
-      speechUtt.lang = "pt-BR";
-      speechUtt.rate = Math.max(0.8, Math.min(1.4, (script.split(/\s+/).length / 2.6) / totalSeconds));
-      speechUtt.pitch = 1;
-      window.speechSynthesis.speak(speechUtt);
-    } catch { /* ignore */ }
-  }
+  // Sem narração externa: se não houver áudio embutido (audioDataUrl),
+  // o vídeo fica apenas com legendas queimadas por cena. Nada de
+  // SpeechSynthesis lendo a descrição por fora do arquivo final.
+
 
   const secondsPerScene = totalSeconds / scenes.length;
   const startedAt = performance.now();

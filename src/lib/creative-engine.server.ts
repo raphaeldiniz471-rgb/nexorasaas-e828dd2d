@@ -475,7 +475,7 @@ function visualSubjectSvg(b: CreativeBody, w: number, h: number, accent: string,
 
 // Mídia real via Pexels (API oficial, chave em PEXELS_API_KEY) com fallback keyless Openverse.
 // ZERO IA externa, ZERO créditos Lovable — apenas a biblioteca de referências da Pexels.
-async function pexelsOnce(q: string, aspect: CreativeBody["aspect"]): Promise<string | undefined> {
+async function pexelsOnce(q: string, aspect: CreativeBody["aspect"], offset = 0): Promise<string | undefined> {
   const key = process.env.PEXELS_API_KEY;
   if (!key) return undefined;
   try {
@@ -495,7 +495,8 @@ async function pexelsOnce(q: string, aspect: CreativeBody["aspect"]): Promise<st
     const j = (await r.json()) as {
       photos?: Array<{ src?: { large2x?: string; large?: string; original?: string; portrait?: string; landscape?: string } }>;
     };
-    const p = (j.photos ?? [])[0]?.src;
+    const list = j.photos ?? [];
+    const p = list[offset % Math.max(1, list.length)]?.src;
     return p?.large2x || p?.original || p?.large || p?.portrait || p?.landscape;
   } catch { return undefined; }
 }
@@ -538,13 +539,13 @@ async function urlToDataUrl(url: string): Promise<string | undefined> {
     return `data:${ct};base64,${b64}`;
   } catch { return undefined; }
 }
-async function fetchOpenverseImage(query: string, aspect: CreativeBody["aspect"]): Promise<string | undefined> {
+async function fetchOpenverseImage(query: string, aspect: CreativeBody["aspect"], offset = 0): Promise<string | undefined> {
   const words = query.split(/\s+/).filter(Boolean);
   const core = words.slice(0, 3).join(" ");
   const first = words[0] || query;
   const url =
-    (await pexelsOnce(core, aspect)) ||
-    (await pexelsOnce(first, aspect)) ||
+    (await pexelsOnce(core, aspect, offset)) ||
+    (await pexelsOnce(first, aspect, offset)) ||
     (await openverseOnce(core, aspect, true)) ||
     (await openverseOnce(core, aspect, false)) ||
     (await openverseOnce(first, aspect, false));
@@ -567,11 +568,11 @@ const NICHE_ROLE_QUERIES: Partial<Record<string, Partial<Record<SceneRole, strin
 
 // Query por cena: briefing + narração + papel narrativo + nicho específico.
 function buildSceneQuery(analysis: BriefAnalysis, role: SceneRole, narration: string, i: number, briefText = ""): string {
-  const semantic = `${briefText} ${narration}`;
-  const ctx = CONTEXT_MEDIA.find((m) => m.re.test(semantic));
-  if (ctx) return ctx.q;
+  void briefText;
   const roleQuery = NICHE_ROLE_QUERIES[analysis.niche]?.[role];
   if (roleQuery) return roleQuery;
+  const ctx = CONTEXT_MEDIA.find((m) => m.re.test(narration));
+  if (ctx) return ctx.q;
   const nicheRef = NICHE_REFERENCES[analysis.niche] ?? NICHE_REFERENCES.negocios;
   const nq = nicheRef.queries[i % nicheRef.queries.length];
   return `${nq} ${ROLE_SHOT_HINT[role]}`.slice(0, 140);
@@ -711,6 +712,7 @@ export async function generateCreative(
   const analysis = analyzeBrief(enrichedBody);
   const frames = mode === "video" ? Math.max(2, Math.min(8, Math.floor(body.frames ?? framesFromDuration(duration)))) : 1;
   const narrations = mode === "video" ? splitNarration(script, frames) : [""];
+  const audioPromise = mode === "video" ? synthesizeNarrationAudio(script, body.voice ?? "nova", duration) : Promise.resolve(null);
 
   // 100% cérebro Nexora + mídia real keyless via Openverse.
   // Cada cena tem sua própria query, derivada do script + papel + nicho.
@@ -718,7 +720,7 @@ export async function generateCreative(
     buildSceneQuery(analysis, decideRole(i, frames), narrations[i] || body.prompt, i, `${body.prompt} ${body.product ?? ""} ${body.offer ?? ""}`),
   );
   const photos: (string | undefined)[] = await Promise.all(
-    sceneQueries.map((q) => fetchOpenverseImage(q, aspect)),
+    sceneQueries.map((q, i) => fetchOpenverseImage(q, aspect, i)),
   );
 
 
@@ -804,7 +806,7 @@ export async function generateCreative(
   }
 
   const director = buildDirectorTimeline(script, images.length, duration);
-  const audio = await synthesizeNarrationAudio(script, body.voice ?? "nova", duration);
+  const audio = await audioPromise;
 
   // Diretor Cinematográfico IA — plano segundo-a-segundo (o que sentir/ver por cena).
   const ROLE_FEEL: Record<SceneRole, string> = {

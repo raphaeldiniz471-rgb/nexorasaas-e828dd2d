@@ -192,6 +192,7 @@ export async function planBlueprint(
       taskType: "complex",
       request: {
         system: PLANNER_SYSTEM
+          + `\n\n${(await import("./project-creator-directive")).PROJECT_CREATOR_DIRECTIVE}`
           + (nicheDirective ? `\n\n${nicheDirective}` : "")
           + (refDirective ? `\n\n${refDirective}` : "")
           + (learnDirective ? `\n\n${learnDirective}` : ""),

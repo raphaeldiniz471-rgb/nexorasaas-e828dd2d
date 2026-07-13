@@ -621,7 +621,7 @@ function renderSceneStoryboard(
   caption: string,
   photoDataUrl?: string,
 ): string {
-  const { w, h } = aspectSize(b.aspect ?? "9:16", "HD");
+  const { w, h } = aspectSize(b.aspect ?? "9:16", "FullHD");
   const p = ROLE_PALETTE[role];
   const brand = b.brandName || "NEXORA";
   const headline = (b.offer || b.product || b.prompt).slice(0, 60);

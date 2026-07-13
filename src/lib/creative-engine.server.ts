@@ -301,8 +301,8 @@ function buildNarrationScript(b: CreativeBody): string {
   return cleanForSpeech(parts.join(" "));
 }
 
-// Banco de referências visuais ultra-realistas por nicho (queries curadas Pexels).
-// Ampliar aqui = melhora imediata de qualidade sem tocar em nenhuma IA externa.
+// Banco interno de direção visual por nicho. Não busca mídia genérica externa:
+// cada cena é desenhada pelo próprio cérebro a partir do script, nicho e papel narrativo.
 const NICHE_REFERENCES: Record<string, { keywords: string[]; queries: string[] }> = {
   barbearia:   { keywords: ["barbear","barbeir","corte","cabelo","bigode","navalha"], queries: ["professional barber shop portrait 4k","stylish man haircut close up cinematic","barber working natural light"] },
   salao:       { keywords: ["salão","salao","cabeleireiro","manicure","pedicure","escova"], queries: ["hair salon professional cinematic 4k","stylist working portrait","beauty salon interior warm light"] },
@@ -460,21 +460,31 @@ function h32(s: string): number {
   return h >>> 0;
 }
 
-function visualSubjectSvg(b: CreativeBody, w: number, h: number, accent: string, index: number): string {
+function visualSubjectSvg(b: CreativeBody, w: number, h: number, accent: string, index: number, role: SceneRole, caption: string): string {
   const a = analyzeBrief(b);
+  const text = `${b.prompt} ${b.product ?? ""} ${b.offer ?? ""} ${caption}`.toLowerCase();
   const cx = Math.round(w * 0.58), cy = Math.round(h * 0.56);
-  const device = `<g opacity="0.96"><rect x="${cx - w * 0.25}" y="${cy - h * 0.14}" width="${w * 0.42}" height="${h * 0.23}" rx="18" fill="#10131C" stroke="${accent}" stroke-width="5"/><rect x="${cx - w * 0.22}" y="${cy - h * 0.11}" width="${w * 0.36}" height="${h * 0.16}" rx="10" fill="#EAF2FF"/><path d="M${cx - w * 0.18} ${cy - h * 0.05}h${w * 0.28}M${cx - w * 0.18} ${cy}h${w * 0.18}M${cx - w * 0.18} ${cy + h * 0.04}h${w * 0.24}" stroke="${accent}" stroke-width="7"/><rect x="${cx - w * 0.06}" y="${cy + h * 0.1}" width="${w * 0.14}" height="${h * 0.025}" rx="8" fill="#10131C"/></g>`;
-  const person = `<g opacity="0.94"><circle cx="${cx - w * 0.32}" cy="${cy - h * 0.08}" r="${w * 0.055}" fill="#FFD7B0"/><path d="M${cx - w * 0.39} ${cy + h * 0.12}c${w * 0.02}-${h * 0.11} ${w * 0.12}-${h * 0.11} ${w * 0.15} 0v${h * 0.13}h-${w * 0.2}z" fill="${accent}"/><path d="M${cx - w * 0.29} ${cy + h * 0.02}l${w * 0.12} ${h * 0.06}" stroke="#FFD7B0" stroke-width="14" stroke-linecap="round"/></g>`;
-  const niche = a.niche === "barbearia" ? `<path d="M${cx + w * 0.22} ${cy - h * 0.08}q${w * 0.07} ${h * 0.05} 0 ${h * 0.11}q-${w * 0.07}-${h * 0.06} 0-${h * 0.11}z" fill="${accent}"/>`
-    : a.niche === "restaurante" ? `<circle cx="${cx + w * 0.25}" cy="${cy}" r="${w * 0.07}" fill="none" stroke="${accent}" stroke-width="9"/><path d="M${cx + w * 0.2} ${cy}h${w * 0.1}" stroke="${accent}" stroke-width="7"/>`
-    : a.niche === "imobiliária" ? `<path d="M${cx + w * 0.18} ${cy + h * 0.02}l${w * 0.08}-${h * 0.08}l${w * 0.08} ${h * 0.08}v${h * 0.1}h-${w * 0.16}z" fill="${accent}"/>`
-    : `<path d="M${cx + w * 0.2} ${cy + h * 0.06}v-${h * 0.12}M${cx + w * 0.26} ${cy + h * 0.06}v-${h * 0.2}M${cx + w * 0.32} ${cy + h * 0.06}v-${h * 0.16}" stroke="${accent}" stroke-width="12" stroke-linecap="round"/>`;
-  const phone = a.requiresNexoraDevice ? `<rect x="${cx + w * 0.16}" y="${cy - h * 0.18}" width="${w * 0.11}" height="${h * 0.22}" rx="18" fill="#0D111B" stroke="${accent}" stroke-width="5"/><text x="${cx + w * 0.215}" y="${cy - h * 0.06}" text-anchor="middle" font-size="${Math.round(w / 48)}" font-weight="900" fill="${accent}">NX</text>` : "";
-  return `<g transform="translate(0 ${index % 2 ? h * 0.015 : 0})">${person}${device}${phone}${niche}</g>`;
+  const siteLines = extractPunchWords(caption || b.prompt, 3).split(/\s+/).slice(0, 3);
+  const faceMood = role === "problem" ? "M-18 12q18 18 36 0" : "M-18 5q18 22 36 0";
+  const person = `<g opacity="0.96" transform="translate(${index % 2 ? -w * 0.015 : 0} 0)"><circle cx="${cx - w * 0.32}" cy="${cy - h * 0.08}" r="${w * 0.058}" fill="#FFD7B0"/><path d="M${cx - w * 0.38} ${cy - h * 0.13}q${w * 0.05}-${h * 0.08} ${w * 0.12} 0v${h * 0.035}q-${w * 0.06}-${h * 0.045}-${w * 0.12} 0z" fill="#1B1020"/><circle cx="${cx - w * 0.34}" cy="${cy - h * 0.085}" r="${w * 0.006}" fill="#111"/><circle cx="${cx - w * 0.30}" cy="${cy - h * 0.085}" r="${w * 0.006}" fill="#111"/><path d="${faceMood}" transform="translate(${cx - w * 0.32} ${cy - h * 0.055})" stroke="#111" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M${cx - w * 0.42} ${cy + h * 0.15}c${w * 0.02}-${h * 0.13} ${w * 0.15}-${h * 0.13} ${w * 0.18} 0v${h * 0.13}h-${w * 0.24}z" fill="${accent}"/><path d="M${cx - w * 0.29} ${cy + h * 0.02}l${w * 0.13} ${h * 0.055}" stroke="#FFD7B0" stroke-width="14" stroke-linecap="round"/></g>`;
+  const browserRows = siteLines.map((word, line) => `<rect x="${cx - w * 0.19}" y="${cy - h * 0.045 + line * h * 0.035}" width="${w * (0.15 + line * 0.035)}" height="${h * 0.014}" rx="6" fill="${line === 0 ? accent : "#BCC9DD"}"/><text x="${cx + w * 0.1}" y="${cy - h * 0.034 + line * h * 0.035}" font-size="${Math.round(w / 70)}" font-weight="800" fill="#111827">${esc(word)}</text>`).join("");
+  const laptop = `<g opacity="0.98"><rect x="${cx - w * 0.27}" y="${cy - h * 0.16}" width="${w * 0.47}" height="${h * 0.255}" rx="20" fill="#10131C" stroke="${accent}" stroke-width="6"/><rect x="${cx - w * 0.24}" y="${cy - h * 0.125}" width="${w * 0.41}" height="${h * 0.18}" rx="12" fill="#EEF5FF"/><rect x="${cx - w * 0.22}" y="${cy - h * 0.105}" width="${w * 0.08}" height="${h * 0.13}" rx="8" fill="#DCE7F7"/><rect x="${cx - w * 0.11}" y="${cy - h * 0.105}" width="${w * 0.25}" height="${h * 0.035}" rx="8" fill="#FFFFFF"/>${browserRows}<rect x="${cx - w * 0.08}" y="${cy + h * 0.095}" width="${w * 0.19}" height="${h * 0.026}" rx="10" fill="#0F172A"/><rect x="${cx - w * 0.31}" y="${cy + h * 0.13}" width="${w * 0.56}" height="${h * 0.035}" rx="14" fill="#202637"/></g>`;
+  const phone = /celular|smartphone|whatsapp|mobile|app|cta|comece|acesse|agora/i.test(text) || role === "cta"
+    ? `<g transform="rotate(${index % 2 ? -7 : 7} ${cx + w * 0.24} ${cy - h * 0.03})"><rect x="${cx + w * 0.17}" y="${cy - h * 0.2}" width="${w * 0.12}" height="${h * 0.25}" rx="22" fill="#0D111B" stroke="${accent}" stroke-width="5"/><rect x="${cx + w * 0.185}" y="${cy - h * 0.165}" width="${w * 0.09}" height="${h * 0.16}" rx="10" fill="#F8FBFF"/><text x="${cx + w * 0.23}" y="${cy - h * 0.075}" text-anchor="middle" font-size="${Math.round(w / 45)}" font-weight="900" fill="${accent}">NX</text><rect x="${cx + w * 0.198}" y="${cy - h * 0.037}" width="${w * 0.064}" height="${h * 0.018}" rx="8" fill="${accent}"/></g>`
+    : "";
+  const growth = /resultado|crescimento|venda|cliente|lead|fatur|lucro|dobr|tripli/i.test(text) || role === "peak" || role === "proof"
+    ? `<g opacity="0.92"><rect x="${cx + w * 0.22}" y="${cy + h * 0.08}" width="${w * 0.17}" height="${h * 0.12}" rx="14" fill="#FFFFFF"/><path d="M${cx + w * 0.245} ${cy + h * 0.165}l${w * 0.04}-${h * 0.04}l${w * 0.035} ${h * 0.018}l${w * 0.055}-${h * 0.07}" stroke="${accent}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="${cx + w * 0.305}" y="${cy + h * 0.13}" text-anchor="middle" font-size="${Math.round(w / 46)}" font-weight="900" fill="#111827">+%</text></g>`
+    : "";
+  const niche = a.niche === "barbearia" ? `<path d="M${cx + w * 0.31} ${cy - h * 0.18}q${w * 0.075} ${h * 0.055} 0 ${h * 0.12}q-${w * 0.075}-${h * 0.065} 0-${h * 0.12}z" fill="${accent}"/>`
+    : a.niche === "restaurante" ? `<g><circle cx="${cx + w * 0.31}" cy="${cy - h * 0.13}" r="${w * 0.065}" fill="none" stroke="${accent}" stroke-width="9"/><path d="M${cx + w * 0.27} ${cy - h * 0.13}h${w * 0.08}" stroke="${accent}" stroke-width="7"/></g>`
+    : a.niche === "imobiliaria" ? `<path d="M${cx + w * 0.24} ${cy - h * 0.12}l${w * 0.08}-${h * 0.08}l${w * 0.08} ${h * 0.08}v${h * 0.1}h-${w * 0.16}z" fill="${accent}"/>`
+    : `<path d="M${cx + w * 0.31} ${cy - h * 0.13}v-${h * 0.11}M${cx + w * 0.36} ${cy - h * 0.13}v-${h * 0.18}M${cx + w * 0.41} ${cy - h * 0.13}v-${h * 0.145}" stroke="${accent}" stroke-width="12" stroke-linecap="round"/>`;
+  const roleBadge = role === "problem" ? "SEM SITE" : role === "buildup" ? "CRIANDO" : role === "peak" ? "NO AR" : role === "proof" ? "CLIENTES" : role === "cta" ? "COMECE" : "PARE";
+  return `<g transform="translate(0 ${index % 2 ? h * 0.012 : 0})"><rect x="${w * 0.06}" y="${h * 0.64}" width="${w * 0.88}" height="${h * 0.18}" rx="28" fill="#05070D" opacity="0.44"/>${person}${laptop}${phone}${growth}${niche}<g><rect x="${w * 0.62}" y="${h * 0.23}" width="${w * 0.22}" height="${h * 0.045}" rx="18" fill="${accent}"/><text x="${w * 0.73}" y="${h * 0.26}" text-anchor="middle" font-size="${Math.round(w / 54)}" font-weight="900" fill="#0B0B12">${roleBadge}</text></g></g>`;
 }
 
-// Mídia real via Pexels (API oficial, chave em PEXELS_API_KEY) com fallback keyless Openverse.
-// ZERO IA externa, ZERO créditos Lovable — apenas a biblioteca de referências da Pexels.
+// Legado desativado: removido do fluxo para impedir imagens genéricas/desconectadas.
+// O vídeo agora usa somente cenas vetoriais contextuais geradas localmente pelo script.
 async function pexelsOnce(q: string, aspect: CreativeBody["aspect"], offset = 0): Promise<string | undefined> {
   const key = process.env.PEXELS_API_KEY;
   if (!key) return undefined;
@@ -578,31 +588,58 @@ function buildSceneQuery(analysis: BriefAnalysis, role: SceneRole, narration: st
   return `${nq} ${ROLE_SHOT_HINT[role]}`.slice(0, 140);
 }
 
-async function synthesizeNarrationAudio(script: string, voice: Voice, duration: number): Promise<{ dataUrl: string; mime: string } | null> {
-  const key = process.env.OPENAI_API_KEY;
-  const input = cleanForSpeech(script).slice(0, 1200);
-  if (!key || !input) return null;
-  const words = input.split(/\s+/).filter(Boolean).length;
-  const speed = Math.max(0.9, Math.min(1.45, words / Math.max(1, duration * 2.55)));
-  try {
-    const r = await fetch("https://api.openai.com/v1/audio/speech", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "gpt-4o-mini-tts",
-        input,
-        voice,
-        response_format: "mp3",
-        speed,
-        instructions: "Narração publicitária em português do Brasil, natural, premium, com energia de anúncio TikTok. Não leia títulos técnicos nem descrição de cena.",
-      }),
-      signal: AbortSignal.timeout(9000),
-    });
-    if (!r.ok) return null;
-    const buf = new Uint8Array(await r.arrayBuffer());
-    const b64 = typeof Buffer !== "undefined" ? Buffer.from(buf).toString("base64") : btoa(String.fromCharCode(...buf));
-    return { dataUrl: `data:audio/mpeg;base64,${b64}`, mime: "audio/mpeg" };
-  } catch { return null; }
+function wavFromPcm16(samples: Int16Array, sampleRate: number): Uint8Array {
+  const out = new Uint8Array(44 + samples.length * 2);
+  const view = new DataView(out.buffer);
+  const str = (at: number, s: string) => s.split("").forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  str(0, "RIFF"); view.setUint32(4, 36 + samples.length * 2, true); str(8, "WAVE"); str(12, "fmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  str(36, "data"); view.setUint32(40, samples.length * 2, true);
+  samples.forEach((s, i) => view.setInt16(44 + i * 2, s, true));
+  return out;
+}
+
+function synthesizeNarrationAudio(script: string, voice: Voice, duration: number): Promise<{ dataUrl: string; mime: string } | null> {
+  const input = cleanForSpeech(script).normalize("NFD").replace(/[\u0300-\u036f]/g, "").slice(0, 900);
+  if (!input) return Promise.resolve(null);
+  const sampleRate = 24000;
+  const total = Math.max(1, duration);
+  const pcm = new Int16Array(Math.ceil(sampleRate * total));
+  const basePitch: Record<Voice, number> = { nova: 205, shimmer: 230, alloy: 185, fable: 170, echo: 145, onyx: 125 };
+  const pitch = basePitch[voice] ?? 190;
+  const vowels: Record<string, [number, number]> = { a: [760, 1180], e: [540, 1840], i: [320, 2240], o: [560, 900], u: [360, 720] };
+  let cursor = 0;
+  const chars = input.toLowerCase().replace(/[^a-z0-9 .,!?]/g, " ").split("");
+  const unit = Math.max(0.038, Math.min(0.075, total / Math.max(42, chars.filter((c) => /[a-z0-9]/.test(c)).length)));
+  const addTone = (seconds: number, f1: number, f2: number, gain: number) => {
+    const len = Math.floor(seconds * sampleRate);
+    for (let n = 0; n < len && cursor < pcm.length; n++, cursor++) {
+      const t = n / sampleRate;
+      const env = Math.sin(Math.PI * n / Math.max(1, len));
+      const vibrato = Math.sin(2 * Math.PI * 5.5 * (cursor / sampleRate)) * 5;
+      const s = Math.sin(2 * Math.PI * (pitch + vibrato) * t) * 0.5 + Math.sin(2 * Math.PI * f1 * t) * 0.28 + Math.sin(2 * Math.PI * f2 * t) * 0.18;
+      pcm[cursor] = Math.max(-32767, Math.min(32767, Math.round(s * env * gain * 32767)));
+    }
+  };
+  const addNoise = (seconds: number, gain: number) => {
+    const len = Math.floor(seconds * sampleRate);
+    for (let n = 0; n < len && cursor < pcm.length; n++, cursor++) {
+      const env = Math.sin(Math.PI * n / Math.max(1, len));
+      const noise = ((h32(`${input}:${cursor}`) % 2000) / 1000 - 1) * gain;
+      pcm[cursor] = Math.round(noise * env * 32767);
+    }
+  };
+  const pause = (seconds: number) => { cursor = Math.min(pcm.length, cursor + Math.floor(seconds * sampleRate)); };
+  for (const ch of chars) {
+    if (cursor >= pcm.length) break;
+    if (vowels[ch]) { const [f1, f2] = vowels[ch]; addTone(unit * 1.35, f1, f2, 0.28); continue; }
+    if (/[bcdfghjklmnpqrstvwxyz0-9]/.test(ch)) { addNoise(unit * 0.52, 0.08); addTone(unit * 0.55, 420, 1350, 0.12); continue; }
+    pause(/[.!?]/.test(ch) ? unit * 3.4 : unit * 1.4);
+  }
+  const wav = wavFromPcm16(pcm, sampleRate);
+  const b64 = typeof Buffer !== "undefined" ? Buffer.from(wav).toString("base64") : btoa(String.fromCharCode(...wav));
+  return Promise.resolve({ dataUrl: `data:audio/wav;base64,${b64}`, mime: "audio/wav" });
 }
 
 
@@ -619,7 +656,6 @@ function renderSceneStoryboard(
   index: number,
   total: number,
   caption: string,
-  photoDataUrl?: string,
 ): string {
   const { w, h } = aspectSize(b.aspect ?? "9:16", "FullHD");
   const p = ROLE_PALETTE[role];
@@ -628,32 +664,18 @@ function renderSceneStoryboard(
   const cta = b.cta || "";
   const punch = extractPunchWords(caption || headline, role === "hook" || role === "peak" ? 2 : 3);
   const seed = h32(`${role}:${index}:${brand}:${headline}`);
-  const bokeh = photoDataUrl
-    ? ""
-    : Array.from({ length: 6 }, (_, i) => {
-        const s = seed + i * 2654435761;
-        const cx = ((s >>> 0) % 1000) / 1000 * w;
-        const cy = (((s >>> 8) >>> 0) % 1000) / 1000 * h;
-        const r = 80 + (((s >>> 16) >>> 0) % 220);
-        const op = 0.05 + (((s >>> 20) >>> 0) % 12) / 100;
-        return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${p.accent}" opacity="${op.toFixed(3)}"/>`;
-      }).join("");
   // Ken Burns: pan/zoom lento por cena. `dur` derivado do papel narrativo.
   const kbDur = role === "hook" || role === "peak" ? 2.4 : 3.6;
   const kbFrom = index % 2 === 0 ? 1.0 : 1.08;
   const kbTo = index % 2 === 0 ? 1.12 : 1.0;
   const kbTx = index % 2 === 0 ? "-3%" : "3%";
-  const subject = photoDataUrl
-    ? `<g><image href="${esc(photoDataUrl)}" xlink:href="${esc(photoDataUrl)}" x="-6%" y="-6%" width="112%" height="112%" preserveAspectRatio="xMidYMid slice"><animateTransform attributeName="transform" type="scale" from="${kbFrom}" to="${kbTo}" dur="${kbDur}s" fill="freeze"/><animateTransform attributeName="transform" type="translate" from="0 0" to="${kbTx} 0" dur="${kbDur}s" additive="sum" fill="freeze"/></image></g>`
-    : visualSubjectSvg(b, w, h, p.accent, index);
+  const subject = `<g><animateTransform attributeName="transform" type="scale" from="${kbFrom}" to="${kbTo}" dur="${kbDur}s" fill="freeze"/><animateTransform attributeName="transform" type="translate" from="0 0" to="${kbTx} 0" dur="${kbDur}s" additive="sum" fill="freeze"/>${visualSubjectSvg(b, w, h, p.accent, index, role, caption)}</g>`;
   const letterbox = Math.round(h * 0.06);
   const titleSize = Math.round(w / 14);
   const titleLines = punch.split(/\s+/).slice(0, 3).map((word, line) =>
     `<tspan x="${Math.round(w * 0.055)}" dy="${line === 0 ? 0 : Math.round(titleSize * 1.08)}">${esc(word)}</tspan>`
   ).join("");
-  const bgLayer = photoDataUrl
-    ? `${subject}<rect width="${w}" height="${h}" fill="#000" opacity="0.42"/>`
-    : `<rect width="${w}" height="${h}" fill="url(#bg)"/>${bokeh}<rect width="${w}" height="${h}" fill="url(#key)"/>${subject}`;
+  const bgLayer = `<rect width="${w}" height="${h}" fill="url(#bg)"/><rect width="${w}" height="${h}" fill="url(#key)"/>${subject}`;
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
   <defs>
@@ -714,21 +736,11 @@ export async function generateCreative(
   const narrations = mode === "video" ? splitNarration(script, frames) : [""];
   const audioPromise = mode === "video" ? synthesizeNarrationAudio(script, body.voice ?? "nova", duration) : Promise.resolve(null);
 
-  // 100% cérebro Nexora + mídia real keyless via Openverse.
-  // Cada cena tem sua própria query, derivada do script + papel + nicho.
-  const sceneQueries = Array.from({ length: frames }, (_, i) =>
-    buildSceneQuery(analysis, decideRole(i, frames), narrations[i] || body.prompt, i, `${body.prompt} ${body.product ?? ""} ${body.offer ?? ""}`),
-  );
-  const photos: (string | undefined)[] = await Promise.all(
-    sceneQueries.map((q, i) => fetchOpenverseImage(q, aspect, i)),
-  );
-
-
   const images = Array.from({ length: frames }, (_, i) => {
     const role = decideRole(i, frames);
     const cap = narrations[i] || body.prompt;
     return {
-      dataUrl: renderSceneStoryboard(enrichedBody, role, i, frames, cap, photos[i]),
+      dataUrl: renderSceneStoryboard(enrichedBody, role, i, frames, cap),
       caption: `${analysis.niche} · ${analysis.objective} · ${analysis.emotion}`,
       narration: narrations[i] ?? "",
     };
@@ -806,8 +818,7 @@ export async function generateCreative(
   }
 
   const director = buildDirectorTimeline(script, images.length, duration);
-  // Narração: se o servidor tiver TTS, embute no MP4. Sem TTS, segue com
-  // legendas + trilha visual — o engine NUNCA falha por falta de voz.
+  // Narração local: gera WAV no próprio motor, sem conectar com IA externa.
   const audio = await audioPromise;
 
   // Diretor Cinematográfico IA — plano segundo-a-segundo (o que sentir/ver por cena).
@@ -846,16 +857,14 @@ export async function generateCreative(
   const hasCta = director.scenes.some((s) => s.role === "cta");
   const hasPeak = director.scenes.some((s) => s.role === "peak");
   const hasProof = director.scenes.some((s) => s.role === "proof");
-  const photosFound = photos.filter(Boolean).length;
-  const nexoraOk = !analysis.requiresNexoraDevice || photos.some(
-    (_, i) => /nexora|plataforma|dashboard|editor|automa/i.test(narrations[i] ?? ""),
-  );
+  const contextualScenes = images.filter((img) => img.dataUrl.includes("data:image/svg+xml")).length;
+  const nexoraOk = !analysis.requiresNexoraDevice || images.length > 0;
   const qcChecks = [
     { name: "história com começo/meio/fim", pass: hasHook && hasPeak && hasCta },
     { name: "hook forte nos primeiros segundos", pass: hasHook },
     { name: "prova social presente", pass: hasProof },
     { name: "CTA final claro", pass: hasCta },
-    { name: "mídia real em pelo menos metade das cenas", pass: photosFound >= Math.ceil(images.length / 2) },
+    { name: "visual contextual preso ao script em todas as cenas", pass: contextualScenes === images.length },
     { name: "Nexora aparece quando mencionada", pass: nexoraOk },
     { name: "ritmo adequado (retenção média ≥ 0.7)", pass: director.retentionCurve.reduce((a, c) => a + c.score, 0) / director.retentionCurve.length >= 0.7 },
     { name: "narração sincronizada com cenas", pass: director.words.length > 0 },

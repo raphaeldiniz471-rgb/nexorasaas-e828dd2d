@@ -6,6 +6,11 @@
  * Consome apenas créditos Nexora (via nexora_consume_credits no chamador).
  */
 
+import {
+  NEXORA_CREATIVE_PIPELINE,
+  NEXORA_CREATIVE_PIPELINE_DIRECTIVE,
+} from "./creative-brain-directive";
+
 export type Voice = "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer";
 
 export type CreativeBody = {
@@ -68,6 +73,7 @@ export type CreativeResult = {
   renderProfile?: RenderProfile;
   secondPlan?: Array<{ from: number; to: number; feel: string; see: string; retention: string; role: SceneRole }>;
   qualityControl?: { checks: Array<{ name: string; pass: boolean }>; passed: boolean };
+  pipeline?: { modules: import("./creative-brain-directive").BrainModule[]; directive: string };
 };
 
 // Narração é orquestrada 100% pelo Cérebro Nexora: o servidor devolve o script
@@ -752,6 +758,7 @@ export async function generateCreative(
       copy,
       duration: 0,
       renderProfile,
+      pipeline: { modules: NEXORA_CREATIVE_PIPELINE, directive: NEXORA_CREATIVE_PIPELINE_DIRECTIVE },
     };
   }
 
@@ -823,6 +830,7 @@ export async function generateCreative(
     renderProfile,
     secondPlan,
     qualityControl,
+    pipeline: { modules: NEXORA_CREATIVE_PIPELINE, directive: NEXORA_CREATIVE_PIPELINE_DIRECTIVE },
   };
 }
 

@@ -492,9 +492,7 @@ async function composeVideo(opts: {
 
   recorder.stop();
   if (audioEl) { audioEl.pause(); }
-  if (speechUtt && typeof window !== "undefined" && "speechSynthesis" in window) {
-    try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
-  }
+
   
   const blob = await done;
   return { url: URL.createObjectURL(blob), ext: picked.ext };

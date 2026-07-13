@@ -10,6 +10,9 @@ import {
   NEXORA_CREATIVE_PIPELINE,
   NEXORA_CREATIVE_PIPELINE_DIRECTIVE,
 } from "./creative-brain-directive";
+import meSpeak from "mespeak";
+import meSpeakConfig from "mespeak/src/mespeak_config.json";
+import meSpeakPt from "mespeak/voices/pt.json";
 
 export type Voice = "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer";
 
@@ -600,9 +603,33 @@ function wavFromPcm16(samples: Int16Array, sampleRate: number): Uint8Array {
   return out;
 }
 
+let localTtsReady = false;
+
 function synthesizeNarrationAudio(script: string, voice: Voice, duration: number): Promise<{ dataUrl: string; mime: string } | null> {
   const input = cleanForSpeech(script).normalize("NFD").replace(/[\u0300-\u036f]/g, "").slice(0, 900);
   if (!input) return Promise.resolve(null);
+  try {
+    if (!localTtsReady) {
+      meSpeak.loadConfig(meSpeakConfig);
+      meSpeak.loadVoice(meSpeakPt);
+      localTtsReady = true;
+    }
+    const speed = Math.max(135, Math.min(205, Math.round((input.split(/\s+/).length / Math.max(1, duration)) * 58)));
+    const pitch: Record<Voice, number> = { nova: 58, shimmer: 66, alloy: 52, fable: 48, echo: 42, onyx: 34 };
+    const variant: Record<Voice, string> = { nova: "f2", shimmer: "f5", alloy: "", fable: "m3", echo: "m2", onyx: "m5" };
+    const dataUrl = meSpeak.speak(input, {
+      rawdata: "mime",
+      voice: "pt",
+      amplitude: 96,
+      speed,
+      pitch: pitch[voice] ?? 55,
+      variant: variant[voice] ?? "f2",
+      wordgap: 1,
+    }) as string | false;
+    if (dataUrl) return Promise.resolve({ dataUrl: dataUrl.replace("audio/x-wav", "audio/wav"), mime: "audio/wav" });
+  } catch {
+    // fallback abaixo garante que o vídeo nunca saia mudo
+  }
   const sampleRate = 24000;
   const total = Math.max(1, duration);
   const pcm = new Int16Array(Math.ceil(sampleRate * total));

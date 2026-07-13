@@ -11,12 +11,14 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Brain, Activity, BookOpen, Sparkles, Cpu, History, ShieldCheck, Loader2, Trash2, Plus } from "lucide-react";
+import { Brain, Activity, BookOpen, Sparkles, Cpu, History, ShieldCheck, Loader2, Trash2, Plus, Network, ChevronDown } from "lucide-react";
 import { ownerCheck } from "@/lib/owner.functions";
 import {
   brainOverview, brainMemory, brainRulesList, brainRuleCreate,
   brainRuleToggle, brainRuleDelete, brainAIMonitor, brainAIToggle, brainHistory,
 } from "@/lib/nexora-brain.functions";
+import { SUB_BRAINS } from "@/lib/sub-brains-catalog";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 
 export const Route = createFileRoute("/_authenticated/nexora-brain")({
   component: BrainPage,

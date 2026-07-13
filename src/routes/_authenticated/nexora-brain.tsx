@@ -62,12 +62,14 @@ function BrainContent() {
           <TabsTrigger value="overview" className="gap-1.5"><Activity className="h-3.5 w-3.5" /> Visão</TabsTrigger>
           <TabsTrigger value="memory" className="gap-1.5"><BookOpen className="h-3.5 w-3.5" /> Memória</TabsTrigger>
           <TabsTrigger value="training" className="gap-1.5"><Sparkles className="h-3.5 w-3.5" /> Treinamento</TabsTrigger>
+          <TabsTrigger value="subbrains" className="gap-1.5"><Network className="h-3.5 w-3.5" /> Subcérebros</TabsTrigger>
           <TabsTrigger value="ai" className="gap-1.5"><Cpu className="h-3.5 w-3.5" /> IAs</TabsTrigger>
           <TabsTrigger value="history" className="gap-1.5"><History className="h-3.5 w-3.5" /> Evolução</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="mt-4"><OverviewTab /></TabsContent>
         <TabsContent value="memory" className="mt-4"><MemoryTab /></TabsContent>
         <TabsContent value="training" className="mt-4"><TrainingTab /></TabsContent>
+        <TabsContent value="subbrains" className="mt-4"><SubBrainsTab /></TabsContent>
         <TabsContent value="ai" className="mt-4"><AITab /></TabsContent>
         <TabsContent value="history" className="mt-4"><HistoryTab /></TabsContent>
       </Tabs>

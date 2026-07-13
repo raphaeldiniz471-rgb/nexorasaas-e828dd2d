@@ -40,7 +40,7 @@ export const Route = createFileRoute("/_authenticated/owner-core")({
 });
 
 type ViewKey =
-  | "brain" | "brain.sub" | "brain.neural"
+  | "brain" | "brain.sub" | "brain.neural" | "brain.config"
   | "apis" | "chatbot" | "messages"
   | "crm" | "crm.templates"
   | "projects" | "creatives"

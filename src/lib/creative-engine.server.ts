@@ -830,6 +830,7 @@ export async function generateCreative(
     renderProfile,
     secondPlan,
     qualityControl,
+    pipeline: { modules: NEXORA_CREATIVE_PIPELINE, directive: NEXORA_CREATIVE_PIPELINE_DIRECTIVE },
   };
 }
 

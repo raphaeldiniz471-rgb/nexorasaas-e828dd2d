@@ -207,6 +207,8 @@ export interface SystemSpecShape {
   modules?: Array<{ name?: string; entities?: string[] }>;
   pages?: Array<{ slug?: string; title?: string; type?: string; entity?: string; module?: string }>;
   navigation?: Array<{ label?: string; route?: string }>;
+  roles?: Array<{ name?: string; label?: string; isDefault?: boolean }>;
+  permissions?: Array<{ role?: string; entity?: string; canView?: boolean; canCreate?: boolean; canUpdate?: boolean; canDelete?: boolean; canTransition?: boolean }>;
 }
 
 export function evaluateSystemSpec(spec: SystemSpecShape): QualityReport {
@@ -261,6 +263,45 @@ export function evaluateSystemSpec(spec: SystemSpecShape): QualityReport {
       if (!entityNames.has(en.toLowerCase()))
         issues.push({ code: "module_entity_missing", message: `Módulo ${tag} referencia "${en}" inexistente`, weight: 4 });
     });
+  });
+
+  const moduleNames = new Set(modules.map((m) => (m.name ?? "").toLowerCase()).filter(Boolean));
+  const pages = Array.isArray(spec.pages) ? spec.pages : [];
+  pages.forEach((p, i) => {
+    const tag = p.slug || `pg#${i + 1}`;
+    if (!p.slug || !p.title || !p.type) issues.push({ code: "page_incomplete", message: `Página ${tag} incompleta`, weight: 3 });
+    if (p.module && !moduleNames.has(p.module.toLowerCase()))
+      issues.push({ code: "page_module_missing", message: `Página ${tag} referencia módulo "${p.module}" inexistente`, weight: 2 });
+    if (p.entity && !entityNames.has(p.entity.toLowerCase()))
+      issues.push({ code: "page_entity_missing", message: `Página ${tag} referencia entidade "${p.entity}" inexistente`, weight: 2 });
+  });
+
+  const pageSlugs = new Set(pages.map((p) => (p.slug ?? "").toLowerCase()).filter(Boolean));
+  const nav = Array.isArray(spec.navigation) ? spec.navigation : [];
+  nav.forEach((n, i) => {
+    const tag = n.label || `nav#${i + 1}`;
+    if (!n.label || !n.route) issues.push({ code: "nav_incomplete", message: `Nav ${tag} incompleto`, weight: 2 });
+    if (n.route && pageSlugs.size && !pageSlugs.has(n.route.toLowerCase()) && !pageSlugs.has(n.route.replace(/^\//, "").toLowerCase()))
+      issues.push({ code: "nav_orphan", message: `Nav "${tag}" aponta para rota "${n.route}" sem página`, weight: 1 });
+  });
+
+  const roles = Array.isArray(spec.roles) ? spec.roles : [];
+  const roleNames = new Set(roles.map((r) => (r.name ?? "").toLowerCase()).filter(Boolean));
+  roles.forEach((r, i) => {
+    if (!r.name) issues.push({ code: "role_no_name", message: `Role #${i + 1} sem name`, weight: 2 });
+  });
+  if (roles.length > 1 && !roles.some((r) => r.isDefault)) {
+    issues.push({ code: "roles_no_default", message: "Nenhuma role marcada como isDefault", weight: 2 });
+  }
+
+  const perms = Array.isArray(spec.permissions) ? spec.permissions : [];
+  perms.forEach((p, i) => {
+    const tag = `perm#${i + 1}`;
+    if (!p.role || !p.entity) issues.push({ code: "perm_incomplete", message: `${tag} incompleto`, weight: 2 });
+    if (p.role && roleNames.size && !roleNames.has(p.role.toLowerCase()))
+      issues.push({ code: "perm_role_missing", message: `${tag} role "${p.role}" inexistente`, weight: 2 });
+    if (p.entity && !entityNames.has(p.entity.toLowerCase()))
+      issues.push({ code: "perm_entity_missing", message: `${tag} entidade "${p.entity}" inexistente`, weight: 2 });
   });
 
   const blob = JSON.stringify(spec);
@@ -354,10 +395,45 @@ export function evaluateBlueprint(bp: BlueprintShape, specEntities?: string[]): 
   return { score, passed: score >= 70, issues };
 }
 
+export interface QualityFallbackLog {
+  flow: string;
+  userId: string;
+  projectId?: string | null;
+  reason: string;
+  attempts?: number;
+  score?: number;
+  issues?: QualityIssue[];
+  meta?: Record<string, unknown>;
+}
+
+/**
+ * Registra explicitamente o acionamento de um fallback (não-IA / determinístico
+ * / null) em `nexora_quality_logs`. Marca `passed=false` e adiciona
+ * `qualityStatus="fallback"` em meta para diferenciar de aprovação real.
+ */
+export async function logQualityFallback(entry: QualityFallbackLog): Promise<void> {
+  try {
+    await supabaseAdmin.from("nexora_quality_logs").insert({
+      user_id: entry.userId,
+      flow: entry.flow,
+      project_id: entry.projectId ?? null,
+      score: entry.score ?? 0,
+      passed: false,
+      attempts: entry.attempts ?? 0,
+      duration_ms: 0,
+      issues: (entry.issues ?? []) as never,
+      meta: { qualityStatus: "fallback", reason: entry.reason, ...(entry.meta ?? {}) } as never,
+    });
+  } catch (e) {
+    console.warn("[quality-gate] fallback log insert failed", (e as Error)?.message);
+  }
+}
+
 export const QualityGate = {
   runWithQualityGate,
   evaluateProjectHtml,
   evaluateCreatives,
   evaluateSystemSpec,
   evaluateBlueprint,
+  logQualityFallback,
 };

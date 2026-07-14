@@ -10,6 +10,7 @@
 import { z } from "zod";
 import { aiGateway } from "@/lib/ai/gateway.server";
 import { TASTE_SKILLS_DIRECTIVE } from "@/lib/taste-skills";
+import { runWithQualityGate, evaluateSystemSpec, QualityGateFailure } from "./quality-gate.server";
 
 export type SystemType =
   | "ecommerce" | "saas" | "dashboard" | "marketplace" | "crm" | "erp"

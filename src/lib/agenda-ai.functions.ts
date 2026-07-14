@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { aiGateway } from "@/lib/ai/gateway.server";
+import { runWithQualityGate, evaluateAgendaInsight, QualityGateFailure, logQualityFallback } from "@/lib/quality-gate.server";
 
 const InsightSchema = z.object({
   summary: z.string(),

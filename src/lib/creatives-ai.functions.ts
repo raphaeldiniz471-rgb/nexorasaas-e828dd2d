@@ -87,7 +87,7 @@ ${TASTE_SKILLS_CREATIVE_DIRECTIVE}`;
         meta: { platforms: data.platforms, variations: data.variations },
         semantic: {
           brain: "creatives",
-          objective: (data.brief ?? "").slice(0, 800),
+          objective: (data.product ?? "").slice(0, 800),
           serialize: (o) => {
             const out = o as z.infer<typeof OutputSchema>;
             const cs = (out.creatives ?? []).slice(0, 6)

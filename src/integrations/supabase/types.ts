@@ -1854,6 +1854,57 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_prompt_experiments: {
+        Row: {
+          brain: string
+          control_version: number
+          created_at: string
+          experiment_name: string
+          finished_at: string | null
+          flow: string
+          id: string
+          meta: Json
+          started_at: string | null
+          status: string
+          traffic_percentage: number
+          updated_at: string
+          variant_version: number
+          winner_version: number | null
+        }
+        Insert: {
+          brain: string
+          control_version: number
+          created_at?: string
+          experiment_name: string
+          finished_at?: string | null
+          flow: string
+          id?: string
+          meta?: Json
+          started_at?: string | null
+          status?: string
+          traffic_percentage?: number
+          updated_at?: string
+          variant_version: number
+          winner_version?: number | null
+        }
+        Update: {
+          brain?: string
+          control_version?: number
+          created_at?: string
+          experiment_name?: string
+          finished_at?: string | null
+          flow?: string
+          id?: string
+          meta?: Json
+          started_at?: string | null
+          status?: string
+          traffic_percentage?: number
+          updated_at?: string
+          variant_version?: number
+          winner_version?: number | null
+        }
+        Relationships: []
+      }
       nexora_prompt_versions: {
         Row: {
           brain: string
@@ -1985,6 +2036,42 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      nexora_quality_benchmarks: {
+        Row: {
+          actual_quality: number
+          created_at: string
+          expected_quality: number
+          flow: string
+          id: string
+          input: Json
+          meta: Json
+          passed: boolean
+          test_name: string
+        }
+        Insert: {
+          actual_quality?: number
+          created_at?: string
+          expected_quality?: number
+          flow: string
+          id?: string
+          input?: Json
+          meta?: Json
+          passed?: boolean
+          test_name: string
+        }
+        Update: {
+          actual_quality?: number
+          created_at?: string
+          expected_quality?: number
+          flow?: string
+          id?: string
+          input?: Json
+          meta?: Json
+          passed?: boolean
+          test_name?: string
         }
         Relationships: []
       }

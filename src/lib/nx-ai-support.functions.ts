@@ -59,18 +59,39 @@ export const nxAiReply = createServerFn({ method: "POST" })
       .map((m: any) => `${m.sender_role === "user" ? "Usuário" : m.is_ai ? "IA" : "Atendente"}: ${m.body ?? "[anexo]"}`)
       .join("\n");
 
+    const fallbackReply = "Estou com uma instabilidade momentânea. Pode reformular sua mensagem? Se preferir, um atendente humano será notificado.";
+    const startedAt = Date.now();
     let reply = "";
     try {
-      const { text } = await generateText({
-        model: gateway("google/gemini-3-flash-preview"),
-        system: SYSTEM,
-        prompt: `Histórico da conversa:\n${transcript}\n\nResponda agora à última mensagem do usuário.`,
+      const { output } = await runWithQualityGate<string>({
+        flow: "support",
+        userId: userId ?? "",
+        maxAttempts: 2,
+        minScore: 70,
+        generate: async (_a, prev) => {
+          const retryHint = prev ? `\n[Ajuste: ${prev.report.issues.map((i) => i.message).slice(0, 3).join("; ")}]` : "";
+          const { text } = await aiGateway.generate({
+            userId: userId ?? null,
+            taskType: "simple",
+            ruleCategory: "brain:support",
+            request: {
+              system: SYSTEM,
+              prompt: `Histórico da conversa:\n${transcript}\n\nResponda agora à última mensagem do usuário.${retryHint}`,
+            },
+          });
+          return (text || "").trim();
+        },
+        evaluate: (t) => evaluateSupportResponse(t),
+        meta: { area: "support", conversationId: data.conversationId },
       });
-      reply = text.trim();
+      reply = output;
     } catch (err) {
-      console.error("[nx-ai-support] gateway error:", err);
-      reply = "Estou com uma instabilidade momentânea. Pode reformular sua mensagem? Se preferir, um atendente humano será notificado.";
+      const reason = err instanceof QualityGateFailure ? "quality_gate_failed" : "gateway_error";
+      await logQualityFallback({ flow: "support", userId: userId ?? "", reason, startedAt, meta: { conversationId: data.conversationId } });
+      console.error("[nx-ai-support] fallback:", (err as Error)?.message);
+      reply = fallbackReply;
     }
+
     if (!reply) return { skipped: true as const, reason: "empty" };
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

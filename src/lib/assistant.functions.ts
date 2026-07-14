@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { aiGateway } from "@/lib/ai/gateway.server";
+import { runWithQualityGate, evaluateAssistantText, evaluateFinanceResponse, QualityGateFailure, logQualityFallback } from "@/lib/quality-gate.server";
 
 
 async function buildSnapshot(supabase: any) {
@@ -133,13 +134,9 @@ export const getAssistantInsights = createServerFn({ method: "POST" })
       : "Comece criando uma tarefa, um projeto ou publicando uma página.";
 
     if (hasData) {
-      try {
-        const { text } = await aiGateway.generate({
-          userId: (context as any).userId ?? null,
-          taskType: "simple",
-          ruleCategory: "brain:messages",
-          request: {
-            prompt: `Você é a Assistente Nexora. Com base nos dados reais da conta, escreva:
+      const userId = (context as any).userId ?? null;
+      const startedAt = Date.now();
+      const promptBase = `Você é a Assistente Nexora. Com base nos dados reais da conta, escreva:
 RESUMO: 1 frase curta (máx 25 palavras) sobre o estado da conta hoje.
 SUGESTAO: 1 sugestão concreta e acionável (máx 20 palavras).
 
@@ -154,15 +151,34 @@ ${JSON.stringify({
 
 Responda EXATAMENTE neste formato:
 RESUMO: ...
-SUGESTAO: ...`,
+SUGESTAO: ...`;
+      try {
+        const { output: text } = await runWithQualityGate<string>({
+          flow: "assistant-insights",
+          userId: userId ?? "",
+          maxAttempts: 2,
+          minScore: 70,
+          generate: async (_a, prev) => {
+            const retry = prev ? `\n[Ajuste: ${prev.report.issues.map((i) => i.message).slice(0, 3).join("; ")}]` : "";
+            const { text } = await aiGateway.generate({
+              userId,
+              taskType: "simple",
+              ruleCategory: "brain:messages",
+              request: { prompt: promptBase + retry },
+            });
+            return (text || "").trim();
           },
+          evaluate: (t) => evaluateAssistantText(t),
+          meta: { area: "assistant-insights" },
         });
         const r = text.match(/RESUMO:\s*(.+)/i)?.[1]?.trim();
         const s = text.match(/SUGESTAO:\s*(.+)/i)?.[1]?.trim();
         if (r) summary = r;
         if (s) suggestion = s;
       } catch (err) {
-        console.error("[assistant-insights] AI text failed, using deterministic fallback:", err);
+        const reason = err instanceof QualityGateFailure ? "quality_gate_failed" : "gateway_error";
+        await logQualityFallback({ flow: "assistant-insights", userId: userId ?? "", reason, startedAt });
+        console.error("[assistant-insights] fallback:", (err as Error)?.message);
       }
     }
 
@@ -193,20 +209,41 @@ export const analyzePublishedSite = createServerFn({ method: "POST" })
     const { data: site, error } = await supabase.from("published_sites").select("*").eq("slug", data.slug).maybeSingle();
     if (error || !site) throw new Error("Página não encontrada");
 
-    const { text } = await aiGateway.generate({
-      userId: (context as any).userId ?? null,
-      taskType: "medium",
-      ruleCategory: "brain:messages",
-      request: {
-        prompt: `Avalie a página abaixo (estrutura JSON do site Nexora) e devolva um JSON com { "score": 0-100, "strengths": string[] (máx 5), "improvements": string[] (máx 5), "summary": string } em PT-BR. Responda somente o JSON.
-${JSON.stringify(site, null, 2)}`,
-      },
-    });
+    const userId = (context as any).userId ?? null;
+    const startedAt = Date.now();
+    const basePrompt = `Avalie a página abaixo (estrutura JSON do site Nexora) e devolva um JSON com { "score": 0-100, "strengths": string[] (máx 5), "improvements": string[] (máx 5), "summary": string } em PT-BR. Responda somente o JSON.
+${JSON.stringify(site, null, 2)}`;
+    const fallback = { score: 0, strengths: [] as string[], improvements: [] as string[], summary: "Análise indisponível no momento." };
     try {
-      const raw = text.match(/\{[\s\S]*\}/)?.[0] ?? text;
-      return PageSchema.parse(JSON.parse(raw));
-    } catch {
-      return { score: 0, strengths: [], improvements: [], summary: text.slice(0, 400) };
+      const { output } = await runWithQualityGate<z.infer<typeof PageSchema>>({
+        flow: "site-analysis",
+        userId: userId ?? "",
+        maxAttempts: 2,
+        minScore: 70,
+        generate: async (_a, prev) => {
+          const retry = prev ? `\n[Corrija: ${prev.report.issues.map((i) => i.message).slice(0, 3).join("; ")}]` : "";
+          const { text } = await aiGateway.generate({
+            userId,
+            taskType: "medium",
+            ruleCategory: "brain:messages",
+            request: { prompt: basePrompt + retry },
+          });
+          try {
+            const raw = text.match(/\{[\s\S]*\}/)?.[0] ?? text;
+            return PageSchema.parse(JSON.parse(raw));
+          } catch {
+            return { score: 0, strengths: [], improvements: [], summary: "" };
+          }
+        },
+        evaluate: (o) => evaluateFinanceResponse(o),
+        meta: { area: "site-analysis", slug: data.slug },
+      });
+      return output;
+    } catch (err) {
+      const reason = err instanceof QualityGateFailure ? "quality_gate_failed" : "gateway_error";
+      await logQualityFallback({ flow: "site-analysis", userId: userId ?? "", reason, startedAt, meta: { slug: data.slug } });
+      console.error("[analyzePublishedSite] fallback:", (err as Error)?.message);
+      return fallback;
     }
   });
 

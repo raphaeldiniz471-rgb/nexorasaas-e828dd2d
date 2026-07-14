@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { aiGateway } from "@/lib/ai/gateway.server";
+import { runWithQualityGate, evaluateAgendaInsight, QualityGateFailure, logQualityFallback } from "@/lib/quality-gate.server";
 
 const InsightSchema = z.object({
   summary: z.string(),
@@ -36,22 +37,44 @@ Analise e devolva um JSON com:
 
 Seja direto, sem firulas. Responda em português. Retorne SOMENTE o JSON.`;
 
-    const { text } = await aiGateway.generate({
-      userId: (context as any).userId ?? null,
-      taskType: "medium",
-      ruleCategory: "brain:crm",
-      request: { prompt },
-    });
+    const userId = (context as any).userId ?? null;
+    const startedAt = Date.now();
+    const fallback = {
+      summary: "Revisão automática indisponível no momento.",
+      priorities: [] as string[],
+      alerts: [] as string[],
+      suggestion: "Revise sua agenda dos próximos dias.",
+    };
 
     try {
-      const raw = text.match(/\{[\s\S]*\}/)?.[0] ?? text;
-      return InsightSchema.parse(JSON.parse(raw));
-    } catch {
-      return {
-        summary: text.slice(0, 200),
-        priorities: [],
-        alerts: [],
-        suggestion: "Revise sua agenda dos próximos dias.",
-      };
+      const { output } = await runWithQualityGate<z.infer<typeof InsightSchema>>({
+        flow: "agenda-ai",
+        userId: userId ?? "",
+        maxAttempts: 2,
+        minScore: 70,
+        generate: async (_a, prev) => {
+          const retry = prev ? `\n[Corrija: ${prev.report.issues.map((i) => i.message).slice(0, 3).join("; ")}]` : "";
+          const { text } = await aiGateway.generate({
+            userId,
+            taskType: "medium",
+            ruleCategory: "brain:crm",
+            request: { prompt: prompt + retry },
+          });
+          try {
+            const raw = text.match(/\{[\s\S]*\}/)?.[0] ?? text;
+            return InsightSchema.parse(JSON.parse(raw));
+          } catch {
+            return { summary: "", priorities: [], alerts: [], suggestion: "" };
+          }
+        },
+        evaluate: (o) => evaluateAgendaInsight(o),
+        meta: { area: "agenda" },
+      });
+      return output;
+    } catch (err) {
+      const reason = err instanceof QualityGateFailure ? "quality_gate_failed" : "gateway_error";
+      await logQualityFallback({ flow: "agenda-ai", userId: userId ?? "", reason, startedAt });
+      console.error("[agenda-ai] fallback:", (err as Error)?.message);
+      return fallback;
     }
   });

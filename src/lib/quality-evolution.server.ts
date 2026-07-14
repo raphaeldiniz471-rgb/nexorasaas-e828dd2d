@@ -32,6 +32,28 @@ export async function runQualityEvolution(opts?: {
     minImpact: opts?.minImpact,
     minFrequency: opts?.minFrequency,
   });
+  // Fire-and-forget: cria memórias de failure_pattern para padrões críticos
+  const brainSet = new Set<string>();
+  for (const p of patterns) {
+    if (!p.critical || !p.brain || !p.flow) continue;
+    brainSet.add(`${p.brain}::${p.flow}`);
+    storeBrainMemory({
+      brainName: p.brain,
+      flow: p.flow,
+      memoryType: "failure_pattern",
+      title: `issue:${p.issueCode}`,
+      description: `Padrão recorrente (${p.source}) impacto ${p.impact.toFixed(1)} — frequência ${p.frequency} em ${p.totalGenerations} gerações. Aprovação ${(p.approvalRate * 100).toFixed(0)}%.`,
+      source: "quality_evolution",
+      confidenceScore: Math.min(0.9, 0.5 + p.impact / 200),
+      metadata: { issueCode: p.issueCode, impact: p.impact, frequency: p.frequency },
+    }).catch(() => undefined);
+  }
+  // Atualiza performance por brain/flow encontrados
+  for (const key of brainSet) {
+    const [brain, flow] = key.split("::");
+    updateBrainPerformance(brain, flow).catch(() => undefined);
+  }
+
   return {
     intelligenceUpdated: intel.updated,
     patternsDetected: patterns.length,

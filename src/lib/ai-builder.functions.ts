@@ -1173,6 +1173,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             attempts: error.attempts,
             duration_ms: error.durationMs,
             issues: error.report.issues as never,
+            quality_status: "fallback",
             meta: { intent, taskType, qualityStatus: "fallback" } as never,
           });
         } catch (e) {

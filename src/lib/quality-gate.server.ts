@@ -223,6 +223,16 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
   const passed = structuralOk && semanticOk && finalScore >= minScore && !brainFailedRequired;
   const qualityStatus: "passed" | "failed" = passed ? "passed" : "failed";
   const semanticExecuted = audit.status === "completed";
+  const effectiveStructuralWeight = semantic ? structWeight : 1;
+  const effectiveSemanticWeight = semantic ? semWeight : 0;
+  const configuredStructuralWeight = profile.structuralWeight;
+  const configuredSemanticWeight = profile.semanticWeight;
+  const executionReason = resolveExecutionReason(
+    audit,
+    profile,
+    !!semanticCfg,
+    opts.semantic?.enabled === true,
+  );
 
   try {
     await supabaseAdmin.from("nexora_quality_logs").insert({
@@ -237,8 +247,13 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
       quality_status: qualityStatus,
       semantic_score: semantic?.semanticScore ?? null,
       final_score: finalScore,
-      structural_weight: semantic ? structWeight : 1,
-      semantic_weight: semantic ? semWeight : 0,
+      structural_weight: effectiveStructuralWeight,
+      semantic_weight: effectiveSemanticWeight,
+      configured_structural_weight: configuredStructuralWeight,
+      configured_semantic_weight: configuredSemanticWeight,
+      effective_structural_weight: effectiveStructuralWeight,
+      effective_semantic_weight: effectiveSemanticWeight,
+      semantic_execution_reason: executionReason,
       semantic_analysis: audit as never,
       meta: {
         ...(opts.meta ?? {}),
@@ -246,12 +261,21 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
         structuralScore: report.score,
         semanticScore: semantic?.semanticScore ?? null,
         finalScore,
-        structuralWeight: semantic ? structWeight : 1,
-        semanticWeight: semantic ? semWeight : 0,
+        structuralWeight: effectiveStructuralWeight,
+        semanticWeight: effectiveSemanticWeight,
         profile: profileName,
         semanticStatus: audit.status,
         semanticExecuted,
         semanticDurationMs: audit.durationMs ?? null,
+        configuredWeights: {
+          structural: configuredStructuralWeight,
+          semantic: configuredSemanticWeight,
+        },
+        effectiveWeights: {
+          structural: effectiveStructuralWeight,
+          semantic: effectiveSemanticWeight,
+        },
+        semanticExecutionReason: executionReason,
       } as never,
     });
   } catch (e) {

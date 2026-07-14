@@ -10,6 +10,8 @@ import { detectQualityPatterns, type PatternIssue } from "./quality-patterns.ser
 import { generatePromptRecommendations, listPendingRecommendations } from "./prompt-intelligence.server";
 import { storeBrainMemory } from "./brain-memory.server";
 import { updateBrainPerformance } from "./brain-performance.server";
+import { evolveKnowledgeFromEvents } from "./continuous-learning.server";
+import { persistImprovementSuggestions } from "./adaptive-prompt-engine.server";
 
 export interface EvolutionRunResult {
   intelligenceUpdated: number;

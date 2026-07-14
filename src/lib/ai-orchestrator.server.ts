@@ -71,6 +71,22 @@ export async function orchestrateTask(input: OrchestrateInput): Promise<Orchestr
     reasons: report.reasons,
   };
 
+  if (input.includeMemory && input.brainName) {
+    try {
+      const memories = await retrieveBrainMemory({
+        brainName: input.brainName,
+        flow: input.flow,
+        niche: input.niche,
+        limit: 10,
+      });
+      rec.memories = memories;
+      rec.memoryContext = formatMemoriesAsContext(memories);
+    } catch (err) {
+      console.warn("[ai-orchestrator] memory retrieve failed", err);
+    }
+  }
+
+
   if (!input.dryRun) {
     logDecision({
       flow: input.flow,

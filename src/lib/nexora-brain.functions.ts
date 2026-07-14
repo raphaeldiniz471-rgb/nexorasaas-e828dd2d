@@ -79,7 +79,7 @@ export const brainRulesList = createServerFn({ method: "GET" })
 export const brainRuleCreate = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) => z.object({
-    category: z.string().min(1).max(60),
+    category: z.string().refine((c) => VALID_CATEGORIES.has(c), { message: "INVALID_BRAIN_CATEGORY" }),
     title: z.string().min(1).max(200),
     content: z.string().min(1).max(4000),
     priority: z.number().int().min(0).max(100).default(0),

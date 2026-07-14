@@ -1106,26 +1106,45 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           : "simple";
 
     let raw = "";
+    let usedFallback = false;
     try {
-      const result = await aiGateway.generate({
+      const gate = await runWithQualityGate<string>({
+        flow: "projects",
         userId,
-        taskType,
-        ruleCategory: "brain:projects",
-        costCredits: cost,
-        request: {
-          messages: [
-            { role: "system", content: SYSTEM_PROMPT },
-            { role: "user", content: strictUserPrompt },
-          ],
+        projectId: data.projectId,
+        minScore: 70,
+        maxAttempts: 2,
+        meta: { intent, taskType },
+        generate: async (attempt, previous) => {
+          const reinforcement = previous
+            ? `\n\nGERAÇÃO ANTERIOR REPROVADA (score ${previous.report.score}). Corrija: ${previous.report.issues.map((i) => i.message).join("; ")}. Refaça mantendo briefing e dados do usuário.`
+            : "";
+          const result = await aiGateway.generate({
+            userId,
+            taskType,
+            ruleCategory: "brain:projects",
+            costCredits: attempt === 1 ? cost : 0,
+            request: {
+              messages: [
+                { role: "system", content: SYSTEM_PROMPT },
+                { role: "user", content: strictUserPrompt + reinforcement },
+              ],
+            },
+          });
+          console.log("[ai-builder][ai] ok", {
+            provider: result.provider,
+            model: result.model,
+            attempts: result.attempts,
+            latencyMs: result.latencyMs,
+          });
+          return result.text ?? "";
+        },
+        evaluate: (text) => {
+          const { html } = extractHtml(text);
+          return evaluateProjectHtml(html || "");
         },
       });
-      raw = result.text ?? "";
-      console.log("[ai-builder][ai] ok", {
-        provider: result.provider,
-        model: result.model,
-        attempts: result.attempts,
-        latencyMs: result.latencyMs,
-      });
+      raw = gate.output;
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       console.error("[ai-builder][ai] failed", msg);
@@ -1134,6 +1153,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         throw new Error("Limite de IA atingido, tente em instantes.");
       }
       raw = buildLocalBuilderHtml(data.message, project.name, currentVersion?.html, availableImages);
+      usedFallback = true;
       console.warn(
         "[ai-builder][fallback-local] provedores próprios indisponíveis; versão local gerada",
         {
@@ -1144,6 +1164,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         },
       );
     }
+    void usedFallback;
 
     const { html, rest } = extractHtml(raw);
     if (!html) {

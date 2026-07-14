@@ -1265,37 +1265,54 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
     };
 
     const runAndFinalize = async () => {
-      const { text } = await runGeneration();
-      const parsed = extractJsonObject(text);
-      if (!parsed) throw new Error("invalid-json");
-      let site = normalizeSite(parsed);
-      // Regeneração automática se a IA ainda ecoou o prompt em vários campos
-      const echoes = countEchoes(site, data.prompt);
-      console.log("[site-generator][echoes]", { count: echoes });
-      // Auditoria de arquitetura — o site corresponde ao tipo de projeto detectado?
-      const audit = validateAgainstBlueprint(JSON.stringify(site), analysis.projectType);
-      console.log("[site-generator][blueprint-audit]", { type: analysis.projectType, ...audit });
-      if (echoes >= 4 || !audit.ok) {
-        const reason = !audit.ok ? `blueprint inconsistente (faltam: ${audit.missing.join("; ")})` : "muitos ecos do prompt";
-        console.warn(`[site-generator] regenerando — ${reason}`);
-        const bp = blueprintFor(analysis.projectType);
-        const reinforcement = `\n\n⚠ AUDITORIA FALHOU. Sua tentativa anterior NÃO corresponde a "${bp.label}". Faltam OBRIGATORIAMENTE: ${audit.missing.join("; ")}. NÃO entregue landing/sales — entregue a arquitetura completa do tipo correto com TODOS os blocos: ${bp.mustHave.join(" | ")}.`;
-        const retry = await aiGateway.generate({
+      const qgStartedAt = Date.now();
+      try {
+        const gate = await runWithQualityGate<SiteSpec>({
+          flow: "site-generator",
           userId: context.userId,
-          taskType: "medium",
-          ruleCategory: "brain:projects",
-          rateLimit: false,
-          costCredits: 0,
-          request: {
-            temperature: 0.85,
-            system: "Você é arquiteto de software. A geração anterior falhou na auditoria de arquitetura. Refaça respeitando 100% o tipo de projeto e a estrutura obrigatória. Retorne SOMENTE JSON válido.",
-            prompt: (typeof userContent === "string" ? userContent : promptText) + reinforcement,
+          minScore: 70,
+          maxAttempts: 2,
+          meta: { projectType: analysis.projectType, niche: analysis.niche },
+          generate: async (attempt, previous) => {
+            let reinforcement = "";
+            if (previous) {
+              const issuesMsg = previous.report.issues.map((i) => i.message).slice(0, 8).join("; ");
+              const bp = blueprintFor(analysis.projectType);
+              reinforcement = `\n\n⚠ QUALITY GATE — tentativa ${attempt}. Reprovado (score ${previous.report.score}). Corrigir: ${issuesMsg}. Entregue arquitetura "${bp.label}" com TODOS os blocos: ${bp.mustHave.slice(0, 6).join(" | ")}.`;
+            }
+            const { text } = await runGeneration(reinforcement);
+            const parsed = extractJsonObject(text);
+            if (!parsed) return {} as SiteSpec;
+            return normalizeSite(parsed);
+          },
+          evaluate: (site) => {
+            if (!site || Object.keys(site).length === 0) {
+              return { score: 0, passed: false, issues: [{ code: "INVALID_JSON", message: "JSON inválido/vazio", weight: 100 }] };
+            }
+            const audit = validateAgainstBlueprint(JSON.stringify(site), analysis.projectType);
+            console.log("[site-generator][blueprint-audit]", { type: analysis.projectType, ...audit });
+            return evaluateSiteSpec(site, { blueprintMissing: audit.ok ? [] : audit.missing });
           },
         });
-        const reparsed = extractJsonObject(retry.text);
-        if (reparsed) site = normalizeSite(reparsed);
+        return await finalize(gate.output);
+      } catch (err) {
+        if (err instanceof QualityGateFailure) {
+          await logQualityFallback({
+            flow: "site-generator",
+            userId: context.userId,
+            reason: "quality-gate-failed",
+            attempts: err.attempts,
+            score: err.report.score,
+            issues: err.report.issues,
+            startedAt: qgStartedAt,
+            meta: { projectType: analysis.projectType, niche: analysis.niche },
+          });
+          await refund("quality-gate reprovou · fallback local");
+          const { buildLocalSite } = await import("./site-generator-local.functions");
+          return await buildLocalSite(data.prompt, variationSeed, context.userId);
+        }
+        throw err;
       }
-      return await finalize(site);
     };
 
 
@@ -1313,34 +1330,13 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
         return await buildLocalSite(data.prompt, variationSeed, context.userId);
       }
 
-      const rawText =
-        error instanceof Error && "text" in error
-          ? String((error as { text?: unknown }).text ?? "")
-          : "";
-      if (rawText) {
-        const parsed = extractJsonObject(rawText);
-        if (parsed) return await finalize(normalizeSite(parsed));
-      }
-
-      try {
-        const { text } = await aiGateway.generate({
-          userId: context.userId,
-          taskType: "simple",
-          ruleCategory: "brain:projects",
-          request: {
-            system:
-              "Converta o conteúdo recebido em um único JSON válido, sem markdown, sem explicações e sem texto antes ou depois do objeto.",
-            prompt: `Conserte e normalize este conteúdo para JSON válido seguindo a estrutura de site. Conteúdo:\n\n${rawText || String(error)}`,
-          },
-        });
-        const reparsed = extractJsonObject(text);
-        if (reparsed) return await finalize(normalizeSite(reparsed));
-      } catch (fixErr) {
-        console.error("generateSite fix-pass failed", fixErr);
-      }
-
       // Última linha de defesa: nunca falhar para o usuário — cair no engine local.
       console.error("generateSite failed, falling back to local engine", error);
+      await logQualityFallback({
+        flow: "site-generator",
+        userId: context.userId,
+        reason: `unexpected: ${errStr.slice(0, 200)}`,
+      });
       try { await refund("falha IA · fallback local"); } catch {}
       const { buildLocalSite } = await import("./site-generator-local.functions");
       return await buildLocalSite(data.prompt, variationSeed, context.userId);

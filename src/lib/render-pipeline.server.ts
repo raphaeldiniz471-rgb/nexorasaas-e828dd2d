@@ -61,14 +61,50 @@ export type PlannerInput = {
 /** Constrói o plano completo sem tocar em pixels. */
 export function planRenderJob(input: PlannerInput): RenderSpec {
   const aspect = input.aspect ?? "9:16";
-  const duration = Math.max(5, Math.min(60, Math.floor(input.duration ?? 20)));
-  const sceneCount = Math.max(2, Math.min(8, input.scenes ?? Math.round(duration / 4)));
-  const perScene = +(duration / sceneCount).toFixed(2);
+  const mode: "video" | "photo" = input.mode ?? "video";
   const resolution: RenderSpec["resolution"] =
     aspect === "16:9" ? "3840x2160" :
     aspect === "1:1"  ? "2160x2160" :
     aspect === "4:5"  ? "2160x2700" :
                         "2160x3840";
+
+  if (mode === "photo") {
+    return {
+      version: 1,
+      mode: "photo",
+      duration: 0,
+      resolution,
+      fps: 1,
+      aspect,
+      audio: { narration: null, music: null, voice: input.voice ?? "nova" },
+      scenes: [{
+        index: 0,
+        duration: 0,
+        narration: "",
+        onScreenText: input.prompt.slice(0, 60),
+        visual: input.prompt,
+        animation: "still",
+        transitionIn: "none",
+        transitionOut: "none",
+        effects: ["grade-cinematic"],
+      }],
+      captions: [],
+      transitions: [],
+      branding: { title: input.prompt.slice(0, 60), cta: input.cta ?? "" },
+      photo: {
+        quality: input.quality ?? "4K",
+        platform: input.platform,
+        audience: input.audience,
+        offer: input.offer,
+        style: input.style,
+      },
+    };
+  }
+
+  const duration = Math.max(5, Math.min(60, Math.floor(input.duration ?? 20)));
+  const sceneCount = Math.max(2, Math.min(8, input.scenes ?? Math.round(duration / 4)));
+  const perScene = +(duration / sceneCount).toFixed(2);
+
 
   const script = buildScript(input.prompt, sceneCount, input.niche, input.cta);
   const scenes: SceneSpec[] = script.map((line, i) => ({

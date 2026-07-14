@@ -178,6 +178,7 @@ export async function planBlueprint(
   userId: string,
   category?: string,
 ): Promise<Blueprint | null> {
+  const startedAt = Date.now();
   try {
     const { loadActiveDesignReferences, designReferencesToDirective } = await import("./design-references.server");
     const { loadLearningDirective } = await import("./system-learning.server");

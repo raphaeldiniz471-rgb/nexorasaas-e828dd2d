@@ -134,13 +134,9 @@ export const getAssistantInsights = createServerFn({ method: "POST" })
       : "Comece criando uma tarefa, um projeto ou publicando uma página.";
 
     if (hasData) {
-      try {
-        const { text } = await aiGateway.generate({
-          userId: (context as any).userId ?? null,
-          taskType: "simple",
-          ruleCategory: "brain:messages",
-          request: {
-            prompt: `Você é a Assistente Nexora. Com base nos dados reais da conta, escreva:
+      const userId = (context as any).userId ?? null;
+      const startedAt = Date.now();
+      const promptBase = `Você é a Assistente Nexora. Com base nos dados reais da conta, escreva:
 RESUMO: 1 frase curta (máx 25 palavras) sobre o estado da conta hoje.
 SUGESTAO: 1 sugestão concreta e acionável (máx 20 palavras).
 
@@ -155,15 +151,34 @@ ${JSON.stringify({
 
 Responda EXATAMENTE neste formato:
 RESUMO: ...
-SUGESTAO: ...`,
+SUGESTAO: ...`;
+      try {
+        const { output: text } = await runWithQualityGate<string>({
+          flow: "assistant-insights",
+          userId: userId ?? "",
+          maxAttempts: 2,
+          minScore: 70,
+          generate: async (_a, prev) => {
+            const retry = prev ? `\n[Ajuste: ${prev.report.issues.map((i) => i.message).slice(0, 3).join("; ")}]` : "";
+            const { text } = await aiGateway.generate({
+              userId,
+              taskType: "simple",
+              ruleCategory: "brain:messages",
+              request: { prompt: promptBase + retry },
+            });
+            return (text || "").trim();
           },
+          evaluate: (t) => evaluateAssistantText(t),
+          meta: { area: "assistant-insights" },
         });
         const r = text.match(/RESUMO:\s*(.+)/i)?.[1]?.trim();
         const s = text.match(/SUGESTAO:\s*(.+)/i)?.[1]?.trim();
         if (r) summary = r;
         if (s) suggestion = s;
       } catch (err) {
-        console.error("[assistant-insights] AI text failed, using deterministic fallback:", err);
+        const reason = err instanceof QualityGateFailure ? "quality_gate_failed" : "gateway_error";
+        await logQualityFallback({ flow: "assistant-insights", userId: userId ?? "", reason, startedAt });
+        console.error("[assistant-insights] fallback:", (err as Error)?.message);
       }
     }
 

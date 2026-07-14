@@ -1952,6 +1952,69 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_quality_intelligence: {
+        Row: {
+          approval_rate: number | null
+          approved_count: number
+          average_attempts: number | null
+          average_duration_ms: number | null
+          average_final_score: number | null
+          average_score: number | null
+          average_semantic_score: number | null
+          brain: string | null
+          common_issues: Json
+          created_at: string
+          failed_count: number
+          fallback_count: number
+          flow: string
+          id: string
+          last_analysis_at: string | null
+          model_performance: Json
+          total_generations: number
+          updated_at: string
+        }
+        Insert: {
+          approval_rate?: number | null
+          approved_count?: number
+          average_attempts?: number | null
+          average_duration_ms?: number | null
+          average_final_score?: number | null
+          average_score?: number | null
+          average_semantic_score?: number | null
+          brain?: string | null
+          common_issues?: Json
+          created_at?: string
+          failed_count?: number
+          fallback_count?: number
+          flow: string
+          id?: string
+          last_analysis_at?: string | null
+          model_performance?: Json
+          total_generations?: number
+          updated_at?: string
+        }
+        Update: {
+          approval_rate?: number | null
+          approved_count?: number
+          average_attempts?: number | null
+          average_duration_ms?: number | null
+          average_final_score?: number | null
+          average_score?: number | null
+          average_semantic_score?: number | null
+          brain?: string | null
+          common_issues?: Json
+          created_at?: string
+          failed_count?: number
+          fallback_count?: number
+          flow?: string
+          id?: string
+          last_analysis_at?: string | null
+          model_performance?: Json
+          total_generations?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       nexora_quality_logs: {
         Row: {
           attempts: number

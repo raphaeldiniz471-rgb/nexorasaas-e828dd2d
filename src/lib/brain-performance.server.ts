@@ -22,8 +22,8 @@ export interface BrainPerformance {
 
 interface QualityLogRow {
   flow: string;
-  brain: string | null;
-  approved: boolean | null;
+  meta: Record<string, unknown> | null;
+  passed: boolean | null;
   score: number | null;
   final_score: number | null;
   issues: unknown;
@@ -33,13 +33,15 @@ const MAX_LOGS = 500;
 
 /** Analisa performance de um cérebro/flow a partir de quality logs. */
 export async function analyzeBrainPerformance(brainName: string, flow: string): Promise<BrainPerformance | null> {
+  // brain é armazenado dentro de meta->>'brain' (nexora_quality_logs não tem coluna dedicada).
   const { data, error } = await supabaseAdmin
     .from("nexora_quality_logs" as never)
-    .select("flow, brain, approved, score, final_score, issues")
+    .select("flow, meta, passed, score, final_score, issues")
     .eq("flow", flow)
-    .eq("brain", brainName)
+    .eq("meta->>brain", brainName)
     .order("created_at", { ascending: false })
     .limit(MAX_LOGS);
+
 
   if (error) {
     console.warn("[brain-performance] analyze failed", error.message);
@@ -50,7 +52,7 @@ export async function analyzeBrainPerformance(brainName: string, flow: string): 
   if (rows.length === 0) return null;
 
   const total = rows.length;
-  const approved = rows.filter((r) => r.approved === true).length;
+  const approved = rows.filter((r) => r.passed === true).length;
   const scoreSum = rows.reduce((a, r) => a + (r.score ?? 0), 0);
   const finalSum = rows.reduce((a, r) => a + (r.final_score ?? r.score ?? 0), 0);
 
@@ -61,7 +63,7 @@ export async function analyzeBrainPerformance(brainName: string, flow: string): 
   // Coleta issues comuns
   const failCount = new Map<string, number>();
   for (const r of rows) {
-    if (r.approved) continue;
+    if (r.passed) continue;
     const issues = Array.isArray(r.issues) ? (r.issues as unknown[]) : [];
     for (const it of issues) {
       const key =

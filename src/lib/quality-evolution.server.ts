@@ -56,6 +56,10 @@ export async function runQualityEvolution(opts?: {
     updateBrainPerformance(brain, flow).catch(() => undefined);
   }
 
+  // Fire-and-forget: continuous learning evolution
+  evolveKnowledgeFromEvents().catch(() => undefined);
+  persistImprovementSuggestions().catch(() => undefined);
+
   return {
     intelligenceUpdated: intel.updated,
     patternsDetected: patterns.length,

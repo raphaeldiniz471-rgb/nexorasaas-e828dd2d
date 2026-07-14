@@ -1952,6 +1952,48 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_quality_logs: {
+        Row: {
+          attempts: number
+          created_at: string
+          duration_ms: number
+          flow: string
+          id: string
+          issues: Json
+          meta: Json
+          passed: boolean
+          project_id: string | null
+          score: number
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          duration_ms?: number
+          flow: string
+          id?: string
+          issues?: Json
+          meta?: Json
+          passed?: boolean
+          project_id?: string | null
+          score?: number
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          duration_ms?: number
+          flow?: string
+          id?: string
+          issues?: Json
+          meta?: Json
+          passed?: boolean
+          project_id?: string | null
+          score?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       nexora_rule_violations: {
         Row: {
           action: string | null

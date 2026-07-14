@@ -70,8 +70,8 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
       passed: report.passed && report.score >= minScore,
       attempts: attempt,
       duration_ms: durationMs,
-      issues: report.issues as unknown as object,
-      meta: (opts.meta ?? {}) as object,
+      issues: report.issues as never,
+      meta: (opts.meta ?? {}) as never,
     });
   } catch (e) {
     console.warn("[quality-gate] log insert failed", (e as Error)?.message);

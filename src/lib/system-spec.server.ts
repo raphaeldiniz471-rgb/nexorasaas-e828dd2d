@@ -205,6 +205,7 @@ function assertPromptDomainSpec(spec: SystemSpec, prompt: string) {
 }
 
 async function callLLM(prompt: string, userId: string, extra = ""): Promise<SystemSpec> {
+  let parseError: string | null = null;
   try {
     const gate = await runWithQualityGate<SystemSpec>({
       flow: "system-spec",
@@ -213,8 +214,10 @@ async function callLLM(prompt: string, userId: string, extra = ""): Promise<Syst
       maxAttempts: 2,
       meta: { hasExtra: !!extra },
       generate: async (attempt, previous) => {
+        parseError = null;
+        const prevIssues = previous?.report.issues.map((i) => i.message).join("; ") ?? "";
         const reinforcement = previous
-          ? `\n\nATENÇÃO: geração anterior REPROVADA (score ${previous.report.score}). Corrija: ${previous.report.issues.map((i) => i.message).join("; ")}.`
+          ? `\n\nATENÇÃO: geração anterior REPROVADA (score ${previous.report.score}). Corrija: ${prevIssues}.`
           : "";
         const res = await aiGateway.generate({
           userId,
@@ -227,13 +230,25 @@ async function callLLM(prompt: string, userId: string, extra = ""): Promise<Syst
           },
         });
         const raw = extractJson(res.text);
-        let parsed: unknown;
-        try { parsed = JSON.parse(raw); } catch (e) {
-          throw new Error(`SYSTEM_SPEC_INVALID_JSON: ${(e as Error).message}`);
+        try {
+          const parsed = JSON.parse(raw);
+          return SystemSpecSchema.parse(parsed);
+        } catch (e) {
+          parseError = (e as Error).message;
+          // sentinela — evaluate converte em issue INVALID_JSON e permite retry.
+          return {} as SystemSpec;
         }
-        return SystemSpecSchema.parse(parsed);
       },
-      evaluate: (spec) => evaluateSystemSpec(spec as unknown as Parameters<typeof evaluateSystemSpec>[0]),
+      evaluate: (spec) => {
+        if (parseError) {
+          return {
+            score: 0,
+            passed: false,
+            issues: [{ code: "INVALID_JSON", message: `JSON inválido da IA: ${parseError}`, weight: 100 }],
+          };
+        }
+        return evaluateSystemSpec(spec as unknown as Parameters<typeof evaluateSystemSpec>[0]);
+      },
     });
     return gate.output;
   } catch (err) {

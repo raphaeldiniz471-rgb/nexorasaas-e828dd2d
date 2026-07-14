@@ -1141,7 +1141,7 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
         ]
       : promptText;
 
-    const runGeneration = () =>
+    const runGeneration = (reinforcement: string = "") =>
       aiGateway.generate({
         userId: context.userId,
         taskType: "medium",

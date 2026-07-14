@@ -57,12 +57,9 @@ function buildKnowledgeSnippet(cfgKb: z.infer<typeof KbItem>[] | undefined): str
 export const nxChatbotSmartReply = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Input.parse(d))
   .handler(async ({ data }) => {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
-    const gateway = createLovableAiGatewayProvider(key);
-
     const { cfg, history, message } = data;
     const kb = buildKnowledgeSnippet(cfg.kb);
+    const maxLen = cfg.maxLength && cfg.maxLength > 0 ? cfg.maxLength : 600;
 
     const system = [
       `Você é ${cfg.displayName}, assistente oficial da plataforma Nexora.`,
@@ -74,7 +71,7 @@ export const nxChatbotSmartReply = createServerFn({ method: "POST" })
       `Regras de resposta:`,
       `- Responda SEMPRE com educação, profissionalismo e clareza.`,
       `- Foque em ajudar o cliente, mesmo quando a pergunta não está na base.`,
-      `- Use no máximo ${cfg.maxLength && cfg.maxLength > 0 ? Math.min(cfg.maxLength, 800) : 600} caracteres.`,
+      `- Use no máximo ${Math.min(maxLen, 800)} caracteres.`,
       `- ${cfg.emojisAllowed ? "Emojis são permitidos, com moderação." : "Não use emojis."}`,
       `- ${cfg.slangAllowed ? "Linguagem informal é permitida." : "Evite gírias."}`,
       `- Nunca invente recursos que não existam na Nexora.`,
@@ -94,7 +91,7 @@ export const nxChatbotSmartReply = createServerFn({ method: "POST" })
       .map((m) => `${m.role === "user" ? "Cliente" : cfg.displayName}: ${m.content}`)
       .join("\n");
 
-    const prompt = [
+    const promptBase = [
       transcript ? `Histórico da conversa:\n${transcript}` : "",
       `Mensagem atual do cliente: "${message}"`,
       `\nResponda agora, de forma útil e profissional.`,
@@ -102,24 +99,35 @@ export const nxChatbotSmartReply = createServerFn({ method: "POST" })
       .filter(Boolean)
       .join("\n\n");
 
+    const fallbackText = `Estou com uma instabilidade momentânea para consultar minha base agora. Pode tentar reformular a pergunta em instantes? Se preferir, ${cfg.transferHuman ? "posso encaminhar para um atendente humano" : "registro sua dúvida para retorno"}.`;
+    const startedAt = Date.now();
+
     try {
-      const { text } = await generateText({
-        model: gateway("google/gemini-3-flash-preview"),
-        system,
-        prompt,
+      const { output } = await runWithQualityGate<string>({
+        flow: "chatbot",
+        userId: "",
+        maxAttempts: 2,
+        minScore: 70,
+        generate: async (_attempt, prev) => {
+          const retryHint = prev ? `\n\n[Ajuste requerido: ${prev.report.issues.map((i) => i.message).slice(0, 3).join("; ")}]` : "";
+          const { text } = await aiGateway.generate({
+            userId: null,
+            taskType: "simple",
+            ruleCategory: "brain:chatbot",
+            request: { system, prompt: promptBase + retryHint },
+          });
+          return (text || "").trim();
+        },
+        evaluate: (t) => evaluateChatbotResponse(t, { maxLen }),
+        meta: { area: "chatbot" },
       });
-      const reply = (text || "").trim();
-      if (!reply) {
-        return {
-          text: `Desculpe, não consegui formular uma resposta agora. Pode reformular sua pergunta? Se preferir, ${cfg.transferHuman ? "posso te transferir para um atendente humano" : "registro sua solicitação para retorno"}.`,
-        };
-      }
-      const max = cfg.maxLength && cfg.maxLength > 0 ? cfg.maxLength : 0;
-      return { text: max > 0 && reply.length > max ? reply.slice(0, max - 1) + "…" : reply };
+      const reply = output;
+      return { text: reply.length > maxLen ? reply.slice(0, maxLen - 1) + "…" : reply };
     } catch (err) {
-      console.error("[nxChatbotSmartReply] error", err);
-      return {
-        text: `Estou com uma instabilidade momentânea para consultar minha base agora. Pode tentar reformular a pergunta em instantes? Se preferir, ${cfg.transferHuman ? "posso encaminhar para um atendente humano" : "registro sua dúvida para retorno"}.`,
-      };
+      const reason = err instanceof QualityGateFailure ? "quality_gate_failed" : "gateway_error";
+      await logQualityFallback({ flow: "chatbot", userId: "", reason, startedAt, meta: { area: "chatbot" } });
+      console.error("[nxChatbotSmartReply] fallback:", (err as Error)?.message);
+      return { text: fallbackText };
     }
   });
+

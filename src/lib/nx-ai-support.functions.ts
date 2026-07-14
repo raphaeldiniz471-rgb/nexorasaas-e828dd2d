@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText } from "ai";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { aiGateway } from "@/lib/ai/gateway.server";
+import { runWithQualityGate, evaluateSupportResponse, QualityGateFailure, logQualityFallback } from "@/lib/quality-gate.server";
 
 const SYSTEM = `Você é a Nexora AI Support — assistente oficial de suporte da plataforma Nexora.
 Responda em português, de forma profissional, clara, objetiva e calorosa, como um suporte premium.

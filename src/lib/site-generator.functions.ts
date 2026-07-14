@@ -1185,7 +1185,7 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
                   {
                     role: "user" as const,
                     content: reinforcement
-                      ? [...(userContent as Array<{ type: "text" | "image"; text?: string; image?: string }>), { type: "text" as const, text: reinforcement }]
+                      ? ([...userContent, { type: "text" as const, text: reinforcement }] as typeof userContent)
                       : userContent,
                   },
                 ],

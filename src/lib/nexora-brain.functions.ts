@@ -1,6 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
+import { SUB_BRAINS } from "@/lib/sub-brains-catalog";
 import { z } from "zod";
+
+const VALID_CATEGORIES = new Set<string>(["global", ...SUB_BRAINS.map((b) => `brain:${b.id}`)]);
+
 
 async function ensureOwner(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

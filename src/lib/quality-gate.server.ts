@@ -90,6 +90,13 @@ export class QualityGateFailure extends Error {
 }
 
 type SemanticStatus = "completed" | "skipped" | "failed";
+type SemanticExecutionReason =
+  | "executed_required"
+  | "executed_override"
+  | "skipped_normal_profile"
+  | "skipped_structural_failure"
+  | "failed_quality_brain"
+  | "not_configured";
 interface SemanticAudit {
   status: SemanticStatus;
   reason?: string;
@@ -101,6 +108,27 @@ interface SemanticAudit {
   fallback?: boolean;
   brain?: string | null;
   durationMs?: number;
+}
+
+function resolveExecutionReason(
+  audit: SemanticAudit,
+  profile: { semanticRequired: boolean },
+  hasSemanticCfg: boolean,
+  overrideEnabled: boolean,
+): SemanticExecutionReason {
+  if (audit.status === "failed") return "failed_quality_brain";
+  if (audit.status === "completed") {
+    if (profile.semanticRequired) return "executed_required";
+    return "executed_override";
+  }
+  // skipped
+  if (audit.reason === "structural_gate_failed") return "skipped_structural_failure";
+  if (audit.reason === "profile_normal") return "skipped_normal_profile";
+  if (audit.reason === "no_semantic_config") return "not_configured";
+  if (!hasSemanticCfg && !overrideEnabled) {
+    return profile.semanticRequired ? "not_configured" : "skipped_normal_profile";
+  }
+  return "not_configured";
 }
 
 export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promise<QualityGateResult<T>> {
@@ -195,6 +223,16 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
   const passed = structuralOk && semanticOk && finalScore >= minScore && !brainFailedRequired;
   const qualityStatus: "passed" | "failed" = passed ? "passed" : "failed";
   const semanticExecuted = audit.status === "completed";
+  const effectiveStructuralWeight = semantic ? structWeight : 1;
+  const effectiveSemanticWeight = semantic ? semWeight : 0;
+  const configuredStructuralWeight = profile.structuralWeight;
+  const configuredSemanticWeight = profile.semanticWeight;
+  const executionReason = resolveExecutionReason(
+    audit,
+    profile,
+    !!semanticCfg,
+    opts.semantic?.enabled === true,
+  );
 
   try {
     await supabaseAdmin.from("nexora_quality_logs").insert({
@@ -209,8 +247,13 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
       quality_status: qualityStatus,
       semantic_score: semantic?.semanticScore ?? null,
       final_score: finalScore,
-      structural_weight: semantic ? structWeight : 1,
-      semantic_weight: semantic ? semWeight : 0,
+      structural_weight: effectiveStructuralWeight,
+      semantic_weight: effectiveSemanticWeight,
+      configured_structural_weight: configuredStructuralWeight,
+      configured_semantic_weight: configuredSemanticWeight,
+      effective_structural_weight: effectiveStructuralWeight,
+      effective_semantic_weight: effectiveSemanticWeight,
+      semantic_execution_reason: executionReason,
       semantic_analysis: audit as never,
       meta: {
         ...(opts.meta ?? {}),
@@ -218,12 +261,21 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
         structuralScore: report.score,
         semanticScore: semantic?.semanticScore ?? null,
         finalScore,
-        structuralWeight: semantic ? structWeight : 1,
-        semanticWeight: semantic ? semWeight : 0,
+        structuralWeight: effectiveStructuralWeight,
+        semanticWeight: effectiveSemanticWeight,
         profile: profileName,
         semanticStatus: audit.status,
         semanticExecuted,
         semanticDurationMs: audit.durationMs ?? null,
+        configuredWeights: {
+          structural: configuredStructuralWeight,
+          semantic: configuredSemanticWeight,
+        },
+        effectiveWeights: {
+          structural: effectiveStructuralWeight,
+          semantic: effectiveSemanticWeight,
+        },
+        semanticExecutionReason: executionReason,
       } as never,
     });
   } catch (e) {

@@ -195,6 +195,7 @@ export async function planBlueprint(
       + (refDirective ? `\n\n${refDirective}` : "")
       + (learnDirective ? `\n\n${learnDirective}` : "");
 
+    let parseError: string | null = null;
     try {
       const gate = await runWithQualityGate<Blueprint>({
         flow: "system-blueprint",
@@ -203,6 +204,7 @@ export async function planBlueprint(
         maxAttempts: 2,
         meta: { category: category ?? "auto", niche: nichePack?.key ?? null },
         generate: async (attempt, previous) => {
+          parseError = null;
           const reinforcement = previous
             ? `\n\nATENÇÃO: blueprint anterior REPROVADO (score ${previous.report.score}). Corrija: ${previous.report.issues.map((i) => i.message).join("; ")}.`
             : "";
@@ -216,23 +218,53 @@ export async function planBlueprint(
               temperature: 0.6,
             },
           });
-          const parsed = JSON.parse(extractJson(res.text)) as Blueprint;
-          if (!parsed || !Array.isArray(parsed.modules)) throw new Error("BLUEPRINT_INVALID_SHAPE");
-          if (!parsed.design) throw new Error("BLUEPRINT_MISSING_DESIGN");
-          return parsed;
+          try {
+            const parsed = JSON.parse(extractJson(res.text)) as Blueprint;
+            if (!parsed || !Array.isArray(parsed.modules)) throw new Error("BLUEPRINT_INVALID_SHAPE");
+            if (!parsed.design) throw new Error("BLUEPRINT_MISSING_DESIGN");
+            return parsed;
+          } catch (e) {
+            parseError = (e as Error).message;
+            return {} as Blueprint;
+          }
         },
-        evaluate: (bp) => evaluateBlueprint(bp as unknown as Parameters<typeof evaluateBlueprint>[0]),
+        evaluate: (bp) => {
+          if (parseError) {
+            return {
+              score: 0,
+              passed: false,
+              issues: [{ code: "INVALID_JSON", message: `JSON/shape inválido: ${parseError}`, weight: 100 }],
+            };
+          }
+          return evaluateBlueprint(bp as unknown as Parameters<typeof evaluateBlueprint>[0]);
+        },
       });
       return gate.output;
     } catch (qgErr) {
       if (qgErr instanceof QualityGateFailure) {
         console.warn(`[blueprint] Quality Gate reprovou (score ${qgErr.report.score}, ${qgErr.attempts} tentativa(s)); seguindo sem blueprint.`);
+        await logQualityFallback({
+          flow: "system-blueprint",
+          userId,
+          reason: `quality_gate_failed_score_${qgErr.report.score}`,
+          attempts: qgErr.attempts,
+          score: qgErr.report.score,
+          issues: qgErr.report.issues,
+          meta: { category: category ?? "auto", niche: nichePack?.key ?? null, result: "null" },
+        });
         return null;
       }
       throw qgErr;
     }
   } catch (err) {
-    console.warn("[blueprint] planner falhou, seguindo sem blueprint:", (err as Error).message);
+    const reason = (err as Error).message;
+    console.warn("[blueprint] planner falhou, seguindo sem blueprint:", reason);
+    await logQualityFallback({
+      flow: "system-blueprint",
+      userId,
+      reason,
+      meta: { category: category ?? "auto", result: "null", source: "planner_error" },
+    });
     return null;
   }
 }

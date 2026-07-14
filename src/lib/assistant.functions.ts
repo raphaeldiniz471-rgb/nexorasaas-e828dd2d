@@ -209,20 +209,41 @@ export const analyzePublishedSite = createServerFn({ method: "POST" })
     const { data: site, error } = await supabase.from("published_sites").select("*").eq("slug", data.slug).maybeSingle();
     if (error || !site) throw new Error("Página não encontrada");
 
-    const { text } = await aiGateway.generate({
-      userId: (context as any).userId ?? null,
-      taskType: "medium",
-      ruleCategory: "brain:messages",
-      request: {
-        prompt: `Avalie a página abaixo (estrutura JSON do site Nexora) e devolva um JSON com { "score": 0-100, "strengths": string[] (máx 5), "improvements": string[] (máx 5), "summary": string } em PT-BR. Responda somente o JSON.
-${JSON.stringify(site, null, 2)}`,
-      },
-    });
+    const userId = (context as any).userId ?? null;
+    const startedAt = Date.now();
+    const basePrompt = `Avalie a página abaixo (estrutura JSON do site Nexora) e devolva um JSON com { "score": 0-100, "strengths": string[] (máx 5), "improvements": string[] (máx 5), "summary": string } em PT-BR. Responda somente o JSON.
+${JSON.stringify(site, null, 2)}`;
+    const fallback = { score: 0, strengths: [] as string[], improvements: [] as string[], summary: "Análise indisponível no momento." };
     try {
-      const raw = text.match(/\{[\s\S]*\}/)?.[0] ?? text;
-      return PageSchema.parse(JSON.parse(raw));
-    } catch {
-      return { score: 0, strengths: [], improvements: [], summary: text.slice(0, 400) };
+      const { output } = await runWithQualityGate<z.infer<typeof PageSchema>>({
+        flow: "site-analysis",
+        userId: userId ?? "",
+        maxAttempts: 2,
+        minScore: 70,
+        generate: async (_a, prev) => {
+          const retry = prev ? `\n[Corrija: ${prev.report.issues.map((i) => i.message).slice(0, 3).join("; ")}]` : "";
+          const { text } = await aiGateway.generate({
+            userId,
+            taskType: "medium",
+            ruleCategory: "brain:messages",
+            request: { prompt: basePrompt + retry },
+          });
+          try {
+            const raw = text.match(/\{[\s\S]*\}/)?.[0] ?? text;
+            return PageSchema.parse(JSON.parse(raw));
+          } catch {
+            return { score: 0, strengths: [], improvements: [], summary: "" };
+          }
+        },
+        evaluate: (o) => evaluateFinanceResponse(o),
+        meta: { area: "site-analysis", slug: data.slug },
+      });
+      return output;
+    } catch (err) {
+      const reason = err instanceof QualityGateFailure ? "quality_gate_failed" : "gateway_error";
+      await logQualityFallback({ flow: "site-analysis", userId: userId ?? "", reason, startedAt, meta: { slug: data.slug } });
+      console.error("[analyzePublishedSite] fallback:", (err as Error)?.message);
+      return fallback;
     }
   });
 

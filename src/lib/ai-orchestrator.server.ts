@@ -89,6 +89,22 @@ export async function orchestrateTask(input: OrchestrateInput): Promise<Orchestr
     }
   }
 
+  if (input.evolutionAware && input.brainName) {
+    try {
+      const { getActiveBrainVersion } = await import("./brain-evolution.server");
+      rec.activeBrainVersion = await getActiveBrainVersion(input.brainName, input.flow);
+      const { count } = await supabaseAdmin
+        .from("nexora_brain_evolution_candidates" as never)
+        .select("id", { count: "exact", head: true })
+        .eq("brain", input.brainName)
+        .eq("flow", input.flow)
+        .eq("status", "approved");
+      rec.approvedEvolutions = count ?? 0;
+    } catch (err) {
+      console.warn("[ai-orchestrator] evolution lookup failed", err);
+    }
+  }
+
 
   if (!input.dryRun) {
     logDecision({

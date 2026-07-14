@@ -10,6 +10,11 @@
  * NÃO altera Gateway, Render Pipeline, Banco (schema), Créditos ou Subcérebros.
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import {
+  evaluateSemanticQuality,
+  buildSemanticRetryDirective,
+  type SemanticReport,
+} from "./quality-brain.server";
 
 export interface QualityIssue {
   code: string;

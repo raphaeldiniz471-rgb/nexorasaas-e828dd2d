@@ -17,9 +17,13 @@ export interface IssueAggregate {
   percentage: number;
 }
 
+export interface IssueAggregateWithSource extends IssueAggregate {
+  source?: "structural" | "semantic";
+}
+
 export interface QualityMetrics {
   flow: string;
-  brain: string | null;
+  brain: string;
   totalGenerations: number;
   approvedCount: number;
   failedCount: number;
@@ -30,7 +34,8 @@ export interface QualityMetrics {
   averageFinalScore: number;
   averageAttempts: number;
   averageDuration: number;
-  commonIssues: Record<string, IssueAggregate>;
+  retryRate: number;
+  commonIssues: Record<string, IssueAggregateWithSource>;
   modelPerformance: Record<string, unknown>;
 }
 

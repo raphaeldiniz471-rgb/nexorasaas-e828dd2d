@@ -52,6 +52,9 @@ const PIPELINE_BY_COMPLEXITY: Record<Complexity, Pipeline> = {
 
 export interface OrchestrateInput extends ComplexityInput {
   dryRun?: boolean;
+  brainName?: string;
+  niche?: string;
+  includeMemory?: boolean;
 }
 
 /** Gera recomendação e persiste decisão (fire-and-forget de log). */

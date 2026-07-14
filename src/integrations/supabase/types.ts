@@ -1968,6 +1968,8 @@ export type Database = {
           score: number
           semantic_analysis: Json
           semantic_score: number | null
+          semantic_weight: number | null
+          structural_weight: number | null
           user_id: string
         }
         Insert: {
@@ -1985,6 +1987,8 @@ export type Database = {
           score?: number
           semantic_analysis?: Json
           semantic_score?: number | null
+          semantic_weight?: number | null
+          structural_weight?: number | null
           user_id: string
         }
         Update: {
@@ -2002,6 +2006,8 @@ export type Database = {
           score?: number
           semantic_analysis?: Json
           semantic_score?: number | null
+          semantic_weight?: number | null
+          structural_weight?: number | null
           user_id?: string
         }
         Relationships: []

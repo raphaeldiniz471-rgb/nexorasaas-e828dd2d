@@ -51,9 +51,8 @@ export const nxAiReply = createServerFn({ method: "POST" })
       if (!userAfter) return { skipped: true as const, reason: "human_active" };
     }
 
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
-    const gateway = createLovableAiGatewayProvider(key);
+
+
 
     const transcript = history
       .map((m: any) => `${m.sender_role === "user" ? "Usuário" : m.is_ai ? "IA" : "Atendente"}: ${m.body ?? "[anexo]"}`)

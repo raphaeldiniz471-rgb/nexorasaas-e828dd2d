@@ -12,12 +12,18 @@ import { planRenderJob } from "./render-pipeline.server";
 
 const EnqueueSchema = z.object({
   prompt: z.string().min(3).max(2000),
+  mode: z.enum(["video", "photo"]).optional(),
   aspect: z.enum(["9:16", "16:9", "1:1", "4:5"]).optional(),
   duration: z.number().int().min(5).max(60).optional(),
   voice: z.string().max(30).optional(),
   niche: z.string().max(120).optional(),
   cta: z.string().max(120).optional(),
   scenes: z.number().int().min(2).max(8).optional(),
+  quality: z.enum(["HD", "FullHD", "2K", "4K", "8K"]).optional(),
+  platform: z.string().max(120).optional(),
+  audience: z.string().max(200).optional(),
+  offer: z.string().max(200).optional(),
+  style: z.string().max(200).optional(),
 });
 
 export const enqueueRenderJob = createServerFn({ method: "POST" })
@@ -32,17 +38,21 @@ export const enqueueRenderJob = createServerFn({ method: "POST" })
       (roles ?? []).some((r) => r.role === "admin" || r.role === "owner") ||
       String(claims?.email ?? "").toLowerCase() === "raphaeldiniz471@gmail.com";
 
-    const cost = 4;
+    const mode = data.mode ?? "video";
+    const cost = mode === "photo" ? 2 : 4;
     if (!unlimited) {
       const { error } = await supabase.rpc("nexora_consume_credits", {
         _user_id: userId,
         _amount: cost,
-        _kind: "creative_render_enqueue",
-        _description: "Fila do Render Service · Nexora Creative",
+        _kind: mode === "photo" ? "creative_photo_enqueue" : "creative_render_enqueue",
+        _description: mode === "photo"
+          ? "Fila do Render Service · Nexora Photo"
+          : "Fila do Render Service · Nexora Creative",
         _project_id: undefined as unknown as string,
       });
       if (error) throw new Error("NEXORA_NO_CREDITS");
     }
+
 
     const spec = planRenderJob(data);
 

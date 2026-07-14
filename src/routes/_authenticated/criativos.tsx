@@ -29,6 +29,25 @@ type EngineCopy = {
 
 const DURATIONS = [5, 10, 15, 20, 30, 45, 60];
 
+type JobState =
+  | "QUEUED"
+  | "GENERATING_SCENES"
+  | "GENERATING_AUDIO"
+  | "RENDERING"
+  | "UPLOADING"
+  | "FINISHED"
+  | "FAILED";
+
+const STATE_LABEL: Record<JobState, string> = {
+  QUEUED: "Na fila do Render Service…",
+  GENERATING_SCENES: "Gerando cenas…",
+  GENERATING_AUDIO: "Sintetizando narração…",
+  RENDERING: "Renderizando…",
+  UPLOADING: "Enviando resultado final…",
+  FINISHED: "Pronto",
+  FAILED: "Falhou",
+};
+
 /** Nexora Creative Engine — chamada síncrona (sem fila). */
 async function runCreativeJob(
   token: string,
@@ -96,6 +115,9 @@ export function CriativosPage() {
 
 /* ============================= IMAGEM ============================= */
 function PhotoPanel() {
+  const enqueue = useServerFn(enqueueRenderJob);
+  const fetchJob = useServerFn(getRenderJob);
+
   const [prompt, setPrompt] = useState("");
   const [aspect, setAspect] = useState<Aspect>("1:1");
   const [quality, setQuality] = useState<"HD" | "FullHD" | "2K" | "4K" | "8K">("4K");
@@ -106,30 +128,67 @@ function PhotoPanel() {
   const [cta, setCta] = useState("");
   const [style, setStyle] = useState("");
   const [loading, setLoading] = useState(false);
-  const [images, setImages] = useState<Scene[]>([]);
-  const [copyOut, setCopyOut] = useState<EngineCopy | null>(null);
-  const eta = useEta(loading, 18);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [jobState, setJobState] = useState<JobState | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!jobId) return;
+    let stopped = false;
+    const tick = async () => {
+      try {
+        const j = await fetchJob({ data: { id: jobId } });
+        if (stopped) return;
+        setJobState(j.state as JobState);
+        setProgress(j.progress ?? 0);
+        if (j.state === "FINISHED") {
+          setImageUrl(j.video_url ?? null);
+          setLoading(false);
+          toast.success("Imagem Nexora pronta!");
+          return;
+        }
+        if (j.state === "FAILED") {
+          setLoading(false);
+          toast.error(j.error || "Render Service falhou.");
+          return;
+        }
+      } catch (e) {
+        if (stopped) return;
+        toast.error((e as Error).message);
+        setLoading(false);
+        return;
+      }
+      if (!stopped) setTimeout(tick, 2000);
+    };
+    tick();
+    return () => { stopped = true; };
+  }, [jobId, fetchJob]);
 
   const submit = async () => {
     if (prompt.trim().length < 5) return toast.error("Descreva o criativo com pelo menos 5 caracteres.");
-    setLoading(true); setImages([]); setCopyOut(null);
+    setLoading(true);
+    setImageUrl(null);
+    setJobId(null);
+    setJobState(null);
+    setProgress(0);
     try {
-      const { data: s } = await supabase.auth.getSession();
-      const token = s.session?.access_token;
-      if (!token) throw new Error("Sessão Nexora expirada.");
-      const json = await runCreativeJob(token, {
-        prompt, aspect, mode: "photo", quality,
-        niche: niche || undefined, platform: platform || undefined,
-        audience: audience || undefined, offer: offer || undefined,
-        cta: cta || undefined, style: style || undefined,
+      const job = await enqueue({
+        data: {
+          prompt, aspect, mode: "photo", quality,
+          niche: niche || undefined, platform: platform || undefined,
+          audience: audience || undefined, offer: offer || undefined,
+          cta: cta || undefined, style: style || undefined,
+        },
       });
-      setImages(json.images);
-      if (json.copy) setCopyOut(json.copy);
-      toast.success("Criativo gerado pela Nexora Creative Engine!");
-
-    } catch (e) { toast.error((e as Error).message); }
-    finally { setLoading(false); }
+      setJobId(job.id);
+      setJobState(job.state as JobState);
+      setProgress(job.progress ?? 0);
+      toast.success("Job de imagem enfileirado no Render Service");
+    } catch (e) {
+      setLoading(false);
+      toast.error((e as Error).message);
+    }
   };
 
   return (
@@ -178,35 +237,36 @@ function PhotoPanel() {
       <Button onClick={submit} disabled={loading || !prompt.trim()}
         className="w-full bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90">
         {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
-        {loading ? `Nexora Creative Engine gerando… ~${eta}s` : "Gerar com a Nexora Creative Engine (2 créditos)"}
+        {loading
+          ? `${jobState ? STATE_LABEL[jobState] : "Enfileirando…"} ${progress ? `· ${progress}%` : ""}`
+          : "Gerar imagem (Render Service · 2 créditos)"}
       </Button>
 
-
-      {images[0] && (
+      {jobId && jobState && jobState !== "FINISHED" && jobState !== "FAILED" && (
         <div className="space-y-2">
-          <img src={images[0].dataUrl} alt="" className="w-full rounded-xl border border-white/10" />
-          <Button size="sm" variant="outline" onClick={() => downloadDataUrl(images[0].dataUrl, `nexora-${Date.now()}.png`)}>
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">Job: <code className="text-violet-300">{jobId.slice(0, 8)}</code></span>
+            <Badge variant="outline">{jobState}</Badge>
+          </div>
+          <div className="h-2 w-full rounded-full bg-white/5 overflow-hidden">
+            <div className="h-full bg-gradient-to-r from-violet-500 to-sky-400 transition-all"
+              style={{ width: `${Math.max(5, progress)}%` }} />
+          </div>
+        </div>
+      )}
+
+      {imageUrl && (
+        <div className="space-y-2">
+          <img src={imageUrl} alt="" className="w-full rounded-xl border border-white/10" />
+          <Button size="sm" variant="outline" onClick={() => downloadUrl(imageUrl, `nexora-${Date.now()}.png`)}>
             <Download className="h-3 w-3 mr-1" /> Baixar imagem
           </Button>
         </div>
       )}
-
-      {copyOut && (
-        <Card className="p-4 border-violet-500/30 bg-violet-950/20 space-y-2">
-          <div className="text-[11px] uppercase tracking-wider text-violet-300">Copy Nexora</div>
-          <div className="text-lg font-semibold">{copyOut.headline}</div>
-          <div className="text-sm text-muted-foreground">{copyOut.subheadline}</div>
-          <pre className="whitespace-pre-wrap text-sm font-sans">{copyOut.caption}</pre>
-          <div className="text-sm"><span className="text-muted-foreground">CTA:</span> <span className="text-violet-300 font-medium">{copyOut.cta}</span></div>
-          <div className="flex flex-wrap gap-1">{copyOut.hashtags.map((h) => <span key={h} className="text-xs text-sky-300">#{h}</span>)}</div>
-          <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard.writeText(`${copyOut.caption}\n\nCTA: ${copyOut.cta}\n\n${copyOut.hashtags.map((h) => `#${h}`).join(" ")}`); toast.success("Copy copiada!"); }}>
-            <Copy className="h-3 w-3 mr-1" /> Copiar copy
-          </Button>
-        </Card>
-      )}
     </Card>
   );
 }
+
 
 /* ============================= VÍDEO ============================= */
 type NexoraVoice = "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer";
@@ -219,24 +279,8 @@ const NEXORA_VOICES: { id: NexoraVoice; label: string }[] = [
   { id: "onyx", label: "Onyx · masculina grave" },
 ];
 
-type JobState =
-  | "QUEUED"
-  | "GENERATING_SCENES"
-  | "GENERATING_AUDIO"
-  | "RENDERING"
-  | "UPLOADING"
-  | "FINISHED"
-  | "FAILED";
 
-const STATE_LABEL: Record<JobState, string> = {
-  QUEUED: "Na fila do Render Service…",
-  GENERATING_SCENES: "Gerando cenas…",
-  GENERATING_AUDIO: "Sintetizando narração…",
-  RENDERING: "Renderizando vídeo (FFmpeg)…",
-  UPLOADING: "Enviando vídeo final…",
-  FINISHED: "Vídeo pronto",
-  FAILED: "Falhou",
-};
+
 
 function VideoPanel() {
   const enqueue = useServerFn(enqueueRenderJob);

@@ -251,6 +251,7 @@ export async function planBlueprint(
           attempts: qgErr.attempts,
           score: qgErr.report.score,
           issues: qgErr.report.issues,
+          startedAt,
           meta: { category: category ?? "auto", niche: nichePack?.key ?? null, result: "null" },
         });
         return null;

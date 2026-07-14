@@ -78,31 +78,55 @@ Também devolva:
 Regras: sem clichês de IA, sem "imagine que…", sem "no mundo atual…". Linguagem brasileira real. Hooks específicos ao produto. Diferencie cada variação por ângulo (não repita ideia).
 ${TASTE_SKILLS_CREATIVE_DIRECTIVE}`;
 
-    const gate = await runWithQualityGate<z.infer<typeof OutputSchema>>({
-      flow: "creatives",
-      userId,
-      minScore: 70,
-      maxAttempts: 2,
-      meta: { platforms: data.platforms, variations: data.variations },
-      generate: async (attempt, previous) => {
-        const reinforcement =
-          previous
-            ? `\n\nATENÇÃO: geração anterior REPROVADA (score ${previous.report.score}). Corrija: ${previous.report.issues.map((i) => i.message).join("; ")}.`
-            : "";
-        const { output } = await aiGateway.generate({
-          userId,
-          taskType: "medium",
-          ruleCategory: "brain:creatives",
-          costCredits: unlimited ? 0 : attempt === 1 ? 1 : 0,
-          request: {
-            output: Output.object({ schema: OutputSchema }),
-            prompt: prompt + reinforcement,
-          } as Parameters<typeof aiGateway.generate>[0]["request"],
-        });
-        return output as z.infer<typeof OutputSchema>;
-      },
-      evaluate: (o) => evaluateCreatives(o, { platforms: data.platforms, variations: data.variations }),
-    });
+    try {
+      const gate = await runWithQualityGate<z.infer<typeof OutputSchema>>({
+        flow: "creatives",
+        userId,
+        minScore: 70,
+        maxAttempts: 2,
+        meta: { platforms: data.platforms, variations: data.variations },
+        generate: async (attempt, previous) => {
+          const reinforcement =
+            previous
+              ? `\n\nATENÇÃO: geração anterior REPROVADA (score ${previous.report.score}). Corrija: ${previous.report.issues.map((i) => i.message).join("; ")}.`
+              : "";
+          const { output } = await aiGateway.generate({
+            userId,
+            taskType: "medium",
+            ruleCategory: "brain:creatives",
+            costCredits: unlimited ? 0 : attempt === 1 ? 1 : 0,
+            request: {
+              output: Output.object({ schema: OutputSchema }),
+              prompt: prompt + reinforcement,
+            } as Parameters<typeof aiGateway.generate>[0]["request"],
+          });
+          return output as z.infer<typeof OutputSchema>;
+        },
+        evaluate: (o) => evaluateCreatives(o, { platforms: data.platforms, variations: data.variations }),
+      });
 
-    return gate.output;
+      return gate.output;
+    } catch (err) {
+      if (err instanceof QualityGateFailure) {
+        // Falha controlada: nunca entregar criativos reprovados.
+        // Estorna o crédito consumido para não penalizar o usuário.
+        if (!unlimited) {
+          try {
+            await supabase.rpc("nexora_consume_credits", {
+              _user_id: userId,
+              _amount: -1,
+              _kind: "creatives_generate_refund",
+              _description: "Estorno · Quality Gate reprovou a geração",
+              _project_id: undefined as unknown as string,
+            });
+          } catch (e) {
+            console.warn("[creatives][refund] falhou", (e as Error)?.message);
+          }
+        }
+        throw new Error(
+          `NEXORA_QUALITY_GATE_FAILED: não foi possível gerar criativos com qualidade suficiente (score ${err.report.score}, ${err.attempts} tentativas). Ajuste o briefing e tente novamente.`,
+        );
+      }
+      throw err;
+    }
   });

@@ -315,7 +315,7 @@ export interface QualityDashboard {
   topIssues: Array<{ code: string; count: number; percentage: number }>;
   flows: Array<{
     flow: string;
-    brain: string | null;
+    brain: string;
     approvalRate: number;
     averageFinalScore: number;
     totalGenerations: number;

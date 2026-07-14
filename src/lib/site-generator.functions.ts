@@ -14,7 +14,7 @@ import {
 } from "./site-brain.server";
 import { generateBrandName, brandLeaksPrompt } from "./site-brand-engine.server";
 import { TASTE_SKILLS_DIRECTIVE } from "./taste-skills";
-import { runWithQualityGate, QualityGateFailure, evaluateSiteSpec, logQualityFallback } from "./quality-gate.server";
+import { runWithQualityGate, QualityGateFailure, evaluateSiteSpec, logQualityFallback, buildSemanticRetryDirective } from "./quality-gate.server";
 
 
 const FONT_OPTIONS = [

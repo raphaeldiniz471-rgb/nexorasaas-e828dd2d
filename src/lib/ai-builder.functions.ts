@@ -1137,7 +1137,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             ruleCategory: "brain:projects",
             brainName: "project-creator",
             flow: "saas-generation",
-            projectId: (typeof projectId === "string" ? projectId : null),
+            projectId: data.projectId,
             useMemory: true,
             costCredits: attempt === 1 ? cost : 0,
             request: {

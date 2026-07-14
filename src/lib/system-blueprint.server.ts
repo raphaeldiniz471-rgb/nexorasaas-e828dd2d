@@ -205,7 +205,7 @@ export async function planBlueprint(
         maxAttempts: 2,
         meta: { category: category ?? "auto", niche: nichePack?.key ?? null },
         semantic: {
-          brain: "system-blueprint",
+          brain: "project-creator",
           objective: prompt.slice(0, 800),
           serialize: (b) => {
             const bp = b as Blueprint;

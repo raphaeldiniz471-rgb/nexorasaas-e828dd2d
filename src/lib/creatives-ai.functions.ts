@@ -78,16 +78,31 @@ Também devolva:
 Regras: sem clichês de IA, sem "imagine que…", sem "no mundo atual…". Linguagem brasileira real. Hooks específicos ao produto. Diferencie cada variação por ângulo (não repita ideia).
 ${TASTE_SKILLS_CREATIVE_DIRECTIVE}`;
 
-    const { output } = await aiGateway.generate({
+    const gate = await runWithQualityGate<z.infer<typeof OutputSchema>>({
+      flow: "creatives",
       userId,
-      taskType: "medium",
-      ruleCategory: "brain:creatives",
-      costCredits: unlimited ? 0 : 1,
-      request: {
-        output: Output.object({ schema: OutputSchema }),
-        prompt,
-      } as Parameters<typeof aiGateway.generate>[0]["request"],
+      minScore: 70,
+      maxAttempts: 2,
+      meta: { platforms: data.platforms, variations: data.variations },
+      generate: async (attempt, previous) => {
+        const reinforcement =
+          previous
+            ? `\n\nATENÇÃO: geração anterior REPROVADA (score ${previous.report.score}). Corrija: ${previous.report.issues.map((i) => i.message).join("; ")}.`
+            : "";
+        const { output } = await aiGateway.generate({
+          userId,
+          taskType: "medium",
+          ruleCategory: "brain:creatives",
+          costCredits: unlimited ? 0 : attempt === 1 ? 1 : 0,
+          request: {
+            output: Output.object({ schema: OutputSchema }),
+            prompt: prompt + reinforcement,
+          } as Parameters<typeof aiGateway.generate>[0]["request"],
+        });
+        return output as z.infer<typeof OutputSchema>;
+      },
+      evaluate: (o) => evaluateCreatives(o, { platforms: data.platforms, variations: data.variations }),
     });
 
-    return output as z.infer<typeof OutputSchema>;
+    return gate.output;
   });

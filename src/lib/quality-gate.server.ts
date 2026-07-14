@@ -282,6 +282,14 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
     console.warn("[quality-gate] log insert failed", (e as Error)?.message);
   }
 
+  // FASE 4.4.1 — atualiza camada de inteligência de forma assíncrona (fire-and-forget).
+  try {
+    const mod = await import("./quality-intelligence.server");
+    mod.scheduleQualityIntelligenceUpdate();
+  } catch (e) {
+    console.warn("[quality-gate] intelligence trigger failed", (e as Error)?.message);
+  }
+
   if (!passed) {
     // Falha controlada: nunca entregar conteúdo reprovado ao chamador.
     throw new QualityGateFailure(opts.flow, report, attempt, durationMs, semantic, finalScore);

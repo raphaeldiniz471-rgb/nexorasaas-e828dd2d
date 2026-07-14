@@ -1854,6 +1854,42 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_prompt_versions: {
+        Row: {
+          brain: string
+          created_at: string
+          flow: string
+          id: string
+          meta: Json
+          prompt_hash: string
+          quality_score_after: number | null
+          quality_score_before: number | null
+          version: number
+        }
+        Insert: {
+          brain: string
+          created_at?: string
+          flow: string
+          id?: string
+          meta?: Json
+          prompt_hash: string
+          quality_score_after?: number | null
+          quality_score_before?: number | null
+          version?: number
+        }
+        Update: {
+          brain?: string
+          created_at?: string
+          flow?: string
+          id?: string
+          meta?: Json
+          prompt_hash?: string
+          quality_score_after?: number | null
+          quality_score_before?: number | null
+          version?: number
+        }
+        Relationships: []
+      }
       nexora_public_api_calls: {
         Row: {
           created_at: string
@@ -2087,6 +2123,87 @@ export type Database = {
           semantic_weight?: number | null
           structural_weight?: number | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      nexora_quality_recommendations: {
+        Row: {
+          applied_at: string | null
+          brain: string
+          created_at: string
+          flow: string
+          frequency: number
+          id: string
+          impact: number
+          issue_code: string
+          meta: Json
+          recommendation: string
+          source: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          applied_at?: string | null
+          brain: string
+          created_at?: string
+          flow: string
+          frequency?: number
+          id?: string
+          impact?: number
+          issue_code: string
+          meta?: Json
+          recommendation: string
+          source?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          applied_at?: string | null
+          brain?: string
+          created_at?: string
+          flow?: string
+          frequency?: number
+          id?: string
+          impact?: number
+          issue_code?: string
+          meta?: Json
+          recommendation?: string
+          source?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      nexora_quality_tests: {
+        Row: {
+          created_at: string
+          expected_rules: Json
+          flow: string
+          id: string
+          input: Json
+          last_score: number | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          expected_rules?: Json
+          flow: string
+          id?: string
+          input?: Json
+          last_score?: number | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          expected_rules?: Json
+          flow?: string
+          id?: string
+          input?: Json
+          last_score?: number | null
+          status?: string
+          updated_at?: string
         }
         Relationships: []
       }

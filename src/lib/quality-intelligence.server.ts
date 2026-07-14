@@ -304,9 +304,11 @@ export function scheduleQualityIntelligenceUpdate(): void {
   const now = Date.now();
   if (g.__nxQiLastRun && now - g.__nxQiLastRun < 60_000) return;
   g.__nxQiLastRun = now;
-  updateQualityIntelligence().catch((e) => {
-    console.warn("[quality-intelligence] update failed", (e as Error)?.message);
-  });
+  updateQualityIntelligence()
+    .then(() => import("./quality-evolution.server").then((m) => m.scheduleQualityEvolution()).catch(() => undefined))
+    .catch((e) => {
+      console.warn("[quality-intelligence] update failed", (e as Error)?.message);
+    });
 }
 
 export interface QualityDashboard {

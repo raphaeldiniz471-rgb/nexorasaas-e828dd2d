@@ -213,11 +213,24 @@ async function callLLM(prompt: string, userId: string, extra = ""): Promise<Syst
       minScore: 70,
       maxAttempts: 2,
       meta: { hasExtra: !!extra },
+      semantic: {
+        brain: "system-spec",
+        objective: prompt.slice(0, 800),
+        context: extra ? extra.slice(0, 1500) : undefined,
+        serialize: (s) => {
+          const spec = s as SystemSpec;
+          const ents = (spec.entities ?? []).map((e) => e.name).join(", ");
+          const mods = (spec.modules ?? []).map((m) => m.name).join(", ");
+          const pgs = (spec.pages ?? []).map((p) => `${p.slug}:${p.title}`).join(" | ");
+          return `type=${spec.systemType}\ngoal=${spec.intention?.goal ?? ""}\naudience=${spec.intention?.audience ?? ""}\nniche=${spec.intention?.niche ?? ""}\nentities=[${ents}]\nmodules=[${mods}]\npages=[${pgs}]`;
+        },
+      },
       generate: async (attempt, previous) => {
         parseError = null;
         const prevIssues = previous?.report.issues.map((i) => i.message).join("; ") ?? "";
+        const semDir = previous?.semantic ? "\n\n" + buildSemanticRetryDirective(previous.semantic) : "";
         const reinforcement = previous
-          ? `\n\nATENÇÃO: geração anterior REPROVADA (score ${previous.report.score}). Corrija: ${prevIssues}.`
+          ? `\n\nATENÇÃO: geração anterior REPROVADA (score ${previous.report.score}). Corrija: ${prevIssues}.${semDir}`
           : "";
         const res = await aiGateway.generate({
           userId,

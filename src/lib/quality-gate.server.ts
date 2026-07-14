@@ -435,4 +435,5 @@ export const QualityGate = {
   evaluateCreatives,
   evaluateSystemSpec,
   evaluateBlueprint,
+  logQualityFallback,
 };

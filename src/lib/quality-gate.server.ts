@@ -633,6 +633,12 @@ export async function logQualityFallback(entry: QualityFallbackLog): Promise<voi
   } catch (e) {
     console.warn("[quality-gate] fallback log insert failed", (e as Error)?.message);
   }
+  try {
+    const mod = await import("./quality-intelligence.server");
+    mod.scheduleQualityIntelligenceUpdate();
+  } catch (e) {
+    console.warn("[quality-gate] intelligence trigger failed", (e as Error)?.message);
+  }
 }
 
 // ---------- SiteSpec (Site Generator) ----------

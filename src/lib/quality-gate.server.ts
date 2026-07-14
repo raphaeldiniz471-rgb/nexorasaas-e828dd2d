@@ -209,6 +209,8 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
       quality_status: qualityStatus,
       semantic_score: semantic?.semanticScore ?? null,
       final_score: finalScore,
+      structural_weight: semantic ? structWeight : 1,
+      semantic_weight: semantic ? semWeight : 0,
       semantic_analysis: audit as never,
       meta: {
         ...(opts.meta ?? {}),
@@ -216,6 +218,8 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
         structuralScore: report.score,
         semanticScore: semantic?.semanticScore ?? null,
         finalScore,
+        structuralWeight: semantic ? structWeight : 1,
+        semanticWeight: semantic ? semWeight : 0,
         profile: profileName,
         semanticStatus: audit.status,
         semanticExecuted,

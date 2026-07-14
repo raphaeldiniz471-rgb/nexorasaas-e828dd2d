@@ -133,7 +133,9 @@ export function planRenderJob(input: PlannerInput): RenderSpec {
 
   return {
     version: 1,
+    mode: "video",
     duration,
+
     resolution,
     fps: 60,
     aspect,

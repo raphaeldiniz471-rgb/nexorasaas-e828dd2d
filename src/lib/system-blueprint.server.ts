@@ -265,6 +265,7 @@ export async function planBlueprint(
       flow: "system-blueprint",
       userId,
       reason,
+      startedAt,
       meta: { category: category ?? "auto", result: "null", source: "planner_error" },
     });
     return null;

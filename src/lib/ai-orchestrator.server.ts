@@ -1,0 +1,111 @@
+/**
+ * NEXORA — AI ORCHESTRATOR (FASE 4.5)
+ *
+ * Camada de recomendação (não execução). Analisa a tarefa, escolhe pipeline,
+ * sugere modelo e Quality Profile. Registra decisão em nexora_ai_decisions.
+ *
+ * NÃO chama IA, NÃO troca modelo em runtime, NÃO altera Quality Gate.
+ */
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { analyzeComplexity, type Complexity, type ComplexityInput } from "./complexity-analyzer.server";
+
+export type QualityProfileName = "fast" | "normal" | "strict" | "critical";
+export type Pipeline = "direct" | "structural_only" | "structural_plus_semantic" | "structural_semantic_regression";
+
+export interface OrchestratorRecommendation {
+  flow: string;
+  complexity: Complexity;
+  complexityScore: number;
+  pipeline: Pipeline;
+  recommendedModel: string;
+  recommendedProfile: QualityProfileName;
+  reasons: string[];
+}
+
+/**
+ * Mapa referencial de modelos por complexidade. Somente recomendação:
+ * o gateway continua respeitando o modelo já configurado no fluxo.
+ */
+const MODEL_BY_COMPLEXITY: Record<Complexity, string> = {
+  low: "google/gemini-3.1-flash-lite",
+  medium: "google/gemini-3-flash-preview",
+  high: "google/gemini-3.5-flash",
+  critical: "google/gemini-3.1-pro-preview",
+};
+
+const PROFILE_BY_COMPLEXITY: Record<Complexity, QualityProfileName> = {
+  low: "fast",
+  medium: "normal",
+  high: "strict",
+  critical: "critical",
+};
+
+const PIPELINE_BY_COMPLEXITY: Record<Complexity, Pipeline> = {
+  low: "structural_only",
+  medium: "structural_only",
+  high: "structural_plus_semantic",
+  critical: "structural_semantic_regression",
+};
+
+export interface OrchestrateInput extends ComplexityInput {
+  dryRun?: boolean;
+}
+
+/** Gera recomendação e persiste decisão (fire-and-forget de log). */
+export async function orchestrateTask(input: OrchestrateInput): Promise<OrchestratorRecommendation> {
+  const report = analyzeComplexity(input);
+
+  const rec: OrchestratorRecommendation = {
+    flow: input.flow,
+    complexity: report.complexity,
+    complexityScore: report.score,
+    pipeline: PIPELINE_BY_COMPLEXITY[report.complexity],
+    recommendedModel: MODEL_BY_COMPLEXITY[report.complexity],
+    recommendedProfile: PROFILE_BY_COMPLEXITY[report.complexity],
+    reasons: report.reasons,
+  };
+
+  if (!input.dryRun) {
+    logDecision({
+      flow: input.flow,
+      decision: "recommendation",
+      reason: report.reasons.join(", ") || "default",
+      modelSelected: rec.recommendedModel,
+      profileSelected: rec.recommendedProfile,
+      complexity: rec.complexity,
+      meta: { pipeline: rec.pipeline, complexityScore: rec.complexityScore },
+    });
+  }
+
+  return rec;
+}
+
+export interface DecisionInput {
+  flow: string;
+  decision: string;
+  reason?: string;
+  modelSelected?: string | null;
+  profileSelected?: string | null;
+  complexity?: string | null;
+  meta?: Record<string, unknown>;
+}
+
+/** Fire-and-forget. Nunca lança. */
+export function logDecision(input: DecisionInput): void {
+  supabaseAdmin
+    .from("nexora_ai_decisions" as never)
+    .insert({
+      flow: input.flow,
+      decision: input.decision,
+      reason: input.reason ?? null,
+      model_selected: input.modelSelected ?? null,
+      profile_selected: input.profileSelected ?? null,
+      complexity: input.complexity ?? null,
+      meta: (input.meta ?? {}) as unknown,
+    } as never)
+    .then(({ error }) => {
+      if (error) console.warn("[ai-orchestrator] logDecision failed", error.message);
+    });
+}
+
+export const AIOrchestrator = { orchestrateTask, logDecision };

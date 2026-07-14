@@ -188,24 +188,49 @@ export async function planBlueprint(
     const nichePack = detectNiche(prompt);
     const nicheDirective = nichePack ? nichePackToDirective(nichePack) : "";
     if (nichePack) console.log("[blueprint] niche detected:", nichePack.key);
-    const res = await aiGateway.generate({
-      userId,
-      taskType: "complex",
-      ruleCategory: "brain:projects",
-      request: {
-        system: PLANNER_SYSTEM
-          + `\n\n${(await import("./project-creator-directive")).PROJECT_CREATOR_DIRECTIVE}`
-          + (nicheDirective ? `\n\n${nicheDirective}` : "")
-          + (refDirective ? `\n\n${refDirective}` : "")
-          + (learnDirective ? `\n\n${learnDirective}` : ""),
-        prompt: `CATEGORIA: ${category ?? "auto"}\n\nPROMPT:\n"""${prompt}"""\n\nATENÇÃO CRÍTICA: se houver um bloco "═══ BRIEFING DO CLIENTE ═══" no PROMPT, cada linha dele é uma RESTRIÇÃO OBRIGATÓRIA e literal. Nome do negócio, paleta, funcionalidades, áreas/seções, público, objetivo, estilo e destaques informados pelo cliente DEVEM aparecer fielmente no blueprint (businessName, audience, goal, modules, pages.sections, navigation e design). PROIBIDO ignorar, resumir de forma que perca informação, trocar por sinônimos genéricos ou inventar itens não pedidos. Se o cliente listou funcionalidades/áreas, cada item vira uma página ou seção real. Se houver bloco "BIBLIOTECA DO NICHO", as entidades/páginas/KPIs listados são requisitos mínimos — inclua todos, complementando (nunca substituindo) o que o usuário pediu. Devolva apenas o JSON do Blueprint em PORTUGUÊS DO BRASIL.`,
-        temperature: 0.6,
-      },
-    });
-    const parsed = JSON.parse(extractJson(res.text)) as Blueprint;
-    if (!parsed || !Array.isArray(parsed.modules)) return null;
-    if (!parsed.design) return null;
-    return parsed;
+
+    const systemBase = PLANNER_SYSTEM
+      + `\n\n${(await import("./project-creator-directive")).PROJECT_CREATOR_DIRECTIVE}`
+      + (nicheDirective ? `\n\n${nicheDirective}` : "")
+      + (refDirective ? `\n\n${refDirective}` : "")
+      + (learnDirective ? `\n\n${learnDirective}` : "");
+
+    try {
+      const gate = await runWithQualityGate<Blueprint>({
+        flow: "system-blueprint",
+        userId,
+        minScore: 70,
+        maxAttempts: 2,
+        meta: { category: category ?? "auto", niche: nichePack?.key ?? null },
+        generate: async (attempt, previous) => {
+          const reinforcement = previous
+            ? `\n\nATENÇÃO: blueprint anterior REPROVADO (score ${previous.report.score}). Corrija: ${previous.report.issues.map((i) => i.message).join("; ")}.`
+            : "";
+          const res = await aiGateway.generate({
+            userId,
+            taskType: "complex",
+            ruleCategory: "brain:projects",
+            request: {
+              system: systemBase + reinforcement,
+              prompt: `CATEGORIA: ${category ?? "auto"}\n\nPROMPT:\n"""${prompt}"""\n\nATENÇÃO CRÍTICA: se houver um bloco "═══ BRIEFING DO CLIENTE ═══" no PROMPT, cada linha dele é uma RESTRIÇÃO OBRIGATÓRIA e literal. Nome do negócio, paleta, funcionalidades, áreas/seções, público, objetivo, estilo e destaques informados pelo cliente DEVEM aparecer fielmente no blueprint (businessName, audience, goal, modules, pages.sections, navigation e design). PROIBIDO ignorar, resumir de forma que perca informação, trocar por sinônimos genéricos ou inventar itens não pedidos. Se o cliente listou funcionalidades/áreas, cada item vira uma página ou seção real. Se houver bloco "BIBLIOTECA DO NICHO", as entidades/páginas/KPIs listados são requisitos mínimos — inclua todos, complementando (nunca substituindo) o que o usuário pediu. Devolva apenas o JSON do Blueprint em PORTUGUÊS DO BRASIL.`,
+              temperature: 0.6,
+            },
+          });
+          const parsed = JSON.parse(extractJson(res.text)) as Blueprint;
+          if (!parsed || !Array.isArray(parsed.modules)) throw new Error("BLUEPRINT_INVALID_SHAPE");
+          if (!parsed.design) throw new Error("BLUEPRINT_MISSING_DESIGN");
+          return parsed;
+        },
+        evaluate: (bp) => evaluateBlueprint(bp as unknown as Parameters<typeof evaluateBlueprint>[0]),
+      });
+      return gate.output;
+    } catch (qgErr) {
+      if (qgErr instanceof QualityGateFailure) {
+        console.warn(`[blueprint] Quality Gate reprovou (score ${qgErr.report.score}, ${qgErr.attempts} tentativa(s)); seguindo sem blueprint.`);
+        return null;
+      }
+      throw qgErr;
+    }
   } catch (err) {
     console.warn("[blueprint] planner falhou, seguindo sem blueprint:", (err as Error).message);
     return null;

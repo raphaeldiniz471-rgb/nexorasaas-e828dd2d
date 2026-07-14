@@ -78,6 +78,7 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
   }
 
   const durationMs = Date.now() - started;
+  const passed = report.passed && report.score >= minScore;
 
   try {
     await supabaseAdmin.from("nexora_quality_logs").insert({
@@ -85,7 +86,7 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
       flow: opts.flow,
       project_id: opts.projectId ?? null,
       score: report.score,
-      passed: report.passed && report.score >= minScore,
+      passed,
       attempts: attempt,
       duration_ms: durationMs,
       issues: report.issues as never,
@@ -93,6 +94,11 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
     });
   } catch (e) {
     console.warn("[quality-gate] log insert failed", (e as Error)?.message);
+  }
+
+  if (!passed) {
+    // Falha controlada: nunca entregar conteúdo reprovado ao chamador.
+    throw new QualityGateFailure(opts.flow, report, attempt, durationMs);
   }
 
   return { output, report, attempts: attempt, durationMs };

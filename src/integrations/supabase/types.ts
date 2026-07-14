@@ -1854,6 +1854,51 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_prompt_candidates: {
+        Row: {
+          base_version: number | null
+          brain: string
+          candidate_prompt: string
+          created_at: string
+          estimated_gain: number
+          flow: string
+          id: string
+          meta: Json
+          risk_score: number
+          simulation_score: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          base_version?: number | null
+          brain: string
+          candidate_prompt: string
+          created_at?: string
+          estimated_gain?: number
+          flow: string
+          id?: string
+          meta?: Json
+          risk_score?: number
+          simulation_score?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          base_version?: number | null
+          brain?: string
+          candidate_prompt?: string
+          created_at?: string
+          estimated_gain?: number
+          flow?: string
+          id?: string
+          meta?: Json
+          risk_score?: number
+          simulation_score?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       nexora_prompt_experiments: {
         Row: {
           brain: string

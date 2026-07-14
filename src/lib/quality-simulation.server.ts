@@ -46,17 +46,17 @@ export async function simulateCandidate<T>(input: SimulationInput<T>): Promise<S
     try {
       const result = await runWithQualityGate({
         flow: `${input.flow}::sim`,
-        // isolamento: profile normal p/ evitar consumo de Quality Brain
+        userId: "00000000-0000-0000-0000-000000000000",
         profile: "normal",
-        generate: input.runner,
+        generate: async () => input.runner(),
         evaluate: input.evaluator,
         maxAttempts: 1,
       });
       runs.push({
-        approved: result.approved,
+        approved: result.report?.passed === true,
         score: Math.round(result.report?.score ?? 0),
         retries: result.attempts - 1,
-        reasons: (result.report?.reasons ?? []).slice(0, 5),
+        reasons: (result.report?.issues ?? []).slice(0, 5).map((x) => x.code ?? "issue"),
         durationMs: Date.now() - started,
       });
     } catch (e) {

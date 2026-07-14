@@ -52,7 +52,7 @@ export async function analyzeBrainPerformance(brainName: string, flow: string): 
   if (rows.length === 0) return null;
 
   const total = rows.length;
-  const approved = rows.filter((r) => r.approved === true).length;
+  const approved = rows.filter((r) => r.passed === true).length;
   const scoreSum = rows.reduce((a, r) => a + (r.score ?? 0), 0);
   const finalSum = rows.reduce((a, r) => a + (r.final_score ?? r.score ?? 0), 0);
 
@@ -63,7 +63,7 @@ export async function analyzeBrainPerformance(brainName: string, flow: string): 
   // Coleta issues comuns
   const failCount = new Map<string, number>();
   for (const r of rows) {
-    if (r.approved) continue;
+    if (r.passed) continue;
     const issues = Array.isArray(r.issues) ? (r.issues as unknown[]) : [];
     for (const it of issues) {
       const key =

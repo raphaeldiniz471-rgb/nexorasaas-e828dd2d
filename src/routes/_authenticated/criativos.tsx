@@ -219,7 +219,29 @@ const NEXORA_VOICES: { id: NexoraVoice; label: string }[] = [
   { id: "onyx", label: "Onyx · masculina grave" },
 ];
 
+type JobState =
+  | "QUEUED"
+  | "GENERATING_SCENES"
+  | "GENERATING_AUDIO"
+  | "RENDERING"
+  | "UPLOADING"
+  | "FINISHED"
+  | "FAILED";
+
+const STATE_LABEL: Record<JobState, string> = {
+  QUEUED: "Na fila do Render Service…",
+  GENERATING_SCENES: "Gerando cenas…",
+  GENERATING_AUDIO: "Sintetizando narração…",
+  RENDERING: "Renderizando vídeo (FFmpeg)…",
+  UPLOADING: "Enviando vídeo final…",
+  FINISHED: "Vídeo pronto",
+  FAILED: "Falhou",
+};
+
 function VideoPanel() {
+  const enqueue = useServerFn(enqueueRenderJob);
+  const fetchJob = useServerFn(getRenderJob);
+
   const [prompt, setPrompt] = useState("");
   const [aspect, setAspect] = useState<Aspect>("9:16");
   const [duration, setDuration] = useState(15);
@@ -227,58 +249,75 @@ function VideoPanel() {
   const [offer, setOffer] = useState("");
   const [cta, setCta] = useState("");
   const [audience, setAudience] = useState("");
+  const [niche, setNiche] = useState("");
   const [loading, setLoading] = useState(false);
-  const [phase, setPhase] = useState("");
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [jobState, setJobState] = useState<JobState | null>(null);
+  const [progress, setProgress] = useState(0);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
-  const [videoExt, setVideoExt] = useState<"mp4" | "webm">("mp4");
-  const [copyOut, setCopyOut] = useState<EngineCopy | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const etaBase = Math.max(20, framesFromDuration(duration) * 10 + duration + 6);
-  const eta = useEta(loading, etaBase);
 
-  const cost = framesFromDuration(duration) * 2;
+  const cost = 4;
 
+  // Polling do job
+  useEffect(() => {
+    if (!jobId) return;
+    let stopped = false;
+    const tick = async () => {
+      try {
+        const j = await fetchJob({ data: { id: jobId } });
+        if (stopped) return;
+        setJobState(j.state as JobState);
+        setProgress(j.progress ?? 0);
+        if (j.state === "FINISHED") {
+          setVideoUrl(j.video_url ?? null);
+          setLoading(false);
+          toast.success("Vídeo profissional Nexora pronto!");
+          return;
+        }
+        if (j.state === "FAILED") {
+          setLoading(false);
+          toast.error(j.error || "Render Service falhou.");
+          return;
+        }
+      } catch (e) {
+        if (stopped) return;
+        toast.error((e as Error).message);
+        setLoading(false);
+        return;
+      }
+      if (!stopped) setTimeout(tick, 2500);
+    };
+    tick();
+    return () => { stopped = true; };
+  }, [jobId, fetchJob]);
 
   const generate = async () => {
     if (prompt.trim().length < 5) return toast.error("Descreva com pelo menos 5 caracteres.");
-    setLoading(true); setVideoUrl(null); setCopyOut(null);
+    setLoading(true);
+    setVideoUrl(null);
+    setJobId(null);
+    setJobState(null);
+    setProgress(0);
     try {
-      const { data: s } = await supabase.auth.getSession();
-      const token = s.session?.access_token;
-      if (!token) throw new Error("Sessão expirada.");
-
-      setPhase("Escrevendo roteiro e gerando cenas ultrarrealistas…");
-      const json = await runCreativeJob(
-        token,
-        {
-          prompt, aspect, mode: "video", duration, voice,
-          offer: offer || undefined,
+      const job = await enqueue({
+        data: {
+          prompt,
+          aspect,
+          duration,
+          voice,
+          niche: niche || undefined,
           cta: cta || undefined,
-          audience: audience || undefined,
         },
-        setPhase,
-      );
-      if (json.copy) setCopyOut(json.copy);
-      if (!json.audio?.dataUrl) throw new Error("Narração local não foi gerada. Tente novamente.");
-
-
-      setPhase("Montando vídeo profissional com voz e legendas em sincronia…");
-      const { url, ext } = await composeVideo({
-        scenes: json.images,
-        targetDuration: duration,
-        audioDataUrl: json.audio?.dataUrl ?? null,
-        script: json.script ?? "",
-        canvas: canvasRef.current!,
       });
-      setVideoUrl(url);
-      setVideoExt(ext);
-      toast.success("Vídeo profissional Nexora pronto!");
-    } catch (e) { toast.error((e as Error).message); }
-    finally { setLoading(false); setPhase(""); }
+      setJobId(job.id);
+      setJobState(job.state as JobState);
+      setProgress(job.progress ?? 0);
+      toast.success("Job enfileirado no Render Service");
+    } catch (e) {
+      setLoading(false);
+      toast.error((e as Error).message);
+    }
   };
-
-
-  const [w, h] = aspectToSize(aspect);
 
   return (
     <Card className="p-5 space-y-4">
@@ -288,11 +327,13 @@ function VideoPanel() {
         className="min-h-[120px]" />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div><label className="text-xs font-medium">Nicho</label>
+          <Input value={niche} onChange={(e) => setNiche(e.target.value)} placeholder="Ex: infoproduto, e-commerce" className="mt-1" /></div>
         <div><label className="text-xs font-medium">Público-alvo</label>
           <Input value={audience} onChange={(e) => setAudience(e.target.value)} placeholder="Ex: mulheres 25-40" className="mt-1" /></div>
         <div><label className="text-xs font-medium">Oferta</label>
           <Input value={offer} onChange={(e) => setOffer(e.target.value)} placeholder="Ex: Curso 12x R$97" className="mt-1" /></div>
-        <div><label className="text-xs font-medium">CTA</label>
+        <div className="md:col-span-3"><label className="text-xs font-medium">CTA</label>
           <Input value={cta} onChange={(e) => setCta(e.target.value)} placeholder="Ex: Comece hoje" className="mt-1" /></div>
       </div>
 
@@ -323,41 +364,38 @@ function VideoPanel() {
       </div>
 
       <div className="text-xs text-muted-foreground">
-        Custo: <span className="text-violet-300 font-semibold">{cost} créditos</span> · voz Nexora sintetizada, legendas queimadas e trilha em um único vídeo final.
+        Custo: <span className="text-violet-300 font-semibold">{cost} créditos</span> · renderização executada pelo Render Service externo (FFmpeg + narração + legendas em MP4 final).
       </div>
 
       <Button onClick={generate} disabled={loading || !prompt.trim()}
         className="w-full bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90">
         {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Video className="h-4 w-4 mr-2" />}
-        {loading ? `${phase || "Gerando…"} ~${eta}s` : `Gerar vídeo profissional (~${etaBase}s)`}
+        {loading
+          ? `${jobState ? STATE_LABEL[jobState] : "Enfileirando…"} ${progress ? `· ${progress}%` : ""}`
+          : "Gerar vídeo (Render Service)"}
       </Button>
 
-      <canvas ref={canvasRef} width={w} height={h} className="hidden" />
+      {jobId && jobState && jobState !== "FINISHED" && jobState !== "FAILED" && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">Job: <code className="text-violet-300">{jobId.slice(0, 8)}</code></span>
+            <Badge variant="outline">{jobState}</Badge>
+          </div>
+          <div className="h-2 w-full rounded-full bg-white/5 overflow-hidden">
+            <div className="h-full bg-gradient-to-r from-violet-500 to-sky-400 transition-all"
+              style={{ width: `${Math.max(5, progress)}%` }} />
+          </div>
+        </div>
+      )}
 
       {videoUrl && (
         <div className="space-y-2">
           <video src={videoUrl} controls className="w-full rounded-xl border border-white/10" />
           <Button variant="outline" className="w-full"
-            onClick={() => downloadUrl(videoUrl, `nexora-video-${Date.now()}.${videoExt}`)}>
-            <Download className="h-4 w-4 mr-2" /> Baixar vídeo ({videoExt.toUpperCase()})
+            onClick={() => downloadUrl(videoUrl, `nexora-video-${Date.now()}.mp4`)}>
+            <Download className="h-4 w-4 mr-2" /> Baixar vídeo (MP4)
           </Button>
         </div>
-
-      )}
-
-      {copyOut && (
-        <Card className="p-4 border-violet-500/30 bg-violet-950/20 space-y-2">
-          <div className="text-[11px] uppercase tracking-wider text-violet-300">Descrição pronta para postar</div>
-          <pre className="whitespace-pre-wrap text-sm font-sans">{copyOut.caption}</pre>
-          <div className="text-sm"><span className="text-muted-foreground">CTA:</span> <span className="text-violet-300 font-medium">{copyOut.cta}</span></div>
-          <div className="flex flex-wrap gap-1">{copyOut.hashtags.map((h) => <span key={h} className="text-xs text-sky-300">#{h}</span>)}</div>
-          <Button size="sm" variant="ghost" onClick={() => {
-            navigator.clipboard.writeText(`${copyOut.caption}\n\nCTA: ${copyOut.cta}\n\n${copyOut.hashtags.map((h) => `#${h}`).join(" ")}`);
-            toast.success("Descrição copiada!");
-          }}>
-            <Copy className="h-3 w-3 mr-1" /> Copiar descrição + hashtags
-          </Button>
-        </Card>
       )}
     </Card>
   );

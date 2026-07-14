@@ -3,6 +3,7 @@
  * NUNCA usa palavras do prompt do usuário.
  */
 import { aiGateway } from "./ai/gateway.server";
+import { runWithQualityGate, QualityGateFailure, evaluateBrand, logQualityFallback } from "./quality-gate.server";
 import type { NicheKey, PromptAnalysis } from "./site-brain.server";
 
 const POOLS: Record<NicheKey, string[]> = {
@@ -117,31 +118,66 @@ export async function generateBrandName(
   userId: string,
   seed: string,
 ): Promise<string> {
+  const startedAt = Date.now();
   try {
-    const { text } = await aiGateway.generate({
+    const gate = await runWithQualityGate<string>({
+      flow: "site-brand-engine",
       userId,
-      taskType: "simple",
-      ruleCategory: "brain:projects",
-      rateLimit: false,
-      request: {
-        temperature: 1.0,
-        system:
-          "Devolva SOMENTE um nome comercial curto (1-3 palavras), memorável, em PT-BR ou inglês. " +
-          "Sem aspas, sem pontuação, sem frase explicativa, sem o nome do nicho cru. " +
-          "PROIBIDO usar qualquer palavra do prompt do usuário (você não recebe o prompt — invente do zero).",
-        prompt: `Nicho: ${analysis.niche}. Estilo visual: ${analysis.visualStyle}. Cidade: ${analysis.city || "—"}. Sugestões aceitas: ${(analysis.brandHints ?? []).join(" · ") || "—"}.`,
+      minScore: 70,
+      maxAttempts: 2,
+      meta: { niche: analysis.niche },
+      generate: async (attempt, previous) => {
+        const reinforcement = previous
+          ? `\n\nTentativa ${attempt}. Reprovado. Corrigir: ${previous.report.issues.map((i) => i.message).join("; ")}. NÃO use o nome do nicho cru nem placeholders.`
+          : "";
+        const { text } = await aiGateway.generate({
+          userId,
+          taskType: "simple",
+          ruleCategory: "brain:projects",
+          rateLimit: false,
+          request: {
+            temperature: 1.0,
+            system:
+              "Devolva SOMENTE um nome comercial curto (1-3 palavras), memorável, em PT-BR ou inglês. " +
+              "Sem aspas, sem pontuação, sem frase explicativa, sem o nome do nicho cru. " +
+              "PROIBIDO usar qualquer palavra do prompt do usuário (você não recebe o prompt — invente do zero).",
+            prompt: `Nicho: ${analysis.niche}. Estilo visual: ${analysis.visualStyle}. Cidade: ${analysis.city || "—"}. Sugestões aceitas: ${(analysis.brandHints ?? []).join(" · ") || "—"}.${reinforcement}`,
+          },
+        });
+        return text
+          .replace(/["'.\n`]/g, "")
+          .trim()
+          .split(/\s+/)
+          .slice(0, 3)
+          .join(" ");
+      },
+      evaluate: (brand) => {
+        const rep = evaluateBrand(brand, { niche: analysis.niche });
+        if (brand && brandLeaksPrompt(brand, prompt)) {
+          rep.issues.push({ code: "brand_leaks_prompt", message: "brand contém palavras do prompt", weight: 40 });
+          rep.score = Math.max(0, rep.score - 40);
+          rep.passed = rep.score >= 70;
+        }
+        return rep;
       },
     });
-    const candidate = text
-      .replace(/["'.\n`]/g, "")
-      .trim()
-      .split(/\s+/)
-      .slice(0, 3)
-      .join(" ");
-    if (candidate && !brandLeaksPrompt(candidate, prompt)) return candidate;
+    return gate.output;
   } catch (err) {
-    console.warn("[brand-engine] LLM falhou", err);
+    if (err instanceof QualityGateFailure) {
+      await logQualityFallback({
+        flow: "site-brand-engine",
+        userId,
+        reason: "quality-gate-failed",
+        attempts: err.attempts,
+        score: err.report.score,
+        issues: err.report.issues,
+        startedAt,
+        meta: { niche: analysis.niche, fallback: "pool" },
+      });
+    } else {
+      console.warn("[brand-engine] LLM falhou", err);
+      await logQualityFallback({ flow: "site-brand-engine", userId, reason: `error: ${String(err).slice(0, 160)}`, startedAt, meta: { fallback: "pool" } });
+    }
+    return pickBrandFromPool(analysis.niche, seed + analysis.niche);
   }
-  // Fallback determinístico — pool por nicho
-  return pickBrandFromPool(analysis.niche, seed + analysis.niche);
 }

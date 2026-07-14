@@ -205,22 +205,43 @@ function assertPromptDomainSpec(spec: SystemSpec, prompt: string) {
 }
 
 async function callLLM(prompt: string, userId: string, extra = ""): Promise<SystemSpec> {
-  const res = await aiGateway.generate({
-    userId,
-    taskType: "complex",
-    ruleCategory: "brain:projects",
-    request: {
-      system: SYSTEM_PROMPT + (extra ? `\n\n${extra}` : ""),
-      prompt: `PROMPT DO USUÁRIO:\n"""${prompt}"""\n\nATENÇÃO CRÍTICA: se o PROMPT contiver o bloco "═══ BRIEFING DO CLIENTE ═══", cada linha é uma RESTRIÇÃO OBRIGATÓRIA. Nome do negócio, paleta, funcionalidades, áreas/seções, público, objetivo, estilo, destaques e produtos informados pelo cliente DEVEM aparecer literalmente no SystemSpec (intention, entities, seed, pages, navigation, modules). Cada funcionalidade/área listada vira página, módulo ou seção real. PROIBIDO ignorar, substituir por genéricos ou inventar itens que o cliente não pediu. Devolva apenas o JSON do SystemSpec.`,
-      temperature: 0.2,
-    },
-  });
-  const raw = extractJson(res.text);
-  let parsed: unknown;
-  try { parsed = JSON.parse(raw); } catch (e) {
-    throw new Error(`SYSTEM_SPEC_INVALID_JSON: ${(e as Error).message}`);
+  try {
+    const gate = await runWithQualityGate<SystemSpec>({
+      flow: "system-spec",
+      userId,
+      minScore: 70,
+      maxAttempts: 2,
+      meta: { hasExtra: !!extra },
+      generate: async (attempt, previous) => {
+        const reinforcement = previous
+          ? `\n\nATENÇÃO: geração anterior REPROVADA (score ${previous.report.score}). Corrija: ${previous.report.issues.map((i) => i.message).join("; ")}.`
+          : "";
+        const res = await aiGateway.generate({
+          userId,
+          taskType: "complex",
+          ruleCategory: "brain:projects",
+          request: {
+            system: SYSTEM_PROMPT + (extra ? `\n\n${extra}` : "") + reinforcement,
+            prompt: `PROMPT DO USUÁRIO:\n"""${prompt}"""\n\nATENÇÃO CRÍTICA: se o PROMPT contiver o bloco "═══ BRIEFING DO CLIENTE ═══", cada linha é uma RESTRIÇÃO OBRIGATÓRIA. Nome do negócio, paleta, funcionalidades, áreas/seções, público, objetivo, estilo, destaques e produtos informados pelo cliente DEVEM aparecer literalmente no SystemSpec (intention, entities, seed, pages, navigation, modules). Cada funcionalidade/área listada vira página, módulo ou seção real. PROIBIDO ignorar, substituir por genéricos ou inventar itens que o cliente não pediu. Devolva apenas o JSON do SystemSpec.`,
+            temperature: 0.2,
+          },
+        });
+        const raw = extractJson(res.text);
+        let parsed: unknown;
+        try { parsed = JSON.parse(raw); } catch (e) {
+          throw new Error(`SYSTEM_SPEC_INVALID_JSON: ${(e as Error).message}`);
+        }
+        return SystemSpecSchema.parse(parsed);
+      },
+      evaluate: (spec) => evaluateSystemSpec(spec as unknown as Parameters<typeof evaluateSystemSpec>[0]),
+    });
+    return gate.output;
+  } catch (err) {
+    if (err instanceof QualityGateFailure) {
+      throw new Error(`SYSTEM_SPEC_QUALITY_GATE_FAILED: score ${err.report.score} após ${err.attempts} tentativa(s)`);
+    }
+    throw err;
   }
-  return SystemSpecSchema.parse(parsed);
 }
 
 export async function generateSystemSpec(

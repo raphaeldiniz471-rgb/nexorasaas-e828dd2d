@@ -5,7 +5,7 @@ import { z } from "zod";
 import { pickBrandFromPool } from "./site-brand-engine.server";
 import { buildDesignPlan } from "./site-design-engine.server";
 import type { NicheKey } from "./site-brain.server";
-import { runWithQualityGate, evaluateProjectHtml } from "./quality-gate.server";
+import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure } from "./quality-gate.server";
 
 // Heurística local síncrona — detecta nicho a partir do prompt sem chamar LLM.
 const LOCAL_NICHE_HINTS: Array<[NicheKey, RegExp]> = [

@@ -8,6 +8,7 @@
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { analyzeComplexity, type Complexity, type ComplexityInput } from "./complexity-analyzer.server";
+import { retrieveBrainMemory, formatMemoriesAsContext, type BrainMemoryRecord } from "./brain-memory.server";
 
 export type QualityProfileName = "fast" | "normal" | "strict" | "critical";
 export type Pipeline = "direct" | "structural_only" | "structural_plus_semantic" | "structural_semantic_regression";

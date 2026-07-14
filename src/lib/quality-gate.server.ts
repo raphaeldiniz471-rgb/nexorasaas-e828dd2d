@@ -45,9 +45,11 @@ export interface QualityGateOptions<T> {
   flow: "projects" | "creatives" | string;
   userId: string;
   projectId?: string | null;
-  minScore?: number; // default 70
+  minScore?: number; // default vem do profile
   maxAttempts?: number; // default 2
   meta?: Record<string, unknown>;
+  /** Override do perfil de qualidade. Se ausente, resolve por FLOW_PROFILE. */
+  profile?: QualityProfileName;
   generate: (
     attempt: number,
     previous?: { output: T; report: QualityReport; semantic?: SemanticReport },
@@ -87,18 +89,37 @@ export class QualityGateFailure extends Error {
   }
 }
 
+type SemanticStatus = "completed" | "skipped" | "failed";
+interface SemanticAudit {
+  status: SemanticStatus;
+  reason?: string;
+  score?: number;
+  dimensions?: SemanticReport["dimensions"];
+  weaknesses?: string[];
+  recommendations?: string[];
+  strengths?: string[];
+  fallback?: boolean;
+  brain?: string | null;
+  durationMs?: number;
+}
+
 export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promise<QualityGateResult<T>> {
-  const minScore = opts.minScore ?? 70;
+  const profile = getQualityProfile(opts.flow, opts.profile);
+  const profileName = getProfileName(opts.flow, opts.profile);
+  const minScore = opts.minScore ?? profile.minStructuralScore;
   const maxAttempts = Math.max(1, Math.min(opts.maxAttempts ?? 2, 3));
   const started = Date.now();
-  const semanticCfg = opts.semantic?.enabled === false ? undefined : opts.semantic;
+  const semanticCfgRaw = opts.semantic?.enabled === false ? undefined : opts.semantic;
+  // Se o perfil dispensa semântico e o chamador não forçou, pula.
+  const semanticCfg = semanticCfgRaw && (profile.semanticRequired || semanticCfgRaw.enabled === true) ? semanticCfgRaw : undefined;
   const semWeight = Math.max(0, Math.min(1, semanticCfg?.weight ?? 0.4));
-  const semMin = semanticCfg?.minSemanticScore ?? 70;
+  const semMin = semanticCfg?.minSemanticScore ?? profile.minSemanticScore;
 
   let attempt = 0;
   let output!: T;
   let report!: QualityReport;
   let semantic: SemanticReport | undefined;
+  let audit: SemanticAudit = { status: "skipped", reason: "not_configured" };
   let finalScore = 0;
   let previous: { output: T; report: QualityReport; semantic?: SemanticReport } | undefined;
 
@@ -109,22 +130,55 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
     const structuralOk = report.passed && report.score >= minScore;
 
     semantic = undefined;
-    if (structuralOk && semanticCfg) {
-      semantic = await evaluateSemanticQuality({
-        output: output as unknown,
-        flow: opts.flow,
-        brain: semanticCfg.brain,
-        objective: semanticCfg.objective,
-        context: semanticCfg.context,
-        userId: opts.userId,
-        minScore: semMin,
-        serialize: semanticCfg.serialize as ((o: unknown) => string) | undefined,
-      });
+    if (!structuralOk) {
+      audit = { status: "skipped", reason: "structural_gate_failed" };
+    } else if (!semanticCfg) {
+      audit = { status: "skipped", reason: profile.semanticRequired ? "no_semantic_config" : "profile_normal" };
+    } else {
+      const semStart = Date.now();
+      try {
+        semantic = await evaluateSemanticQuality({
+          output: output as unknown,
+          flow: opts.flow,
+          brain: semanticCfg.brain,
+          objective: semanticCfg.objective,
+          context: semanticCfg.context,
+          userId: opts.userId,
+          minScore: semMin,
+          serialize: semanticCfg.serialize as ((o: unknown) => string) | undefined,
+        });
+        audit = {
+          status: "completed",
+          score: semantic.semanticScore,
+          dimensions: semantic.dimensions,
+          weaknesses: semantic.weaknesses,
+          recommendations: semantic.recommendations,
+          strengths: semantic.strengths,
+          fallback: semantic.fallback ?? false,
+          brain: semanticCfg.brain,
+          durationMs: Date.now() - semStart,
+        };
+      } catch (err) {
+        console.warn("[quality-gate] semantic evaluation error", (err as Error)?.message);
+        audit = {
+          status: "failed",
+          reason: "quality_brain_error",
+          brain: semanticCfg.brain,
+          durationMs: Date.now() - semStart,
+        };
+        semantic = undefined;
+      }
     }
 
     finalScore = semantic
       ? Math.round(report.score * (1 - semWeight) + semantic.semanticScore * semWeight)
       : report.score;
+
+    // Falha do Quality Brain quando obrigatório NUNCA libera output.
+    if (audit.status === "failed" && profile.semanticRequired) {
+      previous = { output, report, semantic };
+      continue;
+    }
 
     const semanticOk = !semantic || (semantic.passed && semantic.semanticScore >= semMin);
     if (structuralOk && semanticOk && finalScore >= minScore) break;
@@ -133,9 +187,11 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
 
   const durationMs = Date.now() - started;
   const structuralOk = report.passed && report.score >= minScore;
-  const semanticOk = !semantic || (semantic.passed && semantic.semanticScore >= (semMin));
-  const passed = structuralOk && semanticOk && finalScore >= minScore;
+  const semanticOk = !semantic || (semantic.passed && semantic.semanticScore >= semMin);
+  const brainFailedRequired = audit.status === "failed" && profile.semanticRequired;
+  const passed = structuralOk && semanticOk && finalScore >= minScore && !brainFailedRequired;
   const qualityStatus: "passed" | "failed" = passed ? "passed" : "failed";
+  const semanticExecuted = audit.status === "completed";
 
   try {
     await supabaseAdmin.from("nexora_quality_logs").insert({
@@ -150,22 +206,17 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
       quality_status: qualityStatus,
       semantic_score: semantic?.semanticScore ?? null,
       final_score: finalScore,
-      semantic_analysis: (semantic
-        ? {
-            dimensions: semantic.dimensions,
-            strengths: semantic.strengths,
-            weaknesses: semantic.weaknesses,
-            recommendations: semantic.recommendations,
-            fallback: semantic.fallback ?? false,
-            brain: semanticCfg?.brain ?? null,
-          }
-        : {}) as never,
+      semantic_analysis: audit as never,
       meta: {
         ...(opts.meta ?? {}),
         qualityStatus,
         structuralScore: report.score,
         semanticScore: semantic?.semanticScore ?? null,
         finalScore,
+        profile: profileName,
+        semanticStatus: audit.status,
+        semanticExecuted,
+        semanticDurationMs: audit.durationMs ?? null,
       } as never,
     });
   } catch (e) {
@@ -181,6 +232,7 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
 }
 
 export { buildSemanticRetryDirective };
+
 
 
 // ---------- Avaliadores específicos ----------

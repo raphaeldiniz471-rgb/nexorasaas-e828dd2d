@@ -288,7 +288,7 @@ export async function generateSystemSpec(
     let composed: SystemSpec | null = null;
     let lastValidation: ReturnType<typeof validateSpecAgainstNiche> | null = null;
     let retryDirective = "";
-    const MAX_ATTEMPTS = 3;
+    const MAX_ATTEMPTS = 2;
 
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       const { PROJECT_CREATOR_DIRECTIVE } = await import("./project-creator-directive");

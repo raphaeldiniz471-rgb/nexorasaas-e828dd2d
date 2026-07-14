@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { aiGateway } from "./ai/gateway.server";
 import { TASTE_SKILLS_CREATIVE_DIRECTIVE } from "./taste-skills";
-import { runWithQualityGate, evaluateCreatives } from "./quality-gate.server";
+import { runWithQualityGate, evaluateCreatives, QualityGateFailure } from "./quality-gate.server";
 
 const CreativeSchema = z.object({
   platform: z.enum(["tiktok", "instagram"]),

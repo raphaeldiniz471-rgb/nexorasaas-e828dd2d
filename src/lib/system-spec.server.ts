@@ -362,6 +362,7 @@ export async function generateSystemSpec(
       flow: "system-spec",
       userId,
       reason,
+      startedAt,
       meta: { category: category ?? null, source: "local-engine" },
     });
   }

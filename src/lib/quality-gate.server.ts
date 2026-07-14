@@ -174,7 +174,7 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
     }
 
     finalScore = semantic
-      ? Math.round(report.score * (1 - semWeight) + semantic.semanticScore * semWeight)
+      ? Math.round(report.score * structWeight + semantic.semanticScore * semWeight)
       : report.score;
 
     // Falha do Quality Brain quando obrigatório NUNCA libera output.

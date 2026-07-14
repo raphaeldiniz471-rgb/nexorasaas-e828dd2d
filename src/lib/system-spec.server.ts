@@ -278,6 +278,7 @@ export async function generateSystemSpec(
   const blueprint = await planBlueprint(prompt, userId, category);
   const blueprintDirective = blueprint ? blueprintToDirective(blueprint) : "";
 
+  const startedAt = Date.now();
   try {
     const { loadLearningDirective } = await import("./system-learning.server");
     const { detectNiche } = await import("./niche-library.server");

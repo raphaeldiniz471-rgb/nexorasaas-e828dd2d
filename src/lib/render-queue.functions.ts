@@ -1,0 +1,95 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { planRenderJob } from "./render-pipeline.server";
+
+/**
+ * Fila do Criador de Criativos.
+ * O cérebro monta o RenderSpec e enfileira. O Render Service externo consome
+ * via /api/public/v1/render/next e completa via /api/public/v1/render/complete.
+ * NENHUMA renderização acontece dentro deste Worker.
+ */
+
+const EnqueueSchema = z.object({
+  prompt: z.string().min(3).max(2000),
+  aspect: z.enum(["9:16", "16:9", "1:1", "4:5"]).optional(),
+  duration: z.number().int().min(5).max(60).optional(),
+  voice: z.string().max(30).optional(),
+  niche: z.string().max(120).optional(),
+  cta: z.string().max(120).optional(),
+  scenes: z.number().int().min(2).max(8).optional(),
+});
+
+export const enqueueRenderJob = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => EnqueueSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId, claims } = context;
+
+    const { data: roles } = await supabase
+      .from("user_roles").select("role").eq("user_id", userId);
+    const unlimited =
+      (roles ?? []).some((r) => r.role === "admin" || r.role === "owner") ||
+      String(claims?.email ?? "").toLowerCase() === "raphaeldiniz471@gmail.com";
+
+    const cost = 4;
+    if (!unlimited) {
+      const { error } = await supabase.rpc("nexora_consume_credits", {
+        _user_id: userId,
+        _amount: cost,
+        _kind: "creative_render_enqueue",
+        _description: "Fila do Render Service · Nexora Creative",
+        _project_id: undefined as unknown as string,
+      });
+      if (error) throw new Error("NEXORA_NO_CREDITS");
+    }
+
+    const spec = planRenderJob(data);
+
+    const { data: job, error } = await supabase
+      .from("nexora_creative_jobs")
+      .insert({
+        user_id: userId,
+        input: data as never,
+        spec: spec as never,
+        state: "QUEUED",
+        progress: 0,
+        status: "queued",
+        cost,
+        unlimited,
+      } as never)
+      .select("id,state,progress")
+      .single();
+    if (error) throw new Error(error.message);
+    return job;
+  });
+
+export const getRenderJob = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: job, error } = await supabase
+      .from("nexora_creative_jobs")
+      .select("id,state,progress,video_url,error,created_at,finished_at")
+      .eq("id", data.id)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!job) throw new Error("Job não encontrado");
+    return job;
+  });
+
+export const listRenderJobs = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data, error } = await supabase
+      .from("nexora_creative_jobs")
+      .select("id,state,progress,video_url,error,created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });

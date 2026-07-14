@@ -1187,48 +1187,66 @@ export type Database = {
       nexora_creative_jobs: {
         Row: {
           attempts: number
+          claimed_at: string | null
+          claimed_by: string | null
           cost: number
           created_at: string
           error: string | null
           finished_at: string | null
           id: string
           input: Json
+          progress: number
           result: Json | null
+          spec: Json | null
           started_at: string | null
+          state: string
           status: string
           unlimited: boolean
           updated_at: string
           user_id: string
+          video_url: string | null
         }
         Insert: {
           attempts?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
           cost?: number
           created_at?: string
           error?: string | null
           finished_at?: string | null
           id?: string
           input: Json
+          progress?: number
           result?: Json | null
+          spec?: Json | null
           started_at?: string | null
+          state?: string
           status?: string
           unlimited?: boolean
           updated_at?: string
           user_id: string
+          video_url?: string | null
         }
         Update: {
           attempts?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
           cost?: number
           created_at?: string
           error?: string | null
           finished_at?: string | null
           id?: string
           input?: Json
+          progress?: number
           result?: Json | null
+          spec?: Json | null
           started_at?: string | null
+          state?: string
           status?: string
           unlimited?: boolean
           updated_at?: string
           user_id?: string
+          video_url?: string | null
         }
         Relationships: []
       }
@@ -3600,18 +3618,24 @@ export type Database = {
         Args: { _limit: number }
         Returns: {
           attempts: number
+          claimed_at: string | null
+          claimed_by: string | null
           cost: number
           created_at: string
           error: string | null
           finished_at: string | null
           id: string
           input: Json
+          progress: number
           result: Json | null
+          spec: Json | null
           started_at: string | null
+          state: string
           status: string
           unlimited: boolean
           updated_at: string
           user_id: string
+          video_url: string | null
         }[]
         SetofOptions: {
           from: "*"

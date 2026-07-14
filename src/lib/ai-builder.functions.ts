@@ -1106,7 +1106,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           : "simple";
 
     let raw = "";
-    let usedFallback = false;
+    let qualityStatus: "passed" | "fallback" | "failed" = "passed";
+    let qualityMeta: { score?: number; attempts?: number; issues?: unknown; durationMs?: number; reason?: string } = {};
     try {
       const gate = await runWithQualityGate<string>({
         flow: "projects",
@@ -1145,26 +1146,65 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         },
       });
       raw = gate.output;
+      qualityStatus = "passed";
+      qualityMeta = { score: gate.report.score, attempts: gate.attempts, durationMs: gate.durationMs };
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
-      console.error("[ai-builder][ai] failed", msg);
-      if (/RATE_LIMIT/i.test(msg)) {
-        await refund("Estorno · limite temporário da IA Nexora");
-        throw new Error("Limite de IA atingido, tente em instantes.");
-      }
-      raw = buildLocalBuilderHtml(data.message, project.name, currentVersion?.html, availableImages);
-      usedFallback = true;
-      console.warn(
-        "[ai-builder][fallback-local] provedores próprios indisponíveis; versão local gerada",
-        {
+      if (error instanceof QualityGateFailure) {
+        // Quality Gate reprovou após maxAttempts: NUNCA entregar o output reprovado.
+        // Cai no builder local determinístico e sinaliza fallback ao cliente.
+        raw = buildLocalBuilderHtml(data.message, project.name, currentVersion?.html, availableImages);
+        qualityStatus = "fallback";
+        qualityMeta = {
+          score: error.report.score,
+          attempts: error.attempts,
+          issues: error.report.issues,
+          durationMs: error.durationMs,
+          reason: "quality_gate_failed",
+        };
+        // Log específico do fallback (o log de reprovação já foi gravado pelo gate).
+        try {
+          await supabaseAdmin.from("nexora_quality_logs").insert({
+            user_id: userId,
+            flow: "projects",
+            project_id: data.projectId,
+            score: error.report.score,
+            passed: false,
+            attempts: error.attempts,
+            duration_ms: error.durationMs,
+            issues: error.report.issues as never,
+            meta: { intent, taskType, qualityStatus: "fallback" } as never,
+          });
+        } catch (e) {
+          console.warn("[ai-builder][fallback][log] falhou", (e as Error)?.message);
+        }
+        console.warn("[ai-builder][fallback-local] Quality Gate reprovou; usando builder local", {
           userId,
           projectId: data.projectId,
-          intent,
-          providerError: msg.slice(0, 220),
-        },
-      );
+          score: error.report.score,
+          attempts: error.attempts,
+        });
+      } else {
+        console.error("[ai-builder][ai] failed", msg);
+        if (/RATE_LIMIT/i.test(msg)) {
+          await refund("Estorno · limite temporário da IA Nexora");
+          throw new Error("Limite de IA atingido, tente em instantes.");
+        }
+        raw = buildLocalBuilderHtml(data.message, project.name, currentVersion?.html, availableImages);
+        qualityStatus = "fallback";
+        qualityMeta = { reason: "provider_error", durationMs: 0 };
+        console.warn(
+          "[ai-builder][fallback-local] provedores próprios indisponíveis; versão local gerada",
+          {
+            userId,
+            projectId: data.projectId,
+            intent,
+            providerError: msg.slice(0, 220),
+          },
+        );
+      }
     }
-    void usedFallback;
+
 
     const { html, rest } = extractHtml(raw);
     if (!html) {

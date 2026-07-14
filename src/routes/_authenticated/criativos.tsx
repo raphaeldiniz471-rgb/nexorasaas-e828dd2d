@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Sparkles, Film, Instagram, Copy, Download, Image as ImageIcon, Video } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+
 import { generateCreatives } from "@/lib/creatives-ai.functions";
 import { enqueueRenderJob, getRenderJob } from "@/lib/render-queue.functions";
 
@@ -22,10 +22,6 @@ export const Route = createFileRoute("/_authenticated/criativos")({
 type CopyResult = Awaited<ReturnType<typeof generateCreatives>>;
 type Aspect = "1:1" | "9:16" | "16:9" | "4:5";
 type Scene = { dataUrl: string; caption: string; narration: string };
-type EngineCopy = {
-  title: string; headline: string; subheadline: string; description: string;
-  caption: string; cta: string; hashtags: string[];
-};
 
 const DURATIONS = [5, 10, 15, 20, 30, 45, 60];
 
@@ -48,40 +44,6 @@ const STATE_LABEL: Record<JobState, string> = {
   FAILED: "Falhou",
 };
 
-/** Nexora Creative Engine — chamada síncrona (sem fila). */
-async function runCreativeJob(
-  token: string,
-  body: unknown,
-  onPhase?: (msg: string) => void,
-): Promise<{
-  images: Scene[];
-  duration: number;
-  copy?: EngineCopy;
-  audio?: { dataUrl: string; mime: string } | null;
-  script?: string;
-}> {
-  onPhase?.("Renderizando cenas ultrarrealistas…");
-  const res = await fetch("/api/creative-image", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    if (res.status === 402) throw new Error("Créditos insuficientes.");
-    throw new Error((await res.text()) || `Erro ${res.status}`);
-  }
-  const data = (await res.json()) as {
-    status: "done";
-    result: {
-      images: Scene[];
-      duration: number;
-      copy?: EngineCopy;
-      audio?: { dataUrl: string; mime: string } | null;
-      script?: string;
-    };
-  };
-  return data.result;
-}
 
 
 

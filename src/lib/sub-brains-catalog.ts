@@ -40,7 +40,7 @@ export const SUB_BRAINS: SubBrain[] = [
     services: ["nexora_creative_jobs", "nexora_creative_references", "site-media"],
     apis: ["OpenAI Images", "Gemini Image", "Lovable AI", "Remotion / create-video"],
     ai: ["gpt-image", "gemini-image", "nano-banana", "video-engine"],
-    modules: ["creative-engine", "creatives-ai", "video-engine"],
+    modules: ["render-queue", "render-pipeline", "creatives-ai", "video-engine"],
   },
   {
     id: "crm", name: "CRM", icon: Contact,

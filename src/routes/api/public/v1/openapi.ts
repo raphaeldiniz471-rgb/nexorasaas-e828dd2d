@@ -37,9 +37,9 @@ const spec = {
   paths: {
     "/api/public/v1/creative": {
       post: {
-        summary: "Gerar criativo (foto ou vídeo)",
-        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/CreativeRequest" } } } },
-        responses: { "200": { description: "OK" }, "401": { description: "Chave inválida" }, "402": { description: "Sem créditos" }, "429": { description: "Rate limit" } },
+        deprecated: true,
+        summary: "[DESCONTINUADO] Migrar para Render Jobs (/api/public/v1/render/*)",
+        responses: { "410": { description: "Endpoint descontinuado" } },
       },
     },
     "/api/public/v1/account": {

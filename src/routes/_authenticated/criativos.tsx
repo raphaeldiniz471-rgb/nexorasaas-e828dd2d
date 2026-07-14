@@ -279,24 +279,8 @@ const NEXORA_VOICES: { id: NexoraVoice; label: string }[] = [
   { id: "onyx", label: "Onyx · masculina grave" },
 ];
 
-type JobState =
-  | "QUEUED"
-  | "GENERATING_SCENES"
-  | "GENERATING_AUDIO"
-  | "RENDERING"
-  | "UPLOADING"
-  | "FINISHED"
-  | "FAILED";
 
-const STATE_LABEL: Record<JobState, string> = {
-  QUEUED: "Na fila do Render Service…",
-  GENERATING_SCENES: "Gerando cenas…",
-  GENERATING_AUDIO: "Sintetizando narração…",
-  RENDERING: "Renderizando vídeo (FFmpeg)…",
-  UPLOADING: "Enviando vídeo final…",
-  FINISHED: "Vídeo pronto",
-  FAILED: "Falhou",
-};
+
 
 function VideoPanel() {
   const enqueue = useServerFn(enqueueRenderJob);

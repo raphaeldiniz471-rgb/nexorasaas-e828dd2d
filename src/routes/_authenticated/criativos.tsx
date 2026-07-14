@@ -12,6 +12,7 @@ import { Loader2, Sparkles, Film, Instagram, Copy, Download, Image as ImageIcon,
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { generateCreatives } from "@/lib/creatives-ai.functions";
+import { enqueueRenderJob, getRenderJob } from "@/lib/render-queue.functions";
 
 export const Route = createFileRoute("/_authenticated/criativos")({
   component: CriativosPage,

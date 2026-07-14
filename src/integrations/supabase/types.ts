@@ -1214,6 +1214,99 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_memory: {
+        Row: {
+          brain_name: string
+          confidence_score: number
+          created_at: string
+          description: string
+          flow: string
+          id: string
+          last_used_at: string | null
+          memory_type: string
+          metadata: Json
+          source: string
+          title: string
+          updated_at: string
+          usage_count: number
+        }
+        Insert: {
+          brain_name: string
+          confidence_score?: number
+          created_at?: string
+          description: string
+          flow: string
+          id?: string
+          last_used_at?: string | null
+          memory_type: string
+          metadata?: Json
+          source: string
+          title: string
+          updated_at?: string
+          usage_count?: number
+        }
+        Update: {
+          brain_name?: string
+          confidence_score?: number
+          created_at?: string
+          description?: string
+          flow?: string
+          id?: string
+          last_used_at?: string | null
+          memory_type?: string
+          metadata?: Json
+          source?: string
+          title?: string
+          updated_at?: string
+          usage_count?: number
+        }
+        Relationships: []
+      }
+      nexora_brain_performance: {
+        Row: {
+          approval_rate: number
+          average_final_score: number
+          average_score: number
+          best_patterns: Json
+          brain_name: string
+          common_failures: Json
+          evolution_score: number
+          flow: string
+          id: string
+          total_generations: number
+          updated_at: string
+          worst_patterns: Json
+        }
+        Insert: {
+          approval_rate?: number
+          average_final_score?: number
+          average_score?: number
+          best_patterns?: Json
+          brain_name: string
+          common_failures?: Json
+          evolution_score?: number
+          flow: string
+          id?: string
+          total_generations?: number
+          updated_at?: string
+          worst_patterns?: Json
+        }
+        Update: {
+          approval_rate?: number
+          average_final_score?: number
+          average_score?: number
+          best_patterns?: Json
+          brain_name?: string
+          common_failures?: Json
+          evolution_score?: number
+          flow?: string
+          id?: string
+          total_generations?: number
+          updated_at?: string
+          worst_patterns?: Json
+        }
+        Relationships: []
+      }
       nexora_brain_registry: {
         Row: {
           active: boolean

@@ -48,20 +48,32 @@ interface QualityLogRow {
   meta: unknown;
 }
 
-/** Deriva o "cérebro" (subcategoria semântica) a partir do log. */
-function extractBrain(row: QualityLogRow): string | null {
+/** Deriva o "cérebro" (subcategoria semântica) a partir do log. Nunca retorna null. */
+function extractBrain(row: QualityLogRow): string {
   const sem = row.semantic_analysis as { brain?: string | null } | null;
   if (sem?.brain) return sem.brain;
   const meta = row.meta as { brain?: string | null } | null;
   if (meta?.brain) return meta.brain;
-  // fallback: infer por prefixo do flow
-  const f = row.flow ?? "";
+  const f = (row.flow ?? "").toLowerCase();
   if (f.includes("project") || f === "ai-builder") return "brain:projects";
   if (f.includes("creative")) return "brain:creatives";
   if (f.includes("chat") || f.includes("assistant") || f.includes("support")) return "brain:messages";
   if (f.includes("crm") || f.includes("agenda")) return "brain:crm";
   if (f.includes("site") || f.includes("blueprint") || f.includes("spec")) return "brain:sites";
-  return null;
+  if (f.includes("video")) return "brain:videos";
+  return "brain:unknown";
+}
+
+/** Normaliza texto de weakness/recommendation em um "issue code" agrupável. */
+function normalizeSemanticCode(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 4)
+    .join("_")
+    .slice(0, 60) || "unknown";
 }
 
 function num(v: unknown): number | null {

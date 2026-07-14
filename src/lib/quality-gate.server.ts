@@ -79,6 +79,7 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
 
   const durationMs = Date.now() - started;
   const passed = report.passed && report.score >= minScore;
+  const qualityStatus: "passed" | "failed" = passed ? "passed" : "failed";
 
   try {
     await supabaseAdmin.from("nexora_quality_logs").insert({
@@ -90,7 +91,8 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
       attempts: attempt,
       duration_ms: durationMs,
       issues: report.issues as never,
-      meta: (opts.meta ?? {}) as never,
+      quality_status: qualityStatus,
+      meta: { ...(opts.meta ?? {}), qualityStatus } as never,
     });
   } catch (e) {
     console.warn("[quality-gate] log insert failed", (e as Error)?.message);
@@ -404,14 +406,21 @@ export interface QualityFallbackLog {
   score?: number;
   issues?: QualityIssue[];
   meta?: Record<string, unknown>;
+  /** Timestamp inicial do fluxo (Date.now()) para cálculo de duração real. */
+  startedAt?: number;
+  /** Duração explícita em ms (tem precedência sobre startedAt). */
+  durationMs?: number;
 }
 
 /**
  * Registra explicitamente o acionamento de um fallback (não-IA / determinístico
- * / null) em `nexora_quality_logs`. Marca `passed=false` e adiciona
- * `qualityStatus="fallback"` em meta para diferenciar de aprovação real.
+ * / null) em `nexora_quality_logs`. Marca `passed=false`, grava
+ * `quality_status="fallback"` como coluna e mantém `qualityStatus="fallback"`
+ * em meta por compatibilidade retroativa.
  */
 export async function logQualityFallback(entry: QualityFallbackLog): Promise<void> {
+  const durationMs = entry.durationMs
+    ?? (typeof entry.startedAt === "number" ? Math.max(0, Date.now() - entry.startedAt) : 0);
   try {
     await supabaseAdmin.from("nexora_quality_logs").insert({
       user_id: entry.userId,
@@ -420,8 +429,9 @@ export async function logQualityFallback(entry: QualityFallbackLog): Promise<voi
       score: entry.score ?? 0,
       passed: false,
       attempts: entry.attempts ?? 0,
-      duration_ms: 0,
+      duration_ms: durationMs,
       issues: (entry.issues ?? []) as never,
+      quality_status: "fallback",
       meta: { qualityStatus: "fallback", reason: entry.reason, ...(entry.meta ?? {}) } as never,
     });
   } catch (e) {

@@ -1963,6 +1963,7 @@ export type Database = {
           meta: Json
           passed: boolean
           project_id: string | null
+          quality_status: string | null
           score: number
           user_id: string
         }
@@ -1976,6 +1977,7 @@ export type Database = {
           meta?: Json
           passed?: boolean
           project_id?: string | null
+          quality_status?: string | null
           score?: number
           user_id: string
         }
@@ -1989,6 +1991,7 @@ export type Database = {
           meta?: Json
           passed?: boolean
           project_id?: string | null
+          quality_status?: string | null
           score?: number
           user_id?: string
         }

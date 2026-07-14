@@ -178,6 +178,7 @@ export async function planBlueprint(
   userId: string,
   category?: string,
 ): Promise<Blueprint | null> {
+  const startedAt = Date.now();
   try {
     const { loadActiveDesignReferences, designReferencesToDirective } = await import("./design-references.server");
     const { loadLearningDirective } = await import("./system-learning.server");
@@ -250,6 +251,7 @@ export async function planBlueprint(
           attempts: qgErr.attempts,
           score: qgErr.report.score,
           issues: qgErr.report.issues,
+          startedAt,
           meta: { category: category ?? "auto", niche: nichePack?.key ?? null, result: "null" },
         });
         return null;
@@ -263,6 +265,7 @@ export async function planBlueprint(
       flow: "system-blueprint",
       userId,
       reason,
+      startedAt,
       meta: { category: category ?? "auto", result: "null", source: "planner_error" },
     });
     return null;

@@ -3,6 +3,7 @@ import { Output } from "ai";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { aiGateway } from "./ai/gateway.server";
+import { runWithQualityGate, QualityGateFailure, evaluateVideoSpec, logQualityFallback } from "./quality-gate.server";
 import { TASTE_SKILLS_CREATIVE_DIRECTIVE } from "./taste-skills";
 
 /**
@@ -138,16 +139,46 @@ Regras de decisão:
 - createVideoCommand: sempre "npx create-video@latest nexora-video --template remotion --yes".
 ${TASTE_SKILLS_CREATIVE_DIRECTIVE}`;
 
-    const { output } = await aiGateway.generate({
-      userId,
-      taskType: "medium",
-      ruleCategory: "brain:creatives",
-      costCredits: unlimited ? 0 : 2,
-      request: {
-        output: Output.object({ schema: VideoSpecSchema }),
-        prompt,
-      } as Parameters<typeof aiGateway.generate>[0]["request"],
-    });
-
-    return output as NexoraVideoSpec;
+    const startedAt = Date.now();
+    try {
+      const gate = await runWithQualityGate<NexoraVideoSpec>({
+        flow: "video-engine",
+        userId,
+        minScore: 70,
+        maxAttempts: 2,
+        meta: { kind: data.kind, aspect: data.aspect },
+        generate: async (attempt, previous) => {
+          const reinforcement = previous
+            ? `\n\n⚠ QUALITY GATE — tentativa ${attempt}. Reprovado (score ${previous.report.score}). Corrigir: ${previous.report.issues.map((i) => i.message).slice(0, 6).join("; ")}.`
+            : "";
+          const { output } = await aiGateway.generate({
+            userId,
+            taskType: "medium",
+            ruleCategory: "brain:creatives",
+            costCredits: unlimited ? 0 : 2,
+            request: {
+              output: Output.object({ schema: VideoSpecSchema }),
+              prompt: prompt + reinforcement,
+            } as Parameters<typeof aiGateway.generate>[0]["request"],
+          });
+          return output as NexoraVideoSpec;
+        },
+        evaluate: (spec) => evaluateVideoSpec(spec, { requireCta: true }),
+      });
+      return gate.output;
+    } catch (err) {
+      if (err instanceof QualityGateFailure) {
+        await logQualityFallback({
+          flow: "video-engine",
+          userId,
+          reason: "quality-gate-failed",
+          attempts: err.attempts,
+          score: err.report.score,
+          issues: err.report.issues,
+          startedAt,
+          meta: { kind: data.kind, aspect: data.aspect },
+        });
+      }
+      throw err;
+    }
   });

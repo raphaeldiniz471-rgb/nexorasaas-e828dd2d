@@ -10,6 +10,7 @@
  *  - NUNCA usa o prompt como título.
  */
 import { aiGateway } from "./ai/gateway.server";
+import { runWithQualityGate, QualityGateFailure, evaluateReasoning, logQualityFallback } from "./quality-gate.server";
 
 export type NicheKey =
   | "barbearia" | "salao" | "restaurante" | "pet" | "advogado"
@@ -243,36 +244,68 @@ export async function analyzePrompt(prompt: string, userId: string): Promise<Pro
     projectType,
   };
 
+  const startedAt = Date.now();
   try {
-    const { text } = await aiGateway.generate({
+    const gate = await runWithQualityGate<PromptAnalysis>({
+      flow: "site-brain",
       userId,
-      taskType: "simple",
-      ruleCategory: "brain:projects",
-      rateLimit: false,
-      request: {
-        temperature: 0.3,
-        system:
-          "Você é analista de briefings. Receba um prompt curto e devolva SOMENTE um JSON com: niche, subniche, audience, city, goal, offer, differentials (array), tone, visualStyle, cta, businessType, brandHints (3 a 6 sugestões curtas de nomes comerciais plausíveis em PT-BR, sem usar o prompt literal). Sem markdown. Sem comentários.",
-        prompt: `Prompt: """${prompt}"""\nNicho detectado por heurística: ${niche}. Use isso como base.`,
+      minScore: 70,
+      maxAttempts: 2,
+      meta: { niche, projectType },
+      generate: async (attempt, previous) => {
+        const reinforcement = previous
+          ? `\n\n⚠ QUALITY GATE — tentativa ${attempt}. Reprovado (score ${previous.report.score}). Corrigir: ${previous.report.issues.map((i) => i.message).slice(0, 6).join("; ")}.`
+          : "";
+        const { text } = await aiGateway.generate({
+          userId,
+          taskType: "simple",
+          ruleCategory: "brain:projects",
+          rateLimit: false,
+          request: {
+            temperature: 0.3,
+            system:
+              "Você é analista de briefings. Receba um prompt curto e devolva SOMENTE um JSON com: niche, subniche, audience, city, goal, offer, differentials (array), tone, visualStyle, cta, businessType, brandHints (3 a 6 sugestões curtas de nomes comerciais plausíveis em PT-BR, sem usar o prompt literal). Sem markdown. Sem comentários.",
+            prompt: `Prompt: """${prompt}"""\nNicho detectado por heurística: ${niche}. Use isso como base.${reinforcement}`,
+          },
+        });
+        const raw = text.match(/\{[\s\S]*\}/)?.[0];
+        if (!raw) return base;
+        try {
+          const j = JSON.parse(raw.replace(/```json|```/g, "")) as Partial<PromptAnalysis>;
+          return {
+            ...base,
+            ...j,
+            niche: (j.niche && (j.niche as NicheKey) in NICHE_SECTIONS ? (j.niche as NicheKey) : niche),
+            brandHints: Array.isArray(j.brandHints) ? j.brandHints.slice(0, 6) : [],
+            differentials: Array.isArray(j.differentials) ? j.differentials.slice(0, 6) : [],
+            isSalesPage: base.isSalesPage,
+            projectType: base.projectType,
+          };
+        } catch {
+          return base;
+        }
       },
+      evaluate: (r) => evaluateReasoning(r),
     });
-    const raw = text.match(/\{[\s\S]*\}/)?.[0];
-    if (raw) {
-      const j = JSON.parse(raw.replace(/```json|```/g, "")) as Partial<PromptAnalysis>;
-      return {
-        ...base,
-        ...j,
-        niche: (j.niche && (j.niche as NicheKey) in NICHE_SECTIONS ? (j.niche as NicheKey) : niche),
-        brandHints: Array.isArray(j.brandHints) ? j.brandHints.slice(0, 6) : [],
-        differentials: Array.isArray(j.differentials) ? j.differentials.slice(0, 6) : [],
-        isSalesPage: base.isSalesPage,
-        projectType: base.projectType,
-      };
-    }
+    return gate.output;
   } catch (err) {
-    console.warn("[site-brain] analyzePrompt LLM falhou, usando heurística", err);
+    if (err instanceof QualityGateFailure) {
+      await logQualityFallback({
+        flow: "site-brain",
+        userId,
+        reason: "quality-gate-failed",
+        attempts: err.attempts,
+        score: err.report.score,
+        issues: err.report.issues,
+        startedAt,
+        meta: { niche },
+      });
+    } else {
+      console.warn("[site-brain] analyzePrompt LLM falhou, usando heurística", err);
+      await logQualityFallback({ flow: "site-brain", userId, reason: `error: ${String(err).slice(0, 160)}`, startedAt });
+    }
+    return base;
   }
-  return base;
 }
 
 export interface LibraryComponent {

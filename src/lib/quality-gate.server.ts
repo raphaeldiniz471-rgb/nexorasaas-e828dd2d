@@ -41,6 +41,24 @@ export interface QualityGateResult<T> {
   durationMs: number;
 }
 
+export class QualityGateFailure extends Error {
+  readonly code = "QUALITY_GATE_FAILED" as const;
+  report: QualityReport;
+  attempts: number;
+  durationMs: number;
+  flow: string;
+  constructor(flow: string, report: QualityReport, attempts: number, durationMs: number) {
+    super(
+      `NEXORA_QUALITY_GATE_FAILED: fluxo "${flow}" reprovado após ${attempts} tentativa(s) (score ${report.score}).`,
+    );
+    this.name = "QualityGateFailure";
+    this.flow = flow;
+    this.report = report;
+    this.attempts = attempts;
+    this.durationMs = durationMs;
+  }
+}
+
 export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promise<QualityGateResult<T>> {
   const minScore = opts.minScore ?? 70;
   const maxAttempts = Math.max(1, Math.min(opts.maxAttempts ?? 2, 3));

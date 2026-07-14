@@ -29,6 +29,25 @@ type EngineCopy = {
 
 const DURATIONS = [5, 10, 15, 20, 30, 45, 60];
 
+type JobState =
+  | "QUEUED"
+  | "GENERATING_SCENES"
+  | "GENERATING_AUDIO"
+  | "RENDERING"
+  | "UPLOADING"
+  | "FINISHED"
+  | "FAILED";
+
+const STATE_LABEL: Record<JobState, string> = {
+  QUEUED: "Na fila do Render Service…",
+  GENERATING_SCENES: "Gerando cenas…",
+  GENERATING_AUDIO: "Sintetizando narração…",
+  RENDERING: "Renderizando…",
+  UPLOADING: "Enviando resultado final…",
+  FINISHED: "Pronto",
+  FAILED: "Falhou",
+};
+
 /** Nexora Creative Engine — chamada síncrona (sem fila). */
 async function runCreativeJob(
   token: string,

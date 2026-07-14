@@ -165,4 +165,29 @@ export const BrainEvolutionSimulator = {
   runSimulationPipeline,
   rollbackCandidate,
   getActiveBrainVersion,
+  runPendingSimulations,
 };
+
+/** FASE 5 — Executa até N candidatos pending. Silencioso em erro. */
+export async function runPendingSimulations(limit = 5): Promise<{ processed: number; approved: number; rejected: number }> {
+  try {
+    const { listEvolutionCandidates } = await import("./brain-evolution.server");
+    const pending = await listEvolutionCandidates("pending");
+    const slice = pending.slice(0, Math.max(1, Math.min(limit, 20)));
+    let approved = 0;
+    let rejected = 0;
+    for (const c of slice) {
+      try {
+        const res = await runSimulationPipeline(c);
+        if (res.decision === "approved") approved += 1;
+        else rejected += 1;
+      } catch (e) {
+        console.warn("[brain-evolution-simulator] pipeline error", (e as Error)?.message);
+      }
+    }
+    return { processed: slice.length, approved, rejected };
+  } catch (e) {
+    console.warn("[brain-evolution-simulator] runPending error", (e as Error)?.message);
+    return { processed: 0, approved: 0, rejected: 0 };
+  }
+}

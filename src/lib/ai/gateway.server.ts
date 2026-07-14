@@ -193,6 +193,13 @@ export interface GenerateOptions {
   ruleCategory?: string;
   /** Rótulo da ação bloqueada (para o log de violações). */
   ruleAction?: string;
+  /** FASE 5 — flow/brain para memória + orquestração + custo. */
+  flow?: string;
+  brainName?: string;
+  niche?: string;
+  projectId?: string | null;
+  /** Se true, prefixa memórias relevantes no system prompt. Default true quando brainName+flow. */
+  useMemory?: boolean;
   request: Omit<Parameters<typeof generateText>[0], "model">;
 }
 
@@ -231,11 +238,55 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
     }
   }
 
-  const ck = opts.cacheable ? cacheKey(opts.taskType, opts.request) : null;
+  // FASE 5 — Orchestrator awareness (recomendação, não substitui gateway).
+  const flow = opts.flow ?? opts.ruleCategory ?? opts.taskType;
+  if (opts.brainName && flow) {
+    void (async () => {
+      try {
+        const { orchestrateTask } = await import("@/lib/ai-orchestrator.server");
+        await orchestrateTask({
+          flow,
+          brainName: opts.brainName,
+          niche: opts.niche,
+          includeMemory: false,
+          evolutionAware: true,
+        });
+      } catch (e) {
+        console.warn("[ai-gateway] orchestrator log failed", (e as Error)?.message);
+      }
+    })();
+  }
+
+  // FASE 5 — Brain Memory injection: prepend contexto ao system prompt.
+  const useMemory = opts.useMemory !== false && !!opts.brainName && !!flow;
+  const requestBody = { ...(opts.request as Record<string, unknown>) } as Parameters<typeof generateText>[0];
+  if (useMemory) {
+    try {
+      const { retrieveBrainMemory, formatMemoriesAsContext } = await import("@/lib/brain-memory.server");
+      const mems = await retrieveBrainMemory({
+        brainName: opts.brainName!,
+        flow: flow!,
+        niche: opts.niche,
+        limit: 10,
+      });
+      const ctx = formatMemoriesAsContext(mems);
+      if (ctx) {
+        const currentSystem = (requestBody as { system?: string }).system ?? "";
+        (requestBody as { system?: string }).system = currentSystem
+          ? `${ctx}\n\n---\n${currentSystem}`
+          : ctx;
+      }
+    } catch (e) {
+      console.warn("[ai-gateway] memory prefetch failed", (e as Error)?.message);
+    }
+  }
+
+  const ck = opts.cacheable ? cacheKey(opts.taskType, requestBody) : null;
   if (ck) {
     const hit = cacheGet(ck);
     if (hit) return { ...hit, cached: true };
   }
+
 
 
   const chain = opts.chain ?? buildChain(opts.taskType);
@@ -249,7 +300,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
     const attemptStart = Date.now();
     try {
       const result = await generateText({
-        ...opts.request,
+        ...requestBody,
         model: getModel(provider, model),
       } as Parameters<typeof generateText>[0]);
       const latency = Date.now() - attemptStart;
@@ -263,6 +314,33 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         attempt: i + 1,
         costCredits: opts.costCredits,
       });
+
+      // FASE 5 — Cost tracking a partir do usage retornado pelo SDK.
+      try {
+        const usage = (result as unknown as {
+          usage?: { promptTokens?: number; completionTokens?: number; inputTokens?: number; outputTokens?: number };
+        }).usage;
+        const tokensInput = Number(usage?.promptTokens ?? usage?.inputTokens ?? 0);
+        const tokensOutput = Number(usage?.completionTokens ?? usage?.outputTokens ?? 0);
+        const { trackAICost } = await import("@/lib/cost-intelligence.server");
+        trackAICost({
+          flow: flow ?? "unknown",
+          brain: opts.brainName ?? null,
+          model: `${provider}/${model}`,
+          tokensInput,
+          tokensOutput,
+          meta: {
+            provider,
+            userId: opts.userId ?? null,
+            projectId: opts.projectId ?? null,
+            attempts: i + 1,
+            latencyMs: latency,
+          },
+        });
+      } catch (e) {
+        console.warn("[ai-gateway] cost tracking failed", (e as Error)?.message);
+      }
+
       const out: GenerateResult = {
         text: result.text,
         output: (result as unknown as { output?: unknown }).output,

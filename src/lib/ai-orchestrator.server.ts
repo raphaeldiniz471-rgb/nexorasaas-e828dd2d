@@ -23,6 +23,8 @@ export interface OrchestratorRecommendation {
   reasons: string[];
   memoryContext?: string;
   memories?: BrainMemoryRecord[];
+  activeBrainVersion?: number | null;
+  approvedEvolutions?: number;
 }
 
 /**
@@ -55,6 +57,7 @@ export interface OrchestrateInput extends ComplexityInput {
   brainName?: string;
   niche?: string;
   includeMemory?: boolean;
+  evolutionAware?: boolean;
 }
 
 /** Gera recomendação e persiste decisão (fire-and-forget de log). */
@@ -83,6 +86,22 @@ export async function orchestrateTask(input: OrchestrateInput): Promise<Orchestr
       rec.memoryContext = formatMemoriesAsContext(memories);
     } catch (err) {
       console.warn("[ai-orchestrator] memory retrieve failed", err);
+    }
+  }
+
+  if (input.evolutionAware && input.brainName) {
+    try {
+      const { getActiveBrainVersion } = await import("./brain-evolution.server");
+      rec.activeBrainVersion = await getActiveBrainVersion(input.brainName, input.flow);
+      const { count } = await supabaseAdmin
+        .from("nexora_brain_evolution_candidates" as never)
+        .select("id", { count: "exact", head: true })
+        .eq("brain", input.brainName)
+        .eq("flow", input.flow)
+        .eq("status", "approved");
+      rec.approvedEvolutions = count ?? 0;
+    } catch (err) {
+      console.warn("[ai-orchestrator] evolution lookup failed", err);
     }
   }
 

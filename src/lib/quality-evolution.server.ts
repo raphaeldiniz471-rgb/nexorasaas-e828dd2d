@@ -12,6 +12,7 @@ import { storeBrainMemory } from "./brain-memory.server";
 import { updateBrainPerformance } from "./brain-performance.server";
 import { evolveKnowledgeFromEvents } from "./continuous-learning.server";
 import { persistImprovementSuggestions } from "./adaptive-prompt-engine.server";
+import { generateEvolutionCandidates } from "./brain-evolution.server";
 
 export interface EvolutionRunResult {
   intelligenceUpdated: number;
@@ -59,6 +60,7 @@ export async function runQualityEvolution(opts?: {
   // Fire-and-forget: continuous learning evolution
   evolveKnowledgeFromEvents().catch(() => undefined);
   persistImprovementSuggestions().catch(() => undefined);
+  generateEvolutionCandidates().catch(() => undefined);
 
   return {
     intelligenceUpdated: intel.updated,

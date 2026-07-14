@@ -1184,6 +1184,54 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_evolution_candidates: {
+        Row: {
+          brain: string
+          confidence_score: number
+          created_at: string
+          current_version: number | null
+          expected_improvement: number
+          flow: string
+          id: string
+          proposed_config: Json
+          proposed_version: number | null
+          reason: string
+          simulation_result: Json
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          brain: string
+          confidence_score?: number
+          created_at?: string
+          current_version?: number | null
+          expected_improvement?: number
+          flow: string
+          id?: string
+          proposed_config?: Json
+          proposed_version?: number | null
+          reason: string
+          simulation_result?: Json
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          brain?: string
+          confidence_score?: number
+          created_at?: string
+          current_version?: number | null
+          expected_improvement?: number
+          flow?: string
+          id?: string
+          proposed_config?: Json
+          proposed_version?: number | null
+          reason?: string
+          simulation_result?: Json
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       nexora_brain_history: {
         Row: {
           actor_id: string | null
@@ -1224,6 +1272,7 @@ export type Database = {
           id: string
           metadata: Json
           pattern: string
+          relationship_type: string | null
           success_rate: number
           updated_at: string
           usage_count: number
@@ -1237,6 +1286,7 @@ export type Database = {
           id?: string
           metadata?: Json
           pattern: string
+          relationship_type?: string | null
           success_rate?: number
           updated_at?: string
           usage_count?: number
@@ -1250,6 +1300,7 @@ export type Database = {
           id?: string
           metadata?: Json
           pattern?: string
+          relationship_type?: string | null
           success_rate?: number
           updated_at?: string
           usage_count?: number
@@ -1433,6 +1484,42 @@ export type Database = {
           scope?: string
           title?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      nexora_brain_versions: {
+        Row: {
+          brain_name: string
+          configuration: Json
+          created_at: string
+          flow: string
+          id: string
+          prompt_rules: Json
+          quality_profile: string | null
+          status: string
+          version: number
+        }
+        Insert: {
+          brain_name: string
+          configuration?: Json
+          created_at?: string
+          flow: string
+          id?: string
+          prompt_rules?: Json
+          quality_profile?: string | null
+          status?: string
+          version: number
+        }
+        Update: {
+          brain_name?: string
+          configuration?: Json
+          created_at?: string
+          flow?: string
+          id?: string
+          prompt_rules?: Json
+          quality_profile?: string | null
+          status?: string
+          version?: number
         }
         Relationships: []
       }

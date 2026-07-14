@@ -1272,5 +1272,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       message: assistantMsg,
       cost: chargedCost,
       intent,
+      qualityStatus,
+      quality: qualityMeta,
     };
   });

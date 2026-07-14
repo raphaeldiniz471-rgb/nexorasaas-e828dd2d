@@ -15,6 +15,8 @@ import {
   buildSemanticRetryDirective,
   type SemanticReport,
 } from "./quality-brain.server";
+import { getQualityProfile, getProfileName, type QualityProfileName } from "./quality-profiles";
+
 
 export interface QualityIssue {
   code: string;

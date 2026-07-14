@@ -222,6 +222,10 @@ export async function planBlueprint(
             userId,
             taskType: "complex",
             ruleCategory: "brain:projects",
+            brainName: "project-creator",
+            flow: "saas-generation",
+            niche: category ?? undefined,
+            useMemory: true,
             request: {
               system: systemBase + reinforcement,
               prompt: `CATEGORIA: ${category ?? "auto"}\n\nPROMPT:\n"""${prompt}"""\n\nATENÇÃO CRÍTICA: se houver um bloco "═══ BRIEFING DO CLIENTE ═══" no PROMPT, cada linha dele é uma RESTRIÇÃO OBRIGATÓRIA e literal. Nome do negócio, paleta, funcionalidades, áreas/seções, público, objetivo, estilo e destaques informados pelo cliente DEVEM aparecer fielmente no blueprint (businessName, audience, goal, modules, pages.sections, navigation e design). PROIBIDO ignorar, resumir de forma que perca informação, trocar por sinônimos genéricos ou inventar itens não pedidos. Se o cliente listou funcionalidades/áreas, cada item vira uma página ou seção real. Se houver bloco "BIBLIOTECA DO NICHO", as entidades/páginas/KPIs listados são requisitos mínimos — inclua todos, complementando (nunca substituindo) o que o usuário pediu. Devolva apenas o JSON do Blueprint em PORTUGUÊS DO BRASIL.`,

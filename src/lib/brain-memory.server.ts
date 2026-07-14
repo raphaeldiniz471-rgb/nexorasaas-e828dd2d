@@ -109,11 +109,6 @@ export async function retrieveBrainMemory(opts: RetrieveOptions): Promise<BrainM
     if (rows.length > 0) {
       const ids = rows.map((r) => r.id);
       supabaseAdmin
-        .rpc("noop_dummy" as never)
-        .then(() => undefined)
-        .catch(() => undefined);
-      // increment via update (best-effort)
-      supabaseAdmin
         .from("nexora_brain_memory" as never)
         .update({ last_used_at: new Date().toISOString() } as never)
         .in("id", ids)

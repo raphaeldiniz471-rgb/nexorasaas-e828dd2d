@@ -23,6 +23,8 @@ export interface OrchestratorRecommendation {
   reasons: string[];
   memoryContext?: string;
   memories?: BrainMemoryRecord[];
+  activeBrainVersion?: number | null;
+  approvedEvolutions?: number;
 }
 
 /**

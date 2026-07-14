@@ -1117,7 +1117,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         maxAttempts: 2,
         meta: { intent, taskType },
         semantic: {
-          brain: "ai-builder",
+          brain: "project-creator",
           objective: (data.message ?? "").slice(0, 800),
           serialize: (t) => {
             const s = String(t ?? "");
@@ -1135,6 +1135,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             userId,
             taskType,
             ruleCategory: "brain:projects",
+            brainName: "project-creator",
+            flow: "saas-generation",
+            projectId: data.projectId,
+            useMemory: true,
             costCredits: attempt === 1 ? cost : 0,
             request: {
               messages: [

@@ -86,7 +86,7 @@ ${TASTE_SKILLS_CREATIVE_DIRECTIVE}`;
         maxAttempts: 2,
         meta: { platforms: data.platforms, variations: data.variations },
         semantic: {
-          brain: "creatives",
+          brain: "creative-creator",
           objective: (data.product ?? "").slice(0, 800),
           serialize: (o) => {
             const out = o as z.infer<typeof OutputSchema>;
@@ -105,6 +105,9 @@ ${TASTE_SKILLS_CREATIVE_DIRECTIVE}`;
             userId,
             taskType: "medium",
             ruleCategory: "brain:creatives",
+            brainName: "creative-creator",
+            flow: "creative-generation",
+            useMemory: true,
             costCredits: unlimited ? 0 : attempt === 1 ? 1 : 0,
             request: {
               output: Output.object({ schema: OutputSchema }),

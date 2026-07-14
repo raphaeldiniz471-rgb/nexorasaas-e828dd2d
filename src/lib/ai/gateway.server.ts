@@ -238,11 +238,55 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
     }
   }
 
-  const ck = opts.cacheable ? cacheKey(opts.taskType, opts.request) : null;
+  // FASE 5 — Orchestrator awareness (recomendação, não substitui gateway).
+  const flow = opts.flow ?? opts.ruleCategory ?? opts.taskType;
+  if (opts.brainName && flow) {
+    void (async () => {
+      try {
+        const { orchestrateTask } = await import("@/lib/ai-orchestrator.server");
+        await orchestrateTask({
+          flow,
+          brainName: opts.brainName,
+          niche: opts.niche,
+          includeMemory: false,
+          evolutionAware: true,
+        });
+      } catch (e) {
+        console.warn("[ai-gateway] orchestrator log failed", (e as Error)?.message);
+      }
+    })();
+  }
+
+  // FASE 5 — Brain Memory injection: prepend contexto ao system prompt.
+  const useMemory = opts.useMemory !== false && !!opts.brainName && !!flow;
+  const requestBody = { ...(opts.request as Record<string, unknown>) } as Parameters<typeof generateText>[0];
+  if (useMemory) {
+    try {
+      const { retrieveBrainMemory, formatMemoriesAsContext } = await import("@/lib/brain-memory.server");
+      const mems = await retrieveBrainMemory({
+        brainName: opts.brainName!,
+        flow: flow!,
+        niche: opts.niche,
+        limit: 10,
+      });
+      const ctx = formatMemoriesAsContext(mems);
+      if (ctx) {
+        const currentSystem = (requestBody as { system?: string }).system ?? "";
+        (requestBody as { system?: string }).system = currentSystem
+          ? `${ctx}\n\n---\n${currentSystem}`
+          : ctx;
+      }
+    } catch (e) {
+      console.warn("[ai-gateway] memory prefetch failed", (e as Error)?.message);
+    }
+  }
+
+  const ck = opts.cacheable ? cacheKey(opts.taskType, requestBody) : null;
   if (ck) {
     const hit = cacheGet(ck);
     if (hit) return { ...hit, cached: true };
   }
+
 
 
   const chain = opts.chain ?? buildChain(opts.taskType);

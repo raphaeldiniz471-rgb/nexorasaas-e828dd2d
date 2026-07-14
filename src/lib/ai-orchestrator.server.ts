@@ -55,6 +55,7 @@ export interface OrchestrateInput extends ComplexityInput {
   brainName?: string;
   niche?: string;
   includeMemory?: boolean;
+  evolutionAware?: boolean;
 }
 
 /** Gera recomendação e persiste decisão (fire-and-forget de log). */

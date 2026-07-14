@@ -22,6 +22,7 @@ export type CaptionSpec = { start: number; end: number; text: string };
 
 export type RenderSpec = {
   version: 1;
+  mode: "video" | "photo";
   duration: number;
   resolution: `${number}x${number}`;
   fps: number;
@@ -31,17 +32,31 @@ export type RenderSpec = {
   captions: CaptionSpec[];
   transitions: string[];
   branding: { title: string; cta: string };
+  photo?: {
+    quality: "HD" | "FullHD" | "2K" | "4K" | "8K";
+    platform?: string;
+    audience?: string;
+    offer?: string;
+    style?: string;
+  };
 };
 
 export type PlannerInput = {
   prompt: string;
+  mode?: "video" | "photo";
   aspect?: RenderSpec["aspect"];
   duration?: number;
   voice?: string;
   niche?: string;
   cta?: string;
   scenes?: number;
+  quality?: "HD" | "FullHD" | "2K" | "4K" | "8K";
+  platform?: string;
+  audience?: string;
+  offer?: string;
+  style?: string;
 };
+
 
 /** Constrói o plano completo sem tocar em pixels. */
 export function planRenderJob(input: PlannerInput): RenderSpec {

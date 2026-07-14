@@ -1085,6 +1085,81 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_ai_cost_tracking: {
+        Row: {
+          brain: string | null
+          created_at: string
+          estimated_cost: number
+          flow: string
+          id: string
+          meta: Json
+          model: string
+          quality_score: number | null
+          tokens_input: number
+          tokens_output: number
+        }
+        Insert: {
+          brain?: string | null
+          created_at?: string
+          estimated_cost?: number
+          flow: string
+          id?: string
+          meta?: Json
+          model: string
+          quality_score?: number | null
+          tokens_input?: number
+          tokens_output?: number
+        }
+        Update: {
+          brain?: string | null
+          created_at?: string
+          estimated_cost?: number
+          flow?: string
+          id?: string
+          meta?: Json
+          model?: string
+          quality_score?: number | null
+          tokens_input?: number
+          tokens_output?: number
+        }
+        Relationships: []
+      }
+      nexora_ai_decisions: {
+        Row: {
+          complexity: string | null
+          created_at: string
+          decision: string
+          flow: string
+          id: string
+          meta: Json
+          model_selected: string | null
+          profile_selected: string | null
+          reason: string | null
+        }
+        Insert: {
+          complexity?: string | null
+          created_at?: string
+          decision: string
+          flow: string
+          id?: string
+          meta?: Json
+          model_selected?: string | null
+          profile_selected?: string | null
+          reason?: string | null
+        }
+        Update: {
+          complexity?: string | null
+          created_at?: string
+          decision?: string
+          flow?: string
+          id?: string
+          meta?: Json
+          model_selected?: string | null
+          profile_selected?: string | null
+          reason?: string | null
+        }
+        Relationships: []
+      }
       nexora_brain_ai_toggles: {
         Row: {
           enabled: boolean
@@ -1136,6 +1211,48 @@ export type Database = {
           id?: string
           metadata?: Json
           title?: string
+        }
+        Relationships: []
+      }
+      nexora_brain_registry: {
+        Row: {
+          active: boolean
+          brain_name: string
+          created_at: string
+          flow: string
+          id: string
+          input_type: string
+          meta: Json
+          output_type: string
+          purpose: string
+          quality_profile: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          brain_name: string
+          created_at?: string
+          flow: string
+          id?: string
+          input_type?: string
+          meta?: Json
+          output_type?: string
+          purpose: string
+          quality_profile?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          brain_name?: string
+          created_at?: string
+          flow?: string
+          id?: string
+          input_type?: string
+          meta?: Json
+          output_type?: string
+          purpose?: string
+          quality_profile?: string
+          updated_at?: string
         }
         Relationships: []
       }

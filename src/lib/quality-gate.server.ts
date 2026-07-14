@@ -395,6 +395,40 @@ export function evaluateBlueprint(bp: BlueprintShape, specEntities?: string[]): 
   return { score, passed: score >= 70, issues };
 }
 
+export interface QualityFallbackLog {
+  flow: string;
+  userId: string;
+  projectId?: string | null;
+  reason: string;
+  attempts?: number;
+  score?: number;
+  issues?: QualityIssue[];
+  meta?: Record<string, unknown>;
+}
+
+/**
+ * Registra explicitamente o acionamento de um fallback (não-IA / determinístico
+ * / null) em `nexora_quality_logs`. Marca `passed=false` e adiciona
+ * `qualityStatus="fallback"` em meta para diferenciar de aprovação real.
+ */
+export async function logQualityFallback(entry: QualityFallbackLog): Promise<void> {
+  try {
+    await supabaseAdmin.from("nexora_quality_logs").insert({
+      user_id: entry.userId,
+      flow: entry.flow,
+      project_id: entry.projectId ?? null,
+      score: entry.score ?? 0,
+      passed: false,
+      attempts: entry.attempts ?? 0,
+      duration_ms: 0,
+      issues: (entry.issues ?? []) as never,
+      meta: { qualityStatus: "fallback", reason: entry.reason, ...(entry.meta ?? {}) } as never,
+    });
+  } catch (e) {
+    console.warn("[quality-gate] fallback log insert failed", (e as Error)?.message);
+  }
+}
+
 export const QualityGate = {
   runWithQualityGate,
   evaluateProjectHtml,

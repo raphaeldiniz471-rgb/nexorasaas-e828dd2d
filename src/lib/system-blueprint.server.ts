@@ -7,7 +7,7 @@
  */
 import { aiGateway } from "@/lib/ai/gateway.server";
 import { TASTE_SKILLS_DIRECTIVE } from "@/lib/taste-skills";
-import { runWithQualityGate, evaluateBlueprint, QualityGateFailure, logQualityFallback } from "./quality-gate.server";
+import { runWithQualityGate, evaluateBlueprint, QualityGateFailure, logQualityFallback, buildSemanticRetryDirective } from "./quality-gate.server";
 
 export type BlueprintDesign = {
   /** "midnight" | "ivory" | "forest" | "sunset" | "ocean" | "mono" | "neon" | custom */

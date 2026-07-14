@@ -204,10 +204,19 @@ export async function planBlueprint(
         minScore: 70,
         maxAttempts: 2,
         meta: { category: category ?? "auto", niche: nichePack?.key ?? null },
+        semantic: {
+          brain: "system-blueprint",
+          objective: prompt.slice(0, 800),
+          serialize: (b) => {
+            const bp = b as Blueprint;
+            return `business=${bp.businessName ?? ""}\nniche=${bp.niche ?? ""}\ngoal=${bp.goal ?? ""}\naudience=${bp.audience ?? ""}\nmodules=[${(bp.modules ?? []).map((m) => m.name).join(", ")}]\npages=[${(bp.pages ?? []).map((p) => p.title).join(" | ")}]\nsummary=${bp.summary ?? ""}`;
+          },
+        },
         generate: async (attempt, previous) => {
           parseError = null;
+          const semDir = previous?.semantic ? "\n\n" + buildSemanticRetryDirective(previous.semantic) : "";
           const reinforcement = previous
-            ? `\n\nATENÇÃO: blueprint anterior REPROVADO (score ${previous.report.score}). Corrija: ${previous.report.issues.map((i) => i.message).join("; ")}.`
+            ? `\n\nATENÇÃO: blueprint anterior REPROVADO (score ${previous.report.score}). Corrija: ${previous.report.issues.map((i) => i.message).join("; ")}.${semDir}`
             : "";
           const res = await aiGateway.generate({
             userId,

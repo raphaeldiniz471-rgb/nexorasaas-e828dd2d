@@ -37,4 +37,11 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
    banco mal estruturado, código duplicado, arquitetura improvisada, falta de revisão,
    interfaces amadoras, falta de acessibilidade/responsividade/performance/segurança/escalabilidade.
 
+8. SEPARAÇÃO CÉREBRO × RENDERIZAÇÃO (Criador de Criativos)
+   PROIBIDO qualquer código que tente renderizar vídeo dentro do Cloudflare Worker.
+   Toda renderização pesada (FFmpeg, composição, encoding, upscale, sync de áudio, export MP4)
+   roda EXCLUSIVAMENTE no Render Service externo. O Worker apenas orquestra: gera roteiro,
+   storyboard, cenas, movimentos, legendas, narração e música em JSON e enfileira o job.
+   Estados canônicos: QUEUED → GENERATING_SCENES → GENERATING_AUDIO → RENDERING → UPLOADING → FINISHED.
+
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;

@@ -193,6 +193,13 @@ export interface GenerateOptions {
   ruleCategory?: string;
   /** Rótulo da ação bloqueada (para o log de violações). */
   ruleAction?: string;
+  /** FASE 5 — flow/brain para memória + orquestração + custo. */
+  flow?: string;
+  brainName?: string;
+  niche?: string;
+  projectId?: string | null;
+  /** Se true, prefixa memórias relevantes no system prompt. Default true quando brainName+flow. */
+  useMemory?: boolean;
   request: Omit<Parameters<typeof generateText>[0], "model">;
 }
 

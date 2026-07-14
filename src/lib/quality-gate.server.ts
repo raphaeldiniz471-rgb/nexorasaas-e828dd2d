@@ -41,6 +41,24 @@ export interface QualityGateResult<T> {
   durationMs: number;
 }
 
+export class QualityGateFailure extends Error {
+  readonly code = "QUALITY_GATE_FAILED" as const;
+  report: QualityReport;
+  attempts: number;
+  durationMs: number;
+  flow: string;
+  constructor(flow: string, report: QualityReport, attempts: number, durationMs: number) {
+    super(
+      `NEXORA_QUALITY_GATE_FAILED: fluxo "${flow}" reprovado após ${attempts} tentativa(s) (score ${report.score}).`,
+    );
+    this.name = "QualityGateFailure";
+    this.flow = flow;
+    this.report = report;
+    this.attempts = attempts;
+    this.durationMs = durationMs;
+  }
+}
+
 export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promise<QualityGateResult<T>> {
   const minScore = opts.minScore ?? 70;
   const maxAttempts = Math.max(1, Math.min(opts.maxAttempts ?? 2, 3));
@@ -60,6 +78,7 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
   }
 
   const durationMs = Date.now() - started;
+  const passed = report.passed && report.score >= minScore;
 
   try {
     await supabaseAdmin.from("nexora_quality_logs").insert({
@@ -67,7 +86,7 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
       flow: opts.flow,
       project_id: opts.projectId ?? null,
       score: report.score,
-      passed: report.passed && report.score >= minScore,
+      passed,
       attempts: attempt,
       duration_ms: durationMs,
       issues: report.issues as never,
@@ -75,6 +94,11 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
     });
   } catch (e) {
     console.warn("[quality-gate] log insert failed", (e as Error)?.message);
+  }
+
+  if (!passed) {
+    // Falha controlada: nunca entregar conteúdo reprovado ao chamador.
+    throw new QualityGateFailure(opts.flow, report, attempt, durationMs);
   }
 
   return { output, report, attempts: attempt, durationMs };

@@ -8,6 +8,7 @@
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { analyzeComplexity, type Complexity, type ComplexityInput } from "./complexity-analyzer.server";
+import { retrieveBrainMemory, formatMemoriesAsContext, type BrainMemoryRecord } from "./brain-memory.server";
 
 export type QualityProfileName = "fast" | "normal" | "strict" | "critical";
 export type Pipeline = "direct" | "structural_only" | "structural_plus_semantic" | "structural_semantic_regression";
@@ -20,6 +21,8 @@ export interface OrchestratorRecommendation {
   recommendedModel: string;
   recommendedProfile: QualityProfileName;
   reasons: string[];
+  memoryContext?: string;
+  memories?: BrainMemoryRecord[];
 }
 
 /**
@@ -49,6 +52,9 @@ const PIPELINE_BY_COMPLEXITY: Record<Complexity, Pipeline> = {
 
 export interface OrchestrateInput extends ComplexityInput {
   dryRun?: boolean;
+  brainName?: string;
+  niche?: string;
+  includeMemory?: boolean;
 }
 
 /** Gera recomendação e persiste decisão (fire-and-forget de log). */
@@ -64,6 +70,22 @@ export async function orchestrateTask(input: OrchestrateInput): Promise<Orchestr
     recommendedProfile: PROFILE_BY_COMPLEXITY[report.complexity],
     reasons: report.reasons,
   };
+
+  if (input.includeMemory && input.brainName) {
+    try {
+      const memories = await retrieveBrainMemory({
+        brainName: input.brainName,
+        flow: input.flow,
+        niche: input.niche,
+        limit: 10,
+      });
+      rec.memories = memories;
+      rec.memoryContext = formatMemoriesAsContext(memories);
+    } catch (err) {
+      console.warn("[ai-orchestrator] memory retrieve failed", err);
+    }
+  }
+
 
   if (!input.dryRun) {
     logDecision({

@@ -85,10 +85,21 @@ ${TASTE_SKILLS_CREATIVE_DIRECTIVE}`;
         minScore: 70,
         maxAttempts: 2,
         meta: { platforms: data.platforms, variations: data.variations },
+        semantic: {
+          brain: "creatives",
+          objective: (data.brief ?? "").slice(0, 800),
+          serialize: (o) => {
+            const out = o as z.infer<typeof OutputSchema>;
+            const cs = (out.creatives ?? []).slice(0, 6)
+              .map((c, i) => `#${i + 1} [${c.platform}/${c.format}] hook="${c.hook}" cta="${c.cta}" caption="${(c.caption ?? "").slice(0, 120)}"`).join("\n");
+            return `bigIdea=${out.bigIdea ?? ""}\naudience=${out.audience ?? ""}\nangle=${out.angle ?? ""}\ncreatives=\n${cs}`;
+          },
+        },
         generate: async (attempt, previous) => {
+          const semDir = previous?.semantic ? "\n\n" + buildSemanticRetryDirective(previous.semantic) : "";
           const reinforcement =
             previous
-              ? `\n\nATENÇÃO: geração anterior REPROVADA (score ${previous.report.score}). Corrija: ${previous.report.issues.map((i) => i.message).join("; ")}.`
+              ? `\n\nATENÇÃO: geração anterior REPROVADA (score ${previous.report.score}). Corrija: ${previous.report.issues.map((i) => i.message).join("; ")}.${semDir}`
               : "";
           const { output } = await aiGateway.generate({
             userId,

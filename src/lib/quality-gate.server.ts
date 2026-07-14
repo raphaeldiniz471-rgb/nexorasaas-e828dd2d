@@ -112,7 +112,10 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
   const semanticCfgRaw = opts.semantic?.enabled === false ? undefined : opts.semantic;
   // Se o perfil dispensa semântico e o chamador não forçou, pula.
   const semanticCfg = semanticCfgRaw && (profile.semanticRequired || semanticCfgRaw.enabled === true) ? semanticCfgRaw : undefined;
-  const semWeight = Math.max(0, Math.min(1, semanticCfg?.weight ?? 0.4));
+  // Pesos: prioridade override do call-site > profile. Renormaliza para somar 1.
+  const rawSemWeight = semanticCfg?.weight ?? profile.semanticWeight;
+  const semWeight = Math.max(0, Math.min(1, rawSemWeight));
+  const structWeight = Math.max(0, Math.min(1, 1 - semWeight));
   const semMin = semanticCfg?.minSemanticScore ?? profile.minSemanticScore;
 
   let attempt = 0;

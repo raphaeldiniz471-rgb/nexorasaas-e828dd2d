@@ -105,7 +105,11 @@ ${TASTE_SKILLS_CREATIVE_DIRECTIVE}`;
         evaluate: (o) => evaluateCreatives(o, { platforms: data.platforms, variations: data.variations }),
       });
 
-      return gate.output;
+      return {
+        ...gate.output,
+        qualityStatus: "passed" as const,
+        quality: { score: gate.report.score, attempts: gate.attempts, durationMs: gate.durationMs },
+      };
     } catch (err) {
       if (err instanceof QualityGateFailure) {
         // Falha controlada: nunca entregar criativos reprovados.

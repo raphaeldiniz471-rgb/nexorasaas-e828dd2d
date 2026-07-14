@@ -8,6 +8,8 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { updateQualityIntelligence, getQualityDashboard } from "./quality-intelligence.server";
 import { detectQualityPatterns, type PatternIssue } from "./quality-patterns.server";
 import { generatePromptRecommendations, listPendingRecommendations } from "./prompt-intelligence.server";
+import { storeBrainMemory } from "./brain-memory.server";
+import { updateBrainPerformance } from "./brain-performance.server";
 
 export interface EvolutionRunResult {
   intelligenceUpdated: number;

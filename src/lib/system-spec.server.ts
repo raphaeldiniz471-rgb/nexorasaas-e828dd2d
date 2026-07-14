@@ -214,7 +214,7 @@ async function callLLM(prompt: string, userId: string, extra = ""): Promise<Syst
       maxAttempts: 2,
       meta: { hasExtra: !!extra },
       semantic: {
-        brain: "system-spec",
+        brain: "project-creator",
         objective: prompt.slice(0, 800),
         context: extra ? extra.slice(0, 1500) : undefined,
         serialize: (s) => {

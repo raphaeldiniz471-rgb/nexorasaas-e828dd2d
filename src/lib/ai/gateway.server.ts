@@ -300,7 +300,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
     const attemptStart = Date.now();
     try {
       const result = await generateText({
-        ...opts.request,
+        ...requestBody,
         model: getModel(provider, model),
       } as Parameters<typeof generateText>[0]);
       const latency = Date.now() - attemptStart;
@@ -314,6 +314,33 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         attempt: i + 1,
         costCredits: opts.costCredits,
       });
+
+      // FASE 5 — Cost tracking a partir do usage retornado pelo SDK.
+      try {
+        const usage = (result as unknown as {
+          usage?: { promptTokens?: number; completionTokens?: number; inputTokens?: number; outputTokens?: number };
+        }).usage;
+        const tokensInput = Number(usage?.promptTokens ?? usage?.inputTokens ?? 0);
+        const tokensOutput = Number(usage?.completionTokens ?? usage?.outputTokens ?? 0);
+        const { trackAICost } = await import("@/lib/cost-intelligence.server");
+        trackAICost({
+          flow: flow ?? "unknown",
+          brain: opts.brainName ?? null,
+          model: `${provider}/${model}`,
+          tokensInput,
+          tokensOutput,
+          meta: {
+            provider,
+            userId: opts.userId ?? null,
+            projectId: opts.projectId ?? null,
+            attempts: i + 1,
+            latencyMs: latency,
+          },
+        });
+      } catch (e) {
+        console.warn("[ai-gateway] cost tracking failed", (e as Error)?.message);
+      }
+
       const out: GenerateResult = {
         text: result.text,
         output: (result as unknown as { output?: unknown }).output,

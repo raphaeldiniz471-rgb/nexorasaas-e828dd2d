@@ -1107,7 +1107,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
 
     let raw = "";
     let qualityStatus: "passed" | "fallback" | "failed" = "passed";
-    let qualityMeta: { score?: number; attempts?: number; issues?: unknown; durationMs?: number; reason?: string } = {};
+    let qualityMeta: { score?: number; attempts?: number; issues?: Array<{ code: string; message: string; weight: number }>; durationMs?: number; reason?: string } = {};
     try {
       const gate = await runWithQualityGate<string>({
         flow: "projects",

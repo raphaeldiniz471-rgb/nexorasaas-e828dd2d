@@ -355,8 +355,16 @@ export async function generateSystemSpec(
     }
     if (composed) return composed;
   } catch (err) {
-    console.warn("[system-spec] IA falhou, usando engine local como fallback:", (err as Error).message);
+    const reason = (err as Error).message;
+    console.warn("[system-spec] IA falhou, usando engine local como fallback:", reason);
+    await logQualityFallback({
+      flow: "system-spec",
+      userId,
+      reason,
+      meta: { category: category ?? null, source: "local-engine" },
+    });
   }
+
 
   // Fallback: engine local determinístico (já é completo por construção).
   const verdict = validateSystemSpec(localSpec);

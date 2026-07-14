@@ -1109,6 +1109,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       const result = await aiGateway.generate({
         userId,
         taskType,
+        ruleCategory: "brain:projects",
         costCredits: cost,
         request: {
           messages: [

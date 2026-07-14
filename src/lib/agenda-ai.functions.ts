@@ -39,6 +39,7 @@ Seja direto, sem firulas. Responda em português. Retorne SOMENTE o JSON.`;
     const { text } = await aiGateway.generate({
       userId: (context as any).userId ?? null,
       taskType: "medium",
+      ruleCategory: "brain:crm",
       request: { prompt },
     });
 

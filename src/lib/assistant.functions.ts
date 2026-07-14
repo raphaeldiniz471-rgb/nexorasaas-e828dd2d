@@ -137,6 +137,7 @@ export const getAssistantInsights = createServerFn({ method: "POST" })
         const { text } = await aiGateway.generate({
           userId: (context as any).userId ?? null,
           taskType: "simple",
+          ruleCategory: "brain:messages",
           request: {
             prompt: `Você é a Assistente Nexora. Com base nos dados reais da conta, escreva:
 RESUMO: 1 frase curta (máx 25 palavras) sobre o estado da conta hoje.
@@ -195,6 +196,7 @@ export const analyzePublishedSite = createServerFn({ method: "POST" })
     const { text } = await aiGateway.generate({
       userId: (context as any).userId ?? null,
       taskType: "medium",
+      ruleCategory: "brain:messages",
       request: {
         prompt: `Avalie a página abaixo (estrutura JSON do site Nexora) e devolva um JSON com { "score": 0-100, "strengths": string[] (máx 5), "improvements": string[] (máx 5), "summary": string } em PT-BR. Responda somente o JSON.
 ${JSON.stringify(site, null, 2)}`,

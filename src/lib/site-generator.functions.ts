@@ -1145,6 +1145,7 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
       aiGateway.generate({
         userId: context.userId,
         taskType: "medium",
+        ruleCategory: "brain:projects",
         rateLimit: false,
         costCredits: unlimited ? 0 : SITE_COST,
         request: {
@@ -1272,6 +1273,7 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
         const retry = await aiGateway.generate({
           userId: context.userId,
           taskType: "medium",
+          ruleCategory: "brain:projects",
           rateLimit: false,
           costCredits: 0,
           request: {
@@ -1314,6 +1316,7 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
         const { text } = await aiGateway.generate({
           userId: context.userId,
           taskType: "simple",
+          ruleCategory: "brain:projects",
           request: {
             system:
               "Converta o conteúdo recebido em um único JSON válido, sem markdown, sem explicações e sem texto antes ou depois do objeto.",
@@ -1343,6 +1346,7 @@ export const clarifySite = createServerFn({ method: "POST" })
       const { text } = await aiGateway.generate({
         userId: context.userId,
         taskType: "simple",
+        ruleCategory: "brain:projects",
         request: {
           temperature: 0.6,
           system:

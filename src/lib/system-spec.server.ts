@@ -207,6 +207,7 @@ async function callLLM(prompt: string, userId: string, extra = ""): Promise<Syst
   const res = await aiGateway.generate({
     userId,
     taskType: "complex",
+    ruleCategory: "brain:projects",
     request: {
       system: SYSTEM_PROMPT + (extra ? `\n\n${extra}` : ""),
       prompt: `PROMPT DO USUÁRIO:\n"""${prompt}"""\n\nATENÇÃO CRÍTICA: se o PROMPT contiver o bloco "═══ BRIEFING DO CLIENTE ═══", cada linha é uma RESTRIÇÃO OBRIGATÓRIA. Nome do negócio, paleta, funcionalidades, áreas/seções, público, objetivo, estilo, destaques e produtos informados pelo cliente DEVEM aparecer literalmente no SystemSpec (intention, entities, seed, pages, navigation, modules). Cada funcionalidade/área listada vira página, módulo ou seção real. PROIBIDO ignorar, substituir por genéricos ou inventar itens que o cliente não pediu. Devolva apenas o JSON do SystemSpec.`,

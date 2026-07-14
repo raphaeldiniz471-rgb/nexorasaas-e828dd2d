@@ -247,6 +247,7 @@ export async function analyzePrompt(prompt: string, userId: string): Promise<Pro
     const { text } = await aiGateway.generate({
       userId,
       taskType: "simple",
+      ruleCategory: "brain:projects",
       rateLimit: false,
       request: {
         temperature: 0.3,

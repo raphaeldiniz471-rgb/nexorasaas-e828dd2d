@@ -80,6 +80,7 @@ ${TASTE_SKILLS_CREATIVE_DIRECTIVE}`;
     const { output } = await aiGateway.generate({
       userId,
       taskType: "medium",
+      ruleCategory: "brain:creatives",
       costCredits: unlimited ? 0 : 1,
       request: {
         output: Output.object({ schema: OutputSchema }),

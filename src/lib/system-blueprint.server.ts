@@ -190,6 +190,7 @@ export async function planBlueprint(
     const res = await aiGateway.generate({
       userId,
       taskType: "complex",
+      ruleCategory: "brain:projects",
       request: {
         system: PLANNER_SYSTEM
           + `\n\n${(await import("./project-creator-directive")).PROJECT_CREATOR_DIRECTIVE}`

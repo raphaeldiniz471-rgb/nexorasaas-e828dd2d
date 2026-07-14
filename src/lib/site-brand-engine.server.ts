@@ -121,6 +121,7 @@ export async function generateBrandName(
     const { text } = await aiGateway.generate({
       userId,
       taskType: "simple",
+      ruleCategory: "brain:projects",
       rateLimit: false,
       request: {
         temperature: 1.0,

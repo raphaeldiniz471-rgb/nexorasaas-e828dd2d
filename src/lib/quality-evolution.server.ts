@@ -60,6 +60,7 @@ export async function runQualityEvolution(opts?: {
   // Fire-and-forget: continuous learning evolution
   evolveKnowledgeFromEvents().catch(() => undefined);
   persistImprovementSuggestions().catch(() => undefined);
+  generateEvolutionCandidates().catch(() => undefined);
 
   return {
     intelligenceUpdated: intel.updated,

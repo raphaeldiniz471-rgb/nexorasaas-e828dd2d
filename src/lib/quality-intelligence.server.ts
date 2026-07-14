@@ -105,13 +105,22 @@ export async function analyzeQualityMetrics(opts?: {
   if (error) throw error;
   const rows = (data ?? []) as unknown as QualityLogRow[];
 
+  type ModelStat = {
+    ok: number;
+    total: number;
+    retries: number;
+    sumScore: number; countScore: number;
+    sumSem: number; countSem: number;
+    sumFinal: number; countFinal: number;
+  };
   type Bucket = {
     flow: string;
-    brain: string | null;
+    brain: string;
     total: number;
     approved: number;
     failed: number;
     fallback: number;
+    retried: number;
     sumScore: number;
     countScore: number;
     sumSem: number;
@@ -122,20 +131,20 @@ export async function analyzeQualityMetrics(opts?: {
     countAttempts: number;
     sumDuration: number;
     countDuration: number;
-    issues: Map<string, number>;
-    models: Map<string, { ok: number; total: number }>;
+    issues: Map<string, { count: number; source: "structural" | "semantic" }>;
+    models: Map<string, ModelStat>;
   };
 
   const buckets = new Map<string, Bucket>();
 
   for (const row of rows) {
     const brain = extractBrain(row);
-    const key = `${row.flow}::${brain ?? ""}`;
+    const key = `${row.flow}::${brain}`;
     let b = buckets.get(key);
     if (!b) {
       b = {
         flow: row.flow, brain,
-        total: 0, approved: 0, failed: 0, fallback: 0,
+        total: 0, approved: 0, failed: 0, fallback: 0, retried: 0,
         sumScore: 0, countScore: 0,
         sumSem: 0, countSem: 0,
         sumFinal: 0, countFinal: 0,
@@ -155,43 +164,83 @@ export async function analyzeQualityMetrics(opts?: {
     const s = num(row.score); if (s !== null) { b.sumScore += s; b.countScore++; }
     const sem = num(row.semantic_score); if (sem !== null) { b.sumSem += sem; b.countSem++; }
     const fs = num(row.final_score); if (fs !== null) { b.sumFinal += fs; b.countFinal++; }
-    const at = num(row.attempts); if (at !== null) { b.sumAttempts += at; b.countAttempts++; }
+    const at = num(row.attempts);
+    if (at !== null) {
+      b.sumAttempts += at; b.countAttempts++;
+      if (at > 1) b.retried++;
+    }
     const du = num(row.duration_ms); if (du !== null) { b.sumDuration += du; b.countDuration++; }
 
-    // Agrega issues
+    // Issues estruturais
     const issues = Array.isArray(row.issues) ? (row.issues as Array<{ code?: string }>) : [];
     for (const iss of issues) {
       const code = String(iss?.code ?? "unknown");
-      b.issues.set(code, (b.issues.get(code) ?? 0) + 1);
+      const cur = b.issues.get(code);
+      if (cur) cur.count++;
+      else b.issues.set(code, { count: 1, source: "structural" });
     }
 
-    // Model performance via meta.model / meta.provider (se existir)
+    // Issues semânticas (weaknesses + recommendations do Quality Brain)
+    const semAn = row.semantic_analysis as {
+      weaknesses?: unknown; recommendations?: unknown;
+    } | null;
+    const semItems: string[] = [];
+    if (Array.isArray(semAn?.weaknesses)) semItems.push(...(semAn!.weaknesses as unknown[]).map(String));
+    if (Array.isArray(semAn?.recommendations)) semItems.push(...(semAn!.recommendations as unknown[]).map(String));
+    for (const raw of semItems) {
+      const code = `sem:${normalizeSemanticCode(raw)}`;
+      const cur = b.issues.get(code);
+      if (cur) cur.count++;
+      else b.issues.set(code, { count: 1, source: "semantic" });
+    }
+
+    // Model performance via meta.model / meta.provider
     const meta = row.meta as { model?: string; provider?: string } | null;
     const modelKey = meta?.model ?? meta?.provider;
     if (modelKey) {
-      const cur = b.models.get(modelKey) ?? { ok: 0, total: 0 };
+      const cur: ModelStat = b.models.get(modelKey) ?? {
+        ok: 0, total: 0, retries: 0,
+        sumScore: 0, countScore: 0,
+        sumSem: 0, countSem: 0,
+        sumFinal: 0, countFinal: 0,
+      };
       cur.total++;
       if (row.passed) cur.ok++;
+      if (at !== null && at > 1) cur.retries++;
+      if (s !== null) { cur.sumScore += s; cur.countScore++; }
+      if (sem !== null) { cur.sumSem += sem; cur.countSem++; }
+      if (fs !== null) { cur.sumFinal += fs; cur.countFinal++; }
       b.models.set(modelKey, cur);
     }
   }
 
   const result: QualityMetrics[] = [];
   for (const b of buckets.values()) {
-    const totalIssues = Array.from(b.issues.values()).reduce((a, v) => a + v, 0) || 1;
-    const commonIssues: Record<string, IssueAggregate> = {};
+    const totalIssues = Array.from(b.issues.values()).reduce((a, v) => a + v.count, 0) || 1;
+    const commonIssues: Record<string, IssueAggregateWithSource> = {};
     Array.from(b.issues.entries())
-      .sort((a, z) => z[1] - a[1])
-      .slice(0, 20)
-      .forEach(([code, count]) => {
-        commonIssues[code] = { count, percentage: Math.round((count / totalIssues) * 100) };
+      .sort((a, z) => z[1].count - a[1].count)
+      .slice(0, 30)
+      .forEach(([code, v]) => {
+        commonIssues[code] = {
+          count: v.count,
+          percentage: Math.round((v.count / totalIssues) * 100),
+          source: v.source,
+        };
       });
 
-    const modelPerformance: Record<string, { approvalRate: number; total: number }> = {};
+    const modelPerformance: Record<string, {
+      approvalRate: number; total: number; retryRate: number;
+      averageScore: number; averageSemanticScore: number | null; averageFinalScore: number;
+    }> = {};
     for (const [k, v] of b.models.entries()) {
       modelPerformance[k] = {
         approvalRate: v.total ? Math.round((v.ok / v.total) * 100) : 0,
         total: v.total,
+        retryRate: v.total ? Math.round((v.retries / v.total) * 100) : 0,
+        averageScore: v.countScore ? Math.round((v.sumScore / v.countScore) * 100) / 100 : 0,
+        averageSemanticScore: v.countSem ? Math.round((v.sumSem / v.countSem) * 100) / 100 : null,
+        averageFinalScore: v.countFinal ? Math.round((v.sumFinal / v.countFinal) * 100) / 100 : 0,
       };
     }
 
@@ -208,10 +257,12 @@ export async function analyzeQualityMetrics(opts?: {
       averageFinalScore: b.countFinal ? Math.round((b.sumFinal / b.countFinal) * 100) / 100 : 0,
       averageAttempts: b.countAttempts ? Math.round((b.sumAttempts / b.countAttempts) * 100) / 100 : 0,
       averageDuration: b.countDuration ? Math.round(b.sumDuration / b.countDuration) : 0,
+      retryRate: b.total ? Math.round((b.retried / b.total) * 100) : 0,
       commonIssues,
       modelPerformance,
     });
   }
+
 
   return result;
 }

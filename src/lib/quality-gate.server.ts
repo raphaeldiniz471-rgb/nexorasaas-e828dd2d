@@ -90,6 +90,13 @@ export class QualityGateFailure extends Error {
 }
 
 type SemanticStatus = "completed" | "skipped" | "failed";
+type SemanticExecutionReason =
+  | "executed_required"
+  | "executed_override"
+  | "skipped_normal_profile"
+  | "skipped_structural_failure"
+  | "failed_quality_brain"
+  | "not_configured";
 interface SemanticAudit {
   status: SemanticStatus;
   reason?: string;
@@ -101,6 +108,27 @@ interface SemanticAudit {
   fallback?: boolean;
   brain?: string | null;
   durationMs?: number;
+}
+
+function resolveExecutionReason(
+  audit: SemanticAudit,
+  profile: { semanticRequired: boolean },
+  hasSemanticCfg: boolean,
+  overrideEnabled: boolean,
+): SemanticExecutionReason {
+  if (audit.status === "failed") return "failed_quality_brain";
+  if (audit.status === "completed") {
+    if (profile.semanticRequired) return "executed_required";
+    return "executed_override";
+  }
+  // skipped
+  if (audit.reason === "structural_gate_failed") return "skipped_structural_failure";
+  if (audit.reason === "profile_normal") return "skipped_normal_profile";
+  if (audit.reason === "no_semantic_config") return "not_configured";
+  if (!hasSemanticCfg && !overrideEnabled) {
+    return profile.semanticRequired ? "not_configured" : "skipped_normal_profile";
+  }
+  return "not_configured";
 }
 
 export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promise<QualityGateResult<T>> {

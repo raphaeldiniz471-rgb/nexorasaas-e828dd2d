@@ -207,6 +207,8 @@ export interface SystemSpecShape {
   modules?: Array<{ name?: string; entities?: string[] }>;
   pages?: Array<{ slug?: string; title?: string; type?: string; entity?: string; module?: string }>;
   navigation?: Array<{ label?: string; route?: string }>;
+  roles?: Array<{ name?: string; label?: string; isDefault?: boolean }>;
+  permissions?: Array<{ role?: string; entity?: string; canView?: boolean; canCreate?: boolean; canUpdate?: boolean; canDelete?: boolean; canTransition?: boolean }>;
 }
 
 export function evaluateSystemSpec(spec: SystemSpecShape): QualityReport {

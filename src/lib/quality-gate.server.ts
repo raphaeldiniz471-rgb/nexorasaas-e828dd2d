@@ -290,6 +290,76 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
     console.warn("[quality-gate] intelligence trigger failed", (e as Error)?.message);
   }
 
+  // FASE 5 — Continuous Learning / Brain Performance / Decision log (fire-and-forget).
+  try {
+    const brainName =
+      (opts.semantic?.brain as string | undefined) ??
+      (opts.meta?.brain as string | undefined) ??
+      (opts.meta?.brainName as string | undefined) ??
+      null;
+    const model = (opts.meta?.model as string | undefined) ?? null;
+    const costUsd = typeof opts.meta?.costUsd === "number" ? (opts.meta.costUsd as number) : undefined;
+    const issueCodes = (report.issues ?? []).map((i) => i.code).filter(Boolean);
+
+    void (async () => {
+      try {
+        const learning = await import("./continuous-learning.server");
+        await learning.recordLearningEvent({
+          brainName: brainName ?? "unknown",
+          flow: opts.flow,
+          qualityScore: report.score,
+          semanticScore: semantic?.semanticScore,
+          finalScore,
+          approved: passed,
+          retryCount: Math.max(0, attempt - 1),
+          fallback: false,
+          regression: false,
+          issueCodes,
+          model: model ?? undefined,
+          costUsd,
+          metadata: {
+            projectId: opts.projectId ?? null,
+            profile: profileName,
+            semanticStatus: audit.status,
+            durationMs,
+          },
+        });
+      } catch (e) {
+        console.warn("[quality-gate] learning hook failed", (e as Error)?.message);
+      }
+      if (brainName) {
+        try {
+          const perf = await import("./brain-performance.server");
+          await perf.updateBrainPerformance(brainName, opts.flow);
+        } catch (e) {
+          console.warn("[quality-gate] perf hook failed", (e as Error)?.message);
+        }
+      }
+      try {
+        const orch = await import("./ai-orchestrator.server");
+        orch.logDecision({
+          flow: opts.flow,
+          decision: passed ? "quality_gate_pass" : "quality_gate_fail",
+          reason: passed ? `score ${finalScore}` : `score ${finalScore} < ${minScore}`,
+          modelSelected: model,
+          profileSelected: profileName,
+          meta: { attempts: attempt, brain: brainName, finalScore, durationMs },
+        });
+      } catch (e) {
+        console.warn("[quality-gate] decision log failed", (e as Error)?.message);
+      }
+      if (Math.random() < 0.05) {
+        try {
+          const sim = await import("./brain-evolution-simulator.server");
+          const fn = (sim as unknown as { runPendingSimulations?: (n: number) => Promise<unknown> }).runPendingSimulations;
+          if (typeof fn === "function") await fn(3);
+        } catch { /* silencioso */ }
+      }
+    })();
+  } catch (e) {
+    console.warn("[quality-gate] learning wiring error", (e as Error)?.message);
+  }
+
   if (!passed) {
     // Falha controlada: nunca entregar conteúdo reprovado ao chamador.
     throw new QualityGateFailure(opts.flow, report, attempt, durationMs, semantic, finalScore);

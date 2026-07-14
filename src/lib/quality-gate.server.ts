@@ -196,4 +196,168 @@ export function evaluateCreatives(out: CreativesShape, ctx?: { platforms: string
   return { score, passed: score >= 70, issues };
 }
 
-export const QualityGate = { runWithQualityGate, evaluateProjectHtml, evaluateCreatives };
+// ---------- SystemSpec ----------
+
+export interface SystemSpecShape {
+  systemType?: string;
+  intention?: { goal?: string; audience?: string; business?: string; summary?: string; niche?: string };
+  entities?: Array<{ name?: string; fields?: Array<{ name?: string; type?: string; ref?: string }>; relations?: Array<{ to?: string; kind?: string }> }>;
+  states?: Array<{ entity?: string; machine?: Array<{ name?: string; initial?: boolean; terminal?: boolean }> }>;
+  flows?: Array<{ entity?: string; from?: string; to?: string; trigger?: string }>;
+  modules?: Array<{ name?: string; entities?: string[] }>;
+  pages?: Array<{ slug?: string; title?: string; type?: string; entity?: string; module?: string }>;
+  navigation?: Array<{ label?: string; route?: string }>;
+}
+
+export function evaluateSystemSpec(spec: SystemSpecShape): QualityReport {
+  const issues: QualityIssue[] = [];
+  if (!spec || typeof spec !== "object") {
+    return { score: 0, passed: false, issues: [{ code: "no_spec", message: "SystemSpec ausente", weight: 100 }] };
+  }
+
+  if (!spec.systemType) issues.push({ code: "no_system_type", message: "systemType ausente", weight: 15 });
+  if (!spec.intention?.goal) issues.push({ code: "no_intention_goal", message: "intention.goal vazio", weight: 10 });
+
+  const entities = Array.isArray(spec.entities) ? spec.entities : [];
+  const entityNames = new Set(entities.map((e) => (e.name ?? "").toLowerCase()).filter(Boolean));
+  if (entities.length < 2) issues.push({ code: "few_entities", message: `Entidades insuficientes (${entities.length})`, weight: 25 });
+  entities.forEach((e, i) => {
+    const tag = e.name || `#${i + 1}`;
+    if (!e.name) issues.push({ code: "entity_no_name", message: `Entidade ${tag} sem name`, weight: 8 });
+    if (!Array.isArray(e.fields) || e.fields.length < 1) issues.push({ code: "entity_no_fields", message: `Entidade ${tag} sem fields`, weight: 8 });
+    else e.fields.forEach((f, j) => {
+      if (!f.name || !f.type) issues.push({ code: "field_incomplete", message: `${tag}.field#${j + 1} incompleto`, weight: 3 });
+      if (f.type === "ref" && f.ref && !entityNames.has(f.ref.toLowerCase()))
+        issues.push({ code: "ref_missing", message: `${tag}.${f.name} ref->${f.ref} inexistente`, weight: 5 });
+    });
+    (e.relations ?? []).forEach((r) => {
+      if (r.to && !entityNames.has(r.to.toLowerCase()))
+        issues.push({ code: "relation_missing", message: `${tag}→${r.to} não existe`, weight: 5 });
+    });
+  });
+
+  const states = Array.isArray(spec.states) ? spec.states : [];
+  states.forEach((s) => {
+    if (s.entity && !entityNames.has(s.entity.toLowerCase()))
+      issues.push({ code: "state_orphan", message: `Estado de "${s.entity}" sem entidade`, weight: 4 });
+    if (!Array.isArray(s.machine) || s.machine.length < 1)
+      issues.push({ code: "state_empty", message: `Máquina de ${s.entity} vazia`, weight: 4 });
+  });
+
+  const flows = Array.isArray(spec.flows) ? spec.flows : [];
+  flows.forEach((f, i) => {
+    const tag = `flow#${i + 1}`;
+    if (!f.entity || !f.from || !f.to || !f.trigger)
+      issues.push({ code: "flow_incomplete", message: `${tag} incompleto`, weight: 3 });
+    if (f.entity && !entityNames.has(f.entity.toLowerCase()))
+      issues.push({ code: "flow_orphan", message: `${tag} entidade "${f.entity}" inexistente`, weight: 4 });
+  });
+
+  const modules = Array.isArray(spec.modules) ? spec.modules : [];
+  modules.forEach((m, i) => {
+    const tag = m.name || `mod#${i + 1}`;
+    if (!m.name) issues.push({ code: "module_no_name", message: `Módulo ${tag} sem name`, weight: 4 });
+    (m.entities ?? []).forEach((en) => {
+      if (!entityNames.has(en.toLowerCase()))
+        issues.push({ code: "module_entity_missing", message: `Módulo ${tag} referencia "${en}" inexistente`, weight: 4 });
+    });
+  });
+
+  const blob = JSON.stringify(spec);
+  if (PLACEHOLDER_RE.test(blob)) issues.push({ code: "placeholder", message: "SystemSpec contém placeholder", weight: 20 });
+
+  const penalty = issues.reduce((a, i) => a + i.weight, 0);
+  const score = Math.max(0, 100 - penalty);
+  return { score, passed: score >= 70, issues };
+}
+
+// ---------- Blueprint ----------
+
+export interface BlueprintShape {
+  summary?: string;
+  goal?: string;
+  audience?: string;
+  businessName?: string;
+  niche?: string;
+  modules?: Array<{ name?: string; purpose?: string; entities?: string[] }>;
+  pages?: Array<{ slug?: string; title?: string; type?: string; module?: string; sections?: Array<{ kind?: string; title?: string; data?: string }> }>;
+  navigation?: Array<{ label?: string; route?: string; group?: string }>;
+  kpis?: string[];
+  charts?: string[];
+  integrations?: string[];
+  uxNotes?: string;
+  design?: { mood?: string; primary?: string; accent?: string; surface?: string; text?: string; font?: string; density?: string; layout?: string };
+}
+
+const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+
+export function evaluateBlueprint(bp: BlueprintShape, specEntities?: string[]): QualityReport {
+  const issues: QualityIssue[] = [];
+  if (!bp || typeof bp !== "object") {
+    return { score: 0, passed: false, issues: [{ code: "no_blueprint", message: "Blueprint ausente", weight: 100 }] };
+  }
+
+  if (!bp.businessName) issues.push({ code: "no_business", message: "businessName vazio", weight: 10 });
+  if (!bp.niche) issues.push({ code: "no_niche", message: "niche vazio", weight: 8 });
+  if (!bp.goal) issues.push({ code: "no_goal", message: "goal vazio", weight: 8 });
+  if (!bp.summary) issues.push({ code: "no_summary", message: "summary vazio", weight: 5 });
+
+  const modules = Array.isArray(bp.modules) ? bp.modules : [];
+  if (modules.length < 3) issues.push({ code: "few_modules", message: `Módulos insuficientes (${modules.length})`, weight: 20 });
+  const moduleNames = new Set(modules.map((m) => (m.name ?? "").toLowerCase()).filter(Boolean));
+  modules.forEach((m, i) => {
+    const tag = m.name || `mod#${i + 1}`;
+    if (!m.name) issues.push({ code: "module_no_name", message: `Módulo ${tag} sem name`, weight: 4 });
+    if (!Array.isArray(m.entities) || m.entities.length < 1)
+      issues.push({ code: "module_no_entities", message: `Módulo ${tag} sem entidades`, weight: 4 });
+  });
+
+  const pages = Array.isArray(bp.pages) ? bp.pages : [];
+  if (pages.length < 4) issues.push({ code: "few_pages", message: `Páginas insuficientes (${pages.length})`, weight: 15 });
+  pages.forEach((p, i) => {
+    const tag = p.slug || `pg#${i + 1}`;
+    if (!p.slug || !p.title || !p.type) issues.push({ code: "page_incomplete", message: `Página ${tag} incompleta`, weight: 4 });
+    if (p.module && !moduleNames.has(p.module.toLowerCase()))
+      issues.push({ code: "page_module_missing", message: `Página ${tag} referencia módulo "${p.module}" inexistente`, weight: 3 });
+    if (!Array.isArray(p.sections) || p.sections.length < 1)
+      issues.push({ code: "page_no_sections", message: `Página ${tag} sem sections`, weight: 3 });
+  });
+
+  const nav = Array.isArray(bp.navigation) ? bp.navigation : [];
+  if (nav.length < 3) issues.push({ code: "few_nav", message: `Navegação insuficiente (${nav.length})`, weight: 8 });
+
+  const d = bp.design;
+  if (!d) issues.push({ code: "no_design", message: "design ausente", weight: 15 });
+  else {
+    (["primary", "accent", "surface", "text"] as const).forEach((k) => {
+      const v = d[k];
+      if (!v || !HEX_RE.test(v)) issues.push({ code: "bad_hex", message: `design.${k} inválido (${v ?? "vazio"})`, weight: 4 });
+    });
+    if (!d.font) issues.push({ code: "no_font", message: "design.font vazio", weight: 3 });
+    if (!d.layout) issues.push({ code: "no_layout", message: "design.layout vazio", weight: 3 });
+  }
+
+  // Coerência com SystemSpec (opcional)
+  if (specEntities && specEntities.length) {
+    const specSet = new Set(specEntities.map((e) => e.toLowerCase()));
+    modules.forEach((m) => (m.entities ?? []).forEach((en) => {
+      if (en && !specSet.has(en.toLowerCase()))
+        issues.push({ code: "bp_spec_mismatch", message: `Módulo referencia "${en}" fora do spec`, weight: 3 });
+    }));
+  }
+
+  const blob = JSON.stringify(bp);
+  if (PLACEHOLDER_RE.test(blob)) issues.push({ code: "placeholder", message: "Blueprint contém placeholder", weight: 20 });
+
+  const penalty = issues.reduce((a, i) => a + i.weight, 0);
+  const score = Math.max(0, 100 - penalty);
+  return { score, passed: score >= 70, issues };
+}
+
+export const QualityGate = {
+  runWithQualityGate,
+  evaluateProjectHtml,
+  evaluateCreatives,
+  evaluateSystemSpec,
+  evaluateBlueprint,
+};

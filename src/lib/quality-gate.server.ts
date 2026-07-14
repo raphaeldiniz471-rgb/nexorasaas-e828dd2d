@@ -28,6 +28,17 @@ export interface QualityReport {
   issues: QualityIssue[];
 }
 
+export interface QualityGateSemanticConfig<T> {
+  enabled?: boolean;
+  brain: string;
+  objective: string;
+  context?: string;
+  minSemanticScore?: number;
+  /** Peso do score semântico no finalScore (0..1). Default 0.4. */
+  weight?: number;
+  serialize?: (output: T) => string;
+}
+
 export interface QualityGateOptions<T> {
   flow: "projects" | "creatives" | string;
   userId: string;
@@ -35,8 +46,12 @@ export interface QualityGateOptions<T> {
   minScore?: number; // default 70
   maxAttempts?: number; // default 2
   meta?: Record<string, unknown>;
-  generate: (attempt: number, previous?: { output: T; report: QualityReport }) => Promise<T>;
+  generate: (
+    attempt: number,
+    previous?: { output: T; report: QualityReport; semantic?: SemanticReport },
+  ) => Promise<T>;
   evaluate: (output: T) => QualityReport | Promise<QualityReport>;
+  semantic?: QualityGateSemanticConfig<T>;
 }
 
 export interface QualityGateResult<T> {
@@ -44,6 +59,8 @@ export interface QualityGateResult<T> {
   report: QualityReport;
   attempts: number;
   durationMs: number;
+  semantic?: SemanticReport;
+  finalScore?: number;
 }
 
 export class QualityGateFailure extends Error {
@@ -52,7 +69,9 @@ export class QualityGateFailure extends Error {
   attempts: number;
   durationMs: number;
   flow: string;
-  constructor(flow: string, report: QualityReport, attempts: number, durationMs: number) {
+  semantic?: SemanticReport;
+  finalScore?: number;
+  constructor(flow: string, report: QualityReport, attempts: number, durationMs: number, semantic?: SemanticReport, finalScore?: number) {
     super(
       `NEXORA_QUALITY_GATE_FAILED: fluxo "${flow}" reprovado após ${attempts} tentativa(s) (score ${report.score}).`,
     );

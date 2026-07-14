@@ -14,6 +14,7 @@ import {
 } from "./site-brain.server";
 import { generateBrandName, brandLeaksPrompt } from "./site-brand-engine.server";
 import { TASTE_SKILLS_DIRECTIVE } from "./taste-skills";
+import { runWithQualityGate, QualityGateFailure, evaluateSiteSpec, logQualityFallback } from "./quality-gate.server";
 
 
 const FONT_OPTIONS = [
@@ -1178,8 +1179,17 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
             "Retorne SOMENTE JSON válido, sem markdown, sem comentários, sem texto antes ou depois." +
             TASTE_SKILLS_DIRECTIVE,
           ...(typeof userContent === "string"
-            ? { prompt: userContent }
-            : { messages: [{ role: "user" as const, content: userContent }] }),
+            ? { prompt: userContent + reinforcement }
+            : {
+                messages: [
+                  {
+                    role: "user" as const,
+                    content: reinforcement
+                      ? [...(userContent as Array<{ type: "text" | "image"; text?: string; image?: string }>), { type: "text" as const, text: reinforcement }]
+                      : userContent,
+                  },
+                ],
+              }),
         },
       });
 

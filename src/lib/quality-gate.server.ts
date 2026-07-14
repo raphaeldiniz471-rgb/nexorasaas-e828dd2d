@@ -10,6 +10,11 @@
  * NÃO altera Gateway, Render Pipeline, Banco (schema), Créditos ou Subcérebros.
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import {
+  evaluateSemanticQuality,
+  buildSemanticRetryDirective,
+  type SemanticReport,
+} from "./quality-brain.server";
 
 export interface QualityIssue {
   code: string;
@@ -23,6 +28,17 @@ export interface QualityReport {
   issues: QualityIssue[];
 }
 
+export interface QualityGateSemanticConfig<T> {
+  enabled?: boolean;
+  brain: string;
+  objective: string;
+  context?: string;
+  minSemanticScore?: number;
+  /** Peso do score semântico no finalScore (0..1). Default 0.4. */
+  weight?: number;
+  serialize?: (output: T) => string;
+}
+
 export interface QualityGateOptions<T> {
   flow: "projects" | "creatives" | string;
   userId: string;
@@ -30,8 +46,12 @@ export interface QualityGateOptions<T> {
   minScore?: number; // default 70
   maxAttempts?: number; // default 2
   meta?: Record<string, unknown>;
-  generate: (attempt: number, previous?: { output: T; report: QualityReport }) => Promise<T>;
+  generate: (
+    attempt: number,
+    previous?: { output: T; report: QualityReport; semantic?: SemanticReport },
+  ) => Promise<T>;
   evaluate: (output: T) => QualityReport | Promise<QualityReport>;
+  semantic?: QualityGateSemanticConfig<T>;
 }
 
 export interface QualityGateResult<T> {
@@ -39,6 +59,8 @@ export interface QualityGateResult<T> {
   report: QualityReport;
   attempts: number;
   durationMs: number;
+  semantic?: SemanticReport;
+  finalScore?: number;
 }
 
 export class QualityGateFailure extends Error {
@@ -47,7 +69,9 @@ export class QualityGateFailure extends Error {
   attempts: number;
   durationMs: number;
   flow: string;
-  constructor(flow: string, report: QualityReport, attempts: number, durationMs: number) {
+  semantic?: SemanticReport;
+  finalScore?: number;
+  constructor(flow: string, report: QualityReport, attempts: number, durationMs: number, semantic?: SemanticReport, finalScore?: number) {
     super(
       `NEXORA_QUALITY_GATE_FAILED: fluxo "${flow}" reprovado após ${attempts} tentativa(s) (score ${report.score}).`,
     );
@@ -56,6 +80,8 @@ export class QualityGateFailure extends Error {
     this.report = report;
     this.attempts = attempts;
     this.durationMs = durationMs;
+    this.semantic = semantic;
+    this.finalScore = finalScore;
   }
 }
 
@@ -63,22 +89,50 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
   const minScore = opts.minScore ?? 70;
   const maxAttempts = Math.max(1, Math.min(opts.maxAttempts ?? 2, 3));
   const started = Date.now();
+  const semanticCfg = opts.semantic?.enabled === false ? undefined : opts.semantic;
+  const semWeight = Math.max(0, Math.min(1, semanticCfg?.weight ?? 0.4));
+  const semMin = semanticCfg?.minSemanticScore ?? 70;
 
   let attempt = 0;
   let output!: T;
   let report!: QualityReport;
-  let previous: { output: T; report: QualityReport } | undefined;
+  let semantic: SemanticReport | undefined;
+  let finalScore = 0;
+  let previous: { output: T; report: QualityReport; semantic?: SemanticReport } | undefined;
 
   while (attempt < maxAttempts) {
     attempt++;
     output = await opts.generate(attempt, previous);
     report = await opts.evaluate(output);
-    if (report.passed && report.score >= minScore) break;
-    previous = { output, report };
+    const structuralOk = report.passed && report.score >= minScore;
+
+    semantic = undefined;
+    if (structuralOk && semanticCfg) {
+      semantic = await evaluateSemanticQuality({
+        output: output as unknown,
+        flow: opts.flow,
+        brain: semanticCfg.brain,
+        objective: semanticCfg.objective,
+        context: semanticCfg.context,
+        userId: opts.userId,
+        minScore: semMin,
+        serialize: semanticCfg.serialize as ((o: unknown) => string) | undefined,
+      });
+    }
+
+    finalScore = semantic
+      ? Math.round(report.score * (1 - semWeight) + semantic.semanticScore * semWeight)
+      : report.score;
+
+    const semanticOk = !semantic || (semantic.passed && semantic.semanticScore >= semMin);
+    if (structuralOk && semanticOk && finalScore >= minScore) break;
+    previous = { output, report, semantic };
   }
 
   const durationMs = Date.now() - started;
-  const passed = report.passed && report.score >= minScore;
+  const structuralOk = report.passed && report.score >= minScore;
+  const semanticOk = !semantic || (semantic.passed && semantic.semanticScore >= (semMin));
+  const passed = structuralOk && semanticOk && finalScore >= minScore;
   const qualityStatus: "passed" | "failed" = passed ? "passed" : "failed";
 
   try {
@@ -92,7 +146,25 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
       duration_ms: durationMs,
       issues: report.issues as never,
       quality_status: qualityStatus,
-      meta: { ...(opts.meta ?? {}), qualityStatus } as never,
+      semantic_score: semantic?.semanticScore ?? null,
+      final_score: finalScore,
+      semantic_analysis: (semantic
+        ? {
+            dimensions: semantic.dimensions,
+            strengths: semantic.strengths,
+            weaknesses: semantic.weaknesses,
+            recommendations: semantic.recommendations,
+            fallback: semantic.fallback ?? false,
+            brain: semanticCfg?.brain ?? null,
+          }
+        : {}) as never,
+      meta: {
+        ...(opts.meta ?? {}),
+        qualityStatus,
+        structuralScore: report.score,
+        semanticScore: semantic?.semanticScore ?? null,
+        finalScore,
+      } as never,
     });
   } catch (e) {
     console.warn("[quality-gate] log insert failed", (e as Error)?.message);
@@ -100,11 +172,14 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
 
   if (!passed) {
     // Falha controlada: nunca entregar conteúdo reprovado ao chamador.
-    throw new QualityGateFailure(opts.flow, report, attempt, durationMs);
+    throw new QualityGateFailure(opts.flow, report, attempt, durationMs, semantic, finalScore);
   }
 
-  return { output, report, attempts: attempt, durationMs };
+  return { output, report, attempts: attempt, durationMs, semantic, finalScore };
 }
+
+export { buildSemanticRetryDirective };
+
 
 // ---------- Avaliadores específicos ----------
 

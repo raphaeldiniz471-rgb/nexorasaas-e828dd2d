@@ -5,7 +5,7 @@ import { z } from "zod";
 import { pickBrandFromPool } from "./site-brand-engine.server";
 import { buildDesignPlan } from "./site-design-engine.server";
 import type { NicheKey } from "./site-brain.server";
-import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure } from "./quality-gate.server";
+import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSemanticRetryDirective } from "./quality-gate.server";
 
 // Heurística local síncrona — detecta nicho a partir do prompt sem chamar LLM.
 const LOCAL_NICHE_HINTS: Array<[NicheKey, RegExp]> = [
@@ -1116,9 +1116,20 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         minScore: 70,
         maxAttempts: 2,
         meta: { intent, taskType },
+        semantic: {
+          brain: "ai-builder",
+          objective: (data.message ?? "").slice(0, 800),
+          serialize: (t) => {
+            const s = String(t ?? "");
+            // Amostra: primeiro texto visível + comprimento para o brain avaliar clareza/profundidade.
+            const stripped = s.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<style[\s\S]*?<\/style>/gi, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+            return `htmlLen=${s.length}\ntextSample="""${stripped.slice(0, 3000)}"""`;
+          },
+        },
         generate: async (attempt, previous) => {
+          const semDir = previous?.semantic ? "\n\n" + buildSemanticRetryDirective(previous.semantic) : "";
           const reinforcement = previous
-            ? `\n\nGERAÇÃO ANTERIOR REPROVADA (score ${previous.report.score}). Corrija: ${previous.report.issues.map((i) => i.message).join("; ")}. Refaça mantendo briefing e dados do usuário.`
+            ? `\n\nGERAÇÃO ANTERIOR REPROVADA (score ${previous.report.score}). Corrija: ${previous.report.issues.map((i) => i.message).join("; ")}. Refaça mantendo briefing e dados do usuário.${semDir}`
             : "";
           const result = await aiGateway.generate({
             userId,

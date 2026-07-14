@@ -1957,6 +1957,7 @@ export type Database = {
           attempts: number
           created_at: string
           duration_ms: number
+          final_score: number | null
           flow: string
           id: string
           issues: Json
@@ -1965,12 +1966,15 @@ export type Database = {
           project_id: string | null
           quality_status: string | null
           score: number
+          semantic_analysis: Json
+          semantic_score: number | null
           user_id: string
         }
         Insert: {
           attempts?: number
           created_at?: string
           duration_ms?: number
+          final_score?: number | null
           flow: string
           id?: string
           issues?: Json
@@ -1979,12 +1983,15 @@ export type Database = {
           project_id?: string | null
           quality_status?: string | null
           score?: number
+          semantic_analysis?: Json
+          semantic_score?: number | null
           user_id: string
         }
         Update: {
           attempts?: number
           created_at?: string
           duration_ms?: number
+          final_score?: number | null
           flow?: string
           id?: string
           issues?: Json
@@ -1993,6 +2000,8 @@ export type Database = {
           project_id?: string | null
           quality_status?: string | null
           score?: number
+          semantic_analysis?: Json
+          semantic_score?: number | null
           user_id?: string
         }
         Relationships: []

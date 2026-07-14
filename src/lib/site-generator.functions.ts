@@ -14,7 +14,7 @@ import {
 } from "./site-brain.server";
 import { generateBrandName, brandLeaksPrompt } from "./site-brand-engine.server";
 import { TASTE_SKILLS_DIRECTIVE } from "./taste-skills";
-import { runWithQualityGate, QualityGateFailure, evaluateSiteSpec, logQualityFallback } from "./quality-gate.server";
+import { runWithQualityGate, QualityGateFailure, evaluateSiteSpec, logQualityFallback, buildSemanticRetryDirective } from "./quality-gate.server";
 
 
 const FONT_OPTIONS = [
@@ -1273,12 +1273,23 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
           minScore: 70,
           maxAttempts: 2,
           meta: { projectType: analysis.projectType, niche: analysis.niche },
+          semantic: {
+            brain: "site-generator",
+            objective: (data.prompt ?? "").slice(0, 800),
+            context: `projectType=${analysis.projectType} niche=${analysis.niche}`,
+            serialize: (s) => {
+              const site = s as SiteSpec;
+              const feats = (site.features ?? []).slice(0, 6).map((f) => (f as { title?: string })?.title ?? "").filter(Boolean).join(" | ");
+              return `brand=${site.brand ?? ""}\nheadline=${site.hero?.headline ?? ""}\nsub=${site.hero?.sub ?? ""}\ncta=${site.hero?.ctaPrimary ?? ""}\nfeatures=[${feats}]\nfooter=${site.footer ?? ""}`;
+            },
+          },
           generate: async (attempt, previous) => {
             let reinforcement = "";
             if (previous) {
               const issuesMsg = previous.report.issues.map((i) => i.message).slice(0, 8).join("; ");
               const bp = blueprintFor(analysis.projectType);
-              reinforcement = `\n\n⚠ QUALITY GATE — tentativa ${attempt}. Reprovado (score ${previous.report.score}). Corrigir: ${issuesMsg}. Entregue arquitetura "${bp.label}" com TODOS os blocos: ${bp.mustHave.slice(0, 6).join(" | ")}.`;
+              const semDir = previous.semantic ? "\n\n" + buildSemanticRetryDirective(previous.semantic) : "";
+              reinforcement = `\n\n⚠ QUALITY GATE — tentativa ${attempt}. Reprovado (score ${previous.report.score}). Corrigir: ${issuesMsg}. Entregue arquitetura "${bp.label}" com TODOS os blocos: ${bp.mustHave.slice(0, 6).join(" | ")}.${semDir}`;
             }
             const { text } = await runGeneration(reinforcement);
             const parsed = extractJsonObject(text);

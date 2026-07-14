@@ -1955,8 +1955,12 @@ export type Database = {
       nexora_quality_logs: {
         Row: {
           attempts: number
+          configured_semantic_weight: number | null
+          configured_structural_weight: number | null
           created_at: string
           duration_ms: number
+          effective_semantic_weight: number | null
+          effective_structural_weight: number | null
           final_score: number | null
           flow: string
           id: string
@@ -1967,6 +1971,7 @@ export type Database = {
           quality_status: string | null
           score: number
           semantic_analysis: Json
+          semantic_execution_reason: string | null
           semantic_score: number | null
           semantic_weight: number | null
           structural_weight: number | null
@@ -1974,8 +1979,12 @@ export type Database = {
         }
         Insert: {
           attempts?: number
+          configured_semantic_weight?: number | null
+          configured_structural_weight?: number | null
           created_at?: string
           duration_ms?: number
+          effective_semantic_weight?: number | null
+          effective_structural_weight?: number | null
           final_score?: number | null
           flow: string
           id?: string
@@ -1986,6 +1995,7 @@ export type Database = {
           quality_status?: string | null
           score?: number
           semantic_analysis?: Json
+          semantic_execution_reason?: string | null
           semantic_score?: number | null
           semantic_weight?: number | null
           structural_weight?: number | null
@@ -1993,8 +2003,12 @@ export type Database = {
         }
         Update: {
           attempts?: number
+          configured_semantic_weight?: number | null
+          configured_structural_weight?: number | null
           created_at?: string
           duration_ms?: number
+          effective_semantic_weight?: number | null
+          effective_structural_weight?: number | null
           final_score?: number | null
           flow?: string
           id?: string
@@ -2005,6 +2019,7 @@ export type Database = {
           quality_status?: string | null
           score?: number
           semantic_analysis?: Json
+          semantic_execution_reason?: string | null
           semantic_score?: number | null
           semantic_weight?: number | null
           structural_weight?: number | null

@@ -1214,6 +1214,48 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_knowledge: {
+        Row: {
+          brain: string
+          category: string
+          confidence: number
+          context: string
+          created_at: string
+          id: string
+          metadata: Json
+          pattern: string
+          success_rate: number
+          updated_at: string
+          usage_count: number
+        }
+        Insert: {
+          brain: string
+          category: string
+          confidence?: number
+          context: string
+          created_at?: string
+          id?: string
+          metadata?: Json
+          pattern: string
+          success_rate?: number
+          updated_at?: string
+          usage_count?: number
+        }
+        Update: {
+          brain?: string
+          category?: string
+          confidence?: number
+          context?: string
+          created_at?: string
+          id?: string
+          metadata?: Json
+          pattern?: string
+          success_rate?: number
+          updated_at?: string
+          usage_count?: number
+        }
+        Relationships: []
+      }
       nexora_brain_memory: {
         Row: {
           brain_name: string
@@ -2064,6 +2106,54 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_learning_events: {
+        Row: {
+          brain_name: string
+          cost: number | null
+          created_at: string
+          event_type: string
+          final_score: number | null
+          flow: string
+          id: string
+          issue_codes: string[]
+          metadata: Json
+          model: string | null
+          quality_score: number | null
+          reward_score: number
+          semantic_score: number | null
+        }
+        Insert: {
+          brain_name: string
+          cost?: number | null
+          created_at?: string
+          event_type: string
+          final_score?: number | null
+          flow: string
+          id?: string
+          issue_codes?: string[]
+          metadata?: Json
+          model?: string | null
+          quality_score?: number | null
+          reward_score?: number
+          semantic_score?: number | null
+        }
+        Update: {
+          brain_name?: string
+          cost?: number | null
+          created_at?: string
+          event_type?: string
+          final_score?: number | null
+          flow?: string
+          id?: string
+          issue_codes?: string[]
+          metadata?: Json
+          model?: string | null
+          quality_score?: number | null
+          reward_score?: number
+          semantic_score?: number | null
+        }
+        Relationships: []
+      }
       nexora_prompt_candidates: {
         Row: {
           base_version: number | null
@@ -2157,6 +2247,45 @@ export type Database = {
           updated_at?: string
           variant_version?: number
           winner_version?: number | null
+        }
+        Relationships: []
+      }
+      nexora_prompt_improvements: {
+        Row: {
+          brain: string
+          created_at: string
+          current_version: string | null
+          evidence: Json
+          expected_gain: number | null
+          flow: string
+          id: string
+          status: string
+          suggestion: string
+          updated_at: string
+        }
+        Insert: {
+          brain: string
+          created_at?: string
+          current_version?: string | null
+          evidence?: Json
+          expected_gain?: number | null
+          flow: string
+          id?: string
+          status?: string
+          suggestion: string
+          updated_at?: string
+        }
+        Update: {
+          brain?: string
+          created_at?: string
+          current_version?: string | null
+          evidence?: Json
+          expected_gain?: number | null
+          flow?: string
+          id?: string
+          status?: string
+          suggestion?: string
+          updated_at?: string
         }
         Relationships: []
       }

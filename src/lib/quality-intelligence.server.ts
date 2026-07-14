@@ -364,7 +364,7 @@ export async function getQualityDashboard(opts?: { sinceDays?: number }): Promis
     }
     flows.push({
       flow: String(r.flow),
-      brain: (r.brain as string | null) ?? null,
+      brain: (r.brain as string | null) ?? "brain:unknown",
       approvalRate: Number(r.approval_rate ?? 0),
       averageFinalScore: af,
       totalGenerations: tg,

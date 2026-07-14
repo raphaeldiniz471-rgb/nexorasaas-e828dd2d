@@ -150,7 +150,7 @@ function TrainingTab() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["brain-rules"] }),
   });
 
-  const [category, setCategory] = useState("landing");
+  const [category, setCategory] = useState<string>(`brain:${SUB_BRAINS[0].id}`);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [priority, setPriority] = useState(0);
@@ -160,9 +160,15 @@ function TrainingTab() {
       <Card className="p-4 space-y-3 h-fit">
         <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /><h2 className="font-medium">Nova diretriz</h2></div>
         <div className="space-y-2">
-          <Label>Categoria</Label>
-          <Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="landing, sales, saas, ecommerce…" />
+          <Label>Subcérebro</Label>
+          <select className="w-full h-9 rounded-md border bg-background px-2 text-sm" value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="global">Global (todos os subcérebros)</option>
+            {SUB_BRAINS.map((b) => (
+              <option key={b.id} value={`brain:${b.id}`}>{b.name}</option>
+            ))}
+          </select>
         </div>
+
         <div className="space-y-2">
           <Label>Título</Label>
           <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Landing precisa de prova social" />

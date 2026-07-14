@@ -1,6 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
+import { SUB_BRAINS } from "@/lib/sub-brains-catalog";
 import { z } from "zod";
+
+const VALID_CATEGORIES = new Set<string>(["global", ...SUB_BRAINS.map((b) => `brain:${b.id}`)]);
+
 
 async function ensureOwner(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -75,7 +79,7 @@ export const brainRulesList = createServerFn({ method: "GET" })
 export const brainRuleCreate = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) => z.object({
-    category: z.string().min(1).max(60),
+    category: z.string().refine((c) => VALID_CATEGORIES.has(c), { message: "INVALID_BRAIN_CATEGORY" }),
     title: z.string().min(1).max(200),
     content: z.string().min(1).max(4000),
     priority: z.number().int().min(0).max(100).default(0),

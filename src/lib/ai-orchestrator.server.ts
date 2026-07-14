@@ -21,6 +21,8 @@ export interface OrchestratorRecommendation {
   recommendedModel: string;
   recommendedProfile: QualityProfileName;
   reasons: string[];
+  memoryContext?: string;
+  memories?: BrainMemoryRecord[];
 }
 
 /**

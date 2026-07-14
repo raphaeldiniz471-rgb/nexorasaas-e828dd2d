@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText } from "ai";
 import { z } from "zod";
-import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { aiGateway } from "@/lib/ai/gateway.server";
+import { runWithQualityGate, evaluateChatbotResponse, QualityGateFailure, logQualityFallback } from "@/lib/quality-gate.server";
 import { NEXORA_KB } from "./nexora-knowledge";
 
 const MessageSchema = z.object({

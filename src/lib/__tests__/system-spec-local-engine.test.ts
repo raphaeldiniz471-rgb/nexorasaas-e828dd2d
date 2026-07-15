@@ -62,15 +62,14 @@ describe("system-spec-local-engine", () => {
     expect(names).not.toContain("invoices");
   });
 
-  it("saas veterinário gera domínio clínico específico", () => {
-    const spec = generateSystemSpecLocal("Criar SaaS VetFlow Pro para clínica veterinária com pets, tutores, consultas, vacinas, exames, cirurgias e internações", "saas");
-    const names = spec.entities.map((e) => e.name);
+  it("saas veterinário: nicho é detectado (entidades clínicas vêm via ProjectBlueprint)", () => {
+    const spec = generateSystemSpecLocal("Criar SaaS para clínica veterinária com pets, tutores, consultas, vacinas", "saas");
     expect(spec.intention.niche).toBe("veterinária");
-    expect(names).toContain("pets");
-    expect(names).toContain("tutors");
-    expect(names).toContain("consultations");
-    expect(names).toContain("vaccinations");
-    expect(names).toContain("surgeries");
+    const names = spec.entities.map((e) => e.name);
+    // Sem blueprint, engine local só injeta módulos SaaS base — nunca templates
+    // hardcoded (VetFlow Pro). Domínio clínico entra via resolveBlueprint → generateSystemSpecLocal(prompt, cat, blueprint).
     expect(names).not.toContain("subscriptions");
+    expect(names).not.toContain("plans");
   });
+
 });

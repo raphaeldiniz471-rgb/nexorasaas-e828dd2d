@@ -131,16 +131,35 @@ export const SAAS_NICHE_BLUEPRINTS: Record<string, NicheBlueprint> = {
   academia: {
     slug: "academia",
     label: "SaaS de Academia",
-    objective: "Gerenciar alunos, treinos, mensalidades e frequência.",
-    dashboardMetrics: ["Alunos ativos", "Mensalidades", "Frequência", "Receita"],
+    objective: "Gerenciar alunos, treinos, planos, frequência e pagamentos.",
+    dashboardMetrics: ["Alunos ativos", "Mensalidades em dia", "Frequência semanal", "Receita", "Treinos entregues"],
     modules: [
-      { name: "Alunos", fields: ["cadastro", "plano", "histórico"] },
-      { name: "Treinos", fields: ["fichas", "exercícios", "evolução"] },
-      { name: "Financeiro", fields: ["mensalidades", "pagamentos atrasados"] },
-      { name: "Controle de acesso", fields: ["entrada de alunos", "presença"] },
+      { name: "Alunos", fields: ["cadastro", "plano", "objetivo", "medidas", "histórico"] },
+      { name: "Treinos", fields: ["ficha", "séries", "cargas", "professor responsável"] },
+      { name: "Exercícios", fields: ["nome", "grupo muscular", "vídeo", "instruções"] },
+      { name: "Planos", fields: ["nome", "valor", "duração", "benefícios"] },
+      { name: "Evolução", fields: ["peso", "medidas", "frequência", "check-ins"] },
+      { name: "Pagamentos", fields: ["mensalidade", "status", "vencimento", "método"] },
     ],
   },
+
+  marketplace: {
+    slug: "marketplace",
+    label: "Marketplace",
+    objective: "Conectar vendedores e compradores com catálogo, pedidos, pagamentos e avaliações.",
+    dashboardMetrics: ["GMV do dia", "Novos vendedores", "Pedidos em aberto", "Taxa da plataforma", "Avaliações recentes"],
+    modules: [
+      { name: "Vendedores", fields: ["loja", "cnpj/cpf", "status", "avaliação", "comissão"] },
+      { name: "Compradores", fields: ["cadastro", "endereços", "histórico de pedidos"] },
+      { name: "Catálogo", fields: ["produto", "vendedor", "categoria", "preço", "estoque", "fotos"] },
+      { name: "Pedidos", fields: ["itens", "vendedor", "status", "frete", "pagamento"] },
+      { name: "Pagamentos", fields: ["split", "repasse ao vendedor", "taxa da plataforma", "estornos"] },
+      { name: "Avaliações", fields: ["nota", "comentário", "produto", "vendedor"] },
+    ],
+    extras: ["Chat comprador↔vendedor", "Anti-fraude", "Cupom da plataforma"],
+  },
 };
+
 
 /** Palavras-chave → slug do blueprint. Detecção pt-BR. */
 const NICHE_KEYWORDS: Array<{ slug: keyof typeof SAAS_NICHE_BLUEPRINTS; words: string[] }> = [
@@ -151,7 +170,9 @@ const NICHE_KEYWORDS: Array<{ slug: keyof typeof SAAS_NICHE_BLUEPRINTS; words: s
   { slug: "restaurante", words: ["restaurante", "lanchonete", "pizzaria", "hambur", "delivery de comida"] },
   { slug: "mercado", words: ["mercadinho", "mercado", "minimercado", "supermercado", "hortifruti"] },
   { slug: "academia", words: ["academia", "gym", "crossfit", "personal", "musculação", "musculacao"] },
+  { slug: "marketplace", words: ["marketplace", "multi vendedor", "multi-vendedor", "vendedores e compradores", "vendedores vendem"] },
 ];
+
 
 export function detectNiche(prompt: string): NicheBlueprint | null {
   const p = (prompt || "").toLowerCase();
@@ -246,7 +267,21 @@ const NICHE_CONTENT: Record<string, { landing: NicheLanding; seed: NicheSeed[] }
       { entity: "customers", records: [{ name: "Gabriel Nunes", phone: "+55 11 90000-5001" }, { name: "Larissa Faria", phone: "+55 11 90000-5002" }] },
     ],
   },
+  marketplace: {
+    landing: {
+      heroSubtitle: "Marketplace completo: cadastre vendedores, publique catálogo, receba pedidos e faça o split de pagamentos.",
+      benefits: ["Vendedores autônomos com painel próprio", "Catálogo unificado com busca", "Pagamento com split automático", "Avaliações e reputação por loja"],
+      features: ["Onboarding de vendedores", "Catálogo com múltiplos lojistas", "Carrinho e checkout unificado", "Split de pagamento e repasse", "Sistema de avaliações"],
+      faq: ["Como funciona o repasse aos vendedores?", "Cada vendedor tem sua vitrine?", "É possível cobrar taxa por venda?"],
+    },
+    seed: [
+      { entity: "sellers", records: [{ name: "Loja Verde", status: "aprovado", rating: 4.8 }, { name: "Studio Prata", status: "aprovado", rating: 4.6 }] },
+      { entity: "products", records: [{ title: "Camiseta orgânica", price: 89, stock: 30 }, { title: "Caneca artesanal", price: 45, stock: 60 }] },
+      { entity: "orders", records: [{ total: 134, customer_email: "cliente1@marketplace.local" }] },
+    ],
+  },
 };
+
 
 function withLandingAndSeed(bp: NicheBlueprint | undefined): NicheBlueprint | null {
   if (!bp) return null;

@@ -66,6 +66,7 @@ function breakerRecordFailure(p: ProviderId, permanent: boolean): void {
 function breakerRecordSuccess(p: ProviderId): void {
   breakers.set(p, { failures: 0, openUntil: 0 });
 }
+const registeredBrains = new Set<string>();
 
 function buildChain(taskType: TaskType): ChainEntry[] {
   const hasAnthropic = !!process.env.ANTHROPIC_API_KEY;
@@ -286,6 +287,24 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         console.warn("[ai-gateway] orchestrator log failed", (e as Error)?.message);
       }
     })();
+
+    // FASE 5.1 — Autoregistro do cérebro (fire-and-forget, dedup por sessão).
+    if (!registeredBrains.has(`${opts.brainName}::${flow}`)) {
+      registeredBrains.add(`${opts.brainName}::${flow}`);
+      void (async () => {
+        try {
+          const { registerBrain } = await import("@/lib/brain-registry.server");
+          await registerBrain({
+            brainName: opts.brainName!,
+            flow: flow!,
+            purpose: `Auto-registered on first execution (${opts.taskType})`,
+            active: true,
+          });
+        } catch (e) {
+          console.warn("[ai-gateway] brain autoregister failed", (e as Error)?.message);
+        }
+      })();
+    }
   }
 
   // FASE 5 — Brain Memory injection: prepend contexto ao system prompt.

@@ -7,8 +7,9 @@
  *
  * Nenhum projeto pode ser gerado direto do prompt: o gerador precisa da planta.
  */
-import { classifyProjectKind, type ProjectKind } from "./project-creator-directive";
+import { classifyProjectIntent } from "./project-intent-classifier";
 import { detectNiche, type NicheBlueprint } from "./saas-niche-blueprints";
+
 
 export type ProjectCategory = "saas" | "marketplace" | "app" | "internal" | "web";
 
@@ -80,15 +81,15 @@ const CATEGORY_BLUEPRINTS: Record<ProjectCategory, Partial<ProjectBlueprint>> = 
   },
 };
 
-/** Detecção da categoria via prompt (usa classifier + heurísticas). */
+/** Detecção da categoria — delega ao classificador ÚNICO. */
 export function detectCategory(prompt: string): ProjectCategory {
-  const p = (prompt || "").toLowerCase();
-  if (/\b(marketplace|multi\s*vendedor)\b/.test(p)) return "marketplace";
-  if (/\b(aplicativo|app\s+(para|mobile)|mobile)\b/.test(p)) return "app";
-  if (/\b(crm|erp|sistema\s+interno|painel\s+admin)\b/.test(p)) return "internal";
-  const kind: ProjectKind = classifyProjectKind(prompt);
-  return kind === "saas" ? "saas" : "web";
+  const intent = classifyProjectIntent(prompt);
+  if (!intent) return "web";
+  // Blueprint resolver não possui chassi "ecommerce" próprio — cai no chassi SaaS.
+  if (intent === "ecommerce") return "saas";
+  return intent;
 }
+
 
 /** Resolve o blueprint COMPLETO do projeto — chamado antes do gerador. */
 export function resolveBlueprint(prompt: string): ProjectBlueprint {
@@ -101,7 +102,7 @@ export function resolveBlueprint(prompt: string): ProjectBlueprint {
   const entidades = [...(base.entidades ?? [])];
   const relacionamentos: string[] = [];
 
-  if (niche && (categoria === "saas" || categoria === "internal")) {
+  if (niche && (categoria === "saas" || categoria === "internal" || categoria === "app" || categoria === "marketplace")) {
     // Injeta módulos e entidades do nicho.
     for (const m of niche.modules) {
       modulos.push(m.name);

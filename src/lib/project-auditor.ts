@@ -265,23 +265,31 @@ export function auditProject(input: AuditInput): AuditReport {
       (input.copy ?? []).join(" "),
     ].join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
+    // Tokens que aparecem em >=2 blueprints são genéricos (pagamentos, faturamento,
+    // clientes, agenda, etc.) — não contam como contaminação.
+    const tokenFreq = new Map<string, number>();
+    for (const bp of Object.values(SAAS_NICHE_BLUEPRINTS)) {
+      const bpTokens = new Set(
+        [
+          bp.slug, bp.label,
+          ...bp.modules.flatMap((m) => [m.name, ...(m.fields ?? [])]),
+          ...bp.dashboardMetrics,
+        ].flatMap(wordsOf).filter((t) => t.length >= 4),
+      );
+      for (const t of bpTokens) tokenFreq.set(t, (tokenFreq.get(t) ?? 0) + 1);
+    }
+
     for (const [slug, other] of Object.entries(SAAS_NICHE_BLUEPRINTS)) {
       if (slug === blueprint.slug) continue;
-      // tokens exclusivos do outro nicho (>=4 chars, específicos)
       const otherTokens = [
         other.slug, other.label,
         ...other.modules.map((m) => m.name),
         ...other.modules.flatMap((m) => m.fields ?? []),
         ...other.dashboardMetrics,
       ]
-        .flatMap((t) => wordsOf(t))
-        .filter((t) => t.length >= 4);
-      const currentTokens = new Set([
-        blueprint.slug, blueprint.label,
-        ...blueprint.modules.flatMap((m) => [m.name, ...(m.fields ?? [])]),
-        ...blueprint.dashboardMetrics,
-      ].flatMap((t) => wordsOf(t)));
-      const foreign = otherTokens.filter((t) => !currentTokens.has(t) && new RegExp(`\\b${t}\\b`).test(haystack));
+        .flatMap(wordsOf)
+        .filter((t) => t.length >= 4 && (tokenFreq.get(t) ?? 0) === 1);
+      const foreign = Array.from(new Set(otherTokens.filter((t) => new RegExp(`\\b${t}\\b`).test(haystack))));
       if (foreign.length >= 2) {
         pushCritical(
           "CROSS_NICHE_CONTAMINATION",

@@ -155,7 +155,7 @@ Todo SaaS nasce COMPLETO — nunca apenas uma tela. Obrigatório: Landing + Cada
 ESTRUTURA PADRÃO OBRIGATÓRIA DE TODO SAAS (aplicada automaticamente em qualquer nicho):
 - Todo SaaS DEVE ter as entidades base: users (auth), sessions, além das entidades específicas do nicho.
 - O fluxo canônico é: Landing pública → Cadastro (/signup) → Login (/login com layout split e área lateral informativa específica do nicho) → Dashboard premium pós-login com sidebar/header/perfil/busca/notificações/cards/gráficos/atividades.
-- Módulos e entidades devem ser ADAPTADOS AO NICHO real conforme identificado no ProjectBlueprint (ex.: academia → alunos, treinos, exercícios, planos, evolução; restaurante → pedidos, mesas, cardápio, estoque, cozinha; barbearia → clientes, agenda, serviços, profissionais; marketplace → vendedores, produtos, pedidos, pagamentos, avaliações; veterinária → pets, tutores, consultas, vacinas, prontuários). Nunca produzir spec genérico. Nunca usar exemplos de outro nicho.
+- Módulos e entidades devem ser ADAPTADOS AO NICHO real conforme identificado no ProjectBlueprint atual (consultar 'src/lib/saas-niche-blueprints.ts' → NicheBlueprint.modules/dashboardMetrics). Nunca produzir spec genérico. Nunca usar exemplos/estruturas/entidades de outro nicho como referência ou fallback.
 
 Devolva APENAS um JSON puro (sem markdown, sem comentários) com entidades, estados, fluxos e arquitetura funcional.
 NÃO devolva HTML. Páginas e navegação devem refletir o produto real solicitado, sem transformar tudo em dashboard.

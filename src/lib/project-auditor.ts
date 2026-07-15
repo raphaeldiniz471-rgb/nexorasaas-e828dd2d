@@ -62,7 +62,7 @@ export type AuditReport = {
   type: ProjectType;
   niche: string | null;
   score: number;                     // 0-100
-  status: "APPROVED" | "BLOCK_DELIVERY" | "REJECTED";
+  status: "APPROVED" | "BLOCK_DELIVERY" | "PROJECT_CONTEXT_FAILED" | "REJECTED";
   band: "ready" | "good" | "prototype" | "not_approved";
   strengths: string[];
   issues: AuditIssue[];

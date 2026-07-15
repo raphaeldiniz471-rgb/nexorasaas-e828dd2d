@@ -12,6 +12,8 @@ import { detectNiche, type NicheBlueprint } from "./saas-niche-blueprints";
 
 export type ProjectCategory = "saas" | "marketplace" | "app" | "internal" | "web";
 
+export type SaaSLayer = "marketing" | "auth" | "product";
+
 export type ProjectBlueprint = {
   tipo: "SaaS" | "Marketplace" | "Aplicativo" | "Sistema Interno" | "Website";
   categoria: ProjectCategory;
@@ -19,6 +21,7 @@ export type ProjectBlueprint = {
   publico: string;
   objetivo: string;
   camadas: string[];              // ex: ["Landing", "Auth", "App"]
+  layers: SaaSLayer[];            // R24: contrato de composição SaaS
   paginas: string[];              // rotas obrigatórias
   modulos: string[];              // áreas internas
   entidades: string[];            // tabelas do banco
@@ -26,6 +29,7 @@ export type ProjectBlueprint = {
   componentesVisuais: string[];   // dashboard, tabela, agenda...
   fluxos: string[];               // jornadas principais
 };
+
 
 /** Blueprints por categoria (SaaS/Marketplace/App/Sistema). */
 const CATEGORY_BLUEPRINTS: Record<ProjectCategory, Partial<ProjectBlueprint>> = {

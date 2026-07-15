@@ -3,6 +3,8 @@
  * Decide entre SYSTEM-FIRST (generateAndPersistSystem) e WEB/LANDING (chatBuilder).
  * Nenhuma geração acontece sem categoria.
  */
+import { classifyProjectIntent } from "./project-intent-classifier";
+
 export const SYSTEM_CATEGORIES = ["ecommerce", "saas", "dashboard", "marketplace", "internal"] as const;
 export const WEB_CATEGORIES = ["web", "landing"] as const;
 export type PipelineCategory =

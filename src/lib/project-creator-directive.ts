@@ -464,6 +464,20 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
     Códigos: MISSING_REQUIRED_PAGE/MODULE/ENTITY, UNAUTHORIZED_PAGE_CREATED,
     UNAUTHORIZED_COMPONENT_GENERATED, UNAUTHORIZED_ENTITY_CREATED.
 
+24. SAAS EM 3 CAMADAS OBRIGATÓRIAS (project-saas-layers-auditor.ts)
+    Todo SaaS é composto INSEPARAVELMENTE por três camadas:
+      • MARKETING — landing pública (hero, benefícios, funcionalidades, como funciona,
+        planos, FAQ) com CTAs "Criar conta" e "Entrar". Nunca pode ser removida.
+      • AUTH — cadastro, login e recuperação de senha. Fluxo: Landing → Criar conta
+        → Onboarding → Aplicação.
+      • PRODUCT — dashboard, navegação interna, módulos específicos do nicho e
+        configurações.
+    Blueprint SaaS DEVE conter layers=["marketing","auth","product"]. layers.length !== 3
+    → BLOCK_GENERATION. Após gerar, auditSaaSLayers(blueprint, generated) compara e
+    reprova com MISSING_SAAS_MARKETING_LAYER / MISSING_SAAS_AUTH_LAYER /
+    MISSING_SAAS_PRODUCT_LAYER se qualquer camada faltar. Um SaaS não é só landing,
+    não é só painel — é software vendável com as 3 camadas juntas.
+
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
 
 /**

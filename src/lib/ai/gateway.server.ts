@@ -191,6 +191,10 @@ async function logCall(entry: {
   attempt: number;
   errorCode?: string | null;
   costCredits?: number;
+  brain?: string | null;
+  flow?: string | null;
+  native?: boolean;
+  quality?: number | null;
 }) {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -204,6 +208,10 @@ async function logCall(entry: {
       attempt: entry.attempt,
       error_code: entry.errorCode ?? null,
       cost_credits: entry.costCredits ?? 0,
+      brain: entry.brain ?? null,
+      flow: entry.flow ?? null,
+      native: entry.native ?? false,
+      quality: entry.quality ?? null,
     } as never);
   } catch (err) {
     console.error("[ai-gateway] telemetry failed", err);

@@ -210,21 +210,15 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
        operacional real usado pelo profissional do nicho no dia a dia.
 
     A camada (b) DEVE conter:
-    - Sidebar com módulos do domínio (ex.: SaaS veterinário → Dashboard,
-      Pacientes, Tutores, Agenda, Consultas, Prontuários, Vacinação, Exames,
-      Cirurgias, Internações, Medicamentos, Estoque, Financeiro, Relatórios,
-      CRM/WhatsApp). Módulos derivados do nicho, nunca genéricos.
-    - Dashboard operacional com métricas REAIS do fluxo do profissional
-      (ex.: Consultas hoje: 12 · Vacinas próximas: 8 · Pets cadastrados:
-      1.240 · Retornos pendentes: 24 · Faturamento do mês). NUNCA KPIs
-      abstratos como "Clínicas / Veterinários / Funcionários" que descrevem
-      um marketplace do nicho em vez do dia a dia da operação.
+    - Sidebar com módulos do NicheBlueprint atual — nunca genéricos, nunca
+      copiados de outro nicho.
+    - Dashboard operacional com métricas REAIS do fluxo do profissional,
+      lidas do dashboardMetrics do NicheBlueprint atual. NUNCA KPIs abstratos
+      que descrevem um marketplace do nicho em vez do dia a dia da operação.
     - Telas CRUD específicas: cada módulo com colunas, campos, filtros e
-      ações reais do domínio (prontuário tem anamnese/diagnóstico/conduta,
-      não "descrição"; vacina tem lote/validade/reforço, não "notas").
-    - Dados simulados coerentes com o nicho (nomes de pets/raças/tutores
-      reais para vet; pratos e mesas para restaurante; cortes/barbeiros
-      para barbearia).
+      ações reais do domínio conforme definido no NicheBlueprint.
+    - Dados simulados coerentes: usar EXCLUSIVAMENTE o seed do NicheBlueprint
+      atual. Proibido usar seeds de outro nicho.
 
     PROIBIÇÕES CRÍTICAS quando o pedido é SaaS:
     - Entregar SÓ landing pública sem a aplicação interna.

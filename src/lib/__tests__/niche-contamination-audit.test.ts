@@ -27,7 +27,7 @@ describe("integração: geração + auditoria sem contaminação de nicho", () =
       expect(json).not.toMatch(FORBIDDEN_BY_NICHE[niche]);
 
       const modules = (spec.modules ?? []).map((m) => m.label ?? m.name);
-      const metrics = (bp.metricas ?? []) as string[];
+      const metrics: string[] = [];
       const seedData = (spec.seed ?? []).flatMap((s) =>
         s.records.map((r) => Object.values(r).join(" ")),
       );

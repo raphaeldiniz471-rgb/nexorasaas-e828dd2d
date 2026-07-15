@@ -89,7 +89,7 @@ export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
 
         // FASE 9.2 — se cliente não forneceu brains, tenta usar melhor equipe histórica.
         let scenarioKey = routed.key;
-        let teamSource: "learned" | "default" | "manual" = "default";
+        let teamSource: "learned" | "default" | "manual" | "explored" = "default";
         let selected: Array<{ name: string; flow: string }>;
         if (body.brains && body.brains.length > 0) {
           selected = body.brains.map((n) => ({ name: n, flow: FLOW_BY_BRAIN[n] ?? n }));

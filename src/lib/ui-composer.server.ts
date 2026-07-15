@@ -383,8 +383,9 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack):
   }
 
   const enriched = pages.map((p) =>
-    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities) },
+    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche) },
   );
+
 
   // Verificação final: página sem seções recebe fallback mínimo consistente.
   const safe = enriched.map((p) =>

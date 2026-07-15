@@ -409,8 +409,11 @@ export async function generateSystemSpec(
   const base = verdict.ok ? localSpec : generateSystemSpecLocal(prompt, category, projectBlueprint);
   // Sintetiza blueprint mínimo a partir do spec local para o UIComposer compor as telas.
   const synth = {
-    summary: "", goal: "", audience: "", businessName: base.intention?.business ?? "App",
-    niche: category ?? "saas", modules: [], navigation: [],
+    summary: projectBlueprint.objetivo ?? "", goal: projectBlueprint.objetivo ?? "", audience: projectBlueprint.publico ?? "",
+    businessName: base.intention?.business ?? "App",
+    niche: projectBlueprint.nicho ?? category ?? "saas",
+    modules: (projectBlueprint.modulos ?? []).map((name) => ({ name, purpose: name, entities: [] })),
+    navigation: [],
     pages: (base.pages ?? []).map((p) => ({ slug: p.slug, title: p.title ?? p.slug, type: p.type, module: p.entity, sections: [] })),
     kpis: [], charts: [], integrations: [], uxNotes: "",
     design: { palette: "indigo", font: "sans", density: "comfortable", layout: "sidebar" },

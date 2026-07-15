@@ -335,6 +335,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         model: getModel(provider, model),
       } as Parameters<typeof generateText>[0]);
       const latency = Date.now() - attemptStart;
+      breakerRecordSuccess(provider);
       await logCall({
         userId: opts.userId,
         taskType: opts.taskType,

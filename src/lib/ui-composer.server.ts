@@ -162,24 +162,32 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
 
   // Landing pública separada do dashboard (nunca colapsar).
   if (t === "landing" || slug === "" || slug === "home" || slug === "index" ||
-      slug === "landing" || slug === "inicio")
+      slug === "landing" || slug === "inicio") {
+    const L = niche?.landing;
+    const heroTitle = L?.heroTitle ?? page.title;
+    const heroSubtitle = L?.heroSubtitle;
     return [
-      { kind: "hero", title: page.title },
-      { kind: "benefits", title: "Benefícios" },
-      { kind: "features", title: "Recursos" },
-      { kind: "testimonials", title: "Depoimentos" },
-      { kind: "pricing", title: "Planos" },
-      { kind: "faq", title: "Perguntas frequentes" },
-      { kind: "cta", title: "Comece agora" },
-      { kind: "footer", title: "" },
+      { kind: "hero", title: heroTitle, ...(heroSubtitle ? { props: { subtitle: heroSubtitle } } : {}) } as Section,
+      { kind: "benefits", title: niche ? `Benefícios para ${niche.label.replace(/^SaaS( de| Veterinário)?\s*/i, "").trim() || "o seu negócio"}` : "Benefícios",
+        ...(L?.benefits?.length ? { props: { items: L.benefits } } : {}) } as Section,
+      { kind: "features", title: "Funcionalidades",
+        ...(L?.features?.length ? { props: { items: L.features } } : {}) } as Section,
+      { kind: "testimonials", title: "Depoimentos" } as Section,
+      { kind: "pricing", title: "Planos" } as Section,
+      { kind: "faq", title: "Perguntas frequentes",
+        ...(L?.faq?.length ? { props: { items: L.faq } } : {}) } as Section,
+      { kind: "cta", title: "Criar conta" } as Section,
+      { kind: "footer", title: "" } as Section,
     ];
+  }
   if (t === "auth" || /^(signup|login|cadastro|entrar|recuperar-senha|reset)$/.test(slug))
     return [
       { kind: "auth-split", title: page.title },
       { kind: "form", title: page.title, data: entity },
     ];
   if (t === "dashboard" || slug === "dashboard" || slug === "painel")
-    return dashboardByCategory(category, entities);
+    return dashboardByCategory(category, entities, niche);
+
   if (t === "list" || slug === "notifications" || slug === "notificacoes")
     return [
       { kind: "page-header", title: page.title, data: entity },

@@ -1313,6 +1313,8 @@ export type Database = {
           latency_ms: number | null
           master_plan: Json
           meta: Json
+          native_score: number
+          native_sources: Json
           participating_brains: string[]
           quality_score: number | null
           specialist_outputs: Json
@@ -1329,6 +1331,8 @@ export type Database = {
           latency_ms?: number | null
           master_plan?: Json
           meta?: Json
+          native_score?: number
+          native_sources?: Json
           participating_brains?: string[]
           quality_score?: number | null
           specialist_outputs?: Json
@@ -1345,6 +1349,8 @@ export type Database = {
           latency_ms?: number | null
           master_plan?: Json
           meta?: Json
+          native_score?: number
+          native_sources?: Json
           participating_brains?: string[]
           quality_score?: number | null
           specialist_outputs?: Json
@@ -1484,6 +1490,57 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_patterns: {
+        Row: {
+          active: boolean
+          brain_name: string
+          created_at: string
+          failure_count: number
+          id: string
+          keywords: string[]
+          meta: Json
+          output: string
+          quality: number
+          reuse_count: number
+          signature: string
+          success_count: number
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          active?: boolean
+          brain_name: string
+          created_at?: string
+          failure_count?: number
+          id?: string
+          keywords?: string[]
+          meta?: Json
+          output: string
+          quality?: number
+          reuse_count?: number
+          signature: string
+          success_count?: number
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          active?: boolean
+          brain_name?: string
+          created_at?: string
+          failure_count?: number
+          id?: string
+          keywords?: string[]
+          meta?: Json
+          output?: string
+          quality?: number
+          reuse_count?: number
+          signature?: string
+          success_count?: number
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
       nexora_brain_performance: {
         Row: {
           approval_rate: number
@@ -1613,6 +1670,51 @@ export type Database = {
           scope?: string
           title?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      nexora_brain_templates: {
+        Row: {
+          active: boolean
+          body: string
+          brain_name: string
+          created_at: string
+          id: string
+          keywords: string[]
+          meta: Json
+          name: string
+          quality: number
+          reuse_count: number
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          active?: boolean
+          body: string
+          brain_name: string
+          created_at?: string
+          id?: string
+          keywords?: string[]
+          meta?: Json
+          name: string
+          quality?: number
+          reuse_count?: number
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          active?: boolean
+          body?: string
+          brain_name?: string
+          created_at?: string
+          id?: string
+          keywords?: string[]
+          meta?: Json
+          name?: string
+          quality?: number
+          reuse_count?: number
+          updated_at?: string
+          version?: number
         }
         Relationships: []
       }

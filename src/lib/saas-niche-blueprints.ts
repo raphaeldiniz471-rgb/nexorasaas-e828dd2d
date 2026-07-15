@@ -267,7 +267,21 @@ const NICHE_CONTENT: Record<string, { landing: NicheLanding; seed: NicheSeed[] }
       { entity: "customers", records: [{ name: "Gabriel Nunes", phone: "+55 11 90000-5001" }, { name: "Larissa Faria", phone: "+55 11 90000-5002" }] },
     ],
   },
+  marketplace: {
+    landing: {
+      heroSubtitle: "Marketplace completo: cadastre vendedores, publique catálogo, receba pedidos e faça o split de pagamentos.",
+      benefits: ["Vendedores autônomos com painel próprio", "Catálogo unificado com busca", "Pagamento com split automático", "Avaliações e reputação por loja"],
+      features: ["Onboarding de vendedores", "Catálogo com múltiplos lojistas", "Carrinho e checkout unificado", "Split de pagamento e repasse", "Sistema de avaliações"],
+      faq: ["Como funciona o repasse aos vendedores?", "Cada vendedor tem sua vitrine?", "É possível cobrar taxa por venda?"],
+    },
+    seed: [
+      { entity: "sellers", records: [{ name: "Loja Verde", status: "aprovado", rating: 4.8 }, { name: "Studio Prata", status: "aprovado", rating: 4.6 }] },
+      { entity: "products", records: [{ title: "Camiseta orgânica", price: 89, stock: 30 }, { title: "Caneca artesanal", price: 45, stock: 60 }] },
+      { entity: "orders", records: [{ total: 134, customer_email: "cliente1@marketplace.local" }] },
+    ],
+  },
 };
+
 
 function withLandingAndSeed(bp: NicheBlueprint | undefined): NicheBlueprint | null {
   if (!bp) return null;

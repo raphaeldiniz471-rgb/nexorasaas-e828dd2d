@@ -127,10 +127,10 @@ export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
             if (outsiders[0] && outsiders[0].avg_quality >= 0.9) {
               const add = outsiders[0].brain;
               selected = [...selected, { name: add, flow: FLOW_BY_BRAIN[add] ?? add }];
-              teamSource = "explored" as never;
+              teamSource = "explored";
             } else if (insiders[0] && selected.length > 2 && insiders[0].avg_quality < 0.85) {
               selected = selected.filter((s) => s.name !== insiders[0].brain);
-              teamSource = "explored" as never;
+              teamSource = "explored";
             }
           }
         }

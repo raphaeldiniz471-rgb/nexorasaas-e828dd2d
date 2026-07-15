@@ -163,7 +163,31 @@ export function auditProject(input: AuditInput): AuditReport {
     }
   }
 
-  // ETAPA 4/5 — score
+  // ETAPA 3b — Organização de imagens (regra 18)
+  const layout = input.imageLayout;
+  if (layout) {
+    for (const key of ["benefits", "services", "features"] as const) {
+      if (layout[key] === "stacked") {
+        critical.push(
+          `IMAGE_LAYOUT_BROKEN: seção "${key}" com imagens empilhadas verticalmente. Use grid de cards (3 col desktop / 1 col mobile).`,
+        );
+        issues.push({
+          severity: "critical",
+          area: "visual",
+          message: `Imagens empilhadas em ${key} — obrigatório grid de cards.`,
+        });
+      }
+    }
+    if (layout.heroValid === false) {
+      issues.push({
+        severity: "major",
+        area: "visual",
+        message: "Hero sem conexão entre texto e imagem (split ou imagem grande abaixo do texto).",
+      });
+    }
+  }
+
+
   let score = computeScore({ issues, critical, design });
   if (saasIncomplete) score = Math.min(score, 50); // teto obrigatório
   const band = scoreBand(score);

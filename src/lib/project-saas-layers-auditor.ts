@@ -18,10 +18,19 @@ export type SaaSLayersAudit = {
 };
 
 const LAYER_REQUIREMENTS: Record<SaaSLayer, string[]> = {
-  marketing: ["Home", "Planos"],                       // landing + pricing/CTA
-  auth: ["Login", "Criar conta"],                      // signup + login
-  product: ["Dashboard", "Configurações"],             // app shell
+  marketing: ["Home", "Planos"],                                   // landing + pricing/CTA
+  auth: ["Login", "Criar conta", "Recuperar senha"],               // signup + login + reset
+  product: ["Dashboard", "Configurações"],                         // app shell
 };
+
+/** Seções mínimas da landing pública de qualquer SaaS. */
+const REQUIRED_LANDING_KINDS = [
+  "hero", "benefits", "features", "how-it-works",
+  "testimonials", "pricing", "faq", "cta",
+];
+
+/** CTAs primários proibidos na landing SaaS. */
+const FORBIDDEN_PRIMARY_CTA = /whats|whatsapp|falar (com|conosco)|fale conosco/i;
 
 const has = (list: string[], name: string) => {
   const n = name.toLowerCase();
@@ -31,15 +40,28 @@ const has = (list: string[], name: string) => {
 /** Valida se um projeto/gerado atende as 3 camadas do SaaS. */
 export function auditSaaSLayers(
   bp: Pick<ProjectBlueprint, "categoria" | "layers">,
-  generated: { pages: string[]; modules: string[] },
+  generated: {
+    pages: string[];
+    modules: string[];
+    landingSectionKinds?: string[];
+    primaryCta?: string | null;
+  },
 ): SaaSLayersAudit {
   if (bp.categoria !== "saas") return { ok: true, errors: [], checks: [] };
 
   const checks: SaaSLayerCheck[] = (["marketing", "auth", "product"] as SaaSLayer[]).map((layer) => {
     const req = LAYER_REQUIREMENTS[layer];
     const missingPages = req.filter((p) => !has(generated.pages, p));
-    const present = bp.layers.includes(layer) && missingPages.length === 0
-      && (layer !== "product" || generated.modules.length >= 1);
+    let present = bp.layers.includes(layer) && missingPages.length === 0;
+    if (layer === "product") present = present && generated.modules.length >= 1;
+    if (layer === "marketing" && generated.landingSectionKinds) {
+      const kinds = generated.landingSectionKinds.map((k) => k.toLowerCase());
+      const missingKinds = REQUIRED_LANDING_KINDS.filter((k) => !kinds.includes(k));
+      if (missingKinds.length) {
+        present = false;
+        missingPages.push(...missingKinds.map((k) => `section:${k}`));
+      }
+    }
     return { layer, present, missingPages };
   });
 
@@ -48,6 +70,9 @@ export function auditSaaSLayers(
     if (!c.present) {
       errors.push(`MISSING_SAAS_${c.layer.toUpperCase()}_LAYER`);
     }
+  }
+  if (generated.primaryCta && FORBIDDEN_PRIMARY_CTA.test(generated.primaryCta)) {
+    errors.push("FORBIDDEN_PRIMARY_CTA");
   }
   return { ok: errors.length === 0, errors, checks };
 }

@@ -24,7 +24,7 @@ const BLUEPRINT_LABEL_TO_KEYS: Record<string, ReadonlyArray<string>> = {
   "agenda": ["appointments", "calendar", "services"],
   "agendamentos": ["appointments", "calendar"],
   "servicos": ["services"], "serviços": ["services"],
-  "profissionais": ["users"], "barbeiros": ["users"], "funcionarios": ["users"], "funcionários": ["users"], "equipe": ["users"], "colaboradores": ["users"],
+  "profissionais": ["professionals"], "barbeiros": ["professionals"], "funcionarios": ["professionals"], "funcionários": ["professionals"], "equipe": ["professionals"], "colaboradores": ["professionals"],
   "financeiro": ["payments", "billing"], "pagamentos": ["payments"], "faturas": ["billing"], "receitas": ["payments", "billing"],
   "produtos": ["products", "inventory"], "catalogo": ["products"], "catálogo": ["products"],
   "pedidos": ["orders"], "carrinho": ["cart"], "estoque": ["inventory"],

@@ -17,6 +17,11 @@
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { retrieveBrainMemory } from "@/lib/brain-memory.server";
+import {
+  assembleFromComponents,
+  extractComponent,
+  updateIndependence,
+} from "@/lib/brain-knowledge-construction.server";
 
 const NATIVE_THRESHOLD = 0.6; // acima disso, dispensa fallback externo
 
@@ -48,6 +53,7 @@ export interface NativeAttempt {
   sources: Record<string, unknown>;
   patternId?: string;
   templateId?: string;
+  componentId?: string;
 }
 
 /** Tenta responder nativamente. Retorna hit=false quando o cérebro não tem material suficiente. */
@@ -63,9 +69,19 @@ export async function nativeInfer(input: {
   let output = "";
   let patternId: string | undefined;
   let templateId: string | undefined;
+  let componentId: string | undefined;
 
-  // Pattern Engine: assinatura exata.
-  const { data: pattern } = await supabaseAdmin
+  // Component Assembly (6.2): biblioteca viva do cérebro tem prioridade.
+  const asm = await assembleFromComponents({ brainName: input.brainName, task: input.task });
+  if (asm.hit) {
+    output = asm.output;
+    score += 0.55 * Math.max(0.3, asm.relevance);
+    componentId = asm.componentId;
+    sources.component = { id: asm.componentId, relevance: asm.relevance };
+  }
+
+  // Pattern Engine: assinatura exata (só se ainda não temos output de componente).
+  const { data: pattern } = output ? { data: null } : await supabaseAdmin
     .from("nexora_brain_patterns" as never)
     .select("id, output, quality, reuse_count")
     .eq("brain_name", input.brainName)
@@ -157,10 +173,11 @@ export async function nativeInfer(input: {
     sources,
     patternId,
     templateId,
+    componentId,
   };
 }
 
-/** Experience Engine: registra reuso/aprovação de padrões e templates após execução. */
+/** Experience Engine: registra reuso/aprovação de padrões, templates e componentes. */
 export async function recordExperience(input: {
   brainName: string;
   task: string;
@@ -169,6 +186,9 @@ export async function recordExperience(input: {
   success: boolean;
   usedPatternId?: string;
   usedTemplateId?: string;
+  usedComponentId?: string;
+  wasNative?: boolean;
+  category?: string;
 }): Promise<void> {
   try {
     // Atualiza contadores de reuso quando um item foi de fato usado.
@@ -226,6 +246,24 @@ export async function recordExperience(input: {
           );
       }
     }
+
+    // 6.2: Component Extraction + Independence tracking.
+    if (input.success && input.quality >= 0.7) {
+      await extractComponent({
+        brainName: input.brainName,
+        task: input.task,
+        output: input.output,
+        category: input.category,
+        quality: input.quality,
+      });
+    }
+    await updateIndependence({
+      brainName: input.brainName,
+      wasNative: !!input.wasNative,
+      usedComponent: !!input.usedComponentId,
+      usedPattern: !!input.usedPatternId,
+      usedTemplate: !!input.usedTemplateId,
+    });
   } catch (err) {
     console.warn("[native-inference] experience update failed", err);
   }

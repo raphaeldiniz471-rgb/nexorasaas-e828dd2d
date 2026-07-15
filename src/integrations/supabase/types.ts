@@ -1184,6 +1184,179 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_component_relations: {
+        Row: {
+          created_at: string
+          id: string
+          metadata: Json
+          observations: number
+          relation: string
+          source_component_id: string
+          target_component_id: string
+          updated_at: string
+          weight: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          metadata?: Json
+          observations?: number
+          relation: string
+          source_component_id: string
+          target_component_id: string
+          updated_at?: string
+          weight?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          metadata?: Json
+          observations?: number
+          relation?: string
+          source_component_id?: string
+          target_component_id?: string
+          updated_at?: string
+          weight?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_brain_component_relations_source_component_id_fkey"
+            columns: ["source_component_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_brain_components"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nexora_brain_component_relations_target_component_id_fkey"
+            columns: ["target_component_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_brain_components"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_brain_component_versions: {
+        Row: {
+          body: string
+          changelog: string | null
+          component_id: string
+          created_at: string
+          id: string
+          metadata: Json
+          quality: number
+          version: number
+        }
+        Insert: {
+          body: string
+          changelog?: string | null
+          component_id: string
+          created_at?: string
+          id?: string
+          metadata?: Json
+          quality?: number
+          version: number
+        }
+        Update: {
+          body?: string
+          changelog?: string | null
+          component_id?: string
+          created_at?: string
+          id?: string
+          metadata?: Json
+          quality?: number
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_brain_component_versions_component_id_fkey"
+            columns: ["component_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_brain_components"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_brain_components: {
+        Row: {
+          active: boolean
+          body: string
+          brain_name: string
+          category: string
+          confidence: number
+          created_at: string
+          dependencies: string[]
+          description: string | null
+          failure_count: number
+          id: string
+          inputs: Json
+          keywords: string[]
+          last_used_at: string | null
+          metadata: Json
+          name: string
+          outputs: Json
+          quality: number
+          score: number
+          signature: string | null
+          subcategory: string | null
+          success_count: number
+          updated_at: string
+          usage_count: number
+          version: number
+        }
+        Insert: {
+          active?: boolean
+          body: string
+          brain_name: string
+          category: string
+          confidence?: number
+          created_at?: string
+          dependencies?: string[]
+          description?: string | null
+          failure_count?: number
+          id?: string
+          inputs?: Json
+          keywords?: string[]
+          last_used_at?: string | null
+          metadata?: Json
+          name: string
+          outputs?: Json
+          quality?: number
+          score?: number
+          signature?: string | null
+          subcategory?: string | null
+          success_count?: number
+          updated_at?: string
+          usage_count?: number
+          version?: number
+        }
+        Update: {
+          active?: boolean
+          body?: string
+          brain_name?: string
+          category?: string
+          confidence?: number
+          created_at?: string
+          dependencies?: string[]
+          description?: string | null
+          failure_count?: number
+          id?: string
+          inputs?: Json
+          keywords?: string[]
+          last_used_at?: string | null
+          metadata?: Json
+          name?: string
+          outputs?: Json
+          quality?: number
+          score?: number
+          signature?: string | null
+          subcategory?: string | null
+          success_count?: number
+          updated_at?: string
+          usage_count?: number
+          version?: number
+        }
+        Relationships: []
+      }
       nexora_brain_confidence: {
         Row: {
           avg_quality: number
@@ -1301,6 +1474,54 @@ export type Database = {
           id?: string
           metadata?: Json
           title?: string
+        }
+        Relationships: []
+      }
+      nexora_brain_independence: {
+        Row: {
+          assembly_coverage: number
+          brain_name: string
+          component_coverage: number
+          fallback_inferences: number
+          id: string
+          independence_score: number
+          native_coverage: number
+          native_inferences: number
+          pattern_coverage: number
+          reuse_rate: number
+          template_coverage: number
+          total_inferences: number
+          updated_at: string
+        }
+        Insert: {
+          assembly_coverage?: number
+          brain_name: string
+          component_coverage?: number
+          fallback_inferences?: number
+          id?: string
+          independence_score?: number
+          native_coverage?: number
+          native_inferences?: number
+          pattern_coverage?: number
+          reuse_rate?: number
+          template_coverage?: number
+          total_inferences?: number
+          updated_at?: string
+        }
+        Update: {
+          assembly_coverage?: number
+          brain_name?: string
+          component_coverage?: number
+          fallback_inferences?: number
+          id?: string
+          independence_score?: number
+          native_coverage?: number
+          native_inferences?: number
+          pattern_coverage?: number
+          reuse_rate?: number
+          template_coverage?: number
+          total_inferences?: number
+          updated_at?: string
         }
         Relationships: []
       }

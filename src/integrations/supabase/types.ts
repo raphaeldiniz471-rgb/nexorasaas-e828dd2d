@@ -1196,6 +1196,51 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_architecture_proposals: {
+        Row: {
+          council_score: number
+          created_at: string
+          estimated_impact: number
+          gap_signal: Json
+          id: string
+          proposal_type: string
+          rationale: string | null
+          status: string
+          target: string
+          test_outcome: Json | null
+          updated_at: string
+          votes: Json
+        }
+        Insert: {
+          council_score?: number
+          created_at?: string
+          estimated_impact?: number
+          gap_signal?: Json
+          id?: string
+          proposal_type: string
+          rationale?: string | null
+          status?: string
+          target: string
+          test_outcome?: Json | null
+          updated_at?: string
+          votes?: Json
+        }
+        Update: {
+          council_score?: number
+          created_at?: string
+          estimated_impact?: number
+          gap_signal?: Json
+          id?: string
+          proposal_type?: string
+          rationale?: string | null
+          status?: string
+          target?: string
+          test_outcome?: Json | null
+          updated_at?: string
+          votes?: Json
+        }
+        Relationships: []
+      }
       nexora_brain_assemblies: {
         Row: {
           brain_id: string

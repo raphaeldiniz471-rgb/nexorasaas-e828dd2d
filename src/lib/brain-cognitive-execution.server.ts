@@ -357,13 +357,13 @@ interface Assembly {
 }
 
 function assembleFromKnowledge(
-  chain: Awaited<ReturnType<typeof buildReasoningChain>>,
+  chain: { concepts: unknown[]; blocks: unknown[]; patterns: unknown[]; confidence: number },
   d: CognitiveInput,
 ): Assembly {
   const parts = [
-    ...chain.concepts.map((c) => ({ kind: "concept", ref: c })),
-    ...chain.blocks.map((b) => ({ kind: "block", ref: b })),
-    ...chain.patterns.map((p) => ({ kind: "pattern", ref: p })),
+    ...chain.concepts.map((c: unknown) => ({ kind: "concept", ref: c })),
+    ...chain.blocks.map((b: unknown) => ({ kind: "block", ref: b })),
+    ...chain.patterns.map((p: unknown) => ({ kind: "pattern", ref: p })),
   ];
   const reuseRatio = Math.min(1, parts.length / 8);
   const nativeRatio = Math.min(

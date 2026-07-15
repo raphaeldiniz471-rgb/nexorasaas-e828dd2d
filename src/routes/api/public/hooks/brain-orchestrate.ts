@@ -394,6 +394,8 @@ export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
               ranking,
               teamStrategy: { scenarioKey, source: teamSource, brains: teamBrains },
               teamRanking: teamsRows ?? [],
+              selfEvaluation,
+
             },
             null,
             2,

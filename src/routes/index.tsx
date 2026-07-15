@@ -53,11 +53,11 @@ function Landing() {
           Plataforma all-in-one para negócios digitais
         </div>
         <h1 className="mt-6 text-4xl sm:text-5xl md:text-7xl font-bold tracking-tight text-gradient leading-[1.05]">
-          O sistema operacional<br />do seu negócio
+          Uma equipe de inteligências<br />criando seus produtos digitais
         </h1>
         <p className="mt-6 max-w-2xl mx-auto text-lg text-muted-foreground">
-          Finanças com IA, gestão de projetos, agendamentos, cursos e automação.
-          Tudo em um único painel — com a sofisticação que sua marca merece.
+          Você descreve a ideia. A Nexora ativa especialistas — Project Creator, Site Builder,
+          Creative Brain, Marketing Brain — e entrega o produto pronto para vender.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button asChild size="lg" className="glow-sm">
@@ -117,6 +117,89 @@ function Landing() {
           </ul>
           <div className="mt-8">
             <Button asChild size="lg"><Link to="/auth">Entrar na Nexora</Link></Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Como funciona */}
+      <section className="max-w-6xl mx-auto px-4 py-16">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl md:text-4xl font-bold tracking-tight">Como funciona</h2>
+          <p className="text-muted-foreground mt-2">Da ideia ao produto em minutos, não meses.</p>
+        </div>
+        <div className="grid gap-5 md:grid-cols-3">
+          {[
+            { n: "01", t: "Descreva sua ideia", d: "Um briefing simples: nicho, objetivo, público. A Nexora entende o resto." },
+            { n: "02", t: "A Nexora ativa especialistas", d: "Project Creator, Site Builder, Creative e Marketing Brains trabalham em paralelo." },
+            { n: "03", t: "Seu projeto nasce", d: "Site publicado, criativos prontos e painel de gestão — tudo entregue e editável." },
+          ].map((s) => (
+            <div key={s.n} className="card-premium rounded-2xl p-6">
+              <div className="text-sm font-mono text-primary">{s.n}</div>
+              <h3 className="mt-2 font-semibold text-lg">{s.t}</h3>
+              <p className="text-sm text-muted-foreground mt-2">{s.d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Social proof */}
+      <section className="max-w-6xl mx-auto px-4 py-16">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-center">
+          {[
+            { k: "10.0", l: "Arquitetura cognitiva" },
+            { k: "160+", l: "Módulos integrados" },
+            { k: "<60s", l: "Do briefing ao primeiro resultado" },
+            { k: "24/7", l: "Cérebros aprendendo" },
+          ].map((s) => (
+            <div key={s.l} className="card-premium rounded-2xl p-6">
+              <div className="text-3xl md:text-4xl font-bold text-gradient">{s.k}</div>
+              <div className="text-xs text-muted-foreground mt-2 uppercase tracking-wider">{s.l}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="max-w-3xl mx-auto px-4 py-16">
+        <div className="text-center mb-10">
+          <h2 className="text-3xl md:text-4xl font-bold tracking-tight">Perguntas frequentes</h2>
+        </div>
+        <div className="space-y-3">
+          {[
+            { q: "Preciso saber programar?", a: "Não. A Nexora foi feita para empreendedores. Você descreve o que quer e a IA constrói." },
+            { q: "A IA cria projetos completos?", a: "Sim. Site publicado, criativos, copy, estrutura de vendas e painel de gestão — tudo pronto." },
+            { q: "Posso editar depois?", a: "Todo projeto é editável no builder visual, com preview em tempo real." },
+            { q: "Meus projetos ficam salvos?", a: "Sim. Ficam na sua conta com versionamento automático e podem ser republicados." },
+            { q: "Posso vender os projetos criados?", a: "Sim. Os projetos são seus. Você publica em domínio próprio e monetiza como quiser." },
+          ].map((f) => (
+            <details key={f.q} className="group card-premium rounded-2xl p-5 cursor-pointer">
+              <summary className="flex items-center justify-between font-medium list-none">
+                {f.q}
+                <span className="text-primary transition-transform group-open:rotate-45 text-2xl leading-none">+</span>
+              </summary>
+              <p className="mt-3 text-sm text-muted-foreground">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* Final CTA */}
+      <section className="max-w-4xl mx-auto px-4 py-20 text-center">
+        <div className="card-premium rounded-3xl p-10 sm:p-14 relative overflow-hidden">
+          <div className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-violet-600/20 blur-[100px]" />
+          <div className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-sky-500/20 blur-[100px]" />
+          <div className="relative">
+            <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-gradient">
+              Sua próxima ideia merece nascer hoje
+            </h2>
+            <p className="mt-4 text-muted-foreground max-w-xl mx-auto">
+              Comece grátis. Sem cartão. Primeiro projeto em menos de 60 segundos.
+            </p>
+            <div className="mt-8">
+              <Button asChild size="lg" className="glow-sm">
+                <Link to="/auth">Criar meu primeiro projeto <ArrowRight className="h-4 w-4 ml-1" /></Link>
+              </Button>
+            </div>
           </div>
         </div>
       </section>

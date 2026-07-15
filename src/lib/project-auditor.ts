@@ -202,10 +202,66 @@ export function auditProject(input: AuditInput): AuditReport {
   }
 
 
+  // ETAPA 4 — GENERIC TEMPLATE / DOMAIN MISMATCH (bloqueia entrega)
+  const criticalCodes: CriticalCode[] = [];
+  const pushCritical = (code: CriticalCode, message: string) => {
+    criticalCodes.push(code);
+    critical.push(`${code}: ${message}`);
+    issues.push({ severity: "critical", area: "template", code, message });
+  };
+
+  const includesAny = (hay: string, needles: string[]) =>
+    needles.some((n) => n && hay.includes(n.toLowerCase()));
+
+  if (blueprint) {
+    const nicheTokens = [
+      blueprint.slug,
+      blueprint.label.toLowerCase(),
+      ...blueprint.modules.map((m) => m.name.toLowerCase()),
+      ...blueprint.dashboardMetrics.map((m) => m.toLowerCase()),
+    ];
+    const modulesText = (input.modules ?? []).join(" ").toLowerCase();
+    const dashText = (input.dashboardMetrics ?? []).join(" ").toLowerCase();
+    const seedText = (input.seedData ?? []).join(" ").toLowerCase();
+    const landingText = (input.landingItems ?? []).join(" ").toLowerCase();
+
+    const genericModuleNames = ["users", "roles", "permissions", "sessions", "metrics", "dashboard genérico", "generic"];
+    if ((input.modules ?? []).length && !includesAny(modulesText, nicheTokens)) {
+      pushCritical("WRONG_DOMAIN_MODULE", `Módulos entregues não pertencem ao nicho ${blueprint.label}.`);
+    }
+    if ((input.modules ?? []).every((m) => genericModuleNames.includes(m.toLowerCase()))) {
+      pushCritical("GENERIC_TEMPLATE_DETECTED", "Módulos são apenas infraestrutura genérica (users/roles/metrics).");
+    }
+    if ((input.dashboardMetrics ?? []).length && !includesAny(dashText, nicheTokens)) {
+      pushCritical("WRONG_DASHBOARD", `Dashboard não reflete KPIs de ${blueprint.label}.`);
+    }
+    if ((input.seedData ?? []).length && !includesAny(seedText, nicheTokens)) {
+      pushCritical("WRONG_SEED_DATA", `Seed data não é do nicho ${blueprint.label}.`);
+    }
+    if ((input.landingItems ?? []).length && !includesAny(landingText, nicheTokens)) {
+      pushCritical("GENERIC_TEMPLATE_DETECTED", "Landing sem itens do nicho — template padrão detectado.");
+    }
+    const wrongVisual = (input.images ?? []).some((img) => {
+      const banned = OFFTOPIC_BY_NICHE[blueprint.slug] ?? [];
+      const ctx = `${img.alt ?? ""} ${img.context ?? ""}`.toLowerCase();
+      return banned.some((w) => ctx.includes(w));
+    });
+    if (wrongVisual) pushCritical("WRONG_VISUAL_CONTEXT", `Imagens fora do contexto de ${blueprint.label}.`);
+  }
+
+  // Placeholder text detection
+  const placeholderRe = /(lorem ipsum|placeholder|texto aqui|em breve\.\.\.|todo:|sample text)/i;
+  if ((input.copy ?? []).some((t) => placeholderRe.test(t))) {
+    pushCritical("GENERIC_TEMPLATE_DETECTED", "Textos placeholders detectados (lorem ipsum / texto aqui).");
+  }
+
   let score = computeScore({ issues, critical, design });
-  if (saasIncomplete) score = Math.min(score, 50); // teto obrigatório
+  if (saasIncomplete) score = Math.min(score, 50);
+  if (criticalCodes.length) score = Math.min(score, 60);
   const band = scoreBand(score);
-  const status: AuditReport["status"] = band === "ready" ? "APPROVED" : "REJECTED";
+  const hasBlocker = criticalCodes.length > 0;
+  const status: AuditReport["status"] =
+    hasBlocker ? "BLOCK_DELIVERY" : score >= 90 && critical.length === 0 ? "APPROVED" : "REJECTED";
 
   return {
     name: extractName(input.requestedPrompt),
@@ -217,11 +273,13 @@ export function auditProject(input: AuditInput): AuditReport {
     strengths,
     issues,
     criticalErrors: critical,
+    criticalCodes,
     requiredImprovements: issues
       .filter((i) => i.severity !== "minor")
       .map((i) => `[${i.area}] ${i.message}`),
   };
 }
+
 
 function auditNiche(
   input: AuditInput,

@@ -31,33 +31,64 @@ export interface ChainEntry {
 // Lovable AI Gateway permanece PROIBIDO (mem://constraints/zero-lovable).
 const BASE_CHAINS: Record<TaskType, ChainEntry[]> = {
   simple: [
-    { provider: "gemini", model: "gemini-1.5-flash" },
+    { provider: "gemini", model: "gemini-2.5-flash" },
     { provider: "openai", model: "gpt-4o-mini" },
     { provider: "anthropic", model: "claude-3-5-haiku-20241022" },
   ],
   medium: [
-    { provider: "gemini", model: "gemini-1.5-pro" },
+    { provider: "gemini", model: "gemini-2.5-flash" },
     { provider: "openai", model: "gpt-4o-mini" },
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
   ],
   complex: [
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
     { provider: "openai", model: "gpt-4o" },
-    { provider: "gemini", model: "gemini-1.5-pro" },
+    { provider: "gemini", model: "gemini-2.5-pro" },
   ],
 };
+
+// ---------- Circuit breaker por provider (in-memory) ----------
+type BreakerState = { failures: number; openUntil: number };
+const breakers = new Map<ProviderId, BreakerState>();
+const BREAKER_THRESHOLD = 5;
+const BREAKER_COOLDOWN_MS = 60_000;
+
+function breakerOpen(p: ProviderId): boolean {
+  const b = breakers.get(p);
+  return !!b && b.openUntil > Date.now();
+}
+function breakerRecordFailure(p: ProviderId, permanent: boolean): void {
+  const b = breakers.get(p) ?? { failures: 0, openUntil: 0 };
+  b.failures += permanent ? BREAKER_THRESHOLD : 1;
+  if (b.failures >= BREAKER_THRESHOLD) b.openUntil = Date.now() + BREAKER_COOLDOWN_MS;
+  breakers.set(p, b);
+}
+function breakerRecordSuccess(p: ProviderId): void {
+  breakers.set(p, { failures: 0, openUntil: 0 });
+}
 
 function buildChain(taskType: TaskType): ChainEntry[] {
   const hasAnthropic = !!process.env.ANTHROPIC_API_KEY;
   const hasOpenAI = !!process.env.OPENAI_API_KEY;
   const hasGemini = !!process.env.GEMINI_API_KEY;
   const filtered = BASE_CHAINS[taskType].filter((e) => {
+    if (breakerOpen(e.provider)) return false;
     if (e.provider === "anthropic") return hasAnthropic;
     if (e.provider === "openai") return hasOpenAI;
     if (e.provider === "gemini") return hasGemini;
     return false;
   });
   if (filtered.length) return filtered;
+  // Fallback: se todos os breakers estão abertos, força reset para permitir recuperação.
+  const anyKey = hasAnthropic || hasOpenAI || hasGemini;
+  if (anyKey) {
+    breakers.clear();
+    return BASE_CHAINS[taskType].filter((e) =>
+      (e.provider === "anthropic" && hasAnthropic) ||
+      (e.provider === "openai" && hasOpenAI) ||
+      (e.provider === "gemini" && hasGemini),
+    );
+  }
   throw new Error(
     "[NEXORA] Nenhuma chave de IA configurada. Cadastre OPENAI_API_KEY, GEMINI_API_KEY ou ANTHROPIC_API_KEY.",
   );
@@ -304,6 +335,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         model: getModel(provider, model),
       } as Parameters<typeof generateText>[0]);
       const latency = Date.now() - attemptStart;
+      breakerRecordSuccess(provider);
       await logCall({
         userId: opts.userId,
         taskType: opts.taskType,
@@ -357,6 +389,8 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
       const latency = Date.now() - attemptStart;
       const msg = err instanceof Error ? err.message : String(err);
       console.error(`[ai-gateway] ${provider}/${model} attempt ${i + 1} failed:`, msg);
+      const permanent = isProviderBillingError(err) || /401|403|invalid.*key|unauthorized/i.test(msg);
+      breakerRecordFailure(provider, permanent);
       await logCall({
         userId: opts.userId,
         taskType: opts.taskType,
@@ -369,12 +403,21 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         costCredits: opts.costCredits,
       });
 
-      if (isProviderBillingError(err) && i < chain.length - 1) {
-        // Cota/saldo do provedor externo não é saldo Nexora do usuário; tenta o próximo provedor próprio.
-        continue;
-      }
-      if (!isTransient(err) && i < chain.length - 1) {
-        // erros não transientes (ex: schema inválido, modelo recusou) → tenta próximo provider
+      // FASE 5.0 — Cost tracking também em falha (tokens=0, mantém histórico completo).
+      try {
+        const { trackAICost } = await import("@/lib/cost-intelligence.server");
+        trackAICost({
+          flow: flow ?? "unknown",
+          brain: opts.brainName ?? null,
+          model: `${provider}/${model}`,
+          tokensInput: 0,
+          tokensOutput: 0,
+          meta: { provider, status: "error", errorCode: msg.slice(0, 200), attempts: i + 1, latencyMs: latency },
+        });
+      } catch { /* noop */ }
+
+      // Retry inteligente: erros permanentes/billing/não-transientes → pula direto pro próximo provider.
+      if ((permanent || isProviderBillingError(err) || !isTransient(err)) && i < chain.length - 1) {
         continue;
       }
       if (i < chain.length - 1) {

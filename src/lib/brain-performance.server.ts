@@ -33,12 +33,12 @@ const MAX_LOGS = 500;
 
 /** Analisa performance de um cérebro/flow a partir de quality logs. */
 export async function analyzeBrainPerformance(brainName: string, flow: string): Promise<BrainPerformance | null> {
-  // brain é armazenado dentro de meta->>'brain' (nexora_quality_logs não tem coluna dedicada).
+  // FASE 5.0 — usa coluna dedicada `brain` (com fallback via meta->>brain para registros antigos).
   const { data, error } = await supabaseAdmin
     .from("nexora_quality_logs" as never)
     .select("flow, meta, passed, score, final_score, issues")
     .eq("flow", flow)
-    .eq("meta->>brain", brainName)
+    .or(`brain.eq.${brainName},meta->>brain.eq.${brainName}`)
     .order("created_at", { ascending: false })
     .limit(MAX_LOGS);
 

@@ -2612,6 +2612,7 @@ export type Database = {
       nexora_quality_logs: {
         Row: {
           attempts: number
+          brain: string | null
           configured_semantic_weight: number | null
           configured_structural_weight: number | null
           created_at: string
@@ -2636,6 +2637,7 @@ export type Database = {
         }
         Insert: {
           attempts?: number
+          brain?: string | null
           configured_semantic_weight?: number | null
           configured_structural_weight?: number | null
           created_at?: string
@@ -2660,6 +2662,7 @@ export type Database = {
         }
         Update: {
           attempts?: number
+          brain?: string | null
           configured_semantic_weight?: number | null
           configured_structural_weight?: number | null
           created_at?: string

@@ -66,6 +66,7 @@ import { Route as ApiPublicV1AccountRouteImport } from './routes/api/public/v1/a
 import { Route as ApiPublicSystemBundleProjectIdRouteImport } from './routes/api/public/system-bundle.$projectId'
 import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/public/preview.$projectId'
 import { Route as ApiPublicHooksPerfMetricsRouteImport } from './routes/api/public/hooks/perf-metrics'
+import { Route as ApiPublicHooksBrainVerticalSelectRouteImport } from './routes/api/public/hooks/brain-vertical-select'
 import { Route as ApiPublicHooksBrainStrategicPlannerRouteImport } from './routes/api/public/hooks/brain-strategic-planner'
 import { Route as ApiPublicHooksBrainSmoke85RouteImport } from './routes/api/public/hooks/brain-smoke-8-5'
 import { Route as ApiPublicHooksBrainSelfImproveRouteImport } from './routes/api/public/hooks/brain-self-improve'
@@ -383,6 +384,12 @@ const ApiPublicHooksPerfMetricsRoute =
     path: '/api/public/hooks/perf-metrics',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksBrainVerticalSelectRoute =
+  ApiPublicHooksBrainVerticalSelectRouteImport.update({
+    id: '/api/public/hooks/brain-vertical-select',
+    path: '/api/public/hooks/brain-vertical-select',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksBrainStrategicPlannerRoute =
   ApiPublicHooksBrainStrategicPlannerRouteImport.update({
     id: '/api/public/hooks/brain-strategic-planner',
@@ -562,6 +569,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/brain-self-improve': typeof ApiPublicHooksBrainSelfImproveRoute
   '/api/public/hooks/brain-smoke-8-5': typeof ApiPublicHooksBrainSmoke85Route
   '/api/public/hooks/brain-strategic-planner': typeof ApiPublicHooksBrainStrategicPlannerRoute
+  '/api/public/hooks/brain-vertical-select': typeof ApiPublicHooksBrainVerticalSelectRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
@@ -639,6 +647,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/brain-self-improve': typeof ApiPublicHooksBrainSelfImproveRoute
   '/api/public/hooks/brain-smoke-8-5': typeof ApiPublicHooksBrainSmoke85Route
   '/api/public/hooks/brain-strategic-planner': typeof ApiPublicHooksBrainStrategicPlannerRoute
+  '/api/public/hooks/brain-vertical-select': typeof ApiPublicHooksBrainVerticalSelectRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
@@ -719,6 +728,7 @@ export interface FileRoutesById {
   '/api/public/hooks/brain-self-improve': typeof ApiPublicHooksBrainSelfImproveRoute
   '/api/public/hooks/brain-smoke-8-5': typeof ApiPublicHooksBrainSmoke85Route
   '/api/public/hooks/brain-strategic-planner': typeof ApiPublicHooksBrainStrategicPlannerRoute
+  '/api/public/hooks/brain-vertical-select': typeof ApiPublicHooksBrainVerticalSelectRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
@@ -799,6 +809,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-self-improve'
     | '/api/public/hooks/brain-smoke-8-5'
     | '/api/public/hooks/brain-strategic-planner'
+    | '/api/public/hooks/brain-vertical-select'
     | '/api/public/hooks/perf-metrics'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
@@ -876,6 +887,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-self-improve'
     | '/api/public/hooks/brain-smoke-8-5'
     | '/api/public/hooks/brain-strategic-planner'
+    | '/api/public/hooks/brain-vertical-select'
     | '/api/public/hooks/perf-metrics'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
@@ -955,6 +967,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-self-improve'
     | '/api/public/hooks/brain-smoke-8-5'
     | '/api/public/hooks/brain-strategic-planner'
+    | '/api/public/hooks/brain-vertical-select'
     | '/api/public/hooks/perf-metrics'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
@@ -1001,6 +1014,7 @@ export interface RootRouteChildren {
   ApiPublicHooksBrainSelfImproveRoute: typeof ApiPublicHooksBrainSelfImproveRoute
   ApiPublicHooksBrainSmoke85Route: typeof ApiPublicHooksBrainSmoke85Route
   ApiPublicHooksBrainStrategicPlannerRoute: typeof ApiPublicHooksBrainStrategicPlannerRoute
+  ApiPublicHooksBrainVerticalSelectRoute: typeof ApiPublicHooksBrainVerticalSelectRoute
   ApiPublicHooksPerfMetricsRoute: typeof ApiPublicHooksPerfMetricsRoute
   ApiPublicPreviewProjectIdRoute: typeof ApiPublicPreviewProjectIdRoute
   ApiPublicSystemBundleProjectIdRoute: typeof ApiPublicSystemBundleProjectIdRoute
@@ -1422,6 +1436,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksPerfMetricsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/brain-vertical-select': {
+      id: '/api/public/hooks/brain-vertical-select'
+      path: '/api/public/hooks/brain-vertical-select'
+      fullPath: '/api/public/hooks/brain-vertical-select'
+      preLoaderRoute: typeof ApiPublicHooksBrainVerticalSelectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/brain-strategic-planner': {
       id: '/api/public/hooks/brain-strategic-planner'
       path: '/api/public/hooks/brain-strategic-planner'
@@ -1704,6 +1725,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksBrainSmoke85Route: ApiPublicHooksBrainSmoke85Route,
   ApiPublicHooksBrainStrategicPlannerRoute:
     ApiPublicHooksBrainStrategicPlannerRoute,
+  ApiPublicHooksBrainVerticalSelectRoute:
+    ApiPublicHooksBrainVerticalSelectRoute,
   ApiPublicHooksPerfMetricsRoute: ApiPublicHooksPerfMetricsRoute,
   ApiPublicPreviewProjectIdRoute: ApiPublicPreviewProjectIdRoute,
   ApiPublicSystemBundleProjectIdRoute: ApiPublicSystemBundleProjectIdRoute,

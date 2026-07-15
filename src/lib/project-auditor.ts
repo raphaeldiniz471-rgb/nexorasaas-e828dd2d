@@ -155,7 +155,8 @@ export function auditProject(input: AuditInput): AuditReport {
   }
 
   // ETAPA 4/5 — score
-  const score = computeScore({ issues, critical, design });
+  let score = computeScore({ issues, critical, design });
+  if (saasIncomplete) score = Math.min(score, 50); // teto obrigatório
   const band = scoreBand(score);
   const status: AuditReport["status"] = band === "ready" ? "APPROVED" : "REJECTED";
 

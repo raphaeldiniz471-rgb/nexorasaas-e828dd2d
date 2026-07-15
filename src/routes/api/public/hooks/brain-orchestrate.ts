@@ -349,6 +349,94 @@ export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
           used_gateway: false,
         } as never);
 
+        // FASE 9.5 — Governança: proposta + regressão (compara variante x baseline).
+        let governance: {
+          proposal: null | { baseline: string; variant: string; baselineQuality: number; variantQuality: number; delta: number; decision: string; reason: string };
+        } = { proposal: null };
+        if (teamSource === "explored" && baselineHash && baselineHash !== teamHash && baselineQuality !== null) {
+          const delta = +(avgQuality - baselineQuality).toFixed(4);
+          const decision = delta >= 0.01 ? "approved" : delta <= -0.02 ? "rejected" : "trial";
+          const reason =
+            decision === "approved" ? "Variante superou baseline (>=+0.01)."
+            : decision === "rejected" ? "Regressão detectada; baseline preservada."
+            : "Diferença dentro da margem; manter em observação.";
+          await supabaseAdmin.from("nexora_brain_governance_proposals").insert({
+            scenario_key: scenarioKey,
+            baseline_hash: baselineHash,
+            variant_hash: teamHash,
+            baseline_quality: baselineQuality,
+            variant_quality: +avgQuality.toFixed(4),
+            delta,
+            decision,
+            reason,
+            meta: { participants: teamBrains } as never,
+          } as never);
+          governance = {
+            proposal: {
+              baseline: baselineHash,
+              variant: teamHash,
+              baselineQuality: +baselineQuality.toFixed(4),
+              variantQuality: +avgQuality.toFixed(4),
+              delta,
+              decision,
+              reason,
+            },
+          };
+        }
+
+        // FASE 9.5 — Especializações emergentes: brain com runs>=3 e avg>=0.95 no cenário.
+        const specializedNow: Array<{ brain: string; label: string; quality: number }> = [];
+        for (const c of contributions) {
+          if (c.confidence < 0.9) continue;
+          const { data: cRow } = await supabaseAdmin
+            .from("nexora_brain_contributions")
+            .select("runs, avg_quality, best_quality")
+            .eq("scenario_key", scenarioKey)
+            .eq("brain", c.brain)
+            .maybeSingle();
+          const cr = cRow as { runs: number; avg_quality: number; best_quality: number } | null;
+          if (cr && cr.runs >= 3 && cr.avg_quality >= 0.95) {
+            const label = `${scenarioKey}_specialist`;
+            const stability = +(1 - Math.abs(cr.best_quality - cr.avg_quality)).toFixed(3);
+            await supabaseAdmin
+              .from("nexora_brain_specializations")
+              .upsert({
+                brain: c.brain,
+                scenario_key: scenarioKey,
+                label,
+                runs: cr.runs,
+                avg_quality: +cr.avg_quality.toFixed(4),
+                stability,
+                updated_at: new Date().toISOString(),
+              } as never, { onConflict: "brain,scenario_key" });
+            specializedNow.push({ brain: c.brain, label, quality: cr.avg_quality });
+          }
+        }
+
+        const { data: specsRows } = await supabaseAdmin
+          .from("nexora_brain_specializations")
+          .select("brain, scenario_key, label, runs, avg_quality, stability")
+          .order("avg_quality", { ascending: false })
+          .limit(20);
+
+        // Reputação por cenário (maturidade).
+        const { data: matRows } = await supabaseAdmin
+          .from("nexora_brain_contributions")
+          .select("brain, scenario_key, runs, avg_quality, best_quality")
+          .gte("runs", 1);
+        const maturity: Record<string, { scenarios: number; avg: number; runs: number }> = {};
+        for (const r of (matRows ?? []) as Array<{ brain: string; scenario_key: string; runs: number; avg_quality: number }>) {
+          const m = (maturity[r.brain] ??= { scenarios: 0, avg: 0, runs: 0 });
+          m.scenarios += 1;
+          m.avg += r.avg_quality;
+          m.runs += r.runs;
+        }
+        const brainMaturity = Object.entries(maturity)
+          .map(([brain, m]) => ({ brain, scenarios: m.scenarios, runs: m.runs, avg: +(m.avg / m.scenarios).toFixed(3) }))
+          .sort((a, b) => b.avg - a.avg);
+
+
+
 
         // Team ranking global.
         const { data: teamsRows } = await supabaseAdmin

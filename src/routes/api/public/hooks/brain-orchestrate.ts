@@ -110,7 +110,31 @@ export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
           } else {
             selected = routed.brains;
           }
+
+          // FASE 9.4 — Exploração autônoma (epsilon-greedy). Com prob=0.2 e após >=3 runs
+          // testa variante: adiciona o melhor cérebro fora da equipe OU remove o pior.
+          const shouldExplore = top && top.runs >= 3 && Math.random() < 0.2;
+          if (shouldExplore) {
+            const { data: contribRows } = await supabaseAdmin
+              .from("nexora_brain_contributions")
+              .select("brain, avg_quality, runs")
+              .eq("scenario_key", routed.key)
+              .gte("runs", 1);
+            const contribs = (contribRows ?? []) as Array<{ brain: string; avg_quality: number; runs: number }>;
+            const currentNames = new Set(selected.map((s) => s.name));
+            const outsiders = contribs.filter((c) => !currentNames.has(c.brain)).sort((a, b) => b.avg_quality - a.avg_quality);
+            const insiders = contribs.filter((c) => currentNames.has(c.brain)).sort((a, b) => a.avg_quality - b.avg_quality);
+            if (outsiders[0] && outsiders[0].avg_quality >= 0.9) {
+              const add = outsiders[0].brain;
+              selected = [...selected, { name: add, flow: FLOW_BY_BRAIN[add] ?? add }];
+              teamSource = "explored" as never;
+            } else if (insiders[0] && selected.length > 2 && insiders[0].avg_quality < 0.85) {
+              selected = selected.filter((s) => s.name !== insiders[0].brain);
+              teamSource = "explored" as never;
+            }
+          }
         }
+
 
         const { composeNativeResponse } = await import("@/lib/brain-native-response.server");
 

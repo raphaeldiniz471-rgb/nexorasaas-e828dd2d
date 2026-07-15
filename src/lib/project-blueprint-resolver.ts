@@ -171,6 +171,13 @@ export function auditBlueprint(bp: ProjectBlueprint | null | undefined): Bluepri
     entidades: bp.categoria === "web" ? true : bp.entidades.length >= 3,
     fluxos: bp.fluxos.length >= 1,
     saasCamadas: bp.categoria !== "saas" || (bp.camadas.includes("Landing") && bp.camadas.includes("Auth") && bp.camadas.includes("App")),
+    // R24 — SaaS composto por 3 camadas obrigatórias.
+    saasLayers: bp.categoria !== "saas" || (
+      bp.layers.length === 3 &&
+      bp.layers.includes("marketing") &&
+      bp.layers.includes("auth") &&
+      bp.layers.includes("product")
+    ),
     nichoConsistente: !bp.nicho || bp.modulos.length >= 4,
   };
 
@@ -180,6 +187,8 @@ export function auditBlueprint(bp: ProjectBlueprint | null | undefined): Bluepri
   if (!checks.modulos) errors.push("BLUEPRINT_INCOMPLETE: módulos insuficientes.");
   if (!checks.entidades) errors.push("BLUEPRINT_INCOMPLETE: entidades insuficientes.");
   if (!checks.saasCamadas) errors.push("BLUEPRINT_INCOMPLETE: SaaS sem camadas Landing+Auth+App.");
+  if (!checks.saasLayers) errors.push("BLUEPRINT_INCOMPLETE: SaaS deve conter layers=[marketing,auth,product]. BLOCK_GENERATION.");
+
   if (!checks.nichoConsistente) warnings.push("Nicho detectado mas com poucos módulos.");
   if (!checks.fluxos) warnings.push("Nenhum fluxo declarado.");
 

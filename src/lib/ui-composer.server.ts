@@ -246,6 +246,9 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack):
 
   const entities = (spec.entities ?? []).map((e) => e.name);
   const cat = (category || "").toLowerCase();
+  // R27: resolve blueprint de nicho (Nexora niche pack) via intenção do spec.
+  const niche = resolveNicheBlueprint(spec.intention?.niche || (pack ? pack.key : null));
+
 
   const pages: BlueprintPage[] = [...(blueprint.pages ?? [])];
 

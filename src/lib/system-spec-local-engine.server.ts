@@ -20,6 +20,8 @@ import { resolveNicheBlueprint } from "./saas-niche-blueprints";
 
 
 // Mapa: label PT do blueprint → ModuleKey(s) do engine local.
+// Cobre todos os nichos suportados (academia, restaurante, barbearia, veterinária,
+// marketplace...) para que módulos do ProjectBlueprint nunca se percam.
 const BLUEPRINT_LABEL_TO_KEYS: Record<string, ReadonlyArray<string>> = {
   "clientes": ["customers"], "customers": ["customers"],
   "leads": ["contacts"], "contatos": ["contacts"], "contatos e leads": ["contacts", "customers"],
@@ -40,18 +42,47 @@ const BLUEPRINT_LABEL_TO_KEYS: Record<string, ReadonlyArray<string>> = {
   "usuarios": ["users"], "usuários": ["users"],
   "auditoria": ["audit"],
   "permissoes": ["permissions"], "permissões": ["permissions"], "papeis": ["permissions"], "papéis": ["permissions"],
+  // marketplace
+  "vendedores": ["marketplace", "users"], "compradores": ["customers"],
+  "avaliacoes": ["reports"], "avaliações": ["reports"],
 };
+
+// Mapa label PT do NicheBlueprint → nome canônico de entidade (snake_case).
+// Usado para materializar módulos de nicho (Alunos, Treinos, Pets, Mesas...)
+// como entidades reais no SystemSpec, mesmo quando não há key no MODULE_LIBRARY.
+const NICHE_MODULE_TO_ENTITY: Record<string, string> = {
+  // academia / fitness
+  "alunos": "students", "treinos": "workouts", "exercicios": "exercises", "exercícios": "exercises",
+  "planos": "memberships", "evolucao": "progress", "evolução": "progress",
+  "professores": "trainers", "avaliacoes": "assessments", "avaliações": "assessments",
+  // restaurante
+  "cardapio": "menu", "cardápio": "menu", "mesas": "tables", "cozinha": "kitchen",
+  "delivery": "deliveries",
+  // veterinária
+  "pets": "pets", "tutores": "owners", "clientes/tutores": "owners",
+  "consultas": "consultations", "vacinacao": "vaccinations", "vacinação": "vaccinations",
+  "prontuario": "medical_records", "prontuário": "medical_records",
+  "exames": "exams", "cirurgias": "surgeries", "internacoes": "hospitalizations", "internações": "hospitalizations",
+  "medicamentos": "medications",
+  // marketplace
+  "vendedores": "sellers", "compradores": "buyers", "avaliacoes_mp": "reviews",
+  // barbearia / salão
+  "servicos": "services", "serviços": "services",
+};
+
+function normLabel(s: string): string {
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+}
 
 function moduleKeysFromBlueprint(bp: ProjectBlueprint): string[] {
   const keys = new Set<string>();
-  const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
   for (const mod of bp.modulos ?? []) {
-    const n = norm(mod);
+    const n = normLabel(mod);
     const mapped = BLUEPRINT_LABEL_TO_KEYS[mod.toLowerCase().trim()] ?? BLUEPRINT_LABEL_TO_KEYS[n];
     if (mapped) mapped.forEach((k) => keys.add(k));
   }
   for (const ent of bp.entidades ?? []) {
-    const n = norm(ent);
+    const n = normLabel(ent);
     if (BLUEPRINT_LABEL_TO_KEYS[n]) BLUEPRINT_LABEL_TO_KEYS[n].forEach((k) => keys.add(k));
   }
   return [...keys];

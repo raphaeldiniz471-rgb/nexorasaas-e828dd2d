@@ -5,6 +5,7 @@ import {
   ArrowRight, Check, ShieldCheck, MessageCircle,
 } from "lucide-react";
 import { WhatsAppButton } from "@/components/whatsapp-button";
+import { LandingLeadForm } from "@/components/landing-lead-form";
 
 export const Route = createFileRoute("/")({
   component: Landing,
@@ -181,6 +182,15 @@ function Landing() {
             </details>
           ))}
         </div>
+      </section>
+
+      {/* Lead capture */}
+      <section className="max-w-4xl mx-auto px-4 py-12">
+        <div className="text-center mb-6">
+          <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Fale com um especialista</h2>
+          <p className="text-sm text-muted-foreground mt-2">Deixe seu contato e conte o que você quer construir. Retornamos em minutos.</p>
+        </div>
+        <LandingLeadForm />
       </section>
 
       {/* Final CTA */}

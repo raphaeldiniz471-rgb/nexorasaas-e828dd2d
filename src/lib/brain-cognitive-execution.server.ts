@@ -290,11 +290,7 @@ function buildPlan(d: CognitiveInput) {
 }
 
 async function pickStrategy(
-  admin: Awaited<
-    ReturnType<
-      typeof import("@/integrations/supabase/client.server")
-    >
-  >["supabaseAdmin"],
+  admin: Admin,
   brainId: string,
   taskType: string,
 ): Promise<string> {
@@ -309,11 +305,7 @@ async function pickStrategy(
 }
 
 async function buildReasoningChain(
-  admin: Awaited<
-    ReturnType<
-      typeof import("@/integrations/supabase/client.server")
-    >
-  >["supabaseAdmin"],
+  admin: Admin,
   brainId: string,
   objective: string,
   domain: string,
@@ -425,11 +417,7 @@ function improveAssembly(a: Assembly, v: Validation): Assembly {
 }
 
 async function recordStrategyOutcome(
-  admin: Awaited<
-    ReturnType<
-      typeof import("@/integrations/supabase/client.server")
-    >
-  >["supabaseAdmin"],
+  admin: Admin,
   brainId: string,
   taskType: string,
   strategy: string,
@@ -471,11 +459,7 @@ async function recordStrategyOutcome(
 }
 
 async function calibrateIndependence(
-  admin: Awaited<
-    ReturnType<
-      typeof import("@/integrations/supabase/client.server")
-    >
-  >["supabaseAdmin"],
+  admin: Admin,
   brainId: string,
   m: { confidence: number; quality: number; reuse: number; usedGateway: boolean },
 ): Promise<number> {

@@ -320,6 +320,26 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
 
     RESULTADO ESPERADO: SaaS pronto para ir ao mercado, não demo genérica.
 
+16. AUDITOR ENTERPRISE (ciclo Criador → Auditor → Correção → Final)
+    NENHUM projeto é entregue sem passar pelo auditor independente em
+    'src/lib/project-auditor.ts' (função auditProject). O auditor avalia
+    tipo, estrutura, nicho (blueprint), visual, UX, técnica e imagens.
+
+    Fluxo obrigatório:
+      1) Criador gera o projeto.
+      2) Auditor recebe { requestedPrompt, detectedType, sections,
+         dashboardMetrics, modules, hasAuth, hasDatabase, hasEmptyStates,
+         hasPermissions, images, designScore }.
+      3) Se status === "REJECTED" ou score < 90: corrigir automaticamente
+         cada item em criticalErrors + requiredImprovements e re-auditar.
+      4) Só entregar quando status === "APPROVED" (score ≥ 90).
+
+    Bandas: 90-100 pronto · 70-89 melhorias · 50-69 protótipo · <50 reprovado.
+    PROIBIDO aprovar projeto apenas por estar bonito. Aprovação exige:
+    profissional + funciona como produto real + resolve o problema do
+    nicho + estrutura correta (blueprint 100% cumprido em SaaS) +
+    imagens dentro do contexto do nicho.
+
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
 
 /**

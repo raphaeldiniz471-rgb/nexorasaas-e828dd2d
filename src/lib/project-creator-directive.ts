@@ -320,9 +320,11 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
 
     RESULTADO ESPERADO: SaaS pronto para ir ao mercado, não demo genérica.
 
-16. AUDITOR ENTERPRISE (ciclo Criador → Auditor → Correção → Final)
-    NENHUM projeto é entregue sem passar pelo auditor independente em
-    'src/lib/project-auditor.ts' (função auditProject). O auditor avalia
+16. AUDITOR ENTERPRISE + AUDITOR DE REGRAS (dupla checagem antes de entregar)
+    NENHUM projeto é entregue sem passar por DOIS auditores independentes:
+      a) 'src/lib/project-auditor.ts' → auditProject (qualidade/estrutura/nicho).
+      b) 'src/lib/project-rules-auditor.ts' → auditProjectRules (aderência
+         às regras 0–18: aplicada / parcial / ignorada).
     tipo, estrutura, nicho (blueprint), visual, UX, técnica e imagens.
 
     Fluxo obrigatório:

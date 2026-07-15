@@ -71,3 +71,22 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
    Estados canônicos: QUEUED → GENERATING_SCENES → GENERATING_AUDIO → RENDERING → UPLOADING → FINISHED.
 
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
+
+/**
+ * Classifica intenção do pedido: TIPO 1 (empresa/negócio) vs TIPO 2 (SaaS/software).
+ * Heurística por palavras-chave em pt-BR. Usar no planner antes de gerar spec.
+ */
+export type ProjectKind = "business" | "saas";
+
+const SAAS_KEYWORDS = [
+  "saas", "s.a.a.s", "software", "sistema", "plataforma", "aplicativo", "app para",
+  "ferramenta", "dashboard para", "painel para", "gestão", "gestao", "gerenciar",
+  "gerenciamento", "erp", "crm", "administrar", "controle de", "automação",
+  "automacao", "produto digital", "micro saas", "web app",
+];
+
+export function classifyProjectKind(prompt: string): ProjectKind {
+  const p = (prompt || "").toLowerCase();
+  return SAAS_KEYWORDS.some((k) => p.includes(k)) ? "saas" : "business";
+}
+

@@ -195,7 +195,7 @@ function extractJson(text: string): string {
 function assertPromptDomainSpec(_spec: SystemSpec, _prompt: string) { /* noop */ }
 
 
-async function callLLM(prompt: string, userId: string, extra = ""): Promise<SystemSpec> {
+async function callLLM(prompt: string, userId: string, extra = "", niche?: string): Promise<SystemSpec> {
   let parseError: string | null = null;
   try {
     const gate = await runWithQualityGate<SystemSpec>({
@@ -203,7 +203,7 @@ async function callLLM(prompt: string, userId: string, extra = ""): Promise<Syst
       userId,
       minScore: 70,
       maxAttempts: 2,
-      meta: { hasExtra: !!extra },
+      meta: { hasExtra: !!extra, niche: niche ?? null },
       semantic: {
         brain: "project-creator",
         objective: prompt.slice(0, 800),
@@ -229,10 +229,12 @@ async function callLLM(prompt: string, userId: string, extra = ""): Promise<Syst
           ruleCategory: "brain:projects",
           brainName: "project-creator",
           flow: "saas-generation",
+          // R31 — isolamento de memória por nicho: cross-niche retrieval proibido.
+          niche,
           useMemory: true,
           request: {
             system: SYSTEM_PROMPT + (extra ? `\n\n${extra}` : "") + reinforcement,
-            prompt: `PROMPT DO USUÁRIO:\n"""${prompt}"""\n\nATENÇÃO CRÍTICA: se o PROMPT contiver o bloco "═══ BRIEFING DO CLIENTE ═══", cada linha é uma RESTRIÇÃO OBRIGATÓRIA. Nome do negócio, paleta, funcionalidades, áreas/seções, público, objetivo, estilo, destaques e produtos informados pelo cliente DEVEM aparecer literalmente no SystemSpec (intention, entities, seed, pages, navigation, modules). Cada funcionalidade/área listada vira página, módulo ou seção real. PROIBIDO ignorar, substituir por genéricos ou inventar itens que o cliente não pediu. Devolva apenas o JSON do SystemSpec.`,
+            prompt: `PROMPT DO USUÁRIO:\n"""${prompt}"""\n\nATENÇÃO CRÍTICA: se o PROMPT contiver o bloco "═══ BRIEFING DO CLIENTE ═══", cada linha é uma RESTRIÇÃO OBRIGATÓRIA. Nome do negócio, paleta, funcionalidades, áreas/seções, público, objetivo, estilo, destaques e produtos informados pelo cliente DEVEM aparecer literalmente no SystemSpec (intention, entities, seed, pages, navigation, modules). Cada funcionalidade/área listada vira página, módulo ou seção real. PROIBIDO ignorar, substituir por genéricos ou inventar itens que o cliente não pediu.${niche ? `\n\nNICHO DO PROJETO: ${niche}. Use exclusivamente entidades/módulos/seed compatíveis com este nicho. PROIBIDO reutilizar exemplares de outros nichos.` : ""} Devolva apenas o JSON do SystemSpec.`,
             temperature: 0.2,
           },
         });

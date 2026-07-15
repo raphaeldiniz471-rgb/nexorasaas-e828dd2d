@@ -95,21 +95,44 @@ interface SpecialistOutput {
   brain: BrainName;
   output: string;
   latencyMs: number;
+  nativeScore: number;
+  nativeSources?: Record<string, unknown>;
+  patternId?: string;
+  templateId?: string;
   error?: string;
 }
 
-/** Executor: coordena chamadas em paralelo. Nunca gera conteúdo. */
+/** Executor: coordena chamadas em paralelo. Tenta nativo primeiro, LLM só como fallback. */
 async function executeSpecialists(
   task: string,
   brains: BrainName[],
   userId?: string | null,
 ): Promise<SpecialistOutput[]> {
   const specs = SPECIALISTS.filter((s) => brains.includes(s.name));
+  const { nativeInfer } = await import("@/lib/brain-native-inference.server");
   return Promise.all(
     specs.map(async (spec) => {
       const started = Date.now();
       try {
-        // Memória do cérebro
+        // 1) Brain Native Inference: tenta produzir usando conhecimento próprio.
+        const native = await nativeInfer({
+          brainName: spec.name,
+          specialty: spec.specialty,
+          task,
+        });
+        if (native.hit) {
+          return {
+            brain: spec.name,
+            output: native.output,
+            latencyMs: Date.now() - started,
+            nativeScore: native.nativeScore,
+            nativeSources: native.sources,
+            patternId: native.patternId,
+            templateId: native.templateId,
+          };
+        }
+
+        // 2) Fallback externo: aiGateway com memória do cérebro.
         const mems = await retrieveBrainMemory({
           brainName: spec.name,
           flow: spec.specialty,
@@ -123,21 +146,28 @@ async function executeSpecialists(
           taskType: spec.taskType,
           brainName: spec.name,
           flow: spec.specialty,
-          useMemory: false, // já injetamos acima
-          request: {
-            system,
-            prompt: task,
-          },
+          useMemory: false,
+          request: { system, prompt: task },
         });
-        return { brain: spec.name, output: res.text, latencyMs: Date.now() - started };
+        return {
+          brain: spec.name,
+          output: res.text,
+          latencyMs: Date.now() - started,
+          nativeScore: native.nativeScore, // parcial nativo, mas insuficiente
+          nativeSources: { ...native.sources, fallback: "aiGateway" },
+          patternId: native.patternId,
+          templateId: native.templateId,
+        };
       } catch (err) {
         return {
           brain: spec.name,
           output: "",
           latencyMs: Date.now() - started,
+          nativeScore: 0,
           error: err instanceof Error ? err.message : String(err),
         };
       }
+
     }),
   );
 }

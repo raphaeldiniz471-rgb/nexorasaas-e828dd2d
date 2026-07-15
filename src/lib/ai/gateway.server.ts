@@ -72,6 +72,7 @@ function buildChain(taskType: TaskType): ChainEntry[] {
   const hasOpenAI = !!process.env.OPENAI_API_KEY;
   const hasGemini = !!process.env.GEMINI_API_KEY;
   const filtered = BASE_CHAINS[taskType].filter((e) => {
+    if (breakerOpen(e.provider)) return false;
     if (e.provider === "anthropic") return hasAnthropic;
     if (e.provider === "openai") return hasOpenAI;
     if (e.provider === "gemini") return hasGemini;

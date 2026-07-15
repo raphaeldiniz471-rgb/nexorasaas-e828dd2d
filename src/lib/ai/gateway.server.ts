@@ -464,6 +464,9 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         latencyMs: latency,
         attempt: i + 1,
         costCredits: opts.costCredits,
+        brain: opts.brainName ?? null,
+        flow: flow ?? null,
+        native: false,
       });
 
       // FASE 5 — Cost tracking a partir do usage retornado pelo SDK.

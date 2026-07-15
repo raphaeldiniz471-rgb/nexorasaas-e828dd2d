@@ -131,16 +131,35 @@ export const SAAS_NICHE_BLUEPRINTS: Record<string, NicheBlueprint> = {
   academia: {
     slug: "academia",
     label: "SaaS de Academia",
-    objective: "Gerenciar alunos, treinos, mensalidades e frequência.",
-    dashboardMetrics: ["Alunos ativos", "Mensalidades", "Frequência", "Receita"],
+    objective: "Gerenciar alunos, treinos, planos, frequência e pagamentos.",
+    dashboardMetrics: ["Alunos ativos", "Mensalidades em dia", "Frequência semanal", "Receita", "Treinos entregues"],
     modules: [
-      { name: "Alunos", fields: ["cadastro", "plano", "histórico"] },
-      { name: "Treinos", fields: ["fichas", "exercícios", "evolução"] },
-      { name: "Financeiro", fields: ["mensalidades", "pagamentos atrasados"] },
-      { name: "Controle de acesso", fields: ["entrada de alunos", "presença"] },
+      { name: "Alunos", fields: ["cadastro", "plano", "objetivo", "medidas", "histórico"] },
+      { name: "Treinos", fields: ["ficha", "séries", "cargas", "professor responsável"] },
+      { name: "Exercícios", fields: ["nome", "grupo muscular", "vídeo", "instruções"] },
+      { name: "Planos", fields: ["nome", "valor", "duração", "benefícios"] },
+      { name: "Evolução", fields: ["peso", "medidas", "frequência", "check-ins"] },
+      { name: "Pagamentos", fields: ["mensalidade", "status", "vencimento", "método"] },
     ],
   },
+
+  marketplace: {
+    slug: "marketplace",
+    label: "Marketplace",
+    objective: "Conectar vendedores e compradores com catálogo, pedidos, pagamentos e avaliações.",
+    dashboardMetrics: ["GMV do dia", "Novos vendedores", "Pedidos em aberto", "Taxa da plataforma", "Avaliações recentes"],
+    modules: [
+      { name: "Vendedores", fields: ["loja", "cnpj/cpf", "status", "avaliação", "comissão"] },
+      { name: "Compradores", fields: ["cadastro", "endereços", "histórico de pedidos"] },
+      { name: "Catálogo", fields: ["produto", "vendedor", "categoria", "preço", "estoque", "fotos"] },
+      { name: "Pedidos", fields: ["itens", "vendedor", "status", "frete", "pagamento"] },
+      { name: "Pagamentos", fields: ["split", "repasse ao vendedor", "taxa da plataforma", "estornos"] },
+      { name: "Avaliações", fields: ["nota", "comentário", "produto", "vendedor"] },
+    ],
+    extras: ["Chat comprador↔vendedor", "Anti-fraude", "Cupom da plataforma"],
+  },
 };
+
 
 /** Palavras-chave → slug do blueprint. Detecção pt-BR. */
 const NICHE_KEYWORDS: Array<{ slug: keyof typeof SAAS_NICHE_BLUEPRINTS; words: string[] }> = [
@@ -151,7 +170,9 @@ const NICHE_KEYWORDS: Array<{ slug: keyof typeof SAAS_NICHE_BLUEPRINTS; words: s
   { slug: "restaurante", words: ["restaurante", "lanchonete", "pizzaria", "hambur", "delivery de comida"] },
   { slug: "mercado", words: ["mercadinho", "mercado", "minimercado", "supermercado", "hortifruti"] },
   { slug: "academia", words: ["academia", "gym", "crossfit", "personal", "musculação", "musculacao"] },
+  { slug: "marketplace", words: ["marketplace", "multi vendedor", "multi-vendedor", "vendedores e compradores", "vendedores vendem"] },
 ];
+
 
 export function detectNiche(prompt: string): NicheBlueprint | null {
   const p = (prompt || "").toLowerCase();

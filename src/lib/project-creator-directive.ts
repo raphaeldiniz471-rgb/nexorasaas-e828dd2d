@@ -453,6 +453,17 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
     Pergunta de consistência: "Uma equipe real construiria este produto com esta arquitetura?"
     Se não → recalcular blueprint antes de acionar o gerador.
 
+23. BLUEPRINT COMO FONTE ÚNICA DA VERDADE (project-blueprint-impl-auditor.ts)
+    Após o gerador rodar, executar auditBlueprintImplementation(blueprint, generated, qualityScore).
+    O gerador é APENAS construtor: nunca cria página/módulo/entidade fora do blueprint,
+    nunca omite itens do blueprint. Antes de criar qualquer coisa consultar o blueprint
+    (Página existe? Módulo existe? Entidade existe? Fluxo existe?). Caso contrário registrar
+    UNAUTHORIZED_COMPONENT_GENERATED. Aprovação de entrega exige TODAS:
+      blueprintApproved && missingRequiredItems===0 && unauthorizedItems===0 && qualityScore>=90.
+    Caso falhe → BLOCK_DELIVERY → correção automática → nova auditoria.
+    Códigos: MISSING_REQUIRED_PAGE/MODULE/ENTITY, UNAUTHORIZED_PAGE_CREATED,
+    UNAUTHORIZED_COMPONENT_GENERATED, UNAUTHORIZED_ENTITY_CREATED.
+
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
 
 /**

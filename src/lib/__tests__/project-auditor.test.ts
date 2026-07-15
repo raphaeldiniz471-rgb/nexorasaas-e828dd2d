@@ -52,6 +52,7 @@ describe("project-auditor — quality gates bloqueiam entregas ruins", () => {
     const r = auditProject(
       baseSaas({
         requestedPrompt: "Marketplace multi vendedor",
+        detectedType: "marketplace",
         dashboardMetrics: ["GMV do dia", "Novos vendedores", "Pedidos em aberto", "Taxa da plataforma", "Avaliações recentes"],
         modules: ["Vendedores", "Compradores", "Catálogo", "Pedidos", "Pagamentos", "Avaliações"],
         seedData: ["Vendedor Loja XPTO", "Pedido #123"],
@@ -60,6 +61,7 @@ describe("project-auditor — quality gates bloqueiam entregas ruins", () => {
     );
     expect(r.status).toBe("APPROVED");
   });
+
 
   it("App academia correto → APPROVED", () => {
     const r = auditProject(

@@ -1823,6 +1823,45 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_contributions: {
+        Row: {
+          avg_latency_ms: number
+          avg_quality: number
+          best_quality: number
+          brain: string
+          created_at: string
+          id: string
+          last_quality: number
+          runs: number
+          scenario_key: string
+          updated_at: string
+        }
+        Insert: {
+          avg_latency_ms?: number
+          avg_quality?: number
+          best_quality?: number
+          brain: string
+          created_at?: string
+          id?: string
+          last_quality?: number
+          runs?: number
+          scenario_key: string
+          updated_at?: string
+        }
+        Update: {
+          avg_latency_ms?: number
+          avg_quality?: number
+          best_quality?: number
+          brain?: string
+          created_at?: string
+          id?: string
+          last_quality?: number
+          runs?: number
+          scenario_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       nexora_brain_cross_learning: {
         Row: {
           created_at: string

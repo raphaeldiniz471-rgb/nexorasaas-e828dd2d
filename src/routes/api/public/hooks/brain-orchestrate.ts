@@ -89,7 +89,7 @@ export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
 
         // FASE 9.2 — se cliente não forneceu brains, tenta usar melhor equipe histórica.
         let scenarioKey = routed.key;
-        let teamSource: "learned" | "default" | "manual" = "default";
+        let teamSource: "learned" | "default" | "manual" | "explored" = "default";
         let selected: Array<{ name: string; flow: string }>;
         if (body.brains && body.brains.length > 0) {
           selected = body.brains.map((n) => ({ name: n, flow: FLOW_BY_BRAIN[n] ?? n }));
@@ -110,7 +110,31 @@ export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
           } else {
             selected = routed.brains;
           }
+
+          // FASE 9.4 — Exploração autônoma (epsilon-greedy). Com prob=0.2 e após >=3 runs
+          // testa variante: adiciona o melhor cérebro fora da equipe OU remove o pior.
+          const shouldExplore = top && top.runs >= 3 && Math.random() < 0.2;
+          if (shouldExplore) {
+            const { data: contribRows } = await supabaseAdmin
+              .from("nexora_brain_contributions")
+              .select("brain, avg_quality, runs")
+              .eq("scenario_key", routed.key)
+              .gte("runs", 1);
+            const contribs = (contribRows ?? []) as Array<{ brain: string; avg_quality: number; runs: number }>;
+            const currentNames = new Set(selected.map((s) => s.name));
+            const outsiders = contribs.filter((c) => !currentNames.has(c.brain)).sort((a, b) => b.avg_quality - a.avg_quality);
+            const insiders = contribs.filter((c) => currentNames.has(c.brain)).sort((a, b) => a.avg_quality - b.avg_quality);
+            if (outsiders[0] && outsiders[0].avg_quality >= 0.9) {
+              const add = outsiders[0].brain;
+              selected = [...selected, { name: add, flow: FLOW_BY_BRAIN[add] ?? add }];
+              teamSource = "explored";
+            } else if (insiders[0] && selected.length > 2 && insiders[0].avg_quality < 0.85) {
+              selected = selected.filter((s) => s.name !== insiders[0].brain);
+              teamSource = "explored";
+            }
+          }
         }
+
 
         const { composeNativeResponse } = await import("@/lib/brain-native-response.server");
 
@@ -232,6 +256,94 @@ export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
           } as never);
         }
 
+        // FASE 9.4 — Contribution learning por cérebro no cenário.
+        const { data: contribExisting } = await supabaseAdmin
+          .from("nexora_brain_contributions")
+          .select("id, brain, runs, avg_quality, best_quality, avg_latency_ms")
+          .eq("scenario_key", scenarioKey)
+          .in("brain", contributions.map((c) => c.brain));
+        const contribMap = new Map(
+          ((contribExisting ?? []) as Array<{ id: string; brain: string; runs: number; avg_quality: number; best_quality: number; avg_latency_ms: number }>).map(
+            (r) => [r.brain, r],
+          ),
+        );
+        await Promise.all(
+          contributions.map(async (c) => {
+            const prev = contribMap.get(c.brain);
+            if (prev) {
+              const newRuns = prev.runs + 1;
+              await supabaseAdmin
+                .from("nexora_brain_contributions")
+                .update({
+                  runs: newRuns,
+                  avg_quality: +((prev.avg_quality * prev.runs + c.confidence) / newRuns).toFixed(4),
+                  best_quality: Math.max(prev.best_quality, c.confidence),
+                  avg_latency_ms: +((prev.avg_latency_ms * prev.runs + c.latencyMs) / newRuns).toFixed(1),
+                  last_quality: +c.confidence.toFixed(4),
+                  updated_at: new Date().toISOString(),
+                } as never)
+                .eq("id", prev.id);
+            } else {
+              await supabaseAdmin.from("nexora_brain_contributions").insert({
+                scenario_key: scenarioKey,
+                brain: c.brain,
+                runs: 1,
+                avg_quality: +c.confidence.toFixed(4),
+                best_quality: +c.confidence.toFixed(4),
+                avg_latency_ms: c.latencyMs,
+                last_quality: +c.confidence.toFixed(4),
+              } as never);
+            }
+          }),
+        );
+
+        // Autoavaliação: melhor e pior contribuidor, sugestão de evolução.
+        const sortedByQ = contributions.slice().sort((a, b) => b.confidence - a.confidence);
+        const bestBrain = sortedByQ[0];
+        const worstBrain = sortedByQ[sortedByQ.length - 1];
+        const suggestions: string[] = [];
+        if (worstBrain && worstBrain.confidence < 0.85 && contributions.length > 2) {
+          suggestions.push(`Considerar remover ${worstBrain.brain} (q=${worstBrain.confidence.toFixed(2)}).`);
+        }
+        if (bestBrain && bestBrain.confidence >= 0.95) {
+          suggestions.push(`Reforçar peso de ${bestBrain.brain} (q=${bestBrain.confidence.toFixed(2)}).`);
+        }
+        // Descoberta: se média < 0.95, sugerir cérebro externo top do cenário.
+        if (avgQuality < 0.95) {
+          const { data: outsiderRows } = await supabaseAdmin
+            .from("nexora_brain_contributions")
+            .select("brain, avg_quality, runs")
+            .eq("scenario_key", scenarioKey)
+            .gte("runs", 1)
+            .order("avg_quality", { ascending: false })
+            .limit(5);
+          const currentSet = new Set(contributions.map((c) => c.brain));
+          const outsider = ((outsiderRows ?? []) as Array<{ brain: string; avg_quality: number; runs: number }>)
+            .find((o) => !currentSet.has(o.brain) && o.avg_quality >= avgQuality);
+          if (outsider) suggestions.push(`Testar adicionar ${outsider.brain} (histórico q=${outsider.avg_quality.toFixed(2)}).`);
+        }
+        const selfEvaluation = {
+          bestContributor: bestBrain ? { brain: bestBrain.brain, quality: bestBrain.confidence } : null,
+          worstContributor: worstBrain ? { brain: worstBrain.brain, quality: worstBrain.confidence } : null,
+          delta: bestBrain && worstBrain ? +(bestBrain.confidence - worstBrain.confidence).toFixed(3) : 0,
+          suggestions,
+        };
+
+        // Strategy Memory: registra estratégia vencedora para o cenário.
+        await supabaseAdmin.from("nexora_brain_execution_memory").insert({
+          brain_id: "brain_strategy",
+          task_ref: `strategy:${scenarioKey}`,
+          decisions: [`team=${teamHash}`, `source=${teamSource}`] as never,
+          errors: worstBrain && worstBrain.confidence < 0.85 ? [`weak:${worstBrain.brain}`] as never : [] as never,
+          improvements: suggestions as never,
+          alternatives: [] as never,
+          duration_ms: Date.now() - started,
+          quality: avgQuality,
+          confidence: avgQuality,
+          used_gateway: false,
+        } as never);
+
+
         // Team ranking global.
         const { data: teamsRows } = await supabaseAdmin
           .from("nexora_brain_teams")
@@ -282,6 +394,8 @@ export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
               ranking,
               teamStrategy: { scenarioKey, source: teamSource, brains: teamBrains },
               teamRanking: teamsRows ?? [],
+              selfEvaluation,
+
             },
             null,
             2,

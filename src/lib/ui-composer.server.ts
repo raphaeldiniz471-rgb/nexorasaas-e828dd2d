@@ -239,7 +239,12 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack):
   const navSlugs = new Set(nav.map((n) => norm((n as { route?: string }).route || (n as { label?: string }).label || "")));
 
   const expected = EXPECTED_TABS[cat] ?? [];
+  // R26: com nicho, camada de infraestrutura (usuários/permissões/métricas)
+  // não aparece no menu principal — só produto + configurações.
+  const nicheActive = !!(spec.intention?.niche && spec.intention.niche.trim());
+  const INFRA_SLUGS = new Set(["usuarios", "permissoes", "metricas", "sessoes", "logs"]);
   for (const tab of expected) {
+    if (nicheActive && INFRA_SLUGS.has(tab.slug)) continue;
     // Abas com entidade específica (regex ≠ /.*/) só são injetadas se a
     // entidade correspondente REALMENTE existir no spec. Evita herdar
     // "Assinaturas", "Faturamento", "Kanban" etc. em nichos que não pediram.

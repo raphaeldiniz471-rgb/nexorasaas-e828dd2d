@@ -66,6 +66,7 @@ function breakerRecordFailure(p: ProviderId, permanent: boolean): void {
 function breakerRecordSuccess(p: ProviderId): void {
   breakers.set(p, { failures: 0, openUntil: 0 });
 }
+const registeredBrains = new Set<string>();
 
 function buildChain(taskType: TaskType): ChainEntry[] {
   const hasAnthropic = !!process.env.ANTHROPIC_API_KEY;

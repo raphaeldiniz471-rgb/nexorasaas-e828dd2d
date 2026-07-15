@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { auditProject } from "../project-auditor";
 import { generateSystemSpecLocal } from "../system-spec-local-engine.server";
 import { resolveBlueprint } from "../project-blueprint-resolver";

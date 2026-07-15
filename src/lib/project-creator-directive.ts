@@ -160,6 +160,44 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
     demonstrar o produto. Se uma imagem não cumpre nenhuma dessas 4 funções, é
     removida. Padrão de referência: Apple / Stripe / Linear / Framer / Notion.
 
+12. DASHBOARD ESPECÍFICO POR NICHO (proibido dashboard genérico)
+    PROIBIDO reutilizar o mesmo dashboard entre projetos. Cada SaaS gera um
+    dashboard único, derivado do problema real que resolve.
+
+    Antes de gerar o dashboard, preencher internamente a arquitetura:
+      Nicho → Usuário → Fluxo de trabalho diário → Módulos → Dashboard.
+    Perguntas obrigatórias:
+      1) Qual é o nicho?
+      2) Quem usa o sistema no dia a dia?
+      3) Quais tarefas essa pessoa executa toda hora?
+      4) Que informação ela precisa para decidir agora?
+
+    O DASHBOARD PRINCIPAL mostra métricas e ações do fluxo real do nicho —
+    NÃO KPIs empresariais padrão nem gráficos financeiros descontextualizados.
+    Exemplo (SaaS veterinário): pets cadastrados, consultas de hoje, próximas
+    consultas, vacinas a vencer, alertas de retorno, últimos atendimentos,
+    clientes recentes. Financeiro entra como MÓDULO SECUNDÁRIO, nunca como
+    dashboard principal (a menos que o SaaS seja financeiro).
+
+    MÓDULOS: derivados das entidades do domínio (ex.: vet → Pacientes, Agenda,
+    Prontuário, Clientes, Vacinas, Financeiro). Cada módulo com campos e ações
+    reais do nicho — não CRUD genérico.
+
+    UI OBRIGATÓRIA: sidebar com módulos do nicho, cards de métricas específicas,
+    tabelas reais com colunas do domínio, estados vazios profissionais com CTA,
+    ações rápidas contextuais, dados simulados coerentes (nomes de pets/raças
+    reais para vet, pratos reais para restaurante, etc.).
+
+    PROIBIDO:
+    - Dashboard "admin" genérico com Users / Revenue / Orders quando o nicho
+      não é e-commerce.
+    - Gráficos decorativos sem relação com o fluxo de trabalho do usuário.
+    - Copiar layout/módulos de um projeto anterior sem re-derivar do nicho.
+    - KPIs empresariais padrão em SaaS operacional.
+
+    RESULTADO ESPERADO: parecer um produto feito por empresa especializada
+    NAQUELE segmento, não um template reutilizado.
+
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
 
 /**

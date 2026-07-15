@@ -46,7 +46,9 @@ export type CriticalCode =
   | "WRONG_DOMAIN_MODULE"
   | "WRONG_DASHBOARD"
   | "WRONG_SEED_DATA"
-  | "WRONG_VISUAL_CONTEXT";
+  | "WRONG_VISUAL_CONTEXT"
+  | "PROJECT_CONTEXT_FAILED"
+  | "CROSS_NICHE_CONTAMINATION";
 
 export type AuditIssue = {
   severity: "critical" | "major" | "minor";

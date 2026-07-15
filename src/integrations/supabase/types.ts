@@ -2203,6 +2203,57 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_evolution_hypotheses: {
+        Row: {
+          confidence: number
+          created_at: string
+          hypothesis: string
+          id: string
+          impact: number
+          meta: Json
+          positives: number
+          quality_after: number
+          quality_before: number
+          scenario_key: string
+          status: string
+          target: string
+          tests: number
+          updated_at: string
+        }
+        Insert: {
+          confidence?: number
+          created_at?: string
+          hypothesis: string
+          id?: string
+          impact?: number
+          meta?: Json
+          positives?: number
+          quality_after?: number
+          quality_before?: number
+          scenario_key: string
+          status?: string
+          target: string
+          tests?: number
+          updated_at?: string
+        }
+        Update: {
+          confidence?: number
+          created_at?: string
+          hypothesis?: string
+          id?: string
+          impact?: number
+          meta?: Json
+          positives?: number
+          quality_after?: number
+          quality_before?: number
+          scenario_key?: string
+          status?: string
+          target?: string
+          tests?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       nexora_brain_execution_memory: {
         Row: {
           alternatives: Json
@@ -4471,6 +4522,7 @@ export type Database = {
           runs: number
           scenario_key: string
           stability: number
+          tier: string
           updated_at: string
         }
         Insert: {
@@ -4482,6 +4534,7 @@ export type Database = {
           runs?: number
           scenario_key: string
           stability?: number
+          tier?: string
           updated_at?: string
         }
         Update: {
@@ -4493,6 +4546,7 @@ export type Database = {
           runs?: number
           scenario_key?: string
           stability?: number
+          tier?: string
           updated_at?: string
         }
         Relationships: []

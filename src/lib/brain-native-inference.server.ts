@@ -173,10 +173,11 @@ export async function nativeInfer(input: {
     sources,
     patternId,
     templateId,
+    componentId,
   };
 }
 
-/** Experience Engine: registra reuso/aprovação de padrões e templates após execução. */
+/** Experience Engine: registra reuso/aprovação de padrões, templates e componentes. */
 export async function recordExperience(input: {
   brainName: string;
   task: string;
@@ -185,6 +186,9 @@ export async function recordExperience(input: {
   success: boolean;
   usedPatternId?: string;
   usedTemplateId?: string;
+  usedComponentId?: string;
+  wasNative?: boolean;
+  category?: string;
 }): Promise<void> {
   try {
     // Atualiza contadores de reuso quando um item foi de fato usado.

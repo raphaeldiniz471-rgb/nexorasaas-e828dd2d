@@ -238,6 +238,7 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
     await supabaseAdmin.from("nexora_quality_logs").insert({
       user_id: opts.userId,
       flow: opts.flow,
+      brain: (opts.meta as { brain?: string } | undefined)?.brain ?? null,
       project_id: opts.projectId ?? null,
       score: report.score,
       passed,

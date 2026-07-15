@@ -30,6 +30,7 @@ function CreditosPage() {
   const purFn = useServerFn(listPurchases);
   const ledFn = useServerFn(listLedger);
   const checkoutFn = useServerFn(createCreditCheckout);
+  const reconcileFn = useServerFn(reconcileMpPayments);
 
   const state = useQuery({ queryKey: ["credits-state"], queryFn: () => stateFn(), refetchInterval: 15000 });
   const packages = useQuery({ queryKey: ["credit-packages"], queryFn: () => pkgFn() });
@@ -38,9 +39,21 @@ function CreditosPage() {
 
   const [, force] = useState(0);
   useEffect(() => {
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("status") === "ok") {
+      reconcileFn().then((r) => {
+        if (r?.updated > 0) {
+          toast.success("✅ Créditos liberados!");
+          purchases.refetch();
+          state.refetch();
+          ledger.refetch();
+        }
+      }).catch(() => { /* silencioso */ });
+    }
     const i = setInterval(() => force((x) => x + 1), 1000);
     return () => clearInterval(i);
+     
   }, []);
+
 
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const buy = async (id: string) => {

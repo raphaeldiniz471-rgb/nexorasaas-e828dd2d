@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { createMpCheckout } from "@/lib/mp.functions";
+import { createMpCheckout, reconcileMpPayments } from "@/lib/mp.functions";
 
 export const Route = createFileRoute("/_authenticated/planos")({
   component: PlanosPage,

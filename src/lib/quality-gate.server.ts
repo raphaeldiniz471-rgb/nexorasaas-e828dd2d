@@ -692,6 +692,7 @@ export async function logQualityFallback(entry: QualityFallbackLog): Promise<voi
     await supabaseAdmin.from("nexora_quality_logs").insert({
       user_id: entry.userId,
       flow: entry.flow,
+      brain: (entry.meta as { brain?: string } | undefined)?.brain ?? null,
       project_id: entry.projectId ?? null,
       score: entry.score ?? 0,
       passed: false,

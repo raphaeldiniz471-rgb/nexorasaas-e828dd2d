@@ -426,6 +426,19 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
     BLUEPRINT_INCOMPLETE, AUDITOR_NOT_BLOCKING, DIRECTIVE_NOT_LOADED
     ou SAAS_TEMPLATE_MISSING. Só depois corrigir o ponto exato.
 
+21. CLASSIFICAÇÃO POR INTENÇÃO ANTES DE KEYWORDS (correção do roteador)
+    Ordem obrigatória (pipeline-router.ts → inferPipelineCategory):
+      Prompt → Classificador de intenção → Tipo do projeto → Blueprint → Pipeline → Templates.
+    1º TIPO DE PRODUTO (prioridade máxima): SaaS · Aplicativo · Marketplace · Sistema · Plataforma.
+       Se qualquer termo desses aparecer, o projeto NUNCA é landing pura.
+    2º OBJETIVO/CAMADA: "página de vendas de um SaaS" → tipo=SaaS, camada=landing pública do SaaS
+       (NÃO tipo=Landing Page).
+    CONFLITO: "SaaS/plataforma/sistema/aplicativo/marketplace" + "landing/página de vendas/site"
+       → escolher o produto digital; a landing vira sub-rota pública dele.
+    Testes de aceitação (ambos → pipeline=saas):
+      • "Crie um SaaS de barbearia"
+      • "Crie uma página de vendas para meu SaaS de barbearia"
+
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
 
 /**

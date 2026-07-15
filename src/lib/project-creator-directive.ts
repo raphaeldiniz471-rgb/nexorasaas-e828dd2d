@@ -276,8 +276,8 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
       5) Componentes necessários para ESSE tipo de projeto?
 
     TESTE DE CADA IMAGEM: "Esta imagem ajuda o usuário a entender o produto?"
-    Se não, remover. Ex.: SaaS veterinário nunca leva foto de comida ou
-    escritório corporativo — leva veterinário, pets, clínica, equipamentos.
+    Se não, remover. As imagens seguem SEMPRE o nicho do ProjectBlueprint atual
+    (nunca imagens de outro nicho por herança de exemplo).
 
     ENTREGA FINAL sempre = Produto + Experiência + Funcionalidade + Conversão.
     Nunca apenas demonstração visual. O resultado deve parecer produto real

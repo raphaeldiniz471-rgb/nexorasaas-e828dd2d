@@ -19,13 +19,12 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
    Quando TIPO 2, o projeto DEVE conter obrigatoriamente:
    a) Produto digital: nome do SaaS, proposta de valor, público usuário, dor resolvida, diferencial.
    b) Aplicação funcional: dashboard, área autenticada, perfil, configurações, navegação interna.
-   c) Módulos específicos do nicho (ex.: SaaS vet → Pacientes, Tutores, Agenda, Prontuário,
-      Vacinas, Financeiro, Assistente IA).
+   c) Módulos específicos do nicho — derivados EXCLUSIVAMENTE do ProjectBlueprint
+      atual (nunca de exemplos de outro nicho).
    d) Banco de dados relacional: users, organizations + entidades do domínio com relações.
    e) Experiência SaaS: dashboard premium, estados vazios, componentes reutilizáveis, responsivo.
-   f) Landing vende o SOFTWARE, não o negócio. ❌ "Banho e tosa para seu pet"
-      ✅ "Gerencie sua clínica veterinária em uma plataforma inteligente".
-      Estrutura da landing: dor → solução SaaS → funcionalidades → demo do sistema → planos → CTA.
+   f) Landing vende o SOFTWARE, não o negócio. Estrutura da landing: dor → solução SaaS →
+      funcionalidades → demo do sistema → planos → CTA. Copy sempre derivada do nicho do blueprint.
    g) Imagens/criativos: priorizar interfaces, dashboards, telas do produto, profissionais usando
       tecnologia. Evitar fotos genéricas do nicho que pareçam empresa tradicional.
    PROIBIDO em TIPO 2: entregar apenas landing page sem sistema funcional.

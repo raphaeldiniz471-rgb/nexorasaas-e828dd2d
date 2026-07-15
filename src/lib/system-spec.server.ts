@@ -286,10 +286,8 @@ export async function generateSystemSpec(
   const { generateSystemSpecLocal } = await import("./system-spec-local-engine.server");
   const { validateSystemSpec } = await import("./system-spec-validator.server");
 
-  // Sempre temos um spec local pronto para mesclar/fallback (garante manifest mínimo).
-  const localSpec = generateSystemSpecLocal(prompt, category);
-
-  // V3 — Regra 22/23: ProjectBlueprint é a FONTE DE VERDADE, resolvido ANTES do planBlueprint.
+  // V3 — Regra 22/23/25: ProjectBlueprint é a FONTE DE VERDADE, resolvido ANTES
+  // de qualquer geração local. O fallback local também recebe o blueprint.
   const { resolveBlueprint, auditBlueprint, renderBlueprint } = await import("./project-blueprint-resolver");
   const projectBlueprint = resolveBlueprint(prompt);
   const projectBlueprintAudit = auditBlueprint(projectBlueprint);
@@ -304,6 +302,9 @@ export async function generateSystemSpec(
     throw err;
   }
   const projectBlueprintDirective = renderBlueprint(projectBlueprint);
+
+  // Spec local baseado no ProjectBlueprint (nunca genérico, nunca VetFlow hardcoded).
+  const localSpec = generateSystemSpecLocal(prompt, category, projectBlueprint);
 
   // V3 — etapa de planejamento (Blueprint) recebe o ProjectBlueprint como contrato.
   const { planBlueprint, blueprintToDirective } = await import("./system-blueprint.server");

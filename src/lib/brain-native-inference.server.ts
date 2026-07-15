@@ -173,7 +173,7 @@ export async function recordExperience(input: {
   try {
     // Atualiza contadores de reuso quando um item foi de fato usado.
     if (input.usedPatternId) {
-      await supabaseAdmin.rpc("nx_touch_pattern" as never, {} as never).then(() => undefined).catch(() => undefined);
+      
       const { data: cur } = await supabaseAdmin
         .from("nexora_brain_patterns" as never)
         .select("reuse_count, success_count, failure_count, quality")

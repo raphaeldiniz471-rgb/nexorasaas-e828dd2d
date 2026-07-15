@@ -558,6 +558,9 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         attempt: i + 1,
         errorCode: msg.slice(0, 200),
         costCredits: opts.costCredits,
+        brain: opts.brainName ?? null,
+        flow: flow ?? null,
+        native: false,
       });
 
       // FASE 5.0 — Cost tracking também em falha (tokens=0, mantém histórico completo).

@@ -42,7 +42,7 @@ interface CognitiveResult {
   planId: string | null;
   chainId: string | null;
   assemblyId: string | null;
-  output: Json;
+  output: unknown;
   confidence: number;
   quality: number;
   iterations: number;
@@ -50,6 +50,10 @@ interface CognitiveResult {
   independenceScore: number;
   reasoning: string[];
 }
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Admin = any;
+
 
 // ---------------------------------------------------------------------------
 // Server function principal — pipeline cognitivo completo

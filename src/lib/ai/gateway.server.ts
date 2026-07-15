@@ -331,6 +331,28 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
     }
   }
 
+  // FASE 7.6 — Brain Runtime primeiro (fire-and-forget: registra trace, memória e KPI).
+  if (opts.brainName && flow) {
+    void (async () => {
+      try {
+        const { runBrainRuntime } = await import("@/lib/brain-runtime.server");
+        const prompt = (opts.request as { prompt?: string }).prompt ?? "";
+        await runBrainRuntime({
+          data: {
+            brainId: `brain_${opts.brainName!.toLowerCase().replace(/\s+/g, "_")}`,
+            taskRef: flow!,
+            objective: typeof prompt === "string" ? prompt.slice(0, 500) : flow!,
+            domain: opts.ruleCategory ?? flow!,
+            context: { niche: opts.niche, projectId: opts.projectId },
+            allowFallback: false,
+          },
+        });
+      } catch (e) {
+        console.warn("[ai-gateway] brain runtime trace failed", (e as Error)?.message);
+      }
+    })();
+  }
+
   const ck = opts.cacheable ? cacheKey(opts.taskType, requestBody) : null;
   if (ck) {
     const hit = cacheGet(ck);
@@ -341,6 +363,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
 
   const chain = opts.chain ?? buildChain(opts.taskType);
   if (!chain.length) throw new Error("ai-gateway: nenhum provider configurado");
+
 
   let lastErr: unknown;
   const startedAt = Date.now();

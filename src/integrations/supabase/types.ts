@@ -2466,6 +2466,51 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_governance_proposals: {
+        Row: {
+          baseline_hash: string
+          baseline_quality: number
+          created_at: string
+          decision: string
+          delta: number
+          id: string
+          meta: Json
+          reason: string | null
+          scenario_key: string
+          updated_at: string
+          variant_hash: string
+          variant_quality: number
+        }
+        Insert: {
+          baseline_hash: string
+          baseline_quality?: number
+          created_at?: string
+          decision?: string
+          delta?: number
+          id?: string
+          meta?: Json
+          reason?: string | null
+          scenario_key: string
+          updated_at?: string
+          variant_hash: string
+          variant_quality?: number
+        }
+        Update: {
+          baseline_hash?: string
+          baseline_quality?: number
+          created_at?: string
+          decision?: string
+          delta?: number
+          id?: string
+          meta?: Json
+          reason?: string | null
+          scenario_key?: string
+          updated_at?: string
+          variant_hash?: string
+          variant_quality?: number
+        }
+        Relationships: []
+      }
       nexora_brain_hierarchical_memory: {
         Row: {
           access_count: number
@@ -4413,6 +4458,42 @@ export type Database = {
           parent_brain?: string | null
           proposed_name?: string
           status?: string
+        }
+        Relationships: []
+      }
+      nexora_brain_specializations: {
+        Row: {
+          avg_quality: number
+          brain: string
+          created_at: string
+          id: string
+          label: string
+          runs: number
+          scenario_key: string
+          stability: number
+          updated_at: string
+        }
+        Insert: {
+          avg_quality?: number
+          brain: string
+          created_at?: string
+          id?: string
+          label: string
+          runs?: number
+          scenario_key: string
+          stability?: number
+          updated_at?: string
+        }
+        Update: {
+          avg_quality?: number
+          brain?: string
+          created_at?: string
+          id?: string
+          label?: string
+          runs?: number
+          scenario_key?: string
+          stability?: number
+          updated_at?: string
         }
         Relationships: []
       }

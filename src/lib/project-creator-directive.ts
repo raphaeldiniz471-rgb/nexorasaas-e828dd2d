@@ -173,19 +173,17 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
 
     O DASHBOARD PRINCIPAL mostra métricas e ações do fluxo real do nicho —
     NÃO KPIs empresariais padrão nem gráficos financeiros descontextualizados.
-    Exemplo (SaaS veterinário): pets cadastrados, consultas de hoje, próximas
-    consultas, vacinas a vencer, alertas de retorno, últimos atendimentos,
-    clientes recentes. Financeiro entra como MÓDULO SECUNDÁRIO, nunca como
-    dashboard principal (a menos que o SaaS seja financeiro).
+    As métricas vêm SEMPRE do NicheBlueprint atual (dashboardMetrics), nunca
+    de exemplos de outro nicho. Financeiro entra como MÓDULO SECUNDÁRIO,
+    nunca como dashboard principal (a menos que o SaaS seja financeiro).
 
-    MÓDULOS: derivados das entidades do domínio (ex.: vet → Pacientes, Agenda,
-    Prontuário, Clientes, Vacinas, Financeiro). Cada módulo com campos e ações
-    reais do nicho — não CRUD genérico.
+    MÓDULOS: derivados das entidades do NicheBlueprint atual. Cada módulo
+    com campos e ações reais do nicho — não CRUD genérico.
 
     UI OBRIGATÓRIA: sidebar com módulos do nicho, cards de métricas específicas,
     tabelas reais com colunas do domínio, estados vazios profissionais com CTA,
-    ações rápidas contextuais, dados simulados coerentes (nomes de pets/raças
-    reais para vet, pratos reais para restaurante, etc.).
+    ações rápidas contextuais, dados simulados coerentes com o NicheBlueprint
+    atual (seed do próprio nicho, nunca de outro).
 
     PROIBIDO:
     - Dashboard "admin" genérico com Users / Revenue / Orders quando o nicho

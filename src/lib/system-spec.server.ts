@@ -406,7 +406,7 @@ export async function generateSystemSpec(
 
   // Fallback: engine local determinístico (já é completo por construção).
   const verdict = validateSystemSpec(localSpec);
-  const base = verdict.ok ? localSpec : generateSystemSpecLocal(prompt, "saas");
+  const base = verdict.ok ? localSpec : generateSystemSpecLocal(prompt, category, projectBlueprint);
   // Sintetiza blueprint mínimo a partir do spec local para o UIComposer compor as telas.
   const synth = {
     summary: "", goal: "", audience: "", businessName: base.intention?.business ?? "App",

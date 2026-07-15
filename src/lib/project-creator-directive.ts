@@ -478,6 +478,21 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
     MISSING_SAAS_PRODUCT_LAYER se qualquer camada faltar. Um SaaS não é só landing,
     não é só painel — é software vendável com as 3 camadas juntas.
 
+25. VISUAL BLUEPRINT OBRIGATÓRIO EM LANDINGS (project-visual-blueprint.ts)
+    Fluxo: Classificador → Blueprint de produto → resolveVisualBlueprint() →
+    auditoria → Gerador → auditVisualBlueprintImplementation() → entrega.
+    Toda landing SaaS deve conter: hero (split texto+mockup do produto),
+    benefits (grid de cards), features (layout alternado img/texto),
+    how_it_works (fluxo numerado 01/02/03 com ícones), trust (prova social),
+    cta_final (fechamento com CTA). Nunca duas seções seguidas com o mesmo
+    layout. Toda imagem carrega metadados { purpose, section, context,
+    relationship }. Proibido: pessoa aleatória no hero, imagem genérica
+    repetida entre seções, imagens empilhadas verticalmente, imagem sem
+    relação com o nicho, imagem apenas para preencher espaço. Aprovação:
+    VisualBlueprint existe && seções obrigatórias presentes && imagens
+    seguem estratégia && visualScore >= 90 — senão BLOCK_DELIVERY /
+    VISUAL_BLUEPRINT_FAILED.
+
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
 
 /**

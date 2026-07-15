@@ -351,7 +351,7 @@ async function buildReasoningChain(
 
 interface Assembly {
   components: unknown[];
-  output: Json;
+  output: { objective?: string; composed?: number; strategy?: string; improved?: boolean; issues_fixed?: number };
   reuseRatio: number;
   nativeRatio: number;
 }

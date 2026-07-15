@@ -39,7 +39,7 @@ describe("project-auditor — quality gates bloqueiam entregas ruins", () => {
       baseSaas({
         requestedPrompt: "SaaS de barbearia",
         dashboardMetrics: ["Agendamentos", "Clientes", "Receita"],
-        modules: ["Clientes", "Agenda", "Serviços", "Profissionais"],
+        modules: ["Clientes", "Agenda", "Serviços", "Equipe", "Financeiro"],
         seedData: ["Corte social", "Barba na régua"],
         landingItems: ["agenda de barbearia"],
       }),
@@ -51,8 +51,8 @@ describe("project-auditor — quality gates bloqueiam entregas ruins", () => {
     const r = auditProject(
       baseSaas({
         requestedPrompt: "Marketplace multi vendedor",
-        dashboardMetrics: ["GMV do dia", "Novos vendedores", "Pedidos em aberto"],
-        modules: ["Vendedores", "Catálogo", "Pedidos", "Avaliações"],
+        dashboardMetrics: ["GMV do dia", "Novos vendedores", "Pedidos em aberto", "Taxa da plataforma", "Avaliações recentes"],
+        modules: ["Vendedores", "Compradores", "Catálogo", "Pedidos", "Pagamentos", "Avaliações"],
         seedData: ["Vendedor Loja XPTO", "Pedido #123"],
         landingItems: ["multi vendedor", "vendedores e compradores"],
       }),
@@ -64,14 +64,15 @@ describe("project-auditor — quality gates bloqueiam entregas ruins", () => {
     const r = auditProject(
       baseSaas({
         requestedPrompt: "SaaS de academia",
-        dashboardMetrics: ["Alunos ativos", "Mensalidades em dia", "Frequência semanal"],
-        modules: ["Alunos", "Treinos", "Pagamentos"],
+        dashboardMetrics: ["Alunos ativos", "Mensalidades em dia", "Frequência semanal", "Receita", "Treinos entregues"],
+        modules: ["Alunos", "Treinos", "Exercícios", "Planos", "Evolução", "Pagamentos"],
         seedData: ["Aluno João - musculação"],
         landingItems: ["gestão de academia"],
       }),
     );
     expect(r.status).toBe("APPROVED");
   });
+
 
   it("Barbearia com módulos genéricos → BLOCK_DELIVERY (WRONG_DOMAIN_MODULE)", () => {
     const r = auditProject(

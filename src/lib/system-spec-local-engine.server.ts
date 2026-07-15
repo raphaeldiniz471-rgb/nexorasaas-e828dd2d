@@ -15,6 +15,45 @@
  *     → Validação e complementação automática
  */
 import type { SystemSpec, SystemType } from "./system-spec.server";
+import type { ProjectBlueprint } from "./project-blueprint-resolver";
+
+// Mapa: label PT do blueprint → ModuleKey(s) do engine local.
+const BLUEPRINT_LABEL_TO_KEYS: Record<string, ReadonlyArray<string>> = {
+  "clientes": ["customers"], "customers": ["customers"],
+  "leads": ["contacts"], "contatos": ["contacts"], "contatos e leads": ["contacts", "customers"],
+  "agenda": ["appointments", "calendar", "services"],
+  "agendamentos": ["appointments", "calendar"],
+  "servicos": ["services"], "serviços": ["services"],
+  "profissionais": ["users"], "barbeiros": ["users"], "funcionarios": ["users"], "funcionários": ["users"], "equipe": ["users"], "colaboradores": ["users"],
+  "financeiro": ["payments", "billing"], "pagamentos": ["payments"], "faturas": ["billing"], "receitas": ["payments", "billing"],
+  "produtos": ["products", "inventory"], "catalogo": ["products"], "catálogo": ["products"],
+  "pedidos": ["orders"], "carrinho": ["cart"], "estoque": ["inventory"],
+  "assinaturas": ["subscriptions", "billing"], "planos": ["plans"],
+  "relatorios": ["reports"], "relatórios": ["reports"],
+  "dashboard": ["dashboard"], "dashboard operacional": ["dashboard"],
+  "perfil": ["profile"], "configuracoes": ["settings"], "configurações": ["settings"],
+  "notificacoes": ["notifications"], "notificações": ["notifications"],
+  "mensagens": ["messages"], "chat": ["messages"], "conversas": ["messages"],
+  "arquivos": ["files"], "documentos": ["files"], "midia": ["files"], "mídia": ["files"],
+  "usuarios": ["users"], "usuários": ["users"],
+  "auditoria": ["audit"],
+  "permissoes": ["permissions"], "permissões": ["permissions"], "papeis": ["permissions"], "papéis": ["permissions"],
+};
+
+function moduleKeysFromBlueprint(bp: ProjectBlueprint): string[] {
+  const keys = new Set<string>();
+  const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  for (const mod of bp.modulos ?? []) {
+    const n = norm(mod);
+    const mapped = BLUEPRINT_LABEL_TO_KEYS[mod.toLowerCase().trim()] ?? BLUEPRINT_LABEL_TO_KEYS[n];
+    if (mapped) mapped.forEach((k) => keys.add(k));
+  }
+  for (const ent of bp.entidades ?? []) {
+    const n = norm(ent);
+    if (BLUEPRINT_LABEL_TO_KEYS[n]) BLUEPRINT_LABEL_TO_KEYS[n].forEach((k) => keys.add(k));
+  }
+  return [...keys];
+}
 
 type FieldType = "string" | "text" | "number" | "boolean" | "date" | "image" | "url" | "json" | "ref";
 type Field = { name: string; type: FieldType; required?: boolean; label?: string; ref?: string };
@@ -561,20 +600,25 @@ function normalizeCategory(c?: string): { type: SystemType | string; key: string
 /* ============================================================
  * 6) MAIN — generateSystemSpecLocal
  * ============================================================ */
-export function generateSystemSpecLocal(prompt: string, category?: string): SystemSpec {
+export function generateSystemSpecLocal(prompt: string, category?: string, blueprint?: ProjectBlueprint): SystemSpec {
   const { type, key } = normalizeCategory(category);
-  if (isVeterinaryPrompt(prompt || "")) return veterinarySpec(prompt || "", type, key);
-  const niche = detectNiche(prompt || "");
+  // R25: fallback NUNCA usa nicho/nome hardcoded. Se houver ProjectBlueprint,
+  // ele é a fonte da verdade — módulos/entidades/nicho vêm dele.
+  const bpNiche = blueprint?.nicho ?? "";
+  const niche = bpNiche || detectNiche(prompt || "");
   const brand = pickBrand(prompt || "", key);
 
-  // 1) Detecta módulos (explícitos do prompt + base da categoria + implícitos)
+  // 1) Detecta módulos: base da categoria + heurísticas do prompt + módulos do BLUEPRINT.
   const picked = detectIntent(prompt || "", key);
+  if (blueprint) {
+    for (const k of moduleKeysFromBlueprint(blueprint)) {
+      picked.add(k as unknown as Parameters<typeof picked.add>[0]);
+    }
+  }
 
   // 2) Garante entidades mínimas obrigatórias por categoria.
   //    IMPORTANTE: "saas" NÃO injeta subscriptions/plans/billing automaticamente
-  //    — só entram se o prompt pedir explicitamente (via MODULE_HINTS).
-  //    Isso impede que qualquer nicho (veterinária, restaurante, escola)
-  //    herde dashboards financeiros genéricos.
+  //    — só entram se o prompt/blueprint pedir explicitamente.
   if (key === "ecommerce") { picked.add("products"); picked.add("orders"); picked.add("cart"); }
   if (key === "saas") { picked.add("users"); }
   if (key === "dashboard") { picked.add("datasets"); picked.add("metrics"); }
@@ -595,7 +639,6 @@ export function generateSystemSpecLocal(prompt: string, category?: string): Syst
   // 4) Complementação automática — nunca salvar incompleto
   if (entities.length === 0) entities.push(...MODULE_LIBRARY.users.entities);
   if (statesArr.length === 0) {
-    // garante pelo menos uma máquina de estado
     statesArr.push({ entity: entities[0].name, machine: [{ name: "ACTIVE", initial: true }, { name: "ARCHIVED", terminal: true }] });
     flows.push({ entity: entities[0].name, from: "ACTIVE", to: "ARCHIVED", trigger: "ARCHIVE", action: {} });
   }
@@ -607,11 +650,15 @@ export function generateSystemSpecLocal(prompt: string, category?: string): Syst
   const navigation = buildNavigation(modules, pages);
   const integrations = buildIntegrations(picked);
 
+  const audience = blueprint?.publico
+    || (niche ? `Equipes do segmento ${niche} e usuários autenticados` : "Equipe operacional e usuários autenticados");
+  const goal = blueprint?.objetivo || goalFor(key, niche);
+
   return {
     systemType: type,
     intention: {
-      goal: goalFor(key, niche),
-      audience: niche ? `Equipes do segmento ${niche} e usuários autenticados` : "Equipe operacional e usuários autenticados",
+      goal,
+      audience,
       business: brand,
       summary: `Arquitetura ${key} gerada por análise semântica${niche ? ` (${niche})` : ""} — ${modules.length} módulos, ${entities.length} entidades, ${pages.length} páginas.`,
       niche,

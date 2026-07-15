@@ -4551,6 +4551,54 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_strategic_plans: {
+        Row: {
+          confidence: number
+          created_at: string
+          gap: string
+          id: string
+          impact: number
+          necessity: number
+          objective: string
+          outcome: Json
+          priority: number
+          scenario_key: string
+          status: string
+          steps: Json
+          updated_at: string
+        }
+        Insert: {
+          confidence?: number
+          created_at?: string
+          gap: string
+          id?: string
+          impact?: number
+          necessity?: number
+          objective: string
+          outcome?: Json
+          priority?: number
+          scenario_key: string
+          status?: string
+          steps?: Json
+          updated_at?: string
+        }
+        Update: {
+          confidence?: number
+          created_at?: string
+          gap?: string
+          id?: string
+          impact?: number
+          necessity?: number
+          objective?: string
+          outcome?: Json
+          priority?: number
+          scenario_key?: string
+          status?: string
+          steps?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       nexora_brain_strategies: {
         Row: {
           brain: string

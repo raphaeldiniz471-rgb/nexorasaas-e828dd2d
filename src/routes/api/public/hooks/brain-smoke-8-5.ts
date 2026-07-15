@@ -8,24 +8,13 @@ import { createFileRoute } from "@tanstack/react-router";
 type BrainSpec = { brainName: string; flow: string; prompt: string };
 
 const SPECS: BrainSpec[] = [
-  {
-    brainName: "project_creator",
-    flow: "project_generation",
-    prompt:
-      "Crie um SaaS completo de gestão financeira para pequenas empresas. Defina arquitetura, funcionalidades, banco de dados, UX, tecnologia e roadmap.",
-  },
-  {
-    brainName: "creative_creator",
-    flow: "creative_generation",
-    prompt:
-      "Crie um criativo premium da Nexora para TikTok focado em empresários que querem criar SaaS com IA.",
-  },
-  {
-    brainName: "site_builder",
-    flow: "site_generation",
-    prompt:
-      "Crie uma landing page SaaS premium seguindo princípios de design Apple, Stripe e Linear.",
-  },
+  { brainName: "project_creator", flow: "project_generation", prompt: "Crie um SaaS completo de gestão financeira para pequenas empresas." },
+  { brainName: "creative_creator", flow: "creative_generation", prompt: "Crie um criativo premium da Nexora para TikTok." },
+  { brainName: "site_builder", flow: "site_generation", prompt: "Crie uma landing page SaaS premium." },
+  { brainName: "assistant_brain", flow: "assistant", prompt: "Explique como organizar as tarefas do dia usando a Nexora." },
+  { brainName: "chatbot_brain", flow: "conversation", prompt: "Cliente pergunta: qual é o plano ideal para começar?" },
+  { brainName: "marketing_brain", flow: "marketing_generation", prompt: "Crie uma estratégia de funil para lançar um SaaS de gestão." },
+  { brainName: "video_creator", flow: "video_generation", prompt: "Escreva o roteiro de um vídeo curto sobre produtividade com IA." },
 ];
 
 export const Route = createFileRoute("/api/public/hooks/brain-smoke-8-5")({

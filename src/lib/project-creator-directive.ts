@@ -198,6 +198,49 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
     RESULTADO ESPERADO: parecer um produto feito por empresa especializada
     NAQUELE segmento, não um template reutilizado.
 
+13. INTELIGÊNCIA DE DOMÍNIO — SaaS É PRODUTO INTERNO, NÃO SITE (crítico)
+    Quando o pedido for SaaS (regra 0, TIPO 2), o resultado NUNCA pode ser
+    apenas páginas institucionais com "Benefícios / Recursos / Depoimentos /
+    FAQ". Isso é página de vendas (regra 9), não o software.
+
+    Antes de gerar QUALQUER tela interna, responder internamente:
+      "Qual profissional vai USAR este sistema todos os dias, e o que ele
+       precisa fazer nele agora?"
+
+    A entrega obrigatória de um SaaS tem DUAS camadas separadas:
+    a) LANDING PÚBLICA (rota /) = página de vendas completa (regras 9, 10, 11).
+    b) APLICAÇÃO INTERNA (rota /app, /dashboard ou autenticada) = software
+       operacional real usado pelo profissional do nicho no dia a dia.
+
+    A camada (b) DEVE conter:
+    - Sidebar com módulos do domínio (ex.: SaaS veterinário → Dashboard,
+      Pacientes, Tutores, Agenda, Consultas, Prontuários, Vacinação, Exames,
+      Cirurgias, Internações, Medicamentos, Estoque, Financeiro, Relatórios,
+      CRM/WhatsApp). Módulos derivados do nicho, nunca genéricos.
+    - Dashboard operacional com métricas REAIS do fluxo do profissional
+      (ex.: Consultas hoje: 12 · Vacinas próximas: 8 · Pets cadastrados:
+      1.240 · Retornos pendentes: 24 · Faturamento do mês). NUNCA KPIs
+      abstratos como "Clínicas / Veterinários / Funcionários" que descrevem
+      um marketplace do nicho em vez do dia a dia da operação.
+    - Telas CRUD específicas: cada módulo com colunas, campos, filtros e
+      ações reais do domínio (prontuário tem anamnese/diagnóstico/conduta,
+      não "descrição"; vacina tem lote/validade/reforço, não "notas").
+    - Dados simulados coerentes com o nicho (nomes de pets/raças/tutores
+      reais para vet; pratos e mesas para restaurante; cortes/barbeiros
+      para barbearia).
+
+    PROIBIÇÕES CRÍTICAS quando o pedido é SaaS:
+    - Entregar SÓ landing pública sem a aplicação interna.
+    - Renderizar dashboard como "seções de site" (Benefícios, Recursos,
+      Depoimentos, FAQ) — isso é CMS institucional, não software.
+    - Módulos genéricos ("Cadastros", "Usuários", "Configurações") sem os
+      módulos-chave do nicho.
+    - KPIs de marketplace/administração da plataforma quando o SaaS é
+      operacional para UMA clínica/negócio.
+
+    REGRA MENTAL FINAL: o SaaS não é um site sobre o nicho — é a
+    ferramenta que o profissional do nicho abre todo dia para trabalhar.
+
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
 
 /**

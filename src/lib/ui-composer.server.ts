@@ -439,17 +439,19 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack):
   if (genericFlags.length) {
     console.warn("[ui-composer] GENERIC_TEMPLATE_DETECTED:", genericFlags.join(" | "));
     (spec as unknown as { genericTemplateAudit?: unknown }).genericTemplateAudit = {
-      status: "WARN",
+      status: "BLOCK_DELIVERY",
+      code: "GENERIC_TEMPLATE_DETECTED",
       niche: niche?.slug ?? null,
       flags: genericFlags,
     };
   } else if (niche) {
     (spec as unknown as { genericTemplateAudit?: unknown }).genericTemplateAudit = {
-      status: "OK",
+      status: "APPROVED",
       niche: niche.slug,
       flags: [],
     };
   }
+
 
 
 

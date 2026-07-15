@@ -26,21 +26,33 @@ export type AuditInput = {
   hasInternalApp?: boolean;         // existe área interna após login
   images?: Array<{ alt?: string; context?: string; section?: string }>;
   imageLayout?: {
-    // Layout das imagens em seções de benefícios/serviços/funcionalidades.
-    // "grid" = cards em grid responsivo (correto).
-    // "stacked" = imagens empilhadas verticalmente sem estrutura (erro crítico).
     benefits?: "grid" | "stacked" | "none";
     services?: "grid" | "stacked" | "none";
     features?: "grid" | "stacked" | "none";
-    heroValid?: boolean; // hero com texto+imagem relacionados
+    heroValid?: boolean;
   };
-  designScore?: number;             // 0-10, avaliação visual externa (opcional)
+  designScore?: number;             // 0-10
+  /** Textos livres (copy da landing / labels) para detectar placeholders. */
+  copy?: string[];
+  /** Rótulos de dados demo carregados no app (seed). */
+  seedData?: string[];
+  /** Itens exibidos no dashboard/landing usados para checar aderência ao nicho. */
+  landingItems?: string[];
 };
+
+/** Códigos críticos que BLOQUEIAM a entrega. */
+export type CriticalCode =
+  | "GENERIC_TEMPLATE_DETECTED"
+  | "WRONG_DOMAIN_MODULE"
+  | "WRONG_DASHBOARD"
+  | "WRONG_SEED_DATA"
+  | "WRONG_VISUAL_CONTEXT";
 
 export type AuditIssue = {
   severity: "critical" | "major" | "minor";
-  area: "type" | "structure" | "niche" | "visual" | "ux" | "tech";
+  area: "type" | "structure" | "niche" | "visual" | "ux" | "tech" | "template";
   message: string;
+  code?: CriticalCode;
 };
 
 export type AuditReport = {
@@ -48,13 +60,15 @@ export type AuditReport = {
   type: ProjectType;
   niche: string | null;
   score: number;                     // 0-100
-  status: "APPROVED" | "REJECTED";
+  status: "APPROVED" | "BLOCK_DELIVERY" | "REJECTED";
   band: "ready" | "good" | "prototype" | "not_approved";
   strengths: string[];
   issues: AuditIssue[];
   criticalErrors: string[];
+  criticalCodes: CriticalCode[];
   requiredImprovements: string[];
 };
+
 
 // ─── Seções obrigatórias por tipo ─────────────────────────────────────
 const LANDING_REQUIRED = [
@@ -188,10 +202,72 @@ export function auditProject(input: AuditInput): AuditReport {
   }
 
 
+  // ETAPA 4 — GENERIC TEMPLATE / DOMAIN MISMATCH (bloqueia entrega)
+  const criticalCodes: CriticalCode[] = [];
+  const pushCritical = (code: CriticalCode, message: string) => {
+    criticalCodes.push(code);
+    critical.push(`${code}: ${message}`);
+    issues.push({ severity: "critical", area: "template", code, message });
+  };
+
+  const wordsOf = (s: string) =>
+    s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+  const overlaps = (hay: string, needles: string[]) => {
+    const hs = new Set(wordsOf(hay).flatMap((w) => [w, w.replace(/s$/, "")]));
+    const ns = needles.flatMap(wordsOf);
+    return ns.some((n) => hs.has(n) || hs.has(n.replace(/s$/, "")));
+  };
+
+  if (blueprint) {
+    const nicheTokens = [
+      blueprint.slug,
+      blueprint.label,
+      ...blueprint.modules.flatMap((m) => [m.name, ...(m.fields ?? [])]),
+      ...blueprint.dashboardMetrics,
+    ];
+    const modulesText = (input.modules ?? []).join(" ");
+    const dashText = (input.dashboardMetrics ?? []).join(" ");
+    const seedText = (input.seedData ?? []).join(" ");
+    const landingText = (input.landingItems ?? []).join(" ");
+
+
+    const genericModuleNames = ["users", "roles", "permissions", "sessions", "metrics", "dashboard genérico", "generic"];
+    if ((input.modules ?? []).length && !overlaps(modulesText, nicheTokens)) {
+      pushCritical("WRONG_DOMAIN_MODULE", `Módulos entregues não pertencem ao nicho ${blueprint.label}.`);
+    }
+    if ((input.modules ?? []).every((m) => genericModuleNames.includes(m.toLowerCase()))) {
+      pushCritical("GENERIC_TEMPLATE_DETECTED", "Módulos são apenas infraestrutura genérica (users/roles/metrics).");
+    }
+    if ((input.dashboardMetrics ?? []).length && !overlaps(dashText, nicheTokens)) {
+      pushCritical("WRONG_DASHBOARD", `Dashboard não reflete KPIs de ${blueprint.label}.`);
+    }
+    if ((input.seedData ?? []).length && !overlaps(seedText, nicheTokens)) {
+      pushCritical("WRONG_SEED_DATA", `Seed data não é do nicho ${blueprint.label}.`);
+    }
+    if ((input.landingItems ?? []).length && !overlaps(landingText, nicheTokens)) {
+      pushCritical("GENERIC_TEMPLATE_DETECTED", "Landing sem itens do nicho — template padrão detectado.");
+    }
+    const wrongVisual = (input.images ?? []).some((img) => {
+      const banned = OFFTOPIC_BY_NICHE[blueprint.slug] ?? [];
+      const ctx = `${img.alt ?? ""} ${img.context ?? ""}`.toLowerCase();
+      return banned.some((w) => ctx.includes(w));
+    });
+    if (wrongVisual) pushCritical("WRONG_VISUAL_CONTEXT", `Imagens fora do contexto de ${blueprint.label}.`);
+  }
+
+  // Placeholder text detection
+  const placeholderRe = /(lorem ipsum|placeholder|texto aqui|em breve\.\.\.|todo:|sample text)/i;
+  if ((input.copy ?? []).some((t) => placeholderRe.test(t))) {
+    pushCritical("GENERIC_TEMPLATE_DETECTED", "Textos placeholders detectados (lorem ipsum / texto aqui).");
+  }
+
   let score = computeScore({ issues, critical, design });
-  if (saasIncomplete) score = Math.min(score, 50); // teto obrigatório
+  if (saasIncomplete) score = Math.min(score, 50);
+  if (criticalCodes.length) score = Math.min(score, 60);
   const band = scoreBand(score);
-  const status: AuditReport["status"] = band === "ready" ? "APPROVED" : "REJECTED";
+  const hasBlocker = criticalCodes.length > 0;
+  const status: AuditReport["status"] =
+    hasBlocker ? "BLOCK_DELIVERY" : score >= 90 && critical.length === 0 ? "APPROVED" : "REJECTED";
 
   return {
     name: extractName(input.requestedPrompt),
@@ -203,11 +279,13 @@ export function auditProject(input: AuditInput): AuditReport {
     strengths,
     issues,
     criticalErrors: critical,
+    criticalCodes,
     requiredImprovements: issues
       .filter((i) => i.severity !== "minor")
       .map((i) => `[${i.area}] ${i.message}`),
   };
 }
+
 
 function auditNiche(
   input: AuditInput,

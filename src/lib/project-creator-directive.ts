@@ -295,7 +295,7 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
     pronto para mercado, feito por agência premium, escalável.
 
 15. BIBLIOTECA DE ARQUITETURAS SaaS POR NICHO (consultar SEMPRE antes de gerar)
-    Toda geração de SaaS DEVE consultar \`src/lib/saas-niche-blueprints.ts\`
+    Toda geração de SaaS DEVE consultar 'src/lib/saas-niche-blueprints.ts'
     (SAAS_NICHE_BLUEPRINTS) e usar o blueprint do nicho detectado como
     fonte de verdade para: dashboard, módulos, entidades e fluxos.
 

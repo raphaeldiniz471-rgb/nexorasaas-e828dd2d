@@ -18,6 +18,12 @@ export type AuditInput = {
   hasDatabase?: boolean;
   hasEmptyStates?: boolean;
   hasPermissions?: boolean;
+  hasSignupPage?: boolean;          // página de cadastro real
+  hasLoginPage?: boolean;           // página de login real
+  hasSignupCta?: boolean;           // botão "Criar conta" no topo da landing
+  hasLoginCta?: boolean;            // botão "Entrar" no topo da landing
+  primaryCta?: string;              // texto do CTA principal da landing
+  hasInternalApp?: boolean;         // existe área interna após login
   images?: Array<{ alt?: string; context?: string }>;
   designScore?: number;             // 0-10, avaliação visual externa (opcional)
 };

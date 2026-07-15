@@ -53,6 +53,7 @@ export interface NativeAttempt {
   sources: Record<string, unknown>;
   patternId?: string;
   templateId?: string;
+  componentId?: string;
 }
 
 /** Tenta responder nativamente. Retorna hit=false quando o cérebro não tem material suficiente. */
@@ -68,6 +69,16 @@ export async function nativeInfer(input: {
   let output = "";
   let patternId: string | undefined;
   let templateId: string | undefined;
+  let componentId: string | undefined;
+
+  // Component Assembly (6.2): biblioteca viva do cérebro tem prioridade.
+  const asm = await assembleFromComponents({ brainName: input.brainName, task: input.task });
+  if (asm.hit) {
+    output = asm.output;
+    score += 0.55 * Math.max(0.3, asm.relevance);
+    componentId = asm.componentId;
+    sources.component = { id: asm.componentId, relevance: asm.relevance };
+  }
 
   // Pattern Engine: assinatura exata.
   const { data: pattern } = await supabaseAdmin

@@ -210,20 +210,26 @@ export function auditProject(input: AuditInput): AuditReport {
     issues.push({ severity: "critical", area: "template", code, message });
   };
 
-  const includesAny = (hay: string, needles: string[]) =>
-    needles.some((n) => n && hay.includes(n.toLowerCase()));
+  const wordsOf = (s: string) =>
+    s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+  const overlaps = (hay: string, needles: string[]) => {
+    const hs = new Set(wordsOf(hay).flatMap((w) => [w, w.replace(/s$/, "")]));
+    const ns = needles.flatMap(wordsOf);
+    return ns.some((n) => hs.has(n) || hs.has(n.replace(/s$/, "")));
+  };
 
   if (blueprint) {
     const nicheTokens = [
       blueprint.slug,
-      blueprint.label.toLowerCase(),
-      ...blueprint.modules.map((m) => m.name.toLowerCase()),
-      ...blueprint.dashboardMetrics.map((m) => m.toLowerCase()),
+      blueprint.label,
+      ...blueprint.modules.flatMap((m) => [m.name, ...(m.fields ?? [])]),
+      ...blueprint.dashboardMetrics,
     ];
-    const modulesText = (input.modules ?? []).join(" ").toLowerCase();
-    const dashText = (input.dashboardMetrics ?? []).join(" ").toLowerCase();
-    const seedText = (input.seedData ?? []).join(" ").toLowerCase();
-    const landingText = (input.landingItems ?? []).join(" ").toLowerCase();
+    const modulesText = (input.modules ?? []).join(" ");
+    const dashText = (input.dashboardMetrics ?? []).join(" ");
+    const seedText = (input.seedData ?? []).join(" ");
+    const landingText = (input.landingItems ?? []).join(" ");
+
 
     const genericModuleNames = ["users", "roles", "permissions", "sessions", "metrics", "dashboard genérico", "generic"];
     if ((input.modules ?? []).length && !includesAny(modulesText, nicheTokens)) {

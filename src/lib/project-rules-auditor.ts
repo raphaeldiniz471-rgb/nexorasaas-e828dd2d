@@ -162,7 +162,12 @@ export function auditProjectRules(input: AuditInput): RulesAuditReport {
   const rulesPartial = checks.filter((c) => c.status === "partial").map((c) => `${c.id} ${c.name}`);
 
   const status: RulesAuditReport["status"] =
-    total >= 90 && critical === 0 && rulesIgnored.length === 0 ? "APPROVED" : "REJECTED";
+    base.status === "BLOCK_DELIVERY"
+      ? "BLOCK_DELIVERY"
+      : total >= 90 && critical === 0 && rulesIgnored.length === 0
+        ? "APPROVED"
+        : "REJECTED";
+
 
   return {
     project: base.name,

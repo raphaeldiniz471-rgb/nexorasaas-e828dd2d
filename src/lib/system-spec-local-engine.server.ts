@@ -612,10 +612,35 @@ export function generateSystemSpecLocal(prompt: string, category?: string, bluep
     seed = seed.filter((s) => !infraSeedEntities.has(s.entity));
     const nicheBp = resolveNicheBlueprint(niche);
     const entNames = new Set(entities.map((e) => e.name));
+
+    // R30 — Materialização de módulos de nicho: cada módulo do NicheBlueprint
+    // (Alunos, Treinos, Pets, Mesas, Cardápio, Vendedores...) vira Entity real,
+    // evitando queda para users/roles/sessions genéricos.
+    for (const m of nicheBp?.modules ?? []) {
+      const label = m.name;
+      const key2 = normLabel(label);
+      const entName = NICHE_MODULE_TO_ENTITY[key2] ?? key2.replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+      if (!entName || entNames.has(entName)) continue;
+      const fields: Field[] = (m.fields ?? []).slice(0, 8).map((f) => ({
+        name: normLabel(f).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "campo",
+        type: /valor|preco|preço|comiss|receita|faturamento|lucro|peso|quantidade|idade/i.test(f) ? "number"
+            : /data|nascimento|validade|reforço|reforco|periodo|período|hor[aá]rio/i.test(f) ? "date"
+            : /foto|imagem/i.test(f) ? "image"
+            : /email|e-mail/i.test(f) ? "string"
+            : /historico|história|hist[óo]rico|observ|anamnese|diagn|conduta|prescric|orient/i.test(f) ? "text"
+            : "string",
+        label: f,
+      }));
+      if (fields.length === 0) fields.push({ name: "nome", type: "string", required: true, label: "Nome" });
+      entities.push({ name: entName, label, fields });
+      entNames.add(entName);
+    }
+
     for (const s of nicheBp?.seed ?? []) {
       if (entNames.has(s.entity)) seed.push({ entity: s.entity, records: s.records });
     }
   }
+
 
 
   // 4) Complementação automática — nunca salvar incompleto

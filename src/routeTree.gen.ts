@@ -65,6 +65,7 @@ import { Route as ApiPublicV1CreativeRouteImport } from './routes/api/public/v1/
 import { Route as ApiPublicV1AccountRouteImport } from './routes/api/public/v1/account'
 import { Route as ApiPublicSystemBundleProjectIdRouteImport } from './routes/api/public/system-bundle.$projectId'
 import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/public/preview.$projectId'
+import { Route as ApiPublicHooksBrainSmoke85RouteImport } from './routes/api/public/hooks/brain-smoke-8-5'
 import { Route as ApiPublicHooksBrainEvolutionTickRouteImport } from './routes/api/public/hooks/brain-evolution-tick'
 import { Route as AuthenticatedCrmClienteIdRouteImport } from './routes/_authenticated/crm/cliente.$id'
 import { Route as ApiPublicWebhooksStripeGatewayIdRouteImport } from './routes/api/public/webhooks/stripe.$gatewayId'
@@ -369,6 +370,12 @@ const ApiPublicPreviewProjectIdRoute =
     path: '/api/public/preview/$projectId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksBrainSmoke85Route =
+  ApiPublicHooksBrainSmoke85RouteImport.update({
+    id: '/api/public/hooks/brain-smoke-8-5',
+    path: '/api/public/hooks/brain-smoke-8-5',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksBrainEvolutionTickRoute =
   ApiPublicHooksBrainEvolutionTickRouteImport.update({
     id: '/api/public/hooks/brain-evolution-tick',
@@ -499,6 +506,7 @@ export interface FileRoutesByFullPath {
   '/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
+  '/api/public/hooks/brain-smoke-8-5': typeof ApiPublicHooksBrainSmoke85Route
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/v1/account': typeof ApiPublicV1AccountRoute
@@ -568,6 +576,7 @@ export interface FileRoutesByTo {
   '/whatsapp': typeof AuthenticatedWhatsappIndexRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
+  '/api/public/hooks/brain-smoke-8-5': typeof ApiPublicHooksBrainSmoke85Route
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/v1/account': typeof ApiPublicV1AccountRoute
@@ -640,6 +649,7 @@ export interface FileRoutesById {
   '/_authenticated/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/_authenticated/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
+  '/api/public/hooks/brain-smoke-8-5': typeof ApiPublicHooksBrainSmoke85Route
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/v1/account': typeof ApiPublicV1AccountRoute
@@ -712,6 +722,7 @@ export interface FileRouteTypes {
     | '/whatsapp/'
     | '/crm/cliente/$id'
     | '/api/public/hooks/brain-evolution-tick'
+    | '/api/public/hooks/brain-smoke-8-5'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
     | '/api/public/v1/account'
@@ -781,6 +792,7 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/crm/cliente/$id'
     | '/api/public/hooks/brain-evolution-tick'
+    | '/api/public/hooks/brain-smoke-8-5'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
     | '/api/public/v1/account'
@@ -852,6 +864,7 @@ export interface FileRouteTypes {
     | '/_authenticated/whatsapp/'
     | '/_authenticated/crm/cliente/$id'
     | '/api/public/hooks/brain-evolution-tick'
+    | '/api/public/hooks/brain-smoke-8-5'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
     | '/api/public/v1/account'
@@ -890,6 +903,7 @@ export interface RootRouteChildren {
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicHooksBrainEvolutionTickRoute: typeof ApiPublicHooksBrainEvolutionTickRoute
+  ApiPublicHooksBrainSmoke85Route: typeof ApiPublicHooksBrainSmoke85Route
   ApiPublicPreviewProjectIdRoute: typeof ApiPublicPreviewProjectIdRoute
   ApiPublicSystemBundleProjectIdRoute: typeof ApiPublicSystemBundleProjectIdRoute
   ApiPublicV1AccountRoute: typeof ApiPublicV1AccountRoute
@@ -1303,6 +1317,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPreviewProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/brain-smoke-8-5': {
+      id: '/api/public/hooks/brain-smoke-8-5'
+      path: '/api/public/hooks/brain-smoke-8-5'
+      fullPath: '/api/public/hooks/brain-smoke-8-5'
+      preLoaderRoute: typeof ApiPublicHooksBrainSmoke85RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/brain-evolution-tick': {
       id: '/api/public/hooks/brain-evolution-tick'
       path: '/api/public/hooks/brain-evolution-tick'
@@ -1526,6 +1547,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicHooksBrainEvolutionTickRoute: ApiPublicHooksBrainEvolutionTickRoute,
+  ApiPublicHooksBrainSmoke85Route: ApiPublicHooksBrainSmoke85Route,
   ApiPublicPreviewProjectIdRoute: ApiPublicPreviewProjectIdRoute,
   ApiPublicSystemBundleProjectIdRoute: ApiPublicSystemBundleProjectIdRoute,
   ApiPublicV1AccountRoute: ApiPublicV1AccountRoute,

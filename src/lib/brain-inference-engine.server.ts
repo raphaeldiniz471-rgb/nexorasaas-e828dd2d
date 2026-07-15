@@ -91,16 +91,19 @@ function planTask(task: string): MasterPlan {
   };
 }
 
+type JsonValue = string | number | boolean | null | JsonValue[] | { [k: string]: JsonValue };
+
 interface SpecialistOutput {
   brain: BrainName;
   output: string;
   latencyMs: number;
   nativeScore: number;
-  nativeSources?: Record<string, unknown>;
+  nativeSources?: { [k: string]: JsonValue };
   patternId?: string;
   templateId?: string;
   error?: string;
 }
+
 
 /** Executor: coordena chamadas em paralelo. Tenta nativo primeiro, LLM só como fallback. */
 async function executeSpecialists(

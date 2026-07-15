@@ -8,8 +8,8 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
    Perguntar internamente: "Estou criando uma EMPRESA desse nicho, ou uma FERRAMENTA/SOFTWARE
    para empresas desse nicho?"
 
-   TIPO 1 — EMPRESA/NEGÓCIO REAL ("crie uma clínica veterinária", "uma barbearia",
-   "um restaurante"): entregar site institucional / landing / presença digital do negócio.
+   TIPO 1 — EMPRESA/NEGÓCIO REAL ("crie uma barbearia", "um restaurante",
+   "uma academia", "uma clínica"): entregar site institucional / landing / presença digital do negócio.
 
    TIPO 2 — SOFTWARE / SaaS / PLATAFORMA / SISTEMA / APLICATIVO / FERRAMENTA
    (palavras-chave: "saas", "plataforma", "sistema", "software", "aplicativo",
@@ -19,13 +19,12 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
    Quando TIPO 2, o projeto DEVE conter obrigatoriamente:
    a) Produto digital: nome do SaaS, proposta de valor, público usuário, dor resolvida, diferencial.
    b) Aplicação funcional: dashboard, área autenticada, perfil, configurações, navegação interna.
-   c) Módulos específicos do nicho (ex.: SaaS vet → Pacientes, Tutores, Agenda, Prontuário,
-      Vacinas, Financeiro, Assistente IA).
+   c) Módulos específicos do nicho — derivados EXCLUSIVAMENTE do ProjectBlueprint
+      atual (nunca de exemplos de outro nicho).
    d) Banco de dados relacional: users, organizations + entidades do domínio com relações.
    e) Experiência SaaS: dashboard premium, estados vazios, componentes reutilizáveis, responsivo.
-   f) Landing vende o SOFTWARE, não o negócio. ❌ "Banho e tosa para seu pet"
-      ✅ "Gerencie sua clínica veterinária em uma plataforma inteligente".
-      Estrutura da landing: dor → solução SaaS → funcionalidades → demo do sistema → planos → CTA.
+   f) Landing vende o SOFTWARE, não o negócio. Estrutura da landing: dor → solução SaaS →
+      funcionalidades → demo do sistema → planos → CTA. Copy sempre derivada do nicho do blueprint.
    g) Imagens/criativos: priorizar interfaces, dashboards, telas do produto, profissionais usando
       tecnologia. Evitar fotos genéricas do nicho que pareçam empresa tradicional.
    PROIBIDO em TIPO 2: entregar apenas landing page sem sistema funcional.
@@ -174,19 +173,17 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
 
     O DASHBOARD PRINCIPAL mostra métricas e ações do fluxo real do nicho —
     NÃO KPIs empresariais padrão nem gráficos financeiros descontextualizados.
-    Exemplo (SaaS veterinário): pets cadastrados, consultas de hoje, próximas
-    consultas, vacinas a vencer, alertas de retorno, últimos atendimentos,
-    clientes recentes. Financeiro entra como MÓDULO SECUNDÁRIO, nunca como
-    dashboard principal (a menos que o SaaS seja financeiro).
+    As métricas vêm SEMPRE do NicheBlueprint atual (dashboardMetrics), nunca
+    de exemplos de outro nicho. Financeiro entra como MÓDULO SECUNDÁRIO,
+    nunca como dashboard principal (a menos que o SaaS seja financeiro).
 
-    MÓDULOS: derivados das entidades do domínio (ex.: vet → Pacientes, Agenda,
-    Prontuário, Clientes, Vacinas, Financeiro). Cada módulo com campos e ações
-    reais do nicho — não CRUD genérico.
+    MÓDULOS: derivados das entidades do NicheBlueprint atual. Cada módulo
+    com campos e ações reais do nicho — não CRUD genérico.
 
     UI OBRIGATÓRIA: sidebar com módulos do nicho, cards de métricas específicas,
     tabelas reais com colunas do domínio, estados vazios profissionais com CTA,
-    ações rápidas contextuais, dados simulados coerentes (nomes de pets/raças
-    reais para vet, pratos reais para restaurante, etc.).
+    ações rápidas contextuais, dados simulados coerentes com o NicheBlueprint
+    atual (seed do próprio nicho, nunca de outro).
 
     PROIBIDO:
     - Dashboard "admin" genérico com Users / Revenue / Orders quando o nicho
@@ -213,21 +210,15 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
        operacional real usado pelo profissional do nicho no dia a dia.
 
     A camada (b) DEVE conter:
-    - Sidebar com módulos do domínio (ex.: SaaS veterinário → Dashboard,
-      Pacientes, Tutores, Agenda, Consultas, Prontuários, Vacinação, Exames,
-      Cirurgias, Internações, Medicamentos, Estoque, Financeiro, Relatórios,
-      CRM/WhatsApp). Módulos derivados do nicho, nunca genéricos.
-    - Dashboard operacional com métricas REAIS do fluxo do profissional
-      (ex.: Consultas hoje: 12 · Vacinas próximas: 8 · Pets cadastrados:
-      1.240 · Retornos pendentes: 24 · Faturamento do mês). NUNCA KPIs
-      abstratos como "Clínicas / Veterinários / Funcionários" que descrevem
-      um marketplace do nicho em vez do dia a dia da operação.
+    - Sidebar com módulos do NicheBlueprint atual — nunca genéricos, nunca
+      copiados de outro nicho.
+    - Dashboard operacional com métricas REAIS do fluxo do profissional,
+      lidas do dashboardMetrics do NicheBlueprint atual. NUNCA KPIs abstratos
+      que descrevem um marketplace do nicho em vez do dia a dia da operação.
     - Telas CRUD específicas: cada módulo com colunas, campos, filtros e
-      ações reais do domínio (prontuário tem anamnese/diagnóstico/conduta,
-      não "descrição"; vacina tem lote/validade/reforço, não "notas").
-    - Dados simulados coerentes com o nicho (nomes de pets/raças/tutores
-      reais para vet; pratos e mesas para restaurante; cortes/barbeiros
-      para barbearia).
+      ações reais do domínio conforme definido no NicheBlueprint.
+    - Dados simulados coerentes: usar EXCLUSIVAMENTE o seed do NicheBlueprint
+      atual. Proibido usar seeds de outro nicho.
 
     PROIBIÇÕES CRÍTICAS quando o pedido é SaaS:
     - Entregar SÓ landing pública sem a aplicação interna.
@@ -257,10 +248,8 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
        • Área interna: dashboard operacional do nicho + módulos específicos
          + banco relacional + autenticação + permissões + estados vazios
          + notificações + configurações.
-       Módulos derivam do nicho:
-         vet → animais, histórico, agenda, vacinação, clientes, pagamentos;
-         barbearia → agenda, clientes, profissionais, serviços, faturamento;
-         restaurante → pedidos, cardápio, mesas, estoque.
+       Módulos derivam SEMPRE do NicheBlueprint atual (nunca de exemplos de
+       outro nicho). Consultar 'src/lib/saas-niche-blueprints.ts'.
        PROIBIDO dashboard financeiro genérico quando o nicho não é financeiro.
 
     C) MARKETPLACE — três perfis simultâneos:
@@ -287,8 +276,8 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
       5) Componentes necessários para ESSE tipo de projeto?
 
     TESTE DE CADA IMAGEM: "Esta imagem ajuda o usuário a entender o produto?"
-    Se não, remover. Ex.: SaaS veterinário nunca leva foto de comida ou
-    escritório corporativo — leva veterinário, pets, clínica, equipamentos.
+    Se não, remover. As imagens seguem SEMPRE o nicho do ProjectBlueprint atual
+    (nunca imagens de outro nicho por herança de exemplo).
 
     ENTREGA FINAL sempre = Produto + Experiência + Funcionalidade + Conversão.
     Nunca apenas demonstração visual. O resultado deve parecer produto real
@@ -299,8 +288,8 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
     (SAAS_NICHE_BLUEPRINTS) e usar o blueprint do nicho detectado como
     fonte de verdade para: dashboard, módulos, entidades e fluxos.
 
-    Nichos com blueprint pronto: veterinária, barbearia, salão, restaurante,
-    mercado/minimercado, petshop, academia. Se o pedido cair em um destes,
+    Nichos com blueprint pronto: academia, barbearia, salão, restaurante,
+    mercado/minimercado, petshop, veterinária. Se o pedido cair em um destes,
     reproduzir 100% das métricas do dashboard e 100% dos módulos definidos —
     nunca reduzir a "dashboard + cards".
 

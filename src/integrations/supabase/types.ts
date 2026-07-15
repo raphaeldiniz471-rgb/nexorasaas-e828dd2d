@@ -1184,6 +1184,66 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_autonomy: {
+        Row: {
+          autonomy_score: number
+          brain_name: string
+          candidates_promoted: number
+          collaboration: number
+          creativity: number
+          discovery: number
+          freedom_level: string
+          hypotheses_approved: number
+          hypotheses_created: number
+          hypotheses_rejected: number
+          id: string
+          independence: number
+          learning: number
+          precision: number
+          reuse: number
+          specialization: number
+          updated_at: string
+        }
+        Insert: {
+          autonomy_score?: number
+          brain_name: string
+          candidates_promoted?: number
+          collaboration?: number
+          creativity?: number
+          discovery?: number
+          freedom_level?: string
+          hypotheses_approved?: number
+          hypotheses_created?: number
+          hypotheses_rejected?: number
+          id?: string
+          independence?: number
+          learning?: number
+          precision?: number
+          reuse?: number
+          specialization?: number
+          updated_at?: string
+        }
+        Update: {
+          autonomy_score?: number
+          brain_name?: string
+          candidates_promoted?: number
+          collaboration?: number
+          creativity?: number
+          discovery?: number
+          freedom_level?: string
+          hypotheses_approved?: number
+          hypotheses_created?: number
+          hypotheses_rejected?: number
+          id?: string
+          independence?: number
+          learning?: number
+          precision?: number
+          reuse?: number
+          specialization?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       nexora_brain_component_relations: {
         Row: {
           created_at: string
@@ -1477,6 +1537,74 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_hypotheses: {
+        Row: {
+          brain_name: string
+          complexity: number
+          confidence: number
+          cons: Json
+          created_at: string
+          evidence: Json
+          id: string
+          impact: number
+          metadata: Json
+          objective: string
+          premises: Json
+          pros: Json
+          reasoning_trace_id: string | null
+          simulation: Json
+          status: string
+          success_probability: number
+          updated_at: string
+        }
+        Insert: {
+          brain_name: string
+          complexity?: number
+          confidence?: number
+          cons?: Json
+          created_at?: string
+          evidence?: Json
+          id?: string
+          impact?: number
+          metadata?: Json
+          objective: string
+          premises?: Json
+          pros?: Json
+          reasoning_trace_id?: string | null
+          simulation?: Json
+          status?: string
+          success_probability?: number
+          updated_at?: string
+        }
+        Update: {
+          brain_name?: string
+          complexity?: number
+          confidence?: number
+          cons?: Json
+          created_at?: string
+          evidence?: Json
+          id?: string
+          impact?: number
+          metadata?: Json
+          objective?: string
+          premises?: Json
+          pros?: Json
+          reasoning_trace_id?: string | null
+          simulation?: Json
+          status?: string
+          success_probability?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_brain_hypotheses_reasoning_trace_id_fkey"
+            columns: ["reasoning_trace_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_brain_reasoning_traces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nexora_brain_independence: {
         Row: {
           assembly_coverage: number
@@ -1626,6 +1754,80 @@ export type Database = {
           usage_count?: number
         }
         Relationships: []
+      }
+      nexora_brain_knowledge_candidates: {
+        Row: {
+          body: string
+          brain_name: string
+          confidence: number
+          created_at: string
+          evidence: Json
+          hypothesis_id: string | null
+          id: string
+          kind: string
+          metadata: Json
+          name: string
+          origin: string | null
+          promoted_ref: string | null
+          quality: number
+          risks: Json
+          rollback_ref: string | null
+          simulation: Json
+          status: string
+          updated_at: string
+          used_components: string[]
+        }
+        Insert: {
+          body: string
+          brain_name: string
+          confidence?: number
+          created_at?: string
+          evidence?: Json
+          hypothesis_id?: string | null
+          id?: string
+          kind: string
+          metadata?: Json
+          name: string
+          origin?: string | null
+          promoted_ref?: string | null
+          quality?: number
+          risks?: Json
+          rollback_ref?: string | null
+          simulation?: Json
+          status?: string
+          updated_at?: string
+          used_components?: string[]
+        }
+        Update: {
+          body?: string
+          brain_name?: string
+          confidence?: number
+          created_at?: string
+          evidence?: Json
+          hypothesis_id?: string | null
+          id?: string
+          kind?: string
+          metadata?: Json
+          name?: string
+          origin?: string | null
+          promoted_ref?: string | null
+          quality?: number
+          risks?: Json
+          rollback_ref?: string | null
+          simulation?: Json
+          status?: string
+          updated_at?: string
+          used_components?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_brain_knowledge_candidates_hypothesis_id_fkey"
+            columns: ["hypothesis_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_brain_hypotheses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       nexora_brain_knowledge_graph: {
         Row: {
@@ -1804,6 +2006,51 @@ export type Database = {
           total_generations?: number
           updated_at?: string
           worst_patterns?: Json
+        }
+        Relationships: []
+      }
+      nexora_brain_reasoning_traces: {
+        Row: {
+          alternatives: Json
+          brain_name: string
+          chosen: Json | null
+          confidence: number
+          created_at: string
+          gaps: Json
+          id: string
+          justification: string | null
+          metadata: Json
+          parts: Json
+          problem: string | null
+          task: string
+        }
+        Insert: {
+          alternatives?: Json
+          brain_name: string
+          chosen?: Json | null
+          confidence?: number
+          created_at?: string
+          gaps?: Json
+          id?: string
+          justification?: string | null
+          metadata?: Json
+          parts?: Json
+          problem?: string | null
+          task: string
+        }
+        Update: {
+          alternatives?: Json
+          brain_name?: string
+          chosen?: Json | null
+          confidence?: number
+          created_at?: string
+          gaps?: Json
+          id?: string
+          justification?: string | null
+          metadata?: Json
+          parts?: Json
+          problem?: string | null
+          task?: string
         }
         Relationships: []
       }

@@ -389,6 +389,8 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
       const latency = Date.now() - attemptStart;
       const msg = err instanceof Error ? err.message : String(err);
       console.error(`[ai-gateway] ${provider}/${model} attempt ${i + 1} failed:`, msg);
+      const permanent = isProviderBillingError(err) || /401|403|invalid.*key|unauthorized/i.test(msg);
+      breakerRecordFailure(provider, permanent);
       await logCall({
         userId: opts.userId,
         taskType: opts.taskType,
@@ -401,12 +403,21 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         costCredits: opts.costCredits,
       });
 
-      if (isProviderBillingError(err) && i < chain.length - 1) {
-        // Cota/saldo do provedor externo não é saldo Nexora do usuário; tenta o próximo provedor próprio.
-        continue;
-      }
-      if (!isTransient(err) && i < chain.length - 1) {
-        // erros não transientes (ex: schema inválido, modelo recusou) → tenta próximo provider
+      // FASE 5.0 — Cost tracking também em falha (tokens=0, mantém histórico completo).
+      try {
+        const { trackAICost } = await import("@/lib/cost-intelligence.server");
+        trackAICost({
+          flow: flow ?? "unknown",
+          brain: opts.brainName ?? null,
+          model: `${provider}/${model}`,
+          tokensInput: 0,
+          tokensOutput: 0,
+          meta: { provider, status: "error", errorCode: msg.slice(0, 200), attempts: i + 1, latencyMs: latency },
+        });
+      } catch { /* noop */ }
+
+      // Retry inteligente: erros permanentes/billing/não-transientes → pula direto pro próximo provider.
+      if ((permanent || isProviderBillingError(err) || !isTransient(err)) && i < chain.length - 1) {
         continue;
       }
       if (i < chain.length - 1) {

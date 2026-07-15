@@ -24,7 +24,16 @@ export type AuditInput = {
   hasLoginCta?: boolean;            // botão "Entrar" no topo da landing
   primaryCta?: string;              // texto do CTA principal da landing
   hasInternalApp?: boolean;         // existe área interna após login
-  images?: Array<{ alt?: string; context?: string }>;
+  images?: Array<{ alt?: string; context?: string; section?: string }>;
+  imageLayout?: {
+    // Layout das imagens em seções de benefícios/serviços/funcionalidades.
+    // "grid" = cards em grid responsivo (correto).
+    // "stacked" = imagens empilhadas verticalmente sem estrutura (erro crítico).
+    benefits?: "grid" | "stacked" | "none";
+    services?: "grid" | "stacked" | "none";
+    features?: "grid" | "stacked" | "none";
+    heroValid?: boolean; // hero com texto+imagem relacionados
+  };
   designScore?: number;             // 0-10, avaliação visual externa (opcional)
 };
 

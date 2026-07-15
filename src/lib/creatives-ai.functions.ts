@@ -105,8 +105,8 @@ ${TASTE_SKILLS_CREATIVE_DIRECTIVE}`;
             userId,
             taskType: "medium",
             ruleCategory: "brain:creatives",
-            brainName: "creative-creator",
-            flow: "creative-generation",
+            brainName: "creative_creator",
+            flow: "creative_generation",
             useMemory: true,
             costCredits: unlimited ? 0 : attempt === 1 ? 1 : 0,
             request: {

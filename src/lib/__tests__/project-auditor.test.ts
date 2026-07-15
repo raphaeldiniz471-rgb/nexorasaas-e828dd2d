@@ -24,15 +24,16 @@ describe("project-auditor — quality gates bloqueiam entregas ruins", () => {
     const r = auditProject(
       baseSaas({
         requestedPrompt: "SaaS de restaurante",
-        dashboardMetrics: ["Pedidos do dia", "Mesas ocupadas", "Ticket médio"],
-        modules: ["Cardápio", "Pedidos", "Mesas", "Reservas"],
-        seedData: ["Pizza margherita", "Mesa 5", "Reserva 20h"],
+        dashboardMetrics: ["Pedidos hoje", "Faturamento", "Produtos mais vendidos", "Mesas ocupadas", "Estoque baixo"],
+        modules: ["Cardápio", "Pedidos", "Mesas", "Estoque", "Financeiro"],
+        seedData: ["Cardápio pizza", "Pedido preparando", "Mesas reservadas"],
         landingItems: ["gestão de cardápio", "controle de mesas"],
       }),
     );
     expect(r.status).toBe("APPROVED");
     expect(r.criticalCodes).toEqual([]);
   });
+
 
   it("Barbearia correta → APPROVED", () => {
     const r = auditProject(

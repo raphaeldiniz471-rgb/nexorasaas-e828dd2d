@@ -127,13 +127,14 @@ export const Route = createFileRoute("/api/public/hooks/brain-smoke-8-5")({
           });
         }
 
-        // AGB tick opcional.
+        // AGB tick por cérebro (opcional).
         try {
           const agb = await import("@/lib/brain-agb.server");
-          if (typeof (agb as { agbTick?: () => Promise<unknown> }).agbTick === "function") {
-            await (agb as { agbTick: () => Promise<unknown> }).agbTick();
+          for (const s of SPECS) {
+            await agb.agbTick(s.brainName).catch(() => undefined);
           }
         } catch { /* noop */ }
+
 
         return new Response(JSON.stringify({ ok: true, results }, null, 2), {
           headers: { "Content-Type": "application/json" },

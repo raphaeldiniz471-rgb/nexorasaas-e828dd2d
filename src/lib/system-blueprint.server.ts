@@ -229,7 +229,8 @@ export async function planBlueprint(
             ruleCategory: "brain:projects",
             brainName: "project-creator",
             flow: "saas-generation",
-            niche: category ?? undefined,
+            // R31 — isolamento de memória por nicho: cross-niche retrieval proibido.
+            niche: projectBlueprint?.nicho ?? category ?? undefined,
             useMemory: true,
             request: {
               system: systemBase + reinforcement,

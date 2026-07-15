@@ -155,7 +155,7 @@ Todo SaaS nasce COMPLETO — nunca apenas uma tela. Obrigatório: Landing + Cada
 ESTRUTURA PADRÃO OBRIGATÓRIA DE TODO SAAS (aplicada automaticamente em qualquer nicho):
 - Todo SaaS DEVE ter as entidades base: users (auth), sessions, além das entidades específicas do nicho.
 - O fluxo canônico é: Landing pública → Cadastro (/signup) → Login (/login com layout split e área lateral informativa específica do nicho) → Dashboard premium pós-login com sidebar/header/perfil/busca/notificações/cards/gráficos/atividades.
-- Módulos e entidades devem ser ADAPTADOS AO NICHO real (veterinária: pets, tutores, agendamentos, vacinas, consultas, internações, estoque_medicamentos; restaurante: pedidos, mesas, delivery, cozinha; academia: alunos, treinos, avaliações, mensalidades; etc.). Nunca produzir spec genérico.
+- Módulos e entidades devem ser ADAPTADOS AO NICHO real conforme identificado no ProjectBlueprint (ex.: academia → alunos, treinos, exercícios, planos, evolução; restaurante → pedidos, mesas, cardápio, estoque, cozinha; barbearia → clientes, agenda, serviços, profissionais; marketplace → vendedores, produtos, pedidos, pagamentos, avaliações; veterinária → pets, tutores, consultas, vacinas, prontuários). Nunca produzir spec genérico. Nunca usar exemplos de outro nicho.
 
 Devolva APENAS um JSON puro (sem markdown, sem comentários) com entidades, estados, fluxos e arquitetura funcional.
 NÃO devolva HTML. Páginas e navegação devem refletir o produto real solicitado, sem transformar tudo em dashboard.
@@ -189,22 +189,13 @@ function extractJson(text: string): string {
   return (m ? m[1] : text).trim();
 }
 
-function isVeterinaryPrompt(prompt: string) {
-  return /(veterin[áa]ri|pets?|cachorr|gatos?|tutores?|vacinas?|prontu[áa]rios?|cirurgias?|internações|internacoes)/i.test(prompt);
-}
+// [NEXORA] Verificação hardcoded de veterinária removida.
+// Cross-niche contamination agora é auditada pelo project-auditor
+// via NicheBlueprint (WRONG_DOMAIN_MODULE / WRONG_SEED_DATA).
+function assertPromptDomainSpec(_spec: SystemSpec, _prompt: string) { /* noop */ }
 
-function assertPromptDomainSpec(spec: SystemSpec, prompt: string) {
-  if (!isVeterinaryPrompt(prompt)) return;
-  const entities = new Set((spec.entities ?? []).map((e) => e.name.toLowerCase()));
-  const required = ["pets", "tutors", "consultations", "vaccinations", "exams", "surgeries", "hospitalizations", "medications"];
-  const missing = required.filter((name) => !entities.has(name));
-  const forbidden = ["subscriptions", "plans", "invoices", "bank_accounts", "investments", "pix_keys"].filter((name) => entities.has(name));
-  if (missing.length || forbidden.length) {
-    throw new Error(`DOMAIN_MISMATCH:veterinaria missing=${missing.join(",")} forbidden=${forbidden.join(",")}`);
-  }
-}
 
-async function callLLM(prompt: string, userId: string, extra = ""): Promise<SystemSpec> {
+async function callLLM(prompt: string, userId: string, extra = "", niche?: string): Promise<SystemSpec> {
   let parseError: string | null = null;
   try {
     const gate = await runWithQualityGate<SystemSpec>({
@@ -212,7 +203,7 @@ async function callLLM(prompt: string, userId: string, extra = ""): Promise<Syst
       userId,
       minScore: 70,
       maxAttempts: 2,
-      meta: { hasExtra: !!extra },
+      meta: { hasExtra: !!extra, niche: niche ?? null },
       semantic: {
         brain: "project-creator",
         objective: prompt.slice(0, 800),
@@ -238,10 +229,12 @@ async function callLLM(prompt: string, userId: string, extra = ""): Promise<Syst
           ruleCategory: "brain:projects",
           brainName: "project-creator",
           flow: "saas-generation",
+          // R31 — isolamento de memória por nicho: cross-niche retrieval proibido.
+          niche,
           useMemory: true,
           request: {
             system: SYSTEM_PROMPT + (extra ? `\n\n${extra}` : "") + reinforcement,
-            prompt: `PROMPT DO USUÁRIO:\n"""${prompt}"""\n\nATENÇÃO CRÍTICA: se o PROMPT contiver o bloco "═══ BRIEFING DO CLIENTE ═══", cada linha é uma RESTRIÇÃO OBRIGATÓRIA. Nome do negócio, paleta, funcionalidades, áreas/seções, público, objetivo, estilo, destaques e produtos informados pelo cliente DEVEM aparecer literalmente no SystemSpec (intention, entities, seed, pages, navigation, modules). Cada funcionalidade/área listada vira página, módulo ou seção real. PROIBIDO ignorar, substituir por genéricos ou inventar itens que o cliente não pediu. Devolva apenas o JSON do SystemSpec.`,
+            prompt: `PROMPT DO USUÁRIO:\n"""${prompt}"""\n\nATENÇÃO CRÍTICA: se o PROMPT contiver o bloco "═══ BRIEFING DO CLIENTE ═══", cada linha é uma RESTRIÇÃO OBRIGATÓRIA. Nome do negócio, paleta, funcionalidades, áreas/seções, público, objetivo, estilo, destaques e produtos informados pelo cliente DEVEM aparecer literalmente no SystemSpec (intention, entities, seed, pages, navigation, modules). Cada funcionalidade/área listada vira página, módulo ou seção real. PROIBIDO ignorar, substituir por genéricos ou inventar itens que o cliente não pediu.${niche ? `\n\nNICHO DO PROJETO: ${niche}. Use exclusivamente entidades/módulos/seed compatíveis com este nicho. PROIBIDO reutilizar exemplares de outros nichos.` : ""} Devolva apenas o JSON do SystemSpec.`,
             temperature: 0.2,
           },
         });
@@ -337,7 +330,7 @@ export async function generateSystemSpec(
         retryDirective,
       ].filter(Boolean).join("\n\n");
 
-      const aiSpec = await callLLM(prompt, userId, extra);
+      const aiSpec = await callLLM(prompt, userId, extra, projectBlueprint.nicho ?? undefined);
       const merged: SystemSpec = {
         ...aiSpec,
         systemType: aiSpec.systemType || localSpec.systemType,

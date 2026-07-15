@@ -248,10 +248,8 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
        • Área interna: dashboard operacional do nicho + módulos específicos
          + banco relacional + autenticação + permissões + estados vazios
          + notificações + configurações.
-       Módulos derivam do nicho:
-         vet → animais, histórico, agenda, vacinação, clientes, pagamentos;
-         barbearia → agenda, clientes, profissionais, serviços, faturamento;
-         restaurante → pedidos, cardápio, mesas, estoque.
+       Módulos derivam SEMPRE do NicheBlueprint atual (nunca de exemplos de
+       outro nicho). Consultar 'src/lib/saas-niche-blueprints.ts'.
        PROIBIDO dashboard financeiro genérico quando o nicho não é financeiro.
 
     C) MARKETPLACE — três perfis simultâneos:

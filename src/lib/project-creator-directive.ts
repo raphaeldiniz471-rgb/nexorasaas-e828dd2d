@@ -70,7 +70,89 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
    storyboard, cenas, movimentos, legendas, narração e música em JSON e enfileira o job.
    Estados canônicos: QUEUED → GENERATING_SCENES → GENERATING_AUDIO → RENDERING → UPLOADING → FINISHED.
 
+9. PÁGINAS DE VENDAS — ESTRUTURA ESTRATÉGICA DE CONVERSÃO (OBRIGATÓRIA)
+   Uma página de vendas NÃO é uma página bonita nem uma apresentação institucional.
+   É uma máquina de conversão. Antes de gerar QUALQUER página de vendas / landing,
+   a IA deve preencher internamente o briefing:
+     - Produto (o que é, formato)
+     - Público-alvo (quem, contexto, nível)
+     - Dor principal (a mais dolorosa e concreta)
+     - Desejo principal (transformação buscada)
+     - Benefícios (resultados, não features)
+     - Diferenciais (por que este e não os outros)
+     - Objeções (o que trava a compra)
+     - Prova de valor (números, cases, autoridade)
+     - CTA (ação única e clara)
+
+   ESTRUTURA OBRIGATÓRIA (na ordem, sem pular seções):
+   1) HERO — Título orientado a resultado (nunca "Bem-vindo", "Conheça nossa solução"),
+      subtítulo com a transformação, CTA primário acima da dobra, visual do produto
+      (dashboard/mockup/demo), não hero decorativo.
+   2) PROBLEMA/DOR — mostrar que entende a dor real do público em linguagem específica.
+   3) SOLUÇÃO — como o produto resolve, como funciona, por que é diferente.
+   4) BENEFÍCIOS — 4 a 6 blocos, feature→benefício (resultado prático), não lista de features.
+   5) FUNCIONALIDADES — recursos-chave, cada um amarrado ao benefício correspondente.
+   6) COMO FUNCIONA — 3 passos simples (Passo 1 / 2 / 3).
+   7) DIFERENCIAIS — o que torna único (IA, automação, simplicidade, tempo economizado).
+   8) PROVA SOCIAL — depoimentos, números, cases, logos. NUNCA inventar dados: quando
+      não houver, usar placeholders declarados como exemplo.
+   9) FAQ — mínimo 4 perguntas que quebram objeções reais ("preciso instalar?",
+      "serve para pequenos?", "como começo?", "e se eu não gostar?").
+   10) CTA FINAL — reforça o benefício principal, botão com ação real (link/checkout),
+       fecho curto e direto.
+
+   DESIGN: qualidade Stripe / Linear / Framer / Notion / Apple. Tipografia forte,
+   espaçamento generoso, hierarquia clara, provas visuais do produto. Proibido:
+   layout vazio, apenas imagens bonitas, textos genéricos, seções sem função de
+   conversão. Toda seção existe para mover o visitante ao CTA.
+
+   REGRA DE OURO: o objetivo não é criar página bonita — é criar página que VENDE.
+   Se uma seção não contribui para conversão, ela é removida.
+
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
+
+/**
+ * Briefing obrigatório antes de gerar uma página de vendas.
+ * O planner deve preencher este objeto antes de escrever qualquer seção.
+ */
+export type SalesPageBrief = {
+  product: string;
+  audience: string;
+  painPoint: string;
+  desire: string;
+  benefits: string[];       // 4–6 resultados (não features)
+  differentiators: string[];
+  objections: string[];
+  proof: string[];          // depoimentos, números, cases; usar placeholders se faltar
+  cta: string;              // ação única, verbo no imperativo
+};
+
+/** Ordem canônica das seções de uma página de vendas de alta conversão. */
+export const SALES_PAGE_SECTIONS = [
+  "hero",
+  "problem",
+  "solution",
+  "benefits",
+  "features",
+  "how_it_works",
+  "differentiators",
+  "social_proof",
+  "faq",
+  "final_cta",
+] as const;
+export type SalesPageSection = (typeof SALES_PAGE_SECTIONS)[number];
+
+const SALES_INTENT_KEYWORDS = [
+  "página de vendas", "pagina de vendas", "landing", "landing page",
+  "sales page", "vender", "conversão", "conversao", "checkout",
+  "captura", "lançamento", "lancamento", "oferta",
+];
+
+/** Detecta se o pedido é uma página de vendas / landing de conversão. */
+export function isSalesPageRequest(prompt: string): boolean {
+  const p = (prompt || "").toLowerCase();
+  return SALES_INTENT_KEYWORDS.some((k) => p.includes(k));
+}
 
 /**
  * Classifica intenção do pedido: TIPO 1 (empresa/negócio) vs TIPO 2 (SaaS/software).

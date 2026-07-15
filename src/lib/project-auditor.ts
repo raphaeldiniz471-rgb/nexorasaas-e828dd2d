@@ -232,19 +232,19 @@ export function auditProject(input: AuditInput): AuditReport {
 
 
     const genericModuleNames = ["users", "roles", "permissions", "sessions", "metrics", "dashboard genérico", "generic"];
-    if ((input.modules ?? []).length && !includesAny(modulesText, nicheTokens)) {
+    if ((input.modules ?? []).length && !overlaps(modulesText, nicheTokens)) {
       pushCritical("WRONG_DOMAIN_MODULE", `Módulos entregues não pertencem ao nicho ${blueprint.label}.`);
     }
     if ((input.modules ?? []).every((m) => genericModuleNames.includes(m.toLowerCase()))) {
       pushCritical("GENERIC_TEMPLATE_DETECTED", "Módulos são apenas infraestrutura genérica (users/roles/metrics).");
     }
-    if ((input.dashboardMetrics ?? []).length && !includesAny(dashText, nicheTokens)) {
+    if ((input.dashboardMetrics ?? []).length && !overlaps(dashText, nicheTokens)) {
       pushCritical("WRONG_DASHBOARD", `Dashboard não reflete KPIs de ${blueprint.label}.`);
     }
-    if ((input.seedData ?? []).length && !includesAny(seedText, nicheTokens)) {
+    if ((input.seedData ?? []).length && !overlaps(seedText, nicheTokens)) {
       pushCritical("WRONG_SEED_DATA", `Seed data não é do nicho ${blueprint.label}.`);
     }
-    if ((input.landingItems ?? []).length && !includesAny(landingText, nicheTokens)) {
+    if ((input.landingItems ?? []).length && !overlaps(landingText, nicheTokens)) {
       pushCritical("GENERIC_TEMPLATE_DETECTED", "Landing sem itens do nicho — template padrão detectado.");
     }
     const wrongVisual = (input.images ?? []).some((img) => {

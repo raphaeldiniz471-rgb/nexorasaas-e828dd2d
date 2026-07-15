@@ -177,21 +177,26 @@ export async function planBlueprint(
   prompt: string,
   userId: string,
   category?: string,
+  projectBlueprint?: import("./project-blueprint-resolver").ProjectBlueprint,
 ): Promise<Blueprint | null> {
   const startedAt = Date.now();
   try {
     const { loadActiveDesignReferences, designReferencesToDirective } = await import("./design-references.server");
     const { loadLearningDirective } = await import("./system-learning.server");
     const { detectNiche, nichePackToDirective } = await import("./niche-library.server");
+    const { renderBlueprint } = await import("./project-blueprint-resolver");
     const refs = await loadActiveDesignReferences(category);
     const refDirective = designReferencesToDirective(refs, category);
     const learnDirective = await loadLearningDirective(category ?? "saas");
     const nichePack = detectNiche(prompt);
     const nicheDirective = nichePack ? nichePackToDirective(nichePack) : "";
+    const projectBlueprintDirective = projectBlueprint ? renderBlueprint(projectBlueprint) : "";
     if (nichePack) console.log("[blueprint] niche detected:", nichePack.key);
+    if (projectBlueprint) console.log("[blueprint] project-blueprint recebido:", projectBlueprint.categoria, projectBlueprint.nicho ?? "sem-nicho");
 
     const systemBase = PLANNER_SYSTEM
       + `\n\n${(await import("./project-creator-directive")).PROJECT_CREATOR_DIRECTIVE}`
+      + (projectBlueprintDirective ? `\n\n${projectBlueprintDirective}\n\nO PROJECT BLUEPRINT ACIMA É CONTRATO. O Blueprint gerado deve materializar EXATAMENTE suas páginas, módulos e entidades — nunca omitir, nunca adicionar itens não listados.` : "")
       + (nicheDirective ? `\n\n${nicheDirective}` : "")
       + (refDirective ? `\n\n${refDirective}` : "")
       + (learnDirective ? `\n\n${learnDirective}` : "");

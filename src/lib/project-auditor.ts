@@ -1,0 +1,257 @@
+/**
+ * Nexora — Auditor Enterprise de Projetos.
+ * Cérebro independente que audita cada projeto gerado antes de aprovar.
+ * Compara com regras de qualidade, blueprint do nicho e tipo de projeto.
+ * Ciclo: Criador → Auditor → Correção → Final.
+ */
+import { SAAS_NICHE_BLUEPRINTS, detectNiche, type NicheBlueprint } from "./saas-niche-blueprints";
+
+export type ProjectType = "saas" | "landing" | "marketplace" | "mobile" | "admin" | "institutional";
+
+export type AuditInput = {
+  requestedPrompt: string;
+  detectedType: ProjectType;
+  sections?: string[];              // seções da landing/site
+  dashboardMetrics?: string[];      // métricas exibidas no dashboard interno
+  modules?: string[];               // módulos internos da app
+  hasAuth?: boolean;
+  hasDatabase?: boolean;
+  hasEmptyStates?: boolean;
+  hasPermissions?: boolean;
+  images?: Array<{ alt?: string; context?: string }>;
+  designScore?: number;             // 0-10, avaliação visual externa (opcional)
+};
+
+export type AuditIssue = {
+  severity: "critical" | "major" | "minor";
+  area: "type" | "structure" | "niche" | "visual" | "ux" | "tech";
+  message: string;
+};
+
+export type AuditReport = {
+  name: string;
+  type: ProjectType;
+  niche: string | null;
+  score: number;                     // 0-100
+  status: "APPROVED" | "REJECTED";
+  band: "ready" | "good" | "prototype" | "not_approved";
+  strengths: string[];
+  issues: AuditIssue[];
+  criticalErrors: string[];
+  requiredImprovements: string[];
+};
+
+// ─── Seções obrigatórias por tipo ─────────────────────────────────────
+const LANDING_REQUIRED = [
+  "hero", "benefits", "solution", "social_proof", "faq", "final_cta",
+];
+
+// ─── Palavras que denunciam imagem genérica/fora de nicho ─────────────
+const OFFTOPIC_BY_NICHE: Record<string, string[]> = {
+  veterinaria: ["comida", "prato", "escritório", "escritorio", "corporate", "office"],
+  petshop: ["comida", "prato", "escritório", "escritorio"],
+  barbearia: ["comida", "escritório", "escritorio", "pets"],
+  salao: ["comida", "escritório", "escritorio"],
+  restaurante: ["escritório", "escritorio", "pets", "veterin"],
+  mercado: ["escritório", "escritorio"],
+  academia: ["comida", "escritório", "escritorio"],
+};
+
+function inferProjectType(prompt: string): ProjectType {
+  const p = prompt.toLowerCase();
+  if (/saas|plataforma|sistema|software|dashboard para|gest(ã|a)o/.test(p)) return "saas";
+  if (/marketplace|marketplace/.test(p)) return "marketplace";
+  if (/app mobile|aplicativo/.test(p)) return "mobile";
+  if (/admin|erp|painel interno/.test(p)) return "admin";
+  if (/landing|p(á|a)gina de vendas|vender/.test(p)) return "landing";
+  return "institutional";
+}
+
+export function auditProject(input: AuditInput): AuditReport {
+  const issues: AuditIssue[] = [];
+  const strengths: string[] = [];
+  const critical: string[] = [];
+  const requestedType = inferProjectType(input.requestedPrompt);
+  const blueprint = detectNiche(input.requestedPrompt);
+  const niche = blueprint?.slug ?? null;
+
+  // ETAPA 1 — Identificação
+  if (requestedType !== input.detectedType) {
+    critical.push(
+      `Tipo entregue (${input.detectedType}) não corresponde ao pedido (${requestedType}).`,
+    );
+    issues.push({ severity: "critical", area: "type", message: "Tipo de projeto divergente." });
+  } else {
+    strengths.push(`Tipo de projeto correto: ${input.detectedType}.`);
+  }
+
+  // ETAPA 2 — Estrutura por tipo
+  if (input.detectedType === "landing") {
+    const sec = new Set((input.sections ?? []).map((s) => s.toLowerCase()));
+    for (const req of LANDING_REQUIRED) {
+      if (!sec.has(req)) {
+        issues.push({ severity: "major", area: "structure", message: `Landing sem seção obrigatória: ${req}.` });
+      }
+    }
+  }
+
+  if (input.detectedType === "saas") {
+    // SaaS exige landing + área interna. Checa dashboard e módulos.
+    if (!input.hasAuth) critical.push("SaaS sem fluxo de autenticação.");
+    if (!input.hasDatabase) critical.push("SaaS sem banco de dados relacional.");
+    if (!input.dashboardMetrics?.length) {
+      critical.push("SaaS sem dashboard operacional.");
+    }
+    if (!input.modules?.length) {
+      critical.push("SaaS sem módulos internos.");
+    }
+    if (!input.hasEmptyStates) issues.push({ severity: "major", area: "ux", message: "Faltam estados vazios profissionais." });
+    if (!input.hasPermissions) issues.push({ severity: "minor", area: "tech", message: "Sem sistema de permissões." });
+
+    // ETAPA 2b — Auditoria por nicho (blueprint)
+    if (blueprint) {
+      auditNiche(input, blueprint, issues, strengths, critical);
+    }
+  }
+
+  // ETAPA 3 — Auditoria visual
+  const design = input.designScore ?? 7;
+  if (design < 6) issues.push({ severity: "major", area: "visual", message: `Design fraco (nota ${design}/10).` });
+
+  if (niche && input.images?.length) {
+    const banned = OFFTOPIC_BY_NICHE[niche] ?? [];
+    for (const img of input.images) {
+      const ctx = `${img.alt ?? ""} ${img.context ?? ""}`.toLowerCase();
+      if (banned.some((w) => ctx.includes(w))) {
+        issues.push({
+          severity: "critical",
+          area: "visual",
+          message: `Imagem fora do nicho (${niche}): "${ctx.trim()}".`,
+        });
+        critical.push(`Imagem fora do nicho detectada: ${ctx.trim()}`);
+      }
+    }
+  }
+
+  // ETAPA 4/5 — score
+  const score = computeScore({ issues, critical, design });
+  const band = scoreBand(score);
+  const status: AuditReport["status"] = band === "ready" ? "APPROVED" : "REJECTED";
+
+  return {
+    name: extractName(input.requestedPrompt),
+    type: input.detectedType,
+    niche,
+    score,
+    status,
+    band,
+    strengths,
+    issues,
+    criticalErrors: critical,
+    requiredImprovements: issues
+      .filter((i) => i.severity !== "minor")
+      .map((i) => `[${i.area}] ${i.message}`),
+  };
+}
+
+function auditNiche(
+  input: AuditInput,
+  bp: NicheBlueprint,
+  issues: AuditIssue[],
+  strengths: string[],
+  critical: string[],
+): void {
+  const metrics = new Set((input.dashboardMetrics ?? []).map((m) => m.toLowerCase()));
+  const modules = new Set((input.modules ?? []).map((m) => m.toLowerCase()));
+
+  const missingMetrics = bp.dashboardMetrics.filter(
+    (m) => !Array.from(metrics).some((x) => x.includes(m.toLowerCase().split(" ")[0])),
+  );
+  if (missingMetrics.length) {
+    issues.push({
+      severity: "major",
+      area: "niche",
+      message: `Dashboard de ${bp.label} sem métricas: ${missingMetrics.join(", ")}.`,
+    });
+  }
+
+  const missingModules = bp.modules.filter(
+    (m) => !Array.from(modules).some((x) => x.includes(m.name.toLowerCase().split("/")[0])),
+  );
+  if (missingModules.length) {
+    critical.push(
+      `${bp.label} incompleto — módulos ausentes: ${missingModules.map((m) => m.name).join(", ")}.`,
+    );
+    issues.push({
+      severity: "critical",
+      area: "niche",
+      message: `Módulos obrigatórios ausentes: ${missingModules.map((m) => m.name).join(", ")}.`,
+    });
+  }
+
+  if (!missingMetrics.length && !missingModules.length) {
+    strengths.push(`Blueprint de ${bp.label} 100% cumprido.`);
+  }
+}
+
+function computeScore(args: {
+  issues: AuditIssue[];
+  critical: string[];
+  design: number;
+}): number {
+  let score = 100;
+  score -= args.critical.length * 20;
+  for (const i of args.issues) {
+    if (i.severity === "critical") score -= 15;
+    else if (i.severity === "major") score -= 8;
+    else score -= 3;
+  }
+  score -= Math.max(0, 7 - args.design) * 3;
+  return Math.max(0, Math.min(100, score));
+}
+
+function scoreBand(score: number): AuditReport["band"] {
+  if (score >= 90) return "ready";
+  if (score >= 70) return "good";
+  if (score >= 50) return "prototype";
+  return "not_approved";
+}
+
+function extractName(prompt: string): string {
+  const clean = prompt.trim().replace(/\s+/g, " ");
+  return clean.length > 80 ? clean.slice(0, 77) + "..." : clean || "Projeto sem nome";
+}
+
+/** Renderiza o relatório em texto para logs e UI. */
+export function renderAuditReport(r: AuditReport): string {
+  const bandLabel = {
+    ready: "✅ Pronto para mercado (90-100)",
+    good: "⚠️ Bom, precisa melhorias (70-89)",
+    prototype: "⚠️ Protótipo (50-69)",
+    not_approved: "❌ Não aprovado (<50)",
+  }[r.band];
+
+  return [
+    `═══ AUDITORIA NEXORA ═══`,
+    `Projeto: ${r.name}`,
+    `Tipo: ${r.type}${r.niche ? ` · Nicho: ${r.niche}` : ""}`,
+    `Nota geral: ${r.score}/100 — ${bandLabel}`,
+    r.strengths.length ? `Pontos fortes:\n - ${r.strengths.join("\n - ")}` : "",
+    r.criticalErrors.length ? `Erros críticos:\n - ${r.criticalErrors.join("\n - ")}` : "",
+    r.requiredImprovements.length ? `Melhorias obrigatórias:\n - ${r.requiredImprovements.join("\n - ")}` : "",
+    `Aprovação: ${r.status === "APPROVED" ? "APROVADO ✅" : "REPROVADO ❌"}`,
+  ].filter(Boolean).join("\n");
+}
+
+/** Diretriz textual para injetar no prompt do Criador antes da entrega. */
+export const AUDITOR_DIRECTIVE = `═══ AUDITOR ENTERPRISE (executar ANTES de entregar) ═══
+Toda entrega passa pelo auditor (src/lib/project-auditor.ts → auditProject).
+Se o resultado for REPROVADO ou não atingir 90/100, corrigir automaticamente
+os itens em requiredImprovements e criticalErrors, e re-auditar. Só entregar
+quando status === "APPROVED".
+
+Um projeto NÃO é aprovado só por estar bonito. É aprovado quando:
+parece profissional + funciona como produto real + resolve o problema
+do nicho + estrutura correta (blueprint 100% cumprido em SaaS).`;
+
+export { SAAS_NICHE_BLUEPRINTS };

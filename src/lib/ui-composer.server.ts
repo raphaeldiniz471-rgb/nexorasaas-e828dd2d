@@ -93,9 +93,16 @@ function pickEntity(pattern: RegExp, entities: string[]): string | undefined {
 }
 
 
-function dashboardByCategory(category: string, entities: string[]): Section[] {
+function dashboardByCategory(category: string, entities: string[], niche?: NicheBlueprint | null): Section[] {
   const e0 = entities[0];
-  const base: Section[] = [{ kind: "kpi-grid", title: "Indicadores principais" }];
+  // R27: com blueprint de nicho, dashboard começa com KPIs REAIS do segmento
+  // (nunca "Evolução/Distribuição" genéricos).
+  const kpiItems = niche?.dashboardMetrics?.length ? niche.dashboardMetrics : undefined;
+  const base: Section[] = [{
+    kind: "kpi-grid",
+    title: niche ? `Indicadores · ${niche.label}` : "Indicadores principais",
+    ...(kpiItems ? { props: { items: kpiItems } } : {}),
+  } as Section];
   switch (category) {
     case "crm":
       return [
@@ -140,14 +147,15 @@ function dashboardByCategory(category: string, entities: string[]): Section[] {
     default:
       return [
         ...base,
-        { kind: "chart-line", title: "Evolução" },
-        { kind: "chart-bar", title: "Distribuição" },
+        { kind: "chart-line", title: niche ? `${niche.label} — evolução` : "Evolução" },
+        { kind: "chart-bar", title: niche ? "Operação do dia" : "Distribuição" },
         { kind: "activity-feed", title: "Atividade recente" },
       ];
   }
 }
 
-function sectionsForPage(page: BlueprintPage, category: string, entities: string[]): Section[] {
+function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null): Section[] {
+
   const t = (page.type || "").toLowerCase();
   const slug = (page.slug || "").toLowerCase().replace(/^\/+|\/+$/g, "");
   const entity = page.module ?? entities[0];

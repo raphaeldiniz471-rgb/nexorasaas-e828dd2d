@@ -27,12 +27,14 @@ export const Route = createFileRoute("/api/public/hooks/brain-evolution-cycle")(
 
         // 1) Meta analytics (visão geral).
         const metaUrl = new URL("/api/public/hooks/brain-meta-analytics", base);
+        let metaErr = "", impErr = "";
         const metaResp = await fetch(metaUrl.toString(), {
           method: "POST",
           headers: { "Content-Type": "application/json", apikey: expected },
           body: "{}",
-        });
-        const meta = (await metaResp.json().catch(() => ({}))) as {
+        }).catch((e) => { metaErr = (e as Error).message; return null; });
+        if (metaResp && !metaResp.ok) metaErr = `meta ${metaResp.status}`;
+        const meta = (metaResp ? await metaResp.json().catch((e) => { metaErr ||= (e as Error).message; return {}; }) : {}) as {
           recommendations?: Array<{ type: string; target: string; reason: string }>;
         };
 
@@ -42,8 +44,9 @@ export const Route = createFileRoute("/api/public/hooks/brain-evolution-cycle")(
           method: "POST",
           headers: { "Content-Type": "application/json", apikey: expected },
           body: JSON.stringify({ maxActions: 4 }),
-        });
-        const improve = (await impResp.json().catch(() => ({}))) as {
+        }).catch((e) => { impErr = (e as Error).message; return null; });
+        if (impResp && !impResp.ok) impErr = `improve ${impResp.status}`;
+        const improve = (impResp ? await impResp.json().catch((e) => { impErr ||= (e as Error).message; return {}; }) : {}) as {
           results?: Array<{
             action: { type: string; scenario_key: string; brain?: string; reason: string };
             before: number;
@@ -54,6 +57,9 @@ export const Route = createFileRoute("/api/public/hooks/brain-evolution-cycle")(
           evolvedSpecialists?: Array<{ brain: string; scenario_key: string; label: string }>;
           benchmark?: { avgDelta: number; positive: number };
         };
+        if (metaErr || impErr) {
+          console.error("[evolution-cycle] upstream failed", { metaErr, impErr });
+        }
 
         // 3) Confiança evolutiva — upsert por hipótese acumulando testes/positivos.
         const results = improve.results ?? [];

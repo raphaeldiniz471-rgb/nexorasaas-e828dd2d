@@ -577,13 +577,23 @@ function buildComponents(modules: Module[]): ComponentDef[] {
   return base;
 }
 
-function buildNavigation(modules: Module[], pages: PageDef[]): NavItem[] {
+function buildNavigation(modules: Module[], pages: PageDef[], niche?: string): NavItem[] {
   const nav: NavItem[] = [{ label: "Dashboard", route: "/", icon: "LayoutDashboard", group: "Principal" }];
+  const hasNiche = !!(niche && niche.trim());
+  const product: Module[] = [];
+  const system: Module[] = [];
   for (const m of modules) {
     if (!m.entities.length || m.name === "dashboard") continue;
-    nav.push({ label: m.label, route: m.routes[0] ?? `/${m.name}`, icon: m.icon, group: "Módulos" });
+    if (SYSTEM_MODULE_KEYS.has(m.name as ModuleKey)) system.push(m);
+    else product.push(m);
   }
+  for (const m of product) nav.push({ label: m.label, route: m.routes[0] ?? `/${m.name}`, icon: m.icon, group: "Produto" });
   if (pages.some((p) => p.slug === "reports")) nav.push({ label: "Relatórios", route: "/reports", icon: "FileBarChart", group: "Análises" });
+  // Com nicho, camada de infraestrutura NUNCA aparece no menu principal —
+  // fica acessível apenas via Configurações. Sem nicho, exibimos no grupo Sistema.
+  if (!hasNiche) {
+    for (const m of system) nav.push({ label: m.label, route: m.routes[0] ?? `/${m.name}`, icon: m.icon, group: "Sistema" });
+  }
   nav.push({ label: "Configurações", route: "/settings", icon: "Settings", group: "Sistema" });
   return nav;
 }

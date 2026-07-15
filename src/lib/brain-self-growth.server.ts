@@ -279,8 +279,14 @@ export async function selfGrowthTick(brainName: string): Promise<{
   const benchmark = await brainBenchmark(brainName);
   const { deduped } = await brainOptimize(brainName);
   await selfCalibrate(brainName);
+  // FASE 9 — AGB tick (discovery + genetics + economy) fire-and-forget.
+  try {
+    const { agbTick } = await import("./brain-agb.server");
+    await agbTick(brainName);
+  } catch { /* noop */ }
   return { trained, benchmark, deduped };
 }
+
 
 export const brainSelfGrowth = {
   knowledgeFactoryIngest,

@@ -142,11 +142,11 @@ export const Route = createFileRoute("/api/public/hooks/brain-evolution-cycle")(
           brain_id: "brain_evolution_cycle",
           task_ref: "continuous_cycle",
           decisions: hypotheses.map((h) => `${h.hypothesis}@${h.scenario_key}=${h.status}`) as never,
-          errors: [] as never,
+          errors: [metaErr, impErr].filter(Boolean) as never,
           improvements: adopted.map((h) => `adopt:${h.hypothesis}@${h.scenario_key} conf=${h.confidence}`) as never,
           alternatives: promoted.map((p) => `${p.brain}:${p.from}→${p.to}`) as never,
           duration_ms: 0,
-          quality: improve.benchmark?.avgDelta ?? 0,
+          quality: metaErr || impErr ? 0 : (improve.benchmark?.avgDelta ?? (hypotheses.length ? 0.5 : 0.9)),
           confidence: hypotheses.length ? +(hypotheses.reduce((a, h) => a + h.confidence, 0) / hypotheses.length).toFixed(3) : 0,
           used_gateway: false,
         } as never);

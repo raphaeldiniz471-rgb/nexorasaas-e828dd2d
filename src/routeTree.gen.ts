@@ -66,6 +66,7 @@ import { Route as ApiPublicV1AccountRouteImport } from './routes/api/public/v1/a
 import { Route as ApiPublicSystemBundleProjectIdRouteImport } from './routes/api/public/system-bundle.$projectId'
 import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/public/preview.$projectId'
 import { Route as ApiPublicHooksBrainSmoke85RouteImport } from './routes/api/public/hooks/brain-smoke-8-5'
+import { Route as ApiPublicHooksBrainSelfImproveRouteImport } from './routes/api/public/hooks/brain-self-improve'
 import { Route as ApiPublicHooksBrainOrchestrateRouteImport } from './routes/api/public/hooks/brain-orchestrate'
 import { Route as ApiPublicHooksBrainMetaAnalyticsRouteImport } from './routes/api/public/hooks/brain-meta-analytics'
 import { Route as ApiPublicHooksBrainEvolutionTickRouteImport } from './routes/api/public/hooks/brain-evolution-tick'
@@ -378,6 +379,12 @@ const ApiPublicHooksBrainSmoke85Route =
     path: '/api/public/hooks/brain-smoke-8-5',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksBrainSelfImproveRoute =
+  ApiPublicHooksBrainSelfImproveRouteImport.update({
+    id: '/api/public/hooks/brain-self-improve',
+    path: '/api/public/hooks/brain-self-improve',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksBrainOrchestrateRoute =
   ApiPublicHooksBrainOrchestrateRouteImport.update({
     id: '/api/public/hooks/brain-orchestrate',
@@ -522,6 +529,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
   '/api/public/hooks/brain-meta-analytics': typeof ApiPublicHooksBrainMetaAnalyticsRoute
   '/api/public/hooks/brain-orchestrate': typeof ApiPublicHooksBrainOrchestrateRoute
+  '/api/public/hooks/brain-self-improve': typeof ApiPublicHooksBrainSelfImproveRoute
   '/api/public/hooks/brain-smoke-8-5': typeof ApiPublicHooksBrainSmoke85Route
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
@@ -594,6 +602,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
   '/api/public/hooks/brain-meta-analytics': typeof ApiPublicHooksBrainMetaAnalyticsRoute
   '/api/public/hooks/brain-orchestrate': typeof ApiPublicHooksBrainOrchestrateRoute
+  '/api/public/hooks/brain-self-improve': typeof ApiPublicHooksBrainSelfImproveRoute
   '/api/public/hooks/brain-smoke-8-5': typeof ApiPublicHooksBrainSmoke85Route
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
@@ -669,6 +678,7 @@ export interface FileRoutesById {
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
   '/api/public/hooks/brain-meta-analytics': typeof ApiPublicHooksBrainMetaAnalyticsRoute
   '/api/public/hooks/brain-orchestrate': typeof ApiPublicHooksBrainOrchestrateRoute
+  '/api/public/hooks/brain-self-improve': typeof ApiPublicHooksBrainSelfImproveRoute
   '/api/public/hooks/brain-smoke-8-5': typeof ApiPublicHooksBrainSmoke85Route
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
@@ -744,6 +754,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-evolution-tick'
     | '/api/public/hooks/brain-meta-analytics'
     | '/api/public/hooks/brain-orchestrate'
+    | '/api/public/hooks/brain-self-improve'
     | '/api/public/hooks/brain-smoke-8-5'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
@@ -816,6 +827,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-evolution-tick'
     | '/api/public/hooks/brain-meta-analytics'
     | '/api/public/hooks/brain-orchestrate'
+    | '/api/public/hooks/brain-self-improve'
     | '/api/public/hooks/brain-smoke-8-5'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
@@ -890,6 +902,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-evolution-tick'
     | '/api/public/hooks/brain-meta-analytics'
     | '/api/public/hooks/brain-orchestrate'
+    | '/api/public/hooks/brain-self-improve'
     | '/api/public/hooks/brain-smoke-8-5'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
@@ -931,6 +944,7 @@ export interface RootRouteChildren {
   ApiPublicHooksBrainEvolutionTickRoute: typeof ApiPublicHooksBrainEvolutionTickRoute
   ApiPublicHooksBrainMetaAnalyticsRoute: typeof ApiPublicHooksBrainMetaAnalyticsRoute
   ApiPublicHooksBrainOrchestrateRoute: typeof ApiPublicHooksBrainOrchestrateRoute
+  ApiPublicHooksBrainSelfImproveRoute: typeof ApiPublicHooksBrainSelfImproveRoute
   ApiPublicHooksBrainSmoke85Route: typeof ApiPublicHooksBrainSmoke85Route
   ApiPublicPreviewProjectIdRoute: typeof ApiPublicPreviewProjectIdRoute
   ApiPublicSystemBundleProjectIdRoute: typeof ApiPublicSystemBundleProjectIdRoute
@@ -1352,6 +1366,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksBrainSmoke85RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/brain-self-improve': {
+      id: '/api/public/hooks/brain-self-improve'
+      path: '/api/public/hooks/brain-self-improve'
+      fullPath: '/api/public/hooks/brain-self-improve'
+      preLoaderRoute: typeof ApiPublicHooksBrainSelfImproveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/brain-orchestrate': {
       id: '/api/public/hooks/brain-orchestrate'
       path: '/api/public/hooks/brain-orchestrate'
@@ -1591,6 +1612,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksBrainEvolutionTickRoute: ApiPublicHooksBrainEvolutionTickRoute,
   ApiPublicHooksBrainMetaAnalyticsRoute: ApiPublicHooksBrainMetaAnalyticsRoute,
   ApiPublicHooksBrainOrchestrateRoute: ApiPublicHooksBrainOrchestrateRoute,
+  ApiPublicHooksBrainSelfImproveRoute: ApiPublicHooksBrainSelfImproveRoute,
   ApiPublicHooksBrainSmoke85Route: ApiPublicHooksBrainSmoke85Route,
   ApiPublicPreviewProjectIdRoute: ApiPublicPreviewProjectIdRoute,
   ApiPublicSystemBundleProjectIdRoute: ApiPublicSystemBundleProjectIdRoute,

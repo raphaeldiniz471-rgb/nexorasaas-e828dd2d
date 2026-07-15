@@ -1546,6 +1546,137 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_debates: {
+        Row: {
+          arguments: Json
+          consensus: Json | null
+          counter_arguments: Json
+          created_at: string
+          id: string
+          plan_id: string | null
+          quality: number | null
+          topic: string
+          winner_brain: string | null
+        }
+        Insert: {
+          arguments?: Json
+          consensus?: Json | null
+          counter_arguments?: Json
+          created_at?: string
+          id?: string
+          plan_id?: string | null
+          quality?: number | null
+          topic: string
+          winner_brain?: string | null
+        }
+        Update: {
+          arguments?: Json
+          consensus?: Json | null
+          counter_arguments?: Json
+          created_at?: string
+          id?: string
+          plan_id?: string | null
+          quality?: number | null
+          topic?: string
+          winner_brain?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_brain_debates_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_brain_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_brain_discoveries: {
+        Row: {
+          brain_name: string
+          co_occurrence: number
+          confidence: number
+          content: Json
+          created_at: string
+          discovery_type: string
+          id: string
+          signature: string
+          status: string
+        }
+        Insert: {
+          brain_name: string
+          co_occurrence?: number
+          confidence?: number
+          content?: Json
+          created_at?: string
+          discovery_type: string
+          id?: string
+          signature: string
+          status?: string
+        }
+        Update: {
+          brain_name?: string
+          co_occurrence?: number
+          confidence?: number
+          content?: Json
+          created_at?: string
+          discovery_type?: string
+          id?: string
+          signature?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      nexora_brain_evolution: {
+        Row: {
+          age_days: number
+          born_at: string
+          brain_name: string
+          contribution: number
+          creativity: number
+          experience: number
+          independence: number
+          level: number
+          precision_score: number
+          reliability: number
+          reputation: number
+          specialization: number
+          speed: number
+          updated_at: string
+        }
+        Insert: {
+          age_days?: number
+          born_at?: string
+          brain_name: string
+          contribution?: number
+          creativity?: number
+          experience?: number
+          independence?: number
+          level?: number
+          precision_score?: number
+          reliability?: number
+          reputation?: number
+          specialization?: number
+          speed?: number
+          updated_at?: string
+        }
+        Update: {
+          age_days?: number
+          born_at?: string
+          brain_name?: string
+          contribution?: number
+          creativity?: number
+          experience?: number
+          independence?: number
+          level?: number
+          precision_score?: number
+          reliability?: number
+          reputation?: number
+          specialization?: number
+          speed?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       nexora_brain_evolution_candidates: {
         Row: {
           brain: string
@@ -1677,6 +1808,45 @@ export type Database = {
           priority?: number
           status?: string
           target?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      nexora_brain_hierarchical_memory: {
+        Row: {
+          access_count: number
+          brain_name: string
+          content: Json
+          created_at: string
+          expires_at: string | null
+          id: string
+          importance: number
+          key: string
+          tier: string
+          updated_at: string
+        }
+        Insert: {
+          access_count?: number
+          brain_name: string
+          content?: Json
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          importance?: number
+          key: string
+          tier: string
+          updated_at?: string
+        }
+        Update: {
+          access_count?: number
+          brain_name?: string
+          content?: Json
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          importance?: number
+          key?: string
+          tier?: string
           updated_at?: string
         }
         Relationships: []
@@ -2123,6 +2293,45 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_messages: {
+        Row: {
+          correlation_id: string | null
+          created_at: string
+          from_brain: string
+          id: string
+          intent: string
+          payload: Json
+          responded_at: string | null
+          response: Json | null
+          status: string
+          to_brain: string
+        }
+        Insert: {
+          correlation_id?: string | null
+          created_at?: string
+          from_brain: string
+          id?: string
+          intent: string
+          payload?: Json
+          responded_at?: string | null
+          response?: Json | null
+          status?: string
+          to_brain: string
+        }
+        Update: {
+          correlation_id?: string | null
+          created_at?: string
+          from_brain?: string
+          id?: string
+          intent?: string
+          payload?: Json
+          responded_at?: string | null
+          response?: Json | null
+          status?: string
+          to_brain?: string
+        }
+        Relationships: []
+      }
       nexora_brain_meta_learning: {
         Row: {
           brain_name: string
@@ -2261,6 +2470,48 @@ export type Database = {
           total_generations?: number
           updated_at?: string
           worst_patterns?: Json
+        }
+        Relationships: []
+      }
+      nexora_brain_plans: {
+        Row: {
+          assignments: Json
+          consensus_score: number | null
+          coordinator: string
+          created_at: string
+          final_output: string | null
+          id: string
+          metadata: Json
+          status: string
+          subtasks: Json
+          task: string
+          updated_at: string
+        }
+        Insert: {
+          assignments?: Json
+          consensus_score?: number | null
+          coordinator?: string
+          created_at?: string
+          final_output?: string | null
+          id?: string
+          metadata?: Json
+          status?: string
+          subtasks?: Json
+          task: string
+          updated_at?: string
+        }
+        Update: {
+          assignments?: Json
+          consensus_score?: number | null
+          coordinator?: string
+          created_at?: string
+          final_output?: string | null
+          id?: string
+          metadata?: Json
+          status?: string
+          subtasks?: Json
+          task?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -2519,6 +2770,39 @@ export type Database = {
           unlocks?: Json
           updated_at?: string
           xp?: number
+        }
+        Relationships: []
+      }
+      nexora_brain_specialist_proposals: {
+        Row: {
+          created_at: string
+          domain: string
+          evidence: Json
+          id: string
+          load_score: number
+          parent_brain: string | null
+          proposed_name: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          domain: string
+          evidence?: Json
+          id?: string
+          load_score?: number
+          parent_brain?: string | null
+          proposed_name: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          domain?: string
+          evidence?: Json
+          id?: string
+          load_score?: number
+          parent_brain?: string | null
+          proposed_name?: string
+          status?: string
         }
         Relationships: []
       }

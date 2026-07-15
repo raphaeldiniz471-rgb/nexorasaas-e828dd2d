@@ -665,8 +665,26 @@ export function generateSystemSpecLocal(prompt: string, category?: string, bluep
   const entities = mergeEntities(pickedArr);
   const statesArr = mergeStates(pickedArr);
   const flows = mergeFlows(pickedArr);
-  const seed = mergeSeed(pickedArr);
+  let seed = mergeSeed(pickedArr);
   const statesByEntity = new Set(statesArr.map((s) => s.entity));
+
+  // R28 — Com nicho ativo, remove seeds genéricos (Ana/Marcos, "Produto 1",
+  // Bruna/Felipe, planos SaaS demo) e injeta o seed real do nicho.
+  if (niche) {
+    const infraSeedEntities = new Set(["users", "customers", "products", "contacts", "subscriptions", "plans", "invoices"]);
+    seed = seed.filter((s) => !infraSeedEntities.has(s.entity));
+    try {
+      // Import síncrono estático seria melhor; para não recriar imports no topo,
+      // usa require dinâmico do módulo já bundled.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const mod = require("./saas-niche-blueprints") as typeof import("./saas-niche-blueprints");
+      const nicheBp = mod.resolveNicheBlueprint(niche);
+      const entNames = new Set(entities.map((e) => e.name));
+      for (const s of nicheBp?.seed ?? []) {
+        if (entNames.has(s.entity)) seed.push({ entity: s.entity, records: s.records });
+      }
+    } catch { /* best-effort */ }
+  }
 
   // 4) Complementação automática — nunca salvar incompleto
   if (entities.length === 0) entities.push(...MODULE_LIBRARY.users.entities);
@@ -681,6 +699,7 @@ export function generateSystemSpecLocal(prompt: string, category?: string, bluep
   const components = buildComponents(modules);
   const navigation = buildNavigation(modules, pages, niche);
   const integrations = buildIntegrations(picked);
+
 
   const audience = blueprint?.publico
     || (niche ? `Equipes do segmento ${niche} e usuários autenticados` : "Equipe operacional e usuários autenticados");

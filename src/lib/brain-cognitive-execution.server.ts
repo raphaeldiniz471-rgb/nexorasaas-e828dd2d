@@ -42,7 +42,7 @@ interface CognitiveResult {
   planId: string | null;
   chainId: string | null;
   assemblyId: string | null;
-  output: Record<string, unknown>;
+  output: { objective?: string; composed?: number; strategy?: string; improved?: boolean; issues_fixed?: number };
   confidence: number;
   quality: number;
   iterations: number;

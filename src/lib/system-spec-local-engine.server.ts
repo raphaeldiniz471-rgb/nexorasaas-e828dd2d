@@ -675,18 +675,13 @@ export function generateSystemSpecLocal(prompt: string, category?: string, bluep
   if (niche) {
     const infraSeedEntities = new Set(["users", "customers", "products", "contacts", "subscriptions", "plans", "invoices"]);
     seed = seed.filter((s) => !infraSeedEntities.has(s.entity));
-    try {
-      // Import síncrono estático seria melhor; para não recriar imports no topo,
-      // usa require dinâmico do módulo já bundled.
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const mod = require("./saas-niche-blueprints") as typeof import("./saas-niche-blueprints");
-      const nicheBp = mod.resolveNicheBlueprint(niche);
-      const entNames = new Set(entities.map((e) => e.name));
-      for (const s of nicheBp?.seed ?? []) {
-        if (entNames.has(s.entity)) seed.push({ entity: s.entity, records: s.records });
-      }
-    } catch { /* best-effort */ }
+    const nicheBp = resolveNicheBlueprint(niche);
+    const entNames = new Set(entities.map((e) => e.name));
+    for (const s of nicheBp?.seed ?? []) {
+      if (entNames.has(s.entity)) seed.push({ entity: s.entity, records: s.records });
+    }
   }
+
 
   // 4) Complementação automática — nunca salvar incompleto
   if (entities.length === 0) entities.push(...MODULE_LIBRARY.users.entities);

@@ -24,7 +24,7 @@ const BLUEPRINT_LABEL_TO_KEYS: Record<string, ReadonlyArray<string>> = {
   "agenda": ["appointments", "calendar", "services"],
   "agendamentos": ["appointments", "calendar"],
   "servicos": ["services"], "serviços": ["services"],
-  "profissionais": ["users"], "barbeiros": ["users"], "funcionarios": ["users"], "funcionários": ["users"], "equipe": ["users"], "colaboradores": ["users"],
+  "profissionais": ["professionals"], "barbeiros": ["professionals"], "funcionarios": ["professionals"], "funcionários": ["professionals"], "equipe": ["professionals"], "colaboradores": ["professionals"],
   "financeiro": ["payments", "billing"], "pagamentos": ["payments"], "faturas": ["billing"], "receitas": ["payments", "billing"],
   "produtos": ["products", "inventory"], "catalogo": ["products"], "catálogo": ["products"],
   "pedidos": ["orders"], "carrinho": ["cart"], "estoque": ["inventory"],
@@ -137,10 +137,17 @@ type ModuleKey =
   | "products" | "orders" | "cart" | "payments" | "inventory"
   | "subscriptions" | "billing" | "plans"
   | "contacts" | "deals" | "activities"
-  | "appointments" | "services" | "calendar"
+  | "appointments" | "services" | "calendar" | "professionals"
   | "marketplace" | "listings"
   | "reports" | "audit" | "notifications" | "settings" | "profile"
   | "datasets" | "metrics" | "messages" | "files";
+
+// R26: separação camada Produto x camada Infraestrutura.
+// Quando o blueprint tem nicho, systemModules NÃO aparecem no menu principal —
+// ficam sob o grupo "Sistema" (ou omitidos) e são acessíveis por Configurações.
+const SYSTEM_MODULE_KEYS = new Set<ModuleKey>([
+  "auth", "users", "permissions", "audit", "metrics", "notifications", "settings", "profile",
+]);
 
 function slugify(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "item";
@@ -430,6 +437,21 @@ const MODULE_LIBRARY: Record<ModuleKey, {
     ],
   },
   services: { label: "Serviços", description: "Catálogo de serviços oferecidos.", icon: "Briefcase", entities: [{ name: "services", fields: [{ name: "name", type: "string", required: true }, { name: "duration_min", type: "number" }, { name: "price", type: "number" }] }] },
+  professionals: {
+    label: "Profissionais", description: "Equipe de profissionais que executam serviços.", icon: "UserCog",
+    entities: [{ name: "professionals", fields: [
+      { name: "name", type: "string", required: true, label: "Nome" },
+      { name: "role", type: "string", label: "Cargo/Função" },
+      { name: "phone", type: "string", label: "Telefone" },
+      { name: "email", type: "string", label: "E-mail" },
+      { name: "user_id", type: "ref", ref: "users", label: "Usuário vinculado" },
+      { name: "active", type: "boolean", label: "Ativo" },
+    ], relations: [{ to: "users", kind: "belongs_to" }] }],
+    seed: [{ entity: "professionals", records: [
+      { name: "Carlos Silva", role: "Sênior", active: true },
+      { name: "João Santos", role: "Pleno", active: true },
+    ] }],
+  },
   calendar: { label: "Agenda", description: "Visão consolidada de agenda.", icon: "Calendar", entities: [] },
   marketplace: { label: "Marketplace", description: "Conexão entre vendedores e compradores.", icon: "Store", entities: [{ name: "sellers", fields: [{ name: "name", type: "string", required: true }, { name: "email", type: "string", required: true }] }, { name: "buyers", fields: [{ name: "name", type: "string", required: true }, { name: "email", type: "string", required: true }] }] },
   listings: {
@@ -555,13 +577,23 @@ function buildComponents(modules: Module[]): ComponentDef[] {
   return base;
 }
 
-function buildNavigation(modules: Module[], pages: PageDef[]): NavItem[] {
+function buildNavigation(modules: Module[], pages: PageDef[], niche?: string): NavItem[] {
   const nav: NavItem[] = [{ label: "Dashboard", route: "/", icon: "LayoutDashboard", group: "Principal" }];
+  const hasNiche = !!(niche && niche.trim());
+  const product: Module[] = [];
+  const system: Module[] = [];
   for (const m of modules) {
     if (!m.entities.length || m.name === "dashboard") continue;
-    nav.push({ label: m.label, route: m.routes[0] ?? `/${m.name}`, icon: m.icon, group: "Módulos" });
+    if (SYSTEM_MODULE_KEYS.has(m.name as ModuleKey)) system.push(m);
+    else product.push(m);
   }
+  for (const m of product) nav.push({ label: m.label, route: m.routes[0] ?? `/${m.name}`, icon: m.icon, group: "Produto" });
   if (pages.some((p) => p.slug === "reports")) nav.push({ label: "Relatórios", route: "/reports", icon: "FileBarChart", group: "Análises" });
+  // Com nicho, camada de infraestrutura NUNCA aparece no menu principal —
+  // fica acessível apenas via Configurações. Sem nicho, exibimos no grupo Sistema.
+  if (!hasNiche) {
+    for (const m of system) nav.push({ label: m.label, route: m.routes[0] ?? `/${m.name}`, icon: m.icon, group: "Sistema" });
+  }
   nav.push({ label: "Configurações", route: "/settings", icon: "Settings", group: "Sistema" });
   return nav;
 }
@@ -647,7 +679,7 @@ export function generateSystemSpecLocal(prompt: string, category?: string, bluep
   const pages = buildPages(modules, entities);
   const routes = buildRoutes(pages);
   const components = buildComponents(modules);
-  const navigation = buildNavigation(modules, pages);
+  const navigation = buildNavigation(modules, pages, niche);
   const integrations = buildIntegrations(picked);
 
   const audience = blueprint?.publico

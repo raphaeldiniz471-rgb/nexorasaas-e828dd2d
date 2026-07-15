@@ -32,7 +32,7 @@ export type RulesAuditReport = {
     technical: number;        // 0–15
     total: number;            // 0–100
   };
-  status: "APPROVED" | "REJECTED";
+  status: "APPROVED" | "BLOCK_DELIVERY" | "REJECTED";
   rulesApplied: string[];
   rulesIgnored: string[];
   rulesPartial: string[];

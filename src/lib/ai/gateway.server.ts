@@ -381,6 +381,20 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         prompt: typeof prompt === "string" ? prompt : String(prompt ?? ""),
       });
       if (native.passed) {
+        // FASE 8.4 — telemetria da resposta nativa.
+        void logCall({
+          userId: opts.userId,
+          taskType: opts.taskType,
+          provider: "lovable",
+          model: "native-brain",
+          status: "ok",
+          latencyMs: 0,
+          attempt: 0,
+          brain: opts.brainName ?? null,
+          flow: flow ?? null,
+          native: true,
+          quality: native.confidence,
+        });
         // Grava execução nativa (used_gateway=false) — KPI de independência.
         void (async () => {
           try {

@@ -294,7 +294,14 @@ export async function generateSystemSpec(
   const projectBlueprint = resolveBlueprint(prompt);
   const projectBlueprintAudit = auditBlueprint(projectBlueprint);
   if (!projectBlueprintAudit.ok) {
-    console.warn("[project-blueprint] auditoria com erros (seguindo mesmo assim):", projectBlueprintAudit.errors.join(" · "));
+    const reason = projectBlueprintAudit.errors.join(" · ");
+    console.error("[project-blueprint] BLOCK_GENERATION:", reason);
+    const err = new Error(`BLOCK_GENERATION: ${reason}`) as Error & { code?: string; reason?: string; missing?: string[]; fix?: string };
+    err.code = "BLOCK_GENERATION";
+    err.reason = reason;
+    err.missing = projectBlueprintAudit.errors;
+    err.fix = "Ajustar prompt/classificação para que resolveBlueprint() produza tipo, categoria, páginas (>=4 se não-web), módulos (>=3), entidades (>=3) e camadas SaaS marketing+auth+product.";
+    throw err;
   }
   const projectBlueprintDirective = renderBlueprint(projectBlueprint);
 

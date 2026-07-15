@@ -415,6 +415,17 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
       • Página com aparência de catálogo (imagens soltas em sequência).
       • Imagem fora do contexto do bloco ou sem relação com o texto.
 
+19. AUDITOR DE DIAGNÓSTICO (investigação da causa raiz, sem correção)
+    Antes de alterar mais regras do Criador quando um SaaS for entregue
+    apenas como landing, rodar 'src/lib/project-creator-diagnostic.ts'
+    → diagnoseCreator({ prompt, categoryChosen, blueprint, auditorRan,
+    auditorBlocked }). Ele NÃO corrige — mapeia etapas 1–7
+    (classificador → diretiva → gerador → prioridade → blueprint →
+    auditor) e retorna a causa raiz: CLASSIFIER_NOT_INVOKED,
+    CLASSIFICATION_FAILURE, LANDING_TEMPLATE_PRIORITY,
+    BLUEPRINT_INCOMPLETE, AUDITOR_NOT_BLOCKING, DIRECTIVE_NOT_LOADED
+    ou SAAS_TEMPLATE_MISSING. Só depois corrigir o ponto exato.
+
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
 
 /**

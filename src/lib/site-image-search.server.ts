@@ -439,7 +439,7 @@ export function interpretVisualBrief(input: {
     audience: input.audience ?? "público-alvo do nicho",
     goal,
     mustInclude: pack?.relevant ?? [],
-    mustExclude: (niche && NICHE_BLOCKLIST[niche]) ?? [],
+    mustExclude: (niche ? NICHE_BLOCKLIST[niche] : undefined) ?? [],
     curatedQueries: pack?.queries ?? (input.queries ?? []),
   };
 }

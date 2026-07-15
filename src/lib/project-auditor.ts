@@ -417,7 +417,7 @@ export function renderAuditReport(r: AuditReport): string {
     r.strengths.length ? `Pontos fortes:\n - ${r.strengths.join("\n - ")}` : "",
     r.criticalErrors.length ? `Erros críticos:\n - ${r.criticalErrors.join("\n - ")}` : "",
     r.requiredImprovements.length ? `Melhorias obrigatórias:\n - ${r.requiredImprovements.join("\n - ")}` : "",
-    `Aprovação: ${r.status === "APPROVED" ? "APROVADO ✅" : "REPROVADO ❌"}`,
+    `Aprovação: ${r.status === "APPROVED" ? "APROVADO ✅" : r.status === "PROJECT_CONTEXT_FAILED" ? "CONTEXTO INVÁLIDO ❌ (contaminação de nicho)" : "REPROVADO ❌"}`,
   ].filter(Boolean).join("\n");
 }
 

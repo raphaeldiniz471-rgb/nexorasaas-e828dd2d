@@ -17,6 +17,11 @@
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { retrieveBrainMemory } from "@/lib/brain-memory.server";
+import {
+  assembleFromComponents,
+  extractComponent,
+  updateIndependence,
+} from "@/lib/brain-knowledge-construction.server";
 
 const NATIVE_THRESHOLD = 0.6; // acima disso, dispensa fallback externo
 

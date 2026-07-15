@@ -41,10 +41,23 @@ const DEFAULT_BRAINS = [
   { name: "chatbot_brain", flow: "conversation" },
 ];
 
-function routeScenario(scenario: string) {
-  for (const r of ROUTES) if (r.match.test(scenario)) return r.brains;
-  return DEFAULT_BRAINS;
+function routeScenario(scenario: string): { key: string; brains: Array<{ name: string; flow: string }> } {
+  for (const r of ROUTES) if (r.match.test(scenario)) {
+    const key = r.match.source.split("|")[0].replace(/[^a-z]/gi, "") || "generic";
+    return { key, brains: r.brains };
+  }
+  return { key: "default", brains: DEFAULT_BRAINS };
 }
+
+const FLOW_BY_BRAIN: Record<string, string> = {
+  project_creator: "project_generation",
+  site_builder: "site_generation",
+  marketing_brain: "marketing_generation",
+  creative_creator: "creative_generation",
+  video_creator: "video_generation",
+  assistant_brain: "assistant",
+  chatbot_brain: "conversation",
+};
 
 export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
   server: {
@@ -71,13 +84,35 @@ export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
           });
         }
 
-        const selected =
-          body.brains && body.brains.length > 0
-            ? body.brains.map((n) => ({ name: n, flow: n.replace(/_brain$/, "").replace(/_creator$/, "_generation").replace(/_builder$/, "_generation") }))
-            : routeScenario(scenario);
+        const routed = routeScenario(scenario);
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+        // FASE 9.2 — se cliente não forneceu brains, tenta usar melhor equipe histórica.
+        let scenarioKey = routed.key;
+        let teamSource: "learned" | "default" | "manual" = "default";
+        let selected: Array<{ name: string; flow: string }>;
+        if (body.brains && body.brains.length > 0) {
+          selected = body.brains.map((n) => ({ name: n, flow: FLOW_BY_BRAIN[n] ?? n }));
+          scenarioKey = "manual";
+          teamSource = "manual";
+        } else {
+          const { data: learned } = await supabaseAdmin
+            .from("nexora_brain_teams")
+            .select("brains, avg_quality, runs")
+            .eq("scenario_key", routed.key)
+            .gte("runs", 1)
+            .order("avg_quality", { ascending: false })
+            .limit(1);
+          const top = (learned ?? [])[0] as { brains: string[]; avg_quality: number; runs: number } | undefined;
+          if (top && top.brains?.length >= 2) {
+            selected = top.brains.map((n) => ({ name: n, flow: FLOW_BY_BRAIN[n] ?? n }));
+            teamSource = "learned";
+          } else {
+            selected = routed.brains;
+          }
+        }
 
         const { composeNativeResponse } = await import("@/lib/brain-native-response.server");
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         const started = Date.now();
         const contributions = await Promise.all(
@@ -162,6 +197,48 @@ export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
           used_gateway: false,
         } as never);
 
+        // FASE 9.2 — Team learning: upsert combinação usada com métricas.
+        const teamBrains = contributions.map((c) => c.brain).sort();
+        const teamHash = teamBrains.join(",");
+        const { data: existingTeam } = await supabaseAdmin
+          .from("nexora_brain_teams")
+          .select("id, runs, avg_quality, best_quality")
+          .eq("scenario_key", scenarioKey)
+          .eq("team_hash", teamHash)
+          .maybeSingle();
+        const prev = existingTeam as { id: string; runs: number; avg_quality: number; best_quality: number } | null;
+        if (prev) {
+          const newRuns = prev.runs + 1;
+          const newAvg = (prev.avg_quality * prev.runs + avgQuality) / newRuns;
+          await supabaseAdmin
+            .from("nexora_brain_teams")
+            .update({
+              runs: newRuns,
+              avg_quality: +newAvg.toFixed(4),
+              best_quality: Math.max(prev.best_quality, bestQuality),
+              last_quality: +avgQuality.toFixed(4),
+              updated_at: new Date().toISOString(),
+            } as never)
+            .eq("id", prev.id);
+        } else {
+          await supabaseAdmin.from("nexora_brain_teams").insert({
+            scenario_key: scenarioKey,
+            brains: teamBrains,
+            team_hash: teamHash,
+            runs: 1,
+            avg_quality: +avgQuality.toFixed(4),
+            best_quality: +bestQuality.toFixed(4),
+            last_quality: +avgQuality.toFixed(4),
+          } as never);
+        }
+
+        // Team ranking global.
+        const { data: teamsRows } = await supabaseAdmin
+          .from("nexora_brain_teams")
+          .select("scenario_key, brains, runs, avg_quality, best_quality")
+          .order("avg_quality", { ascending: false })
+          .limit(10);
+
         // Ranking (Brain Reputation Score) — média de quality em ai_gateway_calls.
         const { data: rankRows } = await supabaseAdmin
           .from("ai_gateway_calls")
@@ -203,6 +280,8 @@ export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
               synthesisLength: synthesis.length,
               totalLatencyMs: Date.now() - started,
               ranking,
+              teamStrategy: { scenarioKey, source: teamSource, brains: teamBrains },
+              teamRanking: teamsRows ?? [],
             },
             null,
             2,

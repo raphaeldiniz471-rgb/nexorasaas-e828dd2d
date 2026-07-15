@@ -4524,6 +4524,45 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_brain_teams: {
+        Row: {
+          avg_quality: number
+          best_quality: number
+          brains: string[]
+          created_at: string
+          id: string
+          last_quality: number
+          runs: number
+          scenario_key: string
+          team_hash: string
+          updated_at: string
+        }
+        Insert: {
+          avg_quality?: number
+          best_quality?: number
+          brains: string[]
+          created_at?: string
+          id?: string
+          last_quality?: number
+          runs?: number
+          scenario_key: string
+          team_hash: string
+          updated_at?: string
+        }
+        Update: {
+          avg_quality?: number
+          best_quality?: number
+          brains?: string[]
+          created_at?: string
+          id?: string
+          last_quality?: number
+          runs?: number
+          scenario_key?: string
+          team_hash?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       nexora_brain_templates: {
         Row: {
           active: boolean

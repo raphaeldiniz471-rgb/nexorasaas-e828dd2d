@@ -679,7 +679,7 @@ export function generateSystemSpecLocal(prompt: string, category?: string, bluep
   const pages = buildPages(modules, entities);
   const routes = buildRoutes(pages);
   const components = buildComponents(modules);
-  const navigation = buildNavigation(modules, pages);
+  const navigation = buildNavigation(modules, pages, niche);
   const integrations = buildIntegrations(picked);
 
   const audience = blueprint?.publico

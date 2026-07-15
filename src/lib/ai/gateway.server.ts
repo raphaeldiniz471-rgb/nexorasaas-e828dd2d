@@ -400,6 +400,19 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
               });
           } catch { /* noop */ }
         })();
+        // FASE 8.1 — Self-Growth ingest (fire-and-forget) após resposta nativa.
+        void (async () => {
+          try {
+            const sg = await import("@/lib/brain-self-growth.server");
+            const brainId = `brain_${opts.brainName!.toLowerCase().replace(/\s+/g, "_")}`;
+            await sg.knowledgeFactoryIngest({
+              brainId, brainName: opts.brainName!,
+              task: flow ?? opts.taskType, output: native.text, quality: native.confidence,
+            });
+            await sg.selfGrowthTick(opts.brainName!);
+          } catch { /* noop */ }
+        })();
+
         const out: GenerateResult = {
           text: native.text,
           provider: "lovable",
@@ -498,10 +511,24 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
               confidence: 0.7,
               used_gateway: true,
             });
+
+          } catch { /* noop */ }
+        })();
+        // FASE 8.1 — Self-Growth ingest após fallback do gateway (aprende do output externo).
+        void (async () => {
+          try {
+            const sg = await import("@/lib/brain-self-growth.server");
+            const brainId = `brain_${opts.brainName!.toLowerCase().replace(/\s+/g, "_")}`;
+            await sg.knowledgeFactoryIngest({
+              brainId, brainName: opts.brainName!,
+              task: flow ?? opts.taskType, output: result.text ?? "", quality: 0.7,
+            });
+            await sg.selfGrowthTick(opts.brainName!);
           } catch { /* noop */ }
         })();
       }
       return out;
+
 
     } catch (err) {
       lastErr = err;

@@ -66,6 +66,7 @@ import { Route as ApiPublicV1AccountRouteImport } from './routes/api/public/v1/a
 import { Route as ApiPublicSystemBundleProjectIdRouteImport } from './routes/api/public/system-bundle.$projectId'
 import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/public/preview.$projectId'
 import { Route as ApiPublicHooksPerfMetricsRouteImport } from './routes/api/public/hooks/perf-metrics'
+import { Route as ApiPublicHooksCreativeJobsReaperRouteImport } from './routes/api/public/hooks/creative-jobs-reaper'
 import { Route as ApiPublicHooksBrainVerticalSelectRouteImport } from './routes/api/public/hooks/brain-vertical-select'
 import { Route as ApiPublicHooksBrainStrategicPlannerRouteImport } from './routes/api/public/hooks/brain-strategic-planner'
 import { Route as ApiPublicHooksBrainSmoke85RouteImport } from './routes/api/public/hooks/brain-smoke-8-5'
@@ -384,6 +385,12 @@ const ApiPublicHooksPerfMetricsRoute =
     path: '/api/public/hooks/perf-metrics',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksCreativeJobsReaperRoute =
+  ApiPublicHooksCreativeJobsReaperRouteImport.update({
+    id: '/api/public/hooks/creative-jobs-reaper',
+    path: '/api/public/hooks/creative-jobs-reaper',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksBrainVerticalSelectRoute =
   ApiPublicHooksBrainVerticalSelectRouteImport.update({
     id: '/api/public/hooks/brain-vertical-select',
@@ -570,6 +577,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/brain-smoke-8-5': typeof ApiPublicHooksBrainSmoke85Route
   '/api/public/hooks/brain-strategic-planner': typeof ApiPublicHooksBrainStrategicPlannerRoute
   '/api/public/hooks/brain-vertical-select': typeof ApiPublicHooksBrainVerticalSelectRoute
+  '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
@@ -648,6 +656,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/brain-smoke-8-5': typeof ApiPublicHooksBrainSmoke85Route
   '/api/public/hooks/brain-strategic-planner': typeof ApiPublicHooksBrainStrategicPlannerRoute
   '/api/public/hooks/brain-vertical-select': typeof ApiPublicHooksBrainVerticalSelectRoute
+  '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
@@ -729,6 +738,7 @@ export interface FileRoutesById {
   '/api/public/hooks/brain-smoke-8-5': typeof ApiPublicHooksBrainSmoke85Route
   '/api/public/hooks/brain-strategic-planner': typeof ApiPublicHooksBrainStrategicPlannerRoute
   '/api/public/hooks/brain-vertical-select': typeof ApiPublicHooksBrainVerticalSelectRoute
+  '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
@@ -810,6 +820,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-smoke-8-5'
     | '/api/public/hooks/brain-strategic-planner'
     | '/api/public/hooks/brain-vertical-select'
+    | '/api/public/hooks/creative-jobs-reaper'
     | '/api/public/hooks/perf-metrics'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
@@ -888,6 +899,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-smoke-8-5'
     | '/api/public/hooks/brain-strategic-planner'
     | '/api/public/hooks/brain-vertical-select'
+    | '/api/public/hooks/creative-jobs-reaper'
     | '/api/public/hooks/perf-metrics'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
@@ -968,6 +980,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-smoke-8-5'
     | '/api/public/hooks/brain-strategic-planner'
     | '/api/public/hooks/brain-vertical-select'
+    | '/api/public/hooks/creative-jobs-reaper'
     | '/api/public/hooks/perf-metrics'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
@@ -1015,6 +1028,7 @@ export interface RootRouteChildren {
   ApiPublicHooksBrainSmoke85Route: typeof ApiPublicHooksBrainSmoke85Route
   ApiPublicHooksBrainStrategicPlannerRoute: typeof ApiPublicHooksBrainStrategicPlannerRoute
   ApiPublicHooksBrainVerticalSelectRoute: typeof ApiPublicHooksBrainVerticalSelectRoute
+  ApiPublicHooksCreativeJobsReaperRoute: typeof ApiPublicHooksCreativeJobsReaperRoute
   ApiPublicHooksPerfMetricsRoute: typeof ApiPublicHooksPerfMetricsRoute
   ApiPublicPreviewProjectIdRoute: typeof ApiPublicPreviewProjectIdRoute
   ApiPublicSystemBundleProjectIdRoute: typeof ApiPublicSystemBundleProjectIdRoute
@@ -1436,6 +1450,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksPerfMetricsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/creative-jobs-reaper': {
+      id: '/api/public/hooks/creative-jobs-reaper'
+      path: '/api/public/hooks/creative-jobs-reaper'
+      fullPath: '/api/public/hooks/creative-jobs-reaper'
+      preLoaderRoute: typeof ApiPublicHooksCreativeJobsReaperRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/brain-vertical-select': {
       id: '/api/public/hooks/brain-vertical-select'
       path: '/api/public/hooks/brain-vertical-select'
@@ -1727,6 +1748,7 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicHooksBrainStrategicPlannerRoute,
   ApiPublicHooksBrainVerticalSelectRoute:
     ApiPublicHooksBrainVerticalSelectRoute,
+  ApiPublicHooksCreativeJobsReaperRoute: ApiPublicHooksCreativeJobsReaperRoute,
   ApiPublicHooksPerfMetricsRoute: ApiPublicHooksPerfMetricsRoute,
   ApiPublicPreviewProjectIdRoute: ApiPublicPreviewProjectIdRoute,
   ApiPublicSystemBundleProjectIdRoute: ApiPublicSystemBundleProjectIdRoute,
@@ -1752,13 +1774,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

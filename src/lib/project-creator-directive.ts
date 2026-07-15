@@ -374,6 +374,45 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
       possui aplicação interna, autenticação ou área do usuário."
       Score máximo permitido nesse caso: 50/100.
 
+18. ORGANIZAÇÃO INTELIGENTE DE IMAGENS (imagens nunca são elementos soltos)
+    Imagens fazem parte da HIERARQUIA da página e são posicionadas conforme o
+    objetivo da seção. Cada imagem precisa ter contexto, espaço próprio,
+    relação com o conteúdo adjacente e hierarquia visual. Nunca adicionar
+    imagem apenas para preencher espaço.
+
+    HERO: imagem principal de destaque. Layouts permitidos:
+      • texto de um lado + imagem do outro (split);
+      • texto centralizado + imagem grande logo abaixo.
+    PROIBIDO: texto separado da imagem sem conexão, imagem pequena perdida.
+
+    BENEFÍCIOS / SERVIÇOS / FUNCIONALIDADES (múltiplos itens):
+    PROIBIDO empilhar verticalmente [Imagem → Texto → Imagem → Texto].
+    OBRIGATÓRIO usar grid de cards:
+      • Desktop: 3 colunas (2 quando fizer sentido).
+      • Mobile: 1 coluna.
+      • Cada card = imagem + título + descrição, com espaçamento e alinhamento
+        consistentes entre todos os cards da mesma seção.
+    Cada serviço/benefício tem SEU próprio bloco visual. NUNCA uma única
+    imagem genérica representando vários serviços.
+
+    SAAS / DASHBOARD (imagens internas):
+    Usar imagens com função: avatar do cliente, foto do produto, foto do
+    usuário no perfil, thumbnail do arquivo. PROIBIDO imagens decorativas
+    sem propósito dentro da aplicação.
+
+    CHECKLIST antes de finalizar:
+      ✅ Imagem próxima ao conteúdo relacionado?
+      ✅ Cada seção com hierarquia visual clara?
+      ✅ Equilíbrio texto × imagem?
+      ✅ Cards em grid responsivo (3 col desktop / 1 col mobile)?
+      ✅ Parece feito por designer profissional (Apple/Stripe/Linear/Framer)?
+
+    REPROVAÇÃO AUTOMÁTICA pelo auditor (regra IMAGE_LAYOUT_BROKEN):
+      • Imagens empilhadas verticalmente sem estrutura em seção de
+        benefícios/serviços/funcionalidades.
+      • Página com aparência de catálogo (imagens soltas em sequência).
+      • Imagem fora do contexto do bloco ou sem relação com o texto.
+
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
 
 /**

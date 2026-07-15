@@ -79,6 +79,16 @@ function buildChain(taskType: TaskType): ChainEntry[] {
     return false;
   });
   if (filtered.length) return filtered;
+  // Fallback: se todos os breakers estão abertos, força reset para permitir recuperação.
+  const anyKey = hasAnthropic || hasOpenAI || hasGemini;
+  if (anyKey) {
+    breakers.clear();
+    return BASE_CHAINS[taskType].filter((e) =>
+      (e.provider === "anthropic" && hasAnthropic) ||
+      (e.provider === "openai" && hasOpenAI) ||
+      (e.provider === "gemini" && hasGemini),
+    );
+  }
   throw new Error(
     "[NEXORA] Nenhuma chave de IA configurada. Cadastre OPENAI_API_KEY, GEMINI_API_KEY ou ANTHROPIC_API_KEY.",
   );

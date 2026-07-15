@@ -511,7 +511,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
               confidence: 0.7,
               used_gateway: true,
             });
-            });
+
           } catch { /* noop */ }
         })();
         // FASE 8.1 — Self-Growth ingest após fallback do gateway (aprende do output externo).

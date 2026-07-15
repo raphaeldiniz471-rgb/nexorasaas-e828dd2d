@@ -10,8 +10,8 @@ type ReqBody = { prompt?: string };
 const VERTICAL_MATCHERS: Array<{ vertical: string; match: RegExp; brains: string[] }> = [
   {
     vertical: "education",
-    match: /(curso|aula|ead|escola|mentoria|treinamento|educa)/i,
-    brains: ["project_creator", "education_brain", "video_director_brain", "chatbot_brain", "marketing_brain", "site_builder"],
+    match: /(curso|aula|ead|escola|mentoria|treinamento|educa|academia|fitness|treino|wellness|saúde|saude)/i,
+    brains: ["project_creator", "education_brain", "chatbot_brain", "growth_marketing_brain", "site_builder"],
   },
   {
     vertical: "marketplace",

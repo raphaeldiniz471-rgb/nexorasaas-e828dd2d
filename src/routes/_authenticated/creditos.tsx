@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getCreditsState, listPackages, listPurchases, listLedger } from "@/lib/credits.functions";
-import { createCreditCheckout } from "@/lib/mp.functions";
+import { createCreditCheckout, reconcileMpPayments } from "@/lib/mp.functions";
 
 export const Route = createFileRoute("/_authenticated/creditos")({
   component: CreditosPage,

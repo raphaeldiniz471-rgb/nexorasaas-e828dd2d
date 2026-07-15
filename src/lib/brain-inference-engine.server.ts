@@ -129,7 +129,7 @@ async function executeSpecialists(
             output: native.output,
             latencyMs: Date.now() - started,
             nativeScore: native.nativeScore,
-            nativeSources: native.sources,
+            nativeSources: native.sources as { [k: string]: JsonValue },
             patternId: native.patternId,
             templateId: native.templateId,
           };
@@ -157,7 +157,7 @@ async function executeSpecialists(
           output: res.text,
           latencyMs: Date.now() - started,
           nativeScore: native.nativeScore, // parcial nativo, mas insuficiente
-          nativeSources: { ...native.sources, fallback: "aiGateway" },
+          nativeSources: { ...native.sources, fallback: "aiGateway" } as { [k: string]: JsonValue },
           patternId: native.patternId,
           templateId: native.templateId,
         };

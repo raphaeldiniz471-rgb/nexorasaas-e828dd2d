@@ -8,8 +8,8 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
    Perguntar internamente: "Estou criando uma EMPRESA desse nicho, ou uma FERRAMENTA/SOFTWARE
    para empresas desse nicho?"
 
-   TIPO 1 — EMPRESA/NEGÓCIO REAL ("crie uma clínica veterinária", "uma barbearia",
-   "um restaurante"): entregar site institucional / landing / presença digital do negócio.
+   TIPO 1 — EMPRESA/NEGÓCIO REAL ("crie uma barbearia", "um restaurante",
+   "uma academia", "uma clínica"): entregar site institucional / landing / presença digital do negócio.
 
    TIPO 2 — SOFTWARE / SaaS / PLATAFORMA / SISTEMA / APLICATIVO / FERRAMENTA
    (palavras-chave: "saas", "plataforma", "sistema", "software", "aplicativo",

@@ -91,25 +91,51 @@ function planTask(task: string): MasterPlan {
   };
 }
 
+type JsonValue = string | number | boolean | null | JsonValue[] | { [k: string]: JsonValue };
+
 interface SpecialistOutput {
   brain: BrainName;
   output: string;
   latencyMs: number;
+  nativeScore: number;
+  nativeSources?: { [k: string]: JsonValue };
+  patternId?: string;
+  templateId?: string;
   error?: string;
 }
 
-/** Executor: coordena chamadas em paralelo. Nunca gera conteúdo. */
+
+/** Executor: coordena chamadas em paralelo. Tenta nativo primeiro, LLM só como fallback. */
 async function executeSpecialists(
   task: string,
   brains: BrainName[],
   userId?: string | null,
 ): Promise<SpecialistOutput[]> {
   const specs = SPECIALISTS.filter((s) => brains.includes(s.name));
+  const { nativeInfer } = await import("@/lib/brain-native-inference.server");
   return Promise.all(
     specs.map(async (spec) => {
       const started = Date.now();
       try {
-        // Memória do cérebro
+        // 1) Brain Native Inference: tenta produzir usando conhecimento próprio.
+        const native = await nativeInfer({
+          brainName: spec.name,
+          specialty: spec.specialty,
+          task,
+        });
+        if (native.hit) {
+          return {
+            brain: spec.name,
+            output: native.output,
+            latencyMs: Date.now() - started,
+            nativeScore: native.nativeScore,
+            nativeSources: native.sources as { [k: string]: JsonValue },
+            patternId: native.patternId,
+            templateId: native.templateId,
+          };
+        }
+
+        // 2) Fallback externo: aiGateway com memória do cérebro.
         const mems = await retrieveBrainMemory({
           brainName: spec.name,
           flow: spec.specialty,
@@ -123,21 +149,28 @@ async function executeSpecialists(
           taskType: spec.taskType,
           brainName: spec.name,
           flow: spec.specialty,
-          useMemory: false, // já injetamos acima
-          request: {
-            system,
-            prompt: task,
-          },
+          useMemory: false,
+          request: { system, prompt: task },
         });
-        return { brain: spec.name, output: res.text, latencyMs: Date.now() - started };
+        return {
+          brain: spec.name,
+          output: res.text,
+          latencyMs: Date.now() - started,
+          nativeScore: native.nativeScore, // parcial nativo, mas insuficiente
+          nativeSources: { ...native.sources, fallback: "aiGateway" } as { [k: string]: JsonValue },
+          patternId: native.patternId,
+          templateId: native.templateId,
+        };
       } catch (err) {
         return {
           brain: spec.name,
           output: "",
           latencyMs: Date.now() - started,
+          nativeScore: 0,
           error: err instanceof Error ? err.message : String(err),
         };
       }
+
     }),
   );
 }
@@ -262,6 +295,8 @@ export interface BrainInferResult {
   specialistOutputs: SpecialistOutput[];
   response: string;
   qualityScore: number;
+  nativeScore: number;
+  nativeSources: { [k: string]: JsonValue };
   latencyMs: number;
 }
 
@@ -289,6 +324,16 @@ export async function brainInfer(input: BrainInferInput): Promise<BrainInferResu
     const { text, quality } = await unifyResponse(input.task, outputs, input.userId);
     const latencyMs = Date.now() - started;
 
+    // Native Generation Score: média dos scores nativos dos especialistas.
+    const validOutputs = outputs.filter((o) => !o.error);
+    const nativeScore = validOutputs.length
+      ? validOutputs.reduce((a, o) => a + o.nativeScore, 0) / validOutputs.length
+      : 0;
+    const nativeSources: { [k: string]: JsonValue } = {};
+    for (const o of validOutputs) {
+      if (o.nativeSources) nativeSources[o.brain] = o.nativeSources as JsonValue;
+    }
+
     await supabaseAdmin
       .from("nexora_brain_inferences" as never)
       .update({
@@ -297,10 +342,32 @@ export async function brainInfer(input: BrainInferInput): Promise<BrainInferResu
         status: "completed",
         quality_score: quality,
         latency_ms: latencyMs,
+        native_score: nativeScore,
+        native_sources: nativeSources as unknown,
       } as never)
       .eq("id", inferenceId);
 
     void updateConfidenceAndGraph(plan.selectedBrains, outputs, quality);
+
+    // Experience Engine: registra reuso e cria patterns novos.
+    void (async () => {
+      try {
+        const { recordExperience } = await import("@/lib/brain-native-inference.server");
+        for (const o of validOutputs) {
+          await recordExperience({
+            brainName: o.brain,
+            task: input.task,
+            output: o.output,
+            quality,
+            success: !o.error && !!o.output,
+            usedPatternId: o.patternId,
+            usedTemplateId: o.templateId,
+          });
+        }
+      } catch (e) {
+        console.warn("[brain-inference] experience failed", (e as Error)?.message);
+      }
+    })();
 
     return {
       inferenceId,
@@ -309,6 +376,8 @@ export async function brainInfer(input: BrainInferInput): Promise<BrainInferResu
       specialistOutputs: outputs,
       response: text,
       qualityScore: quality,
+      nativeScore,
+      nativeSources,
       latencyMs,
     };
   } catch (err) {

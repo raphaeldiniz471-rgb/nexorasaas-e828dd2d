@@ -10,8 +10,10 @@
 import type { SystemSpec } from "./system-spec.server";
 import type { Blueprint, BlueprintPage } from "./system-blueprint.server";
 import type { NichePack } from "./niche-library.server";
+import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-blueprints";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
+
 
 /**
  * Abas obrigatórias por categoria de SaaS. Cada aba declara:

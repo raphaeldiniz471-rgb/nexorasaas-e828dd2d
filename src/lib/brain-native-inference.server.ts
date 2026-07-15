@@ -80,12 +80,14 @@ export async function nativeInfer(input: {
     sources.component = { id: asm.componentId, relevance: asm.relevance };
   }
 
-  // Pattern Engine: assinatura exata.
-  const { data: pattern } = await supabaseAdmin
+  // Pattern Engine: assinatura exata (só se ainda não temos output de componente).
+  const { data: pattern } = output ? { data: null } : await supabaseAdmin
     .from("nexora_brain_patterns" as never)
     .select("id, output, quality, reuse_count")
     .eq("brain_name", input.brainName)
     .eq("signature", sig)
+    .eq("active", true)
+    .maybeSingle();
     .eq("active", true)
     .maybeSingle();
   if (pattern) {

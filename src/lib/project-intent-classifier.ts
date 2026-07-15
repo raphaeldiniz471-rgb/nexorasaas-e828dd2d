@@ -57,7 +57,7 @@ const RULES: { intent: ProjectIntent; regex: RegExp }[] = [
   {
     intent: "web",
     regex:
-      /\b(site|landing\s*page|landing|one\s*page|onepage|hotsite|portf[óo]lio|p[áa]gina\s+de\s+vendas?|carta\s+de\s+vendas?|vsl|e-?book|infoproduto|p[áa]gina\s+institucional|site\s+institucional|p[áa]gina\s+[úu]nica)\b/i,
+      /\b(site|website|web\s?site|landing\s*page|landing|one\s*page|onepage|hotsite|portf[óo]lio|p[áa]gina\s+de\s+vendas?|carta\s+de\s+vendas?|vsl|e-?book|infoproduto|p[áa]gina\s+(institucional|empresarial|[úu]nica)|site\s+(institucional|empresarial|da\s+empresa)|apresenta[çc][ãa]o\s+da\s+empresa|presen[çc]a\s+online)\b/i,
   },
 ];
 

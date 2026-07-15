@@ -1708,6 +1708,26 @@ function SettingsBlock({ section }: { section: Section }) {
 }
 
 function HeroBlock({ section, primary, accent }: { section: Section; primary: string; accent: string }) {
+  const kind = (section.kind || "").toLowerCase();
+  const items = Array.isArray(section.props?.items) ? (section.props!.items as string[]) : [];
+  // Landing marketing blocks: benefits/features/faq renderizam LISTA de itens
+  // (evita textos placeholders — dados vêm do NicheBlueprint do UI Composer).
+  if (items.length && (kind === "benefits" || kind === "features" || kind === "faq")) {
+    return (
+      <Card className="border-white/5 p-6" style={{ background: `linear-gradient(135deg, ${primary}18, ${accent}0c)` }}>
+        <div className="text-[11px] uppercase tracking-widest text-slate-400">{kind.toUpperCase()}</div>
+        <h2 className="mt-1 text-xl font-semibold">{section.title || ""}</h2>
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+          {items.map((it, i) => (
+            <li key={i} className="flex items-start gap-2 rounded-xl border border-white/5 bg-white/[0.04] p-3 text-sm text-slate-200">
+              <span className="mt-1 h-2 w-2 rounded-full" style={{ background: primary }} />
+              <span>{it}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    );
+  }
   return (
     <Card className="border-white/5 p-8" style={{ background: `linear-gradient(135deg, ${primary}22, ${accent}11)` }}>
       <div className="text-[11px] uppercase tracking-widest text-slate-400">{section.title ? "Destaque" : "Bem-vindo"}</div>
@@ -1716,6 +1736,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
     </Card>
   );
 }
+
 
 function TabsBlock({ section, entities, records, primary, onEdit, onCreate }: { section: Section; entities: Entity[]; records: Rec[]; primary: string; onEdit?: (rec: Rec, entity: string) => void; onCreate?: (entity: string) => void }) {
   const [tab, setTab] = useState(0);

@@ -10,6 +10,16 @@ export type NicheModule = {
   fields: string[];
 };
 
+export type NicheLanding = {
+  heroTitle?: string;
+  heroSubtitle: string;
+  benefits: string[];
+  features: string[];
+  faq: string[];
+};
+
+export type NicheSeed = { entity: string; records: Record<string, unknown>[] };
+
 export type NicheBlueprint = {
   slug: string;
   label: string;
@@ -17,7 +27,10 @@ export type NicheBlueprint = {
   dashboardMetrics: string[];   // KPIs operacionais do dia a dia
   modules: NicheModule[];        // módulos internos com campos reais
   extras?: string[];             // comunicação, relatórios, integrações
+  landing?: NicheLanding;        // conteúdo específico da landing pública
+  seed?: NicheSeed[];            // dados demo do nicho (substitui dados genéricos)
 };
+
 
 export const SAAS_NICHE_BLUEPRINTS: Record<string, NicheBlueprint> = {
   veterinaria: {
@@ -143,10 +156,121 @@ const NICHE_KEYWORDS: Array<{ slug: keyof typeof SAAS_NICHE_BLUEPRINTS; words: s
 export function detectNiche(prompt: string): NicheBlueprint | null {
   const p = (prompt || "").toLowerCase();
   for (const { slug, words } of NICHE_KEYWORDS) {
-    if (words.some((w) => p.includes(w))) return SAAS_NICHE_BLUEPRINTS[slug];
+    if (words.some((w) => p.includes(w))) return withLandingAndSeed(SAAS_NICHE_BLUEPRINTS[slug]);
   }
   return null;
 }
+
+/** Content pack (landing + seed) por nicho — evita textos e dados demo genéricos. */
+const NICHE_CONTENT: Record<string, { landing: NicheLanding; seed: NicheSeed[] }> = {
+  veterinaria: {
+    landing: {
+      heroSubtitle: "Sistema completo para clínicas veterinárias: pets, tutores, vacinas, consultas e prontuário em um só lugar.",
+      benefits: ["Prontuário digital do pet", "Lembrete automático de vacinas", "Agenda unificada de consultas", "Financeiro clínico integrado"],
+      features: ["Ficha completa do pet", "Agenda de veterinários", "Vacinação e retornos", "Estoque de medicamentos", "Relatórios clínicos"],
+      faq: ["Consigo migrar meus pets cadastrados?", "Tem alerta de vacina para o tutor?", "Funciona com mais de uma unidade?"],
+    },
+    seed: [
+      { entity: "pets", records: [{ name: "Thor", species: "Cachorro", breed: "Golden" }, { name: "Mia", species: "Gato", breed: "Siamês" }] },
+      { entity: "tutors", records: [{ name: "Mariana Alves", phone: "+55 11 90000-1001" }, { name: "Rafael Costa", phone: "+55 11 90000-1002" }] },
+    ],
+  },
+  barbearia: {
+    landing: {
+      heroSubtitle: "Agenda, clientes e financeiro da sua barbearia em um sistema pensado para barbeiros.",
+      benefits: ["Agenda online 24h", "Histórico de cortes por cliente", "Comissão automática por barbeiro", "Controle de receita diária"],
+      features: ["Agendamento por barbeiro", "Cadastro de serviços e combos", "Ficha do cliente com preferências", "Fechamento de caixa", "Relatório de comissões"],
+      faq: ["Os clientes agendam pelo celular?", "Como funciona a comissão dos barbeiros?", "Consigo bloquear horários?"],
+    },
+    seed: [
+      { entity: "customers", records: [{ name: "Lucas Pereira", phone: "+55 11 90000-2001" }, { name: "Diego Ramos", phone: "+55 11 90000-2002" }] },
+      { entity: "services", records: [{ name: "Corte masculino", duration_min: 30, price: 50 }, { name: "Barba", duration_min: 20, price: 35 }, { name: "Combo corte+barba", duration_min: 50, price: 75 }] },
+      { entity: "professionals", records: [{ name: "Carlos Silva", role: "Barbeiro sênior", active: true }, { name: "João Santos", role: "Barbeiro", active: true }] },
+    ],
+  },
+  salao: {
+    landing: {
+      heroSubtitle: "Gestão do seu salão: agenda de profissionais, serviços de beleza e controle de produtos.",
+      benefits: ["Agenda por profissional", "Controle de produtos usados", "Fidelização de clientes", "Financeiro por serviço"],
+      features: ["Cadastro de clientes", "Agenda de cabeleireiros/manicures", "Serviços e pacotes", "Estoque de produtos", "Comissão da equipe"],
+      faq: ["Cada profissional tem agenda própria?", "Consigo controlar produtos por atendimento?", "Tem lembrete de retorno?"],
+    },
+    seed: [
+      { entity: "customers", records: [{ name: "Beatriz Souza", phone: "+55 11 90000-3001" }] },
+      { entity: "services", records: [{ name: "Corte feminino", price: 90 }, { name: "Escova", price: 60 }, { name: "Manicure", price: 45 }] },
+    ],
+  },
+  restaurante: {
+    landing: {
+      heroSubtitle: "Software para restaurantes: pedidos, mesas, cardápio e faturamento em tempo real.",
+      benefits: ["Pedidos na mesa e no delivery", "Controle de mesas ocupadas", "Cardápio digital atualizável", "Fechamento de caixa por turno"],
+      features: ["Cardápio com fotos e categorias", "Gestão de pedidos e status", "Controle de mesas e reservas", "Estoque de ingredientes", "Relatório de vendas"],
+      faq: ["Funciona com delivery próprio?", "Tem KDS na cozinha?", "Consigo dividir a conta por pessoa?"],
+    },
+    seed: [
+      { entity: "products", records: [{ title: "Hambúrguer artesanal", price: 38.9, stock: 40 }, { title: "Pizza margherita", price: 55, stock: 20 }, { title: "Refrigerante 350ml", price: 8, stock: 120 }] },
+      { entity: "orders", records: [{ total: 46.9, customer_email: "mesa4@restaurante.local", shipping_address: "Mesa 4" }, { total: 103, customer_email: "mesa7@restaurante.local", shipping_address: "Mesa 7" }] },
+    ],
+  },
+  mercado: {
+    landing: {
+      heroSubtitle: "Gestão do seu mercado de bairro: caixa, estoque, produtos e clientes fiéis.",
+      benefits: ["PDV rápido e simples", "Estoque com alerta automático", "Fidelização por CPF", "Relatório do que mais vende"],
+      features: ["Cadastro de produtos e códigos", "Entrada e saída de estoque", "Vendas e formas de pagamento", "Fechamento diário", "Relatórios gerenciais"],
+      faq: ["Funciona com leitor de código de barras?", "Tem alerta de produto acabando?", "Consigo separar por categoria?"],
+    },
+    seed: [
+      { entity: "products", records: [{ title: "Arroz 5kg", price: 32.9, stock: 45 }, { title: "Feijão 1kg", price: 9.5, stock: 80 }, { title: "Leite 1L", price: 5.9, stock: 120 }] },
+    ],
+  },
+  petshop: {
+    landing: {
+      heroSubtitle: "Sistema para petshops: banho, tosa, agenda e vendas de produtos pet.",
+      benefits: ["Agenda de banho e tosa", "Ficha do pet com histórico", "Venda de rações e acessórios", "Comunicação com o tutor"],
+      features: ["Agendamento por serviço", "Cadastro de pets e tutores", "Catálogo de produtos", "Controle de entrega", "Relatório de faturamento"],
+      faq: ["Consigo cobrar entrega?", "Tem lembrete de banho mensal?", "Cadastra vários pets por tutor?"],
+    },
+    seed: [
+      { entity: "customers", records: [{ name: "Amanda Rocha", phone: "+55 11 90000-4001" }] },
+      { entity: "services", records: [{ name: "Banho + tosa higiênica", price: 80 }, { name: "Tosa completa", price: 130 }] },
+    ],
+  },
+  academia: {
+    landing: {
+      heroSubtitle: "Gestão da sua academia: alunos, treinos, mensalidades e frequência em um só painel.",
+      benefits: ["Controle de mensalidades", "Fichas de treino personalizadas", "Presença dos alunos", "Renovação automática"],
+      features: ["Cadastro de alunos e planos", "Montagem de treinos", "Controle de acesso", "Cobrança recorrente", "Evolução do aluno"],
+      faq: ["Emite boleto para o aluno?", "Como controlo entrada na academia?", "Tem app do aluno?"],
+    },
+    seed: [
+      { entity: "customers", records: [{ name: "Gabriel Nunes", phone: "+55 11 90000-5001" }, { name: "Larissa Faria", phone: "+55 11 90000-5002" }] },
+    ],
+  },
+};
+
+function withLandingAndSeed(bp: NicheBlueprint | undefined): NicheBlueprint | null {
+  if (!bp) return null;
+  const pack = NICHE_CONTENT[bp.slug];
+  return pack ? { ...bp, landing: bp.landing ?? pack.landing, seed: bp.seed ?? pack.seed } : bp;
+}
+
+/** Resolve blueprint por slug, label ou hint textual (nicho detectado no engine). */
+export function resolveNicheBlueprint(hint?: string | null): NicheBlueprint | null {
+  if (!hint) return null;
+  const h = hint.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const direct = SAAS_NICHE_BLUEPRINTS[h];
+  if (direct) return withLandingAndSeed(direct);
+  const alias: Record<string, keyof typeof SAAS_NICHE_BLUEPRINTS> = {
+    veterinaria: "veterinaria", "saude": "veterinaria",
+    beleza: "salao", estetica: "salao",
+    alimentacao: "restaurante", food: "restaurante",
+    fitness: "academia",
+  };
+  const mapped = alias[h];
+  if (mapped) return withLandingAndSeed(SAAS_NICHE_BLUEPRINTS[mapped]);
+  return detectNiche(hint);
+}
+
 
 /** Bloco textual injetável no prompt do planner/spec. */
 export function renderNicheBlueprint(bp: NicheBlueprint): string {

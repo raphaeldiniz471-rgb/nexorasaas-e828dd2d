@@ -10,8 +10,10 @@
 import type { SystemSpec } from "./system-spec.server";
 import type { Blueprint, BlueprintPage } from "./system-blueprint.server";
 import type { NichePack } from "./niche-library.server";
+import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-blueprints";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
+
 
 /**
  * Abas obrigatórias por categoria de SaaS. Cada aba declara:
@@ -91,9 +93,16 @@ function pickEntity(pattern: RegExp, entities: string[]): string | undefined {
 }
 
 
-function dashboardByCategory(category: string, entities: string[]): Section[] {
+function dashboardByCategory(category: string, entities: string[], niche?: NicheBlueprint | null): Section[] {
   const e0 = entities[0];
-  const base: Section[] = [{ kind: "kpi-grid", title: "Indicadores principais" }];
+  // R27: com blueprint de nicho, dashboard começa com KPIs REAIS do segmento
+  // (nunca "Evolução/Distribuição" genéricos).
+  const kpiItems = niche?.dashboardMetrics?.length ? niche.dashboardMetrics : undefined;
+  const base: Section[] = [{
+    kind: "kpi-grid",
+    title: niche ? `Indicadores · ${niche.label}` : "Indicadores principais",
+    ...(kpiItems ? { props: { items: kpiItems } } : {}),
+  } as Section];
   switch (category) {
     case "crm":
       return [
@@ -138,38 +147,47 @@ function dashboardByCategory(category: string, entities: string[]): Section[] {
     default:
       return [
         ...base,
-        { kind: "chart-line", title: "Evolução" },
-        { kind: "chart-bar", title: "Distribuição" },
+        { kind: "chart-line", title: niche ? `${niche.label} — evolução` : "Evolução" },
+        { kind: "chart-bar", title: niche ? "Operação do dia" : "Distribuição" },
         { kind: "activity-feed", title: "Atividade recente" },
       ];
   }
 }
 
-function sectionsForPage(page: BlueprintPage, category: string, entities: string[]): Section[] {
+function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null): Section[] {
+
   const t = (page.type || "").toLowerCase();
   const slug = (page.slug || "").toLowerCase().replace(/^\/+|\/+$/g, "");
   const entity = page.module ?? entities[0];
 
   // Landing pública separada do dashboard (nunca colapsar).
   if (t === "landing" || slug === "" || slug === "home" || slug === "index" ||
-      slug === "landing" || slug === "inicio")
+      slug === "landing" || slug === "inicio") {
+    const L = niche?.landing;
+    const heroTitle = L?.heroTitle ?? page.title;
+    const heroSubtitle = L?.heroSubtitle;
     return [
-      { kind: "hero", title: page.title },
-      { kind: "benefits", title: "Benefícios" },
-      { kind: "features", title: "Recursos" },
-      { kind: "testimonials", title: "Depoimentos" },
-      { kind: "pricing", title: "Planos" },
-      { kind: "faq", title: "Perguntas frequentes" },
-      { kind: "cta", title: "Comece agora" },
-      { kind: "footer", title: "" },
+      { kind: "hero", title: heroTitle, ...(heroSubtitle ? { props: { subtitle: heroSubtitle } } : {}) } as Section,
+      { kind: "benefits", title: niche ? `Benefícios para ${niche.label.replace(/^SaaS( de| Veterinário)?\s*/i, "").trim() || "o seu negócio"}` : "Benefícios",
+        ...(L?.benefits?.length ? { props: { items: L.benefits } } : {}) } as Section,
+      { kind: "features", title: "Funcionalidades",
+        ...(L?.features?.length ? { props: { items: L.features } } : {}) } as Section,
+      { kind: "testimonials", title: "Depoimentos" } as Section,
+      { kind: "pricing", title: "Planos" } as Section,
+      { kind: "faq", title: "Perguntas frequentes",
+        ...(L?.faq?.length ? { props: { items: L.faq } } : {}) } as Section,
+      { kind: "cta", title: "Criar conta" } as Section,
+      { kind: "footer", title: "" } as Section,
     ];
+  }
   if (t === "auth" || /^(signup|login|cadastro|entrar|recuperar-senha|reset)$/.test(slug))
     return [
       { kind: "auth-split", title: page.title },
       { kind: "form", title: page.title, data: entity },
     ];
   if (t === "dashboard" || slug === "dashboard" || slug === "painel")
-    return dashboardByCategory(category, entities);
+    return dashboardByCategory(category, entities, niche);
+
   if (t === "list" || slug === "notifications" || slug === "notificacoes")
     return [
       { kind: "page-header", title: page.title, data: entity },
@@ -228,6 +246,9 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack):
 
   const entities = (spec.entities ?? []).map((e) => e.name);
   const cat = (category || "").toLowerCase();
+  // R27: resolve blueprint de nicho (Nexora niche pack) via intenção do spec.
+  const niche = resolveNicheBlueprint(spec.intention?.niche || (pack ? pack.key : null));
+
 
   const pages: BlueprintPage[] = [...(blueprint.pages ?? [])];
 
@@ -362,8 +383,9 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack):
   }
 
   const enriched = pages.map((p) =>
-    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities) },
+    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche) },
   );
+
 
   // Verificação final: página sem seções recebe fallback mínimo consistente.
   const safe = enriched.map((p) =>
@@ -393,6 +415,43 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack):
     if (!(page.sections ?? []).length) violations.push(`aba ${tab.slug} sem conteúdo funcional`);
   }
   if (violations.length) console.warn("[ui-composer] TAB VALIDATION:", violations.join(" | "));
+
+  // R28 — GENERIC_TEMPLATE_DETECTED: com nicho ativo, a landing e o dashboard
+  // NÃO podem cair em textos/kpis genéricos. Se a landing não tem items do
+  // nicho ou o dashboard não injetou os dashboardMetrics, marca o spec com
+  // aviso auditável (o pipeline decide se bloqueia).
+  const genericFlags: string[] = [];
+  if (niche) {
+    const landing = safe.find((p) =>
+      (p.type || "").toLowerCase() === "landing" ||
+      ["", "home", "landing", "inicio"].includes(norm(p.slug)),
+    );
+    const landingItems = (landing?.sections ?? []).flatMap((s) => {
+      const it = (s as { props?: { items?: unknown } }).props?.items;
+      return Array.isArray(it) ? (it as string[]) : [];
+    });
+    if (!landingItems.length) genericFlags.push("landing_sem_itens_do_nicho");
+    const dash = safe.find((p) => (p.type || "").toLowerCase() === "dashboard");
+    const dashKpi = (dash?.sections ?? []).find((s) => /kpi/.test((s as { kind?: string }).kind ?? ""));
+    const dashItems = (dashKpi as { props?: { items?: string[] } })?.props?.items ?? [];
+    if (!dashItems.length) genericFlags.push("dashboard_sem_kpis_do_nicho");
+  }
+  if (genericFlags.length) {
+    console.warn("[ui-composer] GENERIC_TEMPLATE_DETECTED:", genericFlags.join(" | "));
+    (spec as unknown as { genericTemplateAudit?: unknown }).genericTemplateAudit = {
+      status: "WARN",
+      niche: niche?.slug ?? null,
+      flags: genericFlags,
+    };
+  } else if (niche) {
+    (spec as unknown as { genericTemplateAudit?: unknown }).genericTemplateAudit = {
+      status: "OK",
+      niche: niche.slug,
+      flags: [],
+    };
+  }
+
+
 
   const newBlueprint: Blueprint = { ...blueprint, pages: safe };
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;

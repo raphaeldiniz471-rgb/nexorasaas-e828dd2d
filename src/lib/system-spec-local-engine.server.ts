@@ -137,10 +137,17 @@ type ModuleKey =
   | "products" | "orders" | "cart" | "payments" | "inventory"
   | "subscriptions" | "billing" | "plans"
   | "contacts" | "deals" | "activities"
-  | "appointments" | "services" | "calendar"
+  | "appointments" | "services" | "calendar" | "professionals"
   | "marketplace" | "listings"
   | "reports" | "audit" | "notifications" | "settings" | "profile"
   | "datasets" | "metrics" | "messages" | "files";
+
+// R26: separação camada Produto x camada Infraestrutura.
+// Quando o blueprint tem nicho, systemModules NÃO aparecem no menu principal —
+// ficam sob o grupo "Sistema" (ou omitidos) e são acessíveis por Configurações.
+const SYSTEM_MODULE_KEYS = new Set<ModuleKey>([
+  "auth", "users", "permissions", "audit", "metrics", "notifications", "settings", "profile",
+]);
 
 function slugify(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "item";

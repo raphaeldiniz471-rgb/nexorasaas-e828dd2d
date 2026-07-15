@@ -295,6 +295,8 @@ export interface BrainInferResult {
   specialistOutputs: SpecialistOutput[];
   response: string;
   qualityScore: number;
+  nativeScore: number;
+  nativeSources: { [k: string]: JsonValue };
   latencyMs: number;
 }
 
@@ -322,6 +324,16 @@ export async function brainInfer(input: BrainInferInput): Promise<BrainInferResu
     const { text, quality } = await unifyResponse(input.task, outputs, input.userId);
     const latencyMs = Date.now() - started;
 
+    // Native Generation Score: média dos scores nativos dos especialistas.
+    const validOutputs = outputs.filter((o) => !o.error);
+    const nativeScore = validOutputs.length
+      ? validOutputs.reduce((a, o) => a + o.nativeScore, 0) / validOutputs.length
+      : 0;
+    const nativeSources: { [k: string]: JsonValue } = {};
+    for (const o of validOutputs) {
+      if (o.nativeSources) nativeSources[o.brain] = o.nativeSources as JsonValue;
+    }
+
     await supabaseAdmin
       .from("nexora_brain_inferences" as never)
       .update({
@@ -330,10 +342,32 @@ export async function brainInfer(input: BrainInferInput): Promise<BrainInferResu
         status: "completed",
         quality_score: quality,
         latency_ms: latencyMs,
+        native_score: nativeScore,
+        native_sources: nativeSources as unknown,
       } as never)
       .eq("id", inferenceId);
 
     void updateConfidenceAndGraph(plan.selectedBrains, outputs, quality);
+
+    // Experience Engine: registra reuso e cria patterns novos.
+    void (async () => {
+      try {
+        const { recordExperience } = await import("@/lib/brain-native-inference.server");
+        for (const o of validOutputs) {
+          await recordExperience({
+            brainName: o.brain,
+            task: input.task,
+            output: o.output,
+            quality,
+            success: !o.error && !!o.output,
+            usedPatternId: o.patternId,
+            usedTemplateId: o.templateId,
+          });
+        }
+      } catch (e) {
+        console.warn("[brain-inference] experience failed", (e as Error)?.message);
+      }
+    })();
 
     return {
       inferenceId,
@@ -342,6 +376,8 @@ export async function brainInfer(input: BrainInferInput): Promise<BrainInferResu
       specialistOutputs: outputs,
       response: text,
       qualityScore: quality,
+      nativeScore,
+      nativeSources,
       latencyMs,
     };
   } catch (err) {

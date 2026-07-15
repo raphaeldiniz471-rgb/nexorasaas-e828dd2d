@@ -31,21 +31,41 @@ export interface ChainEntry {
 // Lovable AI Gateway permanece PROIBIDO (mem://constraints/zero-lovable).
 const BASE_CHAINS: Record<TaskType, ChainEntry[]> = {
   simple: [
-    { provider: "gemini", model: "gemini-1.5-flash" },
+    { provider: "gemini", model: "gemini-2.5-flash" },
     { provider: "openai", model: "gpt-4o-mini" },
     { provider: "anthropic", model: "claude-3-5-haiku-20241022" },
   ],
   medium: [
-    { provider: "gemini", model: "gemini-1.5-pro" },
+    { provider: "gemini", model: "gemini-2.5-flash" },
     { provider: "openai", model: "gpt-4o-mini" },
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
   ],
   complex: [
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
     { provider: "openai", model: "gpt-4o" },
-    { provider: "gemini", model: "gemini-1.5-pro" },
+    { provider: "gemini", model: "gemini-2.5-pro" },
   ],
 };
+
+// ---------- Circuit breaker por provider (in-memory) ----------
+type BreakerState = { failures: number; openUntil: number };
+const breakers = new Map<ProviderId, BreakerState>();
+const BREAKER_THRESHOLD = 5;
+const BREAKER_COOLDOWN_MS = 60_000;
+
+function breakerOpen(p: ProviderId): boolean {
+  const b = breakers.get(p);
+  return !!b && b.openUntil > Date.now();
+}
+function breakerRecordFailure(p: ProviderId, permanent: boolean): void {
+  const b = breakers.get(p) ?? { failures: 0, openUntil: 0 };
+  b.failures += permanent ? BREAKER_THRESHOLD : 1;
+  if (b.failures >= BREAKER_THRESHOLD) b.openUntil = Date.now() + BREAKER_COOLDOWN_MS;
+  breakers.set(p, b);
+}
+function breakerRecordSuccess(p: ProviderId): void {
+  breakers.set(p, { failures: 0, openUntil: 0 });
+}
 
 function buildChain(taskType: TaskType): ChainEntry[] {
   const hasAnthropic = !!process.env.ANTHROPIC_API_KEY;

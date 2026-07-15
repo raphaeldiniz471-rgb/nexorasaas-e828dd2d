@@ -131,7 +131,7 @@ export const Route = createFileRoute("/api/public/hooks/brain-self-improve")({
             quality_after: after,
           } as never);
 
-          results.push({ action: act, before, after, delta, teamSource: payload.teamSource, brains: payload.brains });
+          results.push({ action: act, before, after, delta, teamSource: payload.teamSource, brains: payload.brains ?? payload.participants });
         }
 
         // 4) Evolução dos especialistas: reforça labels quando estabilidade+runs alta.

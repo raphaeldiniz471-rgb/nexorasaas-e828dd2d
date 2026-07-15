@@ -294,7 +294,33 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
     Nunca apenas demonstração visual. O resultado deve parecer produto real
     pronto para mercado, feito por agência premium, escalável.
 
-Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
+15. BIBLIOTECA DE ARQUITETURAS SaaS POR NICHO (consultar SEMPRE antes de gerar)
+    Toda geração de SaaS DEVE consultar \`src/lib/saas-niche-blueprints.ts\`
+    (SAAS_NICHE_BLUEPRINTS) e usar o blueprint do nicho detectado como
+    fonte de verdade para: dashboard, módulos, entidades e fluxos.
+
+    Nichos com blueprint pronto: veterinária, barbearia, salão, restaurante,
+    mercado/minimercado, petshop, academia. Se o pedido cair em um destes,
+    reproduzir 100% das métricas do dashboard e 100% dos módulos definidos —
+    nunca reduzir a "dashboard + cards".
+
+    Se o nicho NÃO estiver no catálogo, derivar um blueprint novo respondendo
+    antes: 1) Que problema resolve? 2) Quem usa? 3) Tarefas diárias?
+    4) Dados armazenados? 5) Módulos obrigatórios? 6) Que dashboard faz
+    sentido? Só então gerar. O blueprint derivado segue a MESMA forma
+    (dashboardMetrics + modules com campos reais do domínio).
+
+    ENTREGA OBRIGATÓRIA de um SaaS (independente do nicho):
+      1) Landing de venda do SaaS (regras 9, 10, 11).
+      2) Fluxo de cadastro + login.
+      3) Dashboard específico do nicho (blueprint).
+      4) Todos os módulos internos do blueprint, com CRUDs reais.
+      5) Banco de dados relacional adequado às entidades do blueprint.
+      6) UX profissional: estados vazios, notificações, permissões.
+
+    RESULTADO ESPERADO: SaaS pronto para ir ao mercado, não demo genérica.
+
+Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.\`;
 
 /**
  * Briefing obrigatório antes de gerar uma página de vendas.

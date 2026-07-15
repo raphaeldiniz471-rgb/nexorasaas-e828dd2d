@@ -172,6 +172,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
         ...(L?.benefits?.length ? { props: { items: L.benefits } } : {}) } as Section,
       { kind: "features", title: "Funcionalidades",
         ...(L?.features?.length ? { props: { items: L.features } } : {}) } as Section,
+      { kind: "how-it-works", title: "Como funciona" } as Section,
       { kind: "testimonials", title: "Depoimentos" } as Section,
       { kind: "pricing", title: "Planos" } as Section,
       { kind: "faq", title: "Perguntas frequentes",

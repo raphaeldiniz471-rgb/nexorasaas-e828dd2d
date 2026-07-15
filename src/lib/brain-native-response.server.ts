@@ -43,23 +43,34 @@ export async function composeNativeResponse(
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const admin: Admin = supabaseAdmin;
 
+  const brainName = input.brainId.replace(/^brain_/, "").replace(/_/g, " ");
   const [blocks, templates, patterns, components] = await Promise.all([
     admin
       .from("nexora_brain_knowledge_blocks")
-      .select("title, content")
-      .eq("brain_id", input.brainId)
+      .select("name, description, payload")
+      .eq("brain", input.brainId)
+      .eq("status", "active")
       .limit(6),
     admin
       .from("nexora_brain_templates")
       .select("name, body")
+      .eq("brain_name", brainName)
+      .eq("active", true)
+      .order("quality", { ascending: false })
       .limit(4),
     admin
       .from("nexora_brain_patterns")
-      .select("name, body")
+      .select("signature, output")
+      .eq("brain_name", brainName)
+      .eq("active", true)
+      .order("quality", { ascending: false })
       .limit(4),
     admin
       .from("nexora_brain_components")
       .select("name, body")
+      .eq("brain_name", brainName)
+      .eq("active", true)
+      .order("quality", { ascending: false })
       .limit(6),
   ]);
 
@@ -69,7 +80,6 @@ export async function composeNativeResponse(
   const c = components.data ?? [];
 
   const totalAssets = b.length + t.length + p.length + c.length;
-  // confiança nativa cresce com a quantidade e diversidade de ativos.
   const diversity =
     (b.length > 0 ? 1 : 0) +
     (t.length > 0 ? 1 : 0) +
@@ -82,31 +92,26 @@ export async function composeNativeResponse(
 
   const passed = confidence >= threshold;
 
-  // Montagem: concatena os ativos mais relevantes num texto de resposta.
   const parts: string[] = [];
   if (b.length)
     parts.push(
       b
-        .map(
-          (x: { title?: string; content?: string }) =>
-            `# ${x.title ?? ""}\n${x.content ?? ""}`,
-        )
+        .map((x: { name?: string; description?: string; payload?: unknown }) => {
+          const body =
+            x.description ??
+            (x.payload && typeof x.payload === "object"
+              ? JSON.stringify(x.payload)
+              : String(x.payload ?? ""));
+          return `# ${x.name ?? ""}\n${body}`;
+        })
         .join("\n\n"),
     );
   if (t.length)
-    parts.push(
-      t
-        .map((x: { body?: string }) => x.body ?? "")
-        .filter(Boolean)
-        .join("\n"),
-    );
+    parts.push(t.map((x: { body?: string }) => x.body ?? "").filter(Boolean).join("\n"));
+  if (p.length)
+    parts.push(p.map((x: { output?: string }) => x.output ?? "").filter(Boolean).join("\n"));
   if (c.length)
-    parts.push(
-      c
-        .map((x: { body?: string }) => x.body ?? "")
-        .filter(Boolean)
-        .join("\n"),
-    );
+    parts.push(c.map((x: { body?: string }) => x.body ?? "").filter(Boolean).join("\n"));
 
   const text = parts.join("\n\n").trim() || input.objective;
 

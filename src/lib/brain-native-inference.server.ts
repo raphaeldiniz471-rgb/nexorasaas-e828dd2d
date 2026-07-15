@@ -246,6 +246,24 @@ export async function recordExperience(input: {
           );
       }
     }
+
+    // 6.2: Component Extraction + Independence tracking.
+    if (input.success && input.quality >= 0.7) {
+      await extractComponent({
+        brainName: input.brainName,
+        task: input.task,
+        output: input.output,
+        category: input.category,
+        quality: input.quality,
+      });
+    }
+    await updateIndependence({
+      brainName: input.brainName,
+      wasNative: !!input.wasNative,
+      usedComponent: !!input.usedComponentId,
+      usedPattern: !!input.usedPatternId,
+      usedTemplate: !!input.usedTemplateId,
+    });
   } catch (err) {
     console.warn("[native-inference] experience update failed", err);
   }

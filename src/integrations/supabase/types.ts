@@ -251,39 +251,51 @@ export type Database = {
       ai_gateway_calls: {
         Row: {
           attempt: number
+          brain: string | null
           cost_credits: number | null
           created_at: string
           error_code: string | null
+          flow: string | null
           id: string
           latency_ms: number | null
           model: string
+          native: boolean
           provider: string
+          quality: number | null
           status: string
           task_type: string
           user_id: string | null
         }
         Insert: {
           attempt?: number
+          brain?: string | null
           cost_credits?: number | null
           created_at?: string
           error_code?: string | null
+          flow?: string | null
           id?: string
           latency_ms?: number | null
           model: string
+          native?: boolean
           provider: string
+          quality?: number | null
           status: string
           task_type: string
           user_id?: string | null
         }
         Update: {
           attempt?: number
+          brain?: string | null
           cost_credits?: number | null
           created_at?: string
           error_code?: string | null
+          flow?: string | null
           id?: string
           latency_ms?: number | null
           model?: string
+          native?: boolean
           provider?: string
+          quality?: number | null
           status?: string
           task_type?: string
           user_id?: string | null

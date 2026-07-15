@@ -114,6 +114,9 @@ export const nxChatbotSmartReply = createServerFn({ method: "POST" })
             userId: null,
             taskType: "simple",
             ruleCategory: "brain:chatbot",
+            brainName: "chatbot_brain",
+            flow: "conversation",
+            useMemory: true,
             request: { system, prompt: promptBase + retryHint },
           });
           return (text || "").trim();

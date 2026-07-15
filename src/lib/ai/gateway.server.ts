@@ -191,6 +191,10 @@ async function logCall(entry: {
   attempt: number;
   errorCode?: string | null;
   costCredits?: number;
+  brain?: string | null;
+  flow?: string | null;
+  native?: boolean;
+  quality?: number | null;
 }) {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -204,6 +208,10 @@ async function logCall(entry: {
       attempt: entry.attempt,
       error_code: entry.errorCode ?? null,
       cost_credits: entry.costCredits ?? 0,
+      brain: entry.brain ?? null,
+      flow: entry.flow ?? null,
+      native: entry.native ?? false,
+      quality: entry.quality ?? null,
     } as never);
   } catch (err) {
     console.error("[ai-gateway] telemetry failed", err);
@@ -373,6 +381,20 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         prompt: typeof prompt === "string" ? prompt : String(prompt ?? ""),
       });
       if (native.passed) {
+        // FASE 8.4 — telemetria da resposta nativa.
+        void logCall({
+          userId: opts.userId,
+          taskType: opts.taskType,
+          provider: "lovable",
+          model: "native-brain",
+          status: "ok",
+          latencyMs: 0,
+          attempt: 0,
+          brain: opts.brainName ?? null,
+          flow: flow ?? null,
+          native: true,
+          quality: native.confidence,
+        });
         // Grava execução nativa (used_gateway=false) — KPI de independência.
         void (async () => {
           try {
@@ -456,6 +478,9 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         latencyMs: latency,
         attempt: i + 1,
         costCredits: opts.costCredits,
+        brain: opts.brainName ?? null,
+        flow: flow ?? null,
+        native: false,
       });
 
       // FASE 5 — Cost tracking a partir do usage retornado pelo SDK.
@@ -547,6 +572,9 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         attempt: i + 1,
         errorCode: msg.slice(0, 200),
         costCredits: opts.costCredits,
+        brain: opts.brainName ?? null,
+        flow: flow ?? null,
+        native: false,
       });
 
       // FASE 5.0 — Cost tracking também em falha (tokens=0, mantém histórico completo).

@@ -164,6 +164,9 @@ SUGESTAO: ...`;
               userId,
               taskType: "simple",
               ruleCategory: "brain:messages",
+              brainName: "assistant_brain",
+              flow: "assistant",
+              useMemory: true,
               request: { prompt: promptBase + retry },
             });
             return (text || "").trim();

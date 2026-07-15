@@ -416,6 +416,43 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack):
   }
   if (violations.length) console.warn("[ui-composer] TAB VALIDATION:", violations.join(" | "));
 
+  // R28 — GENERIC_TEMPLATE_DETECTED: com nicho ativo, a landing e o dashboard
+  // NÃO podem cair em textos/kpis genéricos. Se a landing não tem items do
+  // nicho ou o dashboard não injetou os dashboardMetrics, marca o spec com
+  // aviso auditável (o pipeline decide se bloqueia).
+  const genericFlags: string[] = [];
+  if (niche) {
+    const landing = safe.find((p) =>
+      (p.type || "").toLowerCase() === "landing" ||
+      ["", "home", "landing", "inicio"].includes(norm(p.slug)),
+    );
+    const landingItems = (landing?.sections ?? []).flatMap((s) => {
+      const it = (s as { props?: { items?: unknown } }).props?.items;
+      return Array.isArray(it) ? (it as string[]) : [];
+    });
+    if (!landingItems.length) genericFlags.push("landing_sem_itens_do_nicho");
+    const dash = safe.find((p) => (p.type || "").toLowerCase() === "dashboard");
+    const dashKpi = (dash?.sections ?? []).find((s) => /kpi/.test((s as { kind?: string }).kind ?? ""));
+    const dashItems = (dashKpi as { props?: { items?: string[] } })?.props?.items ?? [];
+    if (!dashItems.length) genericFlags.push("dashboard_sem_kpis_do_nicho");
+  }
+  if (genericFlags.length) {
+    console.warn("[ui-composer] GENERIC_TEMPLATE_DETECTED:", genericFlags.join(" | "));
+    (spec as unknown as { genericTemplateAudit?: unknown }).genericTemplateAudit = {
+      status: "WARN",
+      niche: niche?.slug ?? null,
+      flags: genericFlags,
+    };
+  } else if (niche) {
+    (spec as unknown as { genericTemplateAudit?: unknown }).genericTemplateAudit = {
+      status: "OK",
+      niche: niche.slug,
+      flags: [],
+    };
+  }
+
+
+
   const newBlueprint: Blueprint = { ...blueprint, pages: safe };
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;
   return spec;

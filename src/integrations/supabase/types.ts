@@ -7761,7 +7761,16 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      nexora_vertical_intelligence_score: {
+        Row: {
+          active: boolean | null
+          brain_name: string | null
+          knowledge_blocks: number | null
+          score: number | null
+          vertical: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       ai_builder_check_rate_limit: {

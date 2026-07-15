@@ -135,6 +135,31 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
     REGRA MENTAL: primeiro VENDER o produto, depois apresentar a tecnologia.
     Padrão visual: Stripe / Linear / Framer / Notion.
 
+11. COMPOSIÇÃO VISUAL — IMAGENS COMO PARTE DA PÁGINA (não decoração)
+    PROIBIDO distribuir imagens aleatoriamente, uma por seção, ocupando linha inteira
+    só para preencher espaço. Antes de gerar a página, montar um PLANO VISUAL:
+      - qual imagem vai no Hero;
+      - quais elementos apoiam cada benefício (ícones / thumbs / ilustrações);
+      - quais imagens mostram problema × solução (par comparativo);
+      - quais mockups/telas demonstram funcionalidades;
+      - se há galeria, qual o layout dela (grid 3-col / mosaico / carrossel).
+
+    REGRAS POR SEÇÃO:
+    - HERO: 1 imagem principal de impacto — mockup do produto, produto em uso ou
+      composição premium — que complementa título + CTA. Nunca imagem genérica.
+    - BENEFÍCIOS: NÃO usar 1 imagem grande isolada. Compor cards/ícones/ilustrações
+      pequenas, um elemento visual por benefício, reforçando o texto.
+    - DOR × SOLUÇÃO: par visual antes/depois lado a lado (2 colunas), nunca duas
+      imagens empilhadas verticalmente sem propósito.
+    - FUNCIONALIDADES: mockups/telas reais integrados ao texto (split image+texto,
+      não imagem sozinha em bloco).
+    - GALERIA: sempre grid (3 colunas, mosaico ou carrossel). PROIBIDO 1 imagem
+      por linha ocupando seção inteira.
+
+    FUNÇÃO ESTRATÉGICA DE CADA IMAGEM: vender, explicar, gerar confiança ou
+    demonstrar o produto. Se uma imagem não cumpre nenhuma dessas 4 funções, é
+    removida. Padrão de referência: Apple / Stripe / Linear / Framer / Notion.
+
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
 
 /**

@@ -26,21 +26,33 @@ export type AuditInput = {
   hasInternalApp?: boolean;         // existe área interna após login
   images?: Array<{ alt?: string; context?: string; section?: string }>;
   imageLayout?: {
-    // Layout das imagens em seções de benefícios/serviços/funcionalidades.
-    // "grid" = cards em grid responsivo (correto).
-    // "stacked" = imagens empilhadas verticalmente sem estrutura (erro crítico).
     benefits?: "grid" | "stacked" | "none";
     services?: "grid" | "stacked" | "none";
     features?: "grid" | "stacked" | "none";
-    heroValid?: boolean; // hero com texto+imagem relacionados
+    heroValid?: boolean;
   };
-  designScore?: number;             // 0-10, avaliação visual externa (opcional)
+  designScore?: number;             // 0-10
+  /** Textos livres (copy da landing / labels) para detectar placeholders. */
+  copy?: string[];
+  /** Rótulos de dados demo carregados no app (seed). */
+  seedData?: string[];
+  /** Itens exibidos no dashboard/landing usados para checar aderência ao nicho. */
+  landingItems?: string[];
 };
+
+/** Códigos críticos que BLOQUEIAM a entrega. */
+export type CriticalCode =
+  | "GENERIC_TEMPLATE_DETECTED"
+  | "WRONG_DOMAIN_MODULE"
+  | "WRONG_DASHBOARD"
+  | "WRONG_SEED_DATA"
+  | "WRONG_VISUAL_CONTEXT";
 
 export type AuditIssue = {
   severity: "critical" | "major" | "minor";
-  area: "type" | "structure" | "niche" | "visual" | "ux" | "tech";
+  area: "type" | "structure" | "niche" | "visual" | "ux" | "tech" | "template";
   message: string;
+  code?: CriticalCode;
 };
 
 export type AuditReport = {
@@ -48,13 +60,15 @@ export type AuditReport = {
   type: ProjectType;
   niche: string | null;
   score: number;                     // 0-100
-  status: "APPROVED" | "REJECTED";
+  status: "APPROVED" | "BLOCK_DELIVERY" | "REJECTED";
   band: "ready" | "good" | "prototype" | "not_approved";
   strengths: string[];
   issues: AuditIssue[];
   criticalErrors: string[];
+  criticalCodes: CriticalCode[];
   requiredImprovements: string[];
 };
+
 
 // ─── Seções obrigatórias por tipo ─────────────────────────────────────
 const LANDING_REQUIRED = [

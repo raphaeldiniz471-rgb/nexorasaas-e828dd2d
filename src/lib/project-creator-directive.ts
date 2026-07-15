@@ -288,8 +288,8 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
     (SAAS_NICHE_BLUEPRINTS) e usar o blueprint do nicho detectado como
     fonte de verdade para: dashboard, módulos, entidades e fluxos.
 
-    Nichos com blueprint pronto: veterinária, barbearia, salão, restaurante,
-    mercado/minimercado, petshop, academia. Se o pedido cair em um destes,
+    Nichos com blueprint pronto: academia, barbearia, salão, restaurante,
+    mercado/minimercado, petshop, veterinária. Se o pedido cair em um destes,
     reproduzir 100% das métricas do dashboard e 100% dos módulos definidos —
     nunca reduzir a "dashboard + cards".
 

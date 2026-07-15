@@ -320,7 +320,7 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
 
     RESULTADO ESPERADO: SaaS pronto para ir ao mercado, não demo genérica.
 
-Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.\`;
+Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
 
 /**
  * Briefing obrigatório antes de gerar uma página de vendas.

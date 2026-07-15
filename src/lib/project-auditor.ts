@@ -46,7 +46,9 @@ export type CriticalCode =
   | "WRONG_DOMAIN_MODULE"
   | "WRONG_DASHBOARD"
   | "WRONG_SEED_DATA"
-  | "WRONG_VISUAL_CONTEXT";
+  | "WRONG_VISUAL_CONTEXT"
+  | "PROJECT_CONTEXT_FAILED"
+  | "CROSS_NICHE_CONTAMINATION";
 
 export type AuditIssue = {
   severity: "critical" | "major" | "minor";
@@ -60,7 +62,7 @@ export type AuditReport = {
   type: ProjectType;
   niche: string | null;
   score: number;                     // 0-100
-  status: "APPROVED" | "BLOCK_DELIVERY" | "REJECTED";
+  status: "APPROVED" | "BLOCK_DELIVERY" | "PROJECT_CONTEXT_FAILED" | "REJECTED";
   band: "ready" | "good" | "prototype" | "not_approved";
   strengths: string[];
   issues: AuditIssue[];
@@ -253,6 +255,45 @@ export function auditProject(input: AuditInput): AuditReport {
       return banned.some((w) => ctx.includes(w));
     });
     if (wrongVisual) pushCritical("WRONG_VISUAL_CONTEXT", `Imagens fora do contexto de ${blueprint.label}.`);
+
+    // ETAPA 4b — Contaminação cruzada: tokens de OUTRO nicho aparecem no projeto atual.
+    const haystack = [
+      (input.modules ?? []).join(" "),
+      (input.dashboardMetrics ?? []).join(" "),
+      (input.seedData ?? []).join(" "),
+      (input.landingItems ?? []).join(" "),
+      (input.copy ?? []).join(" "),
+    ].join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+    for (const [slug, other] of Object.entries(SAAS_NICHE_BLUEPRINTS)) {
+      if (slug === blueprint.slug) continue;
+      // tokens exclusivos do outro nicho (>=4 chars, específicos)
+      const otherTokens = [
+        other.slug, other.label,
+        ...other.modules.map((m) => m.name),
+        ...other.modules.flatMap((m) => m.fields ?? []),
+        ...other.dashboardMetrics,
+      ]
+        .flatMap((t) => wordsOf(t))
+        .filter((t) => t.length >= 4);
+      const currentTokens = new Set([
+        blueprint.slug, blueprint.label,
+        ...blueprint.modules.flatMap((m) => [m.name, ...(m.fields ?? [])]),
+        ...blueprint.dashboardMetrics,
+      ].flatMap((t) => wordsOf(t)));
+      const foreign = otherTokens.filter((t) => !currentTokens.has(t) && new RegExp(`\\b${t}\\b`).test(haystack));
+      if (foreign.length >= 2) {
+        pushCritical(
+          "CROSS_NICHE_CONTAMINATION",
+          `Projeto contém termos do nicho ${other.label} (${foreign.slice(0, 5).join(", ")}) — nicho atual é ${blueprint.label}.`,
+        );
+        pushCritical(
+          "PROJECT_CONTEXT_FAILED",
+          `Contexto inválido: prompt pediu ${blueprint.label}, mas conteúdo pertence a ${other.label}.`,
+        );
+        break;
+      }
+    }
   }
 
   // Placeholder text detection
@@ -265,9 +306,13 @@ export function auditProject(input: AuditInput): AuditReport {
   if (saasIncomplete) score = Math.min(score, 50);
   if (criticalCodes.length) score = Math.min(score, 60);
   const band = scoreBand(score);
+  const hasContextFail = criticalCodes.includes("PROJECT_CONTEXT_FAILED") || criticalCodes.includes("CROSS_NICHE_CONTAMINATION");
   const hasBlocker = criticalCodes.length > 0;
   const status: AuditReport["status"] =
-    hasBlocker ? "BLOCK_DELIVERY" : score >= 90 && critical.length === 0 ? "APPROVED" : "REJECTED";
+    hasContextFail ? "PROJECT_CONTEXT_FAILED"
+    : hasBlocker ? "BLOCK_DELIVERY"
+    : score >= 90 && critical.length === 0 ? "APPROVED"
+    : "REJECTED";
 
   return {
     name: extractName(input.requestedPrompt),
@@ -372,7 +417,7 @@ export function renderAuditReport(r: AuditReport): string {
     r.strengths.length ? `Pontos fortes:\n - ${r.strengths.join("\n - ")}` : "",
     r.criticalErrors.length ? `Erros críticos:\n - ${r.criticalErrors.join("\n - ")}` : "",
     r.requiredImprovements.length ? `Melhorias obrigatórias:\n - ${r.requiredImprovements.join("\n - ")}` : "",
-    `Aprovação: ${r.status === "APPROVED" ? "APROVADO ✅" : "REPROVADO ❌"}`,
+    `Aprovação: ${r.status === "APPROVED" ? "APROVADO ✅" : r.status === "PROJECT_CONTEXT_FAILED" ? "CONTEXTO INVÁLIDO ❌ (contaminação de nicho)" : "REPROVADO ❌"}`,
   ].filter(Boolean).join("\n");
 }
 

@@ -102,7 +102,7 @@ export function resolveBlueprint(prompt: string): ProjectBlueprint {
   const entidades = [...(base.entidades ?? [])];
   const relacionamentos: string[] = [];
 
-  if (niche && (categoria === "saas" || categoria === "internal")) {
+  if (niche && (categoria === "saas" || categoria === "internal" || categoria === "app" || categoria === "marketplace")) {
     // Injeta módulos e entidades do nicho.
     for (const m of niche.modules) {
       modulos.push(m.name);

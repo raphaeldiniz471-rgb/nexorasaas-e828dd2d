@@ -148,7 +148,7 @@ function pickBrand(prompt: string, category: string) {
 }
 
 function goalFor(systemType: string, niche: string): string {
-  if (niche === "veterinária") return "Gerenciar clínicas veterinárias com pets, tutores, consultas, vacinas, exames, cirurgias, internações, prontuários, medicamentos e estoque clínico.";
+  // Sem branches hardcoded por nicho — objetivo real vem do ProjectBlueprint.
   const base: Record<string, string> = {
     saas: "Operar um produto SaaS com usuários, autenticação, módulos do domínio e governança.",
     ecommerce: "Operar uma loja digital com catálogo, carrinho, pedidos e pagamento.",

@@ -109,10 +109,12 @@ export const Route = createFileRoute("/api/public/hooks/brain-self-improve")({
             teamQuality?: number;
             teamSource?: string;
             brains?: string[];
+            participants?: string[];
             scenarioKey?: string;
+            consensus?: { avgQuality?: number; bestQuality?: number };
           };
 
-          const after = Number(payload.teamQuality ?? 0);
+          const after = Number(payload.teamQuality ?? payload.consensus?.avgQuality ?? 0);
           const delta = +(after - before).toFixed(3);
 
           // Registra iteração.

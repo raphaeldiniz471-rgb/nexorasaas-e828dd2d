@@ -53,7 +53,8 @@ const NICHE_HINTS: Record<string, string[]> = {
   barbearia: ["barbearia", "barber", "barbeiro", "corte masculino", "fade", "navalha"],
   salao: ["salão", "salao", "cabeleireiro", "manicure", "estética", "estetica", "beleza"],
   restaurante: ["restaurante", "bistrô", "bistro", "gastronom", "pizzaria", "hambúrguer", "hamburger", "cafeteria", "café"],
-  pet: ["pet", "petshop", "veterin", "banho e tosa", "cachorro", "gato"],
+  veterinaria: ["veterin", "vet ", "clinica veterin", "clínica veterin", "petshop veterin"],
+  pet: ["pet", "petshop", "banho e tosa", "cachorro", "gato"],
   academia: ["academia", "crossfit", "personal", "treino", "fitness", "musculação"],
   clinica: ["clínica", "clinica", "odontolog", "dentista", "médic", "medic", "fisioterap", "psicolog"],
   ecommerce: ["ecommerce", "e-commerce", "loja online", "loja virtual", "marketplace"],
@@ -62,6 +63,22 @@ const NICHE_HINTS: Record<string, string[]> = {
   curso: ["curso", "infoprodut", "treinamento", "mentoria", "ebook"],
   agencia: ["agência", "agencia", "marketing digital", "tráfego", "trafego"],
   saas: ["saas", "plataforma", "software", "sistema", "dashboard"],
+};
+
+// Tokens PROIBIDOS por nicho. Se aparecerem no title/url da imagem candidata,
+// rejeitamos imediatamente — impede vazamento cross-niche (ex.: cozinha em vet).
+const NICHE_BLOCKLIST: Record<string, string[]> = {
+  veterinaria: ["food", "restaurant", "kitchen", "chef", "pizza", "burger", "cocktail", "barber", "gym", "office meeting", "cozinha", "comida"],
+  pet: ["food dish", "restaurant", "kitchen", "chef", "barber", "gym", "cozinha"],
+  restaurante: ["dog", "cat", "vet", "gym", "barber", "office meeting", "saas", "dashboard"],
+  barbearia: ["food", "kitchen", "chef", "dog", "cat", "gym", "dashboard"],
+  salao: ["food", "chef", "dog", "cat", "gym", "dashboard"],
+  academia: ["food dish", "kitchen", "chef", "dog", "cat", "barber", "dashboard"],
+  clinica: ["food", "kitchen", "chef", "barber", "gym", "restaurant"],
+  imobiliaria: ["food", "kitchen", "chef", "barber", "dog", "cat", "gym", "restaurant"],
+  advogado: ["food", "kitchen", "chef", "barber", "dog", "cat", "gym", "restaurant"],
+  saas: ["food dish", "kitchen", "chef", "barber", "dog", "cat", "restaurant"],
+  agencia: ["food dish", "kitchen", "chef", "barber", "dog", "cat", "restaurant"],
 };
 
 const NICHE_PACKS: Record<string, NichePack> = {
@@ -159,16 +176,36 @@ const NICHE_PACKS: Record<string, NichePack> = {
       "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=2400&q=90&auto=format&fit=crop",
     ],
   },
+  veterinaria: {
+    queries: [
+      "veterinarian examining dog stethoscope clinic",
+      "veterinarian with cat modern clinic",
+      "vet doctor checkup puppy exam table",
+      "modern veterinary clinic interior clean",
+      "veterinary technology software pet care",
+      "happy healthy dog vet consultation",
+    ],
+    strictCurated: true,
+    relevant: ["vet", "veterinary", "veterinarian", "clinic", "dog", "puppy", "cat", "kitten", "pet", "animal", "stethoscope", "checkup", "cachorro", "gato", "veterin"],
+    fallbacks: [
+      "https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1584134239909-eb4800257d6a?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1591946614720-90a587da4a36?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1587560699334-cc4ff634909a?w=2400&q=90&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1601758228041-f3b2795255f1?w=2400&q=90&auto=format&fit=crop",
+    ],
+  },
   pet: {
     queries: [
       "professional dog grooming",
-      "veterinarian examining puppy",
       "pet shop interior clean",
       "happy dog bath grooming",
-      "cat veterinary clinic",
       "pet care toys accessories",
+      "puppy cat playing pet store",
+      "premium pet products shelf",
     ],
-    relevant: ["dog", "puppy", "cat", "kitten", "pet", "vet", "veterinary", "grooming", "animal", "cachorro", "gato"],
+    relevant: ["dog", "puppy", "cat", "kitten", "pet", "grooming", "animal", "petshop", "cachorro", "gato"],
     fallbacks: [
       "https://images.unsplash.com/photo-1601758228041-f3b2795255f1?w=2400&q=90&auto=format&fit=crop",
       "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=2400&q=90&auto=format&fit=crop",
@@ -316,7 +353,7 @@ const NICHE_PACKS: Record<string, NichePack> = {
 
 // Quando o nicho NÃO é empresarial, bloqueamos qualquer foto corporativa.
 const NON_BUSINESS_NICHES = new Set([
-  "barbearia", "salao", "restaurante", "pet", "academia", "clinica", "ecommerce", "imobiliaria",
+  "barbearia", "salao", "restaurante", "pet", "veterinaria", "academia", "clinica", "ecommerce", "imobiliaria",
 ]);
 const CORPORATE_BLOCKLIST = [
   "office", "coworking", "meeting", "boardroom", "conference room", "corporate",
@@ -327,13 +364,15 @@ function detectNicheFromQueries(queries: string[], mood?: string): string | null
   const blob = `${queries.join(" ")} ${mood ?? ""}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (/\b(curso|course|mentoria|training|treinamento|aula|infoproduto)\b/.test(blob) && /\b(venda|vendas|vender|sales|selling|dinheiro|dolar|lucro|faturamento|receita|revenue|profit|cash|money|reais|renda|ganhar)\b/.test(blob)) return "curso_vendas";
   if (/\b(culin[áa]ria|cozinha|chef|receita|gastronomia|cooking|culinary|kitchen|recipe)\b/.test(blob)) return "culinaria";
+  // Veterinária vem ANTES de pet — mais específico.
+  if (/\b(veterin|vet clinic|veterinary|veterinarian)\b/.test(blob)) return "veterinaria";
   for (const [niche, hints] of Object.entries(NICHE_HINTS)) {
     if (hints.some((h) => blob.includes(h))) return niche;
   }
   if (/\bbarber|barbershop\b/.test(blob)) return "barbearia";
   if (/\bsalon|hair stylist|makeup\b/.test(blob)) return "salao";
   if (/\brestaurant|chef|gourmet|dining\b/.test(blob)) return "restaurante";
-  if (/\bpet|vet|grooming|dog|cat\b/.test(blob)) return "pet";
+  if (/\bpet|grooming|dog|cat\b/.test(blob)) return "pet";
   if (/\bgym|fitness|workout|crossfit\b/.test(blob)) return "academia";
   if (/\bclinic|dentist|doctor|medical\b/.test(blob)) return "clinica";
   if (/\blaw|lawyer|attorney|legal\b/.test(blob)) return "advogado";
@@ -348,6 +387,9 @@ function isRelevantToNiche(image: SearchImage, niche: string | null): boolean {
   const pack = NICHE_PACKS[niche];
   if (!pack) return true;
   const hay = `${image.title ?? ""} ${image.url ?? ""} ${image.imageUrl ?? ""}`.toLowerCase();
+  // Blocklist específica do nicho — rejeita cross-niche (ex: cozinha em vet).
+  const blocked = NICHE_BLOCKLIST[niche];
+  if (blocked && blocked.some((b) => hay.includes(b))) return false;
   if (niche === "curso_vendas" && /fashion|moda|clothing|clothes|apparel|boutique|handbag|purse|bag|bags|dress|runway|model|shoe|shoes|loja de roupa|roupa|bolsa/.test(hay)) return false;
   if (NON_BUSINESS_NICHES.has(niche)) {
     if (CORPORATE_BLOCKLIST.some((b) => hay.includes(b))) return false;
@@ -355,6 +397,67 @@ function isRelevantToNiche(image: SearchImage, niche: string | null): boolean {
   const hasText = (image.title ?? "").trim().length > 4;
   if (!hasText) return true;
   return pack.relevant.some((t) => hay.includes(t));
+}
+
+/**
+ * Camada de interpretação visual — obrigatória antes de gerar imagens.
+ * Recebe briefing/prompt do projeto e retorna contexto estruturado:
+ * nicho, público, objetivo, elementos obrigatórios e proibidos.
+ * Usado por geradores (site, landing, SaaS) para forçar coerência visual.
+ */
+export interface VisualBrief {
+  niche: string | null;
+  audience: string;
+  goal: "venda" | "apresentacao" | "captura" | "dashboard" | "aplicativo" | "institucional";
+  mustInclude: string[];
+  mustExclude: string[];
+  curatedQueries: string[];
+}
+
+export function interpretVisualBrief(input: {
+  prompt?: string;
+  niche?: string;
+  audience?: string;
+  goal?: string;
+  queries?: string[];
+  mood?: string;
+}): VisualBrief {
+  const raw = `${input.prompt ?? ""} ${input.niche ?? ""} ${(input.queries ?? []).join(" ")} ${input.mood ?? ""}`;
+  const niche = input.niche && NICHE_PACKS[input.niche]
+    ? input.niche
+    : detectNicheFromQueries([raw], input.mood);
+  const pack = niche ? NICHE_PACKS[niche] : null;
+  const goalRaw = (input.goal ?? "").toLowerCase();
+  const goal: VisualBrief["goal"] =
+    /venda|checkout|comprar/.test(goalRaw) ? "venda" :
+    /captur|lead|form/.test(goalRaw) ? "captura" :
+    /dashboard|painel|admin/.test(goalRaw) ? "dashboard" :
+    /app|aplicativo|mobile/.test(goalRaw) ? "aplicativo" :
+    /apresent|portfolio|sobre/.test(goalRaw) ? "apresentacao" : "institucional";
+  return {
+    niche,
+    audience: input.audience ?? "público-alvo do nicho",
+    goal,
+    mustInclude: pack?.relevant ?? [],
+    mustExclude: (niche ? NICHE_BLOCKLIST[niche] : undefined) ?? [],
+    curatedQueries: pack?.queries ?? (input.queries ?? []),
+  };
+}
+
+/**
+ * Valida se uma imagem representa claramente o nicho pedido.
+ * Retorna reason quando reprovada — o gerador deve regenerar com contexto mais específico.
+ */
+export function validateImageForNiche(
+  image: { title?: string; url?: string; imageUrl?: string },
+  niche: string | null,
+): { ok: true } | { ok: false; reason: string } {
+  if (!niche) return { ok: true };
+  if (!isRelevantToNiche(image, niche)) {
+    const blocked = NICHE_BLOCKLIST[niche] ?? [];
+    return { ok: false, reason: `Imagem não representa o nicho "${niche}". Termos proibidos: ${blocked.slice(0, 5).join(", ")}` };
+  }
+  return { ok: true };
 }
 
 /**

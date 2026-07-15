@@ -88,8 +88,6 @@ export async function nativeInfer(input: {
     .eq("signature", sig)
     .eq("active", true)
     .maybeSingle();
-    .eq("active", true)
-    .maybeSingle();
   if (pattern) {
     const p = pattern as { id: string; output: string; quality: number };
     output = p.output;

@@ -437,6 +437,21 @@ const MODULE_LIBRARY: Record<ModuleKey, {
     ],
   },
   services: { label: "Serviços", description: "Catálogo de serviços oferecidos.", icon: "Briefcase", entities: [{ name: "services", fields: [{ name: "name", type: "string", required: true }, { name: "duration_min", type: "number" }, { name: "price", type: "number" }] }] },
+  professionals: {
+    label: "Profissionais", description: "Equipe de profissionais que executam serviços.", icon: "UserCog",
+    entities: [{ name: "professionals", fields: [
+      { name: "name", type: "string", required: true, label: "Nome" },
+      { name: "role", type: "string", label: "Cargo/Função" },
+      { name: "phone", type: "string", label: "Telefone" },
+      { name: "email", type: "string", label: "E-mail" },
+      { name: "user_id", type: "ref", ref: "users", label: "Usuário vinculado" },
+      { name: "active", type: "boolean", label: "Ativo" },
+    ], relations: [{ to: "users", kind: "belongs_to" }] }],
+    seed: [{ entity: "professionals", records: [
+      { name: "Carlos Silva", role: "Sênior", active: true },
+      { name: "João Santos", role: "Pleno", active: true },
+    ] }],
+  },
   calendar: { label: "Agenda", description: "Visão consolidada de agenda.", icon: "Calendar", entities: [] },
   marketplace: { label: "Marketplace", description: "Conexão entre vendedores e compradores.", icon: "Store", entities: [{ name: "sellers", fields: [{ name: "name", type: "string", required: true }, { name: "email", type: "string", required: true }] }, { name: "buyers", fields: [{ name: "name", type: "string", required: true }, { name: "email", type: "string", required: true }] }] },
   listings: {

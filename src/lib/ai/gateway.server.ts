@@ -400,6 +400,19 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
               });
           } catch { /* noop */ }
         })();
+        // FASE 8.1 — Self-Growth ingest (fire-and-forget) após resposta nativa.
+        void (async () => {
+          try {
+            const sg = await import("@/lib/brain-self-growth.server");
+            const brainId = `brain_${opts.brainName!.toLowerCase().replace(/\s+/g, "_")}`;
+            await sg.knowledgeFactoryIngest({
+              brainId, brainName: opts.brainName!,
+              task: flow ?? opts.taskType, output: native.text, quality: native.confidence,
+            });
+            await sg.selfGrowthTick(opts.brainName!);
+          } catch { /* noop */ }
+        })();
+
         const out: GenerateResult = {
           text: native.text,
           provider: "lovable",

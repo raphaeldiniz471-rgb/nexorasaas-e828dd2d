@@ -18,6 +18,12 @@ export type AuditInput = {
   hasDatabase?: boolean;
   hasEmptyStates?: boolean;
   hasPermissions?: boolean;
+  hasSignupPage?: boolean;          // página de cadastro real
+  hasLoginPage?: boolean;           // página de login real
+  hasSignupCta?: boolean;           // botão "Criar conta" no topo da landing
+  hasLoginCta?: boolean;            // botão "Entrar" no topo da landing
+  primaryCta?: string;              // texto do CTA principal da landing
+  hasInternalApp?: boolean;         // existe área interna após login
   images?: Array<{ alt?: string; context?: string }>;
   designScore?: number;             // 0-10, avaliação visual externa (opcional)
 };
@@ -95,16 +101,31 @@ export function auditProject(input: AuditInput): AuditReport {
     }
   }
 
+  let saasIncomplete = false;
   if (input.detectedType === "saas") {
     // SaaS exige landing + área interna. Checa dashboard e módulos.
+    const hasInternal =
+      input.hasInternalApp ??
+      Boolean(input.dashboardMetrics?.length || input.modules?.length);
+
+    if (!hasInternal || !input.hasAuth) {
+      saasIncomplete = true;
+      critical.push(
+        "SAAS_INCOMPLETE: Projeto contém apenas página de vendas e não possui aplicação interna, autenticação ou área do usuário.",
+      );
+    }
+
     if (!input.hasAuth) critical.push("SaaS sem fluxo de autenticação.");
+    if (!input.hasSignupPage) critical.push("SaaS sem página de cadastro.");
+    if (!input.hasLoginPage) critical.push("SaaS sem página de login.");
+    if (!input.hasSignupCta) issues.push({ severity: "critical", area: "structure", message: 'Landing sem botão "Criar conta" no topo.' });
+    if (!input.hasLoginCta) issues.push({ severity: "critical", area: "structure", message: 'Landing sem botão "Entrar" no topo.' });
+    if (input.primaryCta && /whats|whatsapp/i.test(input.primaryCta)) {
+      critical.push('CTA principal do SaaS não pode ser WhatsApp — use "Criar conta grátis" / "Testar plataforma" / "Começar agora".');
+    }
     if (!input.hasDatabase) critical.push("SaaS sem banco de dados relacional.");
-    if (!input.dashboardMetrics?.length) {
-      critical.push("SaaS sem dashboard operacional.");
-    }
-    if (!input.modules?.length) {
-      critical.push("SaaS sem módulos internos.");
-    }
+    if (!input.dashboardMetrics?.length) critical.push("SaaS sem dashboard operacional.");
+    if (!input.modules?.length) critical.push("SaaS sem módulos internos.");
     if (!input.hasEmptyStates) issues.push({ severity: "major", area: "ux", message: "Faltam estados vazios profissionais." });
     if (!input.hasPermissions) issues.push({ severity: "minor", area: "tech", message: "Sem sistema de permissões." });
 
@@ -134,7 +155,8 @@ export function auditProject(input: AuditInput): AuditReport {
   }
 
   // ETAPA 4/5 — score
-  const score = computeScore({ issues, critical, design });
+  let score = computeScore({ issues, critical, design });
+  if (saasIncomplete) score = Math.min(score, 50); // teto obrigatório
   const band = scoreBand(score);
   const status: AuditReport["status"] = band === "ready" ? "APPROVED" : "REJECTED";
 

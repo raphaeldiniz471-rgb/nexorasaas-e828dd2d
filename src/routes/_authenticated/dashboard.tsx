@@ -25,6 +25,7 @@ import {
   Legend,
 } from "recharts";
 import { NexoraAssistantButton } from "@/components/assistant/nexora-assistant-button";
+import { AhaMomentPanel } from "@/components/onboarding/aha-moment";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
@@ -150,6 +151,8 @@ function Dashboard() {
           Sua central de gestão Nexora.
         </p>
       </header>
+
+      {projects.length === 0 && <AhaMomentPanel name={profile?.name} />}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard

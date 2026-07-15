@@ -31,7 +31,7 @@ export function AhaMomentPanel({ name }: { name?: string }) {
             <Link
               key={c.title}
               to={c.to}
-              search={{ intent: c.hint } as never}
+              data-intent={c.hint}
               className={`group relative rounded-2xl border border-border/60 bg-gradient-to-br ${c.gradient} p-4 hover:border-violet-500/40 transition-all hover:-translate-y-0.5`}
             >
               <div className={`h-9 w-9 rounded-lg grid place-items-center bg-background/60 ${c.ring} mb-3`}>

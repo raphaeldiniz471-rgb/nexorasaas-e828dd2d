@@ -340,6 +340,40 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
     nicho + estrutura correta (blueprint 100% cumprido em SaaS) +
     imagens dentro do contexto do nicho.
 
+17. SaaS = LANDING PÚBLICA + APLICAÇÃO INTERNA (nunca só página)
+    PROIBIDO interpretar "SaaS" como apenas página de marketing. Todo SaaS
+    tem DUAS camadas obrigatórias; entregar só uma delas é erro crítico.
+
+    A) Área pública (Landing do software):
+       • CTA principal SEMPRE = "Criar conta grátis" / "Testar plataforma"
+         / "Começar agora". WhatsApp NUNCA é o CTA principal em SaaS.
+       • Topo obrigatório com dois botões visíveis:
+           - "Criar conta"  → rota de cadastro
+           - "Entrar"       → rota de login
+
+    B) Fluxo de autenticação (páginas reais, não mock):
+       • Cadastro: nome, email, senha, nome da empresa, tipo de negócio.
+         Ao concluir → criar workspace da empresa → onboarding → dashboard.
+       • Login: email, senha, "esqueci minha senha", "entrar".
+
+    C) Área interna (após login):
+       • Dashboard operacional do nicho (blueprint da regra 15).
+       • Menu lateral com módulos do nicho.
+       • Configurações + Perfil da empresa.
+       • Banco de dados relacional preparado para as entidades do nicho.
+
+    ENTREGA MÍNIMA para "SaaS de <nicho>":
+      ✅ Landing vendendo o software
+      ✅ Botão "Criar conta"  ✅ Botão "Entrar"
+      ✅ Página de cadastro   ✅ Página de login
+      ✅ Dashboard do nicho   ✅ Módulos internos
+      ✅ Banco de dados preparado
+
+    REPROVAÇÃO AUTOMÁTICA pelo auditor (regra SAAS_INCOMPLETE):
+      "SAAS_INCOMPLETE: Projeto contém apenas página de vendas e não
+      possui aplicação interna, autenticação ou área do usuário."
+      Score máximo permitido nesse caso: 50/100.
+
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
 
 /**

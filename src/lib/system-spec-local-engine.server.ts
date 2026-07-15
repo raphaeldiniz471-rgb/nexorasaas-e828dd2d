@@ -16,6 +16,8 @@
  */
 import type { SystemSpec, SystemType } from "./system-spec.server";
 import type { ProjectBlueprint } from "./project-blueprint-resolver";
+import { resolveNicheBlueprint } from "./saas-niche-blueprints";
+
 
 // Mapa: label PT do blueprint → ModuleKey(s) do engine local.
 const BLUEPRINT_LABEL_TO_KEYS: Record<string, ReadonlyArray<string>> = {

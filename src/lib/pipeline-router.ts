@@ -31,16 +31,14 @@ export function normalizePipelineCategory(c: string | null | undefined): Pipelin
 }
 
 export function inferPipelineCategory(prompt: string): PipelineCategory | null {
-  // R21/R30 — classificador ÚNICO. Delegamos ao ProjectIntentClassifier
-  // e mapeamos a intenção para a categoria do pipeline (que executa
-  // apps como SaaS system-first).
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { classifyProjectIntent } = require("./project-intent-classifier") as typeof import("./project-intent-classifier");
+  // R21/R30 — classificador ÚNICO (project-intent-classifier).
+  // App é executado no pipeline system-first, portanto mapeia para "saas".
   const intent = classifyProjectIntent(prompt);
   if (!intent) return null;
-  if (intent === "app") return "saas";        // app roda no pipeline system-first
+  if (intent === "app") return "saas";
   return intent;
 }
+
 
 
 export type PipelineDeps = {

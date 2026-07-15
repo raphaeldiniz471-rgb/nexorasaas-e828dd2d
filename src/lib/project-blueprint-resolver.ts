@@ -73,13 +73,14 @@ const CATEGORY_BLUEPRINTS: Record<ProjectCategory, Partial<ProjectBlueprint>> = 
   web: {
     tipo: "Website",
     camadas: ["Landing"],
-    paginas: ["Home"],
-    modulos: [],
+    paginas: ["Home", "Sobre", "Serviços", "Contato"],
+    modulos: ["Hero", "Sobre", "Serviços", "Benefícios", "Depoimentos", "Contato", "CTA"],
     entidades: [],
-    componentesVisuais: ["landing-hero", "sections"],
-    fluxos: ["Visitante → CTA"],
+    componentesVisuais: ["landing-hero", "about-section", "services-grid", "benefits", "testimonials", "contact-form", "cta-section"],
+    fluxos: ["Visitante → conhecer empresa → contato/CTA"],
   },
 };
+
 
 /** Detecção da categoria — delega ao classificador ÚNICO. */
 export function detectCategory(prompt: string): ProjectCategory {

@@ -53,7 +53,8 @@ const NICHE_HINTS: Record<string, string[]> = {
   barbearia: ["barbearia", "barber", "barbeiro", "corte masculino", "fade", "navalha"],
   salao: ["salão", "salao", "cabeleireiro", "manicure", "estética", "estetica", "beleza"],
   restaurante: ["restaurante", "bistrô", "bistro", "gastronom", "pizzaria", "hambúrguer", "hamburger", "cafeteria", "café"],
-  pet: ["pet", "petshop", "veterin", "banho e tosa", "cachorro", "gato"],
+  veterinaria: ["veterin", "vet ", "clinica veterin", "clínica veterin", "petshop veterin"],
+  pet: ["pet", "petshop", "banho e tosa", "cachorro", "gato"],
   academia: ["academia", "crossfit", "personal", "treino", "fitness", "musculação"],
   clinica: ["clínica", "clinica", "odontolog", "dentista", "médic", "medic", "fisioterap", "psicolog"],
   ecommerce: ["ecommerce", "e-commerce", "loja online", "loja virtual", "marketplace"],
@@ -62,6 +63,22 @@ const NICHE_HINTS: Record<string, string[]> = {
   curso: ["curso", "infoprodut", "treinamento", "mentoria", "ebook"],
   agencia: ["agência", "agencia", "marketing digital", "tráfego", "trafego"],
   saas: ["saas", "plataforma", "software", "sistema", "dashboard"],
+};
+
+// Tokens PROIBIDOS por nicho. Se aparecerem no title/url da imagem candidata,
+// rejeitamos imediatamente — impede vazamento cross-niche (ex.: cozinha em vet).
+const NICHE_BLOCKLIST: Record<string, string[]> = {
+  veterinaria: ["food", "restaurant", "kitchen", "chef", "pizza", "burger", "cocktail", "barber", "gym", "office meeting", "cozinha", "comida"],
+  pet: ["food dish", "restaurant", "kitchen", "chef", "barber", "gym", "cozinha"],
+  restaurante: ["dog", "cat", "vet", "gym", "barber", "office meeting", "saas", "dashboard"],
+  barbearia: ["food", "kitchen", "chef", "dog", "cat", "gym", "dashboard"],
+  salao: ["food", "chef", "dog", "cat", "gym", "dashboard"],
+  academia: ["food dish", "kitchen", "chef", "dog", "cat", "barber", "dashboard"],
+  clinica: ["food", "kitchen", "chef", "barber", "gym", "restaurant"],
+  imobiliaria: ["food", "kitchen", "chef", "barber", "dog", "cat", "gym", "restaurant"],
+  advogado: ["food", "kitchen", "chef", "barber", "dog", "cat", "gym", "restaurant"],
+  saas: ["food dish", "kitchen", "chef", "barber", "dog", "cat", "restaurant"],
+  agencia: ["food dish", "kitchen", "chef", "barber", "dog", "cat", "restaurant"],
 };
 
 const NICHE_PACKS: Record<string, NichePack> = {

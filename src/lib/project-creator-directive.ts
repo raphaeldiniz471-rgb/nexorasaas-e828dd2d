@@ -439,6 +439,20 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
       • "Crie um SaaS de barbearia"
       • "Crie uma página de vendas para meu SaaS de barbearia"
 
+22. BLUEPRINT RESOLVER (arquitetura antes da geração)
+    Fluxo obrigatório: Usuário → Classificador → resolveBlueprint() (src/lib/project-blueprint-resolver.ts)
+    → auditBlueprint() → Gerador → Auditor. Nenhum projeto é gerado direto do prompt.
+    O blueprint define: tipo, categoria, nicho, público, objetivo, camadas (Landing/Auth/App),
+    páginas, módulos, entidades, relacionamentos, componentes visuais e fluxos.
+    SaaS SEMPRE possui camadas Landing + Auth + App e páginas Home/Planos/Criar conta/Login/Dashboard
+    + módulos e entidades do nicho (via saas-niche-blueprints.ts).
+    Marketplace: catálogo, busca, produto, carrinho, pedido, usuários, vendedores.
+    Aplicativo: onboarding, perfil, tela principal, navegação mobile, configurações.
+    Sistema interno: login, dashboard, usuários, permissões, relatórios, configurações.
+    Se auditBlueprint().ok === false → BLOCK_GENERATION (BLUEPRINT_MISSING / BLUEPRINT_INCOMPLETE).
+    Pergunta de consistência: "Uma equipe real construiria este produto com esta arquitetura?"
+    Se não → recalcular blueprint antes de acionar o gerador.
+
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
 
 /**

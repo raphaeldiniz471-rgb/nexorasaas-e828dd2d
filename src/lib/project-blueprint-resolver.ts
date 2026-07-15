@@ -122,6 +122,11 @@ export function resolveBlueprint(prompt: string): ProjectBlueprint {
     publico: niche ? `Donos e equipe de ${niche.label.replace(/^SaaS( de| Veterinário)?\s*/i, "")}` : "Empresas do segmento",
     objetivo: niche?.objective ?? "Entregar produto digital completo do segmento.",
     camadas: base.camadas ?? [],
+    layers: categoria === "saas" ? ["marketing", "auth", "product"]
+          : categoria === "marketplace" ? ["marketing", "auth", "product"]
+          : categoria === "app" ? ["auth", "product"]
+          : categoria === "internal" ? ["auth", "product"]
+          : ["marketing"],
     paginas,
     modulos,
     entidades,

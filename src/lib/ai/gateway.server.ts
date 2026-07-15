@@ -331,6 +331,28 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
     }
   }
 
+  // FASE 7.6 — Brain Runtime primeiro (fire-and-forget: registra trace, memória e KPI).
+  if (opts.brainName && flow) {
+    void (async () => {
+      try {
+        const { runBrainRuntime } = await import("@/lib/brain-runtime.server");
+        const prompt = (opts.request as { prompt?: string }).prompt ?? "";
+        await runBrainRuntime({
+          data: {
+            brainId: `brain_${opts.brainName!.toLowerCase().replace(/\s+/g, "_")}`,
+            taskRef: flow!,
+            objective: typeof prompt === "string" ? prompt.slice(0, 500) : flow!,
+            domain: opts.ruleCategory ?? flow!,
+            context: { niche: opts.niche, projectId: opts.projectId },
+            allowFallback: false,
+          },
+        });
+      } catch (e) {
+        console.warn("[ai-gateway] brain runtime trace failed", (e as Error)?.message);
+      }
+    })();
+  }
+
   const ck = opts.cacheable ? cacheKey(opts.taskType, requestBody) : null;
   if (ck) {
     const hit = cacheGet(ck);
@@ -341,6 +363,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
 
   const chain = opts.chain ?? buildChain(opts.taskType);
   if (!chain.length) throw new Error("ai-gateway: nenhum provider configurado");
+
 
   let lastErr: unknown;
   const startedAt = Date.now();
@@ -402,7 +425,28 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         raw: result,
       };
       if (ck) cacheSet(ck, out, opts.cacheTtlMs ?? 3600_000);
+      // FASE 7.6 — KPI oficial de independência: cada chamada real ao provider = used_gateway.
+      if (opts.brainName) {
+        void (async () => {
+          try {
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            await supabaseAdmin.from("nexora_brain_execution_memory").insert({
+              brain_id: `brain_${opts.brainName!.toLowerCase().replace(/\s+/g, "_")}`,
+              task_ref: flow ?? opts.taskType,
+              decisions: [`gateway:${provider}/${model}`, `attempts:${i + 1}`] as never,
+              errors: [] as never,
+              improvements: [] as never,
+              alternatives: [] as never,
+              duration_ms: Date.now() - startedAt,
+              quality: 0.7,
+              confidence: 0.7,
+              used_gateway: true,
+            });
+          } catch { /* noop */ }
+        })();
+      }
       return out;
+
     } catch (err) {
       lastErr = err;
       const latency = Date.now() - attemptStart;

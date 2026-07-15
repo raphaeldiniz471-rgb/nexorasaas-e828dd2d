@@ -109,6 +109,32 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
    REGRA DE OURO: o objetivo não é criar página bonita — é criar página que VENDE.
    Se uma seção não contribui para conversão, ela é removida.
 
+10. LANDING DE SaaS = PÁGINA DE VENDAS (não é dashboard nem site institucional)
+    A home pública de todo SaaS gerado deve ser 90% idêntica a uma página de vendas
+    profissional (regra 9). A ÚNICA diferença obrigatória é o header com botão
+    "Entrar" / "Login" fixo no canto superior direito.
+
+    HEADER obrigatório: logo do SaaS à esquerda, menu simples (Recursos, Preços, FAQ)
+    quando fizer sentido, botão primário "Entrar" à direita. Nada de sidebar, nada
+    de UI de app autenticado na home pública.
+
+    ESTRUTURA da home = a mesma estrutura de página de vendas (regra 9), na ordem:
+    Header → Hero (título de benefício + subtítulo de dor resolvida + CTA + mockup
+    REAL do produto) → Problema → Benefícios → Funcionalidades (cards específicos
+    do nicho, nunca genéricos) → Como funciona → Demonstração (telas/screenshots
+    reais do sistema) → Prova social → Planos/Preços (quando aplicável) → FAQ →
+    CTA final.
+
+    PROIBIDO na home pública de SaaS:
+    - Renderizar dashboard, tabelas, formulários internos ou área logada.
+    - Hero decorativo sem mockup do produto.
+    - Funcionalidades genéricas ("rápido", "seguro", "moderno") sem amarração ao nicho.
+    - Página vazia com imagem grande e um parágrafo.
+    - Layout que pareça app interno em vez de página de venda.
+
+    REGRA MENTAL: primeiro VENDER o produto, depois apresentar a tecnologia.
+    Padrão visual: Stripe / Linear / Framer / Notion.
+
 Essas regras são PERMANENTES e prevalecem sobre qualquer atalho.`;
 
 /**

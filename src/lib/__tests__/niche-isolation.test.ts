@@ -58,8 +58,8 @@ describe("niche isolation — engine local respeita ProjectBlueprint", () => {
     const spec = generateSystemSpecLocal("SaaS de academia", "saas", bp);
     const json = JSON.stringify(spec).toLowerCase();
     expect(json).not.toContain("vetflow");
-    expect(json).not.toContain("thor");
-    expect(json).not.toContain("mia");
-    expect(json).not.toContain("veterin");
+    expect(json).not.toContain("\"thor\"");
+    expect(json).not.toContain("\"mia\"");
+    expect(json).not.toMatch(/veterin/);
   });
 });

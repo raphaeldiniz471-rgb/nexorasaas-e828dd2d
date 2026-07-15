@@ -330,7 +330,7 @@ export async function generateSystemSpec(
         retryDirective,
       ].filter(Boolean).join("\n\n");
 
-      const aiSpec = await callLLM(prompt, userId, extra);
+      const aiSpec = await callLLM(prompt, userId, extra, projectBlueprint.nicho ?? undefined);
       const merged: SystemSpec = {
         ...aiSpec,
         systemType: aiSpec.systemType || localSpec.systemType,

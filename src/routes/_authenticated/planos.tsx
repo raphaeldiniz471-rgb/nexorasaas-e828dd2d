@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { createMpCheckout } from "@/lib/mp.functions";
+import { createMpCheckout, reconcileMpPayments } from "@/lib/mp.functions";
 
 export const Route = createFileRoute("/_authenticated/planos")({
   component: PlanosPage,
@@ -55,12 +55,20 @@ const benefits = [
 
 function PlanosPage() {
   const checkout = useServerFn(createMpCheckout);
+  const reconcile = useServerFn(reconcileMpPayments);
   const [loading, setLoading] = useState(false);
   const [isPro, setIsPro] = useState(false);
   const [usage, setUsage] = useState({ pages: 0, projects: 0, tasks: 0, messages: 0 });
 
   useEffect(() => {
     (async () => {
+      // Reconcilia pagamento se voltou do checkout MP
+      if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("status") === "ok") {
+        try {
+          const { updated } = await reconcile();
+          if (updated > 0) toast.success("✅ Plano Pro liberado!");
+        } catch { /* silencioso */ }
+      }
       const { data: u } = await supabase.auth.getUser();
       const uid = u.user?.id;
       if (!uid) return;
@@ -73,7 +81,9 @@ function PlanosPage() {
       ]);
       setUsage({ pages: pages.count ?? 0, projects: projects.count ?? 0, tasks: tasks.count ?? 0, messages: 0 });
     })();
+     
   }, []);
+
 
   const handleUpgrade = async () => {
     setLoading(true);

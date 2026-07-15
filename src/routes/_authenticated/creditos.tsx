@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getCreditsState, listPackages, listPurchases, listLedger } from "@/lib/credits.functions";
-import { createCreditCheckout } from "@/lib/mp.functions";
+import { createCreditCheckout, reconcileMpPayments } from "@/lib/mp.functions";
 
 export const Route = createFileRoute("/_authenticated/creditos")({
   component: CreditosPage,
@@ -30,6 +30,7 @@ function CreditosPage() {
   const purFn = useServerFn(listPurchases);
   const ledFn = useServerFn(listLedger);
   const checkoutFn = useServerFn(createCreditCheckout);
+  const reconcileFn = useServerFn(reconcileMpPayments);
 
   const state = useQuery({ queryKey: ["credits-state"], queryFn: () => stateFn(), refetchInterval: 15000 });
   const packages = useQuery({ queryKey: ["credit-packages"], queryFn: () => pkgFn() });
@@ -38,9 +39,21 @@ function CreditosPage() {
 
   const [, force] = useState(0);
   useEffect(() => {
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("status") === "ok") {
+      reconcileFn().then((r) => {
+        if (r?.updated > 0) {
+          toast.success("✅ Créditos liberados!");
+          purchases.refetch();
+          state.refetch();
+          ledger.refetch();
+        }
+      }).catch(() => { /* silencioso */ });
+    }
     const i = setInterval(() => force((x) => x + 1), 1000);
     return () => clearInterval(i);
+     
   }, []);
+
 
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const buy = async (id: string) => {

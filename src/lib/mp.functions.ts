@@ -129,3 +129,102 @@ export const createCreditCheckout = createServerFn({ method: "POST" })
     }
     return { init_point: json.init_point };
   });
+
+/**
+ * Reconciliação: quando webhook do MP não chega, consulta a API pelo external_reference
+ * e aplica o mesmo efeito colateral (liberar Pro / creditar pacote).
+ * Chamado pelo frontend ao retornar do checkout.
+ */
+export const reconcileMpPayments = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .handler(async ({ context }) => {
+    const token = process.env.MP_ACCESS_TOKEN;
+    if (!token) return { updated: 0 };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { userId } = context;
+    let updated = 0;
+
+    const searchByRef = async (ref: string) => {
+      const r = await fetch(
+        `https://api.mercadopago.com/v1/payments/search?external_reference=${encodeURIComponent(ref)}&sort=date_created&criteria=desc&limit=5`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (!r.ok) return [] as Array<{ id: number; status: string; payment_method_id?: string; payment_type_id?: string }>;
+      const j = (await r.json()) as { results?: Array<{ id: number; status: string; payment_method_id?: string; payment_type_id?: string }> };
+      return j.results ?? [];
+    };
+
+    // 1. Reconciliar compras de créditos pendentes
+    const { data: pending } = await supabaseAdmin
+      .from("nexora_credit_purchases")
+      .select("id,user_id,credits,status")
+      .eq("user_id", userId)
+      .eq("status", "pending");
+    for (const p of pending ?? []) {
+      const payments = await searchByRef(`credits:${p.id}`);
+      const approved = payments.find((pay) => pay.status === "approved");
+      if (!approved) {
+        const latest = payments[0];
+        if (latest && latest.status !== "pending") {
+          await supabaseAdmin
+            .from("nexora_credit_purchases")
+            .update({ status: latest.status })
+            .eq("id", p.id);
+        }
+        continue;
+      }
+      const { data: upd } = await supabaseAdmin
+        .from("nexora_credit_purchases")
+        .update({
+          status: "paid",
+          mp_payment_id: String(approved.id),
+          method: approved.payment_method_id ?? approved.payment_type_id ?? null,
+          paid_at: new Date().toISOString(),
+        })
+        .eq("id", p.id)
+        .neq("status", "paid")
+        .select("id")
+        .maybeSingle();
+      if (upd) {
+        await supabaseAdmin.rpc(
+          "nexora_grant_bonus" as never,
+          {
+            _user_id: p.user_id,
+            _amount: p.credits,
+            _description: `Compra de ${p.credits} créditos`,
+          } as never,
+        );
+        updated++;
+      }
+    }
+
+    // 2. Reconciliar Plano Pro (checkout único)
+    const proPayments = await searchByRef(`plan_pro:${userId}`);
+    const proApproved = proPayments.find((pay) => pay.status === "approved");
+    if (proApproved) {
+      const { data: prof } = await supabaseAdmin
+        .from("profiles")
+        .select("plan,pro_bonus_granted_at")
+        .eq("id", userId)
+        .maybeSingle();
+      if ((prof as { plan?: string } | null)?.plan !== "pro") {
+        await supabaseAdmin.from("profiles").update({ plan: "pro" }).eq("id", userId);
+        updated++;
+      }
+      const last = (prof as { pro_bonus_granted_at?: string } | null)?.pro_bonus_granted_at;
+      const eligible = !last || Date.now() - new Date(last).getTime() > 25 * 24 * 3600 * 1000;
+      if (eligible) {
+        await supabaseAdmin.rpc(
+          "nexora_grant_bonus" as never,
+          { _user_id: userId, _amount: 200, _description: "Bônus Plano Pro" } as never,
+        );
+        await supabaseAdmin
+          .from("profiles")
+          .update({ pro_bonus_granted_at: new Date().toISOString() })
+          .eq("id", userId);
+      }
+    }
+
+    return { updated };
+  });
+

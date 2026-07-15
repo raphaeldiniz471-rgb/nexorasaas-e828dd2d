@@ -359,10 +359,66 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
     if (hit) return { ...hit, cached: true };
   }
 
-
+  // FASE 7.7 — INVERSÃO DO FLUXO: cérebro produz a resposta final; Gateway = fallback.
+  if (opts.brainName && flow) {
+    try {
+      const prompt = (opts.request as { prompt?: string }).prompt ?? "";
+      const { composeNativeResponse } = await import(
+        "@/lib/brain-native-response.server"
+      );
+      const native = await composeNativeResponse({
+        brainId: `brain_${opts.brainName.toLowerCase().replace(/\s+/g, "_")}`,
+        domain: opts.ruleCategory ?? flow,
+        objective: flow,
+        prompt: typeof prompt === "string" ? prompt : String(prompt ?? ""),
+      });
+      if (native.passed) {
+        // Grava execução nativa (used_gateway=false) — KPI de independência.
+        void (async () => {
+          try {
+            const { supabaseAdmin } = await import(
+              "@/integrations/supabase/client.server"
+            );
+            await supabaseAdmin
+              .from("nexora_brain_execution_memory")
+              .insert({
+                brain_id: `brain_${opts.brainName!.toLowerCase().replace(/\s+/g, "_")}`,
+                task_ref: flow ?? opts.taskType,
+                decisions: [
+                  `native:blocks=${native.used.blocks}`,
+                  `templates=${native.used.templates}`,
+                  `patterns=${native.used.patterns}`,
+                  `components=${native.used.components}`,
+                ] as never,
+                errors: [] as never,
+                improvements: [] as never,
+                alternatives: [] as never,
+                duration_ms: 0,
+                quality: native.confidence,
+                confidence: native.confidence,
+                used_gateway: false,
+              });
+          } catch { /* noop */ }
+        })();
+        const out: GenerateResult = {
+          text: native.text,
+          provider: "lovable",
+          model: "native-brain",
+          attempts: 0,
+          latencyMs: 0,
+          raw: { text: native.text } as unknown as GenerateTextReturn,
+        };
+        if (ck) cacheSet(ck, out, opts.cacheTtlMs ?? 3600_000);
+        return out;
+      }
+    } catch (e) {
+      console.warn("[ai-gateway] native compose failed", (e as Error)?.message);
+    }
+  }
 
   const chain = opts.chain ?? buildChain(opts.taskType);
   if (!chain.length) throw new Error("ai-gateway: nenhum provider configurado");
+
 
 
   let lastErr: unknown;

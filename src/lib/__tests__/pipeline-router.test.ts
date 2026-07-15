@@ -16,6 +16,15 @@ describe("pipeline-router", () => {
     expect(normalizePipelineCategory("app")).toBe("saas");
   });
 
+  it("R21 — tipo de produto vence keyword de landing", () => {
+    expect(inferPipelineCategory("Crie um SaaS de barbearia")).toBe("saas");
+    expect(inferPipelineCategory("Crie uma página de vendas para meu SaaS de barbearia")).toBe("saas");
+    expect(inferPipelineCategory("Landing page para minha plataforma de agendamento")).toBe("saas");
+    expect(inferPipelineCategory("Marketplace de prestadores com landing de captura")).toBe("marketplace");
+    // Landing pura continua landing quando não há produto digital envolvido.
+    expect(inferPipelineCategory("Página de vendas de um ebook de receitas")).toBe("web");
+  });
+
   it("roteia prompts sem categoria explícita quando a intenção é clara", async () => {
     const calls: string[] = [];
     await pipelineRouter({

@@ -48,8 +48,8 @@ export const getIntelligenceMetrics = createServerFn({ method: "GET" })
     // Reputation top 5
     const { data: reputation } = await supabaseAdmin
       .from("nexora_brain_reputation")
-      .select("brain_name, score, total_executions")
-      .order("score", { ascending: false })
+      .select("brain_name, trust_score, quality_score, autonomy_score")
+      .order("trust_score", { ascending: false })
       .limit(5);
 
     // Evolution ciclos 30d

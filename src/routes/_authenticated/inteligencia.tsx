@@ -64,8 +64,8 @@ function IntelligencePage() {
               <div key={r.brain_name} className="flex items-center justify-between text-sm border-b border-border/40 pb-1.5">
                 <span className="font-mono text-xs">{r.brain_name}</span>
                 <div className="flex items-center gap-2">
-                  <Badge variant="outline">score {Number(r.score).toFixed(2)}</Badge>
-                  <span className="text-xs text-muted-foreground">{r.total_executions} execs</span>
+                  <Badge variant="outline">trust {Number(r.trust_score ?? 0).toFixed(2)}</Badge>
+                  <Badge className="bg-emerald-500/20 text-emerald-300">q {Number(r.quality_score ?? 0).toFixed(2)}</Badge>
                 </div>
               </div>
             ))}

@@ -13,12 +13,12 @@ async function handle() {
   const key = process.env.SUPABASE_PUBLISHABLE_KEY!;
   const supa = createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
-    global: { fetch: (i, init) => {
+    global: { fetch: ((i: RequestInfo | URL, init?: RequestInit) => {
       const h = new Headers(init?.headers);
       if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
       h.set("apikey", key);
       return fetch(i, { ...init, headers: h });
-    } },
+    }) as typeof fetch },
   });
 
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();

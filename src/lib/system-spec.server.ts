@@ -289,10 +289,22 @@ export async function generateSystemSpec(
   // Sempre temos um spec local pronto para mesclar/fallback (garante manifest mínimo).
   const localSpec = generateSystemSpecLocal(prompt, category);
 
-  // V3 — etapa de planejamento (Blueprint) antes do spec.
+  // V3 — Regra 22/23: ProjectBlueprint é a FONTE DE VERDADE, resolvido ANTES do planBlueprint.
+  const { resolveBlueprint, auditBlueprint, renderBlueprint } = await import("./project-blueprint-resolver");
+  const projectBlueprint = resolveBlueprint(prompt);
+  const projectBlueprintAudit = auditBlueprint(projectBlueprint);
+  if (!projectBlueprintAudit.ok) {
+    console.warn("[project-blueprint] auditoria com erros (seguindo mesmo assim):", projectBlueprintAudit.errors.join(" · "));
+  }
+  const projectBlueprintDirective = renderBlueprint(projectBlueprint);
+
+  // V3 — etapa de planejamento (Blueprint) recebe o ProjectBlueprint como contrato.
   const { planBlueprint, blueprintToDirective } = await import("./system-blueprint.server");
-  const blueprint = await planBlueprint(prompt, userId, category);
-  const blueprintDirective = blueprint ? blueprintToDirective(blueprint) : "";
+  const blueprint = await planBlueprint(prompt, userId, category, projectBlueprint);
+  const blueprintDirective = [
+    projectBlueprintDirective,
+    blueprint ? blueprintToDirective(blueprint) : "",
+  ].filter(Boolean).join("\n\n");
 
   const startedAt = Date.now();
   try {

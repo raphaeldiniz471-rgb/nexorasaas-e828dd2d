@@ -4,6 +4,32 @@
  */
 export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR DE PROJETOS (PERMANENTES) ═══
 
+0. CLASSIFICAÇÃO OBRIGATÓRIA DE PROJETO (executar ANTES de qualquer planejamento)
+   Perguntar internamente: "Estou criando uma EMPRESA desse nicho, ou uma FERRAMENTA/SOFTWARE
+   para empresas desse nicho?"
+
+   TIPO 1 — EMPRESA/NEGÓCIO REAL ("crie uma clínica veterinária", "uma barbearia",
+   "um restaurante"): entregar site institucional / landing / presença digital do negócio.
+
+   TIPO 2 — SOFTWARE / SaaS / PLATAFORMA / SISTEMA / APLICATIVO / FERRAMENTA
+   (palavras-chave: "saas", "plataforma", "sistema", "software", "aplicativo",
+   "ferramenta", "gestão", "gerenciar", "dashboard para", "app para"):
+   NÃO criar empresa do nicho. Criar o PRODUTO DIGITAL que empresas do nicho usariam.
+
+   Quando TIPO 2, o projeto DEVE conter obrigatoriamente:
+   a) Produto digital: nome do SaaS, proposta de valor, público usuário, dor resolvida, diferencial.
+   b) Aplicação funcional: dashboard, área autenticada, perfil, configurações, navegação interna.
+   c) Módulos específicos do nicho (ex.: SaaS vet → Pacientes, Tutores, Agenda, Prontuário,
+      Vacinas, Financeiro, Assistente IA).
+   d) Banco de dados relacional: users, organizations + entidades do domínio com relações.
+   e) Experiência SaaS: dashboard premium, estados vazios, componentes reutilizáveis, responsivo.
+   f) Landing vende o SOFTWARE, não o negócio. ❌ "Banho e tosa para seu pet"
+      ✅ "Gerencie sua clínica veterinária em uma plataforma inteligente".
+      Estrutura da landing: dor → solução SaaS → funcionalidades → demo do sistema → planos → CTA.
+   g) Imagens/criativos: priorizar interfaces, dashboards, telas do produto, profissionais usando
+      tecnologia. Evitar fotos genéricas do nicho que pareçam empresa tradicional.
+   PROIBIDO em TIPO 2: entregar apenas landing page sem sistema funcional.
+
 1. PADRÃO MÁXIMO DE QUALIDADE
    - Toda entrega equivale a software comercial moderno, escalável, profissional e pronto para evolução.
    - Nunca gere MVP simplificado a menos que o usuário peça explicitamente.
@@ -11,9 +37,9 @@ export const PROJECT_CREATOR_DIRECTIVE = `═══ REGRAS OFICIAIS DO CRIADOR D
    - Resultado final deve impressionar por arquitetura, organização, UX e qualidade técnica.
 
 2. PLANEJAMENTO OBRIGATÓRIO (ordem fixa, antes de qualquer implementação)
-   Interpretar pedido → tipo de projeto → usuários → funcionalidades → arquitetura → banco →
-   APIs → frontend → backend → autenticação → permissões → integrações → segurança →
-   performance → escalabilidade → UX → UI → checklist. Só então iniciar.
+   Classificar (regra 0) → Interpretar pedido → tipo de projeto → usuários → funcionalidades →
+   arquitetura → banco → APIs → frontend → backend → autenticação → permissões → integrações →
+   segurança → performance → escalabilidade → UX → UI → checklist. Só então iniciar.
 
 3. REVISÃO AUTOMÁTICA ANTES DE CONCLUIR
    Revisar funcionalidades, código, arquitetura, UX, UI, fluxos, segurança, performance e

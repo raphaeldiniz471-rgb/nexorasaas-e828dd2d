@@ -1147,6 +1147,9 @@ Copy: PAS (Problema-Agitação-Solução) ou AIDA. Use vocabulário real do nich
         userId: context.userId,
         taskType: "medium",
         ruleCategory: "brain:projects",
+        brainName: "site_builder",
+        flow: "site_generation",
+        useMemory: true,
         rateLimit: false,
         costCredits: unlimited ? 0 : SITE_COST,
         request: {

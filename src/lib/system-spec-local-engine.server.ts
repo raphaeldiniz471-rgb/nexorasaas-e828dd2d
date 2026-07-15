@@ -600,20 +600,25 @@ function normalizeCategory(c?: string): { type: SystemType | string; key: string
 /* ============================================================
  * 6) MAIN — generateSystemSpecLocal
  * ============================================================ */
-export function generateSystemSpecLocal(prompt: string, category?: string): SystemSpec {
+export function generateSystemSpecLocal(prompt: string, category?: string, blueprint?: ProjectBlueprint): SystemSpec {
   const { type, key } = normalizeCategory(category);
-  if (isVeterinaryPrompt(prompt || "")) return veterinarySpec(prompt || "", type, key);
-  const niche = detectNiche(prompt || "");
+  // R25: fallback NUNCA usa nicho/nome hardcoded. Se houver ProjectBlueprint,
+  // ele é a fonte da verdade — módulos/entidades/nicho vêm dele.
+  const bpNiche = blueprint?.nicho ?? "";
+  const niche = bpNiche || detectNiche(prompt || "");
   const brand = pickBrand(prompt || "", key);
 
-  // 1) Detecta módulos (explícitos do prompt + base da categoria + implícitos)
+  // 1) Detecta módulos: base da categoria + heurísticas do prompt + módulos do BLUEPRINT.
   const picked = detectIntent(prompt || "", key);
+  if (blueprint) {
+    for (const k of moduleKeysFromBlueprint(blueprint)) {
+      picked.add(k as unknown as Parameters<typeof picked.add>[0]);
+    }
+  }
 
   // 2) Garante entidades mínimas obrigatórias por categoria.
   //    IMPORTANTE: "saas" NÃO injeta subscriptions/plans/billing automaticamente
-  //    — só entram se o prompt pedir explicitamente (via MODULE_HINTS).
-  //    Isso impede que qualquer nicho (veterinária, restaurante, escola)
-  //    herde dashboards financeiros genéricos.
+  //    — só entram se o prompt/blueprint pedir explicitamente.
   if (key === "ecommerce") { picked.add("products"); picked.add("orders"); picked.add("cart"); }
   if (key === "saas") { picked.add("users"); }
   if (key === "dashboard") { picked.add("datasets"); picked.add("metrics"); }
@@ -634,7 +639,6 @@ export function generateSystemSpecLocal(prompt: string, category?: string): Syst
   // 4) Complementação automática — nunca salvar incompleto
   if (entities.length === 0) entities.push(...MODULE_LIBRARY.users.entities);
   if (statesArr.length === 0) {
-    // garante pelo menos uma máquina de estado
     statesArr.push({ entity: entities[0].name, machine: [{ name: "ACTIVE", initial: true }, { name: "ARCHIVED", terminal: true }] });
     flows.push({ entity: entities[0].name, from: "ACTIVE", to: "ARCHIVED", trigger: "ARCHIVE", action: {} });
   }
@@ -646,11 +650,15 @@ export function generateSystemSpecLocal(prompt: string, category?: string): Syst
   const navigation = buildNavigation(modules, pages);
   const integrations = buildIntegrations(picked);
 
+  const audience = blueprint?.publico
+    || (niche ? `Equipes do segmento ${niche} e usuários autenticados` : "Equipe operacional e usuários autenticados");
+  const goal = blueprint?.objetivo || goalFor(key, niche);
+
   return {
     systemType: type,
     intention: {
-      goal: goalFor(key, niche),
-      audience: niche ? `Equipes do segmento ${niche} e usuários autenticados` : "Equipe operacional e usuários autenticados",
+      goal,
+      audience,
       business: brand,
       summary: `Arquitetura ${key} gerada por análise semântica${niche ? ` (${niche})` : ""} — ${modules.length} módulos, ${entities.length} entidades, ${pages.length} páginas.`,
       niche,

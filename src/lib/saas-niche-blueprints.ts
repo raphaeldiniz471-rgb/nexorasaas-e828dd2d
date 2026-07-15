@@ -10,6 +10,16 @@ export type NicheModule = {
   fields: string[];
 };
 
+export type NicheLanding = {
+  heroTitle?: string;
+  heroSubtitle: string;
+  benefits: string[];
+  features: string[];
+  faq: string[];
+};
+
+export type NicheSeed = { entity: string; records: Record<string, unknown>[] };
+
 export type NicheBlueprint = {
   slug: string;
   label: string;
@@ -17,7 +27,10 @@ export type NicheBlueprint = {
   dashboardMetrics: string[];   // KPIs operacionais do dia a dia
   modules: NicheModule[];        // módulos internos com campos reais
   extras?: string[];             // comunicação, relatórios, integrações
+  landing?: NicheLanding;        // conteúdo específico da landing pública
+  seed?: NicheSeed[];            // dados demo do nicho (substitui dados genéricos)
 };
+
 
 export const SAAS_NICHE_BLUEPRINTS: Record<string, NicheBlueprint> = {
   veterinaria: {

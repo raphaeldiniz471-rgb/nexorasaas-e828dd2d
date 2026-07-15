@@ -91,6 +91,9 @@ export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
         let scenarioKey = routed.key;
         let teamSource: "learned" | "default" | "manual" | "explored" = "default";
         let selected: Array<{ name: string; flow: string }>;
+        // FASE 9.5 — baseline para governança/regressão.
+        let baselineHash: string | null = null;
+        let baselineQuality: number | null = null;
         if (body.brains && body.brains.length > 0) {
           selected = body.brains.map((n) => ({ name: n, flow: FLOW_BY_BRAIN[n] ?? n }));
           scenarioKey = "manual";
@@ -107,6 +110,8 @@ export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
           if (top && top.brains?.length >= 2) {
             selected = top.brains.map((n) => ({ name: n, flow: FLOW_BY_BRAIN[n] ?? n }));
             teamSource = "learned";
+            baselineHash = [...top.brains].sort().join(",");
+            baselineQuality = top.avg_quality;
           } else {
             selected = routed.brains;
           }
@@ -134,6 +139,7 @@ export const Route = createFileRoute("/api/public/hooks/brain-orchestrate")({
             }
           }
         }
+
 
 
         const { composeNativeResponse } = await import("@/lib/brain-native-response.server");

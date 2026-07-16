@@ -103,18 +103,12 @@ export function validateRuntimeExperience(
   }
   check("crud.modules", !errors.some((e) => e.startsWith("CRUD_INCOMPLETE")));
 
-  // 6) Banco: entidades presentes, sem órfãs
+  // 6) Banco: entidades presentes. NichePack é referência (não schema).
+  // Nomes específicos NÃO são exigidos — múltiplas arquiteturas válidas
+  // (ex.: Alunos/Treinos vs Membros/Programas) são aceitas para o mesmo nicho.
   const entities = project.entities ?? [];
-  if (pack) {
-    const missingEnt = pack.entities.filter((e) => !entities.includes(e));
-    if (missingEnt.length) push("DATABASE_INCONSISTENT", `entidades faltando: ${missingEnt.join(",")}`);
-    const orphanEnt = entities.filter((e) => !pack.entities.includes(e));
-    if (orphanEnt.length) push("ORPHAN_ENTITY", `entidades órfãs: ${orphanEnt.join(",")}`);
-    // Módulos órfãos (não estão no pack)
-    const orphanMod = modules.map((m) => m.title).filter((t) => !pack.modules.includes(t));
-    if (orphanMod.length) push("ORPHAN_PAGE", `módulos órfãos: ${orphanMod.join(",")}`);
-  }
   check("db.entities", entities.length > 0);
+
 
   // 7) KPIs válidos
   const kpis = project.kpis ?? [];

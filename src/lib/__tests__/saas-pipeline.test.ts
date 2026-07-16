@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
-import { runSaasPipeline, isSaasPrompt } from "@/lib/saas-pipeline.server";
-import { dispatchProjectPipeline } from "@/lib/project-pipeline-dispatcher.server";
+import { describe, it, expect } from "bun:test";
+import { runSaasPipeline, isSaasPrompt } from "../saas-pipeline.server";
+import { dispatchProjectPipeline } from "../project-pipeline-dispatcher.server";
 
 describe("SaaS Pipeline (isolado)", () => {
   it("classifica prompt de SaaS de academia como saas", () => {

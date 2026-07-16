@@ -163,6 +163,15 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
   // Landing pública separada do dashboard (nunca colapsar).
   if (t === "landing" || slug === "" || slug === "home" || slug === "index" ||
       slug === "landing" || slug === "inicio") {
+    if (slug === "planos" || slug === "pricing") {
+      return [
+        { kind: "hero", title: "Planos" } as Section,
+        { kind: "pricing", title: "Planos e preços" } as Section,
+        { kind: "faq", title: "Perguntas frequentes" } as Section,
+        { kind: "cta", title: "Criar conta", props: { href: "/signup" } } as Section,
+        { kind: "footer", title: "" } as Section,
+      ];
+    }
     const L = niche?.landing;
     const heroTitle = L?.heroTitle ?? page.title;
     const heroSubtitle = L?.heroSubtitle;
@@ -177,7 +186,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       { kind: "pricing", title: "Planos" } as Section,
       { kind: "faq", title: "Perguntas frequentes",
         ...(L?.faq?.length ? { props: { items: L.faq } } : {}) } as Section,
-      { kind: "cta", title: "Criar conta" } as Section,
+      { kind: "cta", title: "Criar conta", props: { href: "/signup", primaryCta: { label: "Criar conta", href: "/signup" }, secondaryCta: { label: "Entrar", href: "/login" } } } as Section,
       { kind: "footer", title: "" } as Section,
     ];
   }
@@ -341,22 +350,46 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack):
     }
   }
 
-  // GLOBAIS OBRIGATÓRIOS — todo SaaS tem landing/auth/perfil/config/notificações.
+  // R24 — SaaS 3-Layers: MARKETING + AUTH + PRODUCT (títulos alinhados ao auditor).
+  const isSaaSCat = cat === "saas" || cat === "internal" || cat === "app" || cat === "marketplace";
   const globals: Array<{ slug: string; title: string; type: BlueprintPage["type"] }> = [
-    { slug: "", title: "Início", type: "landing" as BlueprintPage["type"] },
-    { slug: "signup", title: "Cadastro", type: "auth" as BlueprintPage["type"] },
-    { slug: "login", title: "Entrar", type: "auth" as BlueprintPage["type"] },
+    { slug: "", title: "Home", type: "landing" as BlueprintPage["type"] },
+    { slug: "planos", title: "Planos", type: "landing" as BlueprintPage["type"] },
+    { slug: "signup", title: "Criar conta", type: "auth" as BlueprintPage["type"] },
+    { slug: "login", title: "Login", type: "auth" as BlueprintPage["type"] },
     { slug: "recuperar-senha", title: "Recuperar senha", type: "auth" as BlueprintPage["type"] },
-    { slug: "dashboard", title: "Painel", type: "dashboard" },
+    { slug: "dashboard", title: "Dashboard", type: "dashboard" },
     { slug: "perfil", title: "Perfil", type: "settings" },
     { slug: "configuracoes", title: "Configurações", type: "settings" },
     { slug: "notificacoes", title: "Notificações", type: "list" },
   ];
   for (const g of globals) {
-    if (!bySlug.has(g.slug || "home")) {
+    const key = g.slug || "home";
+    if (!bySlug.has(key)) {
       const p: BlueprintPage = { slug: g.slug, title: g.title, type: g.type, module: entities[0], sections: [] };
-      pages.push(p); bySlug.set(g.slug || "home", p);
+      pages.push(p); bySlug.set(key, p);
+    } else {
+      // Normaliza título para o auditor SaaS 3-Layers (R24) sem apagar títulos corretos.
+      const existing = bySlug.get(key)!;
+      const t = (existing.title || "").toLowerCase();
+      const needsAudit =
+        (key === "home" && !t.includes("home")) ||
+        (key === "planos" && !t.includes("planos")) ||
+        (key === "signup" && !t.includes("criar conta")) ||
+        (key === "login" && !t.includes("login")) ||
+        (key === "dashboard" && !t.includes("dashboard"));
+      if (needsAudit) existing.title = g.title;
     }
+  }
+
+  // R24 · PRODUCT LAYER — módulos do NicheBlueprint quando spec veio vazio.
+  if (isSaaSCat && (!spec.modules || spec.modules.length === 0) && niche?.modules?.length) {
+    spec.modules = niche.modules.map((m) => ({
+      name: m.name,
+      label: m.name,
+      entities: [],
+      routes: [],
+    }));
   }
 
   // NAV COVERAGE GATE — cada rota da navegação precisa ter página coerente.

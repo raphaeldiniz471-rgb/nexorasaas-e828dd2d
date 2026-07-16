@@ -61,6 +61,7 @@ export async function nativeInfer(input: {
   brainName: string;
   specialty: string;
   task: string;
+  niche?: string | null;
 }): Promise<NativeAttempt> {
   const sig = signatureOf(input.task);
   const kws = keywordsOf(input.task);

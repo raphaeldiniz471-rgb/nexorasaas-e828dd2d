@@ -296,7 +296,7 @@ export function resolveNicheBlueprint(hint?: string | null): NicheBlueprint | nu
   const direct = SAAS_NICHE_BLUEPRINTS[h];
   if (direct) return withLandingAndSeed(direct);
   const alias: Record<string, keyof typeof SAAS_NICHE_BLUEPRINTS> = {
-    veterinaria: "veterinaria", "saude": "veterinaria",
+    veterinaria: "veterinaria",
     beleza: "salao", estetica: "salao",
     alimentacao: "restaurante", food: "restaurante",
     fitness: "academia",

@@ -17,6 +17,7 @@ import {
 import { applyRepair, planRepair, type RepairPlan } from "./auto-repair-engine";
 import { detectNiche } from "./niche-library.server";
 import { recordExecution, type StageTimings } from "./pipeline-monitor.server";
+import { composeUI } from "./ui-composer.server";
 
 export type PipelineOutcome = {
   status: GateStatus;

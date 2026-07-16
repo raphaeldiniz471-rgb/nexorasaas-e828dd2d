@@ -94,6 +94,26 @@ export type QualityGateResult = {
   diagnostic: DiagnosticReport;
 };
 
+/** Status consolidado emitido pelo Quality Gate (orquestrador). */
+export type GateStatus = "APPROVED" | "AUTO_REPAIR" | "BLOCK_DELIVERY";
+
+/**
+ * Consolidador puro: recebe o resultado dos auditores e decide o status
+ * final. Não executa regras — apenas orquestra a decisão.
+ */
+export function consolidateGateStatus(result: QualityGateResult): GateStatus {
+  if (result.approved) return "APPROVED";
+  // Import estático causaria ciclo; usar require lazy.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { REPAIRABLE_CODES, TERMINAL_CODES } = require("./auto-repair-engine") as {
+    REPAIRABLE_CODES: Set<string>; TERMINAL_CODES: Set<string>;
+  };
+  const code = result.errorCode ?? "";
+  if (TERMINAL_CODES.has(code)) return "BLOCK_DELIVERY";
+  if (REPAIRABLE_CODES.has(code)) return "AUTO_REPAIR";
+  return "BLOCK_DELIVERY";
+}
+
 export class QualityGateBlockedError extends Error {
   code = "BLOCK_DELIVERY";
   result: QualityGateResult;

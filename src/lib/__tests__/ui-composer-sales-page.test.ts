@@ -19,10 +19,11 @@ function bareVetSpec(): SystemSpec {
 describe("Sales Page Intelligence — SaaS veterinário", () => {
   it("materializa hero persuasivo com headline, imagem, CTA e testimonials específicos", () => {
     const prompt = "Crie um SaaS veterinário profissional";
-    const niche = detectNiche(prompt);
-    expect(niche?.slug).toBe("veterinaria");
+    const pack = detectNiche(prompt);
+    const saasNiche = detectSaasNiche(prompt);
+    expect(saasNiche?.slug).toBe("veterinaria");
 
-    const spec = composeUI(bareVetSpec(), "saas", niche as never) as unknown as {
+    const spec = composeUI(bareVetSpec(), "saas", pack as never) as unknown as {
       blueprint: { pages: Array<{ slug: string; sections: Array<{ kind: string; title?: string; props?: Record<string, unknown> }> }> };
     };
     const landing = spec.blueprint.pages.find((p) => p.slug === "");

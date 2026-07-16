@@ -1,0 +1,99 @@
+/**
+ * Auto Repair Engine — corrige apenas os componentes afetados por falhas
+ * corrigíveis. Não regenera o projeto inteiro. Retorna o spec ajustado e a
+ * lista de estágios que devem ser reexecutados.
+ */
+import { detectNiche } from "./niche-library.server";
+import { renderProjectFromNiche } from "./project-render-engine";
+import { renderUIBlueprint } from "./project-ui-blueprint";
+import type { QualityGateResult } from "./project-quality-gate.server";
+
+export type PipelineStage =
+  | "blueprint"
+  | "project"
+  | "ui"
+  | "runtime";
+
+/** Códigos que o Auto Repair sabe reparar deterministicamente. */
+export const REPAIRABLE_CODES = new Set<string>([
+  "RENDER_MISMATCH",
+  "UI_BLUEPRINT_MISMATCH",
+  "WRONG_THEME",
+  "WRONG_LAYOUT",
+  "WRONG_COMPONENT",
+  "WRONG_IMAGE_CONTEXT",
+  "WRONG_NAVIGATION_LAYOUT",
+  "GENERIC_UI",
+  "EMPTY_STATE_MISSING",
+  "BROKEN_MENU",
+  "ORPHAN_PAGE",
+  "ORPHAN_COMPONENT",
+]);
+
+/** Códigos terminais: bloqueiam a entrega sem tentativa de reparo. */
+export const TERMINAL_CODES = new Set<string>([
+  "NICHE_LIBRARY_INCOMPLETE",
+  "PROJECT_CONTEXT_FAILED",
+  "CROSS_NICHE_CONTAMINATION",
+  "CROSS_NICHE_UI",
+  "GENERIC_TEMPLATE_DETECTED",
+]);
+
+export type RepairPlan = {
+  repairable: boolean;
+  stages: PipelineStage[];
+  reasons: string[];
+};
+
+export function planRepair(result: QualityGateResult): RepairPlan {
+  const reasons: string[] = [];
+  const stages = new Set<PipelineStage>();
+  const code = result.errorCode ?? "";
+
+  if (TERMINAL_CODES.has(code)) {
+    return { repairable: false, stages: [], reasons: [`terminal:${code}`] };
+  }
+  if (!REPAIRABLE_CODES.has(code)) {
+    return { repairable: false, stages: [], reasons: [`unknown:${code}`] };
+  }
+
+  // Mapeamento código → estágios a reexecutar
+  if (["RENDER_MISMATCH", "ORPHAN_PAGE", "ORPHAN_COMPONENT"].includes(code)) {
+    stages.add("project"); stages.add("ui"); stages.add("runtime");
+  }
+  if (["UI_BLUEPRINT_MISMATCH", "WRONG_THEME", "WRONG_LAYOUT", "WRONG_COMPONENT", "WRONG_IMAGE_CONTEXT", "WRONG_NAVIGATION_LAYOUT", "GENERIC_UI"].includes(code)) {
+    stages.add("ui"); stages.add("runtime");
+  }
+  if (["EMPTY_STATE_MISSING", "BROKEN_MENU"].includes(code)) {
+    stages.add("runtime");
+  }
+  reasons.push(`repair:${code} → ${[...stages].join(",")}`);
+  return { repairable: true, stages: [...stages], reasons };
+}
+
+/**
+ * Aplica reparo determinístico ao spec com base no NichePack.
+ * Reexecuta somente os estágios impactados.
+ */
+export function applyRepair(
+  prompt: string,
+  spec: Record<string, unknown>,
+  plan: RepairPlan,
+): Record<string, unknown> {
+  if (!plan.repairable) return spec;
+  const pack = detectNiche(prompt);
+  if (!pack) return spec;
+
+  let out: Record<string, unknown> = { ...spec };
+
+  if (plan.stages.includes("project")) {
+    const rebuilt = renderProjectFromNiche(pack);
+    out = { ...out, ...rebuilt };
+  }
+  if (plan.stages.includes("ui")) {
+    const ui = renderUIBlueprint(pack, out as never);
+    out = { ...out, ...(ui as unknown as Record<string, unknown>) };
+  }
+  // runtime é apenas revalidação; não muta spec.
+  return out;
+}

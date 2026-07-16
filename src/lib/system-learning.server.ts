@@ -42,20 +42,23 @@ export function extractPatterns(spec: unknown): Pattern[] {
   return out.filter((p) => (seen.has(p.pattern) ? false : (seen.add(p.pattern), true)));
 }
 
-/** Registra sucesso ou falha de um conjunto de padrões. Nunca lança. */
+/** Registra sucesso ou falha de um conjunto de padrões. Nunca lança.
+ *  R31 — quando `niche` presente, isola padrões por `${category}:${niche}`. */
 export async function recordPatterns(
   category: string,
   patterns: Pattern[],
   success: boolean,
+  niche?: string | null,
 ): Promise<void> {
   if (!patterns.length) return;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const cat = safe(category || "saas");
+    const key = niche ? `${cat}:${safe(niche)}` : cat;
     await Promise.all(patterns.map((p) =>
       (supabaseAdmin as unknown as { rpc: (n: string, a: unknown) => Promise<{ error: unknown }> }).rpc(
         "record_learning_pattern",
-        { _category: cat, _pattern: p.pattern, _kind: p.kind, _success: success, _example: {} },
+        { _category: key, _pattern: p.pattern, _kind: p.kind, _success: success, _example: {} },
       ),
     ));
   } catch (err) {
@@ -63,11 +66,13 @@ export async function recordPatterns(
   }
 }
 
-/** Carrega os melhores padrões da categoria e devolve como directive de prompt. */
-export async function loadLearningDirective(category: string, limit = 12): Promise<string> {
+/** Carrega os melhores padrões da categoria e devolve como directive de prompt.
+ *  R31 — quando `niche` presente, lê apenas `${category}:${niche}` (isolamento estrito). */
+export async function loadLearningDirective(category: string, niche?: string | null, limit = 12): Promise<string> {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const cat = safe(category || "saas");
+    const key = niche ? `${cat}:${safe(niche)}` : cat;
     const { data } = await (supabaseAdmin as unknown as {
       from: (t: string) => {
         select: (c: string) => {
@@ -81,7 +86,7 @@ export async function loadLearningDirective(category: string, limit = 12): Promi
     })
       .from("system_learning_patterns")
       .select("pattern,kind,weight,success_count,fail_count")
-      .eq("category", cat)
+      .eq("category", key)
       .order("weight", { ascending: false })
       .limit(limit * 2);
     const rows = data ?? [];
@@ -89,7 +94,7 @@ export async function loadLearningDirective(category: string, limit = 12): Promi
     const good = rows.filter((r) => r.weight > 0).slice(0, limit);
     const bad = rows.filter((r) => r.weight < 0).slice(-6);
     if (!good.length && !bad.length) return "";
-    const lines = ["APRENDIZADO ACUMULADO — reforce o que funciona, evite o que não funciona:"];
+    const lines = [`APRENDIZADO ACUMULADO${niche ? ` (nicho: ${niche})` : ""} — reforce o que funciona, evite o que não funciona:`];
     if (good.length) lines.push(`PREFERIR (padrões com histórico positivo): ${good.map((g) => g.pattern).join(", ")}`);
     if (bad.length) lines.push(`EVITAR (padrões que precisaram ser refeitos): ${bad.map((b) => b.pattern).join(", ")}`);
     return lines.join("\n");
@@ -98,3 +103,4 @@ export async function loadLearningDirective(category: string, limit = 12): Promi
     return "";
   }
 }
+

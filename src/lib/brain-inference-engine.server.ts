@@ -110,6 +110,7 @@ async function executeSpecialists(
   task: string,
   brains: BrainName[],
   userId?: string | null,
+  niche?: string | null,
 ): Promise<SpecialistOutput[]> {
   const specs = SPECIALISTS.filter((s) => brains.includes(s.name));
   const { nativeInfer } = await import("@/lib/brain-native-inference.server");
@@ -122,6 +123,7 @@ async function executeSpecialists(
           brainName: spec.name,
           specialty: spec.specialty,
           task,
+          niche: niche ?? undefined,
         });
         if (native.hit) {
           return {
@@ -136,9 +138,11 @@ async function executeSpecialists(
         }
 
         // 2) Fallback externo: aiGateway com memória do cérebro.
+        // R31 — isolamento estrito: memória filtrada por nicho quando informado.
         const mems = await retrieveBrainMemory({
           brainName: spec.name,
           flow: spec.specialty,
+          niche: niche ?? undefined,
           limit: 5,
         }).catch(() => []);
         const memCtx = formatMemoriesAsContext(mems);
@@ -320,7 +324,7 @@ export async function brainInfer(input: BrainInferInput): Promise<BrainInferResu
   const inferenceId = (inserted as { id: string } | null)?.id ?? "";
 
   try {
-    const outputs = await executeSpecialists(input.task, plan.selectedBrains, input.userId);
+    const outputs = await executeSpecialists(input.task, plan.selectedBrains, input.userId, (input.meta?.niche as string | undefined) ?? null);
     const { text, quality } = await unifyResponse(input.task, outputs, input.userId);
     const latencyMs = Date.now() - started;
 

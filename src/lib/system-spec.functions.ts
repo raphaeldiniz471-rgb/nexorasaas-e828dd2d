@@ -388,9 +388,11 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       });
 
       // APRENDIZADO — reforça padrões do spec recém-criado (weight positivo).
+      // R31 — isolamento por nicho: chave = category:niche quando disponível.
       try {
         const { extractPatterns, recordPatterns } = await import("./system-learning.server");
-        await recordPatterns(data.category, extractPatterns(spec), true);
+        const specNiche = (spec as unknown as { intention?: { niche?: string } }).intention?.niche ?? null;
+        await recordPatterns(data.category, extractPatterns(spec), true, specNiche);
       } catch (e) { console.warn("[learning] record success falhou:", (e as Error).message); }
 
       return { specId, version, systemType: spec.systemType };
@@ -481,15 +483,17 @@ export const revalidateProjectDesign = createServerFn({ method: "POST" })
     await context.supabase.from("system_specs").update({ manifest: composed as never }).eq("id", (spec as { id: string }).id);
     await context.supabase.from("ai_builder_projects").update({ needs_revalidation: false }).eq("id", data.projectId);
     // APRENDIZADO — revalidação = sinal de que o design anterior precisou ser refeito.
+    // R31 — isolamento por nicho.
     try {
       const { extractPatterns, recordPatterns } = await import("./system-learning.server");
+      const specNiche = ((manifest as { intention?: { niche?: string } }).intention?.niche) ?? null;
       const prevDesign = ((manifest.blueprint?.design ?? {}) as Record<string, unknown>);
       const negatives = ["mood","font","layout","density"]
         .filter((k) => prevDesign[k])
         .map((k) => ({ kind: "design", pattern: `${k}:${String(prevDesign[k]).toLowerCase()}` }));
-      if (negatives.length) await recordPatterns(category, negatives, false);
+      if (negatives.length) await recordPatterns(category, negatives, false, specNiche);
       // e reforça o novo design aplicado
-      await recordPatterns(category, extractPatterns(composed), true);
+      await recordPatterns(category, extractPatterns(composed), true, specNiche);
     } catch (e) { console.warn("[learning] record revalidation falhou:", (e as Error).message); }
     return { ok: true, applied: true };
   });

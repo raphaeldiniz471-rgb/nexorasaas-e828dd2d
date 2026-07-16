@@ -61,6 +61,7 @@ export async function nativeInfer(input: {
   brainName: string;
   specialty: string;
   task: string;
+  niche?: string | null;
 }): Promise<NativeAttempt> {
   const sig = signatureOf(input.task);
   const kws = keywordsOf(input.task);
@@ -141,9 +142,11 @@ export async function nativeInfer(input: {
   }
 
   // Knowledge Engine: memória top do cérebro adiciona confiança.
+  // R31 — isolamento estrito: memória filtrada por nicho quando informado.
   const mems = await retrieveBrainMemory({
     brainName: input.brainName,
     flow: input.specialty,
+    niche: input.niche ?? undefined,
     limit: 5,
   }).catch(() => []);
   if (mems.length) {

@@ -312,7 +312,7 @@ export async function generateSystemSpec(
     const { loadLearningDirective } = await import("./system-learning.server");
     const { detectNiche } = await import("./niche-library.server");
     const { validateSpecAgainstNiche, validationToRetryDirective } = await import("./spec-niche-validator.server");
-    const learnDirective = await loadLearningDirective(category ?? "saas");
+    const learnDirective = await loadLearningDirective(category ?? "saas", projectBlueprint.nicho ?? undefined);
     const pack = detectNiche(prompt);
 
     let composed: SystemSpec | null = null;

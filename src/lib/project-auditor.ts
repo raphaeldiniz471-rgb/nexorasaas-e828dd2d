@@ -219,6 +219,7 @@ export function auditProject(input: AuditInput): AuditReport {
     const ns = needles.flatMap(wordsOf);
     return ns.some((n) => hs.has(n) || hs.has(n.replace(/s$/, "")));
   };
+  void overlaps;
 
   if (blueprint) {
     const nicheTokens = [

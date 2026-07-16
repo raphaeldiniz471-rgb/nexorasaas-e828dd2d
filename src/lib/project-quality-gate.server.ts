@@ -219,6 +219,9 @@ export function evaluateProjectQualityGate(
   const specObj = (spec ?? {}) as Loose;
   const auditInput = buildAuditInput(prompt, specObj, category);
 
+  // 0) auditNicheLibrary — Biblioteca Oficial de Nichos DEVE estar 100% completa
+  const reportNiche = auditNicheLibrary(prompt);
+
   // 1) auditProject
   const reportProject = auditProject(auditInput);
 

@@ -632,9 +632,14 @@ useEffect(() => {
             </Sheet>
             <div className="flex min-w-0 items-center gap-2 text-sm" style={{ color: textMuted }}>
               <span className="truncate">{projectName}</span>
-              <span className="opacity-60">/</span>
-              <span className="truncate" style={{ color: text }}>{currentPage?.title ?? "Início"}</span>
+              {!(readOnly && (currentPage?.slug ?? "") === "") && (
+                <>
+                  <span className="opacity-60">/</span>
+                  <span className="truncate" style={{ color: text }}>{currentPage?.title ?? "Início"}</span>
+                </>
+              )}
             </div>
+
           </div>
           <div className="flex items-center gap-2">
             <div className="relative hidden md:block">

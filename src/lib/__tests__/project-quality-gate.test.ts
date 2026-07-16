@@ -122,4 +122,3 @@ describe("project-quality-gate — pipeline runtime gate", () => {
   });
 });
 
-});

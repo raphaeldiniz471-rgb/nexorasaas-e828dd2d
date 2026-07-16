@@ -72,6 +72,7 @@ export type QualityGateResult = {
   auditRules: RulesAuditReport;
   auditLayers: SaaSLayersAudit;
   auditRender: RenderAuditReport;
+  auditUI: UIBlueprintAudit;
   diagnostic: DiagnosticReport;
 };
 

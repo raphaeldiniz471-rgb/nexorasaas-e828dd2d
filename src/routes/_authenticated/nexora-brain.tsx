@@ -65,6 +65,7 @@ function BrainContent() {
           <TabsTrigger value="training" className="gap-1.5"><Sparkles className="h-3.5 w-3.5" /> Treinamento</TabsTrigger>
           <TabsTrigger value="subbrains" className="gap-1.5"><Network className="h-3.5 w-3.5" /> Subcérebros</TabsTrigger>
           <TabsTrigger value="ai" className="gap-1.5"><Cpu className="h-3.5 w-3.5" /> IAs</TabsTrigger>
+          <TabsTrigger value="library" className="gap-1.5"><Library className="h-3.5 w-3.5" /> Biblioteca de Nichos</TabsTrigger>
           <TabsTrigger value="history" className="gap-1.5"><History className="h-3.5 w-3.5" /> Evolução</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="mt-4"><OverviewTab /></TabsContent>
@@ -72,6 +73,7 @@ function BrainContent() {
         <TabsContent value="training" className="mt-4"><TrainingTab /></TabsContent>
         <TabsContent value="subbrains" className="mt-4"><SubBrainsTab /></TabsContent>
         <TabsContent value="ai" className="mt-4"><AITab /></TabsContent>
+        <TabsContent value="library" className="mt-4"><NicheLibraryTab /></TabsContent>
         <TabsContent value="history" className="mt-4"><HistoryTab /></TabsContent>
       </Tabs>
     </div>

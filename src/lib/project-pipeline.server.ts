@@ -17,6 +17,7 @@ import {
 import { applyRepair, planRepair, type RepairPlan } from "./auto-repair-engine";
 import { detectNiche } from "./niche-library.server";
 import { recordExecution, type StageTimings } from "./pipeline-monitor.server";
+import { composeUI } from "./ui-composer.server";
 
 export type PipelineOutcome = {
   status: GateStatus;
@@ -43,6 +44,20 @@ export function runProjectPipeline(
   timings.intent = Date.now() - tIntent;
 
   let spec = (initialSpec ?? {}) as Record<string, unknown>;
+
+  // Materialização oficial (R24) — antes dos auditores. Garante Landing pública,
+  // Auth e Product no blueprint.pages para qualquer entrypoint do pipeline.
+  const tCompose = Date.now();
+  try {
+    if (!(spec as { blueprint?: unknown }).blueprint) {
+      (spec as { blueprint?: unknown }).blueprint = { pages: [] };
+    }
+    const cat = (category ?? (spec as { systemType?: string }).systemType ?? "saas").toString();
+    spec = composeUI(spec as never, cat, nichePack ?? undefined) as unknown as Record<string, unknown>;
+  } catch (e) {
+    console.warn("[pipeline] composeUI falhou (seguindo com spec bruto):", (e as Error).message);
+  }
+  timings.compose_ui = Date.now() - tCompose;
 
   const tGate1 = Date.now();
   let gate = evaluateProjectQualityGate(prompt, spec, category);

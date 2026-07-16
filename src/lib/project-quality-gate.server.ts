@@ -28,6 +28,8 @@ import { diagnoseCreator, type DiagnosticReport } from "./project-creator-diagno
 import { auditNicheLibrary, type NicheAuditReport } from "./niche-library-auditor";
 import { auditRender, type RenderAuditReport } from "./project-render-auditor";
 import { detectNiche } from "./niche-library.server";
+import { auditUIBlueprint, renderUIBlueprint, type UIBlueprintAudit } from "./project-ui-blueprint";
+import { renderProjectFromNiche } from "./project-render-engine";
 
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",

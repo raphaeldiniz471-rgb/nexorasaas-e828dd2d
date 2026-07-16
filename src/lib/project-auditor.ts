@@ -349,29 +349,28 @@ function auditNiche(
   );
   if (missingMetrics.length) {
     issues.push({
-      severity: "major",
+      severity: "minor",
       area: "niche",
-      message: `Dashboard de ${bp.label} sem métricas: ${missingMetrics.join(", ")}.`,
+      message: `Sugestão: KPIs típicos de ${bp.label} ausentes: ${missingMetrics.join(", ")}.`,
     });
   }
 
   const missingModules = bp.modules.filter(
     (m) => !Array.from(modules).some((x) => x.includes(m.name.toLowerCase().split("/")[0])),
   );
+  // Biblioteca é referência, não contrato: módulos com nomes diferentes são válidos.
   if (missingModules.length) {
-    critical.push(
-      `${bp.label} incompleto — módulos ausentes: ${missingModules.map((m) => m.name).join(", ")}.`,
-    );
     issues.push({
-      severity: "critical",
+      severity: "minor",
       area: "niche",
-      message: `Módulos obrigatórios ausentes: ${missingModules.map((m) => m.name).join(", ")}.`,
+      message: `Sugestão: arquitetura de referência de ${bp.label} inclui: ${missingModules.map((m) => m.name).join(", ")}.`,
     });
   }
 
   if (!missingMetrics.length && !missingModules.length) {
     strengths.push(`Blueprint de ${bp.label} 100% cumprido.`);
   }
+  void critical;
 }
 
 function computeScore(args: {

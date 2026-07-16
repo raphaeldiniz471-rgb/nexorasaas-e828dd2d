@@ -240,16 +240,30 @@ export const nicheLibraryList = createServerFn({ method: "GET" })
     await ensureOwner(context.userId);
     const { NICHE_LIBRARY, NICHE_CATEGORY_LABELS, listNichesByCategory } =
       await import("@/lib/niche-library.server");
+    const { auditNicheLibraryPack } = await import("@/lib/niche-library-auditor");
     const byCat = listNichesByCategory();
+    const audits = Object.fromEntries(
+      NICHE_LIBRARY.map((n) => [n.key, auditNicheLibraryPack(n)]),
+    );
+    let complete = 0;
+    for (const a of Object.values(audits)) if (a.complete) complete += 1;
     return {
       total: NICHE_LIBRARY.length,
+      completeCount: complete,
       categories: NICHE_CATEGORY_LABELS,
       byCategory: Object.fromEntries(
         Object.entries(byCat).map(([k, arr]) => [
           k,
-          arr.map((n) => ({ key: n.key, label: n.label, category: n.category ?? "outros" })),
+          arr.map((n) => ({
+            key: n.key,
+            label: n.label,
+            category: n.category ?? "outros",
+            score: audits[n.key]?.score ?? 0,
+            complete: audits[n.key]?.complete ?? false,
+          })),
         ]),
       ),
       niches: NICHE_LIBRARY,
+      audits,
     };
   });

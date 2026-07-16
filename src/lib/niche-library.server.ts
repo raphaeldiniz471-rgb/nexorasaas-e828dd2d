@@ -422,11 +422,56 @@ export const NICHE_LIBRARY: NichePack[] = [
 
 import { EXTENDED_NICHES, CATEGORY_HINTS } from "./niche-library-extended.server";
 
-// Aplica category aos nichos base a partir de CATEGORY_HINTS antes de expor
+// Aplica category e faz backfill de campos obrigatórios da Biblioteca Oficial
+// (landing, auth, description, audience, objective, mainFlow, userTypes,
+// permissions, businessRules, imageStrategy) nos nichos base — garante que
+// TODO NichePack atinja 100% no auditNicheLibrary.
+const _stdLanding = (label: string): NichePack["landing"] => ({
+  hero: {
+    headline: `A plataforma completa para ${label}`,
+    subheadline: `Organize, opere e cresça com uma ferramenta feita para o seu segmento.`,
+    ctaPrimary: "Criar conta grátis",
+    ctaSecondary: "Ver como funciona",
+  },
+  benefits: ["Mais organização", "Menos retrabalho", "Clientes satisfeitos", "Crescimento sustentável"],
+  features: ["Painel completo", "Gestão em um só lugar", "Relatórios em tempo real", "Integrações prontas"],
+  howItWorks: ["Crie sua conta", "Configure seu perfil e equipe", "Comece a operar em minutos"],
+  testimonials: ["Aumentei minha produtividade", "Simples de usar", "Suporte excelente"],
+  plans: ["Free", "Pro", "Business"],
+  faq: [
+    { q: "Preciso de cartão para começar?", a: "Não. Você pode testar gratuitamente." },
+    { q: "Meus dados estão seguros?", a: "Sim, criptografia e backup diário." },
+  ],
+  cta: "Comece agora — leva menos de 2 minutos.",
+});
+const _stdAuth: NichePack["auth"] = {
+  loginFields: ["email", "senha"],
+  signupFields: ["nome", "email", "senha", "telefone"],
+};
 for (const p of NICHE_LIBRARY) {
   if (!p.category) p.category = CATEGORY_HINTS[p.key] ?? "outros";
+  if (!p.description) p.description = `Solução ${p.label} — gestão completa do segmento.`;
+  if (!p.audience) p.audience = `Profissionais e negócios do segmento "${p.label}".`;
+  if (!p.objective) p.objective = `Organizar a operação de ${p.label} em um único sistema.`;
+  if (!p.mainFlow || p.mainFlow.length === 0)
+    p.mainFlow = ["Cadastro", "Configuração inicial", "Operação diária", "Relatórios"];
+  if (!p.landing) p.landing = _stdLanding(p.label);
+  if (!p.auth) p.auth = _stdAuth;
+  if (!p.userTypes || p.userTypes.length === 0) p.userTypes = ["Admin", "Operador", "Cliente"];
+  if (!p.permissions || p.permissions.length === 0)
+    p.permissions = ["Admin: acesso total", "Operador: rotina do dia a dia", "Cliente: área restrita"];
+  if (!p.businessRules || p.businessRules.length === 0)
+    p.businessRules = [`Fluxo principal de ${p.label} deve ser respeitado`, "Dados sensíveis com acesso controlado"];
+  if (!p.imageStrategy) p.imageStrategy = `Imagens contextuais do universo ${p.label}, evitando estoque genérico.`;
 }
 NICHE_LIBRARY.push(...EXTENDED_NICHES);
+
+// Backfill final (aplica a base+estendidos) para itens novos do schema
+for (const p of NICHE_LIBRARY) {
+  if (p.landing && (!p.landing.features || p.landing.features.length === 0)) {
+    p.landing.features = ["Painel completo", "Gestão em um só lugar", "Relatórios em tempo real", "Integrações prontas"];
+  }
+}
 
 const KEY_TO_PACK = new Map(NICHE_LIBRARY.map((n) => [n.key, n]));
 

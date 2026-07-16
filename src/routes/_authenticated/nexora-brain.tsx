@@ -464,9 +464,10 @@ function NicheLibraryTab() {
   if (q.isLoading) return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />;
   if (!q.data) return <div className="text-sm text-muted-foreground">Sem dados.</div>;
 
-  const { categories, byCategory, niches, total } = q.data as any;
+  const { categories, byCategory, niches, total, completeCount, audits } = q.data as any;
   const f = filter.toLowerCase();
   const selected = niches.find((n: any) => n.key === selectedKey) ?? niches[0];
+  const selectedAudit = selected ? audits?.[selected.key] : null;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
@@ -474,7 +475,7 @@ function NicheLibraryTab() {
         <div className="flex items-center gap-2 mb-2">
           <Library className="h-4 w-4 text-primary" />
           <div className="font-medium text-sm">Nichos cadastrados</div>
-          <Badge variant="secondary" className="ml-auto">{total}</Badge>
+          <Badge variant="secondary" className="ml-auto">{completeCount}/{total}</Badge>
         </div>
         <Input placeholder="Pesquisar nicho..." value={filter} onChange={(e) => setFilter(e.target.value)} className="mb-2 h-8" />
         <ScrollArea className="h-[540px] pr-2">
@@ -491,12 +492,12 @@ function NicheLibraryTab() {
                     <button
                       key={n.key}
                       onClick={() => setSelectedKey(n.key)}
-                      className={`w-full text-left text-sm rounded-md px-2 py-1.5 transition-colors ${
+                      className={`w-full text-left text-sm rounded-md px-2 py-1.5 transition-colors flex items-center gap-2 ${
                         (selected?.key === n.key) ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted"
                       }`}
                     >
-                      {n.label}
-                      <span className="ml-1 text-[10px] text-muted-foreground">/{n.key}</span>
+                      <span className="flex-1 truncate">{n.label}</span>
+                      <span className={`text-[10px] tabular-nums ${n.complete ? "text-emerald-600" : "text-amber-600"}`}>{n.score}%</span>
                     </button>
                   ))}
                 </div>
@@ -507,7 +508,7 @@ function NicheLibraryTab() {
       </Card>
 
       <Card className="p-4">
-        {selected ? <NicheDetail niche={selected} categoryLabel={(categories as any)[selected.category ?? "outros"]} /> : (
+        {selected ? <NicheDetail niche={selected} categoryLabel={(categories as any)[selected.category ?? "outros"]} audit={selectedAudit} /> : (
           <div className="text-sm text-muted-foreground">Selecione um nicho.</div>
         )}
       </Card>
@@ -515,7 +516,7 @@ function NicheLibraryTab() {
   );
 }
 
-function NicheDetail({ niche, categoryLabel }: { niche: any; categoryLabel: string }) {
+function NicheDetail({ niche, categoryLabel, audit }: { niche: any; categoryLabel: string; audit: any }) {
   const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
     <div className="mb-4">
       <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">{title}</div>
@@ -533,8 +534,35 @@ function NicheDetail({ niche, categoryLabel }: { niche: any; categoryLabel: stri
           <div className="text-lg font-semibold">{niche.label}</div>
           <div className="text-xs text-muted-foreground">/{niche.key} · {categoryLabel}</div>
         </div>
-        <Badge variant="outline" className="ml-auto">Ativo</Badge>
+        <Badge variant={audit?.complete ? "default" : "outline"} className={`ml-auto ${audit?.complete ? "" : "border-amber-500 text-amber-700"}`}>
+          {audit?.complete ? "COMPLETO" : "INCOMPLETO"}
+        </Badge>
       </div>
+
+      {audit && (
+        <div className="mb-4 rounded-lg border p-3">
+          <div className="flex items-center justify-between text-xs mb-1">
+            <span className="font-semibold uppercase tracking-wider text-muted-foreground">Score de completude</span>
+            <span className={`tabular-nums font-mono ${audit.complete ? "text-emerald-600" : "text-amber-600"}`}>{audit.score}/100</span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+            <div
+              className={`h-full transition-all ${audit.complete ? "bg-emerald-500" : "bg-amber-500"}`}
+              style={{ width: `${audit.score}%` }}
+            />
+          </div>
+          {!audit.complete && audit.missing?.length > 0 && (
+            <div className="mt-2">
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Campos faltando</div>
+              <div className="flex flex-wrap gap-1">
+                {audit.missing.map((m: string, i: number) => (
+                  <Badge key={i} variant="outline" className="text-[10px] font-normal border-amber-500 text-amber-700">{m}</Badge>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {niche.description && <Section title="Descrição">{niche.description}</Section>}
       {niche.audience && <Section title="Público-alvo">{niche.audience}</Section>}

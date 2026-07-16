@@ -461,6 +461,35 @@ export function validateImageForNiche(
 }
 
 /**
+ * Sales Page Intelligence — seleção síncrona de imagens contextuais por nicho.
+ * Consulta a curadoria interna (NICHE_PACKS) e retorna 3 imagens distintas
+ * (hero / benefits / features). Usado pelo UI Composer no pipeline SaaS.
+ */
+export function pickNicheImages(nicheHint?: string | null): {
+  hero?: string; benefits?: string; features?: string;
+} {
+  if (!nicheHint) return {};
+  const key = nicheHint.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const slug =
+    /veterin/.test(key) ? "veterinaria" :
+    /petshop|pet\s?shop|banho e tosa/.test(key) ? "pet" :
+    /barb/.test(key) ? "barbearia" :
+    /salao|salão|cabeleire|manicure|estetic/.test(key) ? "salao" :
+    /restaur|pizzaria|lanchon|hambur/.test(key) ? "restaurante" :
+    /academ|gym|crossfit|fitness/.test(key) ? "academia" :
+    /clinic|dentist|odonto|fisioter|psicolog|medic/.test(key) ? "clinica" :
+    /advog|juridic|jurídic/.test(key) ? "advogado" :
+    /imob|imov|imóv/.test(key) ? "imobiliaria" :
+    /agenc|marketing/.test(key) ? "agencia" :
+    /curso|mentor|treinamento|ebook/.test(key) ? "curso" :
+    /ecommerce|loja/.test(key) ? "ecommerce" :
+    NICHE_PACKS[key] ? key : "saas";
+  const pack = NICHE_PACKS[slug];
+  const fb = pack?.fallbacks ?? [];
+  return { hero: fb[0], benefits: fb[1] ?? fb[0], features: fb[2] ?? fb[0] };
+}
+
+/**
  * Verifica via HEAD/GET leve se a URL responde com imagem válida.
  * Aceita URLs internas (/api/public/site-image) e externas.
  */

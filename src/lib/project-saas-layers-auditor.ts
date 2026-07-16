@@ -45,6 +45,10 @@ export function auditSaaSLayers(
     modules: string[];
     landingSectionKinds?: string[];
     primaryCta?: string | null;
+    signupCtaHref?: string | null;
+    loginCtaHref?: string | null;
+    dashboardRequiresAuth?: boolean;
+    landingIsDashboard?: boolean;
   },
 ): SaaSLayersAudit {
   if (bp.categoria !== "saas") return { ok: true, errors: [], checks: [] };
@@ -74,8 +78,17 @@ export function auditSaaSLayers(
   if (generated.primaryCta && FORBIDDEN_PRIMARY_CTA.test(generated.primaryCta)) {
     errors.push("FORBIDDEN_PRIMARY_CTA");
   }
+  // Contrato: CTAs devem apontar para /signup e /login
+  const signup = (generated.signupCtaHref ?? "").toLowerCase();
+  const login = (generated.loginCtaHref ?? "").toLowerCase();
+  if (signup && !/^\/signup(\/|$|\?)/.test(signup)) errors.push("CTA_SIGNUP_ROUTE_INVALID");
+  if (login && !/^\/login(\/|$|\?)/.test(login)) errors.push("CTA_LOGIN_ROUTE_INVALID");
+  // Contrato: Dashboard não pode ser a landing pública; deve exigir auth.
+  if (generated.landingIsDashboard) errors.push("LANDING_IS_DASHBOARD");
+  if (generated.dashboardRequiresAuth === false) errors.push("DASHBOARD_NOT_GATED");
   return { ok: errors.length === 0, errors, checks };
 }
+
 
 export const SAAS_LAYERS_DIRECTIVE = `═══ REGRA 24 — SAAS EM 3 CAMADAS OBRIGATÓRIAS ═══
 Todo SaaS é composto por: MARKETING (landing, benefícios, funcionalidades, planos, FAQ, CTA "Criar conta"/"Entrar")

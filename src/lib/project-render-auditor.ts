@@ -1,19 +1,17 @@
 /**
- * Marco 2 — auditRender().
+ * Marco 2 — auditRender() (ADVISORY).
  *
- * Compara o projeto renderizado (spec gerado) com o NichePack de origem.
- * Se algum item obrigatório do nicho não aparece → BLOCK_DELIVERY.
+ * A Biblioteca de Nichos é BASE DE CONHECIMENTO, não schema obrigatório.
+ * Este auditor NÃO reprova mais o projeto por divergência de nomes de
+ * módulos, KPIs, entidades ou itens de navegação — múltiplas arquiteturas
+ * válidas são aceitas para o mesmo nicho (ex.: Alunos/Treinos vs
+ * Membros/Programas). Ele apenas registra sinais como sugestões.
  *
- * Checagens:
- *  - Todos os módulos do nicho renderizados?
- *  - Todos os KPIs aparecem?
- *  - Landing possui todas as seções obrigatórias?
- *  - Navegação corresponde ao nicho?
- *  - Dashboard é do nicho (kpi-grid + gráficos + kpis do pack)?
- *  - Imagens referenciam o nicho (não genéricas)?
- *  - Sem componentes genéricos indevidos (Users/Products/Metrics quando não pertence)?
- *  - Sem elementos de outros nichos (cross-contamination)?
+ * O bloqueio real de "coerência com o nicho" é feito por
+ * validateSpecAgainstNiche (semântico, com sinônimos/plurais/pesos) e a
+ * estrutura mínima do SaaS pelo auditSaaSLayers (R24).
  */
+
 import type { NichePack } from "./niche-library.server";
 import { NICHE_LIBRARY } from "./niche-library.server";
 
@@ -120,15 +118,20 @@ export function auditRender(spec: unknown, pack: NichePack | null): RenderAuditR
   const score = Math.round((okCount / checks.length) * 100);
   const failed = checks.filter((c) => !c.ok);
   const missing = failed.map((c) => c.label + (c.detail ? ` (${c.detail})` : ""));
-  const criticalErrors = failed.map((c) => `RENDER_${c.key.toUpperCase()}: ${c.label}${c.detail ? ` — ${c.detail}` : ""}`);
+  // ADVISORY: apenas contaminação forte de outro nicho e ausência de kpi-grid
+  // permanecem como sinais críticos (informacionais). Nomes literais nunca
+  // bloqueiam — múltiplas arquiteturas do mesmo nicho são válidas.
+  const advisories = failed
+    .filter((c) => c.key === "no-contamination" || c.key === "dashboard-kpi")
+    .map((c) => `RENDER_${c.key.toUpperCase()}: ${c.label}${c.detail ? ` — ${c.detail}` : ""}`);
 
-  const approved = failed.length === 0;
   return {
-    status: approved ? "APPROVED" : "BLOCK_DELIVERY",
-    errorCode: approved ? null : "RENDER_MISMATCH",
+    status: "APPROVED",
+    errorCode: null,
     score,
     checks,
     missing,
-    criticalErrors,
+    criticalErrors: advisories,
   };
 }
+

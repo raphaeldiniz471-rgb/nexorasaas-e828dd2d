@@ -177,8 +177,13 @@ const NICHE_KEYWORDS: Array<{ slug: keyof typeof SAAS_NICHE_BLUEPRINTS; words: s
 export function detectNiche(prompt: string): NicheBlueprint | null {
   const p = (prompt || "").toLowerCase();
   for (const { slug, words } of NICHE_KEYWORDS) {
-    if (words.some((w) => p.includes(w))) return withLandingAndSeed(SAAS_NICHE_BLUEPRINTS[slug]);
+    if (words.some((w) => p.includes(w))) {
+      const bp = withLandingAndSeed(SAAS_NICHE_BLUEPRINTS[slug]);
+      console.log(`[niche-trace] detectNiche(saas-blueprints) :: matched="${words.find((w) => p.includes(w))}" → slug=${bp.slug}`);
+      return bp;
+    }
   }
+  console.log(`[niche-trace] detectNiche(saas-blueprints) :: no-match`);
   return null;
 }
 

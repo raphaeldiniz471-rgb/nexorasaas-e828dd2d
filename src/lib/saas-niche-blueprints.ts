@@ -10,12 +10,24 @@ export type NicheModule = {
   fields: string[];
 };
 
+export type NicheTestimonial = { author?: string; role?: string; quote: string };
+
 export type NicheLanding = {
   heroTitle?: string;
   heroSubtitle: string;
   benefits: string[];
   features: string[];
   faq: string[];
+  // ── Sales Page Intelligence (todos opcionais) ──
+  hero?: { headline?: string; subheadline?: string; image?: string };
+  pain?: string;
+  promise?: string;
+  transformation?: string;
+  differentiators?: string[];
+  socialProof?: NicheTestimonial[];
+  benefitsImage?: string;
+  featuresImage?: string;
+  cta?: string;
 };
 
 export type NicheSeed = { entity: string; records: Record<string, unknown>[] };

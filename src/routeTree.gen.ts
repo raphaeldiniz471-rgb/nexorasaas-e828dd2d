@@ -29,6 +29,7 @@ import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authentic
 import { Route as AuthenticatedProjetosRouteImport } from './routes/_authenticated/projetos'
 import { Route as AuthenticatedPortfolioRouteImport } from './routes/_authenticated/portfolio'
 import { Route as AuthenticatedPlanosRouteImport } from './routes/_authenticated/planos'
+import { Route as AuthenticatedPipelineMonitorRouteImport } from './routes/_authenticated/pipeline-monitor'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedPagamentosRouteImport } from './routes/_authenticated/pagamentos'
 import { Route as AuthenticatedOwnerCoreRouteImport } from './routes/_authenticated/owner-core'
@@ -190,6 +191,12 @@ const AuthenticatedPlanosRoute = AuthenticatedPlanosRouteImport.update({
   path: '/planos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPipelineMonitorRoute =
+  AuthenticatedPipelineMonitorRouteImport.update({
+    id: '/pipeline-monitor',
+    path: '/pipeline-monitor',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
   id: '/perfil',
   path: '/perfil',
@@ -557,6 +564,7 @@ export interface FileRoutesByFullPath {
   '/owner-core': typeof AuthenticatedOwnerCoreRoute
   '/pagamentos': typeof AuthenticatedPagamentosRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/pipeline-monitor': typeof AuthenticatedPipelineMonitorRoute
   '/planos': typeof AuthenticatedPlanosRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/projetos': typeof AuthenticatedProjetosRoute
@@ -637,6 +645,7 @@ export interface FileRoutesByTo {
   '/owner-core': typeof AuthenticatedOwnerCoreRoute
   '/pagamentos': typeof AuthenticatedPagamentosRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/pipeline-monitor': typeof AuthenticatedPipelineMonitorRoute
   '/planos': typeof AuthenticatedPlanosRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/projetos': typeof AuthenticatedProjetosRoute
@@ -720,6 +729,7 @@ export interface FileRoutesById {
   '/_authenticated/owner-core': typeof AuthenticatedOwnerCoreRoute
   '/_authenticated/pagamentos': typeof AuthenticatedPagamentosRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
+  '/_authenticated/pipeline-monitor': typeof AuthenticatedPipelineMonitorRoute
   '/_authenticated/planos': typeof AuthenticatedPlanosRoute
   '/_authenticated/portfolio': typeof AuthenticatedPortfolioRoute
   '/_authenticated/projetos': typeof AuthenticatedProjetosRoute
@@ -803,6 +813,7 @@ export interface FileRouteTypes {
     | '/owner-core'
     | '/pagamentos'
     | '/perfil'
+    | '/pipeline-monitor'
     | '/planos'
     | '/portfolio'
     | '/projetos'
@@ -883,6 +894,7 @@ export interface FileRouteTypes {
     | '/owner-core'
     | '/pagamentos'
     | '/perfil'
+    | '/pipeline-monitor'
     | '/planos'
     | '/portfolio'
     | '/projetos'
@@ -965,6 +977,7 @@ export interface FileRouteTypes {
     | '/_authenticated/owner-core'
     | '/_authenticated/pagamentos'
     | '/_authenticated/perfil'
+    | '/_authenticated/pipeline-monitor'
     | '/_authenticated/planos'
     | '/_authenticated/portfolio'
     | '/_authenticated/projetos'
@@ -1202,6 +1215,13 @@ declare module '@tanstack/react-router' {
       path: '/planos'
       fullPath: '/planos'
       preLoaderRoute: typeof AuthenticatedPlanosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pipeline-monitor': {
+      id: '/_authenticated/pipeline-monitor'
+      path: '/pipeline-monitor'
+      fullPath: '/pipeline-monitor'
+      preLoaderRoute: typeof AuthenticatedPipelineMonitorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/perfil': {
@@ -1695,6 +1715,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOwnerCoreRoute: typeof AuthenticatedOwnerCoreRoute
   AuthenticatedPagamentosRoute: typeof AuthenticatedPagamentosRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
+  AuthenticatedPipelineMonitorRoute: typeof AuthenticatedPipelineMonitorRoute
   AuthenticatedPlanosRoute: typeof AuthenticatedPlanosRoute
   AuthenticatedPortfolioRoute: typeof AuthenticatedPortfolioRoute
   AuthenticatedProjetosRoute: typeof AuthenticatedProjetosRoute
@@ -1727,6 +1748,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOwnerCoreRoute: AuthenticatedOwnerCoreRoute,
   AuthenticatedPagamentosRoute: AuthenticatedPagamentosRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
+  AuthenticatedPipelineMonitorRoute: AuthenticatedPipelineMonitorRoute,
   AuthenticatedPlanosRoute: AuthenticatedPlanosRoute,
   AuthenticatedPortfolioRoute: AuthenticatedPortfolioRoute,
   AuthenticatedProjetosRoute: AuthenticatedProjetosRoute,

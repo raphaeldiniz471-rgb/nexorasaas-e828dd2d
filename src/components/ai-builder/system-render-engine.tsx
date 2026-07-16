@@ -1057,7 +1057,7 @@ export const KNOWN_SECTION_KINDS = [
   // Conversa
   "chat", "comments",
   // Marketing / comércio / sistema
-  "hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "footer",
+  "hero", "banner", "benefits", "features", "how-it-works", "testimonials", "faq", "cta", "cta-final", "plans", "footer",
   "product-grid", "category-grid", "store-home", "marketplace-home", "sellers", "customer-area", "reviews", "search", "filters",
   "settings-form", "settings", "api", "integrations",
   // Tabelas / domínios derivados (todos caem em TableBlock)

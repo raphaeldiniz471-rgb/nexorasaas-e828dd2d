@@ -100,11 +100,16 @@ export async function retrieveBrainMemory(opts: RetrieveOptions): Promise<BrainM
     let rows = (data ?? []) as unknown as BrainMemoryRecord[];
     if (opts.niche) {
       const n = opts.niche.toLowerCase();
+      // R31 — isolamento estrito: só passa memória do MESMO nicho ou marcada "generic".
+      // Memórias sem niche metadata NÃO são injetadas em runs com niche definido,
+      // porque padrões antigos de outro nicho (ex.: veterinária) contaminariam
+      // prompts subsequentes de outros segmentos.
       rows = rows.filter((r) => {
         const mn = (r.metadata?.niche as string | undefined)?.toLowerCase();
-        return !mn || mn === n || mn === "generic";
+        return mn === n || mn === "generic";
       });
     }
+
     // Fire-and-forget: registra uso
     if (rows.length > 0) {
       const ids = rows.map((r) => r.id);

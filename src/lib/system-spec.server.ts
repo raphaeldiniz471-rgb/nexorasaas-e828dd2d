@@ -197,6 +197,7 @@ function assertPromptDomainSpec(_spec: SystemSpec, _prompt: string) { /* noop */
 
 async function callLLM(prompt: string, userId: string, extra = "", niche?: string): Promise<SystemSpec> {
   let parseError: string | null = null;
+  console.log(`[niche-trace] system-spec.callLLM(in) :: nicheSentToLLM=${niche ?? "-"}`);
   try {
     const gate = await runWithQualityGate<SystemSpec>({
       flow: "system-spec",
@@ -259,6 +260,7 @@ async function callLLM(prompt: string, userId: string, extra = "", niche?: strin
         return evaluateSystemSpec(spec as unknown as Parameters<typeof evaluateSystemSpec>[0]);
       },
     });
+    console.log(`[niche-trace] system-spec.callLLM(out) :: specNiche=${(gate.output as SystemSpec).intention?.niche ?? "-"} entities=[${((gate.output as SystemSpec).entities ?? []).map((e) => e.name).join(",")}]`);
     return gate.output;
   } catch (err) {
     if (err instanceof QualityGateFailure) {

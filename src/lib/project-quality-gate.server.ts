@@ -268,6 +268,11 @@ export function evaluateProjectQualityGate(
   const specObj = (spec ?? {}) as Loose;
   const auditInput = buildAuditInput(prompt, specObj, category);
 
+  // [niche-trace] entrada do quality gate
+  const specNiche = (specObj as { intention?: { niche?: string } }).intention?.niche ?? null;
+  const specEntities = asArr((specObj as { entities?: unknown }).entities).map((e) => s((e as { name?: string }).name ?? ""));
+  console.log(`[niche-trace] project-quality-gate :: category=${category ?? "-"} specNiche=${specNiche ?? "-"} entities=[${specEntities.join(",")}]`);
+
   // 0) auditNicheLibrary — Biblioteca Oficial de Nichos DEVE estar 100% completa
   const reportNiche = auditNicheLibrary(prompt);
 

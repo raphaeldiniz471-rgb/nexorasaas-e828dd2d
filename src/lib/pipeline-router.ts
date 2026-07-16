@@ -63,11 +63,13 @@ export type PipelineDeps = {
 
 export async function pipelineRouter(deps: PipelineDeps) {
   const { prompt, projectId, category, runSystem, runWeb } = deps;
-  // 1) Pré-classificação por kind: SaaS declarado no prompt vence categoria explícita web/landing.
   const kind = classifyProjectKind(prompt);
+  const intent = classifyProjectIntent(prompt);
   const normalized = kind === "saas"
     ? "saas"
     : (normalizePipelineCategory(category) ?? inferPipelineCategory(prompt));
+  // [niche-trace] entrada do router
+  console.log(`[niche-trace] pipeline-router :: prompt="${(prompt || "").slice(0, 80)}" kind=${kind ?? "-"} intent=${intent ?? "-"} category=${category ?? "-"} normalized=${normalized ?? "-"}`);
   if (!normalized) throw new Error("CATEGORY_REQUIRED");
   if (isSystemCategory(normalized)) {
     return runSystem({ projectId, prompt, category: normalized });

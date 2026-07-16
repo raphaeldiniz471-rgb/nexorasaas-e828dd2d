@@ -494,7 +494,9 @@ export function detectNiche(prompt: string): NichePack | null {
     }
     if (score > (best?.score ?? 0)) best = { pack, score };
   }
-  return best && best.score >= 2 ? best.pack : null;
+  const result = best && best.score >= 2 ? best.pack : null;
+  console.log(`[niche-trace] detectNiche(niche-library) :: promptLen=${prompt?.length ?? 0} → pack=${result?.key ?? "-"} score=${best?.score ?? 0}`);
+  return result;
 }
 
 export function getNicheByKey(key: string | null | undefined): NichePack | null {

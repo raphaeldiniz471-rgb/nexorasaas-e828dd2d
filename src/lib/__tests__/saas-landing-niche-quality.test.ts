@@ -19,7 +19,7 @@ function spec(niche: string, entities: string[]): SystemSpec {
 
 function landingOf(prompt: string, entities: string[]) {
   const pack = detectNiche(prompt);
-  const out = composeUI(spec(pack?.slug ?? "", entities), "saas", pack as never) as unknown as {
+  const out = composeUI(spec(pack?.key ?? "", entities), "saas", pack as never) as unknown as {
     blueprint: { pages: Array<{ slug: string; sections: Section[] }> };
   };
   return out.blueprint.pages.find((p) => p.slug === "")!;

@@ -110,13 +110,9 @@ describe("SAAS_LANDING_NICHE_QUALITY — 4 nichos", () => {
     const distinctTexts = new Set(texts);
     expect(distinctTexts.size).toBe(niches.length);
 
-    // Relatório final legível.
-    const report = niches.map((n) => ({
-      niche: n,
-      imageCount: built[n].images.length,
-      heroHeadline: built[n].hero,
-      copySample: built[n].text.slice(0, 140),
-    }));
     console.log("SAAS_LANDING_NICHE_QUALITY:", JSON.stringify(report, null, 2));
+    const overall = report.every((r) => r.issues.length === 0) ? "APPROVED" : "BLOCKED";
+    console.log("SAAS_LANDING_NICHE_QUALITY_STATUS:", overall);
   });
 });
+

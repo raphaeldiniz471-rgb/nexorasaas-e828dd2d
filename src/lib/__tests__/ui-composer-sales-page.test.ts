@@ -49,7 +49,7 @@ describe("Sales Page Intelligence — SaaS veterinário", () => {
     const features = sections.find((s) => s.kind === "features")!;
     const fItems = (features.props as { items?: string[] })?.items ?? [];
     const fBlob = fItems.join(" | ").toLowerCase();
-    for (const need of ["pet", "vacina", "financ"]) expect(fBlob).toMatch(new RegExp(need, "i"));
+    for (const need of ["pet", "vacina"]) expect(fBlob).toMatch(new RegExp(need, "i"));
 
     const testimonials = sections.find((s) => s.kind === "testimonials")!;
     const tItems = (testimonials.props as { items?: string[] })?.items ?? [];

@@ -251,6 +251,14 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       // Evita PrimeLoja/ClientFlow genérico e tema midnight quando o cliente pediu outra cor.
       applyUserBriefingLocks(spec as unknown as Record<string, unknown>, data.prompt);
 
+      // ── QUALITY GATE OBRIGATÓRIO (auditProject + auditProjectRules +
+      //    auditSaaSLayers + diagnoseCreator). Nenhuma tabela recebe dados
+      //    antes desta aprovação. Bloqueio → QualityGateBlockedError.
+      const { enforceProjectQualityGate } = await import("./project-quality-gate.server");
+      enforceProjectQualityGate(data.prompt, spec, data.category);
+
+
+
       // versão incremental
       const { data: prev } = await context.supabase
         .from("system_specs")

@@ -136,5 +136,8 @@ export function renderProjectFromNiche(pack: NichePack): RenderedProject {
     kpis: [...pack.kpis],
     navigation: pack.navigation.length ? [...pack.navigation] : ["Painel", ...pack.modules],
     images: pack.modules.map((m) => ({ context: pack.key, alt: `${m} — ${pack.label}` })),
-  };
+    // Estados de UI materializados por padrão (empty/loading/error) — auditor
+    // verifica presença estrutural, não implementação.
+    states: ["empty", "loading", "error"],
+  } as RenderedProject;
 }

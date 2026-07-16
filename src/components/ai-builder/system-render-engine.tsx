@@ -935,7 +935,7 @@ function SpecDrivenPublicShell({
           {headerCta}
         </div>
       </header>
-      <main className="mx-auto max-w-7xl space-y-8 px-5 py-10 md:py-14">
+      <main className="mx-auto max-w-7xl space-y-16 px-5 py-12 md:space-y-24 md:py-20">
         {currentPage && (
           <div className="animate-fade-in">
             <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: textMuted }}>

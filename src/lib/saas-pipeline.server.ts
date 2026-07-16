@@ -19,8 +19,10 @@
  */
 import { classifyProjectIntent } from "./project-intent-classifier";
 import { detectNiche } from "./niche-library.server";
+import { detectNiche as detectSaasNiche } from "./saas-niche-blueprints";
 import { composeUI } from "./ui-composer.server";
 import { auditSaaSLayers } from "./project-saas-layers-auditor";
+import { auditSaaSPresentationPage } from "./project-saas-presentation-page-auditor";
 import type { ProjectBlueprint } from "./project-blueprint-resolver";
 
 export type SaasAgentName =

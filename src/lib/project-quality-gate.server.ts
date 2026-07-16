@@ -31,6 +31,7 @@ import { detectNiche } from "./niche-library.server";
 import { auditUIBlueprint, renderUIBlueprint, type UIBlueprintAudit } from "./project-ui-blueprint";
 import { renderProjectFromNiche } from "./project-render-engine";
 import { validateRuntimeExperience, type RuntimeAudit } from "./project-runtime-intelligence";
+import { REPAIRABLE_CODES, TERMINAL_CODES } from "./auto-repair-engine";
 
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",

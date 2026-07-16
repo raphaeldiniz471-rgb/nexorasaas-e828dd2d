@@ -289,10 +289,6 @@ export function auditProject(input: AuditInput): AuditReport {
 
     for (const [slug, other] of Object.entries(SAAS_NICHE_BLUEPRINTS)) {
       if (slug === blueprint.slug) continue;
-      // Identidade do nicho estrangeiro: slug + raízes do label.
-      const identityTokens = new Set(
-        [other.slug, ...wordsOf(other.label)].filter((t) => t.length >= 4),
-      );
       const otherTokens = [
         other.slug, other.label,
         ...other.modules.map((m) => m.name),
@@ -306,10 +302,10 @@ export function auditProject(input: AuditInput): AuditReport {
           !GENERIC_SAAS_VOCAB.has(t),
         );
       const foreign = Array.from(new Set(otherTokens.filter((t) => new RegExp(`\\b${t}\\b`).test(haystack))));
-      // Só bloqueia quando existe um marcador de IDENTIDADE do outro nicho
-      // (pets/tutor/vacina, barbeiro/corte, cardapio+mesa etc.) + volume mínimo.
-      const hasIdentity = foreign.some((t) => identityTokens.has(t));
-      if (hasIdentity && foreign.length >= 3) {
+      // Bloqueia apenas quando há volume real (>=3) de tokens exclusivos e
+      // NÃO-genéricos do outro nicho — evita falsos positivos em landing.
+      if (foreign.length >= 3) {
+
         pushCritical(
           "CROSS_NICHE_CONTAMINATION",
           `Projeto contém termos do nicho ${other.label} (${foreign.slice(0, 5).join(", ")}) — nicho atual é ${blueprint.label}.`,

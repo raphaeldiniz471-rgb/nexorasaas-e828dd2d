@@ -348,6 +348,18 @@ export function evaluateProjectQualityGate(
     }
   }
 
+  // 7) validateRuntimeExperience — Marco 4: simulação de uso
+  let runtimeReport: RuntimeAudit = { status: "APPROVED", errorCode: null, criticalErrors: [], checks: [], score: 100 };
+  if (nichePack) {
+    const projectForRuntime = renderUIBlueprint(nichePack, renderProjectFromNiche(nichePack));
+    runtimeReport = validateRuntimeExperience(nichePack, projectForRuntime);
+    if (!blockedBy && runtimeReport.status === "BLOCK_DELIVERY") {
+      blockedBy = "auditRuntime";
+      errorCode = runtimeReport.errorCode ?? "RUNTIME_NAVIGATION_FAILED";
+      reasons.push(...runtimeReport.criticalErrors);
+    }
+  }
+
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
     blockedBy = "diagnoseCreator";
     errorCode = "BLUEPRINT_INCOMPLETE";
@@ -365,6 +377,7 @@ export function evaluateProjectQualityGate(
     auditLayers: layerCheck,
     auditRender: renderReport,
     auditUI: uiReport,
+    auditRuntime: runtimeReport,
     diagnostic,
   };
 }

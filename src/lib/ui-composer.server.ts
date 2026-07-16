@@ -11,6 +11,7 @@ import type { SystemSpec } from "./system-spec.server";
 import type { Blueprint, BlueprintPage } from "./system-blueprint.server";
 import type { NichePack } from "./niche-library.server";
 import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-blueprints";
+import { pickNicheImages } from "./site-image-search.server";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
@@ -163,9 +164,11 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
   // Landing pública separada do dashboard (nunca colapsar).
   if (t === "landing" || slug === "" || slug === "home" || slug === "index" ||
       slug === "landing" || slug === "inicio") {
+    const images = pickNicheImages(niche?.slug ?? niche?.label ?? category);
     if (slug === "planos" || slug === "pricing") {
       return [
-        { kind: "hero", title: "Planos" } as Section,
+        { kind: "hero", title: "Planos",
+          ...(images.hero ? { props: { image: images.hero } } : {}) } as Section,
         { kind: "pricing", title: "Planos e preços" } as Section,
         { kind: "faq", title: "Perguntas frequentes" } as Section,
         { kind: "cta", title: "Criar conta", props: { href: "/signup" } } as Section,
@@ -173,20 +176,36 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       ];
     }
     const L = niche?.landing;
-    const heroTitle = L?.heroTitle ?? page.title;
-    const heroSubtitle = L?.heroSubtitle;
+    // Copy persuasiva: preferir hero.headline / hero.subheadline; fallback para heroTitle/heroSubtitle.
+    const heroHeadline = L?.hero?.headline ?? L?.heroTitle ?? L?.promise ?? (niche ? `A plataforma completa para ${niche.label}` : "A plataforma completa para o seu negócio");
+    const heroSub = L?.hero?.subheadline ?? L?.heroSubtitle ?? L?.promise;
+    const heroImage = L?.hero?.image ?? images.hero;
+    const benefits = L?.differentiators?.length ? L.differentiators : (L?.benefits ?? []);
+    const features = L?.features ?? [];
+    const testimonials = L?.socialProof?.length
+      ? L.socialProof.map((t) => t.author ? `"${t.quote}" — ${t.author}${t.role ? `, ${t.role}` : ""}` : t.quote)
+      : undefined;
+    const ctaLabel = L?.cta ?? "Criar conta grátis";
+    const heroProps: Record<string, unknown> = {};
+    if (heroSub) heroProps.subtitle = heroSub;
+    if (heroImage) heroProps.image = heroImage;
+    if (L?.pain) heroProps.pain = L.pain;
+    if (L?.transformation) heroProps.transformation = L.transformation;
+    heroProps.primaryCta = { label: ctaLabel, href: "/signup" };
+    heroProps.secondaryCta = { label: "Entrar", href: "/login" };
     return [
-      { kind: "hero", title: heroTitle, ...(heroSubtitle ? { props: { subtitle: heroSubtitle } } : {}) } as Section,
+      { kind: "hero", title: heroHeadline, props: heroProps } as Section,
       { kind: "benefits", title: niche ? `Benefícios para ${niche.label.replace(/^SaaS( de| Veterinário)?\s*/i, "").trim() || "o seu negócio"}` : "Benefícios",
-        ...(L?.benefits?.length ? { props: { items: L.benefits } } : {}) } as Section,
+        props: { ...(benefits.length ? { items: benefits } : {}), ...(images.benefits ? { image: images.benefits } : {}) } } as Section,
       { kind: "features", title: "Funcionalidades",
-        ...(L?.features?.length ? { props: { items: L.features } } : {}) } as Section,
+        props: { ...(features.length ? { items: features } : {}), ...(images.features ? { image: images.features } : {}) } } as Section,
       { kind: "how-it-works", title: "Como funciona" } as Section,
-      { kind: "testimonials", title: "Depoimentos" } as Section,
+      { kind: "testimonials", title: "Depoimentos",
+        ...(testimonials?.length ? { props: { items: testimonials } } : {}) } as Section,
       { kind: "pricing", title: "Planos" } as Section,
       { kind: "faq", title: "Perguntas frequentes",
         ...(L?.faq?.length ? { props: { items: L.faq } } : {}) } as Section,
-      { kind: "cta", title: "Criar conta", props: { href: "/signup", primaryCta: { label: "Criar conta", href: "/signup" }, secondaryCta: { label: "Entrar", href: "/login" } } } as Section,
+      { kind: "cta", title: ctaLabel, props: { href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: "Entrar", href: "/login" } } } as Section,
       { kind: "footer", title: "" } as Section,
     ];
   }

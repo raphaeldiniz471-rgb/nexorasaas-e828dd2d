@@ -1757,11 +1757,50 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
       </Card>
     );
   }
+  const image = typeof section.props?.image === "string" ? (section.props!.image as string) : "";
+  const subtitle = String(section.props?.subtitle ?? "Comece cadastrando os primeiros dados ou personalize cada módulo.");
+  const primaryCta = section.props?.primaryCta as { label?: string; href?: string } | undefined;
+  const secondaryCta = section.props?.secondaryCta as { label?: string; href?: string } | undefined;
+  if (image) {
+    return (
+      <Card className="relative overflow-hidden border-white/5 p-0">
+        <div className="relative aspect-[21/9] w-full">
+          <img src={image} alt="" onError={hideBrokenImage} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${primary}cc 0%, ${primary}66 45%, ${accent}33 100%)` }} />
+          <div className="relative flex h-full flex-col justify-center gap-3 p-8 md:p-12">
+            <div className="text-[11px] uppercase tracking-widest text-white/80">Sales</div>
+            <h2 className="max-w-3xl text-3xl font-semibold leading-tight text-white md:text-5xl">{section.title || "Sua aplicação está pronta."}</h2>
+            <p className="max-w-2xl text-sm text-white/85 md:text-base">{subtitle}</p>
+            {(primaryCta || secondaryCta) && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {primaryCta?.label && (
+                  <a href={primaryCta.href ?? "/signup"} className="rounded-full px-5 py-2.5 text-sm font-medium text-white shadow-lg" style={{ background: accent }}>{primaryCta.label}</a>
+                )}
+                {secondaryCta?.label && (
+                  <a href={secondaryCta.href ?? "/login"} className="rounded-full border border-white/40 px-5 py-2.5 text-sm font-medium text-white/95 hover:bg-white/10">{secondaryCta.label}</a>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </Card>
+    );
+  }
   return (
     <Card className="border-white/5 p-8" style={{ background: `linear-gradient(135deg, ${primary}22, ${accent}11)` }}>
       <div className="text-[11px] uppercase tracking-widest text-slate-400">{section.title ? "Destaque" : "Bem-vindo"}</div>
       <h2 className="mt-1 text-2xl font-semibold">{section.title || "Sua aplicação está pronta."}</h2>
-      <p className="mt-2 max-w-xl text-sm text-slate-300">{String(section.props?.subtitle ?? "Comece cadastrando os primeiros dados ou personalize cada módulo.")}</p>
+      <p className="mt-2 max-w-xl text-sm text-slate-300">{subtitle}</p>
+      {(primaryCta || secondaryCta) && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {primaryCta?.label && (
+            <a href={primaryCta.href ?? "/signup"} className="rounded-full px-4 py-2 text-sm font-medium text-white" style={{ background: primary }}>{primaryCta.label}</a>
+          )}
+          {secondaryCta?.label && (
+            <a href={secondaryCta.href ?? "/login"} className="rounded-full border border-white/15 px-4 py-2 text-sm text-slate-200 hover:bg-white/5">{secondaryCta.label}</a>
+          )}
+        </div>
+      )}
     </Card>
   );
 }

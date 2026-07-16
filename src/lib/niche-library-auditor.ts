@@ -2,7 +2,7 @@
  * auditNicheLibrary() — valida completude do NichePack da Biblioteca Oficial.
  * Executado ANTES dos demais auditores. Nicho incompleto → BLOCK_DELIVERY.
  */
-import type { NichePack } from "./niche-library.server";
+import { detectNiche, type NichePack } from "./niche-library.server";
 
 export type NicheAuditCheck = {
   key: string;

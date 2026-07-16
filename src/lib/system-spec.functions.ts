@@ -388,9 +388,11 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       });
 
       // APRENDIZADO — reforça padrões do spec recém-criado (weight positivo).
+      // R31 — isolamento por nicho: chave = category:niche quando disponível.
       try {
         const { extractPatterns, recordPatterns } = await import("./system-learning.server");
-        await recordPatterns(data.category, extractPatterns(spec), true);
+        const specNiche = (spec as unknown as { intention?: { niche?: string } }).intention?.niche ?? null;
+        await recordPatterns(data.category, extractPatterns(spec), true, specNiche);
       } catch (e) { console.warn("[learning] record success falhou:", (e as Error).message); }
 
       return { specId, version, systemType: spec.systemType };

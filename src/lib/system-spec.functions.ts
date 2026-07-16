@@ -254,8 +254,8 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       // ── QUALITY GATE OBRIGATÓRIO (auditProject + auditProjectRules +
       //    auditSaaSLayers + diagnoseCreator). Nenhuma tabela recebe dados
       //    antes desta aprovação. Bloqueio → QualityGateBlockedError.
-      const { runProjectPipeline } = await import("./project-pipeline.server");
-      runProjectPipeline(data.prompt, spec, data.category, context.userId);
+      const { dispatchProjectPipeline } = await import("./project-pipeline-dispatcher.server");
+      dispatchProjectPipeline(data.prompt, spec, data.category, context.userId);
 
 
 

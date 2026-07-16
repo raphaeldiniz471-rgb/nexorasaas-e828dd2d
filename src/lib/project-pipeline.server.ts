@@ -2,22 +2,9 @@
  * Nexora — Pipeline Oficial de Geração de Projetos.
  *
  * Fluxo determinístico:
- *   Prompt
- *     → Intent Engine
- *     → Niche Engine (Biblioteca Oficial de Nichos)
- *     → Blueprint Engine
- *     → Project Engine
- *     → UI Blueprint Engine
- *     → Runtime Engine
- *     → Quality Gate (consolidador)
- *          ├── APPROVED → Persistência
- *          └── BLOCK_DELIVERY → Auto Repair Engine
- *                                 → reexecuta somente etapas afetadas
- *                                 → Quality Gate
- *                                      ├── APPROVED → Persistência
- *                                      └── BLOCK_DELIVERY → encerra
- *
- * Cada engine tem UMA responsabilidade. O Quality Gate apenas consolida.
+ *   Prompt → Intent → Niche → Blueprint → Project → UI → Runtime → Quality Gate
+ *          → (APPROVED | AUTO_REPAIR → Gate | BLOCK_DELIVERY)
+ *          → Pipeline Monitor → Learning Engine
  */
 import { detectIntent, type IntentResult } from "./intent-engine";
 import {
@@ -28,6 +15,8 @@ import {
   type GateStatus,
 } from "./project-quality-gate.server";
 import { applyRepair, planRepair, type RepairPlan } from "./auto-repair-engine";
+import { detectNiche } from "./niche-library.server";
+import { recordExecution, type StageTimings } from "./pipeline-monitor.server";
 
 export type PipelineOutcome = {
   status: GateStatus;
@@ -35,61 +24,77 @@ export type PipelineOutcome = {
   spec: Record<string, unknown>;
   gate: QualityGateResult;
   repair?: { plan: RepairPlan; attempted: boolean };
+  metrics: { durationMs: number; stageTimings: StageTimings; repaired: boolean };
 };
 
-/**
- * Executa o pipeline completo com uma tentativa de Auto Repair.
- * Lança QualityGateBlockedError se, após reparo, o gate ainda bloquear.
- */
 export function runProjectPipeline(
   prompt: string,
   initialSpec: unknown,
   category?: string,
+  userId?: string | null,
 ): PipelineOutcome {
+  const t0 = Date.now();
+  const timings: StageTimings = {};
+  const nichePack = detectNiche(prompt);
+  const nicheName = (nichePack as unknown as { name?: string } | null)?.name ?? null;
+
+  const tIntent = Date.now();
   const intent = detectIntent(prompt, category);
+  timings.intent = Date.now() - tIntent;
+
   let spec = (initialSpec ?? {}) as Record<string, unknown>;
 
-  // 1ª passada
+  const tGate1 = Date.now();
   let gate = evaluateProjectQualityGate(prompt, spec, category);
-  let status = consolidateGateStatus(gate);
+  timings.gate_pass1 = Date.now() - tGate1;
+  const firstPass = consolidateGateStatus(gate);
+  let status = firstPass;
+
+  const finish = async (outcome: {
+    status: GateStatus; error?: string | null; repaired: boolean; repairStages: string[];
+  }) => {
+    const durationMs = Date.now() - t0;
+    await recordExecution({
+      userId: userId ?? null,
+      prompt, category: category ?? null, niche: nicheName, intent: intent.intent,
+      status: outcome.status, firstPassStatus: firstPass, errorCode: outcome.error ?? null,
+      repaired: outcome.repaired, repairStages: outcome.repairStages,
+      durationMs, stageTimings: timings, reasons: gate.reasons?.slice(0, 6) ?? [],
+    });
+  };
 
   if (status === "APPROVED") {
-    return { status, intent, spec, gate };
+    void finish({ status, error: null, repaired: false, repairStages: [] });
+    return { status, intent, spec, gate, metrics: { durationMs: Date.now() - t0, stageTimings: timings, repaired: false } };
   }
 
-  // Auto Repair
   const plan = planRepair(gate);
   if (!plan.repairable) {
-    console.error("[pipeline] BLOCK_DELIVERY sem reparo possível", {
-      code: gate.errorCode,
-      reasons: gate.reasons.slice(0, 3),
-    });
+    void finish({ status: "BLOCK_DELIVERY", error: gate.errorCode, repaired: false, repairStages: [] });
+    console.error("[pipeline] BLOCK_DELIVERY sem reparo possível", { code: gate.errorCode });
     throw new QualityGateBlockedError(gate);
   }
 
-  console.log("[pipeline] AUTO_REPAIR", {
-    stages: plan.stages,
-    code: gate.errorCode,
-  });
+  console.log("[pipeline] AUTO_REPAIR", { stages: plan.stages, code: gate.errorCode });
+  const tRepair = Date.now();
   spec = applyRepair(prompt, spec, plan);
+  timings.auto_repair = Date.now() - tRepair;
 
-  // 2ª passada (após reparo)
+  const tGate2 = Date.now();
   gate = evaluateProjectQualityGate(prompt, spec, category);
+  timings.gate_pass2 = Date.now() - tGate2;
   status = consolidateGateStatus(gate);
 
   if (status !== "APPROVED") {
-    console.error("[pipeline] BLOCK_DELIVERY após Auto Repair", {
-      code: gate.errorCode,
-      stages: plan.stages,
-    });
+    void finish({ status: "BLOCK_DELIVERY", error: gate.errorCode, repaired: true, repairStages: plan.stages });
+    console.error("[pipeline] BLOCK_DELIVERY após Auto Repair", { code: gate.errorCode });
     throw new QualityGateBlockedError(gate);
   }
 
+  void finish({ status: "APPROVED", error: null, repaired: true, repairStages: plan.stages });
   return {
-    status,
-    intent,
-    spec,
-    gate,
+    status, intent, spec, gate,
     repair: { plan, attempted: true },
+    metrics: { durationMs: Date.now() - t0, stageTimings: timings, repaired: true },
   };
 }

@@ -255,7 +255,7 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       //    auditSaaSLayers + diagnoseCreator). Nenhuma tabela recebe dados
       //    antes desta aprovação. Bloqueio → QualityGateBlockedError.
       const { runProjectPipeline } = await import("./project-pipeline.server");
-      runProjectPipeline(data.prompt, spec, data.category);
+      runProjectPipeline(data.prompt, spec, data.category, context.userId);
 
 
 

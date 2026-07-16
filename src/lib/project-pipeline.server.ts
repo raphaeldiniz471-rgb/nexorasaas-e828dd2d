@@ -49,7 +49,9 @@ export function runProjectPipeline(
   // Auth e Product no blueprint.pages para qualquer entrypoint do pipeline.
   const tCompose = Date.now();
   try {
-    const { composeUI } = require("./ui-composer.server") as typeof import("./ui-composer.server");
+    if (!(spec as { blueprint?: unknown }).blueprint) {
+      (spec as { blueprint?: unknown }).blueprint = { pages: [] };
+    }
     const cat = (category ?? (spec as { systemType?: string }).systemType ?? "saas").toString();
     spec = composeUI(spec as never, cat, nichePack ?? undefined) as unknown as Record<string, unknown>;
   } catch (e) {

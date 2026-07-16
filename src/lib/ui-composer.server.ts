@@ -11,6 +11,7 @@ import type { SystemSpec } from "./system-spec.server";
 import type { Blueprint, BlueprintPage } from "./system-blueprint.server";
 import type { NichePack } from "./niche-library.server";
 import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-blueprints";
+import { pickNicheImages } from "./site-image-search.server";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 

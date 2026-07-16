@@ -486,10 +486,22 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack):
     };
   }
 
+  // ORDEM DE GERAÇÃO OFICIAL — Landing (público) → Auth → Product (interno).
+  // Vender primeiro, operar depois. Ordena as páginas materializadas por
+  // camada preservando a ordem relativa original dentro de cada camada.
+  const layerOf = (p: BlueprintPage): number => {
+    const t = (p.type || "").toLowerCase();
+    const s = norm(p.slug);
+    if (t === "landing" || ["", "home", "landing", "inicio", "planos", "pricing"].includes(s)) return 0;
+    if (t === "auth" || /^(signup|login|cadastro|entrar|recuperar-senha|reset)$/.test(s)) return 1;
+    return 2;
+  };
+  const ordered = safe
+    .map((p, i) => ({ p, i, l: layerOf(p) }))
+    .sort((a, b) => (a.l - b.l) || (a.i - b.i))
+    .map((x) => x.p);
 
-
-
-  const newBlueprint: Blueprint = { ...blueprint, pages: safe };
+  const newBlueprint: Blueprint = { ...blueprint, pages: ordered };
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;
   // Espelho read-only: consumidores legados que leem spec.pages recebem a
   // mesma lista materializada. blueprint.pages continua sendo a fonte da verdade.

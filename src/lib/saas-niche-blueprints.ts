@@ -237,9 +237,25 @@ const NICHE_CONTENT: Record<string, { landing: NicheLanding; seed: NicheSeed[] }
   },
   barbearia: {
     landing: {
+      hero: {
+        headline: "Sua barbearia lotada todos os dias — sem WhatsApp perdido e sem furo na agenda.",
+        subheadline: "Agenda online 24h, ficha do cliente e comissão dos barbeiros no automático.",
+        image: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=2400&q=90&auto=format&fit=crop",
+      },
       heroSubtitle: "Agenda, clientes e financeiro da sua barbearia em um sistema pensado para barbeiros.",
+      differentiators: [
+        "Agenda online 24h — o cliente marca sozinho pelo celular",
+        "Comissão calculada automaticamente por barbeiro e por serviço",
+        "Ficha de corte com foto e histórico de preferência do cliente",
+        "Fechamento de caixa diário e relatório por profissional",
+      ],
       benefits: ["Agenda online 24h", "Histórico de cortes por cliente", "Comissão automática por barbeiro", "Controle de receita diária"],
       features: ["Agendamento por barbeiro", "Cadastro de serviços e combos", "Ficha do cliente com preferências", "Fechamento de caixa", "Relatório de comissões"],
+      socialProof: [
+        { author: "Rafael Lima", role: "Dono — Barbearia 013", quote: "Dobrei os agendamentos no primeiro mês. Nunca mais esqueci de cliente." },
+        { author: "Pedro Alves", role: "Barbeiro sênior", quote: "Sei exatamente quanto vou receber de comissão sem precisar contar na mão." },
+      ],
+      cta: "Ativar minha barbearia agora",
       faq: ["Os clientes agendam pelo celular?", "Como funciona a comissão dos barbeiros?", "Consigo bloquear horários?"],
     },
     seed: [
@@ -250,9 +266,21 @@ const NICHE_CONTENT: Record<string, { landing: NicheLanding; seed: NicheSeed[] }
   },
   salao: {
     landing: {
+      hero: {
+        headline: "Seu salão de beleza organizado: agenda cheia, produtos controlados e cliente fiel.",
+        subheadline: "Gestão da agenda dos profissionais, controle de produtos e fidelização em um só lugar.",
+        image: "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=2400&q=90&auto=format&fit=crop",
+      },
       heroSubtitle: "Gestão do seu salão: agenda de profissionais, serviços de beleza e controle de produtos.",
+      differentiators: [
+        "Agenda separada por cabeleireiro, manicure e esteticista",
+        "Controle de produto usado por atendimento — nada some do estoque",
+        "Programa de fidelidade com pontos por serviço",
+        "Comissão da equipe calculada em tempo real",
+      ],
       benefits: ["Agenda por profissional", "Controle de produtos usados", "Fidelização de clientes", "Financeiro por serviço"],
       features: ["Cadastro de clientes", "Agenda de cabeleireiros/manicures", "Serviços e pacotes", "Estoque de produtos", "Comissão da equipe"],
+      cta: "Testar no meu salão",
       faq: ["Cada profissional tem agenda própria?", "Consigo controlar produtos por atendimento?", "Tem lembrete de retorno?"],
     },
     seed: [
@@ -262,9 +290,24 @@ const NICHE_CONTENT: Record<string, { landing: NicheLanding; seed: NicheSeed[] }
   },
   restaurante: {
     landing: {
+      hero: {
+        headline: "Seu restaurante vendendo mais, com pedidos, mesas e cozinha em tempo real.",
+        subheadline: "Cardápio digital, KDS na cozinha, controle de mesas e fechamento por turno — tudo integrado.",
+        image: "https://images.unsplash.com/photo-1552566626-52f8b828add9?w=2400&q=90&auto=format&fit=crop",
+      },
       heroSubtitle: "Software para restaurantes: pedidos, mesas, cardápio e faturamento em tempo real.",
+      differentiators: [
+        "Cardápio digital com QR Code na mesa — sem menu impresso",
+        "KDS conectando salão e cozinha em segundos",
+        "Fechamento de caixa por turno com fechamento por garçom",
+        "Controle de estoque de ingrediente a cada pedido faturado",
+      ],
       benefits: ["Pedidos na mesa e no delivery", "Controle de mesas ocupadas", "Cardápio digital atualizável", "Fechamento de caixa por turno"],
       features: ["Cardápio com fotos e categorias", "Gestão de pedidos e status", "Controle de mesas e reservas", "Estoque de ingredientes", "Relatório de vendas"],
+      socialProof: [
+        { author: "Mariana Ozório", role: "Sócia — Bistrô Prata", quote: "O KDS mudou a nossa cozinha. Erro de pedido caiu para quase zero." },
+      ],
+      cta: "Colocar meu restaurante no ar",
       faq: ["Funciona com delivery próprio?", "Tem KDS na cozinha?", "Consigo dividir a conta por pessoa?"],
     },
     seed: [
@@ -274,9 +317,21 @@ const NICHE_CONTENT: Record<string, { landing: NicheLanding; seed: NicheSeed[] }
   },
   mercado: {
     landing: {
+      hero: {
+        headline: "Seu mercado de bairro operando como rede: caixa, estoque e fidelização no automático.",
+        subheadline: "PDV rápido, alertas de estoque baixo e programa de fidelidade por CPF do cliente.",
+        image: "https://images.unsplash.com/photo-1601599963565-b7f49b2f11b9?w=2400&q=90&auto=format&fit=crop",
+      },
       heroSubtitle: "Gestão do seu mercado de bairro: caixa, estoque, produtos e clientes fiéis.",
+      differentiators: [
+        "PDV com leitor de código de barras e várias formas de pagamento",
+        "Alerta automático quando um produto está acabando",
+        "Fidelidade por CPF com desconto progressivo",
+        "Relatório diário do que mais vendeu — decisão de compra sem chute",
+      ],
       benefits: ["PDV rápido e simples", "Estoque com alerta automático", "Fidelização por CPF", "Relatório do que mais vende"],
       features: ["Cadastro de produtos e códigos", "Entrada e saída de estoque", "Vendas e formas de pagamento", "Fechamento diário", "Relatórios gerenciais"],
+      cta: "Ativar meu mercado agora",
       faq: ["Funciona com leitor de código de barras?", "Tem alerta de produto acabando?", "Consigo separar por categoria?"],
     },
     seed: [
@@ -285,9 +340,21 @@ const NICHE_CONTENT: Record<string, { landing: NicheLanding; seed: NicheSeed[] }
   },
   petshop: {
     landing: {
+      hero: {
+        headline: "Seu petshop com banho, tosa e venda de produtos organizados no mesmo painel.",
+        subheadline: "Agenda de banho e tosa, ficha do pet, catálogo de produtos e lembrete automático para o tutor.",
+        image: "https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?w=2400&q=90&auto=format&fit=crop",
+      },
       heroSubtitle: "Sistema para petshops: banho, tosa, agenda e vendas de produtos pet.",
+      differentiators: [
+        "Agenda de banho e tosa com bloqueio por profissional",
+        "Ficha do pet com foto, raça, alergia e histórico de serviços",
+        "Lembrete de banho mensal via WhatsApp para o tutor",
+        "Venda de ração e acessórios integrada ao caixa",
+      ],
       benefits: ["Agenda de banho e tosa", "Ficha do pet com histórico", "Venda de rações e acessórios", "Comunicação com o tutor"],
       features: ["Agendamento por serviço", "Cadastro de pets e tutores", "Catálogo de produtos", "Controle de entrega", "Relatório de faturamento"],
+      cta: "Ativar meu petshop hoje",
       faq: ["Consigo cobrar entrega?", "Tem lembrete de banho mensal?", "Cadastra vários pets por tutor?"],
     },
     seed: [
@@ -297,9 +364,24 @@ const NICHE_CONTENT: Record<string, { landing: NicheLanding; seed: NicheSeed[] }
   },
   academia: {
     landing: {
+      hero: {
+        headline: "Sua academia com alunos ativos, treinos entregues e mensalidades no automático.",
+        subheadline: "Controle de matrículas, fichas de treino, presença e cobrança recorrente em um só painel.",
+        image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=2400&q=90&auto=format&fit=crop",
+      },
       heroSubtitle: "Gestão da sua academia: alunos, treinos, mensalidades e frequência em um só painel.",
+      differentiators: [
+        "Ficha de treino personalizada com evolução do aluno",
+        "Controle de acesso na catraca por status da mensalidade",
+        "Cobrança recorrente automática — inadimplência cai forte",
+        "App do aluno com treino do dia e histórico de check-ins",
+      ],
       benefits: ["Controle de mensalidades", "Fichas de treino personalizadas", "Presença dos alunos", "Renovação automática"],
       features: ["Cadastro de alunos e planos", "Montagem de treinos", "Controle de acesso", "Cobrança recorrente", "Evolução do aluno"],
+      socialProof: [
+        { author: "Bruno Tavares", role: "Dono — Fit Academia", quote: "A inadimplência caiu de 22% para 4% em três meses só com a cobrança recorrente." },
+      ],
+      cta: "Ativar minha academia agora",
       faq: ["Emite boleto para o aluno?", "Como controlo entrada na academia?", "Tem app do aluno?"],
     },
     seed: [
@@ -308,9 +390,21 @@ const NICHE_CONTENT: Record<string, { landing: NicheLanding; seed: NicheSeed[] }
   },
   marketplace: {
     landing: {
+      hero: {
+        headline: "Seu marketplace no ar em dias — com vendedores, catálogo e split de pagamento nativo.",
+        subheadline: "Onboarding de lojistas, catálogo unificado, checkout único e repasse automático por venda.",
+        image: "https://images.unsplash.com/photo-1522204523234-8729aa6e3d5f?w=2400&q=90&auto=format&fit=crop",
+      },
       heroSubtitle: "Marketplace completo: cadastre vendedores, publique catálogo, receba pedidos e faça o split de pagamentos.",
+      differentiators: [
+        "Cada lojista com painel próprio e vitrine personalizada",
+        "Split de pagamento automático — repasse sem planilha",
+        "Catálogo unificado com busca e filtros por loja",
+        "Sistema de avaliação e reputação por vendedor",
+      ],
       benefits: ["Vendedores autônomos com painel próprio", "Catálogo unificado com busca", "Pagamento com split automático", "Avaliações e reputação por loja"],
       features: ["Onboarding de vendedores", "Catálogo com múltiplos lojistas", "Carrinho e checkout unificado", "Split de pagamento e repasse", "Sistema de avaliações"],
+      cta: "Lançar meu marketplace",
       faq: ["Como funciona o repasse aos vendedores?", "Cada vendedor tem sua vitrine?", "É possível cobrar taxa por venda?"],
     },
     seed: [

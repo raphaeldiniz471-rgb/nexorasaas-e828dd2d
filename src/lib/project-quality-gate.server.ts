@@ -60,6 +60,22 @@ export const BLOCKING_CODES = new Set<string>([
   "WRONG_NAVIGATION_LAYOUT",
   "GENERIC_UI",
   "CROSS_NICHE_UI",
+  "RUNTIME_NAVIGATION_FAILED",
+  "BROKEN_ROUTE",
+  "CRUD_INCOMPLETE",
+  "INVALID_KPI",
+  "INVALID_CHART",
+  "EMPTY_STATE_MISSING",
+  "RESPONSIVE_FAILED",
+  "AUTH_FLOW_FAILED",
+  "ORPHAN_COMPONENT",
+  "ORPHAN_PAGE",
+  "ORPHAN_ENTITY",
+  "BROKEN_MENU",
+  "INVALID_PERMISSION",
+  "INVALID_SESSION",
+  "PERFORMANCE_FAILED",
+  "DATABASE_INCONSISTENT",
 ]);
 
 
@@ -74,6 +90,7 @@ export type QualityGateResult = {
   auditLayers: SaaSLayersAudit;
   auditRender: RenderAuditReport;
   auditUI: UIBlueprintAudit;
+  auditRuntime: RuntimeAudit;
   diagnostic: DiagnosticReport;
 };
 

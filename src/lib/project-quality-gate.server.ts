@@ -298,6 +298,15 @@ export function evaluateProjectQualityGate(
     reasons.push(...reportRules.criticalErrors);
   }
 
+  // 5) auditRender — Marco 2: projeto renderizado deve corresponder ao NichePack
+  const nichePack = detectNiche(prompt);
+  const renderReport = auditRender(specObj, nichePack);
+  if (!blockedBy && renderReport.status === "BLOCK_DELIVERY") {
+    blockedBy = "auditRender";
+    errorCode = renderReport.errorCode ?? "RENDER_MISMATCH";
+    reasons.push(...renderReport.criticalErrors);
+  }
+
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
     blockedBy = "diagnoseCreator";
     errorCode = "BLUEPRINT_INCOMPLETE";
@@ -313,6 +322,7 @@ export function evaluateProjectQualityGate(
     auditProject: reportProject,
     auditRules: reportRules,
     auditLayers: layerCheck,
+    auditRender: renderReport,
     diagnostic,
   };
 }

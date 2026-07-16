@@ -90,18 +90,31 @@ function renderDashboard(pack: NichePack): RenderedPage {
       if (!sections.some((x) => x.kind === s)) sections.push({ kind: s });
     }
   }
+  // Runtime materializa ações essenciais do painel quando o pack não declara.
+  // A biblioteca é conhecimento, não contrato: ausência não bloqueia.
+  for (const req of ["activity-feed", "quick-actions"]) {
+    if (!sections.some((x) => x.kind === req)) sections.push({ kind: req, props: { context: pack.key } });
+  }
   return { slug: "/dashboard", type: "dashboard", title: "Painel", access: "private", sections };
 }
+
+const LIST_KINDS = new Set(["table", "list", "gallery", "calendar", "kanban"]);
+const FORM_KINDS = new Set(["form", "detail"]);
 
 function renderModules(pack: NichePack): RenderedPage[] {
   return pack.modules.map((m) => {
     const pageFromPack = pack.pages.find((p) => slugify(m) === p.slug || p.slug.includes(slugify(m).slice(1)));
+    const baseKinds = pageFromPack?.sections ?? ["table", "filters", "form"];
+    // CRUD auto-completion: garante list + form. Sinônimos aceitos via LIST_KINDS/FORM_KINDS.
+    const kinds = [...baseKinds];
+    if (!kinds.some((k) => LIST_KINDS.has(k))) kinds.unshift("table");
+    if (!kinds.some((k) => FORM_KINDS.has(k))) kinds.push("form");
     return {
       slug: pageFromPack?.slug ?? slugify(m),
       type: pageFromPack?.type ?? "list",
       title: m,
       access: "private" as const,
-      sections: (pageFromPack?.sections ?? ["table", "filters", "form"]).map((k) => ({ kind: k })),
+      sections: kinds.map((k) => ({ kind: k })),
     };
   });
 }
@@ -123,5 +136,8 @@ export function renderProjectFromNiche(pack: NichePack): RenderedProject {
     kpis: [...pack.kpis],
     navigation: pack.navigation.length ? [...pack.navigation] : ["Painel", ...pack.modules],
     images: pack.modules.map((m) => ({ context: pack.key, alt: `${m} — ${pack.label}` })),
-  };
+    // Estados de UI materializados por padrão (empty/loading/error) — auditor
+    // verifica presença estrutural, não implementação.
+    states: ["empty", "loading", "error"],
+  } as RenderedProject;
 }

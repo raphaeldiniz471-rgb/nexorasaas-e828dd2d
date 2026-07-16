@@ -140,7 +140,7 @@ function frontendAgent(
     (spec as { blueprint?: unknown }).blueprint = { pages: [] };
   }
   try {
-    return composeUI(spec as never, "saas", knowledge.pack ?? undefined) as unknown as Record<
+    return composeUI(spec as never, "saas", (knowledge.pack ?? undefined) as never) as unknown as Record<
       string,
       unknown
     >;

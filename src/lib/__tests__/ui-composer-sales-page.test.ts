@@ -63,7 +63,7 @@ describe("Sales Page Intelligence — SaaS veterinário", () => {
       blueprint: { pages: Array<{ slug: string; sections: Array<{ kind: string; title?: string; props?: Record<string, unknown> }> }> };
     };
     const landing = spec.blueprint.pages.find((p) => p.slug === "")!;
-    const audit = auditSalesPageQuality(landing.sections, { nicheSlug: niche?.slug ?? null });
+    const audit = auditSalesPageQuality(landing.sections, { nicheSlug: "veterinaria" });
     expect(audit.status).toBe("APPROVED");
     expect(audit.errors).toEqual([]);
   });

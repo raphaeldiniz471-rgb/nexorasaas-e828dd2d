@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Brain, Activity, BookOpen, Sparkles, Cpu, History, ShieldCheck, Loader2, Trash2, Plus, Network, ChevronDown } from "lucide-react";
+import { Brain, Activity, BookOpen, Sparkles, Cpu, History, ShieldCheck, Loader2, Trash2, Plus, Network, ChevronDown, Library } from "lucide-react";
 import { ownerCheck } from "@/lib/owner.functions";
 import {
   brainOverview, brainMemory, brainRulesList, brainRuleCreate,

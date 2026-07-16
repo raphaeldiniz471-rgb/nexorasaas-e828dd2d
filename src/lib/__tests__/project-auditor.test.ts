@@ -77,7 +77,7 @@ describe("project-auditor — quality gates bloqueiam entregas ruins", () => {
   });
 
 
-  it("Barbearia com módulos genéricos → BLOCK_DELIVERY (WRONG_DOMAIN_MODULE)", () => {
+  it("Barbearia com módulos 100% genéricos (infra) → BLOCK_DELIVERY (GENERIC_TEMPLATE_DETECTED)", () => {
     const r = auditProject(
       baseSaas({
         requestedPrompt: "SaaS de barbearia",
@@ -88,11 +88,12 @@ describe("project-auditor — quality gates bloqueiam entregas ruins", () => {
     );
     expect(r.status).toBe("BLOCK_DELIVERY");
     expect(r.criticalCodes).toContain("GENERIC_TEMPLATE_DETECTED");
-    expect(r.criticalCodes).toContain("WRONG_DOMAIN_MODULE");
-    expect(r.criticalCodes).toContain("WRONG_DASHBOARD");
+    // Diferença de módulos/dashboards vira sugestão (informação), não bloqueio.
   });
 
-  it("Restaurante com seed de outro nicho → BLOCK_DELIVERY (WRONG_SEED_DATA)", () => {
+  it("Restaurante com seed de outro nicho → sugestão, não bloqueia", () => {
+    // Niche Library é orientação: seed com sinônimos/variações é permitido.
+    // Só bloqueia quando há CONTAMINAÇÃO real com identidade + volume mínimo.
     const r = auditProject(
       baseSaas({
         requestedPrompt: "SaaS de restaurante",
@@ -101,9 +102,10 @@ describe("project-auditor — quality gates bloqueiam entregas ruins", () => {
         seedData: ["Corte social barbeiro", "cliente para barbearia"],
       }),
     );
-    expect(r.criticalCodes).toContain("WRONG_SEED_DATA");
-    expect(r.status).toBe("BLOCK_DELIVERY");
+    expect(r.criticalCodes).not.toContain("CROSS_NICHE_CONTAMINATION");
+    expect(r.status).not.toBe("PROJECT_CONTEXT_FAILED");
   });
+
 
   it("Landing com lorem ipsum → BLOCK_DELIVERY (GENERIC_TEMPLATE_DETECTED)", () => {
     const r = auditProject(

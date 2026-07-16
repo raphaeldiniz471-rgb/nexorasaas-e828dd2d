@@ -26,6 +26,8 @@ import {
 } from "./project-blueprint-resolver";
 import { diagnoseCreator, type DiagnosticReport } from "./project-creator-diagnostic";
 import { auditNicheLibrary, type NicheAuditReport } from "./niche-library-auditor";
+import { auditRender, type RenderAuditReport } from "./project-render-auditor";
+import { detectNiche } from "./niche-library.server";
 
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",
@@ -46,6 +48,7 @@ export const BLOCKING_CODES = new Set<string>([
   "LANDING_IS_DASHBOARD",
   "DASHBOARD_NOT_GATED",
   "NICHE_LIBRARY_INCOMPLETE",
+  "RENDER_MISMATCH",
 ]);
 
 
@@ -58,6 +61,7 @@ export type QualityGateResult = {
   auditProject: AuditReport;
   auditRules: RulesAuditReport;
   auditLayers: SaaSLayersAudit;
+  auditRender: RenderAuditReport;
   diagnostic: DiagnosticReport;
 };
 
@@ -294,6 +298,15 @@ export function evaluateProjectQualityGate(
     reasons.push(...reportRules.criticalErrors);
   }
 
+  // 5) auditRender — Marco 2: projeto renderizado deve corresponder ao NichePack
+  const nichePack = detectNiche(prompt);
+  const renderReport = auditRender(specObj, nichePack);
+  if (!blockedBy && renderReport.status === "BLOCK_DELIVERY") {
+    blockedBy = "auditRender";
+    errorCode = renderReport.errorCode ?? "RENDER_MISMATCH";
+    reasons.push(...renderReport.criticalErrors);
+  }
+
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
     blockedBy = "diagnoseCreator";
     errorCode = "BLUEPRINT_INCOMPLETE";
@@ -309,6 +322,7 @@ export function evaluateProjectQualityGate(
     auditProject: reportProject,
     auditRules: reportRules,
     auditLayers: layerCheck,
+    auditRender: renderReport,
     diagnostic,
   };
 }

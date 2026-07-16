@@ -16,6 +16,7 @@ import { ownerCheck } from "@/lib/owner.functions";
 import {
   brainOverview, brainMemory, brainRulesList, brainRuleCreate,
   brainRuleToggle, brainRuleDelete, brainAIMonitor, brainAIToggle, brainHistory,
+  nicheLibraryList,
 } from "@/lib/nexora-brain.functions";
 import { SUB_BRAINS } from "@/lib/sub-brains-catalog";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";

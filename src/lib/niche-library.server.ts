@@ -466,6 +466,13 @@ for (const p of NICHE_LIBRARY) {
 }
 NICHE_LIBRARY.push(...EXTENDED_NICHES);
 
+// Backfill final (aplica a base+estendidos) para itens novos do schema
+for (const p of NICHE_LIBRARY) {
+  if (p.landing && (!p.landing.features || p.landing.features.length === 0)) {
+    p.landing.features = ["Painel completo", "Gestão em um só lugar", "Relatórios em tempo real", "Integrações prontas"];
+  }
+}
+
 const KEY_TO_PACK = new Map(NICHE_LIBRARY.map((n) => [n.key, n]));
 
 export function listNichesByCategory(): Record<NicheCategory, NichePack[]> {

@@ -61,6 +61,7 @@ export type QualityGateResult = {
   auditProject: AuditReport;
   auditRules: RulesAuditReport;
   auditLayers: SaaSLayersAudit;
+  auditRender: RenderAuditReport;
   diagnostic: DiagnosticReport;
 };
 

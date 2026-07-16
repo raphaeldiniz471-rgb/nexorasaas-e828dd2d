@@ -145,6 +145,28 @@ function buildAuditInput(prompt: string, spec: Loose, category?: string): AuditI
   const hasSignupCta = /criar conta|cadastr|come[çc]ar|come[çc]ar agora/.test(landingBlob);
   const hasLoginCta = /"entrar"|>entrar<|\bentrar\b|login/.test(landingBlob);
 
+  // Extrai hrefs dos CTAs "criar conta" e "entrar" da landing
+  let signupCtaHref: string | undefined;
+  let loginCtaHref: string | undefined;
+  const walk = (v: unknown): void => {
+    if (!v) return;
+    if (Array.isArray(v)) { v.forEach(walk); return; }
+    if (typeof v !== "object") return;
+    const o = v as Loose;
+    const label = s(o.label ?? o.text ?? o.title).toLowerCase();
+    const href = s(o.href ?? o.to ?? o.url);
+    if (href && label) {
+      if (!signupCtaHref && /criar conta|cadastr|signup|sign[-_ ]?up|come[çc]ar/.test(label)) signupCtaHref = href;
+      if (!loginCtaHref && /\bentrar\b|login|sign[-_ ]?in/.test(label)) loginCtaHref = href;
+    }
+    for (const val of Object.values(o)) walk(val);
+  };
+  walk(landingSections);
+
+  const landingSlug = s(landing?.slug).toLowerCase();
+  const landingIsDashboard = s(landing?.type).toLowerCase() === "dashboard" || landingSlug === "dashboard";
+  const dashboardRequiresAuth = dash ? (s((dash as Loose).access ?? (dash as Loose).auth ?? "private").toLowerCase() !== "public") : true;
+
   return {
     requestedPrompt: prompt,
     detectedType: toProjectType(s(spec.systemType), category),
@@ -166,8 +188,18 @@ function buildAuditInput(prompt: string, spec: Loose, category?: string): AuditI
     seedData,
     landingItems,
     images,
+    signupCtaHref,
+    loginCtaHref,
+    landingIsDashboard,
+    dashboardRequiresAuth,
+  } as AuditInput & {
+    signupCtaHref?: string;
+    loginCtaHref?: string;
+    landingIsDashboard?: boolean;
+    dashboardRequiresAuth?: boolean;
   };
 }
+
 
 function pickCriticalCode(codes: string[] | undefined): string | null {
   if (!codes?.length) return null;

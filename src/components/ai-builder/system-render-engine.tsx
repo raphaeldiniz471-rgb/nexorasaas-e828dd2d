@@ -1143,8 +1143,16 @@ function SectionRenderer(p: RendererProps) {
   if (kind === "settings-form" || kind === "settings" || kind === "api" || kind === "integrations")
     return <SettingsBlock section={section} />;
 
-  if (["hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "footer", "store-home", "marketplace-home", "search", "filters"].includes(kind))
+  if (["hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "cta-final", "footer", "store-home", "marketplace-home", "search", "filters"].includes(kind))
     return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
+
+  // "Como funciona" — usa Stepper (passos ordenados).
+  if (kind === "how-it-works" || kind === "steps" || kind === "process")
+    return <Stepper section={section} primary={p.primary} />;
+
+  // Planos / pricing em landing → grade de cards (não TableBlock).
+  if (kind === "plans" || (kind === "pricing" && !linkedEntity))
+    return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;
 
   if (["product-grid", "category-grid", "sellers", "customer-area", "reviews"].includes(kind))
     return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;

@@ -5704,6 +5704,69 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_pipeline_executions: {
+        Row: {
+          category: string | null
+          created_at: string
+          duration_ms: number
+          error_code: string | null
+          first_pass_status: string | null
+          id: string
+          intent: string | null
+          library_version: string | null
+          niche: string | null
+          pipeline_version: string | null
+          prompt: string | null
+          reasons: Json
+          repair_stages: string[]
+          repaired: boolean
+          stage_timings: Json
+          status: string
+          ui_version: string | null
+          user_id: string | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          duration_ms?: number
+          error_code?: string | null
+          first_pass_status?: string | null
+          id?: string
+          intent?: string | null
+          library_version?: string | null
+          niche?: string | null
+          pipeline_version?: string | null
+          prompt?: string | null
+          reasons?: Json
+          repair_stages?: string[]
+          repaired?: boolean
+          stage_timings?: Json
+          status: string
+          ui_version?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          duration_ms?: number
+          error_code?: string | null
+          first_pass_status?: string | null
+          id?: string
+          intent?: string | null
+          library_version?: string | null
+          niche?: string | null
+          pipeline_version?: string | null
+          prompt?: string | null
+          reasons?: Json
+          repair_stages?: string[]
+          repaired?: boolean
+          stage_timings?: Json
+          status?: string
+          ui_version?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       nexora_prompt_candidates: {
         Row: {
           base_version: number | null

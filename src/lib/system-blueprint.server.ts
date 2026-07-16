@@ -187,7 +187,7 @@ export async function planBlueprint(
     const { renderBlueprint } = await import("./project-blueprint-resolver");
     const refs = await loadActiveDesignReferences(category);
     const refDirective = designReferencesToDirective(refs, category);
-    const learnDirective = await loadLearningDirective(category ?? "saas");
+    const learnDirective = await loadLearningDirective(category ?? "saas", projectBlueprint?.nicho ?? undefined);
     const nichePack = detectNiche(prompt);
     const nicheDirective = nichePack ? nichePackToDirective(nichePack) : "";
     const projectBlueprintDirective = projectBlueprint ? renderBlueprint(projectBlueprint) : "";

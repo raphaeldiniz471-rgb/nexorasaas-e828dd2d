@@ -28,6 +28,8 @@ import { diagnoseCreator, type DiagnosticReport } from "./project-creator-diagno
 import { auditNicheLibrary, type NicheAuditReport } from "./niche-library-auditor";
 import { auditRender, type RenderAuditReport } from "./project-render-auditor";
 import { detectNiche } from "./niche-library.server";
+import { auditUIBlueprint, renderUIBlueprint, type UIBlueprintAudit } from "./project-ui-blueprint";
+import { renderProjectFromNiche } from "./project-render-engine";
 
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",
@@ -49,6 +51,14 @@ export const BLOCKING_CODES = new Set<string>([
   "DASHBOARD_NOT_GATED",
   "NICHE_LIBRARY_INCOMPLETE",
   "RENDER_MISMATCH",
+  "UI_BLUEPRINT_MISMATCH",
+  "WRONG_THEME",
+  "WRONG_LAYOUT",
+  "WRONG_COMPONENT",
+  "WRONG_IMAGE_CONTEXT",
+  "WRONG_NAVIGATION_LAYOUT",
+  "GENERIC_UI",
+  "CROSS_NICHE_UI",
 ]);
 
 
@@ -62,6 +72,7 @@ export type QualityGateResult = {
   auditRules: RulesAuditReport;
   auditLayers: SaaSLayersAudit;
   auditRender: RenderAuditReport;
+  auditUI: UIBlueprintAudit;
   diagnostic: DiagnosticReport;
 };
 
@@ -307,6 +318,18 @@ export function evaluateProjectQualityGate(
     reasons.push(...renderReport.criticalErrors);
   }
 
+  // 6) auditUIBlueprint — Marco 3: UI determinística por nicho
+  let uiReport: UIBlueprintAudit = { status: "APPROVED", errorCode: null, criticalErrors: [], score: 100 };
+  if (nichePack) {
+    const rendered = renderUIBlueprint(nichePack, renderProjectFromNiche(nichePack));
+    uiReport = auditUIBlueprint(nichePack, rendered);
+    if (!blockedBy && uiReport.status === "BLOCK_DELIVERY") {
+      blockedBy = "auditUIBlueprint";
+      errorCode = uiReport.errorCode ?? "UI_BLUEPRINT_MISMATCH";
+      reasons.push(...uiReport.criticalErrors);
+    }
+  }
+
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
     blockedBy = "diagnoseCreator";
     errorCode = "BLUEPRINT_INCOMPLETE";
@@ -323,6 +346,7 @@ export function evaluateProjectQualityGate(
     auditRules: reportRules,
     auditLayers: layerCheck,
     auditRender: renderReport,
+    auditUI: uiReport,
     diagnostic,
   };
 }

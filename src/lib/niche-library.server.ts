@@ -5,10 +5,42 @@
  * domínio e evitar templates genéricos.
  */
 
+export type NicheCategory =
+  | "saude" | "beleza" | "alimentacao" | "fitness" | "educacao"
+  | "comercio" | "servicos" | "outros";
+
+export const NICHE_CATEGORY_LABELS: Record<NicheCategory, string> = {
+  saude: "Saúde", beleza: "Beleza", alimentacao: "Alimentação",
+  fitness: "Fitness", educacao: "Educação", comercio: "Comércio",
+  servicos: "Serviços", outros: "Outros",
+};
+
+export type NicheLanding = {
+  hero?: { headline: string; subheadline: string; ctaPrimary: string; ctaSecondary?: string };
+  benefits?: string[];
+  features?: string[];
+  howItWorks?: string[];
+  testimonials?: string[];
+  plans?: string[];
+  faq?: Array<{ q: string; a: string }>;
+  cta?: string;
+};
+
 export type NichePack = {
   key: string;
   aliases: string[];
   label: string;
+  category?: NicheCategory;
+  description?: string;
+  audience?: string;
+  objective?: string;
+  mainFlow?: string[];
+  landing?: NicheLanding;
+  auth?: { loginFields: string[]; signupFields: string[] };
+  userTypes?: string[];
+  permissions?: string[];
+  businessRules?: string[];
+  imageStrategy?: string;
   entities: string[];
   modules: string[];
   pages: Array<{ slug: string; type: string; sections: string[] }>;

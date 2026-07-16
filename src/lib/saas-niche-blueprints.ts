@@ -179,7 +179,7 @@ export function detectNiche(prompt: string): NicheBlueprint | null {
   for (const { slug, words } of NICHE_KEYWORDS) {
     if (words.some((w) => p.includes(w))) {
       const bp = withLandingAndSeed(SAAS_NICHE_BLUEPRINTS[slug]);
-      console.log(`[niche-trace] detectNiche(saas-blueprints) :: matched="${words.find((w) => p.includes(w))}" → slug=${bp.slug}`);
+      console.log(`[niche-trace] detectNiche(saas-blueprints) :: matched="${words.find((w) => p.includes(w))}" → slug=${bp?.slug ?? slug}`);
       return bp;
     }
   }

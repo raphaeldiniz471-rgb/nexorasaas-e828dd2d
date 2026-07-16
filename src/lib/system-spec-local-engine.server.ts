@@ -571,10 +571,9 @@ function normalizeCategory(c?: string): { type: SystemType | string; key: string
  * ============================================================ */
 export function generateSystemSpecLocal(prompt: string, category?: string, blueprint?: ProjectBlueprint): SystemSpec {
   const { type, key } = normalizeCategory(category);
-  // R25: fallback NUNCA usa nicho/nome hardcoded. Se houver ProjectBlueprint,
-  // ele é a fonte da verdade — módulos/entidades/nicho vêm dele.
   const bpNiche = blueprint?.nicho ?? "";
   const niche = bpNiche || detectNiche(prompt || "");
+  console.log(`[niche-trace] generateSystemSpecLocal :: category=${category ?? "-"} bpNiche=${bpNiche || "-"} usedNiche=${niche || "-"}`);
   const brand = pickBrand(prompt || "", key);
 
   // 1) Detecta módulos: base da categoria + heurísticas do prompt + módulos do BLUEPRINT.

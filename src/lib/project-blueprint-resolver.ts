@@ -97,6 +97,7 @@ export function resolveBlueprint(prompt: string): ProjectBlueprint {
   const categoria = detectCategory(prompt);
   const base = CATEGORY_BLUEPRINTS[categoria] as ProjectBlueprint;
   const niche: NicheBlueprint | null = detectNiche(prompt);
+  console.log(`[niche-trace] resolveBlueprint :: categoria=${categoria} blueprintNiche=${niche?.slug ?? "-"} modules=[${(niche?.modules ?? []).map((m) => m.name).join(",")}]`);
 
   const paginas = [...(base.paginas ?? [])];
   const modulos = [...(base.modulos ?? [])];

@@ -632,9 +632,14 @@ useEffect(() => {
             </Sheet>
             <div className="flex min-w-0 items-center gap-2 text-sm" style={{ color: textMuted }}>
               <span className="truncate">{projectName}</span>
-              <span className="opacity-60">/</span>
-              <span className="truncate" style={{ color: text }}>{currentPage?.title ?? "Início"}</span>
+              {!(readOnly && (currentPage?.slug ?? "") === "") && (
+                <>
+                  <span className="opacity-60">/</span>
+                  <span className="truncate" style={{ color: text }}>{currentPage?.title ?? "Início"}</span>
+                </>
+              )}
             </div>
+
           </div>
           <div className="flex items-center gap-2">
             <div className="relative hidden md:block">
@@ -674,7 +679,7 @@ useEffect(() => {
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div key={currentPage?.slug ?? "home"} className="mx-auto max-w-7xl px-6 py-8 space-y-8 animate-in fade-in slide-in-from-bottom-1 duration-500">
-            {currentPage && (
+            {currentPage && !(readOnly && (currentPage.slug ?? "") === "") && (
               <div>
                 {currentPage.module && (
                   <div className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.16em]" style={{ color: textMuted }}>{currentPage.module}</div>
@@ -685,6 +690,7 @@ useEffect(() => {
                 )}
               </div>
             )}
+
 
             {(currentPage?.sections ?? []).map((sec, i) => (
               <SectionRenderer

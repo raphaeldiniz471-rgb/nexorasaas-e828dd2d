@@ -475,6 +475,7 @@ export function BuilderPage() {
         : "";
       const message = `${t}${attachmentContext}`;
       const finalProjectId = projectId;
+      console.log(`[niche-trace] ai-builder :: prompt="${message.slice(0, 120)}" category=${projectCategory ?? "-"} projectId=${finalProjectId}`);
       await pipelineRouter({
         prompt: message,
         projectId: finalProjectId,

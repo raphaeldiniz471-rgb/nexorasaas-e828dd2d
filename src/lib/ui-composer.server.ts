@@ -178,7 +178,9 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       ];
     }
     const L = niche?.landing;
-    const heroHeadline = L?.hero?.headline ?? L?.heroTitle ?? L?.promise ?? (niche ? `A plataforma completa para ${niche.label}` : "A plataforma completa para o seu negócio");
+    const nicheLabelRaw = niche?.label?.replace(/^SaaS( de| para| Veterinário)?\s*/i, "").trim();
+    const heroHeadline = L?.hero?.headline ?? L?.heroTitle ?? L?.promise
+      ?? (nicheLabelRaw ? `Gestão profissional para sua ${nicheLabelRaw} — sem planilhas e sem retrabalho.` : "Uma plataforma feita sob medida para o seu negócio.");
     const heroSub = L?.hero?.subheadline ?? L?.heroSubtitle ?? L?.promise;
     const heroImage = L?.hero?.image ?? images.hero;
     const benefits = L?.differentiators?.length ? L.differentiators : (L?.benefits ?? []);

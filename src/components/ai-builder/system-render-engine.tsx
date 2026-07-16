@@ -1189,7 +1189,28 @@ function SectionRenderer(p: RendererProps) {
     />;
   }
 
-  // FALLBACK FINAL — kind desconhecido. Loga + mostra erro claro.
+  // FALLBACK POR SIMILARIDADE — kind desconhecido mas parecido com um conhecido.
+  // Nunca bloqueia entrega: mapeia para o componente equivalente e loga aviso.
+  const aliasKind =
+    /hero|banner/.test(kind) ? "hero" :
+    /benefit|vantag/.test(kind) ? "benefits" :
+    /feature|recurso|funcional/.test(kind) ? "features" :
+    /how.?it.?works|como.?funciona|step|process|passo/.test(kind) ? "how-it-works" :
+    /testimon|depoiment/.test(kind) ? "testimonials" :
+    /faq|duvida|perguntas/.test(kind) ? "faq" :
+    /pricing|plan|preco/.test(kind) ? "plans" :
+    /cta/.test(kind) ? "cta" :
+    /footer|rodape/.test(kind) ? "footer" : null;
+  if (aliasKind) {
+    if (typeof console !== "undefined") {
+      console.warn(`[SectionRenderer] kind "${section.kind}" mapeado para "${aliasKind}" via fallback de similaridade.`);
+    }
+    if (aliasKind === "how-it-works") return <Stepper section={section} primary={p.primary} />;
+    if (aliasKind === "plans") return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;
+    return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
+  }
+
+  // FALLBACK FINAL — kind realmente desconhecido. Loga + mostra erro claro.
   if (typeof console !== "undefined") {
     console.error(
       `[SectionRenderer] kind desconhecido: "${section.kind ?? ""}". ` +

@@ -415,7 +415,28 @@ export const NICHE_LIBRARY: NichePack[] = [
   },
 ];
 
+/* ═══════════════════════════════════════════════════════════════════
+ * BIBLIOTECA ESTENDIDA — nichos adicionais com schema completo
+ * (descrição, público, landing, auth, permissões, regras…)
+ * ═══════════════════════════════════════════════════════════════════ */
+
+import { EXTENDED_NICHES, CATEGORY_HINTS } from "./niche-library-extended.server";
+
+// Aplica category aos nichos base a partir de CATEGORY_HINTS antes de expor
+for (const p of NICHE_LIBRARY) {
+  if (!p.category) p.category = CATEGORY_HINTS[p.key] ?? "outros";
+}
+NICHE_LIBRARY.push(...EXTENDED_NICHES);
+
 const KEY_TO_PACK = new Map(NICHE_LIBRARY.map((n) => [n.key, n]));
+
+export function listNichesByCategory(): Record<NicheCategory, NichePack[]> {
+  const out = {} as Record<NicheCategory, NichePack[]>;
+  for (const cat of Object.keys(NICHE_CATEGORY_LABELS) as NicheCategory[]) out[cat] = [];
+  for (const p of NICHE_LIBRARY) (out[p.category ?? "outros"] ??= []).push(p);
+  return out;
+}
+
 
 export function detectNiche(prompt: string): NichePack | null {
   const text = prompt.toLowerCase();

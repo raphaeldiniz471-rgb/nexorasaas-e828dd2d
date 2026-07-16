@@ -142,9 +142,11 @@ export async function nativeInfer(input: {
   }
 
   // Knowledge Engine: memória top do cérebro adiciona confiança.
+  // R31 — isolamento estrito: memória filtrada por nicho quando informado.
   const mems = await retrieveBrainMemory({
     brainName: input.brainName,
     flow: input.specialty,
+    niche: input.niche ?? undefined,
     limit: 5,
   }).catch(() => []);
   if (mems.length) {

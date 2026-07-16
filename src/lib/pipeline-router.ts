@@ -39,7 +39,19 @@ export function inferPipelineCategory(prompt: string): PipelineCategory | null {
   return intent;
 }
 
+/**
+ * classifyProjectKind — pré-classificador determinístico.
+ * Detecta SaaS/sistema/plataforma/aplicativo no prompt e força kind="saas",
+ * mesmo quando o prompt também menciona "landing page", "site" ou "página de vendas".
+ * Executa ANTES de normalizePipelineCategory para impedir que categoria explícita
+ * "web"/"landing" desvie um SaaS legítimo para o fluxo de site.
+ */
+const SAAS_KIND_RX = /\b(saas|s\.a\.a\.s|micro\s*saas|sistema(\s+saas)?|plataforma|aplicativo|aplica[çc][ãa]o|web\s*app|software\s+(saas|como\s+servi[çc]o|de\s+gest[ãa]o)|multi[-\s]*tenant)\b/i;
 
+export function classifyProjectKind(prompt: string): "saas" | null {
+  if (!prompt) return null;
+  return SAAS_KIND_RX.test(prompt) ? "saas" : null;
+}
 
 export type PipelineDeps = {
   prompt: string;
@@ -51,7 +63,11 @@ export type PipelineDeps = {
 
 export async function pipelineRouter(deps: PipelineDeps) {
   const { prompt, projectId, category, runSystem, runWeb } = deps;
-  const normalized = normalizePipelineCategory(category) ?? inferPipelineCategory(prompt);
+  // 1) Pré-classificação por kind: SaaS declarado no prompt vence categoria explícita web/landing.
+  const kind = classifyProjectKind(prompt);
+  const normalized = kind === "saas"
+    ? "saas"
+    : (normalizePipelineCategory(category) ?? inferPipelineCategory(prompt));
   if (!normalized) throw new Error("CATEGORY_REQUIRED");
   if (isSystemCategory(normalized)) {
     return runSystem({ projectId, prompt, category: normalized });

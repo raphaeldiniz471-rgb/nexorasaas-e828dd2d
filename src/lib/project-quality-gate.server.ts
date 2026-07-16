@@ -31,6 +31,7 @@ import { detectNiche } from "./niche-library.server";
 import { auditUIBlueprint, renderUIBlueprint, type UIBlueprintAudit } from "./project-ui-blueprint";
 import { renderProjectFromNiche } from "./project-render-engine";
 import { validateRuntimeExperience, type RuntimeAudit } from "./project-runtime-intelligence";
+import { REPAIRABLE_CODES, TERMINAL_CODES } from "./auto-repair-engine";
 
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",
@@ -103,11 +104,6 @@ export type GateStatus = "APPROVED" | "AUTO_REPAIR" | "BLOCK_DELIVERY";
  */
 export function consolidateGateStatus(result: QualityGateResult): GateStatus {
   if (result.approved) return "APPROVED";
-  // Import estático causaria ciclo; usar require lazy.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { REPAIRABLE_CODES, TERMINAL_CODES } = require("./auto-repair-engine") as {
-    REPAIRABLE_CODES: Set<string>; TERMINAL_CODES: Set<string>;
-  };
   const code = result.errorCode ?? "";
   if (TERMINAL_CODES.has(code)) return "BLOCK_DELIVERY";
   if (REPAIRABLE_CODES.has(code)) return "AUTO_REPAIR";

@@ -2,7 +2,7 @@
  * auditNicheLibrary() — valida completude do NichePack da Biblioteca Oficial.
  * Executado ANTES dos demais auditores. Nicho incompleto → BLOCK_DELIVERY.
  */
-import type { NichePack } from "./niche-library.server";
+import { detectNiche, type NichePack } from "./niche-library.server";
 
 export type NicheAuditCheck = {
   key: string;
@@ -122,9 +122,6 @@ export function auditNicheLibraryPack(pack: NichePack): NicheAuditReport {
 
 /** Audit por prompt: detecta o nicho e avalia. Retorna NOT_FOUND quando não há match. */
 export function auditNicheLibrary(prompt: string): NicheAuditReport {
-  // import dinâmico evita ciclo em ambientes de teste
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { detectNiche } = require("./niche-library.server") as typeof import("./niche-library.server");
   const pack = detectNiche(prompt);
   if (!pack) {
     return {

@@ -2,7 +2,7 @@
  * ORDEM DE GERAÇÃO OFICIAL — Landing → Auth → Product.
  * Vender primeiro, operar depois.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import { composeUI } from "../ui-composer.server";
 import { detectNiche } from "../niche-library.server";
 

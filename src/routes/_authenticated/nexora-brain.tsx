@@ -534,8 +534,35 @@ function NicheDetail({ niche, categoryLabel, audit }: { niche: any; categoryLabe
           <div className="text-lg font-semibold">{niche.label}</div>
           <div className="text-xs text-muted-foreground">/{niche.key} · {categoryLabel}</div>
         </div>
-        <Badge variant="outline" className="ml-auto">Ativo</Badge>
+        <Badge variant={audit?.complete ? "default" : "outline"} className={`ml-auto ${audit?.complete ? "" : "border-amber-500 text-amber-700"}`}>
+          {audit?.complete ? "COMPLETO" : "INCOMPLETO"}
+        </Badge>
       </div>
+
+      {audit && (
+        <div className="mb-4 rounded-lg border p-3">
+          <div className="flex items-center justify-between text-xs mb-1">
+            <span className="font-semibold uppercase tracking-wider text-muted-foreground">Score de completude</span>
+            <span className={`tabular-nums font-mono ${audit.complete ? "text-emerald-600" : "text-amber-600"}`}>{audit.score}/100</span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+            <div
+              className={`h-full transition-all ${audit.complete ? "bg-emerald-500" : "bg-amber-500"}`}
+              style={{ width: `${audit.score}%` }}
+            />
+          </div>
+          {!audit.complete && audit.missing?.length > 0 && (
+            <div className="mt-2">
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Campos faltando</div>
+              <div className="flex flex-wrap gap-1">
+                {audit.missing.map((m: string, i: number) => (
+                  <Badge key={i} variant="outline" className="text-[10px] font-normal border-amber-500 text-amber-700">{m}</Badge>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {niche.description && <Section title="Descrição">{niche.description}</Section>}
       {niche.audience && <Section title="Público-alvo">{niche.audience}</Section>}

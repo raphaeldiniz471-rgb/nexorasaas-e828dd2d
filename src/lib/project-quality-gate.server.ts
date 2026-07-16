@@ -1,0 +1,288 @@
+/**
+ * Nexora — QUALITY GATE OBRIGATÓRIO do Criador de Projetos.
+ *
+ * Executa em runtime, ANTES de qualquer persistência no banco:
+ *   1) auditProject()          — qualidade + contexto do artefato
+ *   2) auditProjectRules()     — aderência às regras 0–18 (compliance)
+ *   3) auditSaaSLayers()       — regra 24: marketing+auth+product
+ *   4) diagnoseCreator()       — diagnóstico de causa raiz
+ *
+ * Nenhuma tabela pode receber dados sem que este gate retorne approved=true.
+ * Códigos que bloqueiam: BLOCK_DELIVERY, GENERIC_TEMPLATE_DETECTED,
+ * WRONG_DOMAIN_MODULE, WRONG_DASHBOARD, WRONG_SEED_DATA, WRONG_VISUAL_CONTEXT,
+ * BLUEPRINT_INCOMPLETE, MISSING_SAAS_*_LAYER, PROJECT_CONTEXT_FAILED,
+ * CROSS_NICHE_CONTAMINATION, FORBIDDEN_PRIMARY_CTA.
+ */
+import {
+  auditProject,
+  type AuditInput,
+  type AuditReport,
+} from "./project-auditor";
+import { auditProjectRules, type RulesAuditReport } from "./project-rules-auditor";
+import { auditSaaSLayers, type SaaSLayersAudit } from "./project-saas-layers-auditor";
+import {
+  resolveBlueprint,
+  type ProjectBlueprint,
+} from "./project-blueprint-resolver";
+import { diagnoseCreator, type DiagnosticReport } from "./project-creator-diagnostic";
+
+export const BLOCKING_CODES = new Set<string>([
+  "BLOCK_DELIVERY",
+  "GENERIC_TEMPLATE_DETECTED",
+  "WRONG_DOMAIN_MODULE",
+  "WRONG_DASHBOARD",
+  "WRONG_SEED_DATA",
+  "WRONG_VISUAL_CONTEXT",
+  "BLUEPRINT_INCOMPLETE",
+  "MISSING_SAAS_MARKETING_LAYER",
+  "MISSING_SAAS_AUTH_LAYER",
+  "MISSING_SAAS_PRODUCT_LAYER",
+  "PROJECT_CONTEXT_FAILED",
+  "CROSS_NICHE_CONTAMINATION",
+  "FORBIDDEN_PRIMARY_CTA",
+]);
+
+export type QualityGateResult = {
+  approved: boolean;
+  blockedBy: string | null;      // nome do auditor que bloqueou
+  errorCode: string | null;      // primeiro código crítico encontrado
+  reasons: string[];
+  auditProject: AuditReport;
+  auditRules: RulesAuditReport;
+  auditLayers: SaaSLayersAudit;
+  diagnostic: DiagnosticReport;
+};
+
+export class QualityGateBlockedError extends Error {
+  code = "BLOCK_DELIVERY";
+  result: QualityGateResult;
+  constructor(result: QualityGateResult) {
+    super(
+      `BLOCK_DELIVERY: ${result.errorCode ?? "unknown"} — bloqueado por ${result.blockedBy ?? "quality-gate"} (${result.reasons.slice(0, 3).join(" · ")})`,
+    );
+    (this as Error & { code?: string }).code = result.errorCode ?? "BLOCK_DELIVERY";
+    this.result = result;
+    this.name = "QualityGateBlockedError";
+  }
+}
+
+// ─── Extração de AuditInput a partir do SystemSpec composto ─────────────
+function toProjectType(sysType?: string, category?: string): AuditInput["detectedType"] {
+  const c = String(category ?? sysType ?? "").toLowerCase();
+  if (c.includes("marketplace")) return "marketplace";
+  if (c === "web" || c === "landing" || c.includes("institutional")) return "landing";
+  if (c.includes("admin") || c.includes("internal")) return "admin";
+  return "saas";
+}
+
+type Loose = Record<string, unknown>;
+const asArr = (v: unknown): Loose[] => (Array.isArray(v) ? (v as Loose[]) : []);
+const s = (v: unknown) => (v == null ? "" : String(v));
+
+function buildAuditInput(prompt: string, spec: Loose, category?: string): AuditInput {
+  const blueprint = (spec.blueprint ?? {}) as Loose;
+  const pages = asArr(blueprint.pages ?? spec.pages);
+  const modules = asArr(spec.modules).map((m) => s(m.label ?? m.name));
+  const seed = asArr(spec.seed);
+  const entities = asArr(spec.entities);
+  const permissions = asArr(spec.permissions);
+  const states = asArr(spec.states);
+
+  const landing = pages.find((p) => {
+    const t = s(p.type).toLowerCase();
+    const slug = s(p.slug).toLowerCase();
+    return t === "landing" || ["", "home", "landing", "inicio"].includes(slug);
+  });
+  const dash = pages.find((p) => s(p.type).toLowerCase() === "dashboard");
+
+  const landingSections = asArr(landing?.sections);
+  const dashSections = asArr(dash?.sections);
+  const sectionKinds = landingSections.map((sec) => s(sec.kind).toLowerCase());
+  const dashKpi = dashSections.find((sec) => /kpi/.test(s(sec.kind)));
+  const dashItems = asArr((dashKpi?.props as Loose | undefined)?.items).map(s);
+  const landingItems = landingSections.flatMap((sec) =>
+    asArr((sec.props as Loose | undefined)?.items).map(s),
+  );
+
+  const copy: string[] = [];
+  for (const sec of landingSections) {
+    const props = (sec.props as Loose | undefined) ?? {};
+    for (const k of ["title", "subtitle", "headline", "subheadline", "description"]) {
+      const v = (sec as Loose)[k] ?? props[k];
+      if (v) copy.push(s(v));
+    }
+  }
+
+  const seedData: string[] = [];
+  for (const bag of seed) {
+    for (const rec of asArr(bag.records)) {
+      for (const v of Object.values(rec)) if (typeof v === "string") seedData.push(v);
+    }
+  }
+
+  const images: Array<{ alt?: string; context?: string }> = [];
+  for (const p of pages) {
+    for (const sec of asArr(p.sections)) {
+      const props = (sec.props as Loose | undefined) ?? {};
+      const alt = s((props.image as Loose | undefined)?.alt ?? props.imageAlt ?? "");
+      if (alt) images.push({ alt });
+    }
+  }
+
+  const pageSlugs = pages.map((p) => s(p.slug).toLowerCase());
+  const hasSignupPage = pageSlugs.some((sl) => /signup|cadastro|criar[-_ ]?conta|register/.test(sl));
+  const hasLoginPage = pageSlugs.some((sl) => /login|entrar|sign[-_ ]?in/.test(sl));
+
+  const heroOrCta = landingSections.find((sec) => /hero|cta/.test(s(sec.kind)));
+  const heroProps = (heroOrCta?.props as Loose | undefined) ?? {};
+  const primaryCta = s((heroProps.primaryCta as Loose | undefined)?.label ?? heroProps.cta ?? "") || undefined;
+  const landingBlob = JSON.stringify(landingSections).toLowerCase();
+  const hasSignupCta = /criar conta|cadastr|come[çc]ar|come[çc]ar agora/.test(landingBlob);
+  const hasLoginCta = /"entrar"|>entrar<|\bentrar\b|login/.test(landingBlob);
+
+  return {
+    requestedPrompt: prompt,
+    detectedType: toProjectType(s(spec.systemType), category),
+    sections: sectionKinds,
+    dashboardMetrics: dashItems,
+    modules,
+    hasAuth: hasLoginPage && hasSignupPage,
+    hasDatabase: entities.length > 0,
+    hasEmptyStates: true,
+    hasPermissions: permissions.length > 0 || states.length > 0,
+    hasSignupPage,
+    hasLoginPage,
+    hasSignupCta,
+    hasLoginCta,
+    primaryCta,
+    hasInternalApp: pages.some((p) => s(p.type).toLowerCase() === "dashboard"),
+    designScore: 8,
+    copy,
+    seedData,
+    landingItems,
+    images,
+  };
+}
+
+function pickCriticalCode(codes: string[] | undefined): string | null {
+  if (!codes?.length) return null;
+  const blocking = codes.find((c) => BLOCKING_CODES.has(c));
+  return blocking ?? codes[0] ?? null;
+}
+
+/** Executa os 4 auditores em ordem. Retorna resultado — não lança. */
+export function evaluateProjectQualityGate(
+  prompt: string,
+  spec: unknown,
+  category?: string,
+): QualityGateResult {
+  const specObj = (spec ?? {}) as Loose;
+  const auditInput = buildAuditInput(prompt, specObj, category);
+
+  // 1) auditProject
+  const reportProject = auditProject(auditInput);
+
+  // 2) auditProjectRules
+  const reportRules = auditProjectRules(auditInput);
+
+  // 3) auditSaaSLayers
+  const projectBlueprint: ProjectBlueprint = resolveBlueprint(prompt);
+  const generatedPages = asArr(specObj.pages).map((p) => s(p.title ?? p.slug));
+  const layerCheck = auditSaaSLayers(
+    { categoria: projectBlueprint.categoria, layers: projectBlueprint.layers },
+    {
+      pages: generatedPages.length ? generatedPages : projectBlueprint.paginas,
+      modules: auditInput.modules ?? [],
+      landingSectionKinds: auditInput.sections,
+      primaryCta: auditInput.primaryCta ?? null,
+    },
+  );
+
+  // 4) diagnoseCreator (informativo — só bloqueia via BLUEPRINT_INCOMPLETE)
+  const diagnostic = diagnoseCreator({
+    prompt,
+    categoryChosen: category ?? null,
+    blueprint: {
+      tipo: projectBlueprint.tipo,
+      paginas: projectBlueprint.paginas,
+      modulos: projectBlueprint.modulos,
+    },
+    auditorRan: true,
+    auditorBlocked: reportProject.status !== "APPROVED" || !layerCheck.ok,
+  });
+
+  const reasons: string[] = [];
+  let blockedBy: string | null = null;
+  let errorCode: string | null = null;
+
+  const projCode = pickCriticalCode(reportProject.criticalCodes);
+  if (reportProject.status === "BLOCK_DELIVERY" || reportProject.status === "PROJECT_CONTEXT_FAILED") {
+    blockedBy = "auditProject";
+    errorCode = reportProject.status === "PROJECT_CONTEXT_FAILED"
+      ? "PROJECT_CONTEXT_FAILED"
+      : (projCode ?? "BLOCK_DELIVERY");
+    reasons.push(...reportProject.criticalErrors);
+  }
+
+  if (!blockedBy && !layerCheck.ok) {
+    blockedBy = "auditSaaSLayers";
+    errorCode = layerCheck.errors.find((e) => BLOCKING_CODES.has(e)) ?? layerCheck.errors[0] ?? "MISSING_SAAS_LAYER";
+    reasons.push(...layerCheck.errors);
+  }
+
+  if (!blockedBy && reportRules.status === "BLOCK_DELIVERY") {
+    blockedBy = "auditProjectRules";
+    errorCode = "BLOCK_DELIVERY";
+    reasons.push(...reportRules.criticalErrors);
+  }
+
+  if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
+    blockedBy = "diagnoseCreator";
+    errorCode = "BLUEPRINT_INCOMPLETE";
+    reasons.push(`root_cause=${diagnostic.rootCause}`);
+  }
+
+  return {
+    approved: blockedBy === null,
+    blockedBy,
+    errorCode,
+    reasons,
+    auditProject: reportProject,
+    auditRules: reportRules,
+    auditLayers: layerCheck,
+    diagnostic,
+  };
+}
+
+/** Wrapper que LANÇA QualityGateBlockedError quando reprovado. */
+export function enforceProjectQualityGate(
+  prompt: string,
+  spec: unknown,
+  category?: string,
+): QualityGateResult {
+  const result = evaluateProjectQualityGate(prompt, spec, category);
+  if (!result.approved) {
+    console.error(
+      "[quality-gate] BLOCK_DELIVERY",
+      JSON.stringify({
+        blockedBy: result.blockedBy,
+        errorCode: result.errorCode,
+        reasons: result.reasons.slice(0, 5),
+        diagnostic: {
+          rootCause: result.diagnostic.rootCause,
+          recommendation: result.diagnostic.recommendation,
+        },
+      }),
+    );
+    throw new QualityGateBlockedError(result);
+  }
+  console.log(
+    "[quality-gate] APPROVED",
+    JSON.stringify({
+      score: result.auditProject.score,
+      rulesTotal: result.auditRules.scores.total,
+      layers: result.auditLayers.checks.map((c) => `${c.layer}:${c.present ? "ok" : "missing"}`),
+    }),
+  );
+  return result;
+}

@@ -251,6 +251,14 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       // Evita PrimeLoja/ClientFlow genérico e tema midnight quando o cliente pediu outra cor.
       applyUserBriefingLocks(spec as unknown as Record<string, unknown>, data.prompt);
 
+      // ── QUALITY GATE OBRIGATÓRIO (auditProject + auditProjectRules +
+      //    auditSaaSLayers + diagnoseCreator). Nenhuma tabela recebe dados
+      //    antes desta aprovação. Bloqueio → QualityGateBlockedError.
+      const { enforceProjectQualityGate } = await import("./project-quality-gate.server");
+      enforceProjectQualityGate(data.prompt, spec, data.category);
+
+
+
       // versão incremental
       const { data: prev } = await context.supabase
         .from("system_specs")
@@ -387,15 +395,21 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
 
       return { specId, version, systemType: spec.systemType };
     } catch (error) {
+      const err = error as Error & { code?: string; result?: { blockedBy?: string; errorCode?: string; reasons?: string[]; diagnostic?: { recommendation?: string } } };
+      const isGate = err?.name === "QualityGateBlockedError";
+      const content = isGate
+        ? `Entrega bloqueada pelo Quality Gate (${err.result?.blockedBy}): ${err.result?.errorCode}. ${err.result?.diagnostic?.recommendation ?? ""}\nMotivos: ${(err.result?.reasons ?? []).slice(0, 3).join(" · ")}`
+        : "A criação encontrou uma falha técnica antes de finalizar. Nenhum dado do briefing foi perdido; tente novamente.";
       await safeInsertBuilderMessage(context.supabase as never, {
         projectId: data.projectId,
         userId: context.userId,
         role: "assistant",
-        content: "A criação encontrou uma falha técnica antes de finalizar. Nenhum dado do briefing foi perdido; tente novamente.",
+        content,
       });
       throw error;
     }
   });
+
 
 export const getActiveSystemSpec = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

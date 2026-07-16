@@ -1057,7 +1057,7 @@ export const KNOWN_SECTION_KINDS = [
   // Conversa
   "chat", "comments",
   // Marketing / comércio / sistema
-  "hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "footer",
+  "hero", "banner", "benefits", "features", "how-it-works", "testimonials", "faq", "cta", "cta-final", "plans", "footer",
   "product-grid", "category-grid", "store-home", "marketplace-home", "sellers", "customer-area", "reviews", "search", "filters",
   "settings-form", "settings", "api", "integrations",
   // Tabelas / domínios derivados (todos caem em TableBlock)
@@ -1143,8 +1143,16 @@ function SectionRenderer(p: RendererProps) {
   if (kind === "settings-form" || kind === "settings" || kind === "api" || kind === "integrations")
     return <SettingsBlock section={section} />;
 
-  if (["hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "footer", "store-home", "marketplace-home", "search", "filters"].includes(kind))
+  if (["hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "cta-final", "footer", "store-home", "marketplace-home", "search", "filters"].includes(kind))
     return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
+
+  // "Como funciona" — usa Stepper (passos ordenados).
+  if (kind === "how-it-works" || kind === "steps" || kind === "process")
+    return <Stepper section={section} primary={p.primary} />;
+
+  // Planos / pricing em landing → grade de cards (não TableBlock).
+  if (kind === "plans" || (kind === "pricing" && !linkedEntity))
+    return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;
 
   if (["product-grid", "category-grid", "sellers", "customer-area", "reviews"].includes(kind))
     return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;
@@ -1181,7 +1189,28 @@ function SectionRenderer(p: RendererProps) {
     />;
   }
 
-  // FALLBACK FINAL — kind desconhecido. Loga + mostra erro claro.
+  // FALLBACK POR SIMILARIDADE — kind desconhecido mas parecido com um conhecido.
+  // Nunca bloqueia entrega: mapeia para o componente equivalente e loga aviso.
+  const aliasKind =
+    /hero|banner/.test(kind) ? "hero" :
+    /benefit|vantag/.test(kind) ? "benefits" :
+    /feature|recurso|funcional/.test(kind) ? "features" :
+    /how.?it.?works|como.?funciona|step|process|passo/.test(kind) ? "how-it-works" :
+    /testimon|depoiment/.test(kind) ? "testimonials" :
+    /faq|duvida|perguntas/.test(kind) ? "faq" :
+    /pricing|plan|preco/.test(kind) ? "plans" :
+    /cta/.test(kind) ? "cta" :
+    /footer|rodape/.test(kind) ? "footer" : null;
+  if (aliasKind) {
+    if (typeof console !== "undefined") {
+      console.warn(`[SectionRenderer] kind "${section.kind}" mapeado para "${aliasKind}" via fallback de similaridade.`);
+    }
+    if (aliasKind === "how-it-works") return <Stepper section={section} primary={p.primary} />;
+    if (aliasKind === "plans") return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;
+    return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
+  }
+
+  // FALLBACK FINAL — kind realmente desconhecido. Loga + mostra erro claro.
   if (typeof console !== "undefined") {
     console.error(
       `[SectionRenderer] kind desconhecido: "${section.kind ?? ""}". ` +

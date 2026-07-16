@@ -263,8 +263,18 @@ export function evaluateProjectQualityGate(
   let blockedBy: string | null = null;
   let errorCode: string | null = null;
 
+  // 0) Niche library — bloqueia SOMENTE quando um nicho foi identificado mas está incompleto.
+  //    NOT_FOUND é informativo (não bloqueia projetos genéricos).
+  if (reportNiche.status === "BLOCK_DELIVERY") {
+    blockedBy = "auditNicheLibrary";
+    errorCode = reportNiche.errorCode ?? "NICHE_LIBRARY_INCOMPLETE";
+    reasons.push(
+      `NichePack "${reportNiche.nicheKey}" incompleto (score=${reportNiche.score}/100). Faltando: ${reportNiche.missing.slice(0, 6).join(" · ")}`,
+    );
+  }
+
   const projCode = pickCriticalCode(reportProject.criticalCodes);
-  if (reportProject.status === "BLOCK_DELIVERY" || reportProject.status === "PROJECT_CONTEXT_FAILED") {
+  if (!blockedBy && (reportProject.status === "BLOCK_DELIVERY" || reportProject.status === "PROJECT_CONTEXT_FAILED")) {
     blockedBy = "auditProject";
     errorCode = reportProject.status === "PROJECT_CONTEXT_FAILED"
       ? "PROJECT_CONTEXT_FAILED"
@@ -295,6 +305,7 @@ export function evaluateProjectQualityGate(
     blockedBy,
     errorCode,
     reasons,
+    auditNiche: reportNiche,
     auditProject: reportProject,
     auditRules: reportRules,
     auditLayers: layerCheck,

@@ -30,6 +30,7 @@ import { auditRender, type RenderAuditReport } from "./project-render-auditor";
 import { detectNiche } from "./niche-library.server";
 import { auditUIBlueprint, renderUIBlueprint, type UIBlueprintAudit } from "./project-ui-blueprint";
 import { renderProjectFromNiche } from "./project-render-engine";
+import { validateRuntimeExperience, type RuntimeAudit } from "./project-runtime-intelligence";
 
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",
@@ -59,6 +60,22 @@ export const BLOCKING_CODES = new Set<string>([
   "WRONG_NAVIGATION_LAYOUT",
   "GENERIC_UI",
   "CROSS_NICHE_UI",
+  "RUNTIME_NAVIGATION_FAILED",
+  "BROKEN_ROUTE",
+  "CRUD_INCOMPLETE",
+  "INVALID_KPI",
+  "INVALID_CHART",
+  "EMPTY_STATE_MISSING",
+  "RESPONSIVE_FAILED",
+  "AUTH_FLOW_FAILED",
+  "ORPHAN_COMPONENT",
+  "ORPHAN_PAGE",
+  "ORPHAN_ENTITY",
+  "BROKEN_MENU",
+  "INVALID_PERMISSION",
+  "INVALID_SESSION",
+  "PERFORMANCE_FAILED",
+  "DATABASE_INCONSISTENT",
 ]);
 
 
@@ -73,6 +90,7 @@ export type QualityGateResult = {
   auditLayers: SaaSLayersAudit;
   auditRender: RenderAuditReport;
   auditUI: UIBlueprintAudit;
+  auditRuntime: RuntimeAudit;
   diagnostic: DiagnosticReport;
 };
 
@@ -330,6 +348,18 @@ export function evaluateProjectQualityGate(
     }
   }
 
+  // 7) validateRuntimeExperience — Marco 4: simulação de uso
+  let runtimeReport: RuntimeAudit = { status: "APPROVED", errorCode: null, criticalErrors: [], checks: [], score: 100 };
+  if (nichePack) {
+    const projectForRuntime = renderUIBlueprint(nichePack, renderProjectFromNiche(nichePack));
+    runtimeReport = validateRuntimeExperience(nichePack, projectForRuntime);
+    if (!blockedBy && runtimeReport.status === "BLOCK_DELIVERY") {
+      blockedBy = "auditRuntime";
+      errorCode = runtimeReport.errorCode ?? "RUNTIME_NAVIGATION_FAILED";
+      reasons.push(...runtimeReport.criticalErrors);
+    }
+  }
+
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
     blockedBy = "diagnoseCreator";
     errorCode = "BLUEPRINT_INCOMPLETE";
@@ -347,6 +377,7 @@ export function evaluateProjectQualityGate(
     auditLayers: layerCheck,
     auditRender: renderReport,
     auditUI: uiReport,
+    auditRuntime: runtimeReport,
     diagnostic,
   };
 }

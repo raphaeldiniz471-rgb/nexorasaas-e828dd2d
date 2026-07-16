@@ -324,7 +324,7 @@ export async function brainInfer(input: BrainInferInput): Promise<BrainInferResu
   const inferenceId = (inserted as { id: string } | null)?.id ?? "";
 
   try {
-    const outputs = await executeSpecialists(input.task, plan.selectedBrains, input.userId);
+    const outputs = await executeSpecialists(input.task, plan.selectedBrains, input.userId, (input.meta?.niche as string | undefined) ?? null);
     const { text, quality } = await unifyResponse(input.task, outputs, input.userId);
     const latencyMs = Date.now() - started;
 

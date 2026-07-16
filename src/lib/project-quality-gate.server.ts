@@ -54,6 +54,7 @@ export type QualityGateResult = {
   blockedBy: string | null;      // nome do auditor que bloqueou
   errorCode: string | null;      // primeiro código crítico encontrado
   reasons: string[];
+  auditNiche: NicheAuditReport;
   auditProject: AuditReport;
   auditRules: RulesAuditReport;
   auditLayers: SaaSLayersAudit;

@@ -1,25 +1,21 @@
 /**
- * VALIDADOR DE COERÊNCIA POR NICHO — a Biblioteca Oficial de Nichos é tratada
- * como BASE DE CONHECIMENTO (recomendações), não como contrato rígido.
+ * VALIDADOR SEMÂNTICO POR NICHO — a Biblioteca Oficial é BASE DE CONHECIMENTO,
+ * não contrato. O validador avalia COERÊNCIA por peso semântico, aceitando
+ * sinônimos, plurais e reorganizações. Não exige nomes literais.
  *
- * O validador NÃO exige nomes exatos de módulos/entidades/páginas.
- * Valida apenas:
- *   1. Estrutura mínima de todo SaaS: landing + auth + dashboard.
- *   2. Coerência semântica com o nicho (fuzzy match por palavra-raiz).
- *   3. Ausência de contaminação evidente de outros nichos.
- *   4. Volume mínimo e páginas com sections reais.
- *
- * Sinônimos, variações e reorganizações do usuário são aceitos livremente.
+ * Bloqueia apenas:
+ *   1. Estrutura mínima do SaaS: landing "/" + /login + /signup + /dashboard.
+ *   2. Baixa aderência semântica ao nicho (soma de pesos < mínimo).
+ *   3. Contaminação forte de outro nicho (>=4 conceitos estranhos).
+ *   4. Páginas vazias em excesso / navegação órfã / volume mínimo.
  */
 import { NICHE_LIBRARY, type NichePack } from "./niche-library.server";
 
 type LoosePage = { slug?: string; title?: string; type?: string; sections?: unknown[] };
 type LooseNav = { route?: string; label?: string };
-type LooseEntity = { name?: string };
-type LooseModule = { name?: string };
 type LooseSpec = {
-  entities?: LooseEntity[];
-  modules?: LooseModule[];
+  entities?: Array<{ name?: string }>;
+  modules?: Array<{ name?: string }>;
   pages?: LoosePage[];
   navigation?: LooseNav[];
   blueprint?: { pages?: LoosePage[]; kpis?: string[] };
@@ -28,15 +24,15 @@ type LooseSpec = {
 const norm = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 
-/** raiz simples: remove sufixos comuns pt-br para casar variantes (aluno/alunos, treino/treinos). */
+/** raiz simples pt-br: casa aluno/alunos, treino/treinos, exercicio/exercicios. */
 const stem = (s: string) => {
   const n = norm(s);
-  return n.replace(/(coes|coes|coess|coess|oes|ies|es|ais|eis|ois|us|s)$/g, "").slice(0, Math.max(4, n.length - 2));
+  const r = n.replace(/(coes|oes|ies|ais|eis|ois|us|es|s)$/g, "");
+  return r.length >= 4 ? r : n;
 };
 
-/** um termo do nicho "casa" com o texto do spec quando qualquer raiz aparece como substring. */
-const fuzzyContains = (haystack: string, needle: string) => {
-  const st = stem(needle);
+const has = (haystack: string, term: string) => {
+  const st = stem(term);
   return st.length >= 3 && haystack.includes(st);
 };
 
@@ -46,6 +42,21 @@ export type NicheValidation = {
   gaps: string[];
   suggestions: string[];
 };
+
+/** conceitos com peso derivados do NichePack (referência, não obrigação). */
+function conceptWeights(pack: NichePack): Array<{ term: string; weight: number }> {
+  const high = pack.entities.map((t) => ({ term: t, weight: 3 }));
+  const midMods = pack.modules.map((t) => ({ term: t, weight: 2 }));
+  const midKpi = pack.kpis.map((t) => ({ term: t, weight: 2 }));
+  const low = pack.pages.map((p) => ({ term: p.slug.replace(/^\//, ""), weight: 1 }));
+  const seen = new Set<string>();
+  return [...high, ...midMods, ...midKpi, ...low].filter((c) => {
+    const k = stem(c.term);
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
 
 export function validateSpecAgainstNiche(spec: LooseSpec, pack: NichePack): NicheValidation {
   const gaps: string[] = [];
@@ -59,62 +70,60 @@ export function validateSpecAgainstNiche(spec: LooseSpec, pack: NichePack): Nich
   const kpisText = (spec.blueprint?.kpis ?? []).map((k) => norm(k)).join(" ");
   const fullText = [pagesText, entitiesText, modulesText, kpisText].join(" ");
 
-  // 1) Estrutura mínima de SaaS: landing + auth (login/signup) + dashboard.
+  // 1) Estrutura mínima de SaaS.
   const hasLanding = pageSlugs.has(norm("/")) || pages.some((p) => /land|home|inicio/i.test(p?.type ?? ""));
   const hasLogin = pageSlugs.has(norm("/login")) || /login|entrar/.test(pagesText);
   const hasSignup = pageSlugs.has(norm("/signup")) || /signup|cadastro|registro/.test(pagesText);
   const hasDashboard = pageSlugs.has(norm("/dashboard")) || /dashboard|painel/.test(pagesText);
-
-  if (!hasLanding) { gaps.push("Landing ausente"); suggestions.push("Adicione a página raiz '/' (landing pública)."); }
+  if (!hasLanding) { gaps.push("Landing '/' ausente"); suggestions.push("Adicione a landing pública em '/'."); }
   if (!hasLogin) { gaps.push("Login ausente"); suggestions.push("Adicione '/login'."); }
   if (!hasSignup) { gaps.push("Cadastro ausente"); suggestions.push("Adicione '/signup'."); }
-  if (!hasDashboard) { gaps.push("Dashboard ausente"); suggestions.push("Adicione '/dashboard' para a área autenticada."); }
+  if (!hasDashboard) { gaps.push("Dashboard ausente"); suggestions.push("Adicione '/dashboard'."); }
 
-  // 2) Coerência com o nicho — pelo menos 2 conceitos recomendados devem aparecer
-  //    (fuzzy: aceita sinônimos, plurais e reorganizações).
-  const recommended = [...pack.entities, ...pack.modules, ...pack.pages.map((p) => p.slug)];
-  const hits = recommended.filter((r) => fuzzyContains(fullText, r)).length;
-  const minHits = Math.min(2, Math.ceil(recommended.length / 6));
-  if (hits < minHits) {
-    gaps.push(`Baixa aderência ao nicho ${pack.label} (${hits} conceitos reconhecidos).`);
-    suggestions.push(`Inclua conceitos coerentes com o nicho — referência: ${pack.entities.slice(0, 6).join(", ")}. Sinônimos são aceitos.`);
+  // 2) Aderência semântica por peso (sinônimos/plurais aceitos via stem).
+  const concepts = conceptWeights(pack);
+  const totalWeight = concepts.reduce((a, c) => a + c.weight, 0);
+  const matchedWeight = concepts.filter((c) => has(fullText, c.term)).reduce((a, c) => a + c.weight, 0);
+  const minRequired = Math.max(6, Math.round(totalWeight * 0.25));
+  if (matchedWeight < minRequired) {
+    gaps.push(`Baixa aderência ao nicho ${pack.label} (peso ${matchedWeight}/${minRequired}).`);
+    suggestions.push(
+      `Aproxime-se do domínio — conceitos comuns (sinônimos aceitos): ${pack.entities.slice(0, 5).join(", ")}, ${pack.modules.slice(0, 3).join(", ")}.`,
+    );
   }
 
-  // 3) Contaminação — termos fortes de OUTRO nicho aparecendo aqui.
-  const otherPacks = NICHE_LIBRARY.filter((p) => p.key !== pack.key);
-  const ownTerms = new Set(recommended.map(stem));
+  // 3) Contaminação forte de outro nicho.
+  const ownStems = new Set(concepts.map((c) => stem(c.term)));
   const contamination: string[] = [];
-  for (const other of otherPacks) {
-    const strongTerms = [...other.entities, ...other.modules].filter((t) => !ownTerms.has(stem(t)));
-    const foreignHits = strongTerms.filter((t) => fuzzyContains(fullText, t));
-    if (foreignHits.length >= 3) contamination.push(`${other.label} (${foreignHits.slice(0, 3).join(", ")})`);
+  for (const other of NICHE_LIBRARY) {
+    if (other.key === pack.key) continue;
+    const foreign = [...other.entities, ...other.modules]
+      .filter((t) => !ownStems.has(stem(t)))
+      .filter((t) => has(fullText, t));
+    if (foreign.length >= 4) contamination.push(`${other.label} (${foreign.slice(0, 3).join(", ")})`);
   }
   if (contamination.length) {
     gaps.push(`Contaminação de outros nichos: ${contamination.slice(0, 2).join(" · ")}`);
-    suggestions.push("Remova entidades/módulos que pertencem a outros domínios e mantenha o foco do nicho detectado.");
+    suggestions.push("Remova entidades/módulos de outros domínios; mantenha o foco do nicho detectado.");
   }
 
-  // 4) Páginas com sections reais.
+  // 4) Integridade estrutural.
   const emptyPages = pages.filter((p) => !(p?.sections ?? []).length).map((p) => p?.slug ?? "?");
-  if (emptyPages.length > Math.max(2, Math.floor(pages.length * 0.2))) {
+  if (emptyPages.length > Math.max(3, Math.floor(pages.length * 0.25))) {
     gaps.push(`Muitas páginas sem seções: ${emptyPages.slice(0, 6).join(", ")}`);
-    suggestions.push("Toda página listada deve ter ao menos 2 sections coerentes com sua função.");
+    suggestions.push("Toda página deve ter ao menos 2 sections coerentes.");
   }
-
-  // 5) Rotas de navegação órfãs (integridade estrutural).
   const orphanNav = (spec.navigation ?? [])
     .map((n) => (n?.route ?? "").toString())
     .filter((r) => r && !pageSlugs.has(norm(r)));
   if (orphanNav.length >= 3) {
     gaps.push(`Rotas de navegação sem página: ${orphanNav.slice(0, 6).join(", ")}`);
-    suggestions.push("Toda entrada em navigation.route deve ter uma page.slug equivalente.");
+    suggestions.push("Toda navigation.route precisa de uma page.slug equivalente.");
   }
-
-  // 6) Volume mínimo — evita SaaS raso.
-  const minPages = pack.entities.length >= 8 ? 20 : 12;
+  const minPages = pack.entities.length >= 8 ? 18 : 12;
   if (pages.length < minPages) {
     gaps.push(`Volume insuficiente: ${pages.length} páginas (mínimo ${minPages}).`);
-    suggestions.push(`Adicione páginas coerentes com o nicho até totalizar ao menos ${minPages}.`);
+    suggestions.push(`Adicione páginas coerentes até totalizar ao menos ${minPages}.`);
   }
 
   const totalChecks = 6;
@@ -127,11 +136,11 @@ export function validationToRetryDirective(v: NicheValidation, pack: NichePack):
   if (v.ok) return "";
   return [
     `═══ AJUSTES DE COERÊNCIA — nicho ${pack.label} ═══`,
-    "A versão anterior precisa de ajustes. A Biblioteca de Nichos é uma REFERÊNCIA — sinônimos e variações são aceitos.",
-    "Corrija apenas os pontos abaixo, preservando o restante:",
+    "A Biblioteca de Nichos é REFERÊNCIA (base de conhecimento), não contrato. Sinônimos, plurais e reorganizações são aceitos.",
+    "Corrija SOMENTE os pontos abaixo, preservando o restante do projeto:",
     ...v.gaps.map((g) => `- ${g}`),
     "SUGESTÕES:",
     ...v.suggestions.map((s) => `- ${s}`),
-    "Não é necessário reproduzir literalmente os nomes recomendados; basta ser coerente com o domínio.",
+    "Não reproduza nomes literais — mantenha coerência semântica com o domínio.",
   ].join("\n");
 }

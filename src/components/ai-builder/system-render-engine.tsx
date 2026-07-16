@@ -941,22 +941,7 @@ function SpecDrivenPublicShell({
           {headerCta}
         </div>
       </header>
-      <main className="mx-auto max-w-7xl space-y-16 px-5 py-12 md:space-y-24 md:py-20">
-        {currentPage && (
-          <div className="animate-fade-in">
-            <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: textMuted }}>
-              <span className="inline-block h-px w-8" style={{ background: `linear-gradient(90deg, ${primary}, transparent)` }} />
-              {niche || "Página"}
-            </div>
-            <h1
-              className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl"
-              style={{ backgroundImage: `linear-gradient(135deg, ${text} 30%, ${accent})`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}
-            >
-              {currentPage.title}
-            </h1>
-            {heroCta}
-          </div>
-        )}
+      <main className="mx-auto max-w-7xl space-y-16 px-5 pb-12 md:space-y-24 md:pb-20">
         {(currentPage?.sections ?? []).map((sec, i) => (
           <div key={`${currentPage?.slug}-${i}`} className="animate-fade-in" style={{ animationDelay: `${Math.min(i, 6) * 60}ms`, animationFillMode: "both" }}>
             <SectionRenderer {...rendererProps} section={sec} />

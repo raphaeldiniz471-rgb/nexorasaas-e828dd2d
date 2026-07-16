@@ -163,6 +163,15 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
   // Landing pública separada do dashboard (nunca colapsar).
   if (t === "landing" || slug === "" || slug === "home" || slug === "index" ||
       slug === "landing" || slug === "inicio") {
+    if (slug === "planos" || slug === "pricing") {
+      return [
+        { kind: "hero", title: "Planos" } as Section,
+        { kind: "pricing", title: "Planos e preços" } as Section,
+        { kind: "faq", title: "Perguntas frequentes" } as Section,
+        { kind: "cta", title: "Criar conta", props: { href: "/signup" } } as Section,
+        { kind: "footer", title: "" } as Section,
+      ];
+    }
     const L = niche?.landing;
     const heroTitle = L?.heroTitle ?? page.title;
     const heroSubtitle = L?.heroSubtitle;
@@ -177,7 +186,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       { kind: "pricing", title: "Planos" } as Section,
       { kind: "faq", title: "Perguntas frequentes",
         ...(L?.faq?.length ? { props: { items: L.faq } } : {}) } as Section,
-      { kind: "cta", title: "Criar conta" } as Section,
+      { kind: "cta", title: "Criar conta", props: { href: "/signup", primaryCta: { label: "Criar conta", href: "/signup" }, secondaryCta: { label: "Entrar", href: "/login" } } } as Section,
       { kind: "footer", title: "" } as Section,
     ];
   }

@@ -297,6 +297,17 @@ export function runSaasPipeline(
   });
 
   let spec = (initialSpec ?? {}) as Record<string, unknown>;
+
+  // Presentation-layer: garante que a landing enxergue o nicho vindo do prompt,
+  // mesmo quando o NichePack (Niche Library) não bate 1:1. Não altera detecção
+  // de intenção nem estrutura interna — apenas alimenta o composer.
+  const saasNiche = detectSaasNiche(prompt);
+  if (saasNiche) {
+    const intention = (spec.intention ?? {}) as Record<string, unknown>;
+    if (!intention.niche) intention.niche = saasNiche.slug;
+    spec.intention = intention;
+  }
+
   spec = frontendAgent(spec, knowledge);
   reports.push({ agent: "frontend", ok: true, notes: ["composeUI aplicado (M→A→P)"] });
 
@@ -327,6 +338,25 @@ export function runSaasPipeline(
     ok: gate.ok,
     notes: gate.ok ? ["SaaS Quality Gate aprovado"] : gate.errors,
   });
+
+  // SAAS_PRESENTATION_PAGE_QUALITY — auditoria informativa da landing.
+  // NÃO bloqueia entrega; apenas anexa relatório para observabilidade.
+  try {
+    const bp2 = (spec as { blueprint?: { pages?: Array<{ slug?: string; sections?: unknown[] }> } }).blueprint;
+    const landing = bp2?.pages?.find((p) => (p.slug ?? "") === "" || p.slug === "home");
+    const sections = (landing?.sections ?? []) as Array<{ kind: string; title?: string; props?: Record<string, unknown> }>;
+    const presentation = auditSaaSPresentationPage(sections, { nicheSlug: saasNiche?.slug ?? null });
+    reports.push({
+      agent: "quality_gate",
+      ok: presentation.ok,
+      notes: presentation.ok
+        ? [`SAAS_PRESENTATION_PAGE_QUALITY=PASS (${presentation.imageCount} imagens)`]
+        : [`SAAS_PRESENTATION_PAGE_QUALITY=NEEDS_IMPROVEMENT`, ...presentation.errors],
+      meta: { presentation },
+    });
+  } catch (e) {
+    console.warn("[saas-pipeline] presentation audit falhou:", (e as Error).message);
+  }
 
   return {
     status: gate.ok ? "APPROVED" : "BLOCK_DELIVERY",

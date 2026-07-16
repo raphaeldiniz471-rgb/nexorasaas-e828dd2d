@@ -679,7 +679,7 @@ useEffect(() => {
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div key={currentPage?.slug ?? "home"} className="mx-auto max-w-7xl px-6 py-8 space-y-8 animate-in fade-in slide-in-from-bottom-1 duration-500">
-            {currentPage && (
+            {currentPage && !(readOnly && (currentPage.slug ?? "") === "") && (
               <div>
                 {currentPage.module && (
                   <div className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.16em]" style={{ color: textMuted }}>{currentPage.module}</div>
@@ -690,6 +690,7 @@ useEffect(() => {
                 )}
               </div>
             )}
+
 
             {(currentPage?.sections ?? []).map((sec, i) => (
               <SectionRenderer

@@ -250,7 +250,10 @@ export function auditProject(input: AuditInput): AuditReport {
     });
     if (wrongVisual) pushCritical("WRONG_VISUAL_CONTEXT", `Imagens fora do contexto de ${blueprint.label}.`);
 
-    // ETAPA 4b — Contaminação cruzada: tokens de OUTRO nicho aparecem no projeto atual.
+    // ETAPA 4b — Contaminação cruzada (validação SEMÂNTICA, não estrutural).
+    // A Niche Library é orientação; só bloqueia quando o projeto claramente
+    // pertence a OUTRO nicho — não quando compartilha vocabulário genérico
+    // (planos, benefícios, caixa, ficha, cadastro, faturamento, etc.).
     const haystack = [
       (input.modules ?? []).join(" "),
       (input.dashboardMetrics ?? []).join(" "),
@@ -259,8 +262,19 @@ export function auditProject(input: AuditInput): AuditReport {
       (input.copy ?? []).join(" "),
     ].join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-    // Tokens que aparecem em >=2 blueprints são genéricos (pagamentos, faturamento,
-    // clientes, agenda, etc.) — não contam como contaminação.
+    // Vocabulário comum de qualquer SaaS (landing, auth, pagamentos, gestão).
+    // Nunca conta como contaminação, mesmo se aparecer em um único blueprint.
+    const GENERIC_SAAS_VOCAB = new Set<string>([
+      "planos", "plano", "precos", "preco", "pricing", "beneficios", "beneficio",
+      "cadastro", "cadastros", "login", "signup", "conta", "contas", "usuario", "usuarios",
+      "cliente", "clientes", "faturamento", "financeiro", "pagamentos", "pagamento",
+      "caixa", "fechamento", "recebimentos", "recibos", "relatorio", "relatorios",
+      "agenda", "agendamento", "agendamentos", "notificacoes", "notificacao",
+      "ficha", "fichas", "cardapio", "produto", "produtos", "estoque",
+      "dashboard", "painel", "metricas", "metrica",
+    ]);
+
+    // Tokens que aparecem em >=2 blueprints também são genéricos.
     const tokenFreq = new Map<string, number>();
     for (const bp of Object.values(SAAS_NICHE_BLUEPRINTS)) {
       const bpTokens = new Set(
@@ -275,6 +289,10 @@ export function auditProject(input: AuditInput): AuditReport {
 
     for (const [slug, other] of Object.entries(SAAS_NICHE_BLUEPRINTS)) {
       if (slug === blueprint.slug) continue;
+      // Identidade do nicho estrangeiro: slug + raízes do label.
+      const identityTokens = new Set(
+        [other.slug, ...wordsOf(other.label)].filter((t) => t.length >= 4),
+      );
       const otherTokens = [
         other.slug, other.label,
         ...other.modules.map((m) => m.name),
@@ -282,9 +300,16 @@ export function auditProject(input: AuditInput): AuditReport {
         ...other.dashboardMetrics,
       ]
         .flatMap(wordsOf)
-        .filter((t) => t.length >= 4 && (tokenFreq.get(t) ?? 0) === 1);
+        .filter((t) =>
+          t.length >= 4 &&
+          (tokenFreq.get(t) ?? 0) === 1 &&
+          !GENERIC_SAAS_VOCAB.has(t),
+        );
       const foreign = Array.from(new Set(otherTokens.filter((t) => new RegExp(`\\b${t}\\b`).test(haystack))));
-      if (foreign.length >= 2) {
+      // Só bloqueia quando existe um marcador de IDENTIDADE do outro nicho
+      // (pets/tutor/vacina, barbeiro/corte, cardapio+mesa etc.) + volume mínimo.
+      const hasIdentity = foreign.some((t) => identityTokens.has(t));
+      if (hasIdentity && foreign.length >= 3) {
         pushCritical(
           "CROSS_NICHE_CONTAMINATION",
           `Projeto contém termos do nicho ${other.label} (${foreign.slice(0, 5).join(", ")}) — nicho atual é ${blueprint.label}.`,

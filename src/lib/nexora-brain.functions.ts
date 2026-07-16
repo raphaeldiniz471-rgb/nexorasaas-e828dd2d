@@ -232,3 +232,24 @@ export const brainLiveFlow = createServerFn({ method: "GET" })
       providers,
     };
   });
+
+/* ═══════ Biblioteca Oficial de Nichos (viewer read-only) ═══════ */
+export const nicheLibraryList = createServerFn({ method: "GET" })
+  .middleware([requireVerifiedAuth])
+  .handler(async ({ context }) => {
+    await ensureOwner(context.userId);
+    const { NICHE_LIBRARY, NICHE_CATEGORY_LABELS, listNichesByCategory } =
+      await import("@/lib/niche-library.server");
+    const byCat = listNichesByCategory();
+    return {
+      total: NICHE_LIBRARY.length,
+      categories: NICHE_CATEGORY_LABELS,
+      byCategory: Object.fromEntries(
+        Object.entries(byCat).map(([k, arr]) => [
+          k,
+          arr.map((n) => ({ key: n.key, label: n.label, category: n.category ?? "outros" })),
+        ]),
+      ),
+      niches: NICHE_LIBRARY,
+    };
+  });

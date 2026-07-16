@@ -11,11 +11,12 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Brain, Activity, BookOpen, Sparkles, Cpu, History, ShieldCheck, Loader2, Trash2, Plus, Network, ChevronDown } from "lucide-react";
+import { Brain, Activity, BookOpen, Sparkles, Cpu, History, ShieldCheck, Loader2, Trash2, Plus, Network, ChevronDown, Library } from "lucide-react";
 import { ownerCheck } from "@/lib/owner.functions";
 import {
   brainOverview, brainMemory, brainRulesList, brainRuleCreate,
   brainRuleToggle, brainRuleDelete, brainAIMonitor, brainAIToggle, brainHistory,
+  nicheLibraryList,
 } from "@/lib/nexora-brain.functions";
 import { SUB_BRAINS } from "@/lib/sub-brains-catalog";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
@@ -64,6 +65,7 @@ function BrainContent() {
           <TabsTrigger value="training" className="gap-1.5"><Sparkles className="h-3.5 w-3.5" /> Treinamento</TabsTrigger>
           <TabsTrigger value="subbrains" className="gap-1.5"><Network className="h-3.5 w-3.5" /> Subcérebros</TabsTrigger>
           <TabsTrigger value="ai" className="gap-1.5"><Cpu className="h-3.5 w-3.5" /> IAs</TabsTrigger>
+          <TabsTrigger value="library" className="gap-1.5"><Library className="h-3.5 w-3.5" /> Biblioteca de Nichos</TabsTrigger>
           <TabsTrigger value="history" className="gap-1.5"><History className="h-3.5 w-3.5" /> Evolução</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="mt-4"><OverviewTab /></TabsContent>
@@ -71,6 +73,7 @@ function BrainContent() {
         <TabsContent value="training" className="mt-4"><TrainingTab /></TabsContent>
         <TabsContent value="subbrains" className="mt-4"><SubBrainsTab /></TabsContent>
         <TabsContent value="ai" className="mt-4"><AITab /></TabsContent>
+        <TabsContent value="library" className="mt-4"><NicheLibraryTab /></TabsContent>
         <TabsContent value="history" className="mt-4"><HistoryTab /></TabsContent>
       </Tabs>
     </div>
@@ -449,5 +452,149 @@ function SubBrainsTab() {
         </Card>
       </div>
     </div>
+  );
+}
+
+/* ============================ BIBLIOTECA DE NICHOS ============================ */
+function NicheLibraryTab() {
+  const q = useQuery({ queryKey: ["niche-library"], queryFn: useServerFn(nicheLibraryList) });
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [filter, setFilter] = useState("");
+
+  if (q.isLoading) return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />;
+  if (!q.data) return <div className="text-sm text-muted-foreground">Sem dados.</div>;
+
+  const { categories, byCategory, niches, total } = q.data as any;
+  const f = filter.toLowerCase();
+  const selected = niches.find((n: any) => n.key === selectedKey) ?? niches[0];
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+      <Card className="p-3 h-fit">
+        <div className="flex items-center gap-2 mb-2">
+          <Library className="h-4 w-4 text-primary" />
+          <div className="font-medium text-sm">Nichos cadastrados</div>
+          <Badge variant="secondary" className="ml-auto">{total}</Badge>
+        </div>
+        <Input placeholder="Pesquisar nicho..." value={filter} onChange={(e) => setFilter(e.target.value)} className="mb-2 h-8" />
+        <ScrollArea className="h-[540px] pr-2">
+          {Object.entries(categories).map(([catKey, catLabel]) => {
+            const items = (byCategory[catKey] ?? []).filter((n: any) =>
+              !f || n.label.toLowerCase().includes(f) || n.key.toLowerCase().includes(f),
+            );
+            if (items.length === 0) return null;
+            return (
+              <div key={catKey} className="mb-3">
+                <div className="text-[10px] uppercase tracking-wider text-muted-foreground px-1 mb-1">{catLabel as string}</div>
+                <div className="space-y-0.5">
+                  {items.map((n: any) => (
+                    <button
+                      key={n.key}
+                      onClick={() => setSelectedKey(n.key)}
+                      className={`w-full text-left text-sm rounded-md px-2 py-1.5 transition-colors ${
+                        (selected?.key === n.key) ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted"
+                      }`}
+                    >
+                      {n.label}
+                      <span className="ml-1 text-[10px] text-muted-foreground">/{n.key}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </ScrollArea>
+      </Card>
+
+      <Card className="p-4">
+        {selected ? <NicheDetail niche={selected} categoryLabel={(categories as any)[selected.category ?? "outros"]} /> : (
+          <div className="text-sm text-muted-foreground">Selecione um nicho.</div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function NicheDetail({ niche, categoryLabel }: { niche: any; categoryLabel: string }) {
+  const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+    <div className="mb-4">
+      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">{title}</div>
+      <div className="text-sm">{children}</div>
+    </div>
+  );
+  const Chips = ({ items }: { items?: string[] }) => (
+    <div className="flex flex-wrap gap-1">{(items ?? []).map((s, i) => <Badge key={i} variant="secondary" className="text-[10px] font-normal">{s}</Badge>)}</div>
+  );
+
+  return (
+    <ScrollArea className="h-[560px] pr-2">
+      <div className="flex items-start gap-3 mb-3">
+        <div>
+          <div className="text-lg font-semibold">{niche.label}</div>
+          <div className="text-xs text-muted-foreground">/{niche.key} · {categoryLabel}</div>
+        </div>
+        <Badge variant="outline" className="ml-auto">Ativo</Badge>
+      </div>
+
+      {niche.description && <Section title="Descrição">{niche.description}</Section>}
+      {niche.audience && <Section title="Público-alvo">{niche.audience}</Section>}
+      {niche.objective && <Section title="Objetivo do sistema">{niche.objective}</Section>}
+      {niche.mainFlow && <Section title="Fluxo principal">{niche.mainFlow.join(" → ")}</Section>}
+
+      {niche.landing && (
+        <Section title="Landing Page">
+          <div className="space-y-2">
+            {niche.landing.hero && (
+              <div className="rounded-md border p-2">
+                <div className="font-medium">{niche.landing.hero.headline}</div>
+                <div className="text-xs text-muted-foreground">{niche.landing.hero.subheadline}</div>
+                <div className="mt-1 text-xs"><Badge variant="default" className="mr-1">{niche.landing.hero.ctaPrimary}</Badge>{niche.landing.hero.ctaSecondary && <Badge variant="outline">{niche.landing.hero.ctaSecondary}</Badge>}</div>
+              </div>
+            )}
+            {niche.landing.benefits && <div><div className="text-xs font-medium">Benefícios</div><Chips items={niche.landing.benefits} /></div>}
+            {niche.landing.howItWorks && <div><div className="text-xs font-medium">Como funciona</div><Chips items={niche.landing.howItWorks} /></div>}
+            {niche.landing.plans && <div><div className="text-xs font-medium">Planos</div><Chips items={niche.landing.plans} /></div>}
+            {niche.landing.faq && (
+              <div><div className="text-xs font-medium mb-1">FAQ</div>
+                {niche.landing.faq.map((f: any, i: number) => (
+                  <div key={i} className="text-xs mb-1"><span className="font-medium">{f.q}</span> — {f.a}</div>
+                ))}
+              </div>
+            )}
+            {niche.landing.cta && <div className="text-xs italic">"{niche.landing.cta}"</div>}
+          </div>
+        </Section>
+      )}
+
+      {niche.auth && (
+        <Section title="Autenticação">
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div><span className="font-medium">Login:</span> {niche.auth.loginFields.join(", ")}</div>
+            <div><span className="font-medium">Cadastro:</span> {niche.auth.signupFields.join(", ")}</div>
+          </div>
+        </Section>
+      )}
+
+      <Section title="Dashboard — KPIs"><Chips items={niche.kpis} /></Section>
+      <Section title="Módulos"><Chips items={niche.modules} /></Section>
+      <Section title="Navegação"><Chips items={niche.navigation} /></Section>
+      <Section title="Entidades (banco)"><Chips items={niche.entities} /></Section>
+
+      {niche.userTypes && <Section title="Tipos de usuários"><Chips items={niche.userTypes} /></Section>}
+      {niche.permissions && <Section title="Permissões"><Chips items={niche.permissions} /></Section>}
+      {niche.businessRules && <Section title="Regras de negócio"><Chips items={niche.businessRules} /></Section>}
+
+      <Section title="Páginas">
+        <div className="space-y-1">
+          {niche.pages.map((p: any, i: number) => (
+            <div key={i} className="text-xs"><Badge variant="outline" className="mr-1">{p.type}</Badge><span className="font-mono">{p.slug}</span> · {p.sections.join(", ")}</div>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Integrações"><Chips items={niche.integrations} /></Section>
+      <Section title="Estilo">mood: {niche.mood} · font: {niche.font} · density: {niche.density}</Section>
+      {niche.imageStrategy && <Section title="Estratégia de imagens">{niche.imageStrategy}</Section>}
+    </ScrollArea>
   );
 }

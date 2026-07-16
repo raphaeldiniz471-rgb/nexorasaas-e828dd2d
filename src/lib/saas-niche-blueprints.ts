@@ -203,9 +203,31 @@ export function detectNiche(prompt: string): NicheBlueprint | null {
 const NICHE_CONTENT: Record<string, { landing: NicheLanding; seed: NicheSeed[] }> = {
   veterinaria: {
     landing: {
+      hero: {
+        headline: "Sua clínica veterinária no controle: menos papel, mais tempo com os pets.",
+        subheadline: "Prontuário digital, agenda, vacinação e financeiro em uma única plataforma feita para veterinários.",
+        image: "https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?w=2400&q=90&auto=format&fit=crop",
+      },
       heroSubtitle: "Sistema completo para clínicas veterinárias: pets, tutores, vacinas, consultas e prontuário em um só lugar.",
+      pain: "Fichas em papel se perdem, tutores esquecem vacinas e o financeiro da clínica escorre pelas mãos.",
+      promise: "Todo pet com prontuário completo, todo tutor lembrado da vacina, todo atendimento faturado.",
+      transformation: "Em uma semana sua clínica opera sem papel — com agenda cheia, retornos previsíveis e receita mensurada.",
+      differentiators: [
+        "Prontuário clínico completo por pet, com histórico de vacinas, exames e medicações",
+        "Lembrete automático de vacina e retorno via WhatsApp para o tutor",
+        "Agenda multi-veterinário com bloqueio de horários e teleconsulta",
+        "Financeiro clínico com faturamento por atendimento e conciliação",
+      ],
       benefits: ["Prontuário digital do pet", "Lembrete automático de vacinas", "Agenda unificada de consultas", "Financeiro clínico integrado"],
       features: ["Ficha completa do pet", "Agenda de veterinários", "Vacinação e retornos", "Estoque de medicamentos", "Relatórios clínicos"],
+      socialProof: [
+        { author: "Dra. Camila Duarte", role: "Veterinária — Clínica Amigo Pet", quote: "Reduzi 80% do tempo com papelada e nunca mais perdi um retorno de vacina." },
+        { author: "Dr. Rodrigo Meira", role: "Sócio — VetCenter", quote: "Consegui abrir a segunda unidade porque a operação parou de depender de mim." },
+        { author: "Dra. Beatriz Antunes", role: "Veterinária autônoma", quote: "Meus tutores adoram o lembrete automático — o índice de retorno subiu muito." },
+      ],
+      benefitsImage: "https://images.unsplash.com/photo-1584134239909-eb4800257d6a?w=2400&q=90&auto=format&fit=crop",
+      featuresImage: "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=2400&q=90&auto=format&fit=crop",
+      cta: "Ativar minha clínica em 5 minutos",
       faq: ["Consigo migrar meus pets cadastrados?", "Tem alerta de vacina para o tutor?", "Funciona com mais de uma unidade?"],
     },
     seed: [

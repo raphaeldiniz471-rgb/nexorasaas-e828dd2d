@@ -40,7 +40,12 @@ export const BLOCKING_CODES = new Set<string>([
   "PROJECT_CONTEXT_FAILED",
   "CROSS_NICHE_CONTAMINATION",
   "FORBIDDEN_PRIMARY_CTA",
+  "CTA_SIGNUP_ROUTE_INVALID",
+  "CTA_LOGIN_ROUTE_INVALID",
+  "LANDING_IS_DASHBOARD",
+  "DASHBOARD_NOT_GATED",
 ]);
+
 
 export type QualityGateResult = {
   approved: boolean;

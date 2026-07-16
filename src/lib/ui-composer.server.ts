@@ -165,9 +165,11 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
   if (t === "landing" || slug === "" || slug === "home" || slug === "index" ||
       slug === "landing" || slug === "inicio") {
     const images = pickNicheImages(niche?.slug ?? niche?.label ?? category);
+    // Rótulo comercial do nicho (sem prefixos "SaaS de").
+    const nicheLabel = niche?.label?.replace(/^SaaS( de| para| Veterinário)?\s*/i, "").trim() || "";
     if (slug === "planos" || slug === "pricing") {
       return [
-        { kind: "hero", title: "Planos",
+        { kind: "hero", title: nicheLabel ? `Escolha o plano ideal para sua ${nicheLabel}` : "Escolha o plano ideal para o seu negócio",
           ...(images.hero ? { props: { image: images.hero } } : {}) } as Section,
         { kind: "pricing", title: "Planos e preços" } as Section,
         { kind: "faq", title: "Perguntas frequentes" } as Section,
@@ -176,7 +178,6 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       ];
     }
     const L = niche?.landing;
-    // Copy persuasiva: preferir hero.headline / hero.subheadline; fallback para heroTitle/heroSubtitle.
     const heroHeadline = L?.hero?.headline ?? L?.heroTitle ?? L?.promise ?? (niche ? `A plataforma completa para ${niche.label}` : "A plataforma completa para o seu negócio");
     const heroSub = L?.hero?.subheadline ?? L?.heroSubtitle ?? L?.promise;
     const heroImage = L?.hero?.image ?? images.hero;
@@ -193,19 +194,34 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     if (L?.transformation) heroProps.transformation = L.transformation;
     heroProps.primaryCta = { label: ctaLabel, href: "/signup" };
     heroProps.secondaryCta = { label: "Entrar", href: "/login" };
+
+    // Títulos comerciais — nunca expor rótulos técnicos.
+    const benefitsTitle = nicheLabel
+      ? `Tudo o que sua ${nicheLabel} precisa em um só lugar`
+      : "Tudo o que o seu negócio precisa em um só lugar";
+    const featuresTitle = "Tenha controle completo da sua operação";
+    const howTitle = "Comece em minutos, sem complicação";
+    const testimonialsTitle = "Quem já usa, recomenda";
+    const pricingTitle = "Planos que crescem com você";
+    const faqTitle = "Ainda tem dúvidas?";
+    const ctaTitle = nicheLabel
+      ? `Transforme sua ${nicheLabel} hoje mesmo`
+      : "Comece agora — é rápido e sem risco";
+
     return [
       { kind: "hero", title: heroHeadline, props: heroProps } as Section,
-      { kind: "benefits", title: niche ? `Benefícios para ${niche.label.replace(/^SaaS( de| Veterinário)?\s*/i, "").trim() || "o seu negócio"}` : "Benefícios",
+      { kind: "benefits", title: benefitsTitle,
         props: { ...(benefits.length ? { items: benefits } : {}), ...(images.benefits ? { image: images.benefits } : {}) } } as Section,
-      { kind: "features", title: "Funcionalidades",
+      { kind: "features", title: featuresTitle,
         props: { ...(features.length ? { items: features } : {}), ...(images.features ? { image: images.features } : {}) } } as Section,
-      { kind: "how-it-works", title: "Como funciona" } as Section,
-      { kind: "testimonials", title: "Depoimentos",
+      { kind: "how-it-works", title: howTitle,
+        props: { ...(images.features || images.benefits ? { image: images.features ?? images.benefits } : {}) } } as Section,
+      { kind: "testimonials", title: testimonialsTitle,
         ...(testimonials?.length ? { props: { items: testimonials } } : {}) } as Section,
-      { kind: "pricing", title: "Planos" } as Section,
-      { kind: "faq", title: "Perguntas frequentes",
+      { kind: "pricing", title: pricingTitle } as Section,
+      { kind: "faq", title: faqTitle,
         ...(L?.faq?.length ? { props: { items: L.faq } } : {}) } as Section,
-      { kind: "cta", title: ctaLabel, props: { href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: "Entrar", href: "/login" } } } as Section,
+      { kind: "cta", title: ctaTitle, props: { href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: "Entrar", href: "/login" } } } as Section,
       { kind: "footer", title: "" } as Section,
     ];
   }

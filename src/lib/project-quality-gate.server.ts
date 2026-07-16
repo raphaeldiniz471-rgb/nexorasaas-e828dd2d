@@ -284,7 +284,11 @@ export function evaluateProjectQualityGate(
 
   // 3) auditSaaSLayers
   const projectBlueprint: ProjectBlueprint = resolveBlueprint(prompt);
-  const generatedPages = asArr(specObj.pages).map((p) => s(p.title ?? p.slug));
+  // Fonte oficial de páginas materializadas: spec.blueprint.pages (composer) → spec.pages (bruto) → projectBlueprint.paginas.
+  const blueprintPages = asArr((specObj as { blueprint?: { pages?: unknown } }).blueprint?.pages);
+  const rawPages = blueprintPages.length ? blueprintPages : asArr(specObj.pages);
+  const generatedPages = rawPages.map((p) => s((p as { title?: string; slug?: string }).title ?? (p as { slug?: string }).slug ?? ""));
+  console.log(`[niche-trace] project-quality-gate :: generatedPages=[${generatedPages.join(",")}] source=${blueprintPages.length ? "blueprint.pages" : "spec.pages"}`);
   const layerCheck = auditSaaSLayers(
     { categoria: projectBlueprint.categoria, layers: projectBlueprint.layers },
     {

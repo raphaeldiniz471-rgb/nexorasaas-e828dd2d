@@ -210,20 +210,27 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       ? `Transforme sua ${nicheLabel} hoje mesmo`
       : "Comece agora — é rápido e sem risco";
 
+    // Composição visual estratégica: 1 imagem por zona (Hero / Meio / Final).
+    // Nunca empilhar imagens em seções adjacentes; benefícios e how-it-works
+    // ficam sem imagem para criar respiro e narrativa Problema→Solução→Transformação.
+    const midImage = images.features ?? images.benefits;
+    const finalImage = images.benefits && images.benefits !== midImage
+      ? images.benefits
+      : (images.hero && images.hero !== midImage ? images.hero : midImage);
+
     return [
-      { kind: "hero", title: heroHeadline, props: heroProps } as Section,
+      { kind: "hero", title: heroHeadline, props: { ...heroProps, zone: "hero" } } as Section,
       { kind: "benefits", title: benefitsTitle,
-        props: { ...(benefits.length ? { items: benefits } : {}), ...(images.benefits ? { image: images.benefits } : {}) } } as Section,
+        props: { zone: "problem", ...(benefits.length ? { items: benefits } : {}) } } as Section,
       { kind: "features", title: featuresTitle,
-        props: { ...(features.length ? { items: features } : {}), ...(images.features ? { image: images.features } : {}) } } as Section,
-      { kind: "how-it-works", title: howTitle,
-        props: { ...(images.features || images.benefits ? { image: images.features ?? images.benefits } : {}) } } as Section,
+        props: { zone: "solution", ...(features.length ? { items: features } : {}), ...(midImage ? { image: midImage } : {}) } } as Section,
+      { kind: "how-it-works", title: howTitle, props: { zone: "solution" } } as Section,
       { kind: "testimonials", title: testimonialsTitle,
-        ...(testimonials?.length ? { props: { items: testimonials } } : {}) } as Section,
-      { kind: "pricing", title: pricingTitle } as Section,
+        props: { zone: "transformation", ...(testimonials?.length ? { items: testimonials } : {}) } } as Section,
+      { kind: "pricing", title: pricingTitle, props: { zone: "transformation" } } as Section,
       { kind: "faq", title: faqTitle,
-        ...(L?.faq?.length ? { props: { items: L.faq } } : {}) } as Section,
-      { kind: "cta", title: ctaTitle, props: { href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: "Entrar", href: "/login" } } } as Section,
+        props: { zone: "transformation", ...(L?.faq?.length ? { items: L.faq } : {}) } } as Section,
+      { kind: "cta", title: ctaTitle, props: { zone: "final", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: "Entrar", href: "/login" }, ...(finalImage ? { image: finalImage } : {}) } } as Section,
       { kind: "footer", title: "" } as Section,
     ];
   }

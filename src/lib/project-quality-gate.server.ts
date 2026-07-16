@@ -318,6 +318,18 @@ export function evaluateProjectQualityGate(
     reasons.push(...renderReport.criticalErrors);
   }
 
+  // 6) auditUIBlueprint — Marco 3: UI determinística por nicho
+  let uiReport: UIBlueprintAudit = { status: "APPROVED", errorCode: null, criticalErrors: [], score: 100 };
+  if (nichePack) {
+    const rendered = renderUIBlueprint(nichePack, renderProjectFromNiche(nichePack));
+    uiReport = auditUIBlueprint(nichePack, rendered);
+    if (!blockedBy && uiReport.status === "BLOCK_DELIVERY") {
+      blockedBy = "auditUIBlueprint";
+      errorCode = uiReport.errorCode ?? "UI_BLUEPRINT_MISMATCH";
+      reasons.push(...uiReport.criticalErrors);
+    }
+  }
+
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
     blockedBy = "diagnoseCreator";
     errorCode = "BLUEPRINT_INCOMPLETE";
@@ -334,6 +346,7 @@ export function evaluateProjectQualityGate(
     auditRules: reportRules,
     auditLayers: layerCheck,
     auditRender: renderReport,
+    auditUI: uiReport,
     diagnostic,
   };
 }

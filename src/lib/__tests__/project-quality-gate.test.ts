@@ -108,4 +108,18 @@ describe("project-quality-gate — pipeline runtime gate", () => {
     expect(result.diagnostic).toBeDefined();
     expect(result.auditLayers.checks.map((c) => c.layer).sort()).toEqual(["auth", "marketing", "product"]);
   });
+
+  it("lê páginas de spec.blueprint.pages quando spec.pages está vazio (fonte materializada oficial)", () => {
+    const spec = academiaSpec();
+    spec.pages = []; // materialização oficial está apenas em blueprint.pages
+    const result = evaluateProjectQualityGate("Crie um SaaS de academia profissional", spec, "saas");
+    const marketing = result.auditLayers.checks.find((c) => c.layer === "marketing");
+    const auth = result.auditLayers.checks.find((c) => c.layer === "auth");
+    expect(marketing?.present).toBe(true);
+    expect(auth?.present).toBe(true);
+    expect(result.auditLayers.errors).not.toContain("MISSING_SAAS_MARKETING_LAYER");
+    expect(result.auditLayers.errors).not.toContain("MISSING_SAAS_AUTH_LAYER");
+  });
+});
+
 });

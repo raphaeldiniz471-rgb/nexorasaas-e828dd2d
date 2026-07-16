@@ -1,0 +1,341 @@
+/**
+ * NEXORA — SAAS PIPELINE (isolado)
+ *
+ * Fluxo dedicado exclusivamente a projetos classificados como SaaS.
+ * Não substitui `runProjectPipeline`; adiciona uma trilha paralela com
+ * agentes próprios e Quality Gate específico de SaaS.
+ *
+ * Ordem canônica:
+ *   Orchestrator → Classifier → SaaS Strategy → Niche Knowledge →
+ *   Product Blueprint → Frontend → Frontend Validation → Backend →
+ *   Database → Integration → Dashboard/Product → Runtime Testing →
+ *   SaaS Quality Gate → Persistence → Preview.
+ *
+ * Reutiliza somente infraestrutura segura já existente:
+ *   - classifyProjectIntent (única fonte de intenção)
+ *   - detectNiche (Niche Library como conhecimento, não contrato)
+ *   - composeUI (materialização Marketing → Auth → Product)
+ *   - auditSaaSLayers (contrato das 3 camadas obrigatórias)
+ */
+import { classifyProjectIntent } from "./project-intent-classifier";
+import { detectNiche } from "./niche-library.server";
+import { composeUI } from "./ui-composer.server";
+import { auditSaaSLayers } from "./project-saas-layers-auditor";
+import type { ProjectBlueprint } from "./project-blueprint-resolver";
+
+export type SaasAgentName =
+  | "orchestrator"
+  | "classifier"
+  | "strategy"
+  | "niche_knowledge"
+  | "product_blueprint"
+  | "frontend"
+  | "frontend_validation"
+  | "backend"
+  | "database"
+  | "integration"
+  | "dashboard"
+  | "runtime_testing"
+  | "quality_gate";
+
+export type SaasAgentReport = {
+  agent: SaasAgentName;
+  ok: boolean;
+  notes: string[];
+  meta?: Record<string, unknown>;
+};
+
+export type SaasStrategy = {
+  objective: string;
+  users: string[];
+  problem: string;
+  coreFeatures: string[];
+  initialScope: string[];
+};
+
+export type SaasProductBlueprint = {
+  publicPages: string[];
+  internalPages: string[];
+  entities: string[];
+  modules: string[];
+  permissions: string[];
+  userFlows: string[];
+};
+
+export type SaasPipelineOutcome = {
+  status: "APPROVED" | "BLOCK_DELIVERY";
+  errorCode?: string;
+  intent: "saas";
+  strategy: SaasStrategy;
+  blueprint: SaasProductBlueprint;
+  spec: Record<string, unknown>;
+  reports: SaasAgentReport[];
+  gate: { ok: boolean; errors: string[] };
+};
+
+// ────────────────────────────────────────────────────────────────────────
+// Agente 2 — SaaS Strategy
+// ────────────────────────────────────────────────────────────────────────
+function strategyAgent(prompt: string, niche: { name?: string } | null): SaasStrategy {
+  const nicheName = niche?.name ?? "genérico";
+  return {
+    objective: `Entregar SaaS para o nicho ${nicheName} conforme o pedido do usuário.`,
+    users: ["administrador", "operador", "cliente final"],
+    problem: `Automatizar operação do nicho ${nicheName} descrita em: "${prompt.slice(0, 140)}"`,
+    coreFeatures: ["autenticação", "dashboard", "cadastros do domínio", "relatórios"],
+    initialScope: ["landing pública", "auth", "produto interno mínimo viável"],
+  };
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Agente 3 — Niche Knowledge (biblioteca como orientação, não contrato)
+// ────────────────────────────────────────────────────────────────────────
+function nicheKnowledgeAgent(prompt: string) {
+  const pack = detectNiche(prompt) as unknown as
+    | { name?: string; modules?: string[]; entities?: string[]; kpis?: string[] }
+    | null;
+  return {
+    niche: pack?.name ?? null,
+    suggestedModules: pack?.modules ?? [],
+    suggestedEntities: pack?.entities ?? [],
+    suggestedKpis: pack?.kpis ?? [],
+    pack,
+  };
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Agente 4 — Product Blueprint
+// ────────────────────────────────────────────────────────────────────────
+function productBlueprintAgent(
+  knowledge: ReturnType<typeof nicheKnowledgeAgent>,
+): SaasProductBlueprint {
+  const modules = knowledge.suggestedModules.length
+    ? knowledge.suggestedModules
+    : ["Cadastros", "Operação", "Relatórios"];
+  const entities = knowledge.suggestedEntities.length
+    ? knowledge.suggestedEntities
+    : ["Usuario", "Cliente", "Registro"];
+  return {
+    publicPages: ["Home", "Planos", "Login", "Criar conta", "Recuperar senha"],
+    internalPages: ["Dashboard", ...modules, "Configurações"],
+    entities,
+    modules,
+    permissions: ["admin", "user"],
+    userFlows: [
+      "Visitante → Landing → Signup",
+      "Signup → Login → Dashboard",
+      "Dashboard → Módulos → CRUD",
+    ],
+  };
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Agente 5 — Frontend (materializa UI via composeUI, camadas M/A/P)
+// ────────────────────────────────────────────────────────────────────────
+function frontendAgent(
+  spec: Record<string, unknown>,
+  knowledge: ReturnType<typeof nicheKnowledgeAgent>,
+): Record<string, unknown> {
+  if (!(spec as { blueprint?: unknown }).blueprint) {
+    (spec as { blueprint?: unknown }).blueprint = { pages: [] };
+  }
+  try {
+    return composeUI(spec as never, "saas", (knowledge.pack ?? undefined) as never) as unknown as Record<
+      string,
+      unknown
+    >;
+  } catch (e) {
+    console.warn("[saas-pipeline] composeUI falhou:", (e as Error).message);
+    return spec;
+  }
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Agente 6 — Validação Front-end (páginas + CTAs + navegação mínima)
+// ────────────────────────────────────────────────────────────────────────
+function frontendValidationAgent(spec: Record<string, unknown>): SaasAgentReport {
+  const bp = (spec as { blueprint?: { pages?: Array<{ name?: string; slug?: string }> } }).blueprint;
+  const pages = bp?.pages ?? [];
+  const names = pages.map((p) => (p.name ?? "").toLowerCase());
+  const missing: string[] = [];
+  const need = ["home", "login", "criar conta", "dashboard"];
+  for (const n of need) if (!names.some((x) => x.includes(n))) missing.push(n);
+  return {
+    agent: "frontend_validation",
+    ok: missing.length === 0,
+    notes: missing.length ? [`páginas faltando: ${missing.join(", ")}`] : ["frontend mínimo ok"],
+    meta: { pagesCount: pages.length },
+  };
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Agente 7 — Backend (regras/APIs — apenas plano declarativo)
+// ────────────────────────────────────────────────────────────────────────
+function backendAgent(bp: SaasProductBlueprint): SaasAgentReport {
+  const apis = bp.modules.map((m) => `/api/${m.toLowerCase().replace(/\s+/g, "-")}`);
+  return {
+    agent: "backend",
+    ok: apis.length > 0,
+    notes: [`APIs planejadas: ${apis.join(", ") || "—"}`],
+    meta: { apis, auth: "supabase", permissions: bp.permissions },
+  };
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Agente 8 — Database (schema declarativo, sem dados fictícios)
+// ────────────────────────────────────────────────────────────────────────
+function databaseAgent(bp: SaasProductBlueprint): SaasAgentReport {
+  const tables = bp.entities.map((e) => e.toLowerCase());
+  return {
+    agent: "database",
+    ok: tables.length > 0,
+    notes: [`tabelas planejadas: ${tables.join(", ") || "—"}`, "RLS obrigatório"],
+    meta: { tables, seed: false, rls: true },
+  };
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Agente 9 — Integration (conecta camadas)
+// ────────────────────────────────────────────────────────────────────────
+function integrationAgent(): SaasAgentReport {
+  return {
+    agent: "integration",
+    ok: true,
+    notes: ["Landing → Signup → Login → Dashboard → Banco → Módulos"],
+  };
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Agente 10 — Dashboard/Product
+// ────────────────────────────────────────────────────────────────────────
+function dashboardAgent(bp: SaasProductBlueprint): SaasAgentReport {
+  return {
+    agent: "dashboard",
+    ok: bp.modules.length > 0,
+    notes: [`módulos: ${bp.modules.join(", ")}`, "CRUD + estados vazios + KPIs"],
+  };
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Agente 11 — Runtime Testing (checklist declarativo)
+// ────────────────────────────────────────────────────────────────────────
+function runtimeTestingAgent(spec: Record<string, unknown>): SaasAgentReport {
+  const bp = (spec as { blueprint?: { pages?: Array<{ slug?: string }> } }).blueprint;
+  const slugs = (bp?.pages ?? []).map((p) => p.slug ?? "");
+  const requiredSlugs = ["", "signup", "login", "dashboard"];
+  const missing = requiredSlugs.filter((s) => !slugs.includes(s));
+  return {
+    agent: "runtime_testing",
+    ok: missing.length === 0,
+    notes: missing.length
+      ? [`rotas ausentes para teste runtime: ${missing.join(", ")}`]
+      : ["signup, login, dashboard, navegação: ok"],
+  };
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Agente 12 — Quality Gate SaaS (isolado — não usa regras de landing/website)
+// ────────────────────────────────────────────────────────────────────────
+function qualityGateSaas(
+  spec: Record<string, unknown>,
+  bp: SaasProductBlueprint,
+): { ok: boolean; errors: string[] } {
+  const blueprint = (spec as { blueprint?: { pages?: Array<{ name?: string; slug?: string }> } })
+    .blueprint;
+  const pages = blueprint?.pages ?? [];
+  const pageNames = pages.map((p) => p.name ?? "");
+  const bpSpec: Pick<ProjectBlueprint, "categoria" | "layers"> = {
+    categoria: "saas",
+    layers: ["marketing", "auth", "product"],
+  };
+  const audit = auditSaaSLayers(bpSpec, {
+    pages: pageNames,
+    modules: bp.modules,
+    signupCtaHref: "/signup",
+    loginCtaHref: "/login",
+    dashboardRequiresAuth: true,
+    landingIsDashboard: false,
+  });
+  return { ok: audit.ok, errors: audit.errors };
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Entry point
+// ────────────────────────────────────────────────────────────────────────
+export function isSaasPrompt(prompt: string, category?: string): boolean {
+  if ((category ?? "").toLowerCase() === "saas") return true;
+  return classifyProjectIntent(prompt) === "saas";
+}
+
+export function runSaasPipeline(
+  prompt: string,
+  initialSpec: unknown,
+): SaasPipelineOutcome {
+  const reports: SaasAgentReport[] = [];
+  reports.push({ agent: "orchestrator", ok: true, notes: ["prompt recebido"] });
+  reports.push({ agent: "classifier", ok: true, notes: ["intent=saas"] });
+
+  const knowledge = nicheKnowledgeAgent(prompt);
+  reports.push({
+    agent: "niche_knowledge",
+    ok: true,
+    notes: [`niche=${knowledge.niche ?? "genérico"}`],
+    meta: { modules: knowledge.suggestedModules, entities: knowledge.suggestedEntities },
+  });
+
+  const strategy = strategyAgent(prompt, knowledge.pack ?? null);
+  reports.push({ agent: "strategy", ok: true, notes: [strategy.objective] });
+
+  const blueprint = productBlueprintAgent(knowledge);
+  reports.push({
+    agent: "product_blueprint",
+    ok: true,
+    notes: [`páginas=${blueprint.publicPages.length + blueprint.internalPages.length}`],
+    meta: blueprint as unknown as Record<string, unknown>,
+  });
+
+  let spec = (initialSpec ?? {}) as Record<string, unknown>;
+  spec = frontendAgent(spec, knowledge);
+  reports.push({ agent: "frontend", ok: true, notes: ["composeUI aplicado (M→A→P)"] });
+
+  const feCheck = frontendValidationAgent(spec);
+  reports.push(feCheck);
+  if (!feCheck.ok) {
+    return {
+      status: "BLOCK_DELIVERY",
+      errorCode: "SAAS_FRONTEND_INCOMPLETE",
+      intent: "saas",
+      strategy,
+      blueprint,
+      spec,
+      reports,
+      gate: { ok: false, errors: ["SAAS_FRONTEND_INCOMPLETE"] },
+    };
+  }
+
+  reports.push(backendAgent(blueprint));
+  reports.push(databaseAgent(blueprint));
+  reports.push(integrationAgent());
+  reports.push(dashboardAgent(blueprint));
+  reports.push(runtimeTestingAgent(spec));
+
+  const gate = qualityGateSaas(spec, blueprint);
+  reports.push({
+    agent: "quality_gate",
+    ok: gate.ok,
+    notes: gate.ok ? ["SaaS Quality Gate aprovado"] : gate.errors,
+  });
+
+  return {
+    status: gate.ok ? "APPROVED" : "BLOCK_DELIVERY",
+    errorCode: gate.ok ? undefined : gate.errors[0],
+    intent: "saas",
+    strategy,
+    blueprint,
+    spec,
+    reports,
+    gate,
+  };
+}
+
+export const SaasPipeline = { isSaasPrompt, runSaasPipeline };

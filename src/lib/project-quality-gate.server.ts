@@ -26,6 +26,8 @@ import {
 } from "./project-blueprint-resolver";
 import { diagnoseCreator, type DiagnosticReport } from "./project-creator-diagnostic";
 import { auditNicheLibrary, type NicheAuditReport } from "./niche-library-auditor";
+import { auditRender, type RenderAuditReport } from "./project-render-auditor";
+import { detectNiche } from "./niche-library.server";
 
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",

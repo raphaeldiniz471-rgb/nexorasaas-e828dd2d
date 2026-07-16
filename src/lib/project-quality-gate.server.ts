@@ -232,8 +232,13 @@ export function evaluateProjectQualityGate(
       modules: auditInput.modules ?? [],
       landingSectionKinds: auditInput.sections,
       primaryCta: auditInput.primaryCta ?? null,
+      signupCtaHref: (auditInput as { signupCtaHref?: string }).signupCtaHref ?? null,
+      loginCtaHref: (auditInput as { loginCtaHref?: string }).loginCtaHref ?? null,
+      landingIsDashboard: (auditInput as { landingIsDashboard?: boolean }).landingIsDashboard,
+      dashboardRequiresAuth: (auditInput as { dashboardRequiresAuth?: boolean }).dashboardRequiresAuth,
     },
   );
+
 
   // 4) diagnoseCreator (informativo — só bloqueia via BLUEPRINT_INCOMPLETE)
   const diagnostic = diagnoseCreator({

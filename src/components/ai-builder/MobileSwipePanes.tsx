@@ -154,7 +154,7 @@ export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
   return (
     <div
       ref={wrapRef}
-      className="lg:hidden h-full min-h-0 overflow-hidden touch-pan-y select-none"
+      className="relative lg:hidden h-full min-h-0 overflow-hidden touch-pan-y select-none"
       style={{ touchAction: "pan-y" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

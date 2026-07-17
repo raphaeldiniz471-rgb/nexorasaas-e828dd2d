@@ -194,10 +194,12 @@ export async function planBlueprint(
     if (nichePack) console.log("[blueprint] niche detected:", nichePack.key);
     if (projectBlueprint) console.log("[blueprint] project-blueprint recebido:", projectBlueprint.categoria, projectBlueprint.nicho ?? "sem-nicho");
 
+    const { QUALITY_REFERENCE_DIRECTIVE } = await import("./quality-reference");
     const systemBase = PLANNER_SYSTEM
       + `\n\n${(await import("./project-creator-directive")).PROJECT_CREATOR_DIRECTIVE}`
       + (projectBlueprintDirective ? `\n\n${projectBlueprintDirective}\n\nO PROJECT BLUEPRINT ACIMA É CONTRATO. O Blueprint gerado deve materializar EXATAMENTE suas páginas, módulos e entidades — nunca omitir, nunca adicionar itens não listados.` : "")
       + (nicheDirective ? `\n\n${nicheDirective}` : "")
+      + `\n\n${QUALITY_REFERENCE_DIRECTIVE}`
       + (refDirective ? `\n\n${refDirective}` : "")
       + (learnDirective ? `\n\n${learnDirective}` : "");
 

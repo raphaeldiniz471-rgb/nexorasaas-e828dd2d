@@ -191,7 +191,8 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
   // Landing pública separada do dashboard (nunca colapsar).
   if (t === "landing" || slug === "" || slug === "home" || slug === "index" ||
       slug === "landing" || slug === "inicio") {
-    const images = pickNicheImages(niche?.slug ?? niche?.label ?? category);
+    const rnd = mulberry32(hashSeed(`landing::${seed || (niche?.slug ?? category)}`));
+    const images = pickNicheImages(niche?.slug ?? niche?.label ?? category, seed);
     // Rótulo comercial do nicho (sem prefixos "SaaS de").
     const nicheLabel = niche?.label?.replace(/^SaaS( de| para| Veterinário)?\s*/i, "").trim() || "";
     if (slug === "planos" || slug === "pricing") {
@@ -206,45 +207,57 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     }
     const L = niche?.landing;
     const nicheLabelRaw = niche?.label?.replace(/^SaaS( de| para| Veterinário)?\s*/i, "").trim();
-    const heroHeadline = L?.hero?.headline ?? L?.heroTitle ?? L?.promise
+    const baseHeadline = L?.hero?.headline ?? L?.heroTitle ?? L?.promise
       ?? (nicheLabelRaw ? `Gestão profissional para sua ${nicheLabelRaw} — sem planilhas e sem retrabalho.` : "Uma plataforma feita sob medida para o seu negócio.");
+    // Prefixo estilístico rotativo — mantém keyword do nicho, muda tom.
+    const heroPrefix = pick(["", "", "Descubra: ", "Conheça o jeito novo — ", "Chegou a hora: ", "Feito para você — "], rnd);
+    const heroHeadline = heroPrefix + baseHeadline;
     const heroSub = L?.hero?.subheadline ?? L?.heroSubtitle ?? L?.promise;
     const heroImage = L?.hero?.image ?? images.hero;
-    const benefits = L?.differentiators?.length ? L.differentiators : (L?.benefits ?? []);
-    const features = L?.features ?? [];
+    const benefitsSrc = L?.differentiators?.length ? L.differentiators : (L?.benefits ?? []);
+    const featuresSrc = L?.features ?? [];
+    const benefits = benefitsSrc.length ? shuffled(benefitsSrc, rnd) : benefitsSrc;
+    const features = featuresSrc.length ? shuffled(featuresSrc, rnd) : featuresSrc;
     const testimonialCards = generateNicheTestimonials(niche?.slug ?? niche?.label ?? category, seed || `${niche?.slug ?? category}|${entities.slice(0, 3).join(",")}`, 8);
     const testimonials = L?.socialProof?.length
-      ? L.socialProof.map((t) => t.author ? `"${t.quote}" — ${t.author}${t.role ? `, ${t.role}` : ""}` : t.quote)
+      ? shuffled(L.socialProof, rnd).map((t) => t.author ? `"${t.quote}" — ${t.author}${t.role ? `, ${t.role}` : ""}` : t.quote)
       : testimonialCards.map((t) => `"${t.quote}" — ${t.name}, ${t.role}${t.company ? ` (${t.company})` : ""}`);
-    const ctaLabel = L?.cta ?? "Criar conta grátis";
+    const ctaLabel = pick([L?.cta ?? "Criar conta grátis", "Começar agora grátis", "Testar grátis por 14 dias", "Quero experimentar", "Criar minha conta"], rnd);
+    const secondaryLabel = pick(["Entrar", "Já tenho conta", "Fazer login"], rnd);
     const heroProps: Record<string, unknown> = {};
     if (heroSub) heroProps.subtitle = heroSub;
     if (heroImage) heroProps.image = heroImage;
     if (L?.pain) heroProps.pain = L.pain;
     if (L?.transformation) heroProps.transformation = L.transformation;
     heroProps.primaryCta = { label: ctaLabel, href: "/signup" };
-    heroProps.secondaryCta = { label: "Entrar", href: "/login" };
+    heroProps.secondaryCta = { label: secondaryLabel, href: "/login" };
 
-    // Títulos comerciais — nunca expor rótulos técnicos.
-    const benefitsTitle = nicheLabel
-      ? `Tudo o que sua ${nicheLabel} precisa em um só lugar`
-      : "Tudo o que o seu negócio precisa em um só lugar";
-    const featuresTitle = "Tenha controle completo da sua operação";
-    const howTitle = "Comece em minutos, sem complicação";
-    const testimonialsTitle = "Quem já usa, recomenda";
-    const pricingTitle = "Planos que crescem com você";
-    const faqTitle = "Ainda tem dúvidas?";
-    const ctaTitle = nicheLabel
-      ? `Transforme sua ${nicheLabel} hoje mesmo`
-      : "Comece agora — é rápido e sem risco";
+    // Títulos comerciais rotativos — mesmo nicho, apresentação sempre distinta.
+    const benefitsTitle = pick(
+      nicheLabel
+        ? [`Tudo o que sua ${nicheLabel} precisa em um só lugar`, `A ${nicheLabel} moderna começa aqui`, `Menos planilhas, mais ${nicheLabel}`, `Sua ${nicheLabel} no controle`]
+        : ["Tudo o que o seu negócio precisa em um só lugar", "Menos planilhas, mais resultado", "O seu negócio no controle", "Feito para escalar com você"],
+      rnd,
+    );
+    const featuresTitle = pick(["Tenha controle completo da sua operação", "Recursos que fazem diferença no dia a dia", "Feito para simplificar sua rotina", "Poder de verdade, sem complicação"], rnd);
+    const howTitle = pick(["Comece em minutos, sem complicação", "Simples de começar, fácil de manter", "Do zero ao operando em 3 passos", "Ative em poucos minutos"], rnd);
+    const testimonialsTitle = pick(["Quem já usa, recomenda", "Histórias reais de quem transformou o negócio", "O que dizem nossos clientes", "Prova social que fala por si"], rnd);
+    const pricingTitle = pick(["Planos que crescem com você", "Preços justos, sem surpresa", "Escolha o plano ideal", "Investimento que se paga"], rnd);
+    const faqTitle = pick(["Ainda tem dúvidas?", "Perguntas frequentes", "Tire suas dúvidas antes de começar", "As dúvidas mais comuns"], rnd);
+    const ctaTitle = pick(
+      nicheLabel
+        ? [`Transforme sua ${nicheLabel} hoje mesmo`, `Sua ${nicheLabel} merece um sistema à altura`, `Comece agora e sinta a diferença na sua ${nicheLabel}`]
+        : ["Comece agora — é rápido e sem risco", "Dê o próximo passo com a gente", "Pronto para transformar seu negócio?"],
+      rnd,
+    );
 
-    // Composição visual estratégica: 1 imagem por zona (Hero / Meio / Final).
-    // Nunca empilhar imagens em seções adjacentes; benefícios e how-it-works
-    // ficam sem imagem para criar respiro e narrativa Problema→Solução→Transformação.
-    const midImage = images.features ?? images.benefits;
-    const finalImage = images.benefits && images.benefits !== midImage
-      ? images.benefits
-      : (images.hero && images.hero !== midImage ? images.hero : midImage);
+    // Rotação de imagens entre zonas (hero/meio/final) por seed.
+    const pool = [images.hero, images.features, images.benefits].filter(Boolean) as string[];
+    const rot = shuffled(pool, rnd);
+    const heroImg = rot[0] ?? heroImage;
+    const midImage = rot[1] ?? rot[0];
+    const finalImage = rot[2] ?? rot[1] ?? rot[0];
+    if (heroImg) heroProps.image = heroImg;
 
     return [
       { kind: "hero", title: heroHeadline, props: { ...heroProps, zone: "hero" } } as Section,
@@ -258,7 +271,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       { kind: "pricing", title: pricingTitle, props: { zone: "transformation" } } as Section,
       { kind: "faq", title: faqTitle,
         props: { zone: "transformation", ...(L?.faq?.length ? { items: L.faq } : {}) } } as Section,
-      { kind: "cta", title: ctaTitle, props: { zone: "final", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: "Entrar", href: "/login" }, ...(finalImage ? { image: finalImage } : {}) } } as Section,
+      { kind: "cta", title: ctaTitle, props: { zone: "final", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: secondaryLabel, href: "/login" }, ...(finalImage ? { image: finalImage } : {}) } } as Section,
       { kind: "footer", title: "" } as Section,
     ];
   }

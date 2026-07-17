@@ -154,7 +154,7 @@ export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
   return (
     <div
       ref={wrapRef}
-      className="lg:hidden h-full min-h-0 overflow-hidden touch-pan-y select-none"
+      className="relative lg:hidden h-full min-h-0 overflow-hidden touch-pan-y select-none"
       style={{ touchAction: "pan-y" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -169,6 +169,18 @@ export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
         <div className="h-full w-1/2 shrink-0 overflow-hidden">{chat}</div>
         <div className="h-full w-1/2 shrink-0 overflow-hidden">{preview}</div>
       </div>
+      {/* Edge-swipe zone: garante gesto de voltar quando o preview (iframe) intercepta toques */}
+      {pane === 2 && (
+        <div
+          aria-hidden
+          className="absolute inset-y-0 left-0 z-20"
+          style={{ width: 28, touchAction: "pan-y" }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={finish}
+          onPointerCancel={finish}
+        />
+      )}
     </div>
   );
 }

@@ -186,9 +186,11 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const heroImage = L?.hero?.image ?? images.hero;
     const benefits = L?.differentiators?.length ? L.differentiators : (L?.benefits ?? []);
     const features = L?.features ?? [];
+    const socialProofSeed = `${niche?.slug ?? category}|${(spec.intention?.goal ?? "").slice(0, 80)}|${(spec.intention?.summary ?? "").slice(0, 80)}|${entities.slice(0, 3).join(",")}`;
+    const testimonialCards = generateNicheTestimonials(niche?.slug ?? niche?.label ?? category, socialProofSeed, 8);
     const testimonials = L?.socialProof?.length
       ? L.socialProof.map((t) => t.author ? `"${t.quote}" — ${t.author}${t.role ? `, ${t.role}` : ""}` : t.quote)
-      : undefined;
+      : testimonialCards.map((t) => `"${t.quote}" — ${t.name}, ${t.role}${t.company ? ` (${t.company})` : ""}`);
     const ctaLabel = L?.cta ?? "Criar conta grátis";
     const heroProps: Record<string, unknown> = {};
     if (heroSub) heroProps.subtitle = heroSub;

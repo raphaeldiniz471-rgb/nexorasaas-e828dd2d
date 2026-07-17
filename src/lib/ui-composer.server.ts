@@ -228,7 +228,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
         props: { zone: "solution", ...(features.length ? { items: features } : {}), ...(midImage ? { image: midImage } : {}) } } as Section,
       { kind: "how-it-works", title: howTitle, props: { zone: "solution" } } as Section,
       { kind: "testimonials", title: testimonialsTitle,
-        props: { zone: "transformation", ...(testimonials?.length ? { items: testimonials } : {}) } } as Section,
+        props: { zone: "transformation", testimonials: testimonialCards, ...(testimonials?.length ? { items: testimonials } : {}) } } as Section,
       { kind: "pricing", title: pricingTitle, props: { zone: "transformation" } } as Section,
       { kind: "faq", title: faqTitle,
         props: { zone: "transformation", ...(L?.faq?.length ? { items: L.faq } : {}) } } as Section,

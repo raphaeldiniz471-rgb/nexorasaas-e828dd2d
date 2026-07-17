@@ -465,7 +465,7 @@ export function validateImageForNiche(
  * Consulta a curadoria interna (NICHE_PACKS) e retorna 3 imagens distintas
  * (hero / benefits / features). Usado pelo UI Composer no pipeline SaaS.
  */
-export function pickNicheImages(nicheHint?: string | null): {
+export function pickNicheImages(nicheHint?: string | null, variant?: string | number): {
   hero?: string; benefits?: string; features?: string;
 } {
   if (!nicheHint) return {};
@@ -485,8 +485,17 @@ export function pickNicheImages(nicheHint?: string | null): {
     /ecommerce|loja/.test(key) ? "ecommerce" :
     NICHE_PACKS[key] ? key : "saas";
   const pack = NICHE_PACKS[slug];
-  const fb = pack?.fallbacks ?? [];
-  return { hero: fb[0], benefits: fb[1] ?? fb[0], features: fb[2] ?? fb[0] };
+  const fb = (pack?.fallbacks ?? []).slice();
+  if (fb.length === 0) return {};
+  let off = 0;
+  if (variant != null) {
+    const s = String(variant);
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    off = Math.abs(h) % fb.length;
+  }
+  const at = (i: number) => fb[(off + i) % fb.length];
+  return { hero: at(0), benefits: at(1) ?? at(0), features: at(2) ?? at(0) };
 }
 
 /**

@@ -46,6 +46,56 @@ import { IntegrationsDialog, type IntegrationConfig } from "@/components/Integra
 import { Plug } from "lucide-react";
 
 /* ============================================================
+ * FAQ Accordion (single-open, animado)
+ * ==========================================================*/
+function FaqAccordion({ items, primary }: { items: string[]; primary: string }) {
+  const [open, setOpen] = useState<number | null>(0);
+  const parsed = items.map((raw) => {
+    const s = String(raw ?? "").trim();
+    const qIdx = s.indexOf("?");
+    if (qIdx > 0 && qIdx < s.length - 1) {
+      return { q: s.slice(0, qIdx + 1).trim(), a: s.slice(qIdx + 1).trim() };
+    }
+    const sepIdx = s.search(/\s[—–-]\s|:\s/);
+    if (sepIdx > 0) {
+      return { q: s.slice(0, sepIdx).trim(), a: s.slice(sepIdx).replace(/^[\s—–\-:]+/, "").trim() };
+    }
+    return { q: s, a: "Sim, essa funcionalidade está incluída no plano e pode ser configurada diretamente pelo painel." };
+  });
+  return (
+    <div className="mt-6 divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
+      {parsed.map((it, i) => {
+        const isOpen = open === i;
+        return (
+          <div key={i}>
+            <button
+              type="button"
+              onClick={() => setOpen(isOpen ? null : i)}
+              aria-expanded={isOpen}
+              className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-medium text-white transition hover:bg-white/[0.03] md:text-base"
+            >
+              <span className="flex-1">{it.q}</span>
+              <ChevronDown
+                className="h-5 w-5 shrink-0 transition-transform duration-300"
+                style={{ color: primary, transform: isOpen ? "rotate(180deg)" : "rotate(0deg)" }}
+              />
+            </button>
+            <div
+              className="grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-out"
+              style={{ gridTemplateRows: isOpen ? "1fr" : "0fr", opacity: isOpen ? 1 : 0 }}
+            >
+              <div className="min-h-0">
+                <div className="px-5 pb-5 text-sm leading-relaxed text-slate-300">{it.a}</div>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ============================================================
  * Tipos
  * ============================================================ */
 type FieldType = "string" | "text" | "number" | "boolean" | "date" | "image" | "url" | "json" | "ref";

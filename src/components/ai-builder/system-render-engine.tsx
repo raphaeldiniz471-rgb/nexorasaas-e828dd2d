@@ -489,14 +489,14 @@ useEffect(() => {
                 className="rounded-full px-4 py-1.5 text-[13px] font-medium transition"
                 style={{ color: text, border: `1px solid ${primary}55`, background: "transparent" }}
               >
-                Entrar
+                Entrar na conta
               </button>
               <button
                 onClick={() => setAuthMode("signup")}
                 className="rounded-full px-4 py-1.5 text-[13px] font-semibold text-white transition"
                 style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 6px 20px ${primary}55` }}
               >
-                Criar conta
+                Criar conta grátis
               </button>
             </div>
           }
@@ -507,14 +507,14 @@ useEffect(() => {
                 className="rounded-full px-6 py-3 text-sm font-semibold text-white"
                 style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 10px 30px ${primary}55` }}
               >
-                Começar agora
+                Criar conta grátis
               </button>
               <button
                 onClick={() => setAuthMode("login")}
                 className="rounded-full px-6 py-3 text-sm font-medium"
                 style={{ color: text, border: `1px solid ${primary}55` }}
               >
-                Já tenho conta
+                Entrar na conta
               </button>
             </div>
           }

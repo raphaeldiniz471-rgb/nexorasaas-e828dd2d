@@ -142,7 +142,8 @@ function frontendAgent(
     (spec as { blueprint?: unknown }).blueprint = { pages: [] };
   }
   try {
-    return composeUI(spec as never, "saas", (knowledge.pack ?? undefined) as never) as unknown as Record<
+    const variant = `saas::${Date.now().toString(36)}::${Math.random().toString(36).slice(2, 10)}`;
+    return composeUI(spec as never, "saas", (knowledge.pack ?? undefined) as never, variant) as unknown as Record<
       string,
       unknown
     >;

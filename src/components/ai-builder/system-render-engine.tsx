@@ -1880,11 +1880,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
         <div className="mx-auto max-w-3xl">
           {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
           {section.title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-white md:text-4xl">{section.title}</h2>}
-          <div className="mt-6 divide-y divide-white/5 rounded-2xl border border-white/5 bg-white/[0.02]">
-            {items.map((it, i) => (
-              <div key={i} className="p-5 text-sm leading-relaxed text-slate-200">{it}</div>
-            ))}
-          </div>
+          <FaqAccordion items={items} primary={primary} />
         </div>
       </section>
     );

@@ -12,6 +12,7 @@ import type { Blueprint, BlueprintPage } from "./system-blueprint.server";
 import type { NichePack } from "./niche-library.server";
 import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-blueprints";
 import { pickNicheImages } from "./site-image-search.server";
+import { generateNicheTestimonials } from "./testimonials-generator";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
@@ -155,7 +156,7 @@ function dashboardByCategory(category: string, entities: string[], niche?: Niche
   }
 }
 
-function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null): Section[] {
+function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null, seed = ""): Section[] {
 
   const t = (page.type || "").toLowerCase();
   const slug = (page.slug || "").toLowerCase().replace(/^\/+|\/+$/g, "");
@@ -185,9 +186,10 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const heroImage = L?.hero?.image ?? images.hero;
     const benefits = L?.differentiators?.length ? L.differentiators : (L?.benefits ?? []);
     const features = L?.features ?? [];
+    const testimonialCards = generateNicheTestimonials(niche?.slug ?? niche?.label ?? category, seed || `${niche?.slug ?? category}|${entities.slice(0, 3).join(",")}`, 8);
     const testimonials = L?.socialProof?.length
       ? L.socialProof.map((t) => t.author ? `"${t.quote}" — ${t.author}${t.role ? `, ${t.role}` : ""}` : t.quote)
-      : undefined;
+      : testimonialCards.map((t) => `"${t.quote}" — ${t.name}, ${t.role}${t.company ? ` (${t.company})` : ""}`);
     const ctaLabel = L?.cta ?? "Criar conta grátis";
     const heroProps: Record<string, unknown> = {};
     if (heroSub) heroProps.subtitle = heroSub;
@@ -226,7 +228,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
         props: { zone: "solution", ...(features.length ? { items: features } : {}), ...(midImage ? { image: midImage } : {}) } } as Section,
       { kind: "how-it-works", title: howTitle, props: { zone: "solution" } } as Section,
       { kind: "testimonials", title: testimonialsTitle,
-        props: { zone: "transformation", ...(testimonials?.length ? { items: testimonials } : {}) } } as Section,
+        props: { zone: "transformation", testimonials: testimonialCards, ...(testimonials?.length ? { items: testimonials } : {}) } } as Section,
       { kind: "pricing", title: pricingTitle, props: { zone: "transformation" } } as Section,
       { kind: "faq", title: faqTitle,
         props: { zone: "transformation", ...(L?.faq?.length ? { items: L.faq } : {}) } } as Section,
@@ -460,8 +462,9 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack):
     }
   }
 
+  const socialProofSeed = `${niche?.slug ?? cat}|${(spec.intention?.goal ?? "").slice(0, 80)}|${(spec.intention?.summary ?? "").slice(0, 80)}|${entities.slice(0, 3).join(",")}`;
   const enriched = pages.map((p) =>
-    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche) },
+    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed) },
   );
 
 

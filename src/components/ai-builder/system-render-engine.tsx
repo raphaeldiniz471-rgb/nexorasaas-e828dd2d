@@ -437,6 +437,14 @@ useEffect(() => {
         accent={accent}
         text={text}
         textMuted={textMuted}
+        headerCta={
+          <PublicHeaderCta
+            experienceType={experienceType}
+            primary={primary}
+            accent={accent}
+            text={text}
+          />
+        }
         rendererProps={{
           entities, records, flows, states, permissions,
           primary, accent, query, setQuery, page, setPage, busyId,
@@ -489,14 +497,14 @@ useEffect(() => {
                 className="rounded-full px-4 py-1.5 text-[13px] font-medium transition"
                 style={{ color: text, border: `1px solid ${primary}55`, background: "transparent" }}
               >
-                Entrar
+                Entrar na conta
               </button>
               <button
                 onClick={() => setAuthMode("signup")}
                 className="rounded-full px-4 py-1.5 text-[13px] font-semibold text-white transition"
                 style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 6px 20px ${primary}55` }}
               >
-                Criar conta
+                Criar conta grátis
               </button>
             </div>
           }
@@ -507,14 +515,14 @@ useEffect(() => {
                 className="rounded-full px-6 py-3 text-sm font-semibold text-white"
                 style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 10px 30px ${primary}55` }}
               >
-                Começar agora
+                Criar conta grátis
               </button>
               <button
                 onClick={() => setAuthMode("login")}
                 className="rounded-full px-6 py-3 text-sm font-medium"
                 style={{ color: text, border: `1px solid ${primary}55` }}
               >
-                Já tenho conta
+                Entrar na conta
               </button>
             </div>
           }
@@ -878,6 +886,46 @@ function LandingExperience({ projectName, niche, goal, pages, style, primary, ac
         </section>
       </main>
       <footer className="border-t border-white/10 px-5 py-8 text-sm" style={{ color: textMuted }}><div className="mx-auto flex max-w-7xl justify-between"><span>{projectName}</span><span>Landing premium pronta para conversão.</span></div></footer>
+    </div>
+  );
+}
+
+
+/**
+ * PublicHeaderCta — CTAs do topo adaptativos por tipo de projeto.
+ * SaaS/software/plataforma: Criar conta grátis + Entrar na conta.
+ * Serviços locais (institutional): Solicitar orçamento + WhatsApp.
+ * Produtos (ecommerce/marketplace): Comprar + Ver produtos.
+ */
+function PublicHeaderCta({
+  experienceType, primary, accent, text,
+}: { experienceType: string; primary: string; accent: string; text: string }) {
+  const isSaas = ["saas", "software", "app", "aplicativo", "plataforma", "webapp"].includes(experienceType);
+  const isShop = ["ecommerce", "marketplace"].includes(experienceType);
+  const isLocal = ["institutional", "landing", "servicos", "servico"].includes(experienceType) && !isSaas;
+  const primaryLabel = isSaas ? "Criar conta grátis" : isShop ? "Comprar agora" : isLocal ? "Solicitar orçamento" : "Começar agora";
+  const secondaryLabel = isSaas ? "Entrar na conta" : isShop ? "Ver produtos" : isLocal ? "Falar no WhatsApp" : "Saiba mais";
+  const scrollTo = (id: string) => {
+    if (typeof document === "undefined") return;
+    const el = document.getElementById(id) ?? document.querySelector(`[data-section="${id}"]`);
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  return (
+    <div className="ml-auto flex items-center gap-2">
+      <button
+        onClick={() => scrollTo(isShop ? "produtos" : isLocal ? "contato" : "planos")}
+        className="rounded-full px-4 py-1.5 text-[13px] font-medium transition"
+        style={{ color: text, border: `1px solid ${primary}55`, background: "transparent" }}
+      >
+        {secondaryLabel}
+      </button>
+      <button
+        onClick={() => scrollTo(isShop ? "produtos" : isLocal ? "contato" : "cta")}
+        className="rounded-full px-4 py-1.5 text-[13px] font-semibold text-white transition"
+        style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 6px 20px ${primary}55` }}
+      >
+        {primaryLabel}
+      </button>
     </div>
   );
 }

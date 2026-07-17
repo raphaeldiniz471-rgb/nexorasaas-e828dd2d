@@ -437,6 +437,14 @@ useEffect(() => {
         accent={accent}
         text={text}
         textMuted={textMuted}
+        headerCta={
+          <PublicHeaderCta
+            experienceType={experienceType}
+            primary={primary}
+            accent={accent}
+            text={text}
+          />
+        }
         rendererProps={{
           entities, records, flows, states, permissions,
           primary, accent, query, setQuery, page, setPage, busyId,

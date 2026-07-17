@@ -92,6 +92,7 @@ import { ConnectorsHub as ConfiguracoesModule } from "@/components/ai-builder/co
 import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
 import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
 import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
+import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
 import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
 
@@ -1062,25 +1063,13 @@ export function BuilderPage() {
                 </div>
               </div>
 
-              {/* Mobile: one pane per selected tab */}
-              <div
-                className="lg:hidden h-full min-h-0 overflow-hidden touch-pan-y"
-                onTouchStart={(e) => {
-                  touchStartX.current = e.touches[0].clientX;
-                }}
-                onTouchEnd={(e) => {
-                  if (touchStartX.current == null) return;
-                  const dx = e.changedTouches[0].clientX - touchStartX.current;
-                  touchStartX.current = null;
-                  if (Math.abs(dx) < 50) return;
-                  setMobilePane((pane) => (dx < 0 ? 2 : 1));
-                }}
-              >
-                <div className="h-full">
-                  {mobilePane === 1 && ChatPanel}
-                  {mobilePane === 2 && PreviewPanel}
-                </div>
-              </div>
+              {/* Mobile: swipe fluído entre Chat e Preview */}
+              <MobileSwipePanes
+                pane={mobilePane}
+                onChange={setMobilePane}
+                chat={ChatPanel}
+                preview={PreviewPanel}
+              />
               </>
               )}
                 </div>

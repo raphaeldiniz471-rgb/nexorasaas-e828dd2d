@@ -39,11 +39,61 @@ import {
   Folder, Heart, BookOpen, GraduationCap, Target, TrendingUp, Bell,
   PieChart, LineChart, BarChart, Workflow, Inbox, Image as ImageIcon,
   MapPin, Receipt, ListChecks, Zap, ShieldCheck, KeyRound, Globe2, Menu,
-  ArrowRight, Check, Quote, Sparkles,
+  ArrowRight, Check, Quote, Sparkles, ChevronDown,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { IntegrationsDialog, type IntegrationConfig } from "@/components/IntegrationsDialog";
 import { Plug } from "lucide-react";
+
+/* ============================================================
+ * FAQ Accordion (single-open, animado)
+ * ==========================================================*/
+function FaqAccordion({ items, primary }: { items: string[]; primary: string }) {
+  const [open, setOpen] = useState<number | null>(0);
+  const parsed = items.map((raw) => {
+    const s = String(raw ?? "").trim();
+    const qIdx = s.indexOf("?");
+    if (qIdx > 0 && qIdx < s.length - 1) {
+      return { q: s.slice(0, qIdx + 1).trim(), a: s.slice(qIdx + 1).trim() };
+    }
+    const sepIdx = s.search(/\s[—–-]\s|:\s/);
+    if (sepIdx > 0) {
+      return { q: s.slice(0, sepIdx).trim(), a: s.slice(sepIdx).replace(/^[\s—–\-:]+/, "").trim() };
+    }
+    return { q: s, a: "Sim, essa funcionalidade está incluída no plano e pode ser configurada diretamente pelo painel." };
+  });
+  return (
+    <div className="mt-6 divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
+      {parsed.map((it, i) => {
+        const isOpen = open === i;
+        return (
+          <div key={i}>
+            <button
+              type="button"
+              onClick={() => setOpen(isOpen ? null : i)}
+              aria-expanded={isOpen}
+              className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-medium text-white transition hover:bg-white/[0.03] md:text-base"
+            >
+              <span className="flex-1">{it.q}</span>
+              <ChevronDown
+                className="h-5 w-5 shrink-0 transition-transform duration-300"
+                style={{ color: primary, transform: isOpen ? "rotate(180deg)" : "rotate(0deg)" }}
+              />
+            </button>
+            <div
+              className="grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-out"
+              style={{ gridTemplateRows: isOpen ? "1fr" : "0fr", opacity: isOpen ? 1 : 0 }}
+            >
+              <div className="min-h-0">
+                <div className="px-5 pb-5 text-sm leading-relaxed text-slate-300">{it.a}</div>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 /* ============================================================
  * Tipos
@@ -1880,11 +1930,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
         <div className="mx-auto max-w-3xl">
           {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
           {section.title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-white md:text-4xl">{section.title}</h2>}
-          <div className="mt-6 divide-y divide-white/5 rounded-2xl border border-white/5 bg-white/[0.02]">
-            {items.map((it, i) => (
-              <div key={i} className="p-5 text-sm leading-relaxed text-slate-200">{it}</div>
-            ))}
-          </div>
+          <FaqAccordion items={items} primary={primary} />
         </div>
       </section>
     );

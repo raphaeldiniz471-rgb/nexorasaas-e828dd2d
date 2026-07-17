@@ -1902,21 +1902,68 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
   }
 
   // ─── TESTIMONIALS ────────────────────────────────────────────
-  if (kind === "testimonials" && items.length) {
+  if (kind === "testimonials") {
+    type TCard = { name: string; role: string; company?: string; quote: string; rating?: number; tenure?: string; avatar?: string };
+    const rich = Array.isArray(section.props?.testimonials) ? (section.props!.testimonials as TCard[]) : [];
+    const cards: TCard[] = rich.length
+      ? rich
+      : items.map((raw) => {
+          const m = /^"?([^"]+?)"?\s*[—–-]\s*(.+?)(?:,\s*(.+?))?(?:\s*\(([^)]+)\))?$/.exec(raw);
+          return m
+            ? { quote: m[1].trim(), name: (m[2] ?? "Cliente").trim(), role: (m[3] ?? "").trim(), company: m[4]?.trim(), rating: 5 }
+            : { quote: raw, name: "Cliente", role: "", rating: 5 };
+        });
+    if (!cards.length) return null;
     return (
       <section className="py-6 md:py-10">
         <div className="mx-auto max-w-6xl">
           <div className="max-w-2xl">
             {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
             {section.title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-white md:text-4xl">{section.title}</h2>}
+            {subtitle && <p className="mt-3 text-base text-slate-400">{subtitle}</p>}
           </div>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {items.slice(0, 3).map((it, i) => (
-              <figure key={i} className="relative rounded-2xl border border-white/5 bg-white/[0.03] p-6">
-                <Quote className="h-5 w-5" style={{ color: primary }} />
-                <blockquote className="mt-3 text-sm leading-relaxed text-slate-200">{it}</blockquote>
-              </figure>
-            ))}
+          <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {cards.slice(0, 6).map((t, i) => {
+              const rating = Math.max(1, Math.min(5, t.rating ?? 5));
+              return (
+                <figure
+                  key={i}
+                  className="group relative flex flex-col rounded-2xl border border-white/[0.07] bg-white/[0.03] p-7 shadow-[0_10px_40px_-20px_rgba(0,0,0,0.6)] backdrop-blur transition hover:border-white/20 hover:bg-white/[0.05]"
+                >
+                  <div className="flex items-center gap-1" style={{ color: primary }}>
+                    {Array.from({ length: rating }).map((_, s) => (
+                      <svg key={s} viewBox="0 0 20 20" className="h-4 w-4 fill-current" aria-hidden><path d="M10 1.5l2.7 5.47 6.05.88-4.38 4.26 1.04 6.03L10 15.9l-5.41 2.24 1.04-6.03L1.25 7.85l6.05-.88L10 1.5z" /></svg>
+                    ))}
+                  </div>
+                  <Quote className="mt-4 h-5 w-5 opacity-40" style={{ color: primary }} />
+                  <blockquote className="mt-2 flex-1 text-[15px] leading-relaxed text-slate-200">
+                    “{t.quote}”
+                  </blockquote>
+                  <figcaption className="mt-6 flex items-center gap-3 border-t border-white/[0.06] pt-5">
+                    {t.avatar ? (
+                      <img
+                        src={t.avatar}
+                        alt={t.name}
+                        loading="lazy"
+                        onError={hideBrokenImage}
+                        className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-white/10"
+                      />
+                    ) : (
+                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-sm font-semibold text-white" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>
+                        {t.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold text-white">{t.name}</div>
+                      <div className="truncate text-xs text-slate-400">
+                        {t.role}{t.company ? ` · ${t.company}` : ""}
+                      </div>
+                      {t.tenure && <div className="mt-0.5 text-[11px] uppercase tracking-wider text-slate-500">{t.tenure}</div>}
+                    </div>
+                  </figcaption>
+                </figure>
+              );
+            })}
           </div>
         </div>
       </section>

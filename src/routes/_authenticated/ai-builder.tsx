@@ -92,6 +92,7 @@ import { ConnectorsHub as ConfiguracoesModule } from "@/components/ai-builder/co
 import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
 import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
 import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
+import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
 import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
 

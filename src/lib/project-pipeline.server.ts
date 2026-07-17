@@ -53,7 +53,8 @@ export function runProjectPipeline(
       (spec as { blueprint?: unknown }).blueprint = { pages: [] };
     }
     const cat = (category ?? (spec as { systemType?: string }).systemType ?? "saas").toString();
-    spec = composeUI(spec as never, cat, nichePack ?? undefined) as unknown as Record<string, unknown>;
+    const variant = `${userId ?? "anon"}::${Date.now().toString(36)}::${Math.random().toString(36).slice(2, 10)}`;
+    spec = composeUI(spec as never, cat, nichePack ?? undefined, variant) as unknown as Record<string, unknown>;
   } catch (e) {
     console.warn("[pipeline] composeUI falhou (seguindo com spec bruto):", (e as Error).message);
   }

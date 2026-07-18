@@ -367,11 +367,17 @@ useEffect(() => {
         const arr = byPage.get(c.page_id as string) ?? [];
         const content = (c.content ?? {}) as Record<string, unknown>;
         const styles = (c.styles ?? {}) as Record<string, unknown>;
+        // Achata `content.props` (formato original do manifest) para preservar
+        // image/items/cta/etc no nível esperado pelo renderer.
+        const nestedProps = (content.props && typeof content.props === "object" && !Array.isArray(content.props))
+          ? (content.props as Record<string, unknown>)
+          : {};
+        const { props: _p, title: _t, data: _d, ...rest } = content;
         arr.push({
           kind: String(c.type),
           title: typeof content.title === "string" ? (content.title as string) : undefined,
           data: typeof content.data === "string" ? (content.data as string) : undefined,
-          props: { ...content, ...(Object.keys(styles).length ? { styles } : {}) },
+          props: { ...rest, ...nestedProps, ...(Object.keys(styles).length ? { styles } : {}) },
         });
         byPage.set(c.page_id as string, arr);
       }

@@ -538,22 +538,39 @@ export function BuilderPage() {
       await runSend(t, inferred);
       return;
     }
-    // Projeto já existe com spec → Editor Inteligente (patch mínimo).
+    // Projeto já existe com spec → Edit Orchestrator Brain (muta page_components/builder_pages).
     if (activeId) {
       setSending(true);
       try {
-        const res = await proposeEditFn({ data: { projectId: activeId, prompt: t } });
-        if (res.status === "pending") {
-          setPendingEdit({ id: res.pendingId, plan: { summary: res.plan.summary, ops: res.plan.ops, scope: res.plan.scope } });
-          toast.info("Alteração de dados: revise antes de aplicar.");
-        } else {
-          toast.success(res.plan.summary);
+        const orch = await orchestrateEditFn({ data: { projectId: activeId, prompt: t } }).catch((e) => {
+          console.warn("[ai-builder] orchestrateEdit falhou:", (e as Error).message);
+          return null as any;
+        });
+        const orchApplied = orch && (orch.status === "applied" || orch.status === "partial") && orch.applied > 0;
+        if (orchApplied) {
+          toast.success(orch.summary || "Alteração aplicada.");
           await Promise.all([
             qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
             qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+            qc.invalidateQueries({ queryKey: ["builder-pages", activeId] }),
+            qc.invalidateQueries({ queryKey: ["page-components", activeId] }),
           ]);
+          setInput("");
+        } else {
+          // Fallback: patch no spec (para pedidos que o orchestrator não conseguiu materializar)
+          const res = await proposeEditFn({ data: { projectId: activeId, prompt: t } });
+          if (res.status === "pending") {
+            setPendingEdit({ id: res.pendingId, plan: { summary: res.plan.summary, ops: res.plan.ops, scope: res.plan.scope } });
+            toast.info("Alteração de dados: revise antes de aplicar.");
+          } else {
+            toast.success(res.plan.summary);
+            await Promise.all([
+              qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
+              qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+            ]);
+          }
+          setInput("");
         }
-        setInput("");
       } catch (e) {
         toast.error((e as Error).message);
       } finally {

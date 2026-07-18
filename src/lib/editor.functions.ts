@@ -13,7 +13,8 @@ import {
 import { generateText, Output, NoObjectGeneratedError } from "ai";
 
 type Json = Record<string, unknown>;
-type PatchOp = { path: string; op: "set" | "unset" | "push" | "splice"; value?: unknown; index?: number; count?: number };
+type JsonValue = string | number | boolean | null | JsonValue[] | { [k: string]: JsonValue };
+type PatchOp = { path: string; op: "set" | "unset" | "push" | "splice"; value?: JsonValue; index?: number; count?: number };
 type PatchPlan = {
   ops: PatchOp[];
   summary: string;

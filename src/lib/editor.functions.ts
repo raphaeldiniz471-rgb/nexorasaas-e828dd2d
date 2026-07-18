@@ -227,10 +227,9 @@ Regras:
   // 3) heurística determinística para pedidos comuns
   if (!parsed) parsed = heuristicPlan(prompt);
 
-  // 4) fallback semântico — nunca falhamos com NO_ACTION quando há intenção
+  // 4) sem fallback falso: se nada válido, erro explícito.
   if (!parsed || !parsed.ops?.length) {
-    console.log(`[editor.plan_patch] usando fallback semântico para prompt vago`);
-    parsed = semanticIntentPlan(prompt);
+    throw new Error("EDITOR_NO_ACTIONABLE_PATCH: nenhuma alteração executável extraída do pedido.");
   }
 
   const scope = parsed.scope ?? detectScope(parsed.ops.map((o) => o.path));
@@ -244,6 +243,7 @@ Regras:
   console.log(`[editor.plan_patch] intent=ok scope=${scope} ops=${ops.length} summary="${parsed.summary}"`);
   return { ops, summary: parsed.summary, scope, requiresConfirm: scope === "data" };
 }
+
 
 
 // ---------- server fns ----------

@@ -313,6 +313,10 @@ export function SystemRenderEngine({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [integrationsOpen, setIntegrationsOpen] = useState(false);
   const [integrations, setIntegrations] = useState<IntegrationConfig[]>([]);
+  // Fonte primária: builder_pages + page_components (populada pelo Edit Orchestrator).
+  // Se estiver vazia, cai para manifest.blueprint.pages (compatibilidade).
+  const [dbPages, setDbPages] = useState<Page[] | null>(null);
+
   const [entered, setEntered] = useState(false);
   const [authMode, setAuthMode] = useState<null | "login" | "signup">(null);
 

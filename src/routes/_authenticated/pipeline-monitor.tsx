@@ -59,10 +59,33 @@ function PipelineMonitor() {
 
   return (
     <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Pipeline Monitor</h1>
-        <p className="text-sm text-muted-foreground">Monitoramento e aprendizado do pipeline de geração.</p>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-semibold">Pipeline Monitor</h1>
+          <p className="text-sm text-muted-foreground">Monitoramento e aprendizado do pipeline de geração.</p>
+        </div>
+        <Button onClick={() => seedMut.mutate()} disabled={seedMut.isPending} className="gap-2">
+          {seedMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {seedMut.isPending ? "Semeando cérebros..." : "Executar Seed dos Cérebros"}
+        </Button>
       </div>
+
+      {lastSeed && (
+        <Card className="p-4 border-emerald-200 bg-emerald-50/50 dark:bg-emerald-950/20">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <Brain className="h-4 w-4 text-emerald-600" />
+            Último seed: {lastSeed.at}
+          </div>
+          <div className="mt-2 grid grid-cols-2 md:grid-cols-6 gap-3 text-xs">
+            <div><div className="text-muted-foreground">Cérebros</div><div className="text-lg font-semibold">{lastSeed.brains}</div></div>
+            <div><div className="text-muted-foreground">Blocks</div><div className="text-lg font-semibold">{lastSeed.blocks}</div></div>
+            <div><div className="text-muted-foreground">Templates</div><div className="text-lg font-semibold">{lastSeed.templates}</div></div>
+            <div><div className="text-muted-foreground">Patterns</div><div className="text-lg font-semibold">{lastSeed.patterns}</div></div>
+            <div><div className="text-muted-foreground">Components</div><div className="text-lg font-semibold">{lastSeed.components}</div></div>
+            <div><div className="text-muted-foreground">Idempotentes</div><div className="text-lg font-semibold">{lastSeed.skipped}</div></div>
+          </div>
+        </Card>
+      )}
 
       <div className="grid gap-3 md:grid-cols-5">
         {cards.map((c) => (

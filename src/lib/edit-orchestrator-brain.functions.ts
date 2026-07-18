@@ -401,6 +401,32 @@ function detectTargetComponent(page: SnapshotView[number], prompt: string, selec
   return [...page.components].sort((a, b) => rank(b.type) - rank(a.type))[0] ?? null;
 }
 
+const COLOR_NAMES: Record<string, string> = {
+  "azul": "#3b82f6", "azul escuro": "#1e40af", "azul claro": "#60a5fa",
+  "vermelho": "#ef4444", "verde": "#22c55e", "amarelo": "#eab308",
+  "laranja": "#f97316", "roxo": "#8b5cf6", "rosa": "#ec4899",
+  "preto": "#0a0b14", "branco": "#f8fafc", "cinza": "#64748b",
+  "ciano": "#22d3ee", "turquesa": "#14b8a6", "indigo": "#6366f1",
+  "dourado": "#d4af37", "prata": "#c0c0c0", "marrom": "#78350f",
+};
+
+function extractColor(prompt: string): string | null {
+  const hex = prompt.match(/#([0-9a-f]{3}|[0-9a-f]{6})\b/i);
+  if (hex) return hex[0];
+  const p = prompt.toLowerCase();
+  const keys = Object.keys(COLOR_NAMES).sort((a, b) => b.length - a.length);
+  for (const k of keys) if (p.includes(k)) return COLOR_NAMES[k];
+  return null;
+}
+
+function detectColorTarget(prompt: string): "primary" | "accent" | "surface" | "text" {
+  const p = prompt.toLowerCase();
+  if (/secund[aá]ri|destaque|accent/.test(p)) return "accent";
+  if (/fundo|background|surface/.test(p)) return "surface";
+  if (/texto|fonte(?! ?family)|letra/.test(p)) return "text";
+  return "primary";
+}
+
 function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?: string | null; selectedComponentId?: string | null }): {
   intent: string;
   actions: PlanAction[];
@@ -410,6 +436,26 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
   const p = prompt.toLowerCase();
   const targetPage = detectTargetPage(snap, prompt, ctx.currentPageId);
   const targetComp = targetPage ? detectTargetComponent(targetPage, prompt, ctx.selectedComponentId) : null;
+
+  // Cor / tema / paleta → muta manifest.blueprint.design (única fonte lida pelo renderer)
+  if (/\bcor(es)?\b|paleta|tema|primary|accent|background|fundo/.test(p)) {
+    const color = extractColor(prompt);
+    if (color) {
+      const key = detectColorTarget(prompt);
+      return {
+        intent: "update_design_color",
+        summary: `Atualizamos a cor ${key} para ${color}.`,
+        confidence: 0.95,
+        actions: [{
+          op: "update_design", pageId: null, componentId: null, type: null,
+          content: null, styles: null, orderIndex: null, pageFields: null,
+          design: { [key]: color },
+          reason: `Pedido de mudança de cor (${key}=${color})`,
+        }],
+      };
+    }
+  }
+
 
   // Coloca login/entrar no topo
   if (/(coloc|adicion|p[oõ]e|inserir).*(login|entrar|criar conta|cadastr|autentica).*(topo|header|navbar)/.test(p)

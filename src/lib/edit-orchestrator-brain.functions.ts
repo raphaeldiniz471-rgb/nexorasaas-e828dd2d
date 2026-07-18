@@ -506,25 +506,33 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
     }
 
     // 3) EXECUTAR + 4) VALIDAR + 5) REGISTRAR
-    const results: Array<{ action: PlanAction; result: Awaited<ReturnType<typeof executeAction>> }> = [];
+    const results: Array<{ action: PlanAction; result: ExecResult }> = [];
     for (const a of plan.actions) {
+      console.log(`[edit-orchestrator] executing op=${a.op} target=${a.componentId ?? a.pageId ?? "-"}`);
       const r = await executeAction(supabase, userId, data.projectId, a);
       results.push({ action: a, result: r });
-      await audit(supabase, userId, data.projectId, a.op, r.entity, r.entityId, r.before, r.after);
+      console.log(`[edit-orchestrator] result ok=${r.ok} verified=${r.verified} err=${r.errorCode ?? "-"}`);
+      await audit(supabase, userId, data.projectId, r.ok ? a.op : `${a.op}_failed`,
+        r.entity, r.entityId, r.before, r.ok ? r.after : ({ error: r.errorCode, detail: r.errorDetail } as Json));
     }
 
     // Registro consolidado da intenção
+    const applied = results.filter((r) => r.result.ok && r.result.verified).length;
+    const failed = results.length - applied;
     await audit(
       supabase, userId, data.projectId, "orchestrate",
       "ai_builder_projects", data.projectId,
       { prompt: data.prompt } as Json,
-      { intent: plan.intent, summary: plan.summary, actions: results.length, elapsedMs: Date.now() - t0 } as Json,
+      { intent: plan.intent, summary: plan.summary, actions: results.length, applied, failed, elapsedMs: Date.now() - t0 } as Json,
     );
 
-    const applied = results.filter((r) => r.result.ok).length;
-    const failed = results.length - applied;
+    const status = results.length === 0 ? ("noop" as const)
+      : failed === 0 ? ("applied" as const)
+      : applied === 0 ? ("failed" as const)
+      : ("partial" as const);
+
     return {
-      status: failed === 0 ? ("applied" as const) : ("partial" as const),
+      status,
       intent: plan.intent,
       summary: plan.summary,
       applied,
@@ -534,9 +542,12 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
         entity: r.result.entity,
         entityId: r.result.entityId,
         ok: r.result.ok,
+        verified: r.result.verified,
         reason: r.action.reason,
-        error: r.result.error ?? null,
+        errorCode: r.result.errorCode ?? null,
+        errorDetail: r.result.errorDetail ?? null,
       })),
       elapsedMs: Date.now() - t0,
     };
   });
+

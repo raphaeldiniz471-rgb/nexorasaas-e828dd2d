@@ -100,47 +100,144 @@ function detectScope(paths: string[]): "visual" | "structure" | "data" {
   return "visual";
 }
 
+// ---------- Extração robusta de PatchPlan a partir de texto livre ----------
+function extractJsonCandidates(raw: string): string[] {
+  const out: string[] = [];
+  const fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence?.[1]) out.push(fence[1]);
+  const first = raw.indexOf("{");
+  const last = raw.lastIndexOf("}");
+  if (first !== -1 && last > first) out.push(raw.slice(first, last + 1));
+  out.push(raw);
+  return out;
+}
+
+function tryParsePatchFromText(raw: string): z.infer<typeof patchSchema> | null {
+  for (const c of extractJsonCandidates(raw)) {
+    try {
+      const parsed = JSON.parse(c);
+      const safe = patchSchema.safeParse(parsed);
+      if (safe.success) return safe.data;
+      // Também aceita { action, target, changes } → converter em ops
+      if (parsed && typeof parsed === "object" && "changes" in parsed) {
+        const ops: PatchOp[] = [];
+        const target = String((parsed as any).target ?? "navbar");
+        const changes = (parsed as any).changes ?? {};
+        for (const [k, v] of Object.entries(changes)) {
+          ops.push({ path: `ui.${target}.${k}`, op: "set", value: v as JsonValue });
+        }
+        if (ops.length) {
+          return {
+            ops: ops.map((o) => ({ ...o, value: (o.value ?? null) as any, index: null, count: null })),
+            summary: `Atualizamos ${target}.`,
+            scope: "visual",
+          };
+        }
+      }
+    } catch { /* try next */ }
+  }
+  return null;
+}
+
+// Heurística: cobre pedidos comuns sem depender do modelo (ex: botões do topo).
+function heuristicPlan(prompt: string): z.infer<typeof patchSchema> | null {
+  const p = prompt.toLowerCase();
+  // "botões do topo / navbar / header" → primary/secondary
+  if (/(bot[oõ]es|botao|cta).*(topo|header|navbar|menu|cabe[cç]alho)|(topo|header|navbar).*(bot[oõ]es|cta)/.test(p)) {
+    // extrai dois rótulos entre aspas ou depois de "para"
+    const quoted = [...prompt.matchAll(/["“'']([^"”'']{2,40})["”'']/g)].map((m) => m[1]);
+    let primary = quoted[0];
+    let secondary = quoted[1];
+    if (!primary || !secondary) {
+      const afterPara = prompt.split(/para|:/i).slice(1).join(" ");
+      const parts = afterPara.split(/\s+e\s+|,|\/|\|/).map((s) => s.trim()).filter(Boolean);
+      primary = primary ?? parts[0];
+      secondary = secondary ?? parts[1];
+    }
+    if (primary && secondary) {
+      return {
+        ops: [
+          { path: "ui.navbar.primaryCta", op: "set", value: primary, index: null, count: null },
+          { path: "ui.navbar.secondaryCta", op: "set", value: secondary, index: null, count: null },
+        ],
+        summary: `Trocamos os botões do topo para "${primary}" e "${secondary}".`,
+        scope: "visual",
+      };
+    }
+  }
+  return null;
+}
+
 // ---------- LLM: prompt → PatchPlan ----------
 async function planPatch(spec: Json, prompt: string, userId?: string, projectId?: string): Promise<PatchPlan> {
-  // spec compacto: só chaves + tipos para o modelo entender caminhos
   const specSnippet = JSON.stringify(spec).slice(0, 12000);
 
   const system = `Você é o Editor Inteligente da Nexora. Recebe o SPEC atual do projeto e um pedido do usuário em português.
-Devolve um PatchPlan mínimo (JSON Patch simplificado) que ALTERA APENAS o necessário.
+Devolve APENAS um JSON de PatchPlan mínimo (sem texto fora do JSON) que ALTERA APENAS o necessário.
+Formato: {"ops":[{"path":"a.b.c","op":"set|unset|push|splice","value":<v>,"index":<n|null>,"count":<n|null>}],"summary":"...","scope":"visual|structure|data"}
 Regras:
+- "path" com notação pontuada (ex: "ui.navbar.primaryCta", "blueprint.pages.0.sections.2.title").
 - Nunca reconstruir o spec inteiro.
-- "path" usa notação pontuada (ex: "theme.primary", "blueprint.pages.0.sections.2.title", "businessLogic.entities.3.fields").
-- "op": "set" (criar/atualizar), "unset" (remover), "push" (append em array), "splice" (inserir/remover em índice).
-- scope: "visual" (cores/fontes/textos/imagens/espaçamento/layout), "structure" (add/remover/reordenar seções ou páginas), "data" (tabelas/campos/KPIs/automações/regras de negócio).
-- Summary curto, em português, na 1ª pessoa do plural ("Trocamos...", "Adicionamos...").
+- scope: "visual" (textos/cores/imagens), "structure" (páginas/seções), "data" (tabelas/campos/KPIs).
 - Se o pedido for ambíguo, escolha a interpretação mais próxima e faça o mínimo.`;
 
-  const { output } = await nexoraCore.plan({
-    schema: patchSchema,
-    system,
-    prompt: `SPEC ATUAL (compacto):\n${specSnippet}\n\nPEDIDO:\n${prompt}`,
-    task: "medium",
-    flow: "editor.plan_patch",
-    brainName: "EditorInteligente",
-    userId,
-    projectId,
-    rateLimit: false,
-  });
-  const scope = output.scope ?? detectScope(output.ops.map((o) => o.path));
-  const ops: PatchOp[] = output.ops.map((o) => ({
+  const userMsg = `SPEC ATUAL (compacto):\n${specSnippet}\n\nPEDIDO:\n${prompt}`;
+
+  // 1) tenta com schema (caminho ideal)
+  let parsed: z.infer<typeof patchSchema> | null = null;
+  try {
+    const { output } = await nexoraCore.plan({
+      schema: patchSchema,
+      system, prompt: userMsg,
+      task: "medium", flow: "editor.plan_patch", brainName: "EditorInteligente",
+      userId, projectId, rateLimit: false,
+    });
+    parsed = output as any;
+  } catch (e) {
+    console.warn(`[editor.plan_patch] schema falhou, tentando fallback livre: ${(e as Error).message}`);
+  }
+
+  // 2) fallback: gateway sem schema, extração robusta
+  if (!parsed) {
+    try {
+      const res = await aiGateway.generate({
+        taskType: "medium",
+        userId: userId ?? undefined,
+        projectId: projectId ?? undefined,
+        flow: "editor.plan_patch.freeform",
+        brainName: "EditorInteligente",
+        rateLimit: false,
+        request: { system, prompt: userMsg },
+      });
+      const text = res.text ?? "";
+      console.log(`[editor.plan_patch] freeform textLen=${text.length}`);
+      parsed = tryParsePatchFromText(text);
+    } catch (e) {
+      console.warn(`[editor.plan_patch] freeform falhou: ${(e as Error).message}`);
+    }
+  }
+
+  // 3) heurística determinística para pedidos comuns
+  if (!parsed) parsed = heuristicPlan(prompt);
+
+  if (!parsed || !parsed.ops?.length) {
+    throw new Error(
+      `NEXORA_EDITOR_NO_ACTION: não consegui interpretar o pedido como uma ação de edição. Reformule com o alvo (ex.: "no topo", "na página inicial") e o novo valor.`,
+    );
+  }
+
+  const scope = parsed.scope ?? detectScope(parsed.ops.map((o) => o.path));
+  const ops: PatchOp[] = parsed.ops.map((o) => ({
     path: o.path,
     op: o.op,
     value: (o.value ?? undefined) as JsonValue | undefined,
     index: o.index ?? undefined,
     count: o.count ?? undefined,
   }));
-  return {
-    ops,
-    summary: output.summary,
-    scope,
-    requiresConfirm: scope === "data",
-  };
+  console.log(`[editor.plan_patch] intent=ok scope=${scope} ops=${ops.length} summary="${parsed.summary}"`);
+  return { ops, summary: parsed.summary, scope, requiresConfirm: scope === "data" };
 }
+
 
 // ---------- server fns ----------
 async function loadSpec(supabase: any, projectId: string, userId: string) {

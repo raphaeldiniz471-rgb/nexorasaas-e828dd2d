@@ -612,31 +612,28 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
     }
     const snapshot = compactSnapshot(raw);
 
-    // 2) PLANEJAR — pedidos de cor/tema/paleta são resolvidos direto (renderer só lê manifest.design)
+    // 2) PLANEJAR — tenta heurística determinística primeiro (execução real, sem custo LLM)
     let plan: z.infer<typeof actionSchema>;
-    const colorShortcut = /\bcor(es)?\b|paleta|tema\s+(claro|escuro|dark|light)|primary color|accent color|background color/i.test(data.prompt)
-      ? expandIntent(data.prompt, snapshot, { currentPageId: data.currentPageId, selectedComponentId: data.selectedComponentId })
-      : null;
-    if (colorShortcut && colorShortcut.actions.some((a) => a.op === "update_design")) {
-      console.log(`[edit-orchestrator] color-shortcut intent="${colorShortcut.intent}"`);
-      plan = { actions: colorShortcut.actions, summary: colorShortcut.summary, intent: colorShortcut.intent };
+    const heur = expandIntent(data.prompt, snapshot, {
+      currentPageId: data.currentPageId, selectedComponentId: data.selectedComponentId,
+    });
+    if (heur.actions.length > 0 && heur.confidence >= 0.7) {
+      console.log(`[edit-orchestrator] heuristic-hit intent="${heur.intent}" conf=${heur.confidence}`);
+      plan = { actions: heur.actions, summary: heur.summary, intent: heur.intent };
     } else {
       try {
         plan = await planActions({ prompt: data.prompt, snapshot, userId, projectId: data.projectId });
       } catch (e) {
-        console.warn(`[edit-orchestrator] LLM falhou, usando intent expansion: ${(e as Error).message}`);
+        console.warn(`[edit-orchestrator] LLM falhou: ${(e as Error).message}`);
         plan = { actions: [], summary: "", intent: "" };
       }
-    }
-
-    if (!plan.actions?.length) {
-      const expanded = expandIntent(data.prompt, snapshot, {
-        currentPageId: data.currentPageId, selectedComponentId: data.selectedComponentId,
-      });
-      console.log(`[edit-orchestrator] intent-expansion intent="${expanded.intent}" conf=${expanded.confidence} actions=${expanded.actions.length}`);
-      plan = { actions: expanded.actions, summary: expanded.summary, intent: expanded.intent };
-    } else {
-      console.log(`[edit-orchestrator] intent="${plan.intent}" actions=${plan.actions.length}`);
+      // fallback: heurística mesmo com confiança baixa
+      if (!plan.actions?.length && heur.actions.length) {
+        console.log(`[edit-orchestrator] heuristic-fallback intent="${heur.intent}"`);
+        plan = { actions: heur.actions, summary: heur.summary, intent: heur.intent };
+      } else if (plan.actions?.length) {
+        console.log(`[edit-orchestrator] intent="${plan.intent}" actions=${plan.actions.length}`);
+      }
     }
 
     // 3) EXECUTAR + 4) VALIDAR + 5) REGISTRAR

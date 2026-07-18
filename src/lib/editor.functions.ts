@@ -166,30 +166,14 @@ function heuristicPlan(prompt: string): z.infer<typeof patchSchema> | null {
   return null;
 }
 
-// Fallback semântico: converte pedidos vagos ("melhora essa página",
-// "deixa mais profissional") em uma anotação de intenção — nunca falha.
-function semanticIntentPlan(prompt: string): z.infer<typeof patchSchema> {
-  const p = prompt.toLowerCase();
-  let domain: "UX_OPTIMIZATION" | "UI_EDITOR" | "COPY_IMPROVEMENT" | "GENERIC_EDIT" = "GENERIC_EDIT";
-  let action = "improve";
-  let target = "current_page";
-  if (/melhor|otimiz|aprimor|refin/.test(p)) { action = "optimize_page"; domain = "UX_OPTIMIZATION"; }
-  if (/profissional|moderno|bonito|premium|design|visual|estilo|elegante/.test(p)) { action = "improve_design"; domain = "UI_EDITOR"; }
-  if (/texto|copy|t[íi]tulo|headline|palavr/.test(p)) { action = "improve_copy"; domain = "COPY_IMPROVEMENT"; }
-  if (/dashboard/.test(p)) target = "dashboard";
-  else if (/landing|in[íi]cio|home|p[aá]gina inicial/.test(p)) target = "landing";
-  else if (/login|auth|entrar|cadastr/.test(p)) target = "auth";
-  const key = `k${Date.now()}`;
-  return {
-    ops: [
-      { path: `pendingImprovements.${key}`, op: "set",
-        value: { at: new Date().toISOString(), prompt, action, domain, target } as any,
-        index: null, count: null },
-    ],
-    summary: `Intenção "${action}" registrada em ${target} para aplicação automática.`,
-    scope: "visual",
-  };
+// Fallback semântico removido: não gravar mais `pendingImprovements.*` como
+// "sucesso" — path inerte que o renderer ignora, o que produzia falso-positivo
+// de alteração aplicada. Se o LLM não produzir patch executável, o editor deve
+// falhar explicitamente para que o orquestrador continue sendo a fonte real.
+function semanticIntentPlan(_prompt: string): z.infer<typeof patchSchema> | null {
+  return null;
 }
+
 
 // ---------- LLM: prompt → PatchPlan ----------
 async function planPatch(spec: Json, prompt: string, userId?: string, projectId?: string): Promise<PatchPlan> {

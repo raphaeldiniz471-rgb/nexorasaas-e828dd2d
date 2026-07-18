@@ -562,13 +562,21 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
     }
     const snapshot = compactSnapshot(raw);
 
-    // 2) PLANEJAR — tenta LLM; se vazio, cai no expandIntent (context-aware)
+    // 2) PLANEJAR — pedidos de cor/tema/paleta são resolvidos direto (renderer só lê manifest.design)
     let plan: z.infer<typeof actionSchema>;
-    try {
-      plan = await planActions({ prompt: data.prompt, snapshot, userId, projectId: data.projectId });
-    } catch (e) {
-      console.warn(`[edit-orchestrator] LLM falhou, usando intent expansion: ${(e as Error).message}`);
-      plan = { actions: [], summary: "", intent: "" };
+    const colorShortcut = /\bcor(es)?\b|paleta|tema\s+(claro|escuro|dark|light)|primary color|accent color|background color/i.test(data.prompt)
+      ? expandIntent(data.prompt, snapshot, { currentPageId: data.currentPageId, selectedComponentId: data.selectedComponentId })
+      : null;
+    if (colorShortcut && colorShortcut.actions.some((a) => a.op === "update_design")) {
+      console.log(`[edit-orchestrator] color-shortcut intent="${colorShortcut.intent}"`);
+      plan = { actions: colorShortcut.actions, summary: colorShortcut.summary, intent: colorShortcut.intent };
+    } else {
+      try {
+        plan = await planActions({ prompt: data.prompt, snapshot, userId, projectId: data.projectId });
+      } catch (e) {
+        console.warn(`[edit-orchestrator] LLM falhou, usando intent expansion: ${(e as Error).message}`);
+        plan = { actions: [], summary: "", intent: "" };
+      }
     }
 
     if (!plan.actions?.length) {

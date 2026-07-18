@@ -309,6 +309,34 @@ async function executeAction(
       return { ok: true, entity: "builder_pages", entityId: a.pageId, before: prev as Json, after: updated as Json, verified: true };
     }
 
+    if (a.op === "update_design") {
+      if (!a.design || typeof a.design !== "object")
+        return fail("system_specs", null, "INVALID_ACTION", "design ausente");
+      // Carrega spec ativa
+      const { data: spec } = await supabase
+        .from("system_specs")
+        .select("id,manifest,version,system_type")
+        .eq("project_id", projectId).eq("user_id", userId)
+        .order("version", { ascending: false }).limit(1).maybeSingle();
+      if (!spec) return fail("system_specs", null, "PAGE_NOT_FOUND", "spec ativa não encontrada");
+      const before = (spec.manifest ?? {}) as any;
+      const currentDesign = before?.blueprint?.design ?? {};
+      const nextDesign = mergeJson(currentDesign, a.design);
+      if (deepEqual(currentDesign, nextDesign))
+        return fail("system_specs", spec.id, "NO_CHANGE_DETECTED", "design idêntico");
+      const nextManifest = mergeJson(before, { blueprint: { design: nextDesign } });
+      const { data: created, error } = await supabase.from("system_specs").insert({
+        project_id: projectId, user_id: userId,
+        system_type: spec.system_type ?? "saas",
+        manifest: nextManifest, version: (spec.version ?? 0) + 1,
+        intention: { source: "edit_orchestrator", action: "update_design" } as any,
+      }).select("id,version").single();
+      if (error) return fail("system_specs", spec.id, mapErr(error), error.message);
+      console.log(`[mutation-engine] update_design v${created.version} keys=${Object.keys(a.design as any).join(",")}`);
+      return { ok: true, entity: "system_specs", entityId: created.id,
+        before: { design: currentDesign } as Json, after: { design: nextDesign } as Json, verified: true };
+    }
+
     return fail("unknown", null, "INVALID_ACTION", `op desconhecida: ${a.op}`);
   } catch (e) {
     return fail("error", null, mapErr(e), (e as Error).message);

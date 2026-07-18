@@ -1,12 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, Activity, CheckCircle2, XCircle, Wrench, Timer } from "lucide-react";
+import { Loader2, Activity, CheckCircle2, XCircle, Wrench, Timer, Brain, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import { getPipelineDashboard } from "@/lib/pipeline-monitor.functions";
 import { ownerCheck } from "@/lib/owner.functions";
+import { seedBrainKnowledgeFn } from "@/lib/brain-seed.functions";
 
 export const Route = createFileRoute("/_authenticated/pipeline-monitor")({
   component: PipelineMonitor,

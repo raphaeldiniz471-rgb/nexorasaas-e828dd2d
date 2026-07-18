@@ -135,21 +135,19 @@ export async function seedBrainKnowledge(only?: string): Promise<SeedStats> {
     for (const pack of NICHE_LIBRARY) {
       const r = await upsertBlock(admin, "brain_nichelibrary", pack.key,
         pack.category ?? "generic",
-        `Vertical ${pack.name}: entidades, módulos, KPIs e copy contextual.`,
+        `Vertical ${pack.label}: entidades, módulos, KPIs e copy contextual.`,
         {
-          key: pack.key, name: pack.name, category: pack.category,
+          key: pack.key, label: pack.label, category: pack.category,
           entities: pack.entities, modules: pack.modules, kpis: pack.kpis,
-          keywords: (pack as { keywords?: string[] }).keywords ?? [],
-          landing: (pack as { landing?: unknown }).landing,
+          aliases: pack.aliases, landing: pack.landing,
         }, 0.95);
       bump("blocks", r);
 
-      // Pattern: prompt do nicho → módulos sugeridos
-      const kws = ((pack as { keywords?: string[] }).keywords ?? [pack.name.toLowerCase()])
+      const kws = (pack.aliases?.length ? pack.aliases : [pack.label.toLowerCase()])
         .map((k) => k.toLowerCase());
       const pr = await upsertPattern(admin, "NicheLibrary",
         `niche:${pack.key}`,
-        `Nicho ${pack.name} → módulos: ${pack.modules.join(", ")}. KPIs: ${pack.kpis.join(", ")}.`,
+        `Nicho ${pack.label} → módulos: ${pack.modules.join(", ")}. KPIs: ${pack.kpis.join(", ")}.`,
         kws, 0.92);
       bump("patterns", pr);
     }

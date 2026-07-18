@@ -558,19 +558,10 @@ export function BuilderPage() {
           ]);
           setInput("");
         } else {
-          // Fallback: patch no spec (para pedidos que o orchestrator não conseguiu materializar)
-          const res = await proposeEditFn({ data: { projectId: activeId, prompt: t } });
-          if (res.status === "pending") {
-            setPendingEdit({ id: res.pendingId, plan: { summary: res.plan.summary, ops: res.plan.ops, scope: res.plan.scope } });
-            toast.info("Alteração de dados: revise antes de aplicar.");
-          } else {
-            toast.success(res.plan.summary);
-            await Promise.all([
-              qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
-              qc.invalidateQueries({ queryKey: ["aib-projects"] }),
-            ]);
-          }
-          setInput("");
+          // Sem fallback inerte: o orquestrador é a única fonte de mutação real.
+          // Se nada foi aplicado, avise o usuário com transparência (sem falso sucesso).
+          const reason = orch?.summary || orch?.status || "sem alterações executáveis";
+          toast.error(`Não consegui aplicar: ${reason}. Reformule com mais detalhes (ex: alvo + o que mudar).`);
         }
       } catch (e) {
         toast.error((e as Error).message);

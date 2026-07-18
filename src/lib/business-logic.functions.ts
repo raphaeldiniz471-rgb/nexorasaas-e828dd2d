@@ -46,7 +46,7 @@ export const syncEntityDefs = createServerFn({ method: "POST" })
 
     const { error } = await context.supabase
       .from("saas_entity_defs")
-      .upsert(rows, { onConflict: "project_id,entity_key" });
+      .upsert(rows as never, { onConflict: "project_id,entity_key" });
     if (error) throw new Error(error.message);
 
     return { ok: true, defs, summary: summarizeBusinessLogic(defs) };
@@ -131,7 +131,7 @@ export const saveRecord = createServerFn({ method: "POST" })
     if (data.recordId) {
       const { data: row, error } = await context.supabase
         .from("saas_records")
-        .update(payload)
+        .update(payload as never)
         .eq("id", data.recordId)
         .select("id")
         .single();
@@ -140,7 +140,7 @@ export const saveRecord = createServerFn({ method: "POST" })
     } else {
       const { data: row, error } = await context.supabase
         .from("saas_records")
-        .insert(payload)
+        .insert(payload as never)
         .select("id")
         .single();
       if (error) throw new Error(error.message);
@@ -148,7 +148,7 @@ export const saveRecord = createServerFn({ method: "POST" })
     }
 
     // Run automations (create only, best-effort)
-    const effects: unknown[] = [];
+    const effects: Array<Record<string, unknown>> = [];
     if (!data.recordId && def) {
       const automations = (def.automations ?? []) as EntityDef["automations"];
       for (const auto of automations) {
@@ -160,7 +160,7 @@ export const saveRecord = createServerFn({ method: "POST" })
             } else if (eff.kind === "record_finance") {
               const amount = Number(data.data[eff.amountField] ?? 0);
               if (amount > 0) {
-                await context.supabase.from("saas_records").insert({
+                await context.supabase.from("saas_records").insert(({
                   project_id: data.projectId,
                   owner_id: context.userId,
                   entity_key: "movimento_financeiro",
@@ -173,7 +173,7 @@ export const saveRecord = createServerFn({ method: "POST" })
                     origem_id: saved?.id,
                   },
                   search_text: `financeiro ${data.entityKey} ${amount}`,
-                });
+                } as never));
                 effects.push({ kind: "record_finance", amount });
               }
             } else if (eff.kind === "adjust_stock") {
@@ -194,7 +194,7 @@ export const saveRecord = createServerFn({ method: "POST" })
                   const next = eff.delta === "decrement" ? current - q : current + q;
                   await context.supabase
                     .from("saas_records")
-                    .update({ data: { ...(target.data as object), estoque: next } })
+                    .update({ data: { ...(target.data as object), estoque: next } as never })
                     .eq("id", target.id);
                 }
               }
@@ -208,7 +208,7 @@ export const saveRecord = createServerFn({ method: "POST" })
         }
       }
       if (effects.length) {
-        await context.supabase.from("saas_events").insert({
+        await context.supabase.from("saas_events").insert(({
           project_id: data.projectId,
           owner_id: context.userId,
           source_entity: data.entityKey,
@@ -216,7 +216,7 @@ export const saveRecord = createServerFn({ method: "POST" })
           event_type: "record_created",
           payload: data.data,
           effects,
-        });
+        } as never));
       }
     }
 
@@ -278,7 +278,7 @@ export const computeKpis = createServerFn({ method: "GET" })
             owner_id: context.userId,
             kpi_key: k.key,
             value,
-            meta: { label: k.label, source: k.source, agg: k.agg },
+            meta: { label: k.label, source: k.source, agg: k.agg } as never,
             computed_at: new Date().toISOString(),
           },
           { onConflict: "project_id,kpi_key" },
@@ -346,7 +346,7 @@ export const generateRecordImage = createServerFn({ method: "POST" })
     const dataUrl = `data:image/png;base64,${b64}`;
     await context.supabase
       .from("saas_records")
-      .update({ data: { ...recData, imagem: dataUrl } })
+      .update({ data: { ...recData, imagem: dataUrl } as never })
       .eq("id", data.recordId);
     return { ok: true, dataUrl };
   });

@@ -1,0 +1,66 @@
+/**
+ * Núcleo de IA da Nexora — interface única de inteligência.
+ *
+ * Nenhum módulo do app (Editor Inteligente, etc.) deve conhecer provedores
+ * externos (OpenAI, Gemini, Anthropic, Lovable) ou SDKs de terceiros.
+ * Toda comunicação de IA deve passar por `nexoraCore.plan(...)`.
+ *
+ * Internamente o núcleo pode escolher diferentes modelos — isso é totalmente
+ * transparente para o restante do sistema.
+ */
+import { z } from "zod";
+import { Output, NoObjectGeneratedError } from "ai";
+import { aiGateway } from "@/lib/ai/gateway.server";
+
+export type NexoraTask = "simple" | "medium" | "complex";
+
+export interface NexoraPlanInput<T> {
+  schema: z.ZodType<T>;
+  system: string;
+  prompt: string;
+  task?: NexoraTask;
+  flow?: string;
+  brainName?: string;
+  userId?: string | null;
+  projectId?: string | null;
+  rateLimit?: boolean;
+}
+
+export interface NexoraPlanResult<T> {
+  output: T;
+}
+
+/**
+ * Interpreta um pedido em linguagem natural e devolve um objeto validado
+ * pelo schema. Erros internos do motor são normalizados numa única mensagem
+ * amigável — o chamador nunca vê detalhes de provedores.
+ */
+async function plan<T>(input: NexoraPlanInput<T>): Promise<NexoraPlanResult<T>> {
+  try {
+    const result = await aiGateway.generate({
+      taskType: input.task ?? "medium",
+      userId: input.userId ?? undefined,
+      projectId: input.projectId ?? undefined,
+      flow: input.flow,
+      brainName: input.brainName,
+      rateLimit: input.rateLimit ?? false,
+      request: {
+        output: Output.object({ schema: input.schema }),
+        system: input.system,
+        prompt: input.prompt,
+      },
+    });
+    const output = result.output as T | undefined;
+    if (output == null) {
+      throw new Error("NEXORA_CORE_EMPTY: núcleo não retornou resultado.");
+    }
+    return { output };
+  } catch (e) {
+    if (NoObjectGeneratedError.isInstance(e)) {
+      throw new Error("Não consegui interpretar o pedido. Reformule com mais detalhes.");
+    }
+    throw e;
+  }
+}
+
+export const nexoraCore = { plan };

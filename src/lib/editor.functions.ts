@@ -7,8 +7,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { aiGateway } from "@/lib/ai/gateway.server";
-import { Output, NoObjectGeneratedError } from "ai";
+import { nexoraCore } from "@/lib/nexora-core.server";
 
 type Json = Record<string, unknown>;
 type JsonValue = string | number | boolean | null | JsonValue[] | { [k: string]: JsonValue };
@@ -115,42 +114,31 @@ Regras:
 - Summary curto, em português, na 1ª pessoa do plural ("Trocamos...", "Adicionamos...").
 - Se o pedido for ambíguo, escolha a interpretação mais próxima e faça o mínimo.`;
 
-  try {
-    const result = await aiGateway.generate({
-      taskType: "medium",
-      userId,
-      projectId,
-      flow: "editor.plan_patch",
-      brainName: "EditorInteligente",
-      rateLimit: false,
-      request: {
-        output: Output.object({ schema: patchSchema }),
-        system,
-        prompt: `SPEC ATUAL (compacto):\n${specSnippet}\n\nPEDIDO:\n${prompt}`,
-      },
-    });
-    const output = result.output as z.infer<typeof patchSchema> | undefined;
-    if (!output) throw new Error("Editor não retornou plano.");
-    const scope = output.scope ?? detectScope(output.ops.map((o) => o.path));
-    const ops: PatchOp[] = output.ops.map((o) => ({
-      path: o.path,
-      op: o.op,
-      value: (o.value ?? undefined) as JsonValue | undefined,
-      index: o.index ?? undefined,
-      count: o.count ?? undefined,
-    }));
-    return {
-      ops,
-      summary: output.summary,
-      scope,
-      requiresConfirm: scope === "data",
-    };
-  } catch (e) {
-    if (NoObjectGeneratedError.isInstance(e)) {
-      throw new Error("Não consegui interpretar o pedido. Reformule com mais detalhes.");
-    }
-    throw e;
-  }
+  const { output } = await nexoraCore.plan({
+    schema: patchSchema,
+    system,
+    prompt: `SPEC ATUAL (compacto):\n${specSnippet}\n\nPEDIDO:\n${prompt}`,
+    task: "medium",
+    flow: "editor.plan_patch",
+    brainName: "EditorInteligente",
+    userId,
+    projectId,
+    rateLimit: false,
+  });
+  const scope = output.scope ?? detectScope(output.ops.map((o) => o.path));
+  const ops: PatchOp[] = output.ops.map((o) => ({
+    path: o.path,
+    op: o.op,
+    value: (o.value ?? undefined) as JsonValue | undefined,
+    index: o.index ?? undefined,
+    count: o.count ?? undefined,
+  }));
+  return {
+    ops,
+    summary: output.summary,
+    scope,
+    requiresConfirm: scope === "data",
+  };
 }
 
 // ---------- server fns ----------

@@ -1,13 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { convertToModelMessages, createUIMessageStream, createUIMessageStreamResponse, type UIMessage } from "ai";
+import { convertToModelMessages, streamText, type LanguageModel, type UIMessage } from "ai";
 import { createClient } from "@supabase/supabase-js";
-import { aiGateway } from "@/lib/ai/gateway.server";
-import {
-  runWithQualityGate,
-  evaluateAssistantText,
-  QualityGateFailure,
-  logQualityFallback,
-} from "@/lib/quality-gate.server";
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import type { Database } from "@/integrations/supabase/types";
 
 function createAuthenticatedClient(token: string) {
@@ -41,6 +37,19 @@ async function buildContext(token: string) {
   };
 }
 
+function pickModel(): LanguageModel {
+  if (process.env.GEMINI_API_KEY) {
+    return createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY })("gemini-2.5-flash");
+  }
+  if (process.env.OPENAI_API_KEY) {
+    return createOpenAI({ apiKey: process.env.OPENAI_API_KEY })("gpt-4o-mini");
+  }
+  if (process.env.ANTHROPIC_API_KEY) {
+    return createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY })("claude-3-5-haiku-20241022");
+  }
+  throw new Error("[NEXORA] Nenhuma chave de IA configurada.");
+}
+
 export const Route = createFileRoute("/api/assistant-chat")({
   server: {
     handlers: {
@@ -51,7 +60,6 @@ export const Route = createFileRoute("/api/assistant-chat")({
         const authClient = createAuthenticatedClient(token);
         const { data: identity, error: authError } = await authClient.auth.getUser(token);
         if (authError || !identity.user) return new Response("Unauthorized", { status: 401 });
-        const userId = identity.user.id;
 
         const { messages } = (await request.json()) as { messages?: UIMessage[] };
         if (!Array.isArray(messages) || messages.length > 50)
@@ -80,48 +88,14 @@ CONTEXTO DO USUÁRIO (JSON):
 ${JSON.stringify(snapshot, null, 2)}`;
 
         const modelMessages = await convertToModelMessages(messages);
-        const startedAt = Date.now();
-        const fallbackText = "Ainda não consegui gerar uma resposta com qualidade suficiente. Pode reformular a pergunta?";
 
-        // Buffer → Quality Gate → Stream
-        let finalText = "";
-        try {
-          const { output } = await runWithQualityGate<string>({
-            flow: "assistant-chat",
-            userId,
-            maxAttempts: 2,
-            minScore: 70,
-            generate: async (_a, prev) => {
-              const retryHint = prev ? `\n\n[Ajuste requerido: ${prev.report.issues.map((i) => i.message).slice(0, 3).join("; ")}]` : "";
-              const { text } = await aiGateway.generate({
-                userId,
-                taskType: "medium",
-                ruleCategory: "brain:messages",
-                request: { system: system + retryHint, messages: modelMessages },
-              });
-              return (text || "").trim();
-            },
-            evaluate: (t) => evaluateAssistantText(t),
-            meta: { area: "assistant-chat" },
-          });
-          finalText = output;
-        } catch (err) {
-          const reason = err instanceof QualityGateFailure ? "quality_gate_failed" : "gateway_error";
-          await logQualityFallback({ flow: "assistant-chat", userId, reason, startedAt });
-          console.error("[assistant-chat] fallback:", (err as Error)?.message);
-          finalText = fallbackText;
-        }
-
-        const stream = createUIMessageStream({
-          execute: ({ writer }) => {
-            const id = crypto.randomUUID();
-            writer.write({ type: "text-start", id });
-            writer.write({ type: "text-delta", id, delta: finalText });
-            writer.write({ type: "text-end", id });
-          },
-          originalMessages: messages,
+        const result = streamText({
+          model: pickModel(),
+          system,
+          messages: modelMessages,
         });
-        return createUIMessageStreamResponse({ stream });
+
+        return result.toUIMessageStreamResponse({ originalMessages: messages });
       },
     },
   },

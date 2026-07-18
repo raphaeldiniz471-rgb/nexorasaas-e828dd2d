@@ -297,19 +297,20 @@ export const generateRecordImage = createServerFn({ method: "POST" })
       .replace(/\{descricao\}/g, String(recData.descricao ?? ""))
       .replace(/\{categoria\}/g, String(recData.categoria ?? ""));
 
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("LOVABLE_API_KEY ausente");
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
+    // Nexora AI Gateway (OpenAI direto — Lovable AI Gateway PROIBIDO).
+    const key = process.env.OPENAI_API_KEY;
+    if (!key) throw new Error("OPENAI_API_KEY ausente (Nexora AI Gateway)");
+    const res = await fetch("https://api.openai.com/v1/images/generations", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "openai/gpt-image-2",
+        model: "gpt-image-1",
         prompt,
         size: "1024x1024",
         quality: "low",
       }),
     });
-    if (!res.ok) throw new Error(`AI gateway ${res.status}`);
+    if (!res.ok) throw new Error(`Nexora image gateway ${res.status}`);
     const json = (await res.json()) as { data?: Array<{ b64_json?: string }> };
     const b64 = json.data?.[0]?.b64_json;
     if (!b64) throw new Error("Sem imagem retornada");

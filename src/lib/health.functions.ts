@@ -67,8 +67,8 @@ async function runProbes() {
     {
       key: "ai_gateway",
       run: async () => {
-        const key = process.env.LOVABLE_API_KEY;
-        if (!key) return { status: "critical", latency: 0, error: { type: "integration", severity: "critical", title: "LOVABLE_API_KEY ausente", impact: "Assistente e Criador IA inoperantes", auto_fixable: false } };
+        const hasAny = !!(process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY);
+        if (!hasAny) return { status: "critical", latency: 0, error: { type: "integration", severity: "critical", title: "Nexora AI Gateway sem provedores", impact: "Assistente e Criador IA inoperantes", auto_fixable: false } };
         return { status: "healthy", latency: 0 };
       },
     },
@@ -131,7 +131,7 @@ async function runProbes() {
     },
     {
       key: "assistant",
-      run: async () => ({ status: process.env.LOVABLE_API_KEY ? "healthy" : "warning", latency: 0 }),
+      run: async () => ({ status: (process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY) ? "healthy" : "warning", latency: 0 }),
     },
     {
       key: "subscriptions",
@@ -370,7 +370,7 @@ export const healthRunTests = createServerFn({ method: "POST" })
     await run("Publicações", async () => { const r = await supabaseAdmin.from("published_sites").select("id", { head: true, count: "exact" }); if (r.error) throw r.error; });
     await run("Domínios", async () => { const r = await supabaseAdmin.from("custom_domains").select("id", { head: true, count: "exact" }); if (r.error) throw r.error; });
     await run("Mercado Pago", async () => { if (!process.env.MP_ACCESS_TOKEN) throw new Error("MP_ACCESS_TOKEN ausente"); });
-    await run("Assistente Nexora (AI Gateway)", async () => { if (!process.env.LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY ausente"); });
+    await run("Assistente Nexora (AI Gateway)", async () => { if (!(process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY)) throw new Error("Nexora AI Gateway sem provedores"); });
     await supabaseAdmin.from("nexora_health_fix_log").insert({
       admin_id: context.userId, action: "test",
       result: tests.every((t) => t.ok) ? "success" : "partial",

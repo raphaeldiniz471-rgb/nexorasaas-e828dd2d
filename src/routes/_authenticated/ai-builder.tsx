@@ -549,6 +549,7 @@ export function BuilderPage() {
         const orchApplied = orch && (orch.status === "applied" || orch.status === "partial") && orch.applied > 0;
         if (orchApplied) {
           toast.success(orch.summary || "Alteração aplicada.");
+          setPreviewKey((v) => v + 1);
           await Promise.all([
             qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
             qc.invalidateQueries({ queryKey: ["aib-projects"] }),
@@ -981,7 +982,7 @@ export function BuilderPage() {
               <div className={`min-h-[70vh] flex-1 overflow-auto bg-[#050b1a] text-center lg:rounded-lg lg:border lg:border-white/10 ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
                 {hasSystemSpec && activeId ? (
                   <div className="h-full w-full text-left">
-                    <SystemRenderEngine projectId={activeId} />
+                    <SystemRenderEngine key={previewKey} projectId={activeId} />
                   </div>
                 ) : html ? (
                   <iframe

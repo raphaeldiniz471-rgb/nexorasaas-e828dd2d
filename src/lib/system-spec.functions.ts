@@ -380,6 +380,12 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
           .eq("user_id", context.userId);
       }
 
+      // Materializa manifest → builder_pages + page_components (fonte primária de edição).
+      try {
+        const { materializeProjectPages } = await import("./materialize-project.server");
+        await materializeProjectPages(context.supabase as never, data.projectId, context.userId);
+      } catch (e) { console.warn("[system-spec] materialize falhou:", (e as Error).message); }
+
       await safeInsertBuilderMessage(context.supabase as never, {
         projectId: data.projectId,
         userId: context.userId,

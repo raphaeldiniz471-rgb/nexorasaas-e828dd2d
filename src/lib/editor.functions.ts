@@ -166,13 +166,9 @@ function heuristicPlan(prompt: string): z.infer<typeof patchSchema> | null {
   return null;
 }
 
-// Fallback semântico removido: não gravar mais `pendingImprovements.*` como
-// "sucesso" — path inerte que o renderer ignora, o que produzia falso-positivo
-// de alteração aplicada. Se o LLM não produzir patch executável, o editor deve
-// falhar explicitamente para que o orquestrador continue sendo a fonte real.
-function semanticIntentPlan(_prompt: string): z.infer<typeof patchSchema> | null {
-  return null;
-}
+// Fallback semântico removido: gravava `pendingImprovements.*` (path inerte
+// ignorado pelo renderer), produzindo falso-positivo de alteração aplicada.
+
 
 
 // ---------- LLM: prompt → PatchPlan ----------

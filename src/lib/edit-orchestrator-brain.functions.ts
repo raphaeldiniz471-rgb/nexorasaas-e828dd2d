@@ -490,66 +490,23 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
     }
   }
 
-  // Melhorar / otimizar página
-  if (/melhor|otimiz|aprimor|refin/.test(p) && targetPage) {
-    return {
-      intent: "optimize_page",
-      summary: `Marcada otimização automática da página "${targetPage.title}".`,
-      confidence: 0.75,
-      actions: [{
-        op: "update_page", pageId: targetPage.id, componentId: null, type: null,
-        content: null, styles: null, orderIndex: null,
-        pageFields: { meta: { ...(targetPage as any).meta, pendingImprovement: {
-          at: new Date().toISOString(), action: "optimize_page", domain: "UX_OPTIMIZATION", prompt } } },
-        reason: "Pedido vago de melhoria — registrado para pipeline de otimização",
-      }],
-    };
-  }
-
-  // Deixar mais profissional / moderno
-  if (/profissional|moderno|premium|elegante|bonito|design/.test(p) && targetPage) {
-    return {
-      intent: "improve_design",
-      summary: `Aplicamos diretiva de design premium em "${targetPage.title}".`,
-      confidence: 0.75,
-      actions: [{
-        op: "update_page", pageId: targetPage.id, componentId: null, type: null,
-        content: null, styles: null, orderIndex: null,
-        pageFields: { meta: { ...(targetPage as any).meta, pendingImprovement: {
-          at: new Date().toISOString(), action: "improve_design", domain: "UI_EDITOR", prompt } } },
-        reason: "Pedido de melhoria visual sem alvo específico",
-      }],
-    };
-  }
-
-  // Trocar/atualizar componente selecionado ou identificado
+  // Trocar/atualizar componente selecionado ou identificado — só se houver alvo REAL.
   if (targetComp && /(troc|substitu|muda|atualiz|edit)/.test(p)) {
     return {
-      intent: "update_component",
-      summary: `Atualização registrada em ${targetComp.type}.`,
-      confidence: 0.6,
-      actions: [{
-        op: "update_component", pageId: null, componentId: targetComp.id, type: null,
-        content: { pendingImprovement: { at: new Date().toISOString(), prompt } },
-        styles: null, orderIndex: null, pageFields: null,
-        reason: "Pedido de alteração em componente identificado por contexto",
-      }],
+      intent: "update_component_generic",
+      summary: `Sem detalhes suficientes para editar "${targetComp.type}". Diga o quê mudar (texto, cor, imagem).`,
+      confidence: 0.2,
+      actions: [],
     };
   }
 
-  // Último recurso: sempre gera 1 ação de intenção no projeto/página atual
+  // Sem alvo/ação concreta → NOOP transparente (sem gravar pendingImprovement inerte).
   const pg = targetPage ?? snap[0];
   return {
-    intent: "generic_edit",
-    summary: `Intenção registrada em "${pg?.title ?? "projeto"}" para processamento.`,
-    confidence: 0.35,
-    actions: pg ? [{
-      op: "update_page", pageId: pg.id, componentId: null, type: null,
-      content: null, styles: null, orderIndex: null,
-      pageFields: { meta: { ...(pg as any).meta, pendingImprovement: {
-        at: new Date().toISOString(), action: "generic_edit", prompt } } },
-      reason: "Fallback semântico — intenção clara mas alvo ambíguo",
-    }] : [],
+    intent: "noop",
+    summary: `Não identifiquei alteração executável em "${pg?.title ?? "projeto"}". Especifique alvo (seção/botão/cor) e valor.`,
+    confidence: 0.1,
+    actions: [],
   };
 }
 

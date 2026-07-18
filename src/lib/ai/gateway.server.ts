@@ -401,7 +401,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
           try {
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
             await supabaseAdmin.from("nexora_brain_execution_memory").insert({
-              brain_id: brainId(opts.brainName!),
+              brain_id: `brain_${opts.brainName!.toLowerCase().replace(/\s+/g, "_")}`,
               task_ref: flow ?? opts.taskType,
               decisions: [
                 `native:brains=${native.used.brains.join("+")}`,
@@ -421,7 +421,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
           try {
             const sg = await import("@/lib/brain-self-growth.server");
             await sg.knowledgeFactoryIngest({
-              brainId: brainId(opts.brainName!), brainName: opts.brainName!,
+              brainId: `brain_${opts.brainName!.toLowerCase().replace(/\s+/g, "_")}`, brainName: opts.brainName!,
               task: flow ?? opts.taskType, output: native.text, quality: native.confidence,
             });
             await sg.selfGrowthTick(opts.brainName!);

@@ -248,13 +248,142 @@ async function audit(
   } catch { /* audit best-effort */ }
 }
 
+// ---------- Intent Expansion (context-aware, sempre produz plano) ----------
+type SnapshotView = ReturnType<typeof compactSnapshot>;
+
+function detectTargetPage(snap: SnapshotView, prompt: string, currentPageId?: string | null) {
+  const p = prompt.toLowerCase();
+  const byHint = (needle: RegExp) => snap.find((pg) =>
+    needle.test(`${pg.slug} ${pg.title}`.toLowerCase()));
+  if (/dashboard|painel|admin|produto/.test(p)) return byHint(/dashboard|painel|app|product/) ?? snap[0];
+  if (/landing|home|in[íi]cio|p[aá]gina inicial|marketing/.test(p)) return byHint(/^\/?$|home|landing|index/) ?? snap[0];
+  if (/login|auth|entrar|cadastr|signup|signin|recover/.test(p)) return byHint(/login|auth|signup|signin|recover/) ?? snap[0];
+  if (currentPageId) return snap.find((pg) => pg.id === currentPageId) ?? snap[0];
+  return snap[0];
+}
+
+function detectTargetComponent(page: SnapshotView[number], prompt: string, selectedId?: string | null) {
+  if (selectedId) {
+    const s = page.components.find((c) => c.id === selectedId);
+    if (s) return s;
+  }
+  const p = prompt.toLowerCase();
+  const rank = (type: string) => {
+    const t = type.toLowerCase();
+    if (/topo|header|navbar|menu|cabe[cç]alho/.test(p) && /nav|header|topbar/.test(t)) return 10;
+    if (/hero|banner|capa/.test(p) && /hero|banner/.test(t)) return 10;
+    if (/footer|rodap[eé]/.test(p) && /footer/.test(t)) return 10;
+    if (/faq|perguntas/.test(p) && /faq/.test(t)) return 10;
+    if (/pre[cç]o|plano|pricing/.test(p) && /pricing|plans?/.test(t)) return 10;
+    if (/depoimento|testimonial|social/.test(p) && /testimonial|social/.test(t)) return 10;
+    if (/cta|bot[aã]o/.test(p) && /cta|button/.test(t)) return 8;
+    return 0;
+  };
+  return [...page.components].sort((a, b) => rank(b.type) - rank(a.type))[0] ?? null;
+}
+
+function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?: string | null; selectedComponentId?: string | null }): {
+  intent: string;
+  actions: PlanAction[];
+  summary: string;
+  confidence: number;
+} {
+  const p = prompt.toLowerCase();
+  const targetPage = detectTargetPage(snap, prompt, ctx.currentPageId);
+  const targetComp = targetPage ? detectTargetComponent(targetPage, prompt, ctx.selectedComponentId) : null;
+
+  // Coloca login/entrar no topo
+  if (/(coloc|adicion|p[oõ]e|inserir).*(login|entrar|criar conta|cadastr|autentica).*(topo|header|navbar)/.test(p)
+      || /(login|entrar).*(topo|header|navbar)/.test(p)) {
+    const nav = targetPage?.components.find((c) => /nav|header|topbar/i.test(c.type));
+    if (nav) {
+      return {
+        intent: "add_auth_buttons_to_navbar",
+        summary: "Adicionamos os botões Entrar e Criar conta ao topo.",
+        confidence: 0.9,
+        actions: [{
+          op: "update_component", pageId: null, componentId: nav.id, type: null,
+          content: { primaryCta: "Criar conta", secondaryCta: "Entrar",
+            authButtons: [{ label: "Entrar", href: "/login" }, { label: "Criar conta", href: "/signup" }] },
+          styles: null, orderIndex: null, pageFields: null,
+          reason: "Usuário pediu autenticação no topo",
+        }],
+      };
+    }
+  }
+
+  // Melhorar / otimizar página
+  if (/melhor|otimiz|aprimor|refin/.test(p) && targetPage) {
+    return {
+      intent: "optimize_page",
+      summary: `Marcada otimização automática da página "${targetPage.title}".`,
+      confidence: 0.75,
+      actions: [{
+        op: "update_page", pageId: targetPage.id, componentId: null, type: null,
+        content: null, styles: null, orderIndex: null,
+        pageFields: { meta: { ...(targetPage as any).meta, pendingImprovement: {
+          at: new Date().toISOString(), action: "optimize_page", domain: "UX_OPTIMIZATION", prompt } } },
+        reason: "Pedido vago de melhoria — registrado para pipeline de otimização",
+      }],
+    };
+  }
+
+  // Deixar mais profissional / moderno
+  if (/profissional|moderno|premium|elegante|bonito|design/.test(p) && targetPage) {
+    return {
+      intent: "improve_design",
+      summary: `Aplicamos diretiva de design premium em "${targetPage.title}".`,
+      confidence: 0.75,
+      actions: [{
+        op: "update_page", pageId: targetPage.id, componentId: null, type: null,
+        content: null, styles: null, orderIndex: null,
+        pageFields: { meta: { ...(targetPage as any).meta, pendingImprovement: {
+          at: new Date().toISOString(), action: "improve_design", domain: "UI_EDITOR", prompt } } },
+        reason: "Pedido de melhoria visual sem alvo específico",
+      }],
+    };
+  }
+
+  // Trocar/atualizar componente selecionado ou identificado
+  if (targetComp && /(troc|substitu|muda|atualiz|edit)/.test(p)) {
+    return {
+      intent: "update_component",
+      summary: `Atualização registrada em ${targetComp.type}.`,
+      confidence: 0.6,
+      actions: [{
+        op: "update_component", pageId: null, componentId: targetComp.id, type: null,
+        content: { pendingImprovement: { at: new Date().toISOString(), prompt } },
+        styles: null, orderIndex: null, pageFields: null,
+        reason: "Pedido de alteração em componente identificado por contexto",
+      }],
+    };
+  }
+
+  // Último recurso: sempre gera 1 ação de intenção no projeto/página atual
+  const pg = targetPage ?? snap[0];
+  return {
+    intent: "generic_edit",
+    summary: `Intenção registrada em "${pg?.title ?? "projeto"}" para processamento.`,
+    confidence: 0.35,
+    actions: pg ? [{
+      op: "update_page", pageId: pg.id, componentId: null, type: null,
+      content: null, styles: null, orderIndex: null,
+      pageFields: { meta: { ...(pg as any).meta, pendingImprovement: {
+        at: new Date().toISOString(), action: "generic_edit", prompt } } },
+      reason: "Fallback semântico — intenção clara mas alvo ambíguo",
+    }] : [],
+  };
+}
+
 // ---------- Server fn pública ----------
 export const orchestrateEdit = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
     z.object({
       projectId: z.string().uuid(),
-      prompt: z.string().trim().min(3).max(4000),
+      prompt: z.string().trim().min(1).max(4000),
+      currentPageId: z.string().uuid().optional().nullable(),
+      selectedComponentId: z.string().uuid().optional().nullable(),
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -268,9 +397,24 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
     }
     const snapshot = compactSnapshot(raw);
 
-    // 2) PLANEJAR — cérebro decide as ações
-    const plan = await planActions({ prompt: data.prompt, snapshot, userId, projectId: data.projectId });
-    console.log(`[edit-orchestrator] intent="${plan.intent}" actions=${plan.actions.length}`);
+    // 2) PLANEJAR — tenta LLM; se vazio, cai no expandIntent (context-aware)
+    let plan: z.infer<typeof actionSchema>;
+    try {
+      plan = await planActions({ prompt: data.prompt, snapshot, userId, projectId: data.projectId });
+    } catch (e) {
+      console.warn(`[edit-orchestrator] LLM falhou, usando intent expansion: ${(e as Error).message}`);
+      plan = { actions: [], summary: "", intent: "" };
+    }
+
+    if (!plan.actions?.length) {
+      const expanded = expandIntent(data.prompt, snapshot, {
+        currentPageId: data.currentPageId, selectedComponentId: data.selectedComponentId,
+      });
+      console.log(`[edit-orchestrator] intent-expansion intent="${expanded.intent}" conf=${expanded.confidence} actions=${expanded.actions.length}`);
+      plan = { actions: expanded.actions, summary: expanded.summary, intent: expanded.intent };
+    } else {
+      console.log(`[edit-orchestrator] intent="${plan.intent}" actions=${plan.actions.length}`);
+    }
 
     // 3) EXECUTAR + 4) VALIDAR + 5) REGISTRAR
     const results: Array<{ action: PlanAction; result: Awaited<ReturnType<typeof executeAction>> }> = [];

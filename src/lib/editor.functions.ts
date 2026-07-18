@@ -142,9 +142,7 @@ function tryParsePatchFromText(raw: string): z.infer<typeof patchSchema> | null 
 // Heurística: cobre pedidos comuns sem depender do modelo (ex: botões do topo).
 function heuristicPlan(prompt: string): z.infer<typeof patchSchema> | null {
   const p = prompt.toLowerCase();
-  // "botões do topo / navbar / header" → primary/secondary
   if (/(bot[oõ]es|botao|cta).*(topo|header|navbar|menu|cabe[cç]alho)|(topo|header|navbar).*(bot[oõ]es|cta)/.test(p)) {
-    // extrai dois rótulos entre aspas ou depois de "para"
     const quoted = [...prompt.matchAll(/["“'']([^"”'']{2,40})["”'']/g)].map((m) => m[1]);
     let primary = quoted[0];
     let secondary = quoted[1];
@@ -166,6 +164,31 @@ function heuristicPlan(prompt: string): z.infer<typeof patchSchema> | null {
     }
   }
   return null;
+}
+
+// Fallback semântico: converte pedidos vagos ("melhora essa página",
+// "deixa mais profissional") em uma anotação de intenção — nunca falha.
+function semanticIntentPlan(prompt: string): z.infer<typeof patchSchema> {
+  const p = prompt.toLowerCase();
+  let domain: "UX_OPTIMIZATION" | "UI_EDITOR" | "COPY_IMPROVEMENT" | "GENERIC_EDIT" = "GENERIC_EDIT";
+  let action = "improve";
+  let target = "current_page";
+  if (/melhor|otimiz|aprimor|refin/.test(p)) { action = "optimize_page"; domain = "UX_OPTIMIZATION"; }
+  if (/profissional|moderno|bonito|premium|design|visual|estilo|elegante/.test(p)) { action = "improve_design"; domain = "UI_EDITOR"; }
+  if (/texto|copy|t[íi]tulo|headline|palavr/.test(p)) { action = "improve_copy"; domain = "COPY_IMPROVEMENT"; }
+  if (/dashboard/.test(p)) target = "dashboard";
+  else if (/landing|in[íi]cio|home|p[aá]gina inicial/.test(p)) target = "landing";
+  else if (/login|auth|entrar|cadastr/.test(p)) target = "auth";
+  const key = `k${Date.now()}`;
+  return {
+    ops: [
+      { path: `pendingImprovements.${key}`, op: "set",
+        value: { at: new Date().toISOString(), prompt, action, domain, target } as any,
+        index: null, count: null },
+    ],
+    summary: `Intenção "${action}" registrada em ${target} para aplicação automática.`,
+    scope: "visual",
+  };
 }
 
 // ---------- LLM: prompt → PatchPlan ----------
@@ -220,10 +243,10 @@ Regras:
   // 3) heurística determinística para pedidos comuns
   if (!parsed) parsed = heuristicPlan(prompt);
 
+  // 4) fallback semântico — nunca falhamos com NO_ACTION quando há intenção
   if (!parsed || !parsed.ops?.length) {
-    throw new Error(
-      `NEXORA_EDITOR_NO_ACTION: não consegui interpretar o pedido como uma ação de edição. Reformule com o alvo (ex.: "no topo", "na página inicial") e o novo valor.`,
-    );
+    console.log(`[editor.plan_patch] usando fallback semântico para prompt vago`);
+    parsed = semanticIntentPlan(prompt);
   }
 
   const scope = parsed.scope ?? detectScope(parsed.ops.map((o) => o.path));

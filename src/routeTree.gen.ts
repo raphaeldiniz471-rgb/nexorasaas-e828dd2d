@@ -73,6 +73,7 @@ import { Route as ApiPublicHooksBrainVerticalSelectRouteImport } from './routes/
 import { Route as ApiPublicHooksBrainStrategicPlannerRouteImport } from './routes/api/public/hooks/brain-strategic-planner'
 import { Route as ApiPublicHooksBrainSmoke85RouteImport } from './routes/api/public/hooks/brain-smoke-8-5'
 import { Route as ApiPublicHooksBrainSelfImproveRouteImport } from './routes/api/public/hooks/brain-self-improve'
+import { Route as ApiPublicHooksBrainSeedTickRouteImport } from './routes/api/public/hooks/brain-seed-tick'
 import { Route as ApiPublicHooksBrainOrchestrateRouteImport } from './routes/api/public/hooks/brain-orchestrate'
 import { Route as ApiPublicHooksBrainMetaAnalyticsRouteImport } from './routes/api/public/hooks/brain-meta-analytics'
 import { Route as ApiPublicHooksBrainEvolutionTickRouteImport } from './routes/api/public/hooks/brain-evolution-tick'
@@ -429,6 +430,12 @@ const ApiPublicHooksBrainSelfImproveRoute =
     path: '/api/public/hooks/brain-self-improve',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksBrainSeedTickRoute =
+  ApiPublicHooksBrainSeedTickRouteImport.update({
+    id: '/api/public/hooks/brain-seed-tick',
+    path: '/api/public/hooks/brain-seed-tick',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksBrainOrchestrateRoute =
   ApiPublicHooksBrainOrchestrateRouteImport.update({
     id: '/api/public/hooks/brain-orchestrate',
@@ -589,6 +596,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
   '/api/public/hooks/brain-meta-analytics': typeof ApiPublicHooksBrainMetaAnalyticsRoute
   '/api/public/hooks/brain-orchestrate': typeof ApiPublicHooksBrainOrchestrateRoute
+  '/api/public/hooks/brain-seed-tick': typeof ApiPublicHooksBrainSeedTickRoute
   '/api/public/hooks/brain-self-improve': typeof ApiPublicHooksBrainSelfImproveRoute
   '/api/public/hooks/brain-smoke-8-5': typeof ApiPublicHooksBrainSmoke85Route
   '/api/public/hooks/brain-strategic-planner': typeof ApiPublicHooksBrainStrategicPlannerRoute
@@ -670,6 +678,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
   '/api/public/hooks/brain-meta-analytics': typeof ApiPublicHooksBrainMetaAnalyticsRoute
   '/api/public/hooks/brain-orchestrate': typeof ApiPublicHooksBrainOrchestrateRoute
+  '/api/public/hooks/brain-seed-tick': typeof ApiPublicHooksBrainSeedTickRoute
   '/api/public/hooks/brain-self-improve': typeof ApiPublicHooksBrainSelfImproveRoute
   '/api/public/hooks/brain-smoke-8-5': typeof ApiPublicHooksBrainSmoke85Route
   '/api/public/hooks/brain-strategic-planner': typeof ApiPublicHooksBrainStrategicPlannerRoute
@@ -754,6 +763,7 @@ export interface FileRoutesById {
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
   '/api/public/hooks/brain-meta-analytics': typeof ApiPublicHooksBrainMetaAnalyticsRoute
   '/api/public/hooks/brain-orchestrate': typeof ApiPublicHooksBrainOrchestrateRoute
+  '/api/public/hooks/brain-seed-tick': typeof ApiPublicHooksBrainSeedTickRoute
   '/api/public/hooks/brain-self-improve': typeof ApiPublicHooksBrainSelfImproveRoute
   '/api/public/hooks/brain-smoke-8-5': typeof ApiPublicHooksBrainSmoke85Route
   '/api/public/hooks/brain-strategic-planner': typeof ApiPublicHooksBrainStrategicPlannerRoute
@@ -838,6 +848,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-evolution-tick'
     | '/api/public/hooks/brain-meta-analytics'
     | '/api/public/hooks/brain-orchestrate'
+    | '/api/public/hooks/brain-seed-tick'
     | '/api/public/hooks/brain-self-improve'
     | '/api/public/hooks/brain-smoke-8-5'
     | '/api/public/hooks/brain-strategic-planner'
@@ -919,6 +930,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-evolution-tick'
     | '/api/public/hooks/brain-meta-analytics'
     | '/api/public/hooks/brain-orchestrate'
+    | '/api/public/hooks/brain-seed-tick'
     | '/api/public/hooks/brain-self-improve'
     | '/api/public/hooks/brain-smoke-8-5'
     | '/api/public/hooks/brain-strategic-planner'
@@ -1002,6 +1014,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-evolution-tick'
     | '/api/public/hooks/brain-meta-analytics'
     | '/api/public/hooks/brain-orchestrate'
+    | '/api/public/hooks/brain-seed-tick'
     | '/api/public/hooks/brain-self-improve'
     | '/api/public/hooks/brain-smoke-8-5'
     | '/api/public/hooks/brain-strategic-planner'
@@ -1050,6 +1063,7 @@ export interface RootRouteChildren {
   ApiPublicHooksBrainEvolutionTickRoute: typeof ApiPublicHooksBrainEvolutionTickRoute
   ApiPublicHooksBrainMetaAnalyticsRoute: typeof ApiPublicHooksBrainMetaAnalyticsRoute
   ApiPublicHooksBrainOrchestrateRoute: typeof ApiPublicHooksBrainOrchestrateRoute
+  ApiPublicHooksBrainSeedTickRoute: typeof ApiPublicHooksBrainSeedTickRoute
   ApiPublicHooksBrainSelfImproveRoute: typeof ApiPublicHooksBrainSelfImproveRoute
   ApiPublicHooksBrainSmoke85Route: typeof ApiPublicHooksBrainSmoke85Route
   ApiPublicHooksBrainStrategicPlannerRoute: typeof ApiPublicHooksBrainStrategicPlannerRoute
@@ -1525,6 +1539,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksBrainSelfImproveRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/brain-seed-tick': {
+      id: '/api/public/hooks/brain-seed-tick'
+      path: '/api/public/hooks/brain-seed-tick'
+      fullPath: '/api/public/hooks/brain-seed-tick'
+      preLoaderRoute: typeof ApiPublicHooksBrainSeedTickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/brain-orchestrate': {
       id: '/api/public/hooks/brain-orchestrate'
       path: '/api/public/hooks/brain-orchestrate'
@@ -1786,6 +1807,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksBrainEvolutionTickRoute: ApiPublicHooksBrainEvolutionTickRoute,
   ApiPublicHooksBrainMetaAnalyticsRoute: ApiPublicHooksBrainMetaAnalyticsRoute,
   ApiPublicHooksBrainOrchestrateRoute: ApiPublicHooksBrainOrchestrateRoute,
+  ApiPublicHooksBrainSeedTickRoute: ApiPublicHooksBrainSeedTickRoute,
   ApiPublicHooksBrainSelfImproveRoute: ApiPublicHooksBrainSelfImproveRoute,
   ApiPublicHooksBrainSmoke85Route: ApiPublicHooksBrainSmoke85Route,
   ApiPublicHooksBrainStrategicPlannerRoute:

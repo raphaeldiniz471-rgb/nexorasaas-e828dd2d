@@ -8,6 +8,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { nexoraCore } from "@/lib/nexora-core.server";
+import { aiGateway } from "@/lib/ai/gateway.server";
 
 type Json = Record<string, unknown>;
 type JsonValue = string | number | boolean | null | JsonValue[] | { [k: string]: JsonValue };

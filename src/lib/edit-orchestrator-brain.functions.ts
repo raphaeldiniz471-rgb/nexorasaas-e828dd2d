@@ -48,25 +48,38 @@ type PlanAction = z.infer<typeof actionSchema>["actions"][number];
 
 // ---------- Loader de contexto (compacto p/ o modelo) ----------
 async function loadProjectSnapshot(supabase: any, projectId: string, userId: string) {
-  const { data: pages } = await supabase
-    .from("builder_pages")
-    .select("id,slug,title,status,order_index,meta")
-    .eq("project_id", projectId)
-    .eq("user_id", userId)
-    .order("order_index", { ascending: true });
-
-  const pageIds = (pages ?? []).map((p: any) => p.id);
-  let components: any[] = [];
-  if (pageIds.length) {
-    const { data } = await supabase
-      .from("page_components")
-      .select("id,page_id,type,content,styles,order_index")
-      .in("page_id", pageIds)
+  const load = async () => {
+    const { data: pages } = await supabase
+      .from("builder_pages")
+      .select("id,slug,title,status,order_index,meta")
+      .eq("project_id", projectId)
+      .eq("user_id", userId)
       .order("order_index", { ascending: true });
-    components = data ?? [];
+    const pageIds = (pages ?? []).map((p: any) => p.id);
+    let components: any[] = [];
+    if (pageIds.length) {
+      const { data } = await supabase
+        .from("page_components")
+        .select("id,page_id,type,content,styles,order_index")
+        .in("page_id", pageIds)
+        .order("order_index", { ascending: true });
+      components = data ?? [];
+    }
+    return { pages: pages ?? [], components };
+  };
+
+  let snap = await load();
+  if (!snap.pages.length) {
+    // Auto-materialização: projetos legados existem só no manifest.
+    console.log(`[edit-orchestrator] auto-materializando project=${projectId}`);
+    const { materializeProjectPages } = await import("./materialize-project.server");
+    const r = await materializeProjectPages(supabase, projectId, userId);
+    console.log(`[edit-orchestrator] materialize result`, r);
+    if (r.ok && (r.pages > 0 || r.skipped)) snap = await load();
   }
-  return { pages: pages ?? [], components };
+  return snap;
 }
+
 
 function compactSnapshot(snap: { pages: any[]; components: any[] }) {
   const byPage = new Map<string, any[]>();

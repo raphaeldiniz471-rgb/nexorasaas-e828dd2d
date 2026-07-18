@@ -166,30 +166,10 @@ function heuristicPlan(prompt: string): z.infer<typeof patchSchema> | null {
   return null;
 }
 
-// Fallback semântico: converte pedidos vagos ("melhora essa página",
-// "deixa mais profissional") em uma anotação de intenção — nunca falha.
-function semanticIntentPlan(prompt: string): z.infer<typeof patchSchema> {
-  const p = prompt.toLowerCase();
-  let domain: "UX_OPTIMIZATION" | "UI_EDITOR" | "COPY_IMPROVEMENT" | "GENERIC_EDIT" = "GENERIC_EDIT";
-  let action = "improve";
-  let target = "current_page";
-  if (/melhor|otimiz|aprimor|refin/.test(p)) { action = "optimize_page"; domain = "UX_OPTIMIZATION"; }
-  if (/profissional|moderno|bonito|premium|design|visual|estilo|elegante/.test(p)) { action = "improve_design"; domain = "UI_EDITOR"; }
-  if (/texto|copy|t[íi]tulo|headline|palavr/.test(p)) { action = "improve_copy"; domain = "COPY_IMPROVEMENT"; }
-  if (/dashboard/.test(p)) target = "dashboard";
-  else if (/landing|in[íi]cio|home|p[aá]gina inicial/.test(p)) target = "landing";
-  else if (/login|auth|entrar|cadastr/.test(p)) target = "auth";
-  const key = `k${Date.now()}`;
-  return {
-    ops: [
-      { path: `pendingImprovements.${key}`, op: "set",
-        value: { at: new Date().toISOString(), prompt, action, domain, target } as any,
-        index: null, count: null },
-    ],
-    summary: `Intenção "${action}" registrada em ${target} para aplicação automática.`,
-    scope: "visual",
-  };
-}
+// Fallback semântico removido: gravava `pendingImprovements.*` (path inerte
+// ignorado pelo renderer), produzindo falso-positivo de alteração aplicada.
+
+
 
 // ---------- LLM: prompt → PatchPlan ----------
 async function planPatch(spec: Json, prompt: string, userId?: string, projectId?: string): Promise<PatchPlan> {
@@ -243,10 +223,9 @@ Regras:
   // 3) heurística determinística para pedidos comuns
   if (!parsed) parsed = heuristicPlan(prompt);
 
-  // 4) fallback semântico — nunca falhamos com NO_ACTION quando há intenção
+  // 4) sem fallback falso: se nada válido, erro explícito.
   if (!parsed || !parsed.ops?.length) {
-    console.log(`[editor.plan_patch] usando fallback semântico para prompt vago`);
-    parsed = semanticIntentPlan(prompt);
+    throw new Error("EDITOR_NO_ACTIONABLE_PATCH: nenhuma alteração executável extraída do pedido.");
   }
 
   const scope = parsed.scope ?? detectScope(parsed.ops.map((o) => o.path));
@@ -260,6 +239,7 @@ Regras:
   console.log(`[editor.plan_patch] intent=ok scope=${scope} ops=${ops.length} summary="${parsed.summary}"`);
   return { ops, summary: parsed.summary, scope, requiresConfirm: scope === "data" };
 }
+
 
 
 // ---------- server fns ----------

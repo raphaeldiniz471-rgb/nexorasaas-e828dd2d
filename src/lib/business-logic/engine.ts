@@ -186,36 +186,57 @@ function inferRelations(entity: string, fields: FieldDef[]): RelationDef[] {
 function inferAutomations(entity: string, fields: FieldDef[], allEntities: string[]): AutomationDef[] {
   const t = norm(entity);
   const has = (k: string) => fields.some((f) => f.key === k);
-  const effects: AutomationDef["effects"] = [];
+  const createFx: AutomationDef["effects"] = [];
+  const updateFx: AutomationDef["effects"] = [];
+  const deleteFx: AutomationDef["effects"] = [];
 
-  // Pedido / venda → estoque + financeiro
+  // Pedido / venda → estoque + financeiro (delete reverte)
   if (HAS(t, "pedido","venda","comanda")) {
     const stockEntity = allEntities.map(norm).find((e) => HAS(e, "produto","prato","item","estoque"));
-    if (stockEntity) effects.push({ kind: "adjust_stock", entity: stockEntity, delta: "decrement", sourceField: "itens" });
-    effects.push({ kind: "record_finance", direction: "in", amountField: "total", descField: "nome" });
-    effects.push({ kind: "refresh_kpi", kpi: "receita" });
+    if (stockEntity) {
+      createFx.push({ kind: "adjust_stock", entity: stockEntity, delta: "decrement", sourceField: "itens" });
+      deleteFx.push({ kind: "adjust_stock", entity: stockEntity, delta: "increment", sourceField: "itens" });
+    }
+    createFx.push({ kind: "record_finance", direction: "in", amountField: "total", descField: "nome" });
+    createFx.push({ kind: "refresh_kpi", kpi: "receita" });
+    updateFx.push({ kind: "refresh_kpi", kpi: "receita" });
+    deleteFx.push({ kind: "refresh_kpi", kpi: "receita" });
   }
 
-  // Pagamento → financeiro + KPI
+  // Pagamento / fatura → financeiro
   if (HAS(t, "pagamento","mensalidade","fatura","cobranca")) {
-    effects.push({ kind: "record_finance", direction: "in", amountField: "valor", descField: "nome" });
-    effects.push({ kind: "refresh_kpi", kpi: "faturamento" });
+    createFx.push({ kind: "record_finance", direction: "in", amountField: "valor", descField: "nome" });
+    createFx.push({ kind: "refresh_kpi", kpi: "faturamento" });
+    updateFx.push({ kind: "refresh_kpi", kpi: "faturamento" });
+    deleteFx.push({ kind: "refresh_kpi", kpi: "faturamento" });
   }
 
-  // Agenda → histórico
+  // Agenda / consulta → histórico do cliente
   if (HAS(t, "consulta","atendimento","agendamento","visita","aula")) {
     const target = allEntities.map(norm).find((e) => PERSON_TOKENS.some((p) => e.includes(p)));
-    if (target) effects.push({ kind: "append_history", entity: target, refField: target });
-    effects.push({ kind: "refresh_kpi", kpi: `${t}_hoje` });
+    if (target) createFx.push({ kind: "append_history", entity: target, refField: target });
+    createFx.push({ kind: "refresh_kpi", kpi: `${t}_hoje` });
+    updateFx.push({ kind: "refresh_kpi", kpi: `${t}_hoje` });
+    deleteFx.push({ kind: "refresh_kpi", kpi: `${t}_hoje` });
+  }
+
+  // Pessoa → contadores
+  if (PERSON_TOKENS.some((p) => t.includes(p))) {
+    createFx.push({ kind: "refresh_kpi", kpi: `total_${t}` });
+    updateFx.push({ kind: "refresh_kpi", kpi: `${t}_ativos` });
+    deleteFx.push({ kind: "refresh_kpi", kpi: `total_${t}` });
   }
 
   // Item visual → gerar imagem
   if (has("imagem") && VISUAL_TOKENS.some((v) => t.includes(v))) {
-    effects.push({ kind: "generate_image", targetField: "imagem" });
+    createFx.push({ kind: "generate_image", targetField: "imagem" });
   }
 
-  if (effects.length === 0) return [];
-  return [{ on: "create", effects }];
+  const out: AutomationDef[] = [];
+  if (createFx.length) out.push({ on: "create", effects: createFx });
+  if (updateFx.length) out.push({ on: "update", effects: updateFx });
+  if (deleteFx.length) out.push({ on: "delete", effects: deleteFx });
+  return out;
 }
 
 function inferKpis(entity: string, fields: FieldDef[]): KpiDef[] {

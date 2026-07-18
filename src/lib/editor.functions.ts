@@ -243,10 +243,10 @@ Regras:
   // 3) heurística determinística para pedidos comuns
   if (!parsed) parsed = heuristicPlan(prompt);
 
+  // 4) fallback semântico — nunca falhamos com NO_ACTION quando há intenção
   if (!parsed || !parsed.ops?.length) {
-    throw new Error(
-      `NEXORA_EDITOR_NO_ACTION: não consegui interpretar o pedido como uma ação de edição. Reformule com o alvo (ex.: "no topo", "na página inicial") e o novo valor.`,
-    );
+    console.log(`[editor.plan_patch] usando fallback semântico para prompt vago`);
+    parsed = semanticIntentPlan(prompt);
   }
 
   const scope = parsed.scope ?? detectScope(parsed.ops.map((o) => o.path));

@@ -112,8 +112,8 @@ export const ensureModuleVideos = createServerFn({ method: "POST" })
     });
     if (!isAdmin) throw new Error("Acesso negado");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const apiKey = process.env.LOVABLE_API_KEY ?? "";
-    if (!apiKey) console.warn("[NEXORA] módulo-vídeos: Lovable removido; usando fallbacks locais.");
+    // Nexora AI Gateway: buscas de vídeo usam fallback local (Lovable removido).
+    const apiKey = "";
 
 
     // Ensure module row

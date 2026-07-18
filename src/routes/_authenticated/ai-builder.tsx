@@ -1550,7 +1550,45 @@ export function BuilderPage() {
           </div>
         </div>
       )}
+      {pendingEdit && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0b0b1e] p-5 shadow-2xl">
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-amber-400">Confirmar alteração de dados</div>
+            <div className="text-sm text-white/90">{pendingEdit.plan.summary}</div>
+            <div className="mt-2 text-xs text-white/50">Escopo: {pendingEdit.plan.scope} · {pendingEdit.plan.ops.length} operação(ões)</div>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={async () => {
+                  await discardEditFn({ data: { pendingId: pendingEdit.id } });
+                  setPendingEdit(null);
+                  toast.info("Alteração descartada.");
+                }}
+              >
+                Descartar
+              </Button>
+              <Button
+                size="sm"
+                onClick={async () => {
+                  try {
+                    const r = await confirmEditFn({ data: { pendingId: pendingEdit.id } });
+                    toast.success(r.plan.summary);
+                    setPendingEdit(null);
+                    await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+                  } catch (e) {
+                    toast.error((e as Error).message);
+                  }
+                }}
+              >
+                Aplicar
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
         </>
+
       )}
     </div>
   );

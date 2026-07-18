@@ -409,7 +409,9 @@ useEffect(() => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bundle?.spec?.id, projectId, readOnly]);
 
+  const entities = (bundle?.entities ?? []) as Entity[];
   const records = (bundle?.records ?? []) as Rec[];
+
   const flows = (bundle?.flows ?? []) as Flow[];
   const states = (bundle?.states ?? []) as StateRow[];
   const permissions = ((bundle as unknown as { permissions?: Permission[] })?.permissions ?? []) as Permission[];

@@ -176,13 +176,39 @@ export const deleteRecord = createServerFn({ method: "POST" })
     z.object({ projectId: z.string().uuid(), recordId: z.string().uuid() }).parse(data),
   )
   .handler(async ({ data, context }) => {
+    const { data: prev } = await context.supabase
+      .from("saas_records")
+      .select("entity_key, data")
+      .eq("id", data.recordId)
+      .eq("project_id", data.projectId)
+      .maybeSingle();
     const { error } = await context.supabase
       .from("saas_records")
       .delete()
       .eq("id", data.recordId)
       .eq("project_id", data.projectId);
     if (error) throw new Error(error.message);
-    return { ok: true };
+    let effects: Array<Record<string, unknown>> = [];
+    let kpisToRefresh: string[] = [];
+    if (prev?.entity_key) {
+      const r = await dispatchBusinessEvent({
+        supabase: context.supabase,
+        projectId: data.projectId,
+        ownerId: context.userId,
+        entityKey: prev.entity_key as string,
+        event: "EntityDeleted",
+        recordId: data.recordId,
+        data: (prev.data as Record<string, unknown>) ?? {},
+        previousData: (prev.data as Record<string, unknown>) ?? {},
+      });
+      effects = r.effects;
+      kpisToRefresh = r.kpisToRefresh;
+    }
+    return JSON.parse(JSON.stringify({ ok: true, effects, kpisToRefresh })) as {
+      ok: true;
+      effects: Array<Record<string, string | number | boolean | null>>;
+      kpisToRefresh: string[];
+    };
   });
 
 // ────────────────────────────────────────────────────────────────

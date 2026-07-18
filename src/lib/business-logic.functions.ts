@@ -7,7 +7,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { inferEntityDefs, summarizeBusinessLogic, type EntityDef } from "./business-logic/engine";
+import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine";
+import { dispatchBusinessEvent } from "./business-logic/event-engine";
 
 // ────────────────────────────────────────────────────────────────
 // Sync entity defs for a project from a NichePack
@@ -104,14 +105,6 @@ export const saveRecord = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
-    // pull def
-    const { data: def } = await context.supabase
-      .from("saas_entity_defs")
-      .select("*")
-      .eq("project_id", data.projectId)
-      .eq("entity_key", data.entityKey)
-      .maybeSingle();
-
     const searchText = Object.values(data.data)
       .filter((v) => typeof v === "string" || typeof v === "number")
       .map(String)
@@ -128,7 +121,14 @@ export const saveRecord = createServerFn({ method: "POST" })
     };
 
     let saved: { id: string } | null = null;
+    let previousData: Record<string, unknown> | null = null;
     if (data.recordId) {
+      const { data: prev } = await context.supabase
+        .from("saas_records")
+        .select("data")
+        .eq("id", data.recordId)
+        .maybeSingle();
+      previousData = (prev?.data as Record<string, unknown>) ?? null;
       const { data: row, error } = await context.supabase
         .from("saas_records")
         .update(payload as never)
@@ -147,80 +147,24 @@ export const saveRecord = createServerFn({ method: "POST" })
       saved = row;
     }
 
-    // Run automations (create only, best-effort)
-    const effects: Array<Record<string, unknown>> = [];
-    if (!data.recordId && def) {
-      const automations = (def.automations ?? []) as EntityDef["automations"];
-      for (const auto of automations) {
-        if (auto.on !== "create") continue;
-        for (const eff of auto.effects) {
-          try {
-            if (eff.kind === "refresh_kpi") {
-              effects.push({ kind: "refresh_kpi", kpi: eff.kpi });
-            } else if (eff.kind === "record_finance") {
-              const amount = Number(data.data[eff.amountField] ?? 0);
-              if (amount > 0) {
-                await context.supabase.from("saas_records").insert(({
-                  project_id: data.projectId,
-                  owner_id: context.userId,
-                  entity_key: "movimento_financeiro",
-                  status: "confirmed",
-                  data: {
-                    direcao: eff.direction,
-                    valor: amount,
-                    descricao: String(data.data[eff.descField ?? "nome"] ?? data.entityKey),
-                    origem_entidade: data.entityKey,
-                    origem_id: saved?.id,
-                  },
-                  search_text: `financeiro ${data.entityKey} ${amount}`,
-                } as never));
-                effects.push({ kind: "record_finance", amount });
-              }
-            } else if (eff.kind === "adjust_stock") {
-              // itens: [{ ref, qty }]
-              const itens = (data.data[eff.sourceField] ?? []) as Array<{ ref?: string; qty?: number }>;
-              for (const it of Array.isArray(itens) ? itens : []) {
-                if (!it.ref) continue;
-                const { data: target } = await context.supabase
-                  .from("saas_records")
-                  .select("id, data")
-                  .eq("project_id", data.projectId)
-                  .eq("entity_key", eff.entity)
-                  .eq("id", it.ref)
-                  .maybeSingle();
-                if (target) {
-                  const current = Number((target.data as Record<string, unknown>)?.estoque ?? 0);
-                  const q = Number(it.qty ?? 1);
-                  const next = eff.delta === "decrement" ? current - q : current + q;
-                  await context.supabase
-                    .from("saas_records")
-                    .update({ data: { ...(target.data as object), estoque: next } as never })
-                    .eq("id", target.id);
-                }
-              }
-              effects.push({ kind: "adjust_stock", entity: eff.entity });
-            } else if (eff.kind === "append_history") {
-              effects.push({ kind: "append_history" });
-            }
-          } catch (e) {
-            console.warn("[business-logic] automation failed", (e as Error).message);
-          }
-        }
-      }
-      if (effects.length) {
-        await context.supabase.from("saas_events").insert(({
-          project_id: data.projectId,
-          owner_id: context.userId,
-          source_entity: data.entityKey,
-          source_record_id: saved?.id,
-          event_type: "record_created",
-          payload: data.data,
-          effects,
-        } as never));
-      }
-    }
+    // Universal Event Engine — propaga automaticamente todas as alterações.
+    const result = await dispatchBusinessEvent({
+      supabase: context.supabase,
+      projectId: data.projectId,
+      ownerId: context.userId,
+      entityKey: data.entityKey,
+      event: data.recordId ? "EntityUpdated" : "EntityCreated",
+      recordId: saved?.id,
+      data: data.data,
+      previousData,
+    });
 
-    return JSON.parse(JSON.stringify({ id: saved?.id, effects })) as { id: string | undefined; effects: Array<Record<string, string | number | boolean | null>> };
+    return JSON.parse(JSON.stringify({ id: saved?.id, event: result.event, effects: result.effects, kpisToRefresh: result.kpisToRefresh })) as {
+      id: string | undefined;
+      event: string;
+      effects: Array<Record<string, string | number | boolean | null>>;
+      kpisToRefresh: string[];
+    };
   });
 
 // ────────────────────────────────────────────────────────────────
@@ -232,13 +176,39 @@ export const deleteRecord = createServerFn({ method: "POST" })
     z.object({ projectId: z.string().uuid(), recordId: z.string().uuid() }).parse(data),
   )
   .handler(async ({ data, context }) => {
+    const { data: prev } = await context.supabase
+      .from("saas_records")
+      .select("entity_key, data")
+      .eq("id", data.recordId)
+      .eq("project_id", data.projectId)
+      .maybeSingle();
     const { error } = await context.supabase
       .from("saas_records")
       .delete()
       .eq("id", data.recordId)
       .eq("project_id", data.projectId);
     if (error) throw new Error(error.message);
-    return { ok: true };
+    let effects: Array<Record<string, unknown>> = [];
+    let kpisToRefresh: string[] = [];
+    if (prev?.entity_key) {
+      const r = await dispatchBusinessEvent({
+        supabase: context.supabase,
+        projectId: data.projectId,
+        ownerId: context.userId,
+        entityKey: prev.entity_key as string,
+        event: "EntityDeleted",
+        recordId: data.recordId,
+        data: (prev.data as Record<string, unknown>) ?? {},
+        previousData: (prev.data as Record<string, unknown>) ?? {},
+      });
+      effects = r.effects;
+      kpisToRefresh = r.kpisToRefresh;
+    }
+    return JSON.parse(JSON.stringify({ ok: true, effects, kpisToRefresh })) as {
+      ok: true;
+      effects: Array<Record<string, string | number | boolean | null>>;
+      kpisToRefresh: string[];
+    };
   });
 
 // ────────────────────────────────────────────────────────────────

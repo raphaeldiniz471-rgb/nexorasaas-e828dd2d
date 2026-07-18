@@ -7,10 +7,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import {
-  createLovableAiGatewayProvider,
-} from "@/lib/ai-gateway.server";
-import { generateText, Output, NoObjectGeneratedError } from "ai";
+import { aiGateway } from "@/lib/ai/gateway.server";
+import { Output, NoObjectGeneratedError } from "ai";
 
 type Json = Record<string, unknown>;
 type JsonValue = string | number | boolean | null | JsonValue[] | { [k: string]: JsonValue };
@@ -103,12 +101,7 @@ function detectScope(paths: string[]): "visual" | "structure" | "data" {
 }
 
 // ---------- LLM: prompt → PatchPlan ----------
-async function planPatch(spec: Json, prompt: string): Promise<PatchPlan> {
-  const key = process.env.LOVABLE_API_KEY;
-  if (!key) throw new Error("LOVABLE_API_KEY ausente");
-  const gateway = createLovableAiGatewayProvider(key);
-  const model = gateway("google/gemini-3-flash-preview");
-
+async function planPatch(spec: Json, prompt: string, userId?: string, projectId?: string): Promise<PatchPlan> {
   // spec compacto: só chaves + tipos para o modelo entender caminhos
   const specSnippet = JSON.stringify(spec).slice(0, 12000);
 
@@ -118,17 +111,26 @@ Regras:
 - Nunca reconstruir o spec inteiro.
 - "path" usa notação pontuada (ex: "theme.primary", "blueprint.pages.0.sections.2.title", "businessLogic.entities.3.fields").
 - "op": "set" (criar/atualizar), "unset" (remover), "push" (append em array), "splice" (inserir/remover em índice).
-- scope: "visual" (cores/fontes/textos/imagens/espaçamento), "structure" (add/remover/reordenar seções ou páginas), "data" (tabelas/campos/KPIs/automações/regras).
+- scope: "visual" (cores/fontes/textos/imagens/espaçamento/layout), "structure" (add/remover/reordenar seções ou páginas), "data" (tabelas/campos/KPIs/automações/regras de negócio).
 - Summary curto, em português, na 1ª pessoa do plural ("Trocamos...", "Adicionamos...").
 - Se o pedido for ambíguo, escolha a interpretação mais próxima e faça o mínimo.`;
 
   try {
-    const { output } = await generateText({
-      model,
-      output: Output.object({ schema: patchSchema }),
-      system,
-      prompt: `SPEC ATUAL (compacto):\n${specSnippet}\n\nPEDIDO:\n${prompt}`,
+    const result = await aiGateway.generate({
+      taskType: "medium",
+      userId,
+      projectId,
+      flow: "editor.plan_patch",
+      brainName: "EditorInteligente",
+      rateLimit: false,
+      request: {
+        output: Output.object({ schema: patchSchema }),
+        system,
+        prompt: `SPEC ATUAL (compacto):\n${specSnippet}\n\nPEDIDO:\n${prompt}`,
+      },
     });
+    const output = result.output as z.infer<typeof patchSchema> | undefined;
+    if (!output) throw new Error("Editor não retornou plano.");
     const scope = output.scope ?? detectScope(output.ops.map((o) => o.path));
     const ops: PatchOp[] = output.ops.map((o) => ({
       path: o.path,
@@ -190,7 +192,7 @@ export const proposeEdit = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const spec = await loadSpec(supabase, data.projectId, userId);
     if (!spec) throw new Error("Spec não encontrada para este projeto.");
-    const plan = await planPatch((spec.manifest ?? {}) as Json, data.prompt);
+    const plan = await planPatch((spec.manifest ?? {}) as Json, data.prompt, userId, data.projectId);
 
     if (plan.requiresConfirm) {
       const { data: pending, error } = await supabase

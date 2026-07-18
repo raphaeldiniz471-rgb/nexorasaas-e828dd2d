@@ -7,7 +7,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { inferEntityDefs, summarizeBusinessLogic, type EntityDef } from "./business-logic/engine";
+import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine";
+import { dispatchBusinessEvent } from "./business-logic/event-engine";
 
 // ────────────────────────────────────────────────────────────────
 // Sync entity defs for a project from a NichePack

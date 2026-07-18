@@ -7,10 +7,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import {
-  createLovableAiGatewayProvider,
-} from "@/lib/ai-gateway.server";
-import { generateText, Output, NoObjectGeneratedError } from "ai";
+import { aiGateway } from "@/lib/ai/gateway.server";
+import { Output, NoObjectGeneratedError } from "ai";
 
 type Json = Record<string, unknown>;
 type JsonValue = string | number | boolean | null | JsonValue[] | { [k: string]: JsonValue };

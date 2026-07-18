@@ -76,6 +76,7 @@ import {
   setProjectCategory,
 } from "@/lib/ai-builder.functions";
 import { generateAndPersistSystem } from "@/lib/system-spec.functions";
+import { proposeEdit, confirmEdit, discardEdit } from "@/lib/editor.functions";
 import { inferPipelineCategory, isSystemCategory, pipelineRouter } from "@/lib/pipeline-router";
 import {
   publishProject,
@@ -155,6 +156,10 @@ export function BuilderPage() {
   const saveEditFn = useServerFn(saveVisualEdit);
   const setCategoryFn = useServerFn(setProjectCategory);
   const genSystemFn = useServerFn(generateAndPersistSystem);
+  const proposeEditFn = useServerFn(proposeEdit);
+  const confirmEditFn = useServerFn(confirmEdit);
+  const discardEditFn = useServerFn(discardEdit);
+  const [pendingEdit, setPendingEdit] = useState<{ id: string; plan: { summary: string; ops: unknown[]; scope: string } } | null>(null);
 
 
 
@@ -529,6 +534,29 @@ export function BuilderPage() {
         return;
       }
       await runSend(t, inferred);
+      return;
+    }
+    // Projeto já existe com spec → Editor Inteligente (patch mínimo).
+    if (activeId) {
+      setSending(true);
+      try {
+        const res = await proposeEditFn({ data: { projectId: activeId, prompt: t } });
+        if (res.status === "pending") {
+          setPendingEdit({ id: res.pendingId, plan: { summary: res.plan.summary, ops: res.plan.ops, scope: res.plan.scope } });
+          toast.info("Alteração de dados: revise antes de aplicar.");
+        } else {
+          toast.success(res.plan.summary);
+          await Promise.all([
+            qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
+            qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+          ]);
+        }
+        setInput("");
+      } catch (e) {
+        toast.error((e as Error).message);
+      } finally {
+        setSending(false);
+      }
       return;
     }
     await runSend(t);
@@ -1522,7 +1550,45 @@ export function BuilderPage() {
           </div>
         </div>
       )}
+      {pendingEdit && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0b0b1e] p-5 shadow-2xl">
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-amber-400">Confirmar alteração de dados</div>
+            <div className="text-sm text-white/90">{pendingEdit.plan.summary}</div>
+            <div className="mt-2 text-xs text-white/50">Escopo: {pendingEdit.plan.scope} · {pendingEdit.plan.ops.length} operação(ões)</div>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={async () => {
+                  await discardEditFn({ data: { pendingId: pendingEdit.id } });
+                  setPendingEdit(null);
+                  toast.info("Alteração descartada.");
+                }}
+              >
+                Descartar
+              </Button>
+              <Button
+                size="sm"
+                onClick={async () => {
+                  try {
+                    const r = await confirmEditFn({ data: { pendingId: pendingEdit.id } });
+                    toast.success(r.plan.summary);
+                    setPendingEdit(null);
+                    await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+                  } catch (e) {
+                    toast.error((e as Error).message);
+                  }
+                }}
+              >
+                Aplicar
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
         </>
+
       )}
     </div>
   );

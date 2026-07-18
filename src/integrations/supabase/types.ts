@@ -921,6 +921,72 @@ export type Database = {
         }
         Relationships: []
       }
+      editor_pending_edits: {
+        Row: {
+          created_at: string
+          id: string
+          plan: Json
+          project_id: string
+          prompt: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          plan: Json
+          project_id: string
+          prompt?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          plan?: Json
+          project_id?: string
+          prompt?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      editor_snapshots: {
+        Row: {
+          created_at: string
+          id: string
+          project_id: string
+          scope: string
+          spec_after: Json
+          spec_before: Json
+          summary: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          project_id: string
+          scope?: string
+          spec_after: Json
+          spec_before: Json
+          summary?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          project_id?: string
+          scope?: string
+          spec_after?: Json
+          spec_before?: Json
+          summary?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       favorites: {
         Row: {
           created_at: string

@@ -156,6 +156,10 @@ export function BuilderPage() {
   const saveEditFn = useServerFn(saveVisualEdit);
   const setCategoryFn = useServerFn(setProjectCategory);
   const genSystemFn = useServerFn(generateAndPersistSystem);
+  const proposeEditFn = useServerFn(proposeEdit);
+  const confirmEditFn = useServerFn(confirmEdit);
+  const discardEditFn = useServerFn(discardEdit);
+  const [pendingEdit, setPendingEdit] = useState<{ id: string; plan: { summary: string; ops: unknown[]; scope: string } } | null>(null);
 
 
 

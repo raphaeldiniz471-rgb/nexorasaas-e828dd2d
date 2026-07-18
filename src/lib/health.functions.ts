@@ -131,7 +131,7 @@ async function runProbes() {
     },
     {
       key: "assistant",
-      run: async () => ({ status: process.env.LOVABLE_API_KEY ? "healthy" : "warning", latency: 0 }),
+      run: async () => ({ status: (process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY) ? "healthy" : "warning", latency: 0 }),
     },
     {
       key: "subscriptions",

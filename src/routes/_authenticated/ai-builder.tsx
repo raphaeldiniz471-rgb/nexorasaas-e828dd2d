@@ -160,6 +160,7 @@ export function BuilderPage() {
   const proposeEditFn = useServerFn(proposeEdit);
   const confirmEditFn = useServerFn(confirmEdit);
   const discardEditFn = useServerFn(discardEdit);
+  const orchestrateEditFn = useServerFn(orchestrateEdit);
   const [pendingEdit, setPendingEdit] = useState<{ id: string; plan: { summary: string; ops: unknown[]; scope: string } } | null>(null);
 
 

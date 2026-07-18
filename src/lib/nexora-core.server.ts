@@ -52,12 +52,18 @@ async function plan<T>(input: NexoraPlanInput<T>): Promise<NexoraPlanResult<T>> 
     });
     const output = result.output as T | undefined;
     if (output == null) {
-      throw new Error("NEXORA_CORE_EMPTY: núcleo não retornou resultado.");
+      throw new Error(
+        `NEXORA_CORE_EMPTY: núcleo retornou vazio (brain=${input.brainName ?? "?"} flow=${input.flow ?? "?"} textLen=${(result.text ?? "").length}).`,
+      );
     }
     return { output };
   } catch (e) {
     if (NoObjectGeneratedError.isInstance(e)) {
       throw new Error("Não consegui interpretar o pedido. Reformule com mais detalhes.");
+    }
+    const msg = e instanceof Error ? e.message : String(e);
+    if (msg.includes("NEXORA_CORE_EMPTY_DETAILED")) {
+      throw new Error(msg);
     }
     throw e;
   }

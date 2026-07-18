@@ -133,7 +133,7 @@ Regras:
     const ops: PatchOp[] = output.ops.map((o) => ({
       path: o.path,
       op: o.op,
-      value: o.value ?? undefined,
+      value: (o.value ?? undefined) as JsonValue | undefined,
       index: o.index ?? undefined,
       count: o.count ?? undefined,
     }));

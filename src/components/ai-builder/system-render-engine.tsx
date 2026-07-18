@@ -458,8 +458,10 @@ useEffect(() => {
   const rawSystemType = String((bundle?.spec as { system_type?: string } | undefined)?.system_type || manifest.systemType || "").toLowerCase();
   const experienceType = rawSystemType === "web" || rawSystemType === "institutional" ? "landing" : rawSystemType;
 
-  // Páginas vêm EXCLUSIVAMENTE do manifesto (blueprint > pages). Sem fallback visual.
+  // Fonte primária: builder_pages + page_components (via dbPages).
+  // Fallback: manifest.blueprint.pages para projetos ainda não materializados.
   const pages: Page[] = useMemo(() => {
+    if (dbPages && dbPages.length) return dbPages;
     const bpPages = manifest.blueprint?.pages ?? [];
     const mPages = manifest.pages ?? [];
     const base = bpPages.length ? bpPages : mPages;
@@ -475,7 +477,8 @@ useEffect(() => {
       synth.push(synthesizePageFromNav(slug, n.label, entities.map((e) => ({ name: e.name, label: e.label ?? undefined }))) as unknown as Page);
     }
     return [...base, ...synth];
-  }, [manifest.blueprint?.pages, manifest.pages, manifest.blueprint?.navigation, manifest.navigation, entities]);
+  }, [dbPages, manifest.blueprint?.pages, manifest.pages, manifest.blueprint?.navigation, manifest.navigation, entities]);
+
 
 
   // Sidebar/navigation: usa manifest.navigation se disponível; senão deriva de pages.

@@ -367,68 +367,61 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
     if (hit) return { ...hit, cached: true };
   }
 
-  // FASE 7.7 — INVERSÃO DO FLUXO: cérebro produz a resposta final; Gateway = fallback.
+  // NEXORA CORE — Motor de Inferência interno é o executor PRINCIPAL.
+  // Provedores externos só rodam se NEXORA_ALLOW_EXTERNAL=true.
+  const allowExternal = process.env.NEXORA_ALLOW_EXTERNAL === "true";
+  let nativeText: string | null = null;
+  let nativeConfidence = 0;
   if (opts.brainName && flow) {
     try {
       const prompt = (opts.request as { prompt?: string }).prompt ?? "";
-      const { composeNativeResponse } = await import(
-        "@/lib/brain-native-response.server"
-      );
-      const native = await composeNativeResponse({
-        brainId: `brain_${opts.brainName.toLowerCase().replace(/\s+/g, "_")}`,
+      const { inferAnswer } = await import("@/lib/nexora-inference-engine.server");
+      const native = await inferAnswer({
+        brainName: opts.brainName,
         domain: opts.ruleCategory ?? flow,
         objective: flow,
         prompt: typeof prompt === "string" ? prompt : String(prompt ?? ""),
+        context: { niche: opts.niche, projectId: opts.projectId },
       });
-      if (native.passed) {
-        // FASE 8.4 — telemetria da resposta nativa.
+      nativeText = native.text;
+      nativeConfidence = native.confidence;
+
+      const shouldReturnNative = native.passed || !allowExternal;
+      if (shouldReturnNative) {
         void logCall({
-          userId: opts.userId,
-          taskType: opts.taskType,
-          provider: "lovable",
-          model: "native-brain",
-          status: "ok",
-          latencyMs: 0,
-          attempt: 0,
-          brain: opts.brainName ?? null,
-          flow: flow ?? null,
-          native: true,
-          quality: native.confidence,
+          userId: opts.userId, taskType: opts.taskType,
+          provider: "lovable", model: "native-brain",
+          status: native.passed ? "ok" : "fallback",
+          latencyMs: 0, attempt: 0,
+          brain: opts.brainName ?? null, flow: flow ?? null,
+          native: true, quality: native.confidence,
+          errorCode: native.passed ? null : "native_low_confidence",
         });
-        // Grava execução nativa (used_gateway=false) — KPI de independência.
         void (async () => {
           try {
-            const { supabaseAdmin } = await import(
-              "@/integrations/supabase/client.server"
-            );
-            await supabaseAdmin
-              .from("nexora_brain_execution_memory")
-              .insert({
-                brain_id: `brain_${opts.brainName!.toLowerCase().replace(/\s+/g, "_")}`,
-                task_ref: flow ?? opts.taskType,
-                decisions: [
-                  `native:blocks=${native.used.blocks}`,
-                  `templates=${native.used.templates}`,
-                  `patterns=${native.used.patterns}`,
-                  `components=${native.used.components}`,
-                ] as never,
-                errors: [] as never,
-                improvements: [] as never,
-                alternatives: [] as never,
-                duration_ms: 0,
-                quality: native.confidence,
-                confidence: native.confidence,
-                used_gateway: false,
-              });
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            await supabaseAdmin.from("nexora_brain_execution_memory").insert({
+              brain_id: brainId(opts.brainName!),
+              task_ref: flow ?? opts.taskType,
+              decisions: [
+                `native:brains=${native.used.brains.join("+")}`,
+                `blocks=${native.used.blocks}`,
+                `templates=${native.used.templates}`,
+                `patterns=${native.used.patterns}`,
+                `components=${native.used.components}`,
+                `passed=${native.passed}`,
+              ] as never,
+              errors: [] as never, improvements: [] as never, alternatives: [] as never,
+              duration_ms: 0, quality: native.confidence, confidence: native.confidence,
+              used_gateway: false,
+            });
           } catch { /* noop */ }
         })();
-        // FASE 8.1 — Self-Growth ingest (fire-and-forget) após resposta nativa.
         void (async () => {
           try {
             const sg = await import("@/lib/brain-self-growth.server");
-            const brainId = `brain_${opts.brainName!.toLowerCase().replace(/\s+/g, "_")}`;
             await sg.knowledgeFactoryIngest({
-              brainId, brainName: opts.brainName!,
+              brainId: brainId(opts.brainName!), brainName: opts.brainName!,
               task: flow ?? opts.taskType, output: native.text, quality: native.confidence,
             });
             await sg.selfGrowthTick(opts.brainName!);
@@ -437,18 +430,31 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
 
         const out: GenerateResult = {
           text: native.text,
-          provider: "lovable",
-          model: "native-brain",
-          attempts: 0,
-          latencyMs: 0,
+          provider: "lovable", model: "native-brain",
+          attempts: 0, latencyMs: 0,
           raw: { text: native.text } as unknown as GenerateTextReturn,
         };
         if (ck) cacheSet(ck, out, opts.cacheTtlMs ?? 3600_000);
         return out;
       }
     } catch (e) {
-      console.warn("[ai-gateway] native compose failed", (e as Error)?.message);
+      console.warn("[ai-gateway] nexora inference failed", (e as Error)?.message);
     }
+  }
+
+  // Fallback externo — só quando NEXORA_ALLOW_EXTERNAL=true e confiança nativa < threshold.
+  if (!allowExternal) {
+    // Segurança extra: sem native disponível e sem permissão de externo → erro claro.
+    if (nativeText != null) {
+      return {
+        text: nativeText, provider: "lovable", model: "native-brain",
+        attempts: 0, latencyMs: 0,
+        raw: { text: nativeText } as unknown as GenerateTextReturn,
+      };
+    }
+    throw new Error(
+      `[NEXORA] Núcleo interno não pôde responder (confidence=${nativeConfidence.toFixed(2)}) e NEXORA_ALLOW_EXTERNAL=false.`,
+    );
   }
 
   const chain = opts.chain ?? buildChain(opts.taskType);

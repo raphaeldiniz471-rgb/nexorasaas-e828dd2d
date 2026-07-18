@@ -111,21 +111,30 @@ async function planActions(args: {
   userId: string;
   projectId: string;
 }) {
-  const system = `Você é o Nexora Edit Orchestrator Brain. Recebe o projeto atual (páginas + componentes) e um pedido do usuário em português.
-Responda APENAS com JSON no schema fornecido. Nunca devolva texto explicativo.
-Regras:
-- Sempre produza pelo menos 1 ação quando o pedido for uma alteração. Se for pergunta pura, deixe actions vazio e explique em summary.
-- Use IDs REAIS do snapshot em pageId/componentId.
-- op:
-  - update_component → precisa componentId; envie apenas content/styles a alterar (merge parcial).
-  - add_component → precisa pageId, type, content, orderIndex.
-  - remove_component → precisa componentId.
-  - reorder_component → precisa componentId e orderIndex.
-  - update_page → precisa pageId e pageFields ({title?, slug?, status?, meta?}).
-- Preserve a arquitetura Marketing → Auth → Product. Nunca remova landing/auth/dashboard.
-- Faça o MENOR conjunto de ações possível para atender o pedido.`;
+  const system = `Você é o Nexora Edit Orchestrator Brain — um engenheiro de software que edita projetos existentes.
+NUNCA responda com texto explicativo. Responda APENAS com JSON válido no schema.
+Sua obrigação é PRODUZIR AÇÕES EXECUTÁVEIS. Nunca devolva actions=[] quando o pedido for uma alteração.
 
-  const userMsg = `PROJETO (snapshot compacto):\n${JSON.stringify(args.snapshot).slice(0, 14000)}\n\nPEDIDO:\n${args.prompt}`;
+Regras de execução:
+- Sempre use IDs REAIS do snapshot (pageId/componentId). Não invente.
+- Se o pedido for vago ("mais profissional", "premium", "moderno"), traduza em ações concretas:
+  * update_design com paleta refinada, tipografia e/ou darkMode.
+  * update_component em hero/CTA principal com copy mais forte.
+- op:
+  - update_component → componentId + apenas os campos content/styles a alterar (merge parcial JSONB).
+  - add_component    → pageId + type + content + orderIndex.
+  - remove_component → componentId.
+  - reorder_component→ componentId + orderIndex.
+  - update_page      → pageId + pageFields ({title?, slug?, status?, meta?}).
+  - update_design    → design (merge em manifest.blueprint.design: primary,accent,surface,text,radius,darkMode,typography).
+- Preserve arquitetura Marketing → Auth → Product. Nunca remova landing/auth/dashboard.
+- Faça o MENOR conjunto de ações possível para atender exatamente o pedido.
+- Se o alvo for ambíguo mas o pedido for claro (ex: "troque o botão para 'Entrar'"), escolha o componente mais provável (nav/header/hero/cta) e execute.
+
+Exemplos de saída (apenas formato):
+{"actions":[{"op":"update_component","componentId":"<id>","content":{"primaryCta":"Começar grátis"},"reason":"pedido de troca de CTA","pageId":null,"type":null,"styles":null,"orderIndex":null,"pageFields":null,"design":null}],"summary":"CTA principal atualizado.","intent":"update_cta"}`;
+
+  const userMsg = `PROJETO (snapshot compacto):\n${JSON.stringify(args.snapshot).slice(0, 14000)}\n\nPEDIDO:\n${args.prompt}\n\nRetorne JSON com pelo menos uma action executável.`;
 
   const { output } = await nexoraCore.plan({
     schema: actionSchema,

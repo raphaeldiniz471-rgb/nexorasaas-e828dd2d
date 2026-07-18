@@ -27,6 +27,7 @@ const actionSchema = z.object({
         "remove_component",
         "reorder_component",
         "update_page",
+        "update_design",
       ]),
       pageId: z.string().nullable(),
       componentId: z.string().nullable(),
@@ -35,6 +36,7 @@ const actionSchema = z.object({
       styles: z.unknown().nullable(),
       orderIndex: z.number().nullable(),
       pageFields: z.unknown().nullable(),
+      design: z.unknown().nullable(),
       reason: z.string(),
     }),
   ),
@@ -307,6 +309,34 @@ async function executeAction(
       return { ok: true, entity: "builder_pages", entityId: a.pageId, before: prev as Json, after: updated as Json, verified: true };
     }
 
+    if (a.op === "update_design") {
+      if (!a.design || typeof a.design !== "object")
+        return fail("system_specs", null, "INVALID_ACTION", "design ausente");
+      // Carrega spec ativa
+      const { data: spec } = await supabase
+        .from("system_specs")
+        .select("id,manifest,version,system_type")
+        .eq("project_id", projectId).eq("user_id", userId)
+        .order("version", { ascending: false }).limit(1).maybeSingle();
+      if (!spec) return fail("system_specs", null, "PAGE_NOT_FOUND", "spec ativa não encontrada");
+      const before = (spec.manifest ?? {}) as any;
+      const currentDesign = before?.blueprint?.design ?? {};
+      const nextDesign = mergeJson(currentDesign, a.design);
+      if (deepEqual(currentDesign, nextDesign))
+        return fail("system_specs", spec.id, "NO_CHANGE_DETECTED", "design idêntico");
+      const nextManifest = mergeJson(before, { blueprint: { design: nextDesign } });
+      const { data: created, error } = await supabase.from("system_specs").insert({
+        project_id: projectId, user_id: userId,
+        system_type: spec.system_type ?? "saas",
+        manifest: nextManifest, version: (spec.version ?? 0) + 1,
+        intention: { source: "edit_orchestrator", action: "update_design" } as any,
+      }).select("id,version").single();
+      if (error) return fail("system_specs", spec.id, mapErr(error), error.message);
+      console.log(`[mutation-engine] update_design v${created.version} keys=${Object.keys(a.design as any).join(",")}`);
+      return { ok: true, entity: "system_specs", entityId: created.id,
+        before: { design: currentDesign } as Json, after: { design: nextDesign } as Json, verified: true };
+    }
+
     return fail("unknown", null, "INVALID_ACTION", `op desconhecida: ${a.op}`);
   } catch (e) {
     return fail("error", null, mapErr(e), (e as Error).message);
@@ -371,6 +401,32 @@ function detectTargetComponent(page: SnapshotView[number], prompt: string, selec
   return [...page.components].sort((a, b) => rank(b.type) - rank(a.type))[0] ?? null;
 }
 
+const COLOR_NAMES: Record<string, string> = {
+  "azul": "#3b82f6", "azul escuro": "#1e40af", "azul claro": "#60a5fa",
+  "vermelho": "#ef4444", "verde": "#22c55e", "amarelo": "#eab308",
+  "laranja": "#f97316", "roxo": "#8b5cf6", "rosa": "#ec4899",
+  "preto": "#0a0b14", "branco": "#f8fafc", "cinza": "#64748b",
+  "ciano": "#22d3ee", "turquesa": "#14b8a6", "indigo": "#6366f1",
+  "dourado": "#d4af37", "prata": "#c0c0c0", "marrom": "#78350f",
+};
+
+function extractColor(prompt: string): string | null {
+  const hex = prompt.match(/#([0-9a-f]{3}|[0-9a-f]{6})\b/i);
+  if (hex) return hex[0];
+  const p = prompt.toLowerCase();
+  const keys = Object.keys(COLOR_NAMES).sort((a, b) => b.length - a.length);
+  for (const k of keys) if (p.includes(k)) return COLOR_NAMES[k];
+  return null;
+}
+
+function detectColorTarget(prompt: string): "primary" | "accent" | "surface" | "text" {
+  const p = prompt.toLowerCase();
+  if (/secund[aá]ri|destaque|accent/.test(p)) return "accent";
+  if (/fundo|background|surface/.test(p)) return "surface";
+  if (/texto|fonte(?! ?family)|letra/.test(p)) return "text";
+  return "primary";
+}
+
 function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?: string | null; selectedComponentId?: string | null }): {
   intent: string;
   actions: PlanAction[];
@@ -380,6 +436,26 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
   const p = prompt.toLowerCase();
   const targetPage = detectTargetPage(snap, prompt, ctx.currentPageId);
   const targetComp = targetPage ? detectTargetComponent(targetPage, prompt, ctx.selectedComponentId) : null;
+
+  // Cor / tema / paleta → muta manifest.blueprint.design (única fonte lida pelo renderer)
+  if (/\bcor(es)?\b|paleta|tema|primary|accent|background|fundo/.test(p)) {
+    const color = extractColor(prompt);
+    if (color) {
+      const key = detectColorTarget(prompt);
+      return {
+        intent: "update_design_color",
+        summary: `Atualizamos a cor ${key} para ${color}.`,
+        confidence: 0.95,
+        actions: [{
+          op: "update_design", pageId: null, componentId: null, type: null,
+          content: null, styles: null, orderIndex: null, pageFields: null,
+          design: { [key]: color },
+          reason: `Pedido de mudança de cor (${key}=${color})`,
+        }],
+      };
+    }
+  }
+
 
   // Coloca login/entrar no topo
   if (/(coloc|adicion|p[oõ]e|inserir).*(login|entrar|criar conta|cadastr|autentica).*(topo|header|navbar)/.test(p)
@@ -486,13 +562,21 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
     }
     const snapshot = compactSnapshot(raw);
 
-    // 2) PLANEJAR — tenta LLM; se vazio, cai no expandIntent (context-aware)
+    // 2) PLANEJAR — pedidos de cor/tema/paleta são resolvidos direto (renderer só lê manifest.design)
     let plan: z.infer<typeof actionSchema>;
-    try {
-      plan = await planActions({ prompt: data.prompt, snapshot, userId, projectId: data.projectId });
-    } catch (e) {
-      console.warn(`[edit-orchestrator] LLM falhou, usando intent expansion: ${(e as Error).message}`);
-      plan = { actions: [], summary: "", intent: "" };
+    const colorShortcut = /\bcor(es)?\b|paleta|tema\s+(claro|escuro|dark|light)|primary color|accent color|background color/i.test(data.prompt)
+      ? expandIntent(data.prompt, snapshot, { currentPageId: data.currentPageId, selectedComponentId: data.selectedComponentId })
+      : null;
+    if (colorShortcut && colorShortcut.actions.some((a) => a.op === "update_design")) {
+      console.log(`[edit-orchestrator] color-shortcut intent="${colorShortcut.intent}"`);
+      plan = { actions: colorShortcut.actions, summary: colorShortcut.summary, intent: colorShortcut.intent };
+    } else {
+      try {
+        plan = await planActions({ prompt: data.prompt, snapshot, userId, projectId: data.projectId });
+      } catch (e) {
+        console.warn(`[edit-orchestrator] LLM falhou, usando intent expansion: ${(e as Error).message}`);
+        plan = { actions: [], summary: "", intent: "" };
+      }
     }
 
     if (!plan.actions?.length) {

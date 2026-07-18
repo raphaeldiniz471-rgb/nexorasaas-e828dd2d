@@ -360,6 +360,28 @@ export function runSaasPipeline(
     console.warn("[saas-pipeline] presentation audit falhou:", (e as Error).message);
   }
 
+  // Business Logic Layer — anexa definições dinâmicas (entidades, campos,
+  // relações, automações e KPIs) inferidas do NichePack. Não bloqueia.
+  try {
+    const defs = inferEntityDefs({
+      entities: knowledge.suggestedEntities,
+      modules: knowledge.suggestedModules,
+      kpis: knowledge.suggestedKpis,
+    });
+    const summary = summarizeBusinessLogic(defs);
+    (spec as { businessLogic?: unknown }).businessLogic = { defs, summary };
+    reports.push({
+      agent: "product_blueprint",
+      ok: defs.length > 0,
+      notes: defs.length
+        ? [`BUSINESS_LOGIC=READY (${summary.entityCount} entidades, ${summary.automationCount} automações, ${summary.kpiCount} KPIs${summary.hasImageGen ? ", +imagem IA" : ""})`]
+        : ["BUSINESS_LOGIC=EMPTY (nicho sem entidades no NichePack)"],
+      meta: { summary },
+    });
+  } catch (e) {
+    console.warn("[saas-pipeline] business-logic falhou:", (e as Error).message);
+  }
+
   return {
     status: gate.ok ? "APPROVED" : "BLOCK_DELIVERY",
     errorCode: gate.ok ? undefined : gate.errors[0],

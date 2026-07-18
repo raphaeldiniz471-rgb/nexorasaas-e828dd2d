@@ -449,6 +449,23 @@ function detectColorTarget(prompt: string): "primary" | "accent" | "surface" | "
   return "primary";
 }
 
+function extractQuoted(prompt: string): string[] {
+  return [...prompt.matchAll(/["“'']([^"”'']{2,80})["”'']/g)].map((m) => m[1]);
+}
+
+function detectComponentByHint(page: SnapshotView[number] | undefined, regex: RegExp) {
+  return page?.components.find((c) => regex.test(c.type.toLowerCase()));
+}
+
+const PREMIUM_DESIGN = {
+  primary: "#0a0b14", accent: "#d4af37", surface: "#f8fafc", text: "#0a0b14",
+  radius: "16px", darkMode: true, typography: { heading: "Inter", body: "Inter" },
+};
+const MODERN_DESIGN = {
+  primary: "#3b82f6", accent: "#22d3ee", surface: "#0f172a", text: "#f8fafc",
+  radius: "12px", darkMode: true, typography: { heading: "Inter", body: "Inter" },
+};
+
 function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?: string | null; selectedComponentId?: string | null }): {
   intent: string;
   actions: PlanAction[];
@@ -458,64 +475,118 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
   const p = prompt.toLowerCase();
   const targetPage = detectTargetPage(snap, prompt, ctx.currentPageId);
   const targetComp = targetPage ? detectTargetComponent(targetPage, prompt, ctx.selectedComponentId) : null;
+  const noopAction: PlanAction = {
+    op: "update_design", pageId: null, componentId: null, type: null,
+    content: null, styles: null, orderIndex: null, pageFields: null,
+    design: null, reason: "",
+  };
+  const designAction = (design: Record<string, unknown>, reason: string): PlanAction => ({
+    ...noopAction, design, reason,
+  });
 
-  // Cor / tema / paleta → muta manifest.blueprint.design (única fonte lida pelo renderer)
-  if (/\bcor(es)?\b|paleta|tema|primary|accent|background|fundo/.test(p)) {
-    const color = extractColor(prompt);
-    if (color) {
-      const key = detectColorTarget(prompt);
-      return {
-        intent: "update_design_color",
-        summary: `Atualizamos a cor ${key} para ${color}.`,
-        confidence: 0.95,
-        actions: [{
-          op: "update_design", pageId: null, componentId: null, type: null,
-          content: null, styles: null, orderIndex: null, pageFields: null,
-          design: { [key]: color },
-          reason: `Pedido de mudança de cor (${key}=${color})`,
-        }],
-      };
-    }
-  }
-
-
-  // Coloca login/entrar no topo
-  if (/(coloc|adicion|p[oõ]e|inserir).*(login|entrar|criar conta|cadastr|autentica).*(topo|header|navbar)/.test(p)
-      || /(login|entrar).*(topo|header|navbar)/.test(p)) {
-    const nav = targetPage?.components.find((c) => /nav|header|topbar/i.test(c.type));
-    if (nav) {
-      return {
-        intent: "add_auth_buttons_to_navbar",
-        summary: "Adicionamos os botões Entrar e Criar conta ao topo.",
-        confidence: 0.9,
-        actions: [{
-          op: "update_component", pageId: null, componentId: nav.id, type: null,
-          content: { primaryCta: "Criar conta", secondaryCta: "Entrar",
-            authButtons: [{ label: "Entrar", href: "/login" }, { label: "Criar conta", href: "/signup" }] },
-          styles: null, orderIndex: null, pageFields: null,
-          reason: "Usuário pediu autenticação no topo",
-        }],
-      };
-    }
-  }
-
-  // Trocar/atualizar componente selecionado ou identificado — só se houver alvo REAL.
-  if (targetComp && /(troc|substitu|muda|atualiz|edit)/.test(p)) {
+  // 1) Cor / paleta explícita → update_design
+  const color = extractColor(prompt);
+  if (color) {
+    const key = detectColorTarget(prompt);
     return {
-      intent: "update_component_generic",
-      summary: `Sem detalhes suficientes para editar "${targetComp.type}". Diga o quê mudar (texto, cor, imagem).`,
-      confidence: 0.2,
-      actions: [],
+      intent: "update_design_color",
+      summary: `Atualizamos ${key} para ${color}.`, confidence: 0.95,
+      actions: [designAction({ [key]: color }, `cor ${key}=${color}`)],
     };
   }
 
-  // Sem alvo/ação concreta → NOOP transparente (sem gravar pendingImprovement inerte).
+  // 2) Estilo global: premium/profissional/moderno/stripe/animações/dark
+  if (/\b(premium|profissional|elegante|luxuos|sofisticad|stripe|apple)\b/.test(p)) {
+    return {
+      intent: "apply_premium_design", summary: "Aplicamos uma paleta premium (dourado + dark).",
+      confidence: 0.8, actions: [designAction(PREMIUM_DESIGN, "estilo premium")],
+    };
+  }
+  if (/\b(moderno|modern|clean|minimal|saas moderno)\b/.test(p)) {
+    return {
+      intent: "apply_modern_design", summary: "Aplicamos um design moderno (azul dark).",
+      confidence: 0.8, actions: [designAction(MODERN_DESIGN, "estilo moderno")],
+    };
+  }
+  if (/\b(dark|escuro|noite)\b/.test(p) && !/light|claro/.test(p)) {
+    return {
+      intent: "enable_dark_mode", summary: "Ativamos o modo escuro.",
+      confidence: 0.9, actions: [designAction({ darkMode: true }, "dark mode")],
+    };
+  }
+  if (/\b(light|claro|dia)\b/.test(p) && !/dark|escuro/.test(p)) {
+    return {
+      intent: "enable_light_mode", summary: "Ativamos o modo claro.",
+      confidence: 0.9, actions: [designAction({ darkMode: false }, "light mode")],
+    };
+  }
+  if (/anima[cç][aã]o|anima(r|do)|transi[cç][aã]o suave|micro-?intera/.test(p)) {
+    return {
+      intent: "enable_animations", summary: "Ativamos animações e microinterações.",
+      confidence: 0.75, actions: [designAction({ animations: true, motion: "smooth" }, "animações")],
+    };
+  }
+  if (/responsi|mobile|celular/.test(p)) {
+    return {
+      intent: "improve_responsive", summary: "Marcamos o design para revisão responsiva completa.",
+      confidence: 0.7, actions: [designAction({ responsive: "priority", breakpoints: { mobile: 480, tablet: 768, desktop: 1200 } }, "responsividade")],
+    };
+  }
+
+  // 3) Botões auth no topo
+  if (/(coloc|adicion|p[oõ]e|inserir).*(login|entrar|criar conta|cadastr|autentica).*(topo|header|navbar)/.test(p)
+      || /(login|entrar).*(topo|header|navbar)/.test(p)) {
+    const nav = detectComponentByHint(targetPage, /nav|header|topbar/);
+    if (nav) {
+      return {
+        intent: "add_auth_buttons_to_navbar",
+        summary: "Adicionamos Entrar e Criar conta ao topo.", confidence: 0.9,
+        actions: [{
+          ...noopAction, op: "update_component", componentId: nav.id,
+          content: { primaryCta: "Criar conta", secondaryCta: "Entrar",
+            authButtons: [{ label: "Entrar", href: "/login" }, { label: "Criar conta", href: "/signup" }] },
+          reason: "auth no topo",
+        }],
+      };
+    }
+  }
+
+  // 4) Troca de texto/CTA/título com valor entre aspas
+  const quoted = extractQuoted(prompt);
+  if (quoted.length && targetComp) {
+    const key = /t[ií]tulo|headline|h1|heading/.test(p) ? "title"
+      : /subt[ií]tulo|subheadline|descric/.test(p) ? "subtitle"
+      : /cta|bot[aã]o|primary/.test(p) ? "primaryCta"
+      : "title";
+    return {
+      intent: "update_component_text",
+      summary: `Atualizamos ${key} de "${targetComp.type}" para "${quoted[0]}".`,
+      confidence: 0.85,
+      actions: [{
+        ...noopAction, op: "update_component", componentId: targetComp.id,
+        content: quoted[1] && key === "primaryCta"
+          ? { primaryCta: quoted[0], secondaryCta: quoted[1] }
+          : { [key]: quoted[0] },
+        reason: `troca de ${key}`,
+      }],
+    };
+  }
+
+  // 5) Remover seção X
+  if (/(remov|apag|delet|tir).*(se[cç][aã]o|componente|bloco)/.test(p) && targetComp) {
+    return {
+      intent: "remove_component",
+      summary: `Removemos o componente "${targetComp.type}".`, confidence: 0.75,
+      actions: [{ ...noopAction, op: "remove_component", componentId: targetComp.id, reason: "remoção pedida" }],
+    };
+  }
+
+  // 6) Alvo identificado, pedido genérico → deixa o LLM decidir; aqui não NOOP silencioso.
   const pg = targetPage ?? snap[0];
   return {
-    intent: "noop",
-    summary: `Não identifiquei alteração executável em "${pg?.title ?? "projeto"}". Especifique alvo (seção/botão/cor) e valor.`,
-    confidence: 0.1,
-    actions: [],
+    intent: "needs_specifics",
+    summary: `Não identifiquei alteração executável em "${pg?.title ?? "projeto"}". Diga o alvo (seção/botão/cor) e o valor.`,
+    confidence: 0.1, actions: [],
   };
 }
 

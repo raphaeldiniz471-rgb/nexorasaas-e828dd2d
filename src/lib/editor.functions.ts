@@ -192,7 +192,7 @@ export const proposeEdit = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const spec = await loadSpec(supabase, data.projectId, userId);
     if (!spec) throw new Error("Spec não encontrada para este projeto.");
-    const plan = await planPatch((spec.manifest ?? {}) as Json, data.prompt);
+    const plan = await planPatch((spec.manifest ?? {}) as Json, data.prompt, userId, data.projectId);
 
     if (plan.requiresConfirm) {
       const { data: pending, error } = await supabase

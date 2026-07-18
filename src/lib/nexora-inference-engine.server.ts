@@ -147,8 +147,11 @@ export async function inferAnswer(input: InferInput): Promise<InferResult> {
   const threshold = input.threshold ?? 0.7;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const admin: Admin = supabaseAdmin;
+  const trace = `[nexora-core] brain=${input.brainName} domain=${input.domain}`;
 
   const { facets, siblings } = parseIntent(input.prompt, input.domain);
+  console.info(`${trace} step=1 intent facets=${JSON.stringify(facets)}`);
+  console.info(`${trace} step=2 siblings=${JSON.stringify(siblings)}`);
 
   // Auto-seed lazy (fire-and-forget dos irmãos, aguarda o principal).
   await ensureBrainSeeded(input.brainName);
@@ -167,16 +170,29 @@ export async function inferAnswer(input: InferInput): Promise<InferResult> {
     totals.patterns += r.patterns.length;
     totals.components += r.components.length;
   }
+  console.info(
+    `${trace} step=3..6 blocks=${totals.blocks} patterns=${totals.patterns} templates=${totals.templates} components=${totals.components}`,
+  );
+  for (const { brain, r } of perBrain) {
+    console.info(
+      `${trace}   · ${brain}: b=${r.blocks.length} p=${r.patterns.length} t=${r.templates.length} c=${r.components.length}`,
+    );
+  }
 
   // Composição do texto: patterns (mais relevantes) → blocks → templates → components.
   const ctx = { ...(input.context ?? {}), objective: input.objective, prompt: input.prompt };
   const parts: string[] = [];
+  const rawParts: string[] = [];
   const qualities: number[] = [];
 
   for (const { brain, r } of perBrain) {
     if (r.patterns.length) {
       for (const p of r.patterns.slice(0, 2)) {
-        if (p.output) { parts.push(fillPlaceholders(p.output, ctx)); qualities.push(p.quality ?? 0.7); }
+        if (p.output) {
+          rawParts.push(p.output);
+          parts.push(fillPlaceholders(p.output, ctx));
+          qualities.push(p.quality ?? 0.7);
+        }
       }
     }
     if (r.blocks.length) {
@@ -187,19 +203,45 @@ export async function inferAnswer(input: InferInput): Promise<InferResult> {
           ? JSON.stringify(x.payload) : "");
         return `[${brain}·${x.name}] ${desc}`;
       }).join("\n");
-      if (body) parts.push(body);
+      if (body) { rawParts.push(body); parts.push(body); }
     }
     if (r.templates.length && parts.length < 6) {
       const tpl = r.templates[0];
-      if (tpl.body) { parts.push(fillPlaceholders(tpl.body, ctx)); qualities.push(tpl.quality ?? 0.7); }
+      if (tpl.body) {
+        rawParts.push(tpl.body);
+        parts.push(fillPlaceholders(tpl.body, ctx));
+        qualities.push(tpl.quality ?? 0.7);
+      }
     }
     if (r.components.length && parts.length < 8) {
       const comp = r.components[0];
-      if (comp.body) { parts.push(fillPlaceholders(comp.body, ctx)); qualities.push(comp.quality ?? 0.7); }
+      if (comp.body) {
+        rawParts.push(comp.body);
+        parts.push(fillPlaceholders(comp.body, ctx));
+        qualities.push(comp.quality ?? 0.7);
+      }
     }
   }
 
-  const text = parts.join("\n\n").trim() || input.objective;
+  const beforeFill = rawParts.join("\n\n").trim();
+  const afterFill = parts.join("\n\n").trim();
+  console.info(`${trace} step=7 beforeFill.len=${beforeFill.length} afterFill.len=${afterFill.length}`);
+
+  const text = afterFill || input.objective;
+  console.info(`${trace} step=8 finalText.len=${text.length} preview=${text.slice(0, 120).replace(/\n/g, " ⏎ ")}`);
+
+  if (!text) {
+    const stage =
+      siblings.length === 0 ? "intent_parsing:no_siblings"
+      : totals.blocks + totals.patterns + totals.templates + totals.components === 0 ? "retrieval:no_knowledge"
+      : parts.length === 0 ? "composition:no_parts"
+      : "fill_placeholders:empty";
+    throw new Error(
+      `NEXORA_CORE_EMPTY_DETAILED stage=${stage} brain=${input.brainName} domain=${input.domain} ` +
+      `siblings=${siblings.join(",")} blocks=${totals.blocks} patterns=${totals.patterns} ` +
+      `templates=${totals.templates} components=${totals.components}`,
+    );
+  }
 
   // Confidence real: coverage + quality + coherence.
   const coveredFacets = facets.filter((facet) =>

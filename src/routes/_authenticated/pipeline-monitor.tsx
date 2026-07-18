@@ -23,6 +23,16 @@ function PipelineMonitor() {
   const checkFn = useServerFn(ownerCheck);
   const check = useQuery({ queryKey: ["owner-check"], queryFn: () => checkFn() });
   const dashFn = useServerFn(getPipelineDashboard);
+  const seedFn = useServerFn(seedBrainKnowledgeFn);
+  const [lastSeed, setLastSeed] = useState<{ brains: number; blocks: number; templates: number; patterns: number; components: number; skipped: number; at: string } | null>(null);
+  const seedMut = useMutation({
+    mutationFn: () => seedFn({ data: {} }),
+    onSuccess: (stats) => {
+      setLastSeed({ ...stats, at: new Date().toLocaleString("pt-BR") });
+      toast.success(`Seed concluído: ${stats.blocks} blocks, ${stats.templates} templates, ${stats.patterns} patterns.`);
+    },
+    onError: (e: Error) => toast.error(`Falha no seed: ${e.message}`),
+  });
   const q = useQuery({
     queryKey: ["pipeline-dashboard"],
     queryFn: () => dashFn(),

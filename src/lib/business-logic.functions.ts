@@ -28,7 +28,7 @@ export const syncEntityDefs = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const defs = inferEntityDefs(data.pack);
-    if (!defs.length) return { ok: true, defs: [] as Array<Record<string, unknown>>, summary: summarizeBusinessLogic([]) };
+    if (!defs.length) return { ok: true, defs: [] as Array<Record<string, string | number | boolean | null>>, summary: summarizeBusinessLogic([]) };
 
     const rows = defs.map((d) => ({
       project_id: data.projectId,
@@ -49,7 +49,7 @@ export const syncEntityDefs = createServerFn({ method: "POST" })
       .upsert(rows as never, { onConflict: "project_id,entity_key" });
     if (error) throw new Error(error.message);
 
-    return { ok: true, defs: defs as unknown as Array<Record<string, unknown>>, summary: summarizeBusinessLogic(defs) };
+    return JSON.parse(JSON.stringify({ ok: true, defs, summary: summarizeBusinessLogic(defs) })) as { ok: true; defs: Array<Record<string, string | number | boolean | null>>; summary: { entityCount: number; automationCount: number; kpiCount: number; hasImageGen: boolean; modules: string[] } };
   });
 
 // ────────────────────────────────────────────────────────────────
@@ -220,7 +220,7 @@ export const saveRecord = createServerFn({ method: "POST" })
       }
     }
 
-    return { id: saved?.id, effects };
+    return JSON.parse(JSON.stringify({ id: saved?.id, effects })) as { id: string | undefined; effects: Array<Record<string, string | number | boolean | null>> };
   });
 
 // ────────────────────────────────────────────────────────────────

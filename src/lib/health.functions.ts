@@ -67,8 +67,8 @@ async function runProbes() {
     {
       key: "ai_gateway",
       run: async () => {
-        const key = process.env.LOVABLE_API_KEY;
-        if (!key) return { status: "critical", latency: 0, error: { type: "integration", severity: "critical", title: "LOVABLE_API_KEY ausente", impact: "Assistente e Criador IA inoperantes", auto_fixable: false } };
+        const hasAny = !!(process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY);
+        if (!hasAny) return { status: "critical", latency: 0, error: { type: "integration", severity: "critical", title: "Nexora AI Gateway sem provedores", impact: "Assistente e Criador IA inoperantes", auto_fixable: false } };
         return { status: "healthy", latency: 0 };
       },
     },

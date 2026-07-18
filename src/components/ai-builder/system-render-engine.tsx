@@ -346,19 +346,69 @@ useEffect(() => {
 }, [bundle?.spec?.id, (bundle?.spec as { needs_revalidation?: boolean } | undefined)?.needs_revalidation]);
 
 
+  // Carregador da FONTE PRIMÁRIA: builder_pages + page_components.
+  const loadDbPages = async () => {
+    if (readOnly) return;
+    try {
+      const { data: bp } = await supabase
+        .from("builder_pages")
+        .select("id, slug, title, order_index, meta")
+        .eq("project_id", projectId)
+        .order("order_index", { ascending: true });
+      if (!bp || bp.length === 0) { setDbPages(null); return; }
+      const ids = bp.map((p) => p.id);
+      const { data: pc } = await supabase
+        .from("page_components")
+        .select("page_id, type, content, styles, order_index")
+        .in("page_id", ids)
+        .order("order_index", { ascending: true });
+      const byPage = new Map<string, Section[]>();
+      for (const c of pc ?? []) {
+        const arr = byPage.get(c.page_id as string) ?? [];
+        const content = (c.content ?? {}) as Record<string, unknown>;
+        const styles = (c.styles ?? {}) as Record<string, unknown>;
+        arr.push({
+          kind: String(c.type),
+          title: typeof content.title === "string" ? (content.title as string) : undefined,
+          data: typeof content.data === "string" ? (content.data as string) : undefined,
+          props: { ...content, ...(Object.keys(styles).length ? { styles } : {}) },
+        });
+        byPage.set(c.page_id as string, arr);
+      }
+      const built: Page[] = bp.map((p) => {
+        const meta = (p.meta ?? {}) as Record<string, unknown>;
+        return {
+          slug: String(p.slug || "home"),
+          title: String(p.title || meta.title || p.slug || "Página"),
+          module: typeof meta.module === "string" ? (meta.module as string) : undefined,
+          entity: typeof meta.entity === "string" ? (meta.entity as string) : undefined,
+          type: typeof meta.type === "string" ? (meta.type as string) : undefined,
+          icon: typeof meta.icon === "string" ? (meta.icon as string) : undefined,
+          sections: byPage.get(p.id as string) ?? [],
+        };
+      });
+      setDbPages(built);
+    } catch (e) {
+      console.warn("[render-engine] loadDbPages falhou:", (e as Error).message);
+      setDbPages(null);
+    }
+  };
+  useEffect(() => { void loadDbPages(); /* eslint-disable-next-line */ }, [projectId, readOnly]);
+
   useEffect(() => {
     if (readOnly) return;
     const specId = bundle?.spec?.id as string | undefined;
-    if (!specId) return;
-    const ch = supabase.channel(`sys-${specId}-${Math.random().toString(36).slice(2, 8)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "system_records", filter: `spec_id=eq.${specId}` }, () => { void reload(); })
+    const suffix = Math.random().toString(36).slice(2, 8);
+    const ch = supabase.channel(`sys-${specId ?? "nospec"}-${suffix}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "system_records", filter: specId ? `spec_id=eq.${specId}` : undefined as never }, () => { void reload(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "system_specs", filter: `project_id=eq.${projectId}` }, () => { void reload(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "builder_pages", filter: `project_id=eq.${projectId}` }, () => { void loadDbPages(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "page_components" }, () => { void loadDbPages(); })
       .subscribe();
     return () => { void supabase.removeChannel(ch); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bundle?.spec?.id, projectId, readOnly]);
 
-  const entities = (bundle?.entities ?? []) as Entity[];
   const records = (bundle?.records ?? []) as Rec[];
   const flows = (bundle?.flows ?? []) as Flow[];
   const states = (bundle?.states ?? []) as StateRow[];

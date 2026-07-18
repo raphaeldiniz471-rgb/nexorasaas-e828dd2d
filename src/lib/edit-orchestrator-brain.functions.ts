@@ -343,7 +343,15 @@ async function executeAction(
       if (!spec) return fail("system_specs", null, "PAGE_NOT_FOUND", "spec ativa não encontrada");
       const before = (spec.manifest ?? {}) as any;
       const currentDesign = before?.blueprint?.design ?? {};
-      const nextDesign = mergeJson(currentDesign, a.design);
+      const mergedDesign = mergeJson(currentDesign, a.design);
+      // Marca as chaves personalizadas para que revalidateProjectDesign NÃO sobrescreva.
+      const prevCustomized = (currentDesign as any)?._customized ?? {};
+      const newCustomized: Record<string, boolean> = { ...prevCustomized };
+      for (const k of Object.keys(a.design as Record<string, unknown>)) {
+        if (k === "_customized" || k === "userLocked" || k === "tokens") continue;
+        newCustomized[k] = true;
+      }
+      const nextDesign = { ...mergedDesign, _customized: newCustomized, userLocked: true };
       if (deepEqual(currentDesign, nextDesign))
         return fail("system_specs", spec.id, "NO_CHANGE_DETECTED", "design idêntico");
       const nextManifest = mergeJson(before, { blueprint: { design: nextDesign } });

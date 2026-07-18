@@ -367,9 +367,11 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
     if (hit) return { ...hit, cached: true };
   }
 
-  // NEXORA CORE — Motor de Inferência interno é o executor PRINCIPAL.
-  // Provedores externos só rodam se NEXORA_ALLOW_EXTERNAL=true.
-  const allowExternal = process.env.NEXORA_ALLOW_EXTERNAL === "true";
+  // NEXORA CORE — Motor de Inferência interno tenta responder primeiro,
+  // mas provedores externos (OpenAI/Gemini/Anthropic) rodam por padrão
+  // quando o núcleo não tem confiança suficiente. Só desliga se
+  // NEXORA_ALLOW_EXTERNAL === "false" for explicitamente definido.
+  const allowExternal = process.env.NEXORA_ALLOW_EXTERNAL !== "false";
   let nativeText: string | null = null;
   let nativeConfidence = 0;
   if (opts.brainName && flow) {
@@ -386,7 +388,9 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
       nativeText = native.text;
       nativeConfidence = native.confidence;
 
-      const shouldReturnNative = native.passed || !allowExternal;
+      // Só usa a resposta nativa quando o motor interno passa no threshold
+      // de confiança. Caso contrário, cai para os provedores externos.
+      const shouldReturnNative = native.passed || (!allowExternal && native.text.trim().length > 0);
       if (shouldReturnNative) {
         void logCall({
           userId: opts.userId, taskType: opts.taskType,

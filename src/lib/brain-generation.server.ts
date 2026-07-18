@@ -151,13 +151,13 @@ export const designBrainBlueprint = createServerFn({ method: "POST" })
     const [concepts, blocks] = await Promise.all([
       admin
         .from("nexora_brain_concepts")
-        .select("id, name, weight")
+        .select("id, name, quality")
         .ilike("name", `%${domain}%`)
         .limit(20),
       admin
         .from("nexora_brain_knowledge_blocks")
-        .select("id, title")
-        .ilike("title", `%${domain}%`)
+        .select("id, name")
+        .ilike("name", `%${domain}%`)
         .limit(20),
     ]);
     const bootstrap_knowledge = {

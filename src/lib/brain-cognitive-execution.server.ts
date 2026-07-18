@@ -310,17 +310,18 @@ async function buildReasoningChain(
   objective: string,
   domain: string,
 ) {
+  const brainName = brainId.replace(/^brain_/, "");
   const [concepts, blocks, patterns] = await Promise.all([
     admin
       .from("nexora_brain_concepts")
-      .select("id, name, weight")
-      .eq("brain_id", brainId)
-      .order("weight", { ascending: false })
+      .select("id, name, quality")
+      .eq("brain", brainName)
+      .order("quality", { ascending: false })
       .limit(6),
     admin
       .from("nexora_brain_knowledge_blocks")
-      .select("id, title")
-      .eq("brain_id", brainId)
+      .select("id, name")
+      .eq("brain", brainName)
       .limit(6),
     admin
       .from("nexora_brain_patterns")

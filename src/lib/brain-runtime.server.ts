@@ -83,12 +83,15 @@ export const runBrainRuntime = createServerFn({ method: "POST" })
     trace.push(`specialists:${specialists.join(",")}`);
 
     // 4-8. Recuperação paralela de memória, componentes, templates, patterns, conceitos, knowledge, reasoning
+    // brainId chega no formato `brain_<name>` — o schema atual guarda o
+    // nome do cérebro nas colunas `brain` / `brain_name` (não `brain_id`).
+    const brainName = brainId.replace(/^brain_/, "");
     const [memory, components, templates, patterns, concepts, blocks, reasoning] =
       await Promise.all([
         admin
           .from("nexora_brain_memory")
           .select("id")
-          .eq("brain_id", brainId)
+          .eq("brain_name", brainName)
           .limit(10),
         admin
           .from("nexora_brain_components")
@@ -101,19 +104,19 @@ export const runBrainRuntime = createServerFn({ method: "POST" })
         admin.from("nexora_brain_patterns").select("id, name").limit(10),
         admin
           .from("nexora_brain_concepts")
-          .select("id, name, weight")
-          .eq("brain_id", brainId)
-          .order("weight", { ascending: false })
+          .select("id, name, quality")
+          .eq("brain", brainName)
+          .order("quality", { ascending: false })
           .limit(10),
         admin
           .from("nexora_brain_knowledge_blocks")
-          .select("id, title")
-          .eq("brain_id", brainId)
+          .select("id, name")
+          .eq("brain", brainName)
           .limit(10),
         admin
           .from("nexora_brain_reasoning_library")
           .select("id")
-          .eq("brain_id", brainId)
+          .eq("brain", brainName)
           .limit(10),
       ]);
 

@@ -24,6 +24,7 @@ import { composeUI } from "./ui-composer.server";
 import { auditSaaSLayers } from "./project-saas-layers-auditor";
 import { auditSaaSPresentationPage } from "./project-saas-presentation-page-auditor";
 import type { ProjectBlueprint } from "./project-blueprint-resolver";
+import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine";
 
 export type SaasAgentName =
   | "orchestrator"

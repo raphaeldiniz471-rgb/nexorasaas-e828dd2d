@@ -24,6 +24,7 @@ import { composeUI } from "./ui-composer.server";
 import { auditSaaSLayers } from "./project-saas-layers-auditor";
 import { auditSaaSPresentationPage } from "./project-saas-presentation-page-auditor";
 import type { ProjectBlueprint } from "./project-blueprint-resolver";
+import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine";
 
 export type SaasAgentName =
   | "orchestrator"
@@ -357,6 +358,28 @@ export function runSaasPipeline(
     });
   } catch (e) {
     console.warn("[saas-pipeline] presentation audit falhou:", (e as Error).message);
+  }
+
+  // Business Logic Layer — anexa definições dinâmicas (entidades, campos,
+  // relações, automações e KPIs) inferidas do NichePack. Não bloqueia.
+  try {
+    const defs = inferEntityDefs({
+      entities: knowledge.suggestedEntities,
+      modules: knowledge.suggestedModules,
+      kpis: knowledge.suggestedKpis,
+    });
+    const summary = summarizeBusinessLogic(defs);
+    (spec as { businessLogic?: unknown }).businessLogic = { defs, summary };
+    reports.push({
+      agent: "product_blueprint",
+      ok: defs.length > 0,
+      notes: defs.length
+        ? [`BUSINESS_LOGIC=READY (${summary.entityCount} entidades, ${summary.automationCount} automações, ${summary.kpiCount} KPIs${summary.hasImageGen ? ", +imagem IA" : ""})`]
+        : ["BUSINESS_LOGIC=EMPTY (nicho sem entidades no NichePack)"],
+      meta: { summary },
+    });
+  } catch (e) {
+    console.warn("[saas-pipeline] business-logic falhou:", (e as Error).message);
   }
 
   return {

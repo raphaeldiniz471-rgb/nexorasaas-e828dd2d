@@ -6938,6 +6938,194 @@ export type Database = {
         }
         Relationships: []
       }
+      saas_entity_defs: {
+        Row: {
+          automations: Json
+          created_at: string
+          display_name: string
+          entity_key: string
+          fields: Json
+          icon: string | null
+          id: string
+          image_gen: Json
+          kpis: Json
+          module: string | null
+          owner_id: string
+          project_id: string
+          relations: Json
+          updated_at: string
+        }
+        Insert: {
+          automations?: Json
+          created_at?: string
+          display_name: string
+          entity_key: string
+          fields?: Json
+          icon?: string | null
+          id?: string
+          image_gen?: Json
+          kpis?: Json
+          module?: string | null
+          owner_id: string
+          project_id: string
+          relations?: Json
+          updated_at?: string
+        }
+        Update: {
+          automations?: Json
+          created_at?: string
+          display_name?: string
+          entity_key?: string
+          fields?: Json
+          icon?: string | null
+          id?: string
+          image_gen?: Json
+          kpis?: Json
+          module?: string | null
+          owner_id?: string
+          project_id?: string
+          relations?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saas_entity_defs_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saas_events: {
+        Row: {
+          created_at: string
+          effects: Json
+          event_type: string
+          id: string
+          owner_id: string
+          payload: Json
+          project_id: string
+          source_entity: string
+          source_record_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          effects?: Json
+          event_type: string
+          id?: string
+          owner_id: string
+          payload?: Json
+          project_id: string
+          source_entity: string
+          source_record_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          effects?: Json
+          event_type?: string
+          id?: string
+          owner_id?: string
+          payload?: Json
+          project_id?: string
+          source_entity?: string
+          source_record_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saas_events_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saas_kpi_snapshots: {
+        Row: {
+          computed_at: string
+          id: string
+          kpi_key: string
+          meta: Json
+          owner_id: string
+          project_id: string
+          value: number
+        }
+        Insert: {
+          computed_at?: string
+          id?: string
+          kpi_key: string
+          meta?: Json
+          owner_id: string
+          project_id: string
+          value?: number
+        }
+        Update: {
+          computed_at?: string
+          id?: string
+          kpi_key?: string
+          meta?: Json
+          owner_id?: string
+          project_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saas_kpi_snapshots_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saas_records: {
+        Row: {
+          created_at: string
+          data: Json
+          entity_key: string
+          id: string
+          owner_id: string
+          project_id: string
+          search_text: string | null
+          status: string
+          tags: string[]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          data?: Json
+          entity_key: string
+          id?: string
+          owner_id: string
+          project_id: string
+          search_text?: string | null
+          status?: string
+          tags?: string[]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          entity_key?: string
+          id?: string
+          owner_id?: string
+          project_id?: string
+          search_text?: string | null
+          status?: string
+          tags?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saas_records_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       security_events: {
         Row: {
           actor_id: string | null

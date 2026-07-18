@@ -126,7 +126,7 @@ Regras:
   return output as z.infer<typeof actionSchema>;
 }
 
-// ---------- Executor (Project Mutation Engine) ----------
+// ---------- Utilidades ----------
 function mergeJson(base: any, patch: any): any {
   if (patch == null || typeof patch !== "object" || Array.isArray(patch)) return patch;
   const out = { ...(base && typeof base === "object" ? base : {}) };
@@ -136,94 +136,183 @@ function mergeJson(base: any, patch: any): any {
   return out;
 }
 
+function deepEqual(a: any, b: any): boolean {
+  if (a === b) return true;
+  if (a == null || b == null) return a === b;
+  if (typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a), kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  for (const k of ka) if (!deepEqual(a[k], b[k])) return false;
+  return true;
+}
+
+type MutationError =
+  | "COMPONENT_NOT_FOUND"
+  | "PAGE_NOT_FOUND"
+  | "PERMISSION_DENIED"
+  | "INVALID_SCHEMA"
+  | "MUTATION_REJECTED"
+  | "NO_CHANGE_DETECTED"
+  | "INVALID_ACTION";
+
+type ExecResult = {
+  ok: boolean;
+  entity: string;
+  entityId: string | null;
+  before: Json | null;
+  after: Json | null;
+  verified: boolean;
+  errorCode?: MutationError;
+  errorDetail?: string;
+};
+
+// ---------- Executor (Project Mutation Engine) ----------
 async function executeAction(
   supabase: any,
   userId: string,
   projectId: string,
   a: PlanAction,
-): Promise<{ ok: boolean; entity: string; entityId: string | null; before: Json | null; after: Json | null; error?: string }> {
+): Promise<ExecResult> {
+  const fail = (entity: string, entityId: string | null, code: MutationError, detail?: string): ExecResult =>
+    ({ ok: false, entity, entityId, before: null, after: null, verified: false, errorCode: code, errorDetail: detail });
+
+  const mapErr = (e: any): MutationError => {
+    const msg = String(e?.message ?? e ?? "");
+    if (/permission|rls|denied|forbidden/i.test(msg)) return "PERMISSION_DENIED";
+    if (/schema|column|invalid input|type/i.test(msg)) return "INVALID_SCHEMA";
+    return "MUTATION_REJECTED";
+  };
+
   try {
-    if (a.op === "update_component" && a.componentId) {
-      const { data: prev } = await supabase
+    if (a.op === "update_component") {
+      if (!a.componentId) return fail("page_components", null, "INVALID_ACTION", "componentId ausente");
+      // PRE: capturar estado atual
+      const { data: prev, error: prevErr } = await supabase
         .from("page_components")
-        .select("id,content,styles,order_index,type,page_id")
-        .eq("id", a.componentId)
-        .eq("user_id", userId)
-        .maybeSingle();
-      if (!prev) return { ok: false, entity: "page_components", entityId: a.componentId, before: null, after: null, error: "not_found" };
+        .select("id,content,styles,order_index,type,page_id,updated_at")
+        .eq("id", a.componentId).eq("user_id", userId).maybeSingle();
+      if (prevErr) return fail("page_components", a.componentId, mapErr(prevErr), prevErr.message);
+      if (!prev) return fail("page_components", a.componentId, "COMPONENT_NOT_FOUND");
+
       const nextContent = a.content == null ? prev.content : mergeJson(prev.content, a.content);
       const nextStyles = a.styles == null ? prev.styles : mergeJson(prev.styles, a.styles);
       const patch: any = { content: nextContent, styles: nextStyles };
       if (typeof a.orderIndex === "number") patch.order_index = a.orderIndex;
+
+      // Nada mudou?
+      if (deepEqual(nextContent, prev.content) && deepEqual(nextStyles, prev.styles)
+          && (typeof a.orderIndex !== "number" || a.orderIndex === prev.order_index)) {
+        return fail("page_components", a.componentId, "NO_CHANGE_DETECTED", "patch idêntico ao estado atual");
+      }
+
+      // MUTATE
       const { data: updated, error } = await supabase
-        .from("page_components")
-        .update(patch)
-        .eq("id", a.componentId)
-        .eq("user_id", userId)
-        .select("id,content,styles,order_index,type,page_id")
-        .single();
-      if (error) throw error;
-      return { ok: true, entity: "page_components", entityId: a.componentId, before: prev as Json, after: updated as Json };
+        .from("page_components").update(patch)
+        .eq("id", a.componentId).eq("user_id", userId)
+        .select("id,content,styles,order_index,type,page_id,updated_at").single();
+      if (error) return fail("page_components", a.componentId, mapErr(error), error.message);
+
+      // POST: reler e verificar
+      const { data: verify } = await supabase
+        .from("page_components").select("id,content,styles,order_index,updated_at")
+        .eq("id", a.componentId).eq("user_id", userId).maybeSingle();
+      const verified = !!verify
+        && deepEqual(verify.content, nextContent)
+        && deepEqual(verify.styles, nextStyles)
+        && (typeof a.orderIndex !== "number" || verify.order_index === a.orderIndex);
+      if (!verified) return fail("page_components", a.componentId, "MUTATION_REJECTED", "verificação pós-escrita falhou");
+
+      console.log(`[mutation-engine] update_component id=${a.componentId} verified=true keys=${Object.keys(a.content ?? {}).join(",")}`);
+      return { ok: true, entity: "page_components", entityId: a.componentId, before: prev as Json, after: updated as Json, verified: true };
     }
 
-    if (a.op === "add_component" && a.pageId && a.type) {
+    if (a.op === "add_component") {
+      if (!a.pageId || !a.type) return fail("page_components", null, "INVALID_ACTION", "pageId/type ausente");
+      const { data: page } = await supabase
+        .from("builder_pages").select("id").eq("id", a.pageId).eq("user_id", userId).maybeSingle();
+      if (!page) return fail("builder_pages", a.pageId, "PAGE_NOT_FOUND");
       const { data: created, error } = await supabase
-        .from("page_components")
-        .insert({
-          page_id: a.pageId,
-          user_id: userId,
-          type: a.type,
-          content: (a.content ?? {}) as any,
-          styles: (a.styles ?? {}) as any,
+        .from("page_components").insert({
+          page_id: a.pageId, user_id: userId, type: a.type,
+          content: (a.content ?? {}) as any, styles: (a.styles ?? {}) as any,
           order_index: typeof a.orderIndex === "number" ? a.orderIndex : 999,
-        })
-        .select("id,content,styles,order_index,type,page_id")
-        .single();
-      if (error) throw error;
-      return { ok: true, entity: "page_components", entityId: created.id, before: null, after: created as Json };
+        }).select("id,content,styles,order_index,type,page_id").single();
+      if (error) return fail("page_components", null, mapErr(error), error.message);
+      // POST verify
+      const { data: verify } = await supabase.from("page_components").select("id").eq("id", created.id).maybeSingle();
+      if (!verify) return fail("page_components", created.id, "MUTATION_REJECTED", "insert não persistiu");
+      console.log(`[mutation-engine] add_component id=${created.id} type=${a.type}`);
+      return { ok: true, entity: "page_components", entityId: created.id, before: null, after: created as Json, verified: true };
     }
 
-    if (a.op === "remove_component" && a.componentId) {
+    if (a.op === "remove_component") {
+      if (!a.componentId) return fail("page_components", null, "INVALID_ACTION", "componentId ausente");
       const { data: prev } = await supabase
         .from("page_components").select("*").eq("id", a.componentId).eq("user_id", userId).maybeSingle();
-      if (!prev) return { ok: false, entity: "page_components", entityId: a.componentId, before: null, after: null, error: "not_found" };
-      const { error } = await supabase.from("page_components").delete().eq("id", a.componentId).eq("user_id", userId);
-      if (error) throw error;
-      return { ok: true, entity: "page_components", entityId: a.componentId, before: prev as Json, after: null };
+      if (!prev) return fail("page_components", a.componentId, "COMPONENT_NOT_FOUND");
+      const { error } = await supabase.from("page_components").delete()
+        .eq("id", a.componentId).eq("user_id", userId);
+      if (error) return fail("page_components", a.componentId, mapErr(error), error.message);
+      const { data: verify } = await supabase.from("page_components").select("id").eq("id", a.componentId).maybeSingle();
+      if (verify) return fail("page_components", a.componentId, "MUTATION_REJECTED", "delete não persistiu");
+      console.log(`[mutation-engine] remove_component id=${a.componentId} verified=true`);
+      return { ok: true, entity: "page_components", entityId: a.componentId, before: prev as Json, after: null, verified: true };
     }
 
-    if (a.op === "reorder_component" && a.componentId && typeof a.orderIndex === "number") {
+    if (a.op === "reorder_component") {
+      if (!a.componentId || typeof a.orderIndex !== "number")
+        return fail("page_components", a.componentId, "INVALID_ACTION", "orderIndex ausente");
       const { data: prev } = await supabase
         .from("page_components").select("id,order_index").eq("id", a.componentId).eq("user_id", userId).maybeSingle();
-      if (!prev) return { ok: false, entity: "page_components", entityId: a.componentId, before: null, after: null, error: "not_found" };
+      if (!prev) return fail("page_components", a.componentId, "COMPONENT_NOT_FOUND");
+      if (prev.order_index === a.orderIndex)
+        return fail("page_components", a.componentId, "NO_CHANGE_DETECTED", "orderIndex já é o valor pedido");
       const { data: updated, error } = await supabase
-        .from("page_components").update({ order_index: a.orderIndex }).eq("id", a.componentId).eq("user_id", userId)
-        .select("id,order_index").single();
-      if (error) throw error;
-      return { ok: true, entity: "page_components", entityId: a.componentId, before: prev as Json, after: updated as Json };
+        .from("page_components").update({ order_index: a.orderIndex })
+        .eq("id", a.componentId).eq("user_id", userId).select("id,order_index").single();
+      if (error) return fail("page_components", a.componentId, mapErr(error), error.message);
+      const { data: verify } = await supabase.from("page_components").select("order_index").eq("id", a.componentId).maybeSingle();
+      if (!verify || verify.order_index !== a.orderIndex)
+        return fail("page_components", a.componentId, "MUTATION_REJECTED", "reorder não verificado");
+      console.log(`[mutation-engine] reorder_component id=${a.componentId} order=${a.orderIndex}`);
+      return { ok: true, entity: "page_components", entityId: a.componentId, before: prev as Json, after: updated as Json, verified: true };
     }
 
-    if (a.op === "update_page" && a.pageId && a.pageFields && typeof a.pageFields === "object") {
+    if (a.op === "update_page") {
+      if (!a.pageId || !a.pageFields || typeof a.pageFields !== "object")
+        return fail("builder_pages", a.pageId, "INVALID_ACTION", "pageFields ausente");
       const allowed = ["title", "slug", "status", "meta", "order_index"] as const;
       const patch: any = {};
       for (const k of allowed) {
         const v = (a.pageFields as any)[k] ?? (a.pageFields as any)[k === "order_index" ? "orderIndex" : k];
         if (v !== undefined) patch[k] = v;
       }
-      if (!Object.keys(patch).length) return { ok: false, entity: "builder_pages", entityId: a.pageId, before: null, after: null, error: "empty_patch" };
-      const { data: prev } = await supabase.from("builder_pages").select("*").eq("id", a.pageId).eq("user_id", userId).maybeSingle();
+      if (!Object.keys(patch).length) return fail("builder_pages", a.pageId, "INVALID_ACTION", "patch vazio");
+      const { data: prev } = await supabase.from("builder_pages").select("*")
+        .eq("id", a.pageId).eq("user_id", userId).maybeSingle();
+      if (!prev) return fail("builder_pages", a.pageId, "PAGE_NOT_FOUND");
+      // merge meta se objeto
+      if (patch.meta && typeof patch.meta === "object" && prev.meta && typeof prev.meta === "object") {
+        patch.meta = mergeJson(prev.meta, patch.meta);
+      }
       const { data: updated, error } = await supabase
-        .from("builder_pages").update(patch).eq("id", a.pageId).eq("user_id", userId)
-        .select("*").single();
-      if (error) throw error;
-      return { ok: true, entity: "builder_pages", entityId: a.pageId, before: prev as Json, after: updated as Json };
+        .from("builder_pages").update(patch).eq("id", a.pageId).eq("user_id", userId).select("*").single();
+      if (error) return fail("builder_pages", a.pageId, mapErr(error), error.message);
+      const { data: verify } = await supabase.from("builder_pages").select(Object.keys(patch).join(","))
+        .eq("id", a.pageId).maybeSingle();
+      const verified = !!verify && Object.entries(patch).every(([k, v]) => deepEqual((verify as any)[k], v));
+      if (!verified) return fail("builder_pages", a.pageId, "MUTATION_REJECTED", "verificação pós-escrita falhou");
+      console.log(`[mutation-engine] update_page id=${a.pageId} fields=${Object.keys(patch).join(",")}`);
+      return { ok: true, entity: "builder_pages", entityId: a.pageId, before: prev as Json, after: updated as Json, verified: true };
     }
 
-    return { ok: false, entity: "unknown", entityId: null, before: null, after: null, error: "invalid_action" };
+    return fail("unknown", null, "INVALID_ACTION", `op desconhecida: ${a.op}`);
   } catch (e) {
-    return { ok: false, entity: "error", entityId: null, before: null, after: null, error: (e as Error).message };
+    return fail("error", null, mapErr(e), (e as Error).message);
   }
 }
+
 
 // ---------- Registro (audit_logs) ----------
 async function audit(
@@ -417,25 +506,33 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
     }
 
     // 3) EXECUTAR + 4) VALIDAR + 5) REGISTRAR
-    const results: Array<{ action: PlanAction; result: Awaited<ReturnType<typeof executeAction>> }> = [];
+    const results: Array<{ action: PlanAction; result: ExecResult }> = [];
     for (const a of plan.actions) {
+      console.log(`[edit-orchestrator] executing op=${a.op} target=${a.componentId ?? a.pageId ?? "-"}`);
       const r = await executeAction(supabase, userId, data.projectId, a);
       results.push({ action: a, result: r });
-      await audit(supabase, userId, data.projectId, a.op, r.entity, r.entityId, r.before, r.after);
+      console.log(`[edit-orchestrator] result ok=${r.ok} verified=${r.verified} err=${r.errorCode ?? "-"}`);
+      await audit(supabase, userId, data.projectId, r.ok ? a.op : `${a.op}_failed`,
+        r.entity, r.entityId, r.before, r.ok ? r.after : ({ error: r.errorCode, detail: r.errorDetail } as Json));
     }
 
     // Registro consolidado da intenção
+    const applied = results.filter((r) => r.result.ok && r.result.verified).length;
+    const failed = results.length - applied;
     await audit(
       supabase, userId, data.projectId, "orchestrate",
       "ai_builder_projects", data.projectId,
       { prompt: data.prompt } as Json,
-      { intent: plan.intent, summary: plan.summary, actions: results.length, elapsedMs: Date.now() - t0 } as Json,
+      { intent: plan.intent, summary: plan.summary, actions: results.length, applied, failed, elapsedMs: Date.now() - t0 } as Json,
     );
 
-    const applied = results.filter((r) => r.result.ok).length;
-    const failed = results.length - applied;
+    const status = results.length === 0 ? ("noop" as const)
+      : failed === 0 ? ("applied" as const)
+      : applied === 0 ? ("failed" as const)
+      : ("partial" as const);
+
     return {
-      status: failed === 0 ? ("applied" as const) : ("partial" as const),
+      status,
       intent: plan.intent,
       summary: plan.summary,
       applied,
@@ -445,9 +542,12 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
         entity: r.result.entity,
         entityId: r.result.entityId,
         ok: r.result.ok,
+        verified: r.result.verified,
         reason: r.action.reason,
-        error: r.result.error ?? null,
+        errorCode: r.result.errorCode ?? null,
+        errorDetail: r.result.errorDetail ?? null,
       })),
       elapsedMs: Date.now() - t0,
     };
   });
+

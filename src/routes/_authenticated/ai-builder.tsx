@@ -536,6 +536,29 @@ export function BuilderPage() {
       await runSend(t, inferred);
       return;
     }
+    // Projeto já existe com spec → Editor Inteligente (patch mínimo).
+    if (activeId) {
+      setSending(true);
+      try {
+        const res = await proposeEditFn({ data: { projectId: activeId, prompt: t } });
+        if (res.status === "pending") {
+          setPendingEdit({ id: res.pendingId, plan: { summary: res.plan.summary, ops: res.plan.ops, scope: res.plan.scope } });
+          toast.info("Alteração de dados: revise antes de aplicar.");
+        } else {
+          toast.success(res.plan.summary);
+          await Promise.all([
+            qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
+            qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+          ]);
+        }
+        setInput("");
+      } catch (e) {
+        toast.error((e as Error).message);
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
     await runSend(t);
   };
 

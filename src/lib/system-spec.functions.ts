@@ -466,24 +466,39 @@ export const revalidateProjectDesign = createServerFn({ method: "POST" })
     const manifest = ((spec as { manifest?: Record<string, unknown> }).manifest ?? {}) as Record<string, unknown> & { blueprint?: { design?: Record<string, unknown> }; systemType?: string };
     const category = String(manifest.systemType ?? "saas").toLowerCase();
     const refs = await loadActiveDesignReferences(category);
-    const userLocked = Boolean((manifest.blueprint?.design as { userLocked?: boolean } | undefined)?.userLocked);
-    const official = userLocked
-      ? null
-      : (refs.find((r) => r.tags?.includes("nexora-official") && r.preferred_categories?.includes(category))
-          ?? refs.find((r) => r.tags?.includes("nexora-official")));
+    const currentDesign = (manifest.blueprint?.design ?? {}) as Record<string, unknown> & {
+      userLocked?: boolean; _customized?: Record<string, boolean>;
+    };
+    const userLocked = Boolean(currentDesign.userLocked);
+    const customized = (currentDesign._customized ?? {}) as Record<string, boolean>;
+    // Chaves de design protegidas contra sobrescrita quando personalizadas.
+    const PROTECTED_KEYS = [
+      "primary","secondary","accent","surface","surfaceMuted","background",
+      "text","textMuted","border","radius","spacing","typography","shadows",
+      "font","mood","layout","density","darkMode","palette",
+    ] as const;
+    const isCustomized = (k: string): boolean => {
+      if (userLocked) return true;
+      if (customized[k]) return true;
+      // heurística: se já existe valor definido no manifest, preserva.
+      const v = (currentDesign as Record<string, unknown>)[k];
+      return v !== undefined && v !== null && v !== "";
+    };
+    const official = refs.find((r) => r.tags?.includes("nexora-official") && r.preferred_categories?.includes(category))
+      ?? refs.find((r) => r.tags?.includes("nexora-official"));
     if (official) {
       const tokens = (official.style_tokens ?? {}) as Record<string, unknown>;
       manifest.blueprint = manifest.blueprint ?? {};
-      manifest.blueprint.design = {
-        ...(manifest.blueprint.design ?? {}),
-        primary: (tokens as { primary?: string }).primary ?? (manifest.blueprint.design as { primary?: string } | undefined)?.primary,
-        accent: (tokens as { accent?: string }).accent ?? (manifest.blueprint.design as { accent?: string } | undefined)?.accent,
-        surface: (tokens as { surface?: string }).surface ?? (manifest.blueprint.design as { surface?: string } | undefined)?.surface,
-        surfaceMuted: (tokens as { surfaceMuted?: string }).surfaceMuted ?? (manifest.blueprint.design as { surfaceMuted?: string } | undefined)?.surfaceMuted,
-        text: (tokens as { text?: string }).text ?? (manifest.blueprint.design as { text?: string } | undefined)?.text,
-        textMuted: (tokens as { textMuted?: string }).textMuted ?? (manifest.blueprint.design as { textMuted?: string } | undefined)?.textMuted,
-        tokens,
-      };
+      // Só preenche chaves ausentes / não personalizadas. Nunca sobrescreve personalizações.
+      const nextDesign: Record<string, unknown> = { ...currentDesign };
+      for (const k of PROTECTED_KEYS) {
+        if (isCustomized(k)) continue; // preserva escolha do usuário / orchestrator
+        const tv = (tokens as Record<string, unknown>)[k];
+        if (tv !== undefined && tv !== null && tv !== "") nextDesign[k] = tv;
+      }
+      // tokens de referência ficam disponíveis, mas não sobrescrevem os personalizados.
+      nextDesign.tokens = tokens;
+      manifest.blueprint.design = nextDesign;
     }
     const composed = composeUI(manifest as never, category);
     await context.supabase.from("system_specs").update({ manifest: composed as never }).eq("id", (spec as { id: string }).id);

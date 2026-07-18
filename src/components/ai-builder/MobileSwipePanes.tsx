@@ -12,14 +12,16 @@ interface Props {
 // Curva premium (ease-out expo-like) para o snap final.
 const SNAP_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 const SNAP_MS = 320;
-// Ativa o gesto rapidamente sem confundir com scroll vertical.
-const START_THRESHOLD = 6;
-// Distância mínima proporcional à largura para trocar de painel.
-const COMMIT_RATIO = 0.18;
-// Velocidade (px/ms) que fecha a troca mesmo com pouco arrasto.
-const COMMIT_VELOCITY = 0.35;
+// Ativa o gesto só depois de um arrasto claro, evitando trocas acidentais.
+const START_THRESHOLD = 16;
+// Exige > ~1/3 da largura para trocar de painel.
+const COMMIT_RATIO = 0.34;
+// Velocidade mínima (px/ms) para trocar com flick rápido.
+const COMMIT_VELOCITY = 0.65;
 // Resistência nas bordas (quando arrasta além do primeiro/último).
-const OVERSCROLL_RESIST = 0.35;
+const OVERSCROLL_RESIST = 0.28;
+// Só assume horizontal quando dx supera dy por essa razão (reduz falso-positivo).
+const HORIZONTAL_BIAS = 1.4;
 
 export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -77,7 +79,7 @@ export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
 
     if (decided.current == null) {
       if (Math.abs(dx) < START_THRESHOLD && Math.abs(dy) < START_THRESHOLD) return;
-      decided.current = Math.abs(dx) > Math.abs(dy) ? "h" : "v";
+      decided.current = Math.abs(dx) > Math.abs(dy) * HORIZONTAL_BIAS ? "h" : "v";
       if (decided.current === "h") {
         try {
           (e.target as Element).setPointerCapture?.(e.pointerId);

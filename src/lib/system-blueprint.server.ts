@@ -382,10 +382,9 @@ export async function planBlueprint(
             if (!parsed || !Array.isArray(parsed.modules)) throw new Error("BLUEPRINT_INVALID_SHAPE");
             if (!parsed.design) throw new Error("BLUEPRINT_MISSING_DESIGN");
             // Etapa 4.2 — completa chaves ausentes via regra determinística e audita.
-            const missing = auditBlueprintDesign(parsed.design);
-            if (missing.length > 0) {
-              console.warn(`[blueprint] design incompleto (${missing.length}): ${missing.join(",")} — completando via fallback determinístico`);
-            }
+            const audit = auditBlueprintDesignDetailed(parsed.design);
+            if (audit.warnings.length > 0) console.warn(`[blueprint] design warnings: ${audit.warnings.join(",")}`);
+
             parsed.design = completeBlueprintDesign(parsed.design);
             return parsed;
           } catch (e) {

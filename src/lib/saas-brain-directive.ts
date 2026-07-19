@@ -3,8 +3,9 @@
  *
  * Base de conhecimento funcional (não visual) consumida pelo saas-pipeline.
  * Define COMO um SaaS profissional deve ser planejado antes de virar UI:
- * identidade → dashboard → abas → funcionalidades por nicho → entidades →
- * experiência → recursos premium → regras de qualidade.
+ * identidade → dashboard → menu completo → abas/subabas → funcionalidades por
+ * nicho → entidades → fluxos → permissões → IA → integrações → design → UX →
+ * recursos premium → regras de qualidade.
  *
  * Regras são carregadas como conhecimento (não contrato rígido): auditores
  * SaaS já existentes fazem o enforcement — este arquivo garante que o
@@ -15,9 +16,15 @@ export type SaasBrainRule = {
   id:
     | "identity"
     | "dashboard"
+    | "structure"
     | "tabs"
     | "niche_features"
     | "database"
+    | "flows"
+    | "permissions"
+    | "ai"
+    | "integrations"
+    | "design"
     | "ux"
     | "premium"
     | "quality";
@@ -32,22 +39,41 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
     rules: [
       "Nome do SaaS, público-alvo, problema resolvido, tipo de usuário e modelo de negócio devem ser explícitos.",
       "Registrar diferenciais competitivos reais — não frases genéricas de marketing.",
+      "Cada SaaS deve parecer produto comercial pronto para venda no seu segmento.",
     ],
   },
   {
     id: "dashboard",
-    role: "Dashboard inicial baseado nas necessidades reais do nicho.",
+    role: "Dashboard inicial com indicadores reais do nicho, nunca genérico.",
     rules: [
-      "Cards de KPI, gráficos, alertas, atalhos de ação e resumo operacional coerentes com o segmento.",
-      "Financeiro → receita/despesas/fluxo/pendentes; CRM → leads/conversão/pipeline/vendas/atividades.",
-      "Proibido dashboard vazio ou puramente decorativo.",
+      "KPIs, gráficos, alertas, atalhos e resumo operacional específicos do segmento.",
+      "Academia → alunos ativos, frequência, planos, inadimplência, evolução, receita.",
+      "Odontologia → pacientes, consultas, tratamentos, faturamento, retornos.",
+      "CRM → leads, oportunidades, vendas, conversão, pipeline.",
+      "ERP → faturamento, estoque, compras, financeiro, fluxo de caixa.",
+      "Proibido dashboard vazio, decorativo ou reutilizado entre nichos diferentes.",
+    ],
+  },
+  {
+    id: "structure",
+    role: "Estrutura obrigatória presente em qualquer SaaS gerado.",
+    rules: [
+      "Sempre gerar: dashboard, menu lateral completo, todas as abas e subabas necessárias.",
+      "Cards informativos, KPIs, gráficos, calendários, tabelas, formulários.",
+      "Sistema de pesquisa, filtros avançados, timeline, histórico de alterações.",
+      "Upload de arquivos, comentários internos, notificações.",
+      "Estados vazios, de carregamento, de erro e de sucesso em todas as telas.",
+      "Permissões, configurações, perfil do usuário, auditoria e logs.",
+      "Multiempresa e multiunidade quando fizer sentido para o nicho.",
+      "Responsividade completa (desktop, tablet, mobile).",
     ],
   },
   {
     id: "tabs",
-    role: "Menu lateral completo, cada aba com propósito real.",
+    role: "Menu lateral completo, cada aba e subaba com propósito real.",
     rules: [
       "Cada aba declara nome, objetivo, funcionalidades, componentes, dados exibidos e ações.",
+      "Subabas apenas quando refletirem uma divisão operacional real.",
       "Abas sem função real são proibidas.",
     ],
   },
@@ -55,27 +81,73 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
     id: "niche_features",
     role: "Funcionalidades obrigatórias derivadas do processo real do negócio.",
     rules: [
-      "Restaurante → pedidos, cardápio, mesas, clientes, estoque, funcionários, vendas, delivery.",
-      "Clínica → pacientes, agendamentos, prontuários, histórico, profissionais, financeiro, lembretes.",
-      "Barbearia → agenda, clientes, profissionais, serviços, comissões, fidelidade, relatórios.",
-      "CRM → leads, pipeline, negociações, follow-up, automações, equipe comercial.",
-      "Nada de funcionalidades genéricas iguais para todos os nichos.",
+      "Consultar SAAS_NICHE_BLUEPRINTS para módulos/entidades/KPIs/fluxos por nicho.",
+      "Nunca reutilizar a mesma estrutura entre nichos distintos.",
+      "Priorizar funcionalidades úteis antes de qualquer elemento decorativo.",
     ],
   },
   {
     id: "database",
     role: "Entidades escaláveis e multi-tenant coerentes com o nicho.",
     rules: [
-      "CRM → users, teams, leads, contacts, deals, activities, pipelines, tasks, automations.",
-      "Clínica → patients, appointments, professionals, medical_records, payments.",
-      "Sempre projetar isolamento por tenant/organização.",
+      "Modelar tabelas, relacionamentos e campos a partir do processo real do negócio.",
+      "Sempre projetar isolamento por tenant/organização/unidade.",
+      "Cada módulo deve conversar com os demais via chaves e relações explícitas.",
+    ],
+  },
+  {
+    id: "flows",
+    role: "Fluxos operacionais completos, ponta a ponta.",
+    rules: [
+      "Cobrir: cadastro, agendamento, venda, pagamento, assinatura, emissão, cancelamento, aprovação, entrega, suporte, atendimento, renovação e notificações — quando aplicáveis ao nicho.",
+      "Cada fluxo tem gatilhos, etapas, estados e responsáveis definidos.",
+    ],
+  },
+  {
+    id: "permissions",
+    role: "Papéis e permissões refletindo a hierarquia real.",
+    rules: [
+      "Papéis padrão: administrador, gerente, supervisor, funcionário, operador, financeiro, cliente, visitante.",
+      "Definir exatamente quais módulos e ações cada papel pode acessar.",
+      "Sempre incluir auditoria e logs de ações sensíveis.",
+    ],
+  },
+  {
+    id: "ai",
+    role: "Recursos de IA integrados ao produto, não decorativos.",
+    rules: [
+      "Prever: resumos automáticos, recomendações, previsões, alertas inteligentes, insights, assistente interno e automação de tarefas.",
+      "Cada recurso de IA deve conectar-se a um KPI, fluxo ou dor real do nicho.",
+    ],
+  },
+  {
+    id: "integrations",
+    role: "Integrações comuns do nicho previstas desde o desenho.",
+    rules: [
+      "Considerar: WhatsApp, Google Calendar, Google Maps, Stripe, Mercado Pago, Pix, NF-e, SMTP, OpenAI, Supabase, Cloudinary, Google Drive, Dropbox.",
+      "Adicionar APIs específicas do nicho (ex.: TISS/TUSS na saúde, iFood no delivery, gateways antifraude em fintech).",
+    ],
+  },
+  {
+    id: "design",
+    role: "Identidade visual específica por nicho.",
+    rules: [
+      "Academia → preto, verde neon, cinza escuro.",
+      "Odontologia → branco, azul, verde suave.",
+      "Psicologia → azul claro, bege, verde oliva.",
+      "Fintech → azul escuro, ciano, branco.",
+      "Restaurante → vermelho, laranja, preto.",
+      "Hotel → azul, dourado, cinza.",
+      "Proibido reutilizar a mesma identidade visual entre nichos diferentes.",
     ],
   },
   {
     id: "ux",
-    role: "Experiência clara do primeiro acesso ao uso diário.",
+    role: "Interfaces equivalentes aos melhores SaaS do mercado.",
     rules: [
-      "Definir onboarding, estados vazios, fluxos principais, mensagens de orientação e ações destacadas.",
+      "Organização impecável, espaçamento consistente, hierarquia visual clara.",
+      "Menus intuitivos, componentes reutilizáveis, fluxos rápidos, experiência premium.",
+      "Onboarding, estados vazios, mensagens de orientação e ações destacadas.",
       "Usuário precisa entender o produto sem treinamento.",
     ],
   },
@@ -83,7 +155,8 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
     id: "premium",
     role: "Recursos que aumentam valor percebido e retenção.",
     rules: [
-      "Considerar IA integrada, automações, relatórios avançados, previsões, assistentes, integrações e personalização.",
+      "IA integrada, automações, relatórios avançados, previsões, assistentes, integrações e personalização.",
+      "Multiempresa/multiunidade, exportações, API pública e webhooks quando fizer sentido.",
     ],
   },
   {
@@ -92,7 +165,8 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
     rules: [
       "Proibido: dashboard vazio, abas sem função, componentes decorativos, sistema genérico igual para todos os nichos.",
       "Ordem canônica: Nicho → Processo real → Funcionalidades → Banco de dados → Interface → Experiência.",
-      "Cada SaaS deve parecer produto real pronto para mercado.",
+      "Sempre priorizar utilidade real antes de decoração.",
+      "Sistemas escaláveis, organizados, modernos e profissionais — comparáveis aos melhores SaaS comerciais do mercado.",
     ],
   },
 ];
@@ -114,59 +188,253 @@ export type SaasNicheBlueprint = {
   visualTone?: string;
   /** Fluxos operacionais principais do nicho. */
   flows?: string[];
+  /** Papéis típicos do nicho. */
+  roles?: string[];
+  /** Integrações prioritárias. */
+  integrations?: string[];
 };
 
 export const SAAS_NICHE_BLUEPRINTS: Record<string, SaasNicheBlueprint> = {
   restaurante: {
-    modules: ["Pedidos", "Cardápio", "Mesas", "Clientes", "Estoque", "Funcionários", "Relatórios", "Delivery"],
-    entities: ["orders", "menu_items", "tables", "customers", "inventory", "employees", "deliveries"],
-    kpis: ["Vendas do dia", "Ticket médio", "Pedidos ativos", "Itens em falta"],
+    modules: ["Dashboard", "Pedidos", "Cardápio", "Mesas", "Clientes", "Estoque", "Funcionários", "Delivery", "Financeiro", "Relatórios"],
+    entities: ["orders", "order_items", "menu_items", "categories", "tables", "customers", "inventory", "suppliers", "employees", "deliveries", "payments"],
+    kpis: ["Vendas do dia", "Ticket médio", "Pedidos ativos", "Mesas ocupadas", "Itens em falta", "Delivery em rota"],
+    palettes: ["vermelho + laranja + preto", "preto + dourado gastronômico"],
+    visualTone: "Apetite, energia, urgência operacional.",
+    flows: ["Pedido → cozinha → entrega → pagamento", "Reserva → mesa → comanda → conta", "Compra de insumos → estoque → consumo"],
+    roles: ["administrador", "gerente", "garçom", "cozinha", "caixa", "entregador"],
+    integrations: ["iFood", "WhatsApp", "Impressora térmica", "Stripe/Pix", "NF-e"],
+  },
+  delivery: {
+    modules: ["Dashboard", "Pedidos", "Cardápio", "Entregadores", "Rotas", "Clientes", "Financeiro"],
+    entities: ["orders", "menu_items", "riders", "routes", "customers", "payments"],
+    kpis: ["Pedidos hoje", "Tempo médio de entrega", "Ticket médio", "Cancelamentos", "Entregadores ativos"],
+    palettes: ["vermelho + amarelo + branco", "preto + verde-limão"],
+    flows: ["Pedido → preparo → despacho → entrega → avaliação"],
+    integrations: ["Google Maps", "WhatsApp", "iFood", "Pix"],
+  },
+  pizzaria: {
+    modules: ["Dashboard", "Pedidos", "Cardápio", "Sabores", "Mesas", "Delivery", "Clientes", "Financeiro"],
+    entities: ["orders", "pizzas", "flavors", "doughs", "sizes", "customers", "deliveries"],
+    kpis: ["Pizzas vendidas", "Sabor mais pedido", "Ticket médio", "Tempo médio de forno"],
+    palettes: ["vermelho + branco + verde", "preto + dourado"],
+    integrations: ["iFood", "WhatsApp", "Impressora térmica"],
+  },
+  hamburgueria: {
+    modules: ["Dashboard", "Pedidos", "Cardápio", "Combos", "Delivery", "Clientes", "Financeiro"],
+    entities: ["orders", "burgers", "combos", "toppings", "customers"],
+    kpis: ["Pedidos hoje", "Combo mais vendido", "Ticket médio"],
+    palettes: ["preto + amarelo + vermelho", "marrom + creme artesanal"],
+  },
+  cafeteria: {
+    modules: ["Dashboard", "Pedidos", "Cardápio", "Clientes", "Fidelidade", "Estoque", "Financeiro"],
+    entities: ["orders", "menu_items", "customers", "loyalty_points", "inventory"],
+    kpis: ["Vendas do dia", "Clientes fidelizados", "Ticket médio", "Café mais vendido"],
+    palettes: ["marrom + creme", "verde oliva + madeira"],
+  },
+  mercado: {
+    modules: ["Dashboard", "PDV", "Produtos", "Estoque", "Fornecedores", "Clientes", "Promoções", "Financeiro", "Relatórios"],
+    entities: ["products", "stock", "suppliers", "customers", "sales", "promotions", "purchases"],
+    kpis: ["Vendas do dia", "Ticket médio", "Ruptura de estoque", "Produtos mais vendidos", "Margem"],
+    integrations: ["NF-e", "SAT/ECF", "Pix", "Balança"],
+  },
+  padaria: {
+    modules: ["Dashboard", "PDV", "Produção", "Produtos", "Estoque", "Encomendas", "Clientes", "Financeiro"],
+    entities: ["products", "production_batches", "orders", "customers", "inventory"],
+    kpis: ["Vendas do dia", "Produção do dia", "Encomendas pendentes"],
+  },
+  acougue: {
+    modules: ["Dashboard", "PDV", "Cortes", "Estoque", "Fornecedores", "Clientes", "Financeiro"],
+    entities: ["cuts", "products", "stock", "suppliers", "sales"],
+    kpis: ["Vendas por corte", "Perda", "Margem", "Ticket médio"],
+  },
+  distribuidora: {
+    modules: ["Dashboard", "Pedidos", "Clientes", "Vendedores", "Estoque", "Rotas", "Financeiro", "Comissões"],
+    entities: ["orders", "customers", "sellers", "products", "stock", "routes", "commissions"],
+    kpis: ["Vendas por vendedor", "Positivação", "Ticket médio", "Rotas do dia"],
+  },
+  hotel: {
+    modules: ["Dashboard", "Reservas", "Hóspedes", "Quartos", "Check-in/Check-out", "Governança", "Financeiro", "Relatórios"],
+    entities: ["reservations", "guests", "rooms", "room_types", "rates", "invoices", "housekeeping"],
+    kpis: ["Ocupação", "RevPAR", "ADR", "Check-ins hoje", "Diárias vendidas"],
+    palettes: ["azul + dourado + cinza", "off-white + dourado premium"],
+    flows: ["Reserva → confirmação → check-in → estadia → check-out → pagamento"],
+    integrations: ["Booking", "Airbnb", "Stripe", "Google Calendar"],
+  },
+  pousada: {
+    modules: ["Dashboard", "Reservas", "Hóspedes", "Quartos", "Financeiro"],
+    entities: ["reservations", "guests", "rooms", "invoices"],
+    kpis: ["Ocupação", "Diárias vendidas", "Receita mensal"],
+  },
+  imobiliaria: {
+    modules: ["Dashboard", "Imóveis", "Clientes", "Corretores", "Visitas", "Propostas", "Contratos", "Financeiro"],
+    entities: ["properties", "clients", "brokers", "visits", "proposals", "contracts", "commissions"],
+    kpis: ["Imóveis ativos", "Visitas agendadas", "Propostas em aberto", "Vendas fechadas", "Comissão prevista"],
+    palettes: ["azul marinho + dourado", "cinza + verde imobiliário"],
+  },
+  construtora: {
+    modules: ["Dashboard", "Obras", "Orçamentos", "Contratos", "Compras", "Estoque de obra", "Colaboradores", "Financeiro"],
+    entities: ["projects", "budgets", "contracts", "purchases", "site_inventory", "workers", "measurements"],
+    kpis: ["Obras ativas", "Custo x orçado", "Medições do mês", "Compras pendentes"],
+  },
+  advocacia: {
+    modules: ["Dashboard", "Clientes", "Processos", "Prazos", "Audiências", "Documentos", "Financeiro", "Honorários"],
+    entities: ["clients", "cases", "deadlines", "hearings", "documents", "billings", "fees"],
+    kpis: ["Processos ativos", "Prazos próximos", "Audiências da semana", "Honorários a receber"],
+    palettes: ["preto + dourado + off-white", "azul marinho + bege"],
+    visualTone: "Sobriedade, confiança, autoridade.",
+  },
+  contabilidade: {
+    modules: ["Dashboard", "Clientes", "Obrigações", "Documentos", "Folha", "Fiscal", "Financeiro"],
+    entities: ["clients", "obligations", "documents", "payroll", "tax_calcs", "invoices"],
+    kpis: ["Obrigações do mês", "Clientes ativos", "Atrasos", "Honorários a receber"],
+  },
+  consultoria: {
+    modules: ["Dashboard", "Clientes", "Projetos", "Reuniões", "Entregas", "Timesheet", "Financeiro"],
+    entities: ["clients", "projects", "meetings", "deliverables", "time_entries", "invoices"],
+    kpis: ["Projetos ativos", "Horas do mês", "Entregas pendentes", "Receita"],
+  },
+  agencia_marketing: {
+    modules: ["Dashboard", "Clientes", "Campanhas", "Criativos", "Aprovações", "Relatórios", "Financeiro"],
+    entities: ["clients", "campaigns", "creatives", "approvals", "reports", "invoices"],
+    kpis: ["Campanhas ativas", "ROAS médio", "Aprovações pendentes", "MRR"],
+    integrations: ["Meta Ads", "Google Ads", "TikTok Ads", "GA4"],
+  },
+  rh: {
+    modules: ["Dashboard", "Colaboradores", "Vagas", "Recrutamento", "Ponto", "Folha", "Benefícios", "Treinamentos"],
+    entities: ["employees", "jobs", "candidates", "timesheets", "payroll", "benefits", "trainings"],
+    kpis: ["Colaboradores ativos", "Vagas abertas", "Turnover", "Absenteísmo"],
+  },
+  recrutamento: {
+    modules: ["Dashboard", "Vagas", "Candidatos", "Pipeline", "Entrevistas", "Clientes"],
+    entities: ["jobs", "candidates", "applications", "interviews", "clients"],
+    kpis: ["Vagas ativas", "Candidatos no pipeline", "Time-to-hire", "Contratações"],
+  },
+  helpdesk: {
+    modules: ["Dashboard", "Tickets", "Clientes", "SLA", "Base de conhecimento", "Agentes", "Relatórios"],
+    entities: ["tickets", "customers", "sla_policies", "articles", "agents", "messages"],
+    kpis: ["Tickets abertos", "SLA cumprido", "Tempo médio de resposta", "CSAT"],
+  },
+  projetos: {
+    modules: ["Dashboard", "Projetos", "Tarefas", "Kanban", "Timeline", "Equipes", "Documentos", "Financeiro"],
+    entities: ["projects", "tasks", "sprints", "teams", "documents", "time_entries"],
+    kpis: ["Projetos ativos", "Tarefas atrasadas", "Velocidade", "Entrega no prazo"],
+  },
+  marketplace: {
+    modules: ["Dashboard", "Vendedores", "Produtos", "Pedidos", "Comissões", "Repasses", "Clientes", "Suporte"],
+    entities: ["sellers", "products", "orders", "commissions", "payouts", "customers", "tickets"],
+    kpis: ["GMV", "Vendedores ativos", "Take rate", "Pedidos", "Repasses pendentes"],
+  },
+  ecommerce: {
+    modules: ["Dashboard", "Produtos", "Estoque", "Pedidos", "Clientes", "Cupons", "Frete", "Financeiro", "Marketing"],
+    entities: ["products", "variants", "stock", "orders", "customers", "coupons", "shipments"],
+    kpis: ["Vendas", "Ticket médio", "Taxa de conversão", "Carrinho abandonado", "Estoque crítico"],
+    integrations: ["Stripe", "Mercado Pago", "Correios", "Melhor Envio"],
+  },
+  marketplace_cursos: {
+    modules: ["Dashboard", "Cursos", "Instrutores", "Alunos", "Matrículas", "Vendas", "Financeiro"],
+    entities: ["courses", "modules", "lessons", "instructors", "students", "enrollments", "payments"],
+    kpis: ["Cursos ativos", "Alunos ativos", "Receita", "Taxa de conclusão"],
+  },
+  escola: {
+    modules: ["Dashboard", "Alunos", "Turmas", "Professores", "Notas", "Frequência", "Financeiro", "Comunicação"],
+    entities: ["students", "classes", "teachers", "subjects", "grades", "attendance", "invoices"],
+    kpis: ["Alunos matriculados", "Frequência média", "Inadimplência", "Média geral"],
+  },
+  faculdade: {
+    modules: ["Dashboard", "Alunos", "Cursos", "Disciplinas", "Professores", "Matrícula", "Notas", "Financeiro"],
+    entities: ["students", "courses", "subjects", "enrollments", "grades", "professors"],
+    kpis: ["Alunos ativos", "Evasão", "Média por curso", "Receita mensal"],
+  },
+  ead: {
+    modules: ["Dashboard", "Cursos", "Aulas", "Alunos", "Progresso", "Certificados", "Financeiro"],
+    entities: ["courses", "lessons", "students", "progress", "certificates", "payments"],
+    kpis: ["Alunos ativos", "Taxa de conclusão", "Tempo médio por aula", "Receita"],
+  },
+  igreja: {
+    modules: ["Dashboard", "Membros", "Células/Grupos", "Eventos", "Dízimos", "Comunicação", "Voluntários"],
+    entities: ["members", "groups", "events", "donations", "volunteers", "messages"],
+    kpis: ["Membros ativos", "Presença em eventos", "Dízimos do mês", "Novos membros"],
+    palettes: ["azul + branco + dourado suave"],
+  },
+  ong: {
+    modules: ["Dashboard", "Doadores", "Doações", "Projetos", "Voluntários", "Beneficiários", "Financeiro", "Relatórios"],
+    entities: ["donors", "donations", "projects", "volunteers", "beneficiaries", "expenses"],
+    kpis: ["Doações do mês", "Doadores recorrentes", "Beneficiados", "Projetos ativos"],
+  },
+  condominio: {
+    modules: ["Dashboard", "Moradores", "Unidades", "Reservas", "Ocorrências", "Financeiro", "Comunicados", "Portaria"],
+    entities: ["residents", "units", "reservations", "issues", "fees", "notices", "visitors"],
+    kpis: ["Inadimplência", "Ocorrências abertas", "Reservas do mês", "Visitantes hoje"],
+  },
+  oficina: {
+    modules: ["Dashboard", "Ordens de serviço", "Veículos", "Clientes", "Peças", "Estoque", "Mecânicos", "Financeiro"],
+    entities: ["service_orders", "vehicles", "customers", "parts", "stock", "mechanics", "invoices"],
+    kpis: ["OS abertas", "Ticket médio", "Tempo médio de serviço", "Peças em falta"],
+  },
+  auto_center: {
+    modules: ["Dashboard", "Serviços", "Veículos", "Clientes", "Agenda", "Estoque", "Financeiro"],
+    entities: ["services", "vehicles", "customers", "appointments", "stock", "invoices"],
+    kpis: ["Serviços do dia", "Ticket médio", "Retorno de clientes"],
+  },
+  transportadora: {
+    modules: ["Dashboard", "Cargas", "Frota", "Motoristas", "Rotas", "Clientes", "Financeiro"],
+    entities: ["shipments", "vehicles", "drivers", "routes", "customers", "invoices"],
+    kpis: ["Cargas em rota", "Entregas no prazo", "Km rodado", "Ocupação da frota"],
+  },
+  logistica: {
+    modules: ["Dashboard", "Pedidos", "Armazém", "Estoque", "Expedição", "Frota", "Rotas", "Clientes"],
+    entities: ["orders", "warehouses", "stock", "shipments", "vehicles", "routes"],
+    kpis: ["Pedidos em separação", "SLA de entrega", "Acuracidade de estoque"],
+  },
+  seguradora: {
+    modules: ["Dashboard", "Apólices", "Clientes", "Sinistros", "Corretores", "Comissões", "Financeiro"],
+    entities: ["policies", "clients", "claims", "brokers", "commissions"],
+    kpis: ["Apólices ativas", "Sinistros abertos", "Prêmio emitido", "Comissões pagas"],
+  },
+  corretora: {
+    modules: ["Dashboard", "Clientes", "Produtos", "Propostas", "Contratos", "Comissões", "Financeiro"],
+    entities: ["clients", "products", "proposals", "contracts", "commissions"],
+    kpis: ["Propostas em aberto", "Contratos ativos", "Comissão prevista"],
+  },
+  franquia: {
+    modules: ["Dashboard", "Unidades", "Franqueados", "Royalties", "Compras centralizadas", "Treinamentos", "Auditoria"],
+    entities: ["units", "franchisees", "royalties", "orders", "trainings", "audits"],
+    kpis: ["Unidades ativas", "Faturamento da rede", "Royalties do mês", "Auditorias pendentes"],
   },
   clinica: {
-    modules: ["Pacientes", "Agenda", "Prontuários", "Profissionais", "Financeiro", "Lembretes"],
+    modules: ["Dashboard", "Pacientes", "Agenda", "Prontuários", "Profissionais", "Financeiro", "Lembretes"],
     entities: ["patients", "appointments", "professionals", "medical_records", "payments"],
     kpis: ["Consultas do dia", "Ocupação", "Receita mensal", "Faltas"],
   },
-  barbearia: {
-    modules: ["Agenda", "Clientes", "Profissionais", "Serviços", "Comissões", "Fidelidade", "Relatórios"],
-    entities: ["appointments", "clients", "professionals", "services", "commissions", "loyalty"],
-    kpis: ["Atendimentos do dia", "Receita", "Comissão por barbeiro", "Clientes recorrentes"],
-  },
   crm: {
-    modules: ["Leads", "Pipeline", "Negociações", "Atividades", "Automações", "Equipe"],
+    modules: ["Dashboard", "Leads", "Pipeline", "Negociações", "Atividades", "Automações", "Equipe"],
     entities: ["leads", "contacts", "deals", "activities", "pipelines", "tasks", "automations", "teams"],
     kpis: ["Leads novos", "Taxa de conversão", "Valor no pipeline", "Vendas fechadas"],
+    palettes: ["azul corporativo + branco", "roxo + grafite"],
+  },
+  erp: {
+    modules: ["Dashboard", "Vendas", "Compras", "Estoque", "Financeiro", "Fiscal", "RH", "Relatórios"],
+    entities: ["sales", "purchases", "products", "stock", "invoices", "taxes", "employees"],
+    kpis: ["Faturamento", "Fluxo de caixa", "Estoque crítico", "Compras em aberto"],
   },
   financeiro: {
     modules: ["Contas", "Receitas", "Despesas", "Fluxo de caixa", "Relatórios", "Categorias"],
     entities: ["accounts", "revenues", "expenses", "categories", "transactions"],
     kpis: ["Receita", "Despesa", "Saldo", "Contas a pagar", "Contas a receber"],
+    palettes: ["azul escuro + ciano + branco"],
+  },
+  fintech: {
+    modules: ["Dashboard", "Contas", "Cartões", "Transações", "PIX", "Investimentos", "Clientes", "Compliance"],
+    entities: ["accounts", "cards", "transactions", "pix_keys", "investments", "customers", "kyc"],
+    kpis: ["TPV", "Contas ativas", "Chargebacks", "Volume PIX", "Saldo em custódia"],
+    palettes: ["azul escuro + ciano + branco"],
+    integrations: ["Stripe", "Mercado Pago", "Pix", "Open Finance"],
   },
   academia: {
     modules: ["Dashboard", "Alunos", "Treinos", "Agenda", "Financeiro", "Professores", "Relatórios"],
-    entities: [
-      "students",
-      "workouts",
-      "exercises",
-      "assessments",
-      "classes",
-      "class_reservations",
-      "trainers",
-      "plans",
-      "subscriptions",
-      "payments",
-      "check_ins",
-    ],
-    kpis: [
-      "Alunos ativos",
-      "Novos alunos no mês",
-      "Receita mensal",
-      "Planos ativos",
-      "Cancelamentos",
-      "Frequência média",
-      "Inadimplentes",
-      "Aulas do dia",
-    ],
+    entities: ["students", "workouts", "exercises", "assessments", "classes", "class_reservations", "trainers", "plans", "subscriptions", "payments", "check_ins"],
+    kpis: ["Alunos ativos", "Novos alunos no mês", "Receita mensal", "Planos ativos", "Cancelamentos", "Frequência média", "Inadimplentes", "Aulas do dia"],
     palettes: ["preto + verde neon", "preto + azul elétrico", "branco + verde saúde"],
     visualTone: "Energia, evolução, performance premium. Evitar cores infantis ou excesso de cor.",
     flows: [
@@ -177,26 +445,8 @@ export const SAAS_NICHE_BLUEPRINTS: Record<string, SaasNicheBlueprint> = {
   },
   odontologia: {
     modules: ["Dashboard", "Pacientes", "Agenda", "Tratamentos", "Financeiro", "Profissionais", "Estoque", "Relatórios"],
-    entities: [
-      "patients",
-      "dental_records",
-      "appointments",
-      "treatments",
-      "treatment_steps",
-      "quotes",
-      "payments",
-      "installments",
-      "dentists",
-      "inventory_items",
-    ],
-    kpis: [
-      "Pacientes ativos",
-      "Consultas hoje",
-      "Receita",
-      "Tratamentos em andamento",
-      "Próximos retornos",
-      "Ocupação da agenda",
-    ],
+    entities: ["patients", "dental_records", "appointments", "treatments", "treatment_steps", "quotes", "payments", "installments", "dentists", "inventory_items"],
+    kpis: ["Pacientes ativos", "Consultas hoje", "Receita", "Tratamentos em andamento", "Próximos retornos", "Ocupação da agenda"],
     palettes: ["branco + azul clínico", "branco + verde suave", "azul marinho + branco premium"],
     visualTone: "Confiança, limpeza, profissionalismo clínico.",
     flows: [
@@ -207,27 +457,8 @@ export const SAAS_NICHE_BLUEPRINTS: Record<string, SaasNicheBlueprint> = {
   },
   medico: {
     modules: ["Dashboard", "Pacientes", "Agenda", "Prontuário", "Equipe", "Financeiro", "Relatórios"],
-    entities: [
-      "patients",
-      "appointments",
-      "medical_records",
-      "evolutions",
-      "prescriptions",
-      "exams",
-      "doctors",
-      "specialties",
-      "rooms",
-      "insurances",
-      "billings",
-    ],
-    kpis: [
-      "Pacientes cadastrados",
-      "Consultas do dia",
-      "Receita",
-      "Taxa de retorno",
-      "Ocupação",
-      "Pendências",
-    ],
+    entities: ["patients", "appointments", "medical_records", "evolutions", "prescriptions", "exams", "doctors", "specialties", "rooms", "insurances", "billings"],
+    kpis: ["Pacientes cadastrados", "Consultas do dia", "Receita", "Taxa de retorno", "Ocupação", "Pendências"],
     palettes: ["azul médico + branco", "azul escuro premium", "verde saúde + branco"],
     visualTone: "Segurança, confiança, tecnologia clínica.",
     flows: [
@@ -238,24 +469,8 @@ export const SAAS_NICHE_BLUEPRINTS: Record<string, SaasNicheBlueprint> = {
   },
   pediatria: {
     modules: ["Dashboard", "Crianças", "Consultas", "Vacinas", "Desenvolvimento", "Comunicação", "Financeiro"],
-    entities: [
-      "children",
-      "guardians",
-      "appointments",
-      "evolutions",
-      "vaccines",
-      "vaccine_schedule",
-      "growth_metrics",
-      "milestones",
-      "messages",
-    ],
-    kpis: [
-      "Crianças atendidas",
-      "Consultas hoje",
-      "Vacinas pendentes",
-      "Retornos",
-      "Crescimento acompanhado",
-    ],
+    entities: ["children", "guardians", "appointments", "evolutions", "vaccines", "vaccine_schedule", "growth_metrics", "milestones", "messages"],
+    kpis: ["Crianças atendidas", "Consultas hoje", "Vacinas pendentes", "Retornos", "Crescimento acompanhado"],
     palettes: ["azul claro", "verde pastel", "roxo suave", "branco"],
     visualTone: "Cuidado, proximidade, acolhimento. Evitar estética hospitalar fria.",
     flows: [
@@ -266,23 +481,8 @@ export const SAAS_NICHE_BLUEPRINTS: Record<string, SaasNicheBlueprint> = {
   },
   psicologia: {
     modules: ["Dashboard", "Pacientes", "Sessões", "Planos terapêuticos", "Financeiro", "Documentos"],
-    entities: [
-      "patients",
-      "sessions",
-      "session_notes",
-      "therapy_plans",
-      "plan_goals",
-      "packages",
-      "payments",
-      "documents",
-    ],
-    kpis: [
-      "Pacientes ativos",
-      "Sessões semanais",
-      "Receita",
-      "Taxa de retorno",
-      "Ocupação da agenda",
-    ],
+    entities: ["patients", "sessions", "session_notes", "therapy_plans", "plan_goals", "packages", "payments", "documents"],
+    kpis: ["Pacientes ativos", "Sessões semanais", "Receita", "Taxa de retorno", "Ocupação da agenda"],
     palettes: ["azul suave", "verde oliva", "bege", "roxo terapêutico"],
     visualTone: "Calma, confiança, privacidade. Baixa saturação, tipografia leve.",
     flows: [
@@ -291,7 +491,69 @@ export const SAAS_NICHE_BLUEPRINTS: Record<string, SaasNicheBlueprint> = {
       "Pacote de sessões → pagamento → controle financeiro",
     ],
   },
+  nutricao: {
+    modules: ["Dashboard", "Pacientes", "Consultas", "Planos alimentares", "Avaliações", "Financeiro"],
+    entities: ["patients", "appointments", "meal_plans", "assessments", "measurements", "payments"],
+    kpis: ["Pacientes ativos", "Consultas hoje", "Evolução média", "Adesão ao plano"],
+    palettes: ["verde folha + branco + bege"],
+  },
+  fisioterapia: {
+    modules: ["Dashboard", "Pacientes", "Agenda", "Evoluções", "Planos", "Exercícios", "Financeiro"],
+    entities: ["patients", "appointments", "evolutions", "treatment_plans", "exercises", "payments"],
+    kpis: ["Sessões do dia", "Pacientes ativos", "Evolução clínica", "Ocupação"],
+  },
+  veterinaria: {
+    modules: ["Dashboard", "Pets", "Tutores", "Agenda", "Prontuário", "Vacinas", "Vermifugação", "Internação", "Financeiro"],
+    entities: ["pets", "guardians", "appointments", "medical_records", "vaccines", "hospitalizations", "payments"],
+    kpis: ["Atendimentos hoje", "Vacinas pendentes", "Internados", "Receita"],
+    palettes: ["verde + branco + azul suave"],
+  },
+  petshop: {
+    modules: ["Dashboard", "Banho & Tosa", "Agenda", "Produtos", "Estoque", "Clientes/Pets", "Financeiro"],
+    entities: ["pets", "customers", "appointments", "products", "stock", "sales"],
+    kpis: ["Atendimentos do dia", "Vendas", "Ticket médio", "Estoque crítico"],
+  },
+  hospital: {
+    modules: ["Dashboard", "Pacientes", "Internação", "Centro cirúrgico", "Pronto socorro", "Farmácia", "Financeiro", "Convênios"],
+    entities: ["patients", "admissions", "surgeries", "beds", "prescriptions", "medications", "insurances"],
+    kpis: ["Ocupação de leitos", "Cirurgias do dia", "PA em atendimento", "Faturamento"],
+  },
+  farmacia: {
+    modules: ["Dashboard", "PDV", "Produtos", "Receitas", "Estoque", "Convênios", "Clientes", "Financeiro"],
+    entities: ["products", "prescriptions", "stock", "sales", "customers", "insurances"],
+    kpis: ["Vendas do dia", "Ticket médio", "Rupturas", "Vencimentos próximos"],
+  },
+  laboratorio: {
+    modules: ["Dashboard", "Pacientes", "Exames", "Coleta", "Resultados", "Convênios", "Financeiro"],
+    entities: ["patients", "exams", "collections", "results", "insurances", "invoices"],
+    kpis: ["Exames do dia", "Resultados pendentes", "Faturamento", "TAT médio"],
+  },
+  salao: {
+    modules: ["Dashboard", "Agenda", "Clientes", "Profissionais", "Serviços", "Produtos", "Comissões", "Financeiro"],
+    entities: ["appointments", "clients", "professionals", "services", "products", "commissions", "sales"],
+    kpis: ["Atendimentos do dia", "Receita", "Comissão por profissional", "Clientes recorrentes"],
+    palettes: ["rosa + dourado + branco", "preto + dourado premium"],
+  },
+  barbearia: {
+    modules: ["Agenda", "Clientes", "Profissionais", "Serviços", "Comissões", "Fidelidade", "Relatórios"],
+    entities: ["appointments", "clients", "professionals", "services", "commissions", "loyalty"],
+    kpis: ["Atendimentos do dia", "Receita", "Comissão por barbeiro", "Clientes recorrentes"],
+    palettes: ["preto + madeira + dourado", "preto + branco vintage"],
+  },
+  estetica: {
+    modules: ["Dashboard", "Clientes", "Agenda", "Procedimentos", "Pacotes", "Fichas", "Financeiro"],
+    entities: ["clients", "appointments", "procedures", "packages", "records", "payments"],
+    kpis: ["Atendimentos do dia", "Pacotes ativos", "Receita", "Retorno"],
+    palettes: ["rosa suave + dourado + branco"],
+  },
+  spa: {
+    modules: ["Dashboard", "Agenda", "Clientes", "Serviços", "Pacotes", "Financeiro"],
+    entities: ["appointments", "clients", "services", "packages", "payments"],
+    kpis: ["Ocupação", "Receita", "Pacotes ativos"],
+    palettes: ["bege + verde oliva + dourado suave"],
+  },
 };
+
 const NICHE_ALIASES: Record<string, string> = {
   fitness: "academia",
   gym: "academia",
@@ -307,8 +569,47 @@ const NICHE_ALIASES: Record<string, string> = {
   psicologo: "psicologia",
   psicologa: "psicologia",
   terapia: "psicologia",
+  nutricionista: "nutricao",
+  fisio: "fisioterapia",
+  vet: "veterinaria",
+  veterinario: "veterinaria",
+  pet: "petshop",
+  "pet-shop": "petshop",
   restaurant: "restaurante",
   barber: "barbearia",
+  cafe: "cafeteria",
+  coffee: "cafeteria",
+  supermercado: "mercado",
+  minimarket: "mercado",
+  bakery: "padaria",
+  butcher: "acougue",
+  hoteis: "hotel",
+  "clinica-estetica": "estetica",
+  advogado: "advocacia",
+  contador: "contabilidade",
+  agencia: "agencia_marketing",
+  marketing: "agencia_marketing",
+  "auto-center": "auto_center",
+  autocenter: "auto_center",
+  mecanica: "oficina",
+  transporte: "transportadora",
+  seguros: "seguradora",
+  corretor: "corretora",
+  franchising: "franquia",
+  banco: "fintech",
+  "marketplace-cursos": "marketplace_cursos",
+  cursos: "marketplace_cursos",
+  escolas: "escola",
+  universidade: "faculdade",
+  online: "ead",
+  "help-desk": "helpdesk",
+  suporte: "helpdesk",
+  tickets: "helpdesk",
+  pm: "projetos",
+  "gestao-projetos": "projetos",
+  loja: "ecommerce",
+  "e-commerce": "ecommerce",
+  shop: "ecommerce",
 };
 
 export function getSaasBrainBlueprint(nicheSlug: string | null | undefined) {
@@ -316,4 +617,3 @@ export function getSaasBrainBlueprint(nicheSlug: string | null | undefined) {
   const key = nicheSlug.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
   return SAAS_NICHE_BLUEPRINTS[key] ?? SAAS_NICHE_BLUEPRINTS[NICHE_ALIASES[key] ?? ""] ?? null;
 }
-

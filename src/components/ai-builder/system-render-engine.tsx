@@ -22,6 +22,7 @@ import {
   revalidateProjectDesign,
 } from "@/lib/system-spec.functions";
 import { buildPreviewThemeStyle } from "@/lib/preview-theme-bridge";
+import { PreviewPortalProvider } from "@/components/ui/portal-container";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";

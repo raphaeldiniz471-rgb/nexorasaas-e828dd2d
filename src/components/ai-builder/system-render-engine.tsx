@@ -504,10 +504,14 @@ useEffect(() => {
     const mPages = manifest.pages ?? [];
     const base = bpPages.length ? bpPages : mPages;
     if (dbPages && dbPages.length) {
-      const fallbackBySlug = new Map(base.map((p) => [p.slug.replace(/^\/+/, ""), p]));
+      const pageKey = (p: Page) => {
+        const slug = p.slug.replace(/^\/+/, "").toLowerCase();
+        return p.type === "landing" || ["", "home", "inicio", "landing", "index"].includes(slug) ? "__landing" : slug;
+      };
+      const fallbackBySlug = new Map(base.map((p) => [pageKey(p), p]));
       const hydrated = dbPages.map((p) => {
         if ((p.sections ?? []).length) return p;
-        const fallback = fallbackBySlug.get(p.slug.replace(/^\/+/, ""));
+        const fallback = fallbackBySlug.get(pageKey(p));
         return fallback?.sections?.length ? { ...fallback, ...p, sections: fallback.sections } : p;
       });
       if (hydrated.some((p) => (p.sections ?? []).length)) return hydrated;

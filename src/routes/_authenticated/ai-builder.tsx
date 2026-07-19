@@ -427,7 +427,7 @@ export function BuilderPage() {
     setActiveId(projectId);
     setInternalView(null);
     setShowHome(false);
-    setMobilePane(1);
+    
     if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
   }, []);
 

@@ -292,10 +292,28 @@ export const SAAS_NICHE_BLUEPRINTS: Record<string, SaasNicheBlueprint> = {
     ],
   },
 };
-
+const NICHE_ALIASES: Record<string, string> = {
+  fitness: "academia",
+  gym: "academia",
+  crossfit: "academia",
+  dentista: "odontologia",
+  dental: "odontologia",
+  odonto: "odontologia",
+  medicina: "medico",
+  "clinica-medica": "medico",
+  clinicamedica: "medico",
+  medic: "medico",
+  pediatra: "pediatria",
+  psicologo: "psicologia",
+  psicologa: "psicologia",
+  terapia: "psicologia",
+  restaurant: "restaurante",
+  barber: "barbearia",
+};
 
 export function getSaasBrainBlueprint(nicheSlug: string | null | undefined) {
   if (!nicheSlug) return null;
   const key = nicheSlug.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
-  return SAAS_NICHE_BLUEPRINTS[key] ?? null;
+  return SAAS_NICHE_BLUEPRINTS[key] ?? SAAS_NICHE_BLUEPRINTS[NICHE_ALIASES[key] ?? ""] ?? null;
 }
+

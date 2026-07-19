@@ -970,7 +970,7 @@ export function BuilderPage() {
               <div className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
                 <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
               </div>
-              <div className={`min-h-[70vh] flex-1 overflow-auto bg-[#050b1a] text-center lg:rounded-lg lg:border lg:border-white/10 ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
+              <div className={`min-h-[70vh] flex-1 overflow-auto bg-background text-center lg:rounded-lg lg:border lg:border-white/10 ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
                 {hasSystemSpec && activeId ? (
                   <div className="h-full w-full text-left">
                     <SystemRenderEngine key={previewKey} projectId={activeId} />

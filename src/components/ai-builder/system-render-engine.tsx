@@ -500,10 +500,18 @@ useEffect(() => {
   // Fonte primária: builder_pages + page_components (via dbPages).
   // Fallback: manifest.blueprint.pages para projetos ainda não materializados.
   const pages: Page[] = useMemo(() => {
-    if (dbPages && dbPages.length) return dbPages;
     const bpPages = manifest.blueprint?.pages ?? [];
     const mPages = manifest.pages ?? [];
     const base = bpPages.length ? bpPages : mPages;
+    if (dbPages && dbPages.length) {
+      const fallbackBySlug = new Map(base.map((p) => [p.slug.replace(/^\/+/, ""), p]));
+      const hydrated = dbPages.map((p) => {
+        if ((p.sections ?? []).length) return p;
+        const fallback = fallbackBySlug.get(p.slug.replace(/^\/+/, ""));
+        return fallback?.sections?.length ? { ...fallback, ...p, sections: fallback.sections } : p;
+      });
+      if (hydrated.some((p) => (p.sections ?? []).length)) return hydrated;
+    }
     const navSrc = manifest.blueprint?.navigation?.length
       ? manifest.blueprint.navigation
       : (manifest.navigation ?? []);

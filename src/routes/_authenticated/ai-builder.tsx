@@ -989,7 +989,7 @@ export function BuilderPage() {
                   </label>
                   <button
                     type="button"
-                    onClick={() => { if (hasContent) openExternalPreview(); }}
+                    onClick={() => { if (hasContent) { openPreview("user_click_visualize"); openExternalPreview(); } }}
                     disabled={!hasContent}
                     title="Visualizar site"
                     className="inline-flex h-7 items-center gap-1 rounded-md border border-sky-400/40 bg-sky-500/10 px-2 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-40"

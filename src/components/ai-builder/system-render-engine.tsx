@@ -43,6 +43,7 @@ import {
   PieChart, LineChart, BarChart, Workflow, Inbox, Image as ImageIcon,
   MapPin, Receipt, ListChecks, Zap, ShieldCheck, KeyRound, Globe2, Menu,
   ArrowRight, Check, Quote, Sparkles, ChevronDown, ChevronRight, Home,
+  Filter as FilterIcon, X as XIcon,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { IntegrationsDialog, type IntegrationConfig } from "@/components/IntegrationsDialog";

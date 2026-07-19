@@ -11,3 +11,4 @@ Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em
 - [DATA-FIRST Orchestrator](mem://features/data-first-orchestrator) — pipeline system-builder (entities/states/flows/records), tabelas system_*, server fns e RenderEngine
 - [Learning engine](mem://features/system-learning) — tabela system_learning_patterns + RPC record_learning_pattern; helpers em src/lib/system-learning.server.ts injetados nos prompts do blueprint e do spec; sucesso reforça, revalidação penaliza.
 - [SaaS Builder Brain](mem://features/saas-brain-directive) — diretriz funcional (identidade/dashboard/abas/features/entidades) + blueprints por nicho em src/lib/saas-brain-directive.ts, injetada no saas-pipeline
+- [SaaS Originality](mem://constraints/saas-originality) — proibido reutilizar layout/dashboard/identidade entre projetos do mesmo nicho; variar via mulberry32

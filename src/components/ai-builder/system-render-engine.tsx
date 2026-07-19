@@ -2130,14 +2130,14 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
         <div aria-hidden className="pointer-events-none absolute -bottom-40 -right-20 h-[420px] w-[420px] rounded-full blur-3xl opacity-30"
              style={{ background: `radial-gradient(circle, ${accent || primary} 0%, transparent 70%)` }} />
         <div className={`relative mx-auto grid max-w-6xl gap-10 ${image ? "md:grid-cols-[1.05fr_1fr] md:items-center" : "max-w-4xl text-center"}`}>
-          <div className={image ? "" : "mx-auto"}>
+          <div className={image ? "text-center md:text-left" : "mx-auto"}>
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-foreground/[0.04] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-foreground/80">
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: primary }} />
               {eyebrow || "Nova plataforma"}
             </div>
             <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-foreground md:text-6xl">{title}</h1>
-            <p className={`mt-5 text-lg leading-relaxed text-muted-foreground md:text-xl ${image ? "" : "mx-auto max-w-2xl"}`}>{sub}</p>
-            <div className={`mt-8 flex flex-wrap gap-3 ${image ? "" : "justify-center"}`}>
+            <p className={`mt-5 text-lg leading-relaxed text-muted-foreground md:text-xl ${image ? "mx-auto max-w-xl md:mx-0 md:max-w-none" : "mx-auto max-w-2xl"}`}>{sub}</p>
+            <div className={`mt-8 flex flex-wrap gap-3 ${image ? "justify-center md:justify-start" : "justify-center"}`}>
               <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition hover:brightness-110"
                  style={{ background: accent || primary }}>
                 {primaryCta?.label ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
@@ -2149,6 +2149,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
               )}
             </div>
           </div>
+
           {image && (
             <div className="relative">
               <div className="relative overflow-hidden rounded-3xl border border-border shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">

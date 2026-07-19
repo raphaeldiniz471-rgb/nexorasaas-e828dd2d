@@ -810,7 +810,7 @@ useEffect(() => {
                 <Plug className="mr-1 h-4 w-4" />
                 <span className="hidden sm:inline">Adicionar integração</span>
                 {integrations.length > 0 && (
-                  <span className="ml-2 rounded-full bg-emerald-400/20 px-1.5 text-[10px] text-emerald-300">{integrations.length}</span>
+                  <span className="ml-2 rounded-full bg-primary/15 px-1.5 text-[10px] text-primary">{integrations.length}</span>
                 )}
               </Button>
             )}

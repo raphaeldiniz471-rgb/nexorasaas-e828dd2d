@@ -923,6 +923,24 @@ export function BuilderPage() {
                   </div>
                 </div>
               )}
+              {!sending && messages.length === 0 && hasSystemSpec && (
+                <div className="flex gap-3 animate-fade-in">
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600">
+                    <Sparkles className="h-4 w-4 text-white" />
+                  </div>
+                  <div className="max-w-[80%] rounded-lg border border-emerald-400/20 bg-emerald-500/10 px-4 py-3 text-sm text-white/85">
+                    <div className="font-semibold text-emerald-200">Seu SaaS foi criado 🎉</div>
+                    <div className="mt-1 text-white/70">Clique em <b>Visualizar</b> para abrir o projeto ou continue conversando para evoluí-lo.</div>
+                    <button
+                      type="button"
+                      onClick={() => { openPreview("user_click_visualize"); openExternalPreview(); }}
+                      className="mt-3 inline-flex h-8 items-center gap-1 rounded-md border border-sky-400/40 bg-sky-500/15 px-3 text-[11px] font-semibold text-sky-100 transition hover:bg-sky-500/25"
+                    >
+                      <Eye className="h-3.5 w-3.5" /> Visualizar projeto
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
             {attachments.length > 0 && (
               <div className="relative border-t border-white/8 px-4 pt-2 flex flex-wrap gap-1.5">

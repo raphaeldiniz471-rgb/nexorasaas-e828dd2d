@@ -22,7 +22,7 @@ import {
   revalidateProjectDesign,
 } from "@/lib/system-spec.functions";
 import { buildPreviewThemeStyle } from "@/lib/preview-theme-bridge";
-import { findSaasLandingPage, isSaasPreviewExperience, normalizePreviewIdentifier, resolvePreviewExperienceType } from "@/lib/saas-preview-routing";
+import { findSaasLandingPage, isExplicitPublicLandingPage, isSaasPreviewExperience, normalizePreviewIdentifier, resolvePreviewExperienceType } from "@/lib/saas-preview-routing";
 import { PreviewPortalProvider } from "@/components/ui/portal-container";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -509,7 +509,7 @@ useEffect(() => {
     if (dbPages && dbPages.length) {
       const pageKey = (p: Page) => {
         const slug = normalizePreviewIdentifier(p.slug);
-        return findSaasLandingPage([p]) ? "__landing" : slug;
+        return isExplicitPublicLandingPage(p) ? "__landing" : slug;
       };
       const fallbackBySlug = new Map(base.map((p) => [pageKey(p), p]));
       const hydrated = dbPages.map((p) => {

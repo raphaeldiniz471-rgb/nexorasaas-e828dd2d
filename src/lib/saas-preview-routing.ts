@@ -28,13 +28,15 @@ export function isSaasPreviewExperience(experienceType: unknown): boolean {
   return SAAS_TYPES.has(normalizePreviewIdentifier(experienceType));
 }
 
+export function isExplicitPublicLandingPage(page: PreviewPage): boolean {
+  const slug = normalizePreviewIdentifier(page.slug);
+  const title = normalizePreviewIdentifier(page.title);
+  const type = normalizePreviewIdentifier(page.type);
+  return LANDING_ALIASES.has(slug) || LANDING_ALIASES.has(title) || ["landing", "marketing", "public", "publica"].includes(type);
+}
+
 export function findSaasLandingPage<T extends PreviewPage>(pages: T[]): T | undefined {
-  const explicit = pages.find((page) => {
-    const slug = normalizePreviewIdentifier(page.slug);
-    const title = normalizePreviewIdentifier(page.title);
-    const type = normalizePreviewIdentifier(page.type);
-    return LANDING_ALIASES.has(slug) || LANDING_ALIASES.has(title) || ["landing", "marketing", "public", "publica"].includes(type);
-  });
+  const explicit = pages.find(isExplicitPublicLandingPage);
   if (explicit) return explicit;
 
   return pages.find((page) => {

@@ -15,6 +15,7 @@
 export type SaasBrainRule = {
   id:
     | "identity"
+    | "originality"
     | "dashboard"
     | "structure"
     | "tabs"
@@ -28,6 +29,7 @@ export type SaasBrainRule = {
     | "ux"
     | "premium"
     | "quality";
+
   role: string;
   rules: string[];
 };

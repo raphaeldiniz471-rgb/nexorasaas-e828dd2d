@@ -637,7 +637,7 @@ useEffect(() => {
     return p.type === "landing" || s === "" || s === "home" || s === "inicio" || s === "landing" || s === "index";
   });
   const isSaasLike = !["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType);
-  if (isSaasLike && !entered && landingPage && !readOnly) {
+  if (isSaasLike && !entered && landingPage) {
     return (
       <>
         <SpecDrivenPublicShell

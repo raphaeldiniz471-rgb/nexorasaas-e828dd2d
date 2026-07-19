@@ -201,14 +201,53 @@ const DESIGN_KEYS = [
   "text","textMuted","border","radius","spacing","typography","shadows",
   "font","density","layout",
 ] as const;
+
+// Etapa 4.3 — tabela central de moods (tema + paleta base)
+const MOOD_PALETTES: Record<string, { theme: "light" | "dark"; primary: string; accent: string }> = {
+  ivory:            { theme: "light", primary: "#0f766e", accent: "#0ea5e9" },
+  sunset:           { theme: "light", primary: "#f97316", accent: "#f59e0b" },
+  "mono-light":     { theme: "light", primary: "#111827", accent: "#6b7280" },
+  "forest-light":   { theme: "light", primary: "#15803d", accent: "#65a30d" },
+  "healthcare-light":{ theme: "light", primary: "#0ea5e9", accent: "#14b8a6" },
+  "luxury-light":   { theme: "light", primary: "#a16207", accent: "#b45309" },
+  forest:           { theme: "dark",  primary: "#22c55e", accent: "#84cc16" },
+  midnight:         { theme: "dark",  primary: "#6366f1", accent: "#22d3ee" },
+  cyber:            { theme: "dark",  primary: "#a855f7", accent: "#22d3ee" },
+  "premium-dark":   { theme: "dark",  primary: "#eab308", accent: "#f59e0b" },
+  "fintech-dark":   { theme: "dark",  primary: "#3b82f6", accent: "#06b6d4" },
+  neon:             { theme: "dark",  primary: "#ec4899", accent: "#22d3ee" },
+  ocean:            { theme: "dark",  primary: "#0284c7", accent: "#06b6d4" },
+  mono:             { theme: "dark",  primary: "#e5e7eb", accent: "#9ca3af" },
+};
+
 function isHex(v: unknown): v is string { return typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v); }
 function pick<T>(v: unknown, fb: T): T { return (v !== undefined && v !== null && v !== "") ? (v as T) : fb; }
+function hexLuma(hex: string): number {
+  const h = hex.replace("#",""); const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);
+  const f=(c:number)=>{c/=255;return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4);};
+  return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b);
+}
+function contrastRatio(a: string, b: string): number {
+  if(!isHex(a)||!isHex(b)) return 21;
+  const L1=hexLuma(a),L2=hexLuma(b); const [hi,lo]=L1>L2?[L1,L2]:[L2,L1];
+  return (hi+0.05)/(lo+0.05);
+}
+function resolveTheme(mood: string, src: Partial<BlueprintDesign>): "light" | "dark" {
+  const known = MOOD_PALETTES[mood]; if (known) return known.theme;
+  if (isHex(src.background)) return hexLuma(src.background) > 0.5 ? "light" : "dark";
+  if (isHex(src.surface)) return hexLuma(src.surface) > 0.5 ? "light" : "dark";
+  if (isHex(src.text)) return hexLuma(src.text) > 0.5 ? "dark" : "light";
+  return "dark";
+}
+
 export function completeBlueprintDesign(d: Partial<BlueprintDesign> | null | undefined): BlueprintDesign {
   const src = (d ?? {}) as Partial<BlueprintDesign>;
   const mood: string = pick(src.mood, "midnight");
-  const isLight = mood === "ivory" || mood === "sunset";
-  const primary = isHex(src.primary) ? src.primary : (isLight ? "#4f46e5" : "#6366f1");
-  const accent = isHex(src.accent) ? src.accent : (isLight ? "#0ea5e9" : "#22d3ee");
+  const theme = resolveTheme(mood, src);
+  const isLight = theme === "light";
+  const palette = MOOD_PALETTES[mood];
+  const primary = isHex(src.primary) ? src.primary : (palette?.primary ?? (isLight ? "#0f766e" : "#6366f1"));
+  const accent = isHex(src.accent) ? src.accent : (palette?.accent ?? (isLight ? "#0ea5e9" : "#22d3ee"));
   const background = isHex(src.background) ? src.background : isHex(src.surface) ? src.surface! : (isLight ? "#ffffff" : "#0a0b14");
   const surface = isHex(src.surface) ? src.surface : background;
   const surfaceMuted = isHex(src.surfaceMuted) ? src.surfaceMuted : (isLight ? "#f4f5fb" : "#0d0f1a");
@@ -230,12 +269,35 @@ export function completeBlueprintDesign(d: Partial<BlueprintDesign> | null | und
     layout: pick(src.layout, "sidebar"),
   };
 }
+
 export function auditBlueprintDesign(d: Partial<BlueprintDesign> | null | undefined): string[] {
   const src = (d ?? {}) as Record<string, unknown>;
-  return DESIGN_KEYS.filter((k) => {
+  const missing = DESIGN_KEYS.filter((k) => {
     const v = src[k];
     return v === undefined || v === null || v === "";
-  });
+  }) as string[];
+  // Etapa 4.3 — auditoria de contraste (WCAG AA)
+  const s = src as Partial<BlueprintDesign>;
+  const check = (fg: string | undefined, bg: string | undefined, min: number, label: string) => {
+    if (isHex(fg) && isHex(bg)) {
+      const r = contrastRatio(fg, bg);
+      if (r < min) {
+        console.warn(`[blueprint] contrast warning: ${label} ratio=${r.toFixed(2)} (min ${min})`);
+        missing.push(`contrast:${label}`);
+      }
+    }
+  };
+  check(s.text, s.background, 4.5, "text/background");
+  check(s.textMuted, s.surface ?? s.background, 3.0, "textMuted/surface");
+  if (isHex(s.primary)) {
+    const pf = hexLuma(s.primary) > 0.5 ? "#0f172a" : "#ffffff";
+    check(pf, s.primary, 3.0, "primaryForeground/primary");
+  }
+  if (isHex(s.accent)) {
+    const af = hexLuma(s.accent) > 0.5 ? "#0f172a" : "#ffffff";
+    check(af, s.accent, 3.0, "accentForeground/accent");
+  }
+  return missing;
 }
 
 

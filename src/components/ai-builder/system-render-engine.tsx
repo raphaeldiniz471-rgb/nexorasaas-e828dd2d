@@ -336,6 +336,7 @@ function SystemRenderEngineInner({
 
   const [bundle, setBundle] = useState<Bundle | null>(initialBundle ?? null);
   const [loading, setLoading] = useState(!initialBundle);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [revalidating, setRevalidating] = useState(false);
   const [view, setView] = useState<string>("__home");
   const [query, setQuery] = useState("");
@@ -353,8 +354,14 @@ function SystemRenderEngineInner({
 
   const reload = async () => {
     if (readOnly) return;
-    try { setBundle(await fetchSpec({ data: { projectId } })); }
-    finally { setLoading(false); }
+    try {
+      setLoadError(null);
+      setBundle(await fetchSpec({ data: { projectId } }));
+    } catch (e) {
+      const msg = (e as Error)?.message || String(e);
+      console.error("[system-render] fetchSpec falhou:", msg);
+      setLoadError(msg);
+    } finally { setLoading(false); }
   };
   useEffect(() => {
     if (initialBundle) { setBundle(initialBundle); setLoading(false); return; }

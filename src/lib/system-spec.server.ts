@@ -403,6 +403,7 @@ export async function generateSystemSpec(
   const verdict = validateSystemSpec(localSpec);
   const base = verdict.ok ? localSpec : generateSystemSpecLocal(prompt, category, projectBlueprint);
   // Sintetiza blueprint mínimo a partir do spec local para o UIComposer compor as telas.
+  const { completeBlueprintDesign } = await import("./system-blueprint.server");
   const synth = {
     summary: projectBlueprint.objetivo ?? "", goal: projectBlueprint.objetivo ?? "", audience: projectBlueprint.publico ?? "",
     businessName: base.intention?.business ?? "App",
@@ -411,7 +412,8 @@ export async function generateSystemSpec(
     navigation: [],
     pages: (base.pages ?? []).map((p) => ({ slug: p.slug, title: p.title ?? p.slug, type: p.type, module: p.entity, sections: [] })),
     kpis: [], charts: [], integrations: [], uxNotes: "",
-    design: { palette: "indigo", font: "sans", density: "comfortable", layout: "sidebar" },
+    // Design completo (16 chaves) — evita tela preta por defaults do renderer.
+    design: completeBlueprintDesign({ mood: "midnight", font: "sans", density: "comfortable", layout: "sidebar" }),
   };
   (base as unknown as { blueprint?: unknown }).blueprint = synth;
   const { composeUI } = await import("./ui-composer.server");

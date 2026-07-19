@@ -50,6 +50,7 @@ import {
   Database,
   Workflow,
   ShieldCheck,
+  ArrowLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

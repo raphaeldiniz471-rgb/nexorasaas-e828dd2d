@@ -942,7 +942,7 @@ function ExperienceNavSheet({ projectName, niche, sections, primary, text, textM
           <Menu className="h-5 w-5" />
         </button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-72 border-r border-border p-0" style={{ background: "#0b0f1aee", color: text }}>
+      <SheetContent side="left" className="w-72 border-r border-border p-0" style={{ background: surfaceMuted, color: text }}>
         <SheetHeader className="border-b border-border px-4 py-4 text-left">
           <div className="text-[10px] uppercase tracking-widest" style={{ color: textMuted }}>{niche || "Aplicação"}</div>
           <SheetTitle className="truncate text-sm font-semibold" style={{ color: text }}>{projectName}</SheetTitle>
@@ -2290,7 +2290,7 @@ function RecordDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-lg border-border bg-slate-950 text-foreground shadow-2xl">
+      <DialogContent className="max-w-lg border-border bg-background text-foreground shadow-2xl">
         <DialogHeader>
           <DialogTitle>{record ? "Editar" : "Novo"} · {prettyName(entity.label ?? entity.name)}</DialogTitle>
         </DialogHeader>
@@ -2365,7 +2365,7 @@ function AuthGateDialog({
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-background/70 p-4 backdrop-blur-sm animate-fade-in" onClick={onClose}>
       <div
-        className="w-full max-w-md rounded-2xl border border-border bg-[#0b0e14] p-6 shadow-2xl"
+        className="w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         style={{ boxShadow: `0 30px 80px ${primary}33` }}
       >

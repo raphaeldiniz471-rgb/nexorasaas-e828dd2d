@@ -1172,6 +1172,29 @@ export function BuilderPage() {
                 chat={ChatPanel}
                 preview={PreviewPanel}
               />
+
+              {/* Mobile: botão flutuante para alternar Chat ↔ Preview */}
+              <div className="lg:hidden pointer-events-none fixed bottom-4 right-4 z-40">
+                {mobilePane === 1 ? (
+                  <Button
+                    size="sm"
+                    disabled={!hasContent}
+                    onClick={() => { if (hasContent) openPreview("user_click_visualize"); }}
+                    className="pointer-events-auto rounded-full shadow-lg gap-1.5"
+                  >
+                    <Eye className="h-4 w-4" /> Ver preview
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setMobilePane(1)}
+                    className="pointer-events-auto rounded-full shadow-lg gap-1.5"
+                  >
+                    <ArrowLeft className="h-4 w-4" /> Voltar ao chat
+                  </Button>
+                )}
+              </div>
               </>
               )}
                 </div>

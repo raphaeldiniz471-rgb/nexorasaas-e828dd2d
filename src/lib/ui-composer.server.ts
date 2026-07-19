@@ -288,9 +288,9 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       { kind: "page-header", title: page.title, data: entity },
       { kind: "filters", title: "Filtros", data: entity },
       { kind: "table", title: page.title, data: entity },
-      { kind: "pagination", title: "" },
       { kind: "form", title: `Novo ${page.title}`, data: entity },
     ];
+
   if (t === "form")
     return [
       { kind: "page-header", title: page.title, data: entity },

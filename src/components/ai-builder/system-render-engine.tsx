@@ -22,7 +22,7 @@ import {
   revalidateProjectDesign,
 } from "@/lib/system-spec.functions";
 import { buildPreviewThemeStyle } from "@/lib/preview-theme-bridge";
-import { findSaasLandingPage, isExplicitPublicLandingPage, isSaasPreviewExperience, normalizePreviewIdentifier, resolvePreviewExperienceType } from "@/lib/saas-preview-routing";
+import { findSaasLandingPage, hasSaasPageArchitecture, isExplicitPublicLandingPage, isSaasPreviewExperience, normalizePreviewIdentifier, resolvePreviewExperienceType } from "@/lib/saas-preview-routing";
 import { PreviewPortalProvider } from "@/components/ui/portal-container";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -580,7 +580,10 @@ useEffect(() => {
   // não trouxe seções — isso impede que projetos diferentes pareçam iguais.
   const specHasSections = pages.some((p) => (p.sections ?? []).length > 0);
 
-  if (["landing", "institutional"].includes(experienceType) && !specHasSections) {
+  const landingPage = findSaasLandingPage(pages);
+  const isSaasLike = isSaasPreviewExperience(experienceType) || hasSaasPageArchitecture(pages);
+
+  if (!isSaasLike && ["landing", "institutional"].includes(experienceType) && !specHasSections) {
     return <LandingExperience projectName={projectName} niche={niche} goal={goal} pages={pages} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
   }
 
@@ -588,7 +591,7 @@ useEffect(() => {
     return <StorefrontExperience kind={experienceType as "ecommerce" | "marketplace"} projectName={projectName} niche={niche} goal={goal} entities={entities} pages={pages} records={records} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
   }
 
-  if (["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType) && specHasSections) {
+  if (!isSaasLike && ["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType) && specHasSections) {
     return (
       <SpecDrivenPublicShell
         projectName={projectName}
@@ -635,8 +638,6 @@ useEffect(() => {
   // SaaS gate — antes do painel autenticado, mostra a landing pública com
   // botões funcionais "Entrar" / "Criar conta". Somente após submissão do
   // AuthDialog o usuário entra no dashboard (view=dashboard).
-  const landingPage = findSaasLandingPage(pages);
-  const isSaasLike = isSaasPreviewExperience(experienceType);
   if (isSaasLike && !entered && landingPage) {
     const interceptAuthLinks = (e: React.MouseEvent<HTMLDivElement>) => {
       const a = (e.target as HTMLElement).closest("a");
@@ -1142,9 +1143,9 @@ function SpecDrivenPublicShell({
 
         </div>
       </header>
-      <main className="mx-auto max-w-7xl space-y-16 px-5 pb-12 md:space-y-24 md:pb-20">
+      <main className="mx-auto w-full max-w-7xl space-y-16 px-5 pb-12 md:space-y-24 md:pb-20">
         {(currentPage?.sections ?? []).map((sec, i) => (
-          <div key={`${currentPage?.slug}-${i}`} className="animate-fade-in" style={{ animationDelay: `${Math.min(i, 6) * 60}ms`, animationFillMode: "both" }}>
+          <div key={`${currentPage?.slug}-${i}`} className="mx-auto w-full animate-fade-in" style={{ animationDelay: `${Math.min(i, 6) * 60}ms`, animationFillMode: "both" }}>
             <SectionRenderer {...rendererProps} section={sec} />
           </div>
         ))}

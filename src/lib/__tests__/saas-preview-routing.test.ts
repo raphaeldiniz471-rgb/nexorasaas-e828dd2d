@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   findSaasLandingPage,
+  hasSaasPageArchitecture,
   isSaasPreviewExperience,
   resolvePreviewExperienceType,
 } from "../saas-preview-routing";
@@ -21,5 +22,13 @@ describe("SaaS preview routing", () => {
     const experience = resolvePreviewExperienceType("web", "SaaS");
     expect(experience).toBe("saas");
     expect(isSaasPreviewExperience(experience)).toBe(true);
+  });
+
+  it("reconhece a arquitetura SaaS mesmo com classificação genérica", () => {
+    expect(hasSaasPageArchitecture([
+      { slug: "/Landing", type: "marketing" },
+      { slug: "/login", type: "auth" },
+      { slug: "/dashboard", type: "dashboard" },
+    ])).toBe(true);
   });
 });

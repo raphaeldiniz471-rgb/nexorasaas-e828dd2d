@@ -15,6 +15,8 @@ export function normalizePreviewIdentifier(value: unknown): string {
 const SAAS_TYPES = new Set(["saas", "software", "plataforma", "web-app", "webapp", "micro-saas"]);
 const LANDING_ALIASES = new Set(["", "home", "inicio", "index", "landing", "landing-page", "pagina-inicial", "marketing", "publica"]);
 const PRIVATE_PAGE_ALIASES = new Set(["login", "signup", "cadastro", "register", "recovery", "recuperar-senha", "dashboard", "painel", "app"]);
+const AUTH_PAGE_ALIASES = new Set(["login", "signup", "cadastro", "register", "recovery", "recuperar-senha", "entrar"]);
+const PRODUCT_PAGE_ALIASES = new Set(["dashboard", "painel", "app"]);
 
 export function resolvePreviewExperienceType(systemType: unknown, manifestSystemType: unknown): string {
   const persisted = normalizePreviewIdentifier(systemType);
@@ -44,4 +46,11 @@ export function findSaasLandingPage<T extends PreviewPage>(pages: T[]): T | unde
     const type = normalizePreviewIdentifier(page.type);
     return !PRIVATE_PAGE_ALIASES.has(slug) && !["auth", "product", "dashboard", "private", "privada"].includes(type);
   });
+}
+
+export function hasSaasPageArchitecture(pages: PreviewPage[]): boolean {
+  const hasLanding = pages.some(isExplicitPublicLandingPage);
+  const hasAuth = pages.some((page) => AUTH_PAGE_ALIASES.has(normalizePreviewIdentifier(page.slug)) || normalizePreviewIdentifier(page.type) === "auth");
+  const hasProduct = pages.some((page) => PRODUCT_PAGE_ALIASES.has(normalizePreviewIdentifier(page.slug)) || ["dashboard", "product", "private", "privada"].includes(normalizePreviewIdentifier(page.type)));
+  return hasLanding && (hasAuth || hasProduct);
 }

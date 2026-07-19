@@ -281,11 +281,17 @@ export function runSaasPipeline(
   reports.push({ agent: "classifier", ok: true, notes: ["intent=saas"] });
 
   const knowledge = nicheKnowledgeAgent(prompt);
+  const brainBlueprint = getSaasBrainBlueprint(knowledge.niche ?? null);
   reports.push({
     agent: "niche_knowledge",
     ok: true,
-    notes: [`niche=${knowledge.niche ?? "genérico"}`],
-    meta: { modules: knowledge.suggestedModules, entities: knowledge.suggestedEntities },
+    notes: [`niche=${knowledge.niche ?? "genérico"}`, "diretriz do cérebro SaaS aplicada"],
+    meta: {
+      modules: knowledge.suggestedModules,
+      entities: knowledge.suggestedEntities,
+      brainDirective: SAAS_BRAIN_DIRECTIVE,
+      brainBlueprint,
+    },
   });
 
   const strategy = strategyAgent(prompt, knowledge.pack ?? null);

@@ -205,7 +205,7 @@ function isHex(v: unknown): v is string { return typeof v === "string" && /^#[0-
 function pick<T>(v: unknown, fb: T): T { return (v !== undefined && v !== null && v !== "") ? (v as T) : fb; }
 export function completeBlueprintDesign(d: Partial<BlueprintDesign> | null | undefined): BlueprintDesign {
   const src = (d ?? {}) as Partial<BlueprintDesign>;
-  const mood = pick(src.mood, "midnight");
+  const mood: string = pick(src.mood, "midnight");
   const isLight = mood === "ivory" || mood === "sunset";
   const primary = isHex(src.primary) ? src.primary : (isLight ? "#4f46e5" : "#6366f1");
   const accent = isHex(src.accent) ? src.accent : (isLight ? "#0ea5e9" : "#22d3ee");

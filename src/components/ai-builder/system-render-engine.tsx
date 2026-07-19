@@ -1278,6 +1278,8 @@ export const KNOWN_SECTION_KINDS = [
   "hero", "banner", "benefits", "features", "how-it-works", "testimonials", "faq", "cta", "cta-final", "plans", "footer",
   "product-grid", "category-grid", "store-home", "marketplace-home", "sellers", "customer-area", "reviews", "search", "filters",
   "settings-form", "settings", "api", "integrations",
+  // Chrome de página CRUD (headers, paginação externa, layouts de auth)
+  "page-header", "pagination", "auth-split",
   // Tabelas / domínios derivados (todos caem em TableBlock)
   "table", "advanced-table", "list",
   "orders", "products", "customers", "employees", "inventory",

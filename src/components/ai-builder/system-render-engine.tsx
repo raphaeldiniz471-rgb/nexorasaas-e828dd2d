@@ -22,6 +22,7 @@ import {
   revalidateProjectDesign,
 } from "@/lib/system-spec.functions";
 import { buildPreviewThemeStyle } from "@/lib/preview-theme-bridge";
+import { findSaasLandingPage, isSaasPreviewExperience, normalizePreviewIdentifier, resolvePreviewExperienceType } from "@/lib/saas-preview-routing";
 import { PreviewPortalProvider } from "@/components/ui/portal-container";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -494,8 +495,10 @@ useEffect(() => {
   const projectName = manifest.intention?.business || "Aplicação";
   const niche = manifest.intention?.niche || "";
   const goal = manifest.intention?.goal || "";
-  const rawSystemType = String((bundle?.spec as { system_type?: string } | undefined)?.system_type || manifest.systemType || "").toLowerCase();
-  const experienceType = rawSystemType === "web" || rawSystemType === "institutional" ? "landing" : rawSystemType;
+  const experienceType = resolvePreviewExperienceType(
+    (bundle?.spec as { system_type?: string } | undefined)?.system_type,
+    manifest.systemType,
+  );
 
   // Fonte primária: builder_pages + page_components (via dbPages).
   // Fallback: manifest.blueprint.pages para projetos ainda não materializados.
@@ -505,8 +508,8 @@ useEffect(() => {
     const base = bpPages.length ? bpPages : mPages;
     if (dbPages && dbPages.length) {
       const pageKey = (p: Page) => {
-        const slug = p.slug.replace(/^\/+/, "").toLowerCase();
-        return p.type === "landing" || ["", "home", "inicio", "landing", "index"].includes(slug) ? "__landing" : slug;
+        const slug = normalizePreviewIdentifier(p.slug);
+        return findSaasLandingPage([p]) ? "__landing" : slug;
       };
       const fallbackBySlug = new Map(base.map((p) => [pageKey(p), p]));
       const hydrated = dbPages.map((p) => {
@@ -632,11 +635,8 @@ useEffect(() => {
   // SaaS gate — antes do painel autenticado, mostra a landing pública com
   // botões funcionais "Entrar" / "Criar conta". Somente após submissão do
   // AuthDialog o usuário entra no dashboard (view=dashboard).
-  const landingPage = pages.find((p) => {
-    const s = p.slug.replace(/^\/+/, "");
-    return p.type === "landing" || s === "" || s === "home" || s === "inicio" || s === "landing" || s === "index";
-  });
-  const isSaasLike = !["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType);
+  const landingPage = findSaasLandingPage(pages);
+  const isSaasLike = isSaasPreviewExperience(experienceType);
   if (isSaasLike && !entered && landingPage) {
     const interceptAuthLinks = (e: React.MouseEvent<HTMLDivElement>) => {
       const a = (e.target as HTMLElement).closest("a");

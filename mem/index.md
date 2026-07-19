@@ -12,3 +12,4 @@ Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em
 - [Learning engine](mem://features/system-learning) — tabela system_learning_patterns + RPC record_learning_pattern; helpers em src/lib/system-learning.server.ts injetados nos prompts do blueprint e do spec; sucesso reforça, revalidação penaliza.
 - [SaaS Builder Brain](mem://features/saas-brain-directive) — diretriz funcional (identidade/dashboard/abas/features/entidades) + blueprints por nicho em src/lib/saas-brain-directive.ts, injetada no saas-pipeline
 - [SaaS Originality](mem://constraints/saas-originality) — proibido reutilizar layout/dashboard/identidade entre projetos do mesmo nicho; variar via mulberry32
+- [User Prompt Priority](mem://constraints/user-prompt-priority) — prompt do usuário é a maior prioridade; nicho/boas práticas/padrões Nexora ficam abaixo

@@ -336,6 +336,7 @@ function SystemRenderEngineInner({
 
   const [bundle, setBundle] = useState<Bundle | null>(initialBundle ?? null);
   const [loading, setLoading] = useState(!initialBundle);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [revalidating, setRevalidating] = useState(false);
   const [view, setView] = useState<string>("__home");
   const [query, setQuery] = useState("");
@@ -353,8 +354,14 @@ function SystemRenderEngineInner({
 
   const reload = async () => {
     if (readOnly) return;
-    try { setBundle(await fetchSpec({ data: { projectId } })); }
-    finally { setLoading(false); }
+    try {
+      setLoadError(null);
+      setBundle(await fetchSpec({ data: { projectId } }));
+    } catch (e) {
+      const msg = (e as Error)?.message || String(e);
+      console.error("[system-render] fetchSpec falhou:", msg);
+      setLoadError(msg);
+    } finally { setLoading(false); }
   };
   useEffect(() => {
     if (initialBundle) { setBundle(initialBundle); setLoading(false); return; }
@@ -538,9 +545,21 @@ useEffect(() => {
   if (!bundle) {
     return (
       <div className="grid h-full place-items-center bg-[var(--nx-surface)] p-8 text-center text-muted-foreground">
-        <div>
+        <div className="max-w-md">
           <Database className="mx-auto mb-3 h-8 w-8 opacity-50" />
-          <p className="text-sm">Aplicação ainda não foi gerada.</p>
+          <p className="text-sm">{loadError ? "Não consegui carregar a prévia." : "Aplicação ainda não foi gerada."}</p>
+          {loadError && (
+            <>
+              <p className="mt-2 text-xs opacity-70 break-words">{loadError}</p>
+              <button
+                type="button"
+                onClick={() => { setLoading(true); void reload(); }}
+                className="mt-4 rounded-md border border-border px-3 py-1.5 text-xs text-foreground hover:bg-foreground/5"
+              >
+                Tentar de novo
+              </button>
+            </>
+          )}
         </div>
       </div>
     );

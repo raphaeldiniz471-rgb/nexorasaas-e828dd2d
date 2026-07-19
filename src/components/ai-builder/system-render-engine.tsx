@@ -795,7 +795,7 @@ useEffect(() => {
               <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full" style={{ background: accent }} />
             </button>
             {ctxEntity && canCreateHere && !readOnly && (
-              <Button size="sm" className="rounded-full" style={{ background: primary, color: "#fff" }} onClick={() => setEditing({ entity: ctxEntity.name })}>
+              <Button size="sm" className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setEditing({ entity: ctxEntity.name })}>
                 <Plus className="mr-1 h-4 w-4" /> Novo
               </Button>
             )}

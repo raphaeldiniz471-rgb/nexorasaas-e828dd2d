@@ -652,20 +652,20 @@ useEffect(() => {
           text={text}
           textMuted={textMuted}
           headerCta={
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex shrink-0 items-center gap-2">
               <button
                 onClick={() => setAuthMode("login")}
-                className="rounded-full px-4 py-1.5 text-[13px] font-medium transition"
-                style={{ color: text, border: `1px solid ${primary}55`, background: "transparent" }}
+                className="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-medium transition sm:px-4 sm:text-[13px] text-foreground"
+                style={{ borderWidth: 1, borderStyle: "solid", borderColor: `${primary}55`, background: "transparent" }}
               >
-                Entrar na conta
+                Entrar
               </button>
               <button
                 onClick={() => setAuthMode("signup")}
-                className="rounded-full px-4 py-1.5 text-[13px] font-semibold text-foreground transition"
+                className="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-semibold text-foreground transition sm:px-4 sm:text-[13px]"
                 style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 6px 20px ${primary}55` }}
               >
-                Criar conta grátis
+                Criar conta
               </button>
             </div>
           }
@@ -1121,7 +1121,8 @@ function SpecDrivenPublicShell({
   return (
     <div className="min-h-full overflow-y-auto" style={style}>
       <header className="sticky top-0 z-20 border-b border-border bg-background/40 px-5 py-3 backdrop-blur-2xl">
-        <div className="mx-auto flex max-w-7xl items-center gap-4">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2">
+
           <ExperienceNavSheet projectName={projectName} niche={niche} sections={sectionLabels} primary={primary} text={text} textMuted={textMuted} />
           <div className="flex items-center gap-2.5">
             <span className="inline-block h-6 w-6 rounded-lg shadow-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />

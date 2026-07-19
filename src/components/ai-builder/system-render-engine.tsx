@@ -1378,7 +1378,7 @@ function SectionRenderer(p: RendererProps) {
   if (kind === "settings-form" || kind === "settings" || kind === "api" || kind === "integrations")
     return <SettingsBlock section={section} />;
 
-  if (["hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "cta-final", "footer", "store-home", "marketplace-home", "search", "filters"].includes(kind))
+  if (["hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "cta-final", "footer", "store-home", "marketplace-home", "search"].includes(kind))
     return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
 
   // "Como funciona" — usa Stepper (passos ordenados).

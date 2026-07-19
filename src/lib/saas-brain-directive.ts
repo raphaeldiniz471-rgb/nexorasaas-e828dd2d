@@ -14,6 +14,7 @@
 
 export type SaasBrainRule = {
   id:
+    | "user_prompt_priority"
     | "identity"
     | "originality"
     | "dashboard"

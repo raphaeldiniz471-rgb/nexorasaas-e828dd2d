@@ -478,7 +478,7 @@ useEffect(() => {
   // Propaga o design resolvido para o Portal Root do wrapper — garante que
   // overlays (Dialog/Dropdown/Popover/etc) usem o mesmo tema.
   useEffect(() => { onDesignResolved?.(design as Record<string, string>); },
-    [onDesignResolved, design.surface, design.surfaceMuted, design.text, design.textMuted, design.primary, design.secondary, design.accent, design.border, design.font]);
+    [onDesignResolved, design.surface, design.surfaceMuted, design.text, design.textMuted, design.primary, design.accent, design.font]);
   const projectName = manifest.intention?.business || "Aplicação";
   const niche = manifest.intention?.niche || "";
   const goal = manifest.intention?.goal || "";

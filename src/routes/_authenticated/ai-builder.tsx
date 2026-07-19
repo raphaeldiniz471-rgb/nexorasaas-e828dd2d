@@ -215,6 +215,7 @@ export function BuilderPage() {
   const touchStartX = useRef<number | null>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const openedProjectFromUrl = useRef(false);
+  const persistenceReady = useRef(false);
 
   const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -418,14 +419,28 @@ export function BuilderPage() {
   useEffect(() => {
     if (openedProjectFromUrl.current || typeof window === "undefined") return;
     openedProjectFromUrl.current = true;
-    const projectId = new URLSearchParams(window.location.search).get("project");
+    const projectId = new URLSearchParams(window.location.search).get("project") || sessionStorage.getItem("nexora:builder:active-project");
     if (!projectId) return;
     setActiveId(projectId);
     setInternalView(null);
     setShowHome(false);
-    setMobilePane(1);
-    window.history.replaceState(null, "", window.location.pathname);
+    setMobilePane(sessionStorage.getItem("nexora:builder:mobile-pane") === "2" ? 2 : 1);
+    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!persistenceReady.current) {
+      persistenceReady.current = true;
+      return;
+    }
+    if (activeId) sessionStorage.setItem("nexora:builder:active-project", activeId);
+    else sessionStorage.removeItem("nexora:builder:active-project");
+  }, [activeId]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") sessionStorage.setItem("nexora:builder:mobile-pane", String(mobilePane));
+  }, [mobilePane]);
 
   const resetToNewSite = () => {
     setActiveId(null);

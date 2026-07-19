@@ -22,6 +22,7 @@ const COMMIT_VELOCITY = 0.65;
 const OVERSCROLL_RESIST = 0.28;
 // Só assume horizontal quando dx supera dy por essa razão (reduz falso-positivo).
 const HORIZONTAL_BIAS = 1.4;
+const EDGE_SWIPE_WIDTH = 28;
 
 export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -61,7 +62,12 @@ export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
 
   function onPointerDown(e: React.PointerEvent) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    widthRef.current = wrapRef.current?.clientWidth ?? window.innerWidth;
+    const width = wrapRef.current?.clientWidth ?? window.innerWidth;
+    const fromNavigationEdge = paneRef.current === 1
+      ? e.clientX >= width - EDGE_SWIPE_WIDTH
+      : e.clientX <= EDGE_SWIPE_WIDTH;
+    if (!fromNavigationEdge) return;
+    widthRef.current = width;
     pointerId.current = e.pointerId;
     startX.current = e.clientX;
     startY.current = e.clientY;
@@ -176,7 +182,7 @@ export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
         <div
           aria-hidden
           className="absolute inset-y-0 left-0 z-20"
-          style={{ width: 28, touchAction: "pan-y" }}
+          style={{ width: EDGE_SWIPE_WIDTH, touchAction: "pan-y" }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={finish}

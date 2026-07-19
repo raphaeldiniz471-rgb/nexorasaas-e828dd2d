@@ -647,7 +647,7 @@ useEffect(() => {
       else if (href === "/recuperar-senha" || href === "/recovery" || href === "/reset") { e.preventDefault(); setAuthMode("login"); }
     };
     return (
-      <div onClickCapture={interceptAuthLinks} className="min-h-full">
+      <div onClickCapture={interceptAuthLinks} className="min-h-full w-full overflow-x-hidden">
         <SpecDrivenPublicShell
           projectName={projectName}
           niche={niche}
@@ -1110,8 +1110,8 @@ function SpecDrivenPublicShell({
 }) {
   const sectionLabels = pages.map((p) => p.title).filter(Boolean);
   return (
-    <div className="min-h-full overflow-y-auto" style={style}>
-      <header className="sticky top-0 z-20 border-b border-border bg-background/40 px-4 py-3 backdrop-blur-2xl sm:px-5">
+    <div className="min-h-full w-full overflow-x-hidden" style={style}>
+      <header className="sticky top-0 z-30 border-b border-border bg-background/90 px-3 py-3 backdrop-blur-2xl sm:px-5">
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <ExperienceNavSheet projectName={projectName} niche={niche} sections={sectionLabels} primary={primary} text={text} textMuted={textMuted} />
@@ -2152,7 +2152,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
           {image && (
             <div className="relative">
               <div className="relative overflow-hidden rounded-3xl border border-border shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">
-                <img src={image} alt="" onError={hideBrokenImage} loading="eager" className="aspect-[4/5] w-full object-cover md:aspect-[5/6]" />
+                <img src={image} alt="" onError={hideBrokenImage} loading="eager" className="mx-auto aspect-[4/5] w-full object-cover object-center md:aspect-[5/6]" />
                 <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 55%, ${primary}22 100%)` }} />
               </div>
               <div aria-hidden className="absolute -bottom-6 -left-6 hidden h-28 w-28 rounded-2xl border border-border bg-foreground/[0.04] backdrop-blur md:block" />

@@ -12,16 +12,16 @@ interface Props {
 // Curva premium (ease-out expo-like) para o snap final.
 const SNAP_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 const SNAP_MS = 320;
-// Ativa o gesto só depois de um arrasto claro, evitando trocas acidentais.
-const START_THRESHOLD = 16;
-// Exige > ~1/3 da largura para trocar de painel.
-const COMMIT_RATIO = 0.34;
+// Ativa o gesto após um arrasto curto — resposta imediata como no Lovable.
+const START_THRESHOLD = 8;
+// Exige ~25% da largura para trocar de painel.
+const COMMIT_RATIO = 0.25;
 // Velocidade mínima (px/ms) para trocar com flick rápido.
-const COMMIT_VELOCITY = 0.65;
+const COMMIT_VELOCITY = 0.4;
 // Resistência nas bordas (quando arrasta além do primeiro/último).
 const OVERSCROLL_RESIST = 0.28;
 // Só assume horizontal quando dx supera dy por essa razão (reduz falso-positivo).
-const HORIZONTAL_BIAS = 1.4;
+const HORIZONTAL_BIAS = 1.15;
 
 export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);

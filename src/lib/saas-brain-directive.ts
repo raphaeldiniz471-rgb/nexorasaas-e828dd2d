@@ -37,6 +37,19 @@ export type SaasBrainRule = {
 
 export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
   {
+    id: "user_prompt_priority",
+    role: "PRIORIDADE MÁXIMA — o prompt do usuário é a principal fonte de requisitos, acima de qualquer padrão interno.",
+    rules: [
+      "Ordem de prioridade obrigatória: 1) Prompt do usuário; 2) Regras do cérebro do nicho; 3) Boas práticas de UX/UI/arquitetura; 4) Padrões internos da Nexora.",
+      "Antes de gerar, interpretar profundamente o prompt e extrair: objetivo, nicho, público-alvo, funcionalidades obrigatórias e opcionais, estrutura de páginas, dashboard, menus e submenus, fluxos, permissões, integrações, estilo visual, paleta, tipografia, componentes, layout, referências mencionadas, regras de negócio e diferenciais.",
+      "Interpretar linguagem natural e converter automaticamente em requisitos técnicos — o usuário nunca precisa usar termos técnicos.",
+      "Interpretar pedidos implícitos: 'moderno' → UI premium e animações suaves; 'parecido com Stripe/Linear/etc' → inspirar identidade sem copiar; 'focado em conversão' → priorizar CTAs e métricas; 'simples' → reduzir complexidade visual sem cortar funcionalidades essenciais.",
+      "Em caso de conflito entre padrão do nicho e pedido do usuário, prevalece o pedido do usuário sempre que for tecnicamente viável.",
+      "Nunca ignorar cores, páginas, módulos, integrações, menus ou fluxos personalizados solicitados só porque o blueprint do nicho não os prevê — incorporar como requisito prioritário.",
+      "Proibido gerar projeto genérico: todo SaaS deve parecer feito sob medida para o prompt recebido, refletindo fielmente as personalizações descritas.",
+    ],
+  },
+  {
     id: "identity",
     role: "Definir a identidade do produto antes de qualquer tela.",
     rules: [

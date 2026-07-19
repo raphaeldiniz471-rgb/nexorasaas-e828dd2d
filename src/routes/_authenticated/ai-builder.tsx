@@ -190,7 +190,19 @@ export function BuilderPage() {
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const [mobilePane, setMobilePane] = useState<1 | 2>(1); // 1 chat · 2 preview
+  const [mobilePane, _setMobilePane] = useState<1 | 2>(1); // 1 chat · 2 preview
+  const mobilePaneRef = useRef<1 | 2>(1);
+  const setMobilePane: React.Dispatch<React.SetStateAction<1 | 2>> = (value) => {
+    const next = typeof value === "function" ? (value as (p: 1 | 2) => 1 | 2)(mobilePaneRef.current) : value;
+    tracePreview("setMobilePane", {
+      from: mobilePaneRef.current,
+      to: next,
+      projectId: (typeof window !== "undefined" ? (window as unknown as { __nx_activeId?: string }).__nx_activeId : undefined) ?? null,
+      stack: new Error().stack?.split("\n").slice(1, 6).join(" | "),
+    });
+    mobilePaneRef.current = next;
+    _setMobilePane(next);
+  };
   const [publishOpen, setPublishOpen] = useState(false);
   const [slugInput, setSlugInput] = useState("");
   const [publishing, setPublishing] = useState(false);
@@ -615,7 +627,10 @@ export function BuilderPage() {
   const externalPreviewUrl =
     activeId && previewToken ? `https://mynexora.org/api/public/preview/${activeId}?t=${previewToken}&v=${detail.data?.current?.id ?? ""}` : "";
   const openExternalPreview = () => {
+    const category = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
+    tracePreview("openExternalPreview", { projectId: activeId, category, mobilePane, hasUrl: !!externalPreviewUrl });
     if (!externalPreviewUrl) { setPreviewDevice("desktop"); setPreviewOpen(true); return; }
+    tracePreview("window.open:preview", { url: externalPreviewUrl, projectId: activeId, category });
     window.open(externalPreviewUrl, "_blank", "noopener,noreferrer");
   };
 
@@ -1505,8 +1520,9 @@ export function BuilderPage() {
         open={wizardOpen}
         prompt={wizardPrompt}
         loading={sending}
-        onClose={() => setWizardOpen(false)}
+        onClose={() => { tracePreview("BriefingWizard:close", { projectId: activeId, mobilePane }); setWizardOpen(false); }}
         onFinish={async (briefing) => {
+          tracePreview("BriefingWizard:finish", { projectId: activeId, mobilePane });
           setWizardOpen(false);
           await runSend(`${wizardPrompt}${briefing}`, inferPipelineCategory(wizardPrompt));
           setWizardPrompt("");
@@ -1537,6 +1553,7 @@ export function BuilderPage() {
                     try {
                       await setCategoryFn({ data: { id: pid, category: c.id } });
                       await qc.invalidateQueries({ queryKey: ["aib-project", pid] });
+                      tracePreview("CategoryGate:close", { reason: "selected", category: c.id, projectId: pid, mobilePane });
                       setCategoryGate({ open: false, prompt: "", projectId: null });
                       // re-disparar geração agora que categoria está salva
                       setTimeout(() => runSend(prm, c.id), 50);
@@ -1555,7 +1572,7 @@ export function BuilderPage() {
               ))}
             </div>
             <div className="flex justify-end">
-              <Button variant="ghost" size="sm" onClick={() => setCategoryGate({ open: false, prompt: "", projectId: null })}>
+              <Button variant="ghost" size="sm" onClick={() => { tracePreview("CategoryGate:close", { reason: "cancel", projectId: categoryGate.projectId, mobilePane }); setCategoryGate({ open: false, prompt: "", projectId: null }); }}>
                 Cancelar
               </Button>
             </div>

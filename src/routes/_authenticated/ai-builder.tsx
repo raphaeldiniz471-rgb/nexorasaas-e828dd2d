@@ -608,6 +608,15 @@ export function BuilderPage() {
   const html = detail.data?.current?.html ?? "";
   const hasSystemSpec = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
   const hasContent = !!html || hasSystemSpec;
+  const _sreCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
+  useEffect(() => {
+    if (typeof window !== "undefined") (window as unknown as { __nx_activeId?: string | null }).__nx_activeId = activeId;
+  }, [activeId]);
+  useEffect(() => {
+    if (hasSystemSpec && activeId) {
+      tracePreview("SystemRenderEngine:mount", { projectId: activeId, category: _sreCategory, previewKey, mobilePane });
+    }
+  }, [hasSystemSpec, activeId, previewKey, _sreCategory, mobilePane]);
   const messages = detail.data?.messages ?? [];
   const rawProjectName = detail.data?.project?.name?.trim();
   const projectLabel = !activeId

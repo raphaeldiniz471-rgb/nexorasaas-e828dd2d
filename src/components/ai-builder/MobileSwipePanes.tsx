@@ -141,6 +141,15 @@ export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
     }
   }
 
+  function cancel() {
+    if (!dragging.current) return;
+    dragging.current = false;
+    pointerId.current = null;
+    decided.current = null;
+    velocity.current = 0;
+    applyTransform(currentBase(), true);
+  }
+
   // Recalcula largura em resize/rotation.
   useEffect(() => {
     const el = wrapRef.current;
@@ -161,7 +170,7 @@ export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={finish}
-      onPointerCancel={finish}
+      onPointerCancel={cancel}
     >
       <div
         ref={trackRef}
@@ -180,7 +189,7 @@ export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={finish}
-          onPointerCancel={finish}
+          onPointerCancel={cancel}
         />
       )}
     </div>

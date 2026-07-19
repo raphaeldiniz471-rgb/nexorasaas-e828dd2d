@@ -942,7 +942,7 @@ function ExperienceNavSheet({ projectName, niche, sections, primary, text, textM
           <Menu className="h-5 w-5" />
         </button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-72 border-r border-border p-0" style={{ background: surfaceMuted, color: text }}>
+      <SheetContent side="left" className="w-72 border-r border-border bg-card p-0" style={{ color: text }}>
         <SheetHeader className="border-b border-border px-4 py-4 text-left">
           <div className="text-[10px] uppercase tracking-widest" style={{ color: textMuted }}>{niche || "Aplicação"}</div>
           <SheetTitle className="truncate text-sm font-semibold" style={{ color: text }}>{projectName}</SheetTitle>
@@ -1157,14 +1157,14 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
   const demoProducts = productRecords.length ? productRecords.slice(0, 6).map((r) => ({ name: pickTitle(r.data, productEntity?.schema?.fields ?? []), price: Number(r.data.price ?? r.data.preco ?? Object.values(r.data).find((v) => typeof v === "number") ?? 129), image: imageFromData(r.data), state: r.state ?? "Disponível" })) : categories.slice(0, 6).map((c, i) => ({ name: c, price: [129, 189, 249, 319, 459, 690][i] ?? 199, image: undefined, state: kind === "marketplace" ? "Vendedor verificado" : "Pronta entrega" }));
   return (
     <div className="min-h-full overflow-y-auto" style={style}>
-      <header className="sticky top-0 z-20 border-b px-5 py-3 backdrop-blur-2xl" style={{ background: isLight ? "rgba(255,255,255,.86)" : "rgba(0,0,0,.4)", borderColor: isLight ? "rgba(15,23,42,.1)" : "rgba(255,255,255,.1)" }}>
+      <header className="sticky top-0 z-20 border-b border-border bg-card/80 px-5 py-3 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-7xl items-center gap-4">
           <ExperienceNavSheet projectName={title} niche={niche} sections={categories} primary={primary} text={text} textMuted={textMuted} />
           <div className="flex items-center gap-2.5">
             <span className="inline-block h-6 w-6 rounded-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
             <div className="text-sm font-semibold tracking-tight">{title}</div>
           </div>
-          <div className="relative hidden flex-1 md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: textMuted }} /><Input className="rounded-full pl-9 placeholder:text-muted-foreground" style={{ borderColor: isLight ? "rgba(15,23,42,.12)" : "rgba(255,255,255,.1)", background: isLight ? "rgba(248,250,252,.9)" : "rgba(255,255,255,.1)", color: text }} placeholder={kind === "marketplace" ? "Buscar lojas, vendedores ou produtos" : "Buscar produtos"} /></div>
+          <div className="relative hidden flex-1 md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="rounded-full border-border bg-background/60 pl-9 text-foreground placeholder:text-muted-foreground" placeholder={kind === "marketplace" ? "Buscar lojas, vendedores ou produtos" : "Buscar produtos"} /></div>
           <Button size="icon" variant="outline" className="rounded-full border-border bg-foreground/10 text-foreground hover:bg-foreground/15"><Heart className="h-4 w-4" /></Button>
           <Button size="icon" className="rounded-full text-foreground shadow-lg" style={{ background: primary, boxShadow: `0 8px 24px ${primary}66` }}><ShoppingCart className="h-4 w-4" /></Button>
         </div>

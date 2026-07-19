@@ -1936,6 +1936,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
   const image = typeof section.props?.image === "string" ? (section.props!.image as string) : "";
   const subtitle = typeof section.props?.subtitle === "string" ? (section.props!.subtitle as string) : "";
   const primaryCta = section.props?.primaryCta as { label?: string; href?: string } | undefined;
+  const primaryCtaLabel = /(?:14\s*dias|teste\s*gr[áa]tis|testar\s*gr[áa]tis)/i.test(primaryCta?.label ?? "") ? "Criar conta" : primaryCta?.label;
   const secondaryCta = section.props?.secondaryCta as { label?: string; href?: string } | undefined;
   const eyebrow = typeof section.props?.eyebrow === "string" ? (section.props!.eyebrow as string) : "";
 
@@ -2106,7 +2107,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
             <div className="mt-6 flex flex-wrap gap-3">
               <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition hover:brightness-110"
                  style={{ background: accent || primary }}>
-                {primaryCta?.label ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
+                {primaryCtaLabel ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
               </a>
               {secondaryCta?.label && (
                 <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-medium text-foreground/95 hover:bg-foreground/10">
@@ -2141,7 +2142,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
             <div className={`mt-8 flex flex-wrap gap-3 ${image ? "justify-center md:justify-start" : "justify-center"}`}>
               <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition hover:brightness-110"
                  style={{ background: accent || primary }}>
-                {primaryCta?.label ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
+                {primaryCtaLabel ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
               </a>
               {secondaryCta?.label && (
                 <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-medium text-foreground hover:bg-foreground/5">
@@ -2184,7 +2185,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
       {(primaryCta || secondaryCta) && (
         <div className="mt-4 flex flex-wrap gap-2">
           {primaryCta?.label && (
-            <a href={primaryCta.href ?? "/signup"} className="rounded-full px-4 py-2 text-sm font-medium text-foreground" style={{ background: primary }}>{primaryCta.label}</a>
+            <a href={primaryCta.href ?? "/signup"} className="rounded-full px-4 py-2 text-sm font-medium text-foreground" style={{ background: primary }}>{primaryCtaLabel}</a>
           )}
           {secondaryCta?.label && (
             <a href={secondaryCta.href ?? "/login"} className="rounded-full border border-border px-4 py-2 text-sm text-foreground hover:bg-foreground/5">{secondaryCta.label}</a>
@@ -2382,9 +2383,9 @@ function AuthGateDialog({
   const isSignup = mode === "signup";
   const canSubmit = email.trim().length > 3 && pwd.trim().length >= 4 && (!isSignup || name.trim().length > 1);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-background/70 p-4 backdrop-blur-sm animate-fade-in" onClick={onClose}>
+    <div className="absolute inset-0 z-50 grid place-items-center overflow-y-auto bg-background/70 p-3 backdrop-blur-sm animate-fade-in sm:p-4" onClick={onClose}>
       <div
-        className="w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-2xl"
+        className="my-auto w-full max-w-md rounded-2xl border border-border bg-background p-5 shadow-2xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
         style={{ boxShadow: `0 30px 80px ${primary}33` }}
       >

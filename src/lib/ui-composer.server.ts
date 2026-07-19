@@ -222,7 +222,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const testimonials = L?.socialProof?.length
       ? shuffled(L.socialProof, rnd).map((t) => t.author ? `"${t.quote}" — ${t.author}${t.role ? `, ${t.role}` : ""}` : t.quote)
       : testimonialCards.map((t) => `"${t.quote}" — ${t.name}, ${t.role}${t.company ? ` (${t.company})` : ""}`);
-    const ctaLabel = pick([L?.cta ?? "Criar conta grátis", "Começar agora grátis", "Testar grátis por 14 dias", "Quero experimentar", "Criar minha conta"], rnd);
+    const ctaLabel = pick([L?.cta ?? "Criar conta", "Criar conta", "Começar agora grátis", "Quero experimentar", "Criar minha conta"], rnd);
     const secondaryLabel = pick(["Entrar", "Já tenho conta", "Fazer login"], rnd);
     const heroProps: Record<string, unknown> = {};
     if (heroSub) heroProps.subtitle = heroSub;

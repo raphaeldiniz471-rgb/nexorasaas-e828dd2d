@@ -540,14 +540,14 @@ useEffect(() => {
 
   if (loading) {
     return (
-      <div className="grid h-full place-items-center bg-[var(--nx-surface)] text-muted-foreground">
+      <div className="grid h-full place-items-center bg-[var(--nx-surface,theme(colors.background))] text-muted-foreground" style={themeStyle}>
         <div className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Carregando aplicação…</div>
       </div>
     );
   }
   if (!bundle) {
     return (
-      <div className="grid h-full place-items-center bg-[var(--nx-surface)] p-8 text-center text-muted-foreground">
+      <div className="grid h-full place-items-center bg-[var(--nx-surface,theme(colors.background))] p-8 text-center text-muted-foreground" style={themeStyle}>
         <div>
           <Database className="mx-auto mb-3 h-8 w-8 opacity-50" />
           <p className="text-sm">Aplicação ainda não foi gerada.</p>
@@ -555,6 +555,7 @@ useEffect(() => {
       </div>
     );
   }
+
 
   // Quando o blueprint traz pages[].sections, o Preview renderiza EXATAMENTE
   // o que a spec descreve (regra absoluta de geração da interface). Os

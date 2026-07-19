@@ -1326,6 +1326,17 @@ function SectionRenderer(p: RendererProps) {
   const kind = (section.kind || "").toLowerCase().trim();
   const linkedEntity = section.data ? p.entities.find((e) => e.name === section.data) : undefined;
 
+  // Chrome de página CRUD — DEVE vir antes do guard `linkedEntity || TABLE_KIND_RE`,
+  // caso contrário `page-header` com `data: <entidade>` cai como TableBlock e
+  // duplica a tabela da página. `pagination` externa é redundante (TableBlock
+  // já pagina) e `auth-split` é um wrapper visual → HeroBlock.
+  if (kind === "page-header")
+    return <PageHeader section={section} entity={linkedEntity} onCreate={p.onCreate} primary={p.primary} />;
+  if (kind === "pagination") return null;
+  if (kind === "auth-split")
+    return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
+
+
   if (/^kpi/.test(kind) || kind === "stats" || kind === "metrics")
     return <KpiGrid section={section} entities={p.entities} records={p.records} primary={p.primary} accent={p.accent} />;
 

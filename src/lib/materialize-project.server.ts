@@ -47,17 +47,47 @@ export async function materializeProjectPages(
   const owner = (spec as { user_id?: string }).user_id ?? userId;
   const manifest = (spec as { manifest?: Record<string, unknown> }).manifest ?? {};
   const blueprint = (manifest as { blueprint?: { pages?: ManifestPage[] } }).blueprint ?? {};
-  const pages: ManifestPage[] = Array.isArray(blueprint.pages) ? blueprint.pages : [];
-  if (!pages.length) return { ok: false, pages: 0, components: 0, reason: "NO_PAGES_IN_MANIFEST" };
+  const rawPages: ManifestPage[] = Array.isArray(blueprint.pages) ? blueprint.pages : [];
+  if (!rawPages.length) return { ok: false, pages: 0, components: 0, reason: "NO_PAGES_IN_MANIFEST" };
+
+  // Normaliza slug (""/index/home/inicio → "home") e garante que exista ao menos
+  // uma landing pública compatível com findSaasLandingPage(). Sem isso, o preview
+  // SaaS cai fora do gate e o header perde os botões "Entrar" / "Criar conta".
+  const LANDING_SLUGS = new Set(["", "home", "index", "inicio", "landing"]);
+  const AUTH_SLUGS = new Set(["login", "signup", "cadastro", "register", "recuperar-senha", "recovery"]);
+  const PRIVATE_SLUGS = new Set(["dashboard", "painel", "app", "perfil", "configuracoes"]);
+  const norm = (s: unknown) => String(s ?? "").trim().toLowerCase().replace(/^\/+|\/+$/g, "");
+  const pages: ManifestPage[] = rawPages.map((p) => {
+    const slug = norm(p?.slug);
+    const nextSlug = LANDING_SLUGS.has(slug) ? "home" : slug || "home";
+    const isLanding = LANDING_SLUGS.has(slug);
+    return { ...p, slug: nextSlug, type: isLanding ? "landing" : (p?.type ?? undefined) };
+  });
+  const hasLanding = pages.some(
+    (p) => (p.type ?? "").toLowerCase() === "landing" || LANDING_SLUGS.has(norm(p.slug)),
+  );
+  if (!hasLanding) {
+    // Promove primeira página pública elegível (não-auth, não-privada) a landing.
+    const candidate = pages.find((p) => {
+      const s = norm(p.slug);
+      const t = (p.type ?? "").toLowerCase();
+      return !AUTH_SLUGS.has(s) && !PRIVATE_SLUGS.has(s) && t !== "auth" && t !== "dashboard";
+    });
+    if (candidate) { candidate.slug = "home"; candidate.type = "landing"; }
+    else {
+      pages.unshift({ slug: "home", title: "Home", type: "landing", sections: [] });
+    }
+  }
 
   let pageCount = 0;
   let compCount = 0;
 
   for (let i = 0; i < pages.length; i++) {
     const p = pages[i] ?? {};
-    const slug = String(p.slug ?? `page-${i}`).slice(0, 120);
+    const slug = String(p.slug ?? `page-${i}`).slice(0, 120) || "home";
     const title = String(p.title ?? p.slug ?? `Página ${i + 1}`).slice(0, 200);
     const meta = { type: p.type ?? null, module: p.module ?? null };
+
 
     const { data: pageRow, error: pageErr } = await supabase
       .from("builder_pages")

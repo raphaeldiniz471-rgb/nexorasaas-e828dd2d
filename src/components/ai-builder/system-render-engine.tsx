@@ -1111,8 +1111,9 @@ function SpecDrivenPublicShell({
   const sectionLabels = pages.map((p) => p.title).filter(Boolean);
   return (
     <div className="min-h-full overflow-y-auto" style={style}>
-      <header className="sticky top-0 z-20 border-b border-border bg-background/40 px-5 py-3 backdrop-blur-2xl">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2">
+      <header className="sticky top-0 z-20 border-b border-border bg-background/40 px-4 py-3 backdrop-blur-2xl sm:px-5">
+        <div className="mx-auto grid max-w-7xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+
 
           <ExperienceNavSheet projectName={projectName} niche={niche} sections={sectionLabels} primary={primary} text={text} textMuted={textMuted} />
           <div className="flex items-center gap-2.5">

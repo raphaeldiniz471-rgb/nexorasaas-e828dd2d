@@ -735,7 +735,7 @@ useEffect(() => {
 
       {/* Main */}
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between gap-2 border-b border-border px-4 sm:px-6 backdrop-blur-2xl" style={{ background: `${surfaceMuted}d9` }}>
+        <header className="flex h-16 items-center justify-between gap-2 border-b border-border bg-card/85 px-4 sm:px-6 backdrop-blur-2xl">
           <div className="flex min-w-0 items-center gap-2">
             <Sheet>
               <SheetTrigger asChild>
@@ -747,7 +747,7 @@ useEffect(() => {
                   <Menu className="h-5 w-5" />
                 </button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-72 border-r border-border p-0" style={{ background: surfaceMuted, color: text }}>
+              <SheetContent side="left" className="w-72 border-r border-border bg-card p-0 text-foreground">
                 <SheetHeader className="border-b border-border px-4 py-4 text-left">
                   <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{niche || "Aplicação"}</div>
                   <SheetTitle className="truncate text-sm font-semibold" style={{ color: text }}>{projectName}</SheetTitle>
@@ -788,14 +788,14 @@ useEffect(() => {
           <div className="flex items-center gap-2">
             <div className="relative hidden md:block">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Buscar registros…" className="h-9 w-64 rounded-full border-border bg-foreground/[0.04] pl-8 text-xs text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-white/20" />
+              <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Buscar registros…" className="h-9 w-64 rounded-full border-border bg-foreground/[0.04] pl-8 text-xs text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring" />
             </div>
             <button type="button" aria-label="Notificações" className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-foreground/5 text-foreground hover:bg-foreground/10">
               <Bell className="h-4 w-4" />
               <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full" style={{ background: accent }} />
             </button>
             {ctxEntity && canCreateHere && !readOnly && (
-              <Button size="sm" className="rounded-full" style={{ background: primary, color: "#fff" }} onClick={() => setEditing({ entity: ctxEntity.name })}>
+              <Button size="sm" className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setEditing({ entity: ctxEntity.name })}>
                 <Plus className="mr-1 h-4 w-4" /> Novo
               </Button>
             )}
@@ -810,7 +810,7 @@ useEffect(() => {
                 <Plug className="mr-1 h-4 w-4" />
                 <span className="hidden sm:inline">Adicionar integração</span>
                 {integrations.length > 0 && (
-                  <span className="ml-2 rounded-full bg-emerald-400/20 px-1.5 text-[10px] text-emerald-300">{integrations.length}</span>
+                  <span className="ml-2 rounded-full bg-primary/15 px-1.5 text-[10px] text-primary">{integrations.length}</span>
                 )}
               </Button>
             )}

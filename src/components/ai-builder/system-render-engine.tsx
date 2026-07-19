@@ -21,6 +21,7 @@ import {
   deleteSystemRecord,
   revalidateProjectDesign,
 } from "@/lib/system-spec.functions";
+import { buildPreviewThemeStyle } from "@/lib/preview-theme-bridge";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";

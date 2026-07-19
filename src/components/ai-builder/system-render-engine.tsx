@@ -1693,6 +1693,90 @@ function ActivityFeed({ entities, records, section }: { entities: Entity[]; reco
   );
 }
 
+/**
+ * PageHeader — chrome de páginas CRUD internas.
+ * Renderiza título, breadcrumb, subtítulo, botão "Novo" e ações rápidas.
+ * Consome tokens do Preview Theme Bridge (--foreground, --muted-foreground,
+ * --border, --primary) e é responsivo (empilha em mobile).
+ *
+ * Nunca cai em TableBlock, mesmo com `section.data` apontando para uma entidade
+ * — o SectionRenderer despacha `page-header` antes do guard genérico.
+ */
+function PageHeader({
+  section,
+  entity,
+  onCreate,
+  primary,
+}: {
+  section: Section;
+  entity?: Entity;
+  onCreate: (entity: string) => void;
+  primary: string;
+}) {
+  const props = (section.props ?? {}) as {
+    subtitle?: string;
+    description?: string;
+    breadcrumb?: Array<string | { label?: string; href?: string }>;
+    newLabel?: string;
+    createLabel?: string;
+    showCreate?: boolean;
+    actions?: Array<{ label?: string; href?: string; icon?: string; variant?: string } | string>;
+  };
+  const title = section.title || entity?.label || entity?.name || "Página";
+  const subtitle = props.subtitle || props.description || "";
+  const rawCrumbs = Array.isArray(props.breadcrumb) ? props.breadcrumb : [];
+  const crumbs = rawCrumbs
+    .map((c) => (typeof c === "string" ? { label: c } : { label: c?.label ?? "", href: c?.href }))
+    .filter((c) => !!c.label);
+  const showCreate = props.showCreate !== false && !!entity;
+  const createLabel = props.createLabel || props.newLabel || (entity ? `Novo ${entity.label || entity.name}` : "Novo");
+  const actions = Array.isArray(props.actions) ? props.actions : [];
+
+  return (
+    <div className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        {crumbs.length > 0 ? (
+          <nav aria-label="breadcrumb" className="mb-1.5 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+            <Home className="h-3 w-3 opacity-70" />
+            {crumbs.map((c, i) => (
+              <span key={`${c.label}-${i}`} className="flex items-center gap-1">
+                <ChevronRight className="h-3 w-3 opacity-50" />
+                <span className={i === crumbs.length - 1 ? "text-foreground" : ""}>{c.label}</span>
+              </span>
+            ))}
+          </nav>
+        ) : null}
+        <h1 className="truncate text-xl font-semibold text-foreground sm:text-2xl">{title}</h1>
+        {subtitle ? <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{subtitle}</p> : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {actions.map((a, i) => {
+          const label = typeof a === "string" ? a : a?.label || "Ação";
+          return (
+            <Button key={`${label}-${i}`} type="button" variant="outline" size="sm" className="h-9">
+              {label}
+            </Button>
+          );
+        })}
+        {showCreate && entity ? (
+          <Button
+            type="button"
+            size="sm"
+            className="h-9"
+            style={{ backgroundColor: primary, color: "var(--primary-foreground)" }}
+            onClick={() => onCreate(entity.name)}
+          >
+            <Plus className="mr-1.5 h-4 w-4" />
+            {createLabel}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+
+
 function TableBlock({
   entity, records, flows, query, setQuery, page, setPage, busyId,
   onEdit, onDelete, onTransition, onCreate, section, primary,

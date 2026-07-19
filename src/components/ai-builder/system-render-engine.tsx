@@ -21,6 +21,7 @@ import {
   deleteSystemRecord,
   revalidateProjectDesign,
 } from "@/lib/system-spec.functions";
+import { buildPreviewThemeStyle } from "@/lib/preview-theme-bridge";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -442,22 +443,8 @@ useEffect(() => {
   const textMuted = design.textMuted || "#94a3b8";
   const primary = design.primary || "#6366f1";
   const accent = design.accent || "#22d3ee";
-  const fontFamily = design.font === "serif"
-    ? "ui-serif, Georgia, serif"
-    : design.font === "display"
-      ? '"Space Grotesk", "Inter", ui-sans-serif, system-ui'
-      : design.font === "mono"
-        ? "ui-monospace, SFMono-Regular, Menlo, monospace"
-        : '"Inter", ui-sans-serif, system-ui';
-  const themeStyle: React.CSSProperties = {
-    background: surface, color: text, fontFamily,
-    ["--nx-surface" as never]: surface,
-    ["--nx-surface-muted" as never]: surfaceMuted,
-    ["--nx-text" as never]: text,
-    ["--nx-text-muted" as never]: textMuted,
-    ["--nx-primary" as never]: primary,
-    ["--nx-accent" as never]: accent,
-  };
+  // Bridge Design System ↔ tokens shadcn (escopo: apenas este container).
+  const themeStyle: React.CSSProperties = buildPreviewThemeStyle(design);
   const projectName = manifest.intention?.business || "Aplicação";
   const niche = manifest.intention?.niche || "";
   const goal = manifest.intention?.goal || "";

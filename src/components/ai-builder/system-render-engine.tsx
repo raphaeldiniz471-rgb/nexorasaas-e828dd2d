@@ -43,6 +43,7 @@ import {
   PieChart, LineChart, BarChart, Workflow, Inbox, Image as ImageIcon,
   MapPin, Receipt, ListChecks, Zap, ShieldCheck, KeyRound, Globe2, Menu,
   ArrowRight, Check, Quote, Sparkles, ChevronDown, ChevronRight, Home,
+  Filter as FilterIcon, X as XIcon,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { IntegrationsDialog, type IntegrationConfig } from "@/components/IntegrationsDialog";
@@ -1335,6 +1336,9 @@ function SectionRenderer(p: RendererProps) {
   if (kind === "pagination") return null;
   if (kind === "auth-split")
     return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
+  // `filters` NUNCA é banner de landing — sempre controles de dados CRUD.
+  if (kind === "filters")
+    return <FiltersBlock section={section} entity={linkedEntity ?? p.entities[0]} records={p.records} query={p.query} setQuery={p.setQuery} primary={p.primary} />;
 
 
   if (/^kpi/.test(kind) || kind === "stats" || kind === "metrics")
@@ -1374,7 +1378,7 @@ function SectionRenderer(p: RendererProps) {
   if (kind === "settings-form" || kind === "settings" || kind === "api" || kind === "integrations")
     return <SettingsBlock section={section} />;
 
-  if (["hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "cta-final", "footer", "store-home", "marketplace-home", "search", "filters"].includes(kind))
+  if (["hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "cta-final", "footer", "store-home", "marketplace-home", "search"].includes(kind))
     return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
 
   // "Como funciona" — usa Stepper (passos ordenados).
@@ -1774,6 +1778,179 @@ function PageHeader({
     </div>
   );
 }
+
+
+/* ============================================================
+ * FiltersBlock — controles de filtro para páginas CRUD.
+ * Detecta campos da entidade e monta search + selects + data + chips.
+ * NUNCA renderiza como banner de landing.
+ * ============================================================ */
+const FILTER_FIELD_HINTS = /^(status|state|estado|situacao|situação|category|categoria|tipo|type|kind|prioridade|priority|role|papel|nivel|nível|origem|source|canal|channel|segmento|segment)$/i;
+const DATE_FIELD_HINTS = /(date|data|created|updated|criado|atualizado|nasc|venc|inicio|início|fim|entrega|agendad)/i;
+
+function FiltersBlock({
+  section,
+  entity,
+  records,
+  query,
+  setQuery,
+  primary,
+}: {
+  section: Section;
+  entity?: Entity;
+  records: Rec[];
+  query: string;
+  setQuery: (s: string) => void;
+  primary: string;
+}) {
+  const fields = entity?.schema?.fields ?? [];
+  const entityRecords = entity ? records.filter((r) => r.entity_name === entity.name) : [];
+
+  // Detecta campos categóricos (status/categoria/tipo/etc.) e monta opções distintas.
+  const selectFields = useMemo(() => {
+    return fields
+      .filter((f) => FILTER_FIELD_HINTS.test(f.name) || (f.type === "string" && /status|categ|tipo|type/i.test(f.name)))
+      .slice(0, 4)
+      .map((f) => {
+        const values = new Set<string>();
+        for (const r of entityRecords) {
+          const v = r.data?.[f.name] ?? r.state;
+          if (v != null && String(v).trim() !== "") values.add(String(v));
+        }
+        return { field: f, options: Array.from(values).slice(0, 20) };
+      })
+      .filter((s) => s.options.length > 0);
+  }, [fields, entityRecords]);
+
+  const dateField = useMemo(() => fields.find((f) => f.type === "date" || DATE_FIELD_HINTS.test(f.name)), [fields]);
+
+  const [selected, setSelected] = useState<Record<string, string>>({});
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [localQuery, setLocalQuery] = useState(query);
+
+  useEffect(() => { setLocalQuery(query); }, [query]);
+
+  const activeChips = useMemo(() => {
+    const chips: Array<{ key: string; label: string; onRemove: () => void }> = [];
+    for (const [k, v] of Object.entries(selected)) {
+      if (v && v !== "__all__") {
+        chips.push({
+          key: `sel-${k}`,
+          label: `${fields.find((f) => f.name === k)?.label || k}: ${v}`,
+          onRemove: () => setSelected((s) => { const n = { ...s }; delete n[k]; return n; }),
+        });
+      }
+    }
+    if (dateFrom) chips.push({ key: "df", label: `De ${dateFrom}`, onRemove: () => setDateFrom("") });
+    if (dateTo) chips.push({ key: "dt", label: `Até ${dateTo}`, onRemove: () => setDateTo("") });
+    if (query) chips.push({ key: "q", label: `"${query}"`, onRemove: () => { setLocalQuery(""); setQuery(""); } });
+    return chips;
+  }, [selected, dateFrom, dateTo, query, fields, setQuery]);
+
+  const apply = () => setQuery(localQuery);
+  const clearAll = () => {
+    setSelected({});
+    setDateFrom("");
+    setDateTo("");
+    setLocalQuery("");
+    setQuery("");
+  };
+
+  const title = section.title || "Filtros";
+
+  return (
+    <div className="rounded-xl border border-border/60 bg-card/60 p-4">
+      <div className="mb-3 flex items-center gap-2">
+        <FilterIcon className="h-4 w-4 text-muted-foreground" />
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Search */}
+        <div className="relative sm:col-span-2 lg:col-span-2">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Pesquisar..."
+            value={localQuery}
+            onChange={(e) => setLocalQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") apply(); }}
+            className="pl-9"
+          />
+        </div>
+
+        {/* Selects auto-detectados */}
+        {selectFields.map(({ field, options }) => (
+          <div key={field.name}>
+            <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+              {field.label || field.name}
+            </label>
+            <select
+              value={selected[field.name] ?? "__all__"}
+              onChange={(e) => setSelected((s) => ({ ...s, [field.name]: e.target.value }))}
+              className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              <option value="__all__">Todos</option>
+              {options.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+            </select>
+          </div>
+        ))}
+
+        {/* Data (from/to) */}
+        {dateField ? (
+          <>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                {(dateField.label || dateField.name)} — de
+              </label>
+              <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="h-9" />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                até
+              </label>
+              <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="h-9" />
+            </div>
+          </>
+        ) : null}
+      </div>
+
+      {/* Chips */}
+      {activeChips.length > 0 ? (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {activeChips.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              onClick={c.onRemove}
+              className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-muted/50 px-2.5 py-1 text-xs text-foreground transition hover:bg-muted"
+            >
+              {c.label}
+              <XIcon className="h-3 w-3 opacity-60" />
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {/* Ações */}
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+        <Button type="button" variant="ghost" size="sm" onClick={clearAll} className="h-9">
+          Limpar filtros
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          className="h-9"
+          style={{ backgroundColor: primary, color: "var(--primary-foreground)" }}
+          onClick={apply}
+        >
+          Aplicar filtros
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 
 
 

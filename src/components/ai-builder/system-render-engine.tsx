@@ -74,7 +74,7 @@ function FaqAccordion({ items, primary }: { items: string[]; primary: string }) 
               type="button"
               onClick={() => setOpen(isOpen ? null : i)}
               aria-expanded={isOpen}
-              className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-medium text-white transition hover:bg-white/[0.03] md:text-base"
+              className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-medium text-foreground transition hover:bg-white/[0.03] md:text-base"
             >
               <span className="flex-1">{it.q}</span>
               <ChevronDown
@@ -87,7 +87,7 @@ function FaqAccordion({ items, primary }: { items: string[]; primary: string }) 
               style={{ gridTemplateRows: isOpen ? "1fr" : "0fr", opacity: isOpen ? 1 : 0 }}
             >
               <div className="min-h-0">
-                <div className="px-5 pb-5 text-sm leading-relaxed text-slate-300">{it.a}</div>
+                <div className="px-5 pb-5 text-sm leading-relaxed text-muted-foreground">{it.a}</div>
               </div>
             </div>
           </div>
@@ -530,14 +530,14 @@ useEffect(() => {
 
   if (loading) {
     return (
-      <div className="grid h-full place-items-center bg-[var(--nx-surface)] text-slate-400">
+      <div className="grid h-full place-items-center bg-[var(--nx-surface)] text-muted-foreground">
         <div className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Carregando aplicação…</div>
       </div>
     );
   }
   if (!bundle) {
     return (
-      <div className="grid h-full place-items-center bg-[var(--nx-surface)] p-8 text-center text-slate-400">
+      <div className="grid h-full place-items-center bg-[var(--nx-surface)] p-8 text-center text-muted-foreground">
         <div>
           <Database className="mx-auto mb-3 h-8 w-8 opacity-50" />
           <p className="text-sm">Aplicação ainda não foi gerada.</p>
@@ -637,7 +637,7 @@ useEffect(() => {
               </button>
               <button
                 onClick={() => setAuthMode("signup")}
-                className="rounded-full px-4 py-1.5 text-[13px] font-semibold text-white transition"
+                className="rounded-full px-4 py-1.5 text-[13px] font-semibold text-foreground transition"
                 style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 6px 20px ${primary}55` }}
               >
                 Criar conta grátis
@@ -648,7 +648,7 @@ useEffect(() => {
             <div className="mt-6 flex flex-wrap gap-3">
               <button
                 onClick={() => setAuthMode("signup")}
-                className="rounded-full px-6 py-3 text-sm font-semibold text-white"
+                className="rounded-full px-6 py-3 text-sm font-semibold text-foreground"
                 style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 10px 30px ${primary}55` }}
               >
                 Criar conta grátis
@@ -702,7 +702,7 @@ useEffect(() => {
       <aside className="hidden w-64 shrink-0 flex-col border-r border-white/[0.06] md:flex" style={{ background: surfaceMuted }}>
         <div className="border-b border-white/[0.06] px-5 py-5">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center rounded-[10px] text-[11px] font-semibold text-white" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 6px 24px ${primary}55, inset 0 1px 0 rgba(255,255,255,.18)` }}>{(projectName[0] || "N").toUpperCase()}</span>
+            <span className="grid h-8 w-8 place-items-center rounded-[10px] text-[11px] font-semibold text-foreground" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 6px 24px ${primary}55, inset 0 1px 0 rgba(255,255,255,.18)` }}>{(projectName[0] || "N").toUpperCase()}</span>
             <div className="min-w-0">
               <div className="truncate text-[13px] font-semibold leading-tight tracking-tight" style={{ color: text }}>{projectName}</div>
               <div className="truncate text-[10px] uppercase tracking-[0.14em]" style={{ color: textMuted }}>{niche || "Workspace"}</div>
@@ -719,7 +719,7 @@ useEffect(() => {
                 return (
                   <button key={n.route} onClick={() => { setView(slug); setPage(1); setQuery(""); }}
                     className={`relative mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] transition-all duration-200 ${
-                      active ? "bg-white/[0.07] font-medium text-white" : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-100"
+                      active ? "bg-white/[0.07] font-medium text-foreground" : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
                     }`}>
                     {active && <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full" style={{ background: primary, boxShadow: `0 0 12px ${primary}` }} />}
                     <span className={active ? "" : "opacity-70"}>{iconFor(n.icon || n.label || slug)}</span>
@@ -742,27 +742,27 @@ useEffect(() => {
                 <button
                   type="button"
                   aria-label="Abrir menu"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-foreground hover:bg-white/10"
                 >
                   <Menu className="h-5 w-5" />
                 </button>
               </SheetTrigger>
               <SheetContent side="left" className="w-72 border-r border-white/10 p-0" style={{ background: surfaceMuted, color: text }}>
                 <SheetHeader className="border-b border-white/5 px-4 py-4 text-left">
-                  <div className="text-[10px] uppercase tracking-widest text-slate-500">{niche || "Aplicação"}</div>
+                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{niche || "Aplicação"}</div>
                   <SheetTitle className="truncate text-sm font-semibold" style={{ color: text }}>{projectName}</SheetTitle>
                 </SheetHeader>
                 <nav className="flex-1 overflow-y-auto p-2">
                   {Object.entries(groups).map(([group, items]) => (
                     <div key={group}>
-                      <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-slate-500">{group}</div>
+                      <div className="mt-3 px-3 pb-1 text-[10px] uppercase tracking-widest text-muted-foreground">{group}</div>
                       {items.map((n) => {
                         const slug = n.route.replace(/^\/+/, "");
                         const active = (currentPage?.slug ?? "") === slug || `/${currentPage?.slug ?? ""}` === n.route;
                         return (
                           <button key={n.route} onClick={() => { setView(slug); setPage(1); setQuery(""); }}
                             className={`mt-0.5 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition ${
-                              active ? "bg-[var(--nx-primary)]/15 text-[var(--nx-primary)]" : "text-slate-300 hover:bg-white/5"
+                              active ? "bg-[var(--nx-primary)]/15 text-[var(--nx-primary)]" : "text-muted-foreground hover:bg-white/5"
                             }`}>
                             {iconFor(n.icon || n.label || slug)}
                             <span className="flex-1 truncate">{n.label}</span>
@@ -787,10 +787,10 @@ useEffect(() => {
           </div>
           <div className="flex items-center gap-2">
             <div className="relative hidden md:block">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
-              <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Buscar registros…" className="h-9 w-64 rounded-full border-white/10 bg-white/[0.04] pl-8 text-xs text-slate-200 placeholder:text-slate-500 focus-visible:ring-1 focus-visible:ring-white/20" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Buscar registros…" className="h-9 w-64 rounded-full border-white/10 bg-white/[0.04] pl-8 text-xs text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-white/20" />
             </div>
-            <button type="button" aria-label="Notificações" className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10">
+            <button type="button" aria-label="Notificações" className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-foreground hover:bg-white/10">
               <Bell className="h-4 w-4" />
               <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full" style={{ background: accent }} />
             </button>
@@ -803,7 +803,7 @@ useEffect(() => {
               <Button
                 size="sm"
                 variant="outline"
-                className="rounded-full border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
+                className="rounded-full border-white/10 bg-white/5 text-foreground hover:bg-white/10"
                 onClick={() => setIntegrationsOpen(true)}
                 title="Adicionar integração"
               >
@@ -815,7 +815,7 @@ useEffect(() => {
               </Button>
             )}
             <div className="hidden h-9 items-center gap-2 rounded-full border border-white/10 bg-white/5 pl-1 pr-3 sm:flex">
-              <span className="grid h-7 w-7 place-items-center rounded-full text-[11px] font-semibold text-white" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>{(projectName[0] || "N").toUpperCase()}</span>
+              <span className="grid h-7 w-7 place-items-center rounded-full text-[11px] font-semibold text-foreground" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>{(projectName[0] || "N").toUpperCase()}</span>
               <span className="text-xs font-medium" style={{ color: text }}>Admin</span>
             </div>
           </div>
@@ -937,7 +937,7 @@ function ExperienceNavSheet({ projectName, niche, sections, primary, text, textM
         <button
           type="button"
           aria-label="Abrir menu"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/10 text-slate-100 hover:bg-white/20"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/10 text-foreground hover:bg-white/20"
         >
           <Menu className="h-5 w-5" />
         </button>
@@ -950,7 +950,7 @@ function ExperienceNavSheet({ projectName, niche, sections, primary, text, textM
         <nav className="flex-1 overflow-y-auto p-3">
           {sections.map((s) => (
             <a key={s} href={`#${s.toLowerCase().replace(/\s+/g, "-")}`}
-              className="mt-0.5 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-200 transition hover:bg-white/5"
+              className="mt-0.5 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-foreground transition hover:bg-white/5"
               style={{ borderLeft: `2px solid ${primary}` }}>
               <span className="flex-1 truncate">{s}</span>
             </a>
@@ -975,9 +975,9 @@ function LandingExperience({ projectName, niche, goal, pages, style, primary, ac
             <div className="text-sm font-semibold tracking-tight">{projectName}</div>
           </div>
           <nav className="hidden items-center gap-5 text-[13px] md:flex" style={{ color: textMuted }}>
-            {sections.slice(0, 4).map((s) => <span key={s} className="cursor-pointer transition hover:text-white">{s}</span>)}
+            {sections.slice(0, 4).map((s) => <span key={s} className="cursor-pointer transition hover:text-foreground">{s}</span>)}
           </nav>
-          <Button size="sm" className="rounded-full text-white shadow-lg" style={{ background: primary, boxShadow: `0 8px 24px ${primary}66` }}>Começar agora</Button>
+          <Button size="sm" className="rounded-full text-foreground shadow-lg" style={{ background: primary, boxShadow: `0 8px 24px ${primary}66` }}>Começar agora</Button>
         </div>
       </header>
 
@@ -990,15 +990,15 @@ function LandingExperience({ projectName, niche, goal, pages, style, primary, ac
               <h1 className="max-w-4xl text-4xl font-semibold leading-tight md:text-7xl" style={{ color: text }}>{headline}</h1>
               <p className="mt-5 max-w-2xl text-base leading-7 md:text-lg" style={{ color: textMuted }}>{value}</p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Button className="rounded-full px-6 text-white" style={{ background: primary }}>Solicitar proposta</Button>
-                <Button variant="outline" className="rounded-full border-white/20 bg-white/10 px-6 text-slate-100 hover:bg-white/15">Ver benefícios</Button>
+                <Button className="rounded-full px-6 text-foreground" style={{ background: primary }}>Solicitar proposta</Button>
+                <Button variant="outline" className="rounded-full border-white/20 bg-white/10 px-6 text-foreground hover:bg-white/15">Ver benefícios</Button>
               </div>
             </div>
             <div className="relative min-h-[360px] rounded-[2rem] border border-white/15 bg-white/10 p-4 shadow-2xl backdrop-blur-xl">
               <div className="grid h-full gap-3">
                 <div className="rounded-[1.5rem] p-5" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>
-                  <div className="text-xs uppercase tracking-widest text-white/70">Conversão</div>
-                  <div className="mt-10 text-5xl font-semibold text-white">+38%</div>
+                  <div className="text-xs uppercase tracking-widest text-foreground/70">Conversão</div>
+                  <div className="mt-10 text-5xl font-semibold text-foreground">+38%</div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   {sections.slice(0, 4).map((s, i) => <div key={s} className="rounded-2xl border border-white/10 bg-black/20 p-4"><Star className="mb-4 h-4 w-4" style={{ color: i % 2 ? accent : primary }} /><div className="text-sm font-medium">{s}</div></div>)}
@@ -1057,7 +1057,7 @@ function PublicHeaderCta({
       </button>
       <button
         onClick={() => scrollTo(isShop ? "produtos" : isLocal ? "contato" : "cta")}
-        className="rounded-full px-4 py-1.5 text-[13px] font-semibold text-white transition"
+        className="rounded-full px-4 py-1.5 text-[13px] font-semibold text-foreground transition"
         style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 6px 20px ${primary}55` }}
       >
         {primaryLabel}
@@ -1109,7 +1109,7 @@ function SpecDrivenPublicShell({
                 <button
                   key={p.slug}
                   onClick={() => setView(p.slug.replace(/^\/+/, ""))}
-                  className="rounded-full px-3.5 py-1.5 font-medium transition-all duration-200 hover:text-white"
+                  className="rounded-full px-3.5 py-1.5 font-medium transition-all duration-200 hover:text-foreground"
                   style={{
                     background: active ? `linear-gradient(135deg, ${primary}33, ${accent}22)` : "transparent",
                     color: active ? text : textMuted,
@@ -1164,9 +1164,9 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
             <span className="inline-block h-6 w-6 rounded-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
             <div className="text-sm font-semibold tracking-tight">{title}</div>
           </div>
-          <div className="relative hidden flex-1 md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: textMuted }} /><Input className="rounded-full pl-9 placeholder:text-slate-400" style={{ borderColor: isLight ? "rgba(15,23,42,.12)" : "rgba(255,255,255,.1)", background: isLight ? "rgba(248,250,252,.9)" : "rgba(255,255,255,.1)", color: text }} placeholder={kind === "marketplace" ? "Buscar lojas, vendedores ou produtos" : "Buscar produtos"} /></div>
-          <Button size="icon" variant="outline" className="rounded-full border-white/15 bg-white/10 text-slate-100 hover:bg-white/15"><Heart className="h-4 w-4" /></Button>
-          <Button size="icon" className="rounded-full text-white shadow-lg" style={{ background: primary, boxShadow: `0 8px 24px ${primary}66` }}><ShoppingCart className="h-4 w-4" /></Button>
+          <div className="relative hidden flex-1 md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: textMuted }} /><Input className="rounded-full pl-9 placeholder:text-muted-foreground" style={{ borderColor: isLight ? "rgba(15,23,42,.12)" : "rgba(255,255,255,.1)", background: isLight ? "rgba(248,250,252,.9)" : "rgba(255,255,255,.1)", color: text }} placeholder={kind === "marketplace" ? "Buscar lojas, vendedores ou produtos" : "Buscar produtos"} /></div>
+          <Button size="icon" variant="outline" className="rounded-full border-white/15 bg-white/10 text-foreground hover:bg-white/15"><Heart className="h-4 w-4" /></Button>
+          <Button size="icon" className="rounded-full text-foreground shadow-lg" style={{ background: primary, boxShadow: `0 8px 24px ${primary}66` }}><ShoppingCart className="h-4 w-4" /></Button>
         </div>
       </header>
       <main>
@@ -1181,8 +1181,8 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
               <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight md:text-6xl" style={{ backgroundImage: `linear-gradient(135deg, ${text}, ${accent})`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{title}</h1>
               <p className="mt-4 max-w-2xl leading-7" style={{ color: textMuted }}>{subtitle}</p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Button className="rounded-full px-6 text-white shadow-lg" style={{ background: primary, boxShadow: `0 12px 32px ${primary}66` }}>Comprar agora</Button>
-                <Button variant="outline" className="rounded-full border-white/15 bg-white/5 px-6 text-slate-100 hover:bg-white/10">Ver catálogo</Button>
+                <Button className="rounded-full px-6 text-foreground shadow-lg" style={{ background: primary, boxShadow: `0 12px 32px ${primary}66` }}>Comprar agora</Button>
+                <Button variant="outline" className="rounded-full border-white/15 bg-white/5 px-6 text-foreground hover:bg-white/10">Ver catálogo</Button>
               </div>
             </div>
             <div className="grid gap-3">{categories.slice(0, 3).map((c, i) => <div key={c} className="rounded-3xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-white/[0.09]"><div className="text-3xl font-semibold" style={{ color: i === 1 ? accent : primary }}>0{i + 1}</div><div className="mt-8 font-medium">{c}</div></div>)}</div>
@@ -1191,9 +1191,9 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
 
         <section className="px-5 pb-16">
           <div className="mx-auto max-w-7xl">
-            <div className="mb-5 flex items-end justify-between"><div><h2 className="text-2xl font-semibold">{kind === "marketplace" ? "Vitrines em destaque" : "Produtos em destaque"}</h2><p className="mt-1 text-sm" style={{ color: textMuted }}>Catálogo, filtros, carrinho, favoritos e checkout já representados no preview.</p></div><Button variant="outline" className="hidden rounded-full border-white/15 bg-white/10 text-slate-100 md:inline-flex">Ver tudo</Button></div>
+            <div className="mb-5 flex items-end justify-between"><div><h2 className="text-2xl font-semibold">{kind === "marketplace" ? "Vitrines em destaque" : "Produtos em destaque"}</h2><p className="mt-1 text-sm" style={{ color: textMuted }}>Catálogo, filtros, carrinho, favoritos e checkout já representados no preview.</p></div><Button variant="outline" className="hidden rounded-full border-white/15 bg-white/10 text-foreground md:inline-flex">Ver tudo</Button></div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {demoProducts.map((p, i) => <div key={`${p.name}-${i}`} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.06]"><div className="aspect-[4/3]" style={{ background: `linear-gradient(135deg, ${i % 2 ? accent : primary}44, rgba(255,255,255,.08))` }}>{p.image && <img src={p.image} alt={p.name} onError={hideBrokenImage} loading="lazy" className="h-full w-full object-cover" />}</div><div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{p.name}</h3><span className="text-sm font-semibold" style={{ color: primary }}>R$ {p.price.toLocaleString("pt-BR")}</span></div><div className="mt-2 text-xs" style={{ color: textMuted }}>{p.state}</div><Button className="mt-4 w-full rounded-full text-white" style={{ background: primary }}>Adicionar ao carrinho</Button></div></div>)}
+              {demoProducts.map((p, i) => <div key={`${p.name}-${i}`} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.06]"><div className="aspect-[4/3]" style={{ background: `linear-gradient(135deg, ${i % 2 ? accent : primary}44, rgba(255,255,255,.08))` }}>{p.image && <img src={p.image} alt={p.name} onError={hideBrokenImage} loading="lazy" className="h-full w-full object-cover" />}</div><div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{p.name}</h3><span className="text-sm font-semibold" style={{ color: primary }}>R$ {p.price.toLocaleString("pt-BR")}</span></div><div className="mt-2 text-xs" style={{ color: textMuted }}>{p.state}</div><Button className="mt-4 w-full rounded-full text-foreground" style={{ background: primary }}>Adicionar ao carrinho</Button></div></div>)}
             </div>
           </div>
         </section>
@@ -1445,7 +1445,7 @@ function KpiGrid({ section, entities, records, primary, accent }: { section: Sec
   if (!base.length) return null;
   return (
     <div>
-      {section.title && <div className="mb-2 text-[11px] uppercase tracking-widest text-slate-500">{section.title}</div>}
+      {section.title && <div className="mb-2 text-[11px] uppercase tracking-widest text-muted-foreground">{section.title}</div>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {base.map((k, i) => {
           const seed = (k.label.charCodeAt(0) || 1) + i * 3;
@@ -1457,7 +1457,7 @@ function KpiGrid({ section, entities, records, primary, accent }: { section: Sec
             <Card key={i} className="relative overflow-hidden border-white/5 bg-[var(--nx-surface-muted)] p-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-[11px] uppercase tracking-widest text-slate-500">{k.label}</div>
+                  <div className="text-[11px] uppercase tracking-widest text-muted-foreground">{k.label}</div>
                   <div className="mt-2 text-3xl font-semibold tabular-nums" style={{ color: k.color }}>{k.total.toLocaleString("pt-BR")}</div>
                 </div>
                 <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: `${k.color}1f`, color: k.color }}>
@@ -1503,8 +1503,8 @@ function ChartLine({ section, primary, accent }: { section: Section; primary: st
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2"><LineChart className="h-4 w-4 text-slate-400" /><div className="text-sm font-medium">{section.title || "Tendência"}</div></div>
-        <div className="hidden gap-1.5 text-[10px] text-slate-500 sm:flex">
+        <div className="flex items-center gap-2"><LineChart className="h-4 w-4 text-muted-foreground" /><div className="text-sm font-medium">{section.title || "Tendência"}</div></div>
+        <div className="hidden gap-1.5 text-[10px] text-muted-foreground sm:flex">
           <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: primary }} />Atual</span>
           <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: accent }} />Meta</span>
         </div>
@@ -1539,20 +1539,20 @@ function ChartBar({ section, entities, records, primary }: { section: Section; e
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
       <div className="mb-3 flex items-center gap-2">
-        <BarChart className="h-4 w-4 text-slate-400" />
+        <BarChart className="h-4 w-4 text-muted-foreground" />
         <div className="text-sm font-medium">{section.title || "Distribuição"}</div>
       </div>
       <div className="space-y-2">
         {data.map((d) => (
           <div key={d.name} className="flex items-center gap-3 text-xs">
-            <div className="w-32 truncate text-slate-400">{d.name}</div>
+            <div className="w-32 truncate text-muted-foreground">{d.name}</div>
             <div className="h-2 flex-1 overflow-hidden rounded bg-white/5">
               <div className="h-full rounded" style={{ width: `${(d.value / max) * 100}%`, background: primary }} />
             </div>
-            <div className="w-8 text-right text-slate-500">{d.value}</div>
+            <div className="w-8 text-right text-muted-foreground">{d.value}</div>
           </div>
         ))}
-        {!data.length && <div className="py-6 text-center text-xs text-slate-500">Sem entidades para comparar.</div>}
+        {!data.length && <div className="py-6 text-center text-xs text-muted-foreground">Sem entidades para comparar.</div>}
       </div>
     </Card>
   );
@@ -1571,11 +1571,11 @@ function ChartDonut({ section, entities, records }: { section: Section; entities
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
       <div className="mb-3 flex items-center gap-2">
-        <PieChart className="h-4 w-4 text-slate-400" />
+        <PieChart className="h-4 w-4 text-muted-foreground" />
         <div className="text-sm font-medium">{section.title || "Proporção"}</div>
       </div>
       {total === 0 ? (
-        <div className="py-8 text-center text-xs text-slate-500">
+        <div className="py-8 text-center text-xs text-muted-foreground">
           <div className="mx-auto mb-2 h-24 w-24 rounded-full border-[10px] border-white/5" />
           Aguardando dados.
         </div>
@@ -1594,11 +1594,11 @@ function ChartDonut({ section, entities, records }: { section: Section; entities
           <ul className="flex-1 space-y-1.5 text-xs">
             {data.slice(0, 6).map((d) => (
               <li key={d.name} className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 truncate text-slate-300">
+                <span className="flex items-center gap-2 truncate text-muted-foreground">
                   <span className="h-2 w-2 rounded-sm" style={{ background: d.color }} />
                   <span className="truncate">{d.name}</span>
                 </span>
-                <span className="text-slate-500">{Math.round((d.value / total) * 100)}%</span>
+                <span className="text-muted-foreground">{Math.round((d.value / total) * 100)}%</span>
               </li>
             ))}
           </ul>
@@ -1613,12 +1613,12 @@ function ActivityFeed({ entities, records, section }: { entities: Entity[]; reco
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
       <div className="mb-2 flex items-center gap-2">
-        <Activity className="h-4 w-4 text-slate-400" />
+        <Activity className="h-4 w-4 text-muted-foreground" />
         <div className="text-sm font-medium">{section.title || "Atividade recente"}</div>
       </div>
       <div className="-mx-4 divide-y divide-white/5">
         {items.length === 0 && (
-          <div className="px-4 py-10 text-center text-sm text-slate-500">
+          <div className="px-4 py-10 text-center text-sm text-muted-foreground">
             Sua aplicação está pronta — sem registros ainda.
           </div>
         )}
@@ -1628,8 +1628,8 @@ function ActivityFeed({ entities, records, section }: { entities: Entity[]; reco
           return (
             <div key={r.id} className="flex items-center gap-3 px-4 py-3 text-sm">
               <span className="grid h-7 w-7 place-items-center rounded-md bg-[var(--nx-primary)]/10 text-[var(--nx-primary)]">{iconFor(r.entity_name)}</span>
-              <span className="flex-1 truncate text-slate-200">{title}</span>
-              <span className="text-xs text-slate-500">{prettyName(ent?.label ?? r.entity_name)}</span>
+              <span className="flex-1 truncate text-foreground">{title}</span>
+              <span className="text-xs text-muted-foreground">{prettyName(ent?.label ?? r.entity_name)}</span>
             </div>
           );
         })}
@@ -1665,25 +1665,25 @@ function TableBlock({
       <div className="flex flex-wrap items-center gap-2 border-b border-white/5 px-4 py-3">
         <div className="text-sm font-medium">{section.title || prettyName(entity.label ?? entity.name)}</div>
         <div className="relative ml-auto w-full max-w-xs">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }}
             placeholder={`Pesquisar...`}
-            className="border-white/10 bg-black/30 pl-8 text-sm text-slate-100 placeholder:text-slate-500" />
+            className="border-white/10 bg-black/30 pl-8 text-sm text-foreground placeholder:text-muted-foreground" />
         </div>
         <Button size="sm" style={{ background: primary, color: "#fff" }} onClick={onCreate}>
           <Plus className="mr-1 h-4 w-4" /> Novo
         </Button>
       </div>
       {pageData.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-14 text-center text-slate-400">
+        <div className="flex flex-col items-center gap-2 py-14 text-center text-muted-foreground">
           <Inbox className="h-8 w-8 opacity-50" />
           <div className="text-sm">Nenhum registro</div>
-          <div className="text-xs text-slate-500">Clique em “Novo” para começar.</div>
+          <div className="text-xs text-muted-foreground">Clique em “Novo” para começar.</div>
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-black/30 text-[11px] uppercase tracking-wider text-slate-500">
+            <thead className="bg-black/30 text-[11px] uppercase tracking-wider text-muted-foreground">
               <tr>
                 {cols.map((c) => <th key={c.name} className="px-4 py-3 text-left font-medium">{c.label ?? c.name}</th>)}
                 <th className="px-4 py-3 text-right font-medium">Ações</th>
@@ -1695,7 +1695,7 @@ function TableBlock({
                 return (
                   <tr key={r.id} className="hover:bg-white/[0.03]">
                     {cols.map((c) => (
-                      <td key={c.name} className="max-w-[220px] truncate px-4 py-3 text-slate-200">{formatValue(r.data?.[c.name], c.type)}</td>
+                      <td key={c.name} className="max-w-[220px] truncate px-4 py-3 text-foreground">{formatValue(r.data?.[c.name], c.type)}</td>
                     ))}
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap justify-end gap-1">
@@ -1706,7 +1706,7 @@ function TableBlock({
                             {prettyName(f.trigger)}
                           </Button>
                         ))}
-                        <Button size="icon" variant="ghost" className="h-7 w-7 text-slate-300 hover:bg-white/5" onClick={() => onEdit(r)} disabled={busyId === r.id}>
+                        <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:bg-white/5" onClick={() => onEdit(r)} disabled={busyId === r.id}>
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
                         <Button size="icon" variant="ghost" className="h-7 w-7 text-red-300 hover:bg-red-500/10" onClick={() => onDelete(r)} disabled={busyId === r.id}>
@@ -1722,7 +1722,7 @@ function TableBlock({
         </div>
       )}
       {totalPages > 1 && (
-        <div className="flex items-center justify-end gap-2 border-t border-white/5 px-4 py-2 text-xs text-slate-400">
+        <div className="flex items-center justify-end gap-2 border-t border-white/5 px-4 py-2 text-xs text-muted-foreground">
           <Button size="sm" variant="ghost" className="h-7" onClick={() => setPage(Math.max(1, page - 1))} disabled={page === 1}>Anterior</Button>
           <span>Página {page} de {totalPages}</span>
           <Button size="sm" variant="ghost" className="h-7" onClick={() => setPage(Math.min(totalPages, page + 1))} disabled={page === totalPages}>Próxima</Button>
@@ -1744,7 +1744,7 @@ function KanbanBoard({ entity, records, flows: _flows, states, onEdit, section }
           const items = records.filter((r) => r.entity_name === entity.name && (r.state ?? "") === col.name);
           return (
             <Card key={col.name} className="border-white/5 bg-[var(--nx-surface-muted)] p-3">
-              <div className="mb-2 flex items-center justify-between text-[11px] uppercase tracking-widest text-slate-500">
+              <div className="mb-2 flex items-center justify-between text-[11px] uppercase tracking-widest text-muted-foreground">
                 <span>{prettyName(col.name)}</span>
                 <span>{items.length}</span>
               </div>
@@ -1754,7 +1754,7 @@ function KanbanBoard({ entity, records, flows: _flows, states, onEdit, section }
                     {pickTitle(r.data, entity.schema?.fields ?? [])}
                   </button>
                 ))}
-                {!items.length && <div className="rounded-md border border-dashed border-white/10 py-4 text-center text-xs text-slate-500">vazio</div>}
+                {!items.length && <div className="rounded-md border border-dashed border-white/10 py-4 text-center text-xs text-muted-foreground">vazio</div>}
               </div>
             </Card>
           );
@@ -1780,13 +1780,13 @@ function CalendarView({ entity, records, section }: { entity?: Entity; records: 
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
       <div className="mb-3 flex items-center gap-2">
-        <CalendarIcon className="h-4 w-4 text-slate-400" />
+        <CalendarIcon className="h-4 w-4 text-muted-foreground" />
         <div className="text-sm font-medium">{section.title || "Agenda"}</div>
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-slate-500">
+      <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-muted-foreground">
         {["D","S","T","Q","Q","S","S"].map((d, i) => <div key={i} className="py-1">{d}</div>)}
         {cells.map((c, i) => (
-          <div key={i} className={`aspect-square rounded ${c.d ? "border border-white/5 bg-black/20" : ""} relative flex items-start justify-end p-1 text-slate-300`}>
+          <div key={i} className={`aspect-square rounded ${c.d ? "border border-white/5 bg-black/20" : ""} relative flex items-start justify-end p-1 text-muted-foreground`}>
             {c.d && <span>{c.d}</span>}
             {c.events > 0 && <span className="absolute bottom-1 left-1 h-1.5 w-1.5 rounded-full bg-[var(--nx-primary)]" />}
           </div>
@@ -1802,7 +1802,7 @@ function Timeline({ entity, records, entities, section }: { entity?: Entity; rec
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
       <div className="mb-3 text-sm font-medium">{section.title || "Linha do tempo"}</div>
       {items.length === 0 ? (
-        <div className="py-6 text-center text-xs text-slate-500">Sem eventos ainda.</div>
+        <div className="py-6 text-center text-xs text-muted-foreground">Sem eventos ainda.</div>
       ) : (
         <ol className="relative space-y-3 border-l border-white/10 pl-4">
           {items.map((r) => {
@@ -1810,8 +1810,8 @@ function Timeline({ entity, records, entities, section }: { entity?: Entity; rec
             return (
               <li key={r.id} className="relative">
                 <span className="absolute -left-[22px] top-1.5 h-2 w-2 rounded-full bg-[var(--nx-primary)]" />
-                <div className="text-sm text-slate-200">{pickTitle(r.data, ent?.schema?.fields ?? [])}</div>
-                <div className="text-[11px] text-slate-500">{prettyName(ent?.label ?? r.entity_name)} · {r.state ?? "—"}</div>
+                <div className="text-sm text-foreground">{pickTitle(r.data, ent?.schema?.fields ?? [])}</div>
+                <div className="text-[11px] text-muted-foreground">{prettyName(ent?.label ?? r.entity_name)} · {r.state ?? "—"}</div>
               </li>
             );
           })}
@@ -1825,16 +1825,16 @@ function Gallery({ entity, records, section }: { entity?: Entity; records: Rec[]
   const items = entity ? records.filter((r) => r.entity_name === entity.name) : [];
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
-      <div className="mb-3 flex items-center gap-2"><ImageIcon className="h-4 w-4 text-slate-400" /><div className="text-sm font-medium">{section.title || "Galeria"}</div></div>
+      <div className="mb-3 flex items-center gap-2"><ImageIcon className="h-4 w-4 text-muted-foreground" /><div className="text-sm font-medium">{section.title || "Galeria"}</div></div>
       {items.length === 0 ? (
-        <div className="rounded border border-dashed border-white/10 py-10 text-center text-xs text-slate-500">Faça upload da primeira mídia.</div>
+        <div className="rounded border border-dashed border-white/10 py-10 text-center text-xs text-muted-foreground">Faça upload da primeira mídia.</div>
       ) : (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {items.slice(0, 8).map((r) => {
             const src = imageFromData(r.data ?? {});
             return (
               <div key={r.id} className="aspect-square overflow-hidden rounded bg-black/30">
-                {src ? <img src={src} alt="" onError={hideBrokenImage} loading="lazy" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-slate-500">sem imagem</div>}
+                {src ? <img src={src} alt="" onError={hideBrokenImage} loading="lazy" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-muted-foreground">sem imagem</div>}
               </div>
             );
           })}
@@ -1848,9 +1848,9 @@ function FormBlock({ entity, onCreate, section, primary }: { entity?: Entity; on
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-6">
       <div className="text-sm font-medium">{section.title || "Cadastro rápido"}</div>
-      <p className="mt-1 text-xs text-slate-500">{entity ? `Crie um novo registro em ${prettyName(entity.label ?? entity.name)}.` : "Selecione uma entidade para começar."}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{entity ? `Crie um novo registro em ${prettyName(entity.label ?? entity.name)}.` : "Selecione uma entidade para começar."}</p>
       {entity && (
-        <Button className="mt-3 text-white" style={{ background: primary }} onClick={onCreate}>
+        <Button className="mt-3 text-foreground" style={{ background: primary }} onClick={onCreate}>
           <Plus className="mr-1 h-4 w-4" /> Novo {prettyName(entity.label ?? entity.name)}
         </Button>
       )}
@@ -1863,12 +1863,12 @@ function DetailBlock({ entity, records, section }: { entity?: Entity; records: R
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
       <div className="mb-2 text-sm font-medium">{section.title || "Detalhes"}</div>
-      {!r ? <div className="py-6 text-center text-xs text-slate-500">Nenhum registro selecionado.</div> : (
+      {!r ? <div className="py-6 text-center text-xs text-muted-foreground">Nenhum registro selecionado.</div> : (
         <dl className="grid grid-cols-2 gap-2 text-sm">
           {Object.entries(r.data ?? {}).slice(0, 8).map(([k, v]) => (
             <div key={k} className="rounded bg-black/20 px-3 py-2">
-              <dt className="text-[10px] uppercase tracking-widest text-slate-500">{prettyName(k)}</dt>
-              <dd className="text-slate-200">{formatValue(v)}</dd>
+              <dt className="text-[10px] uppercase tracking-widest text-muted-foreground">{prettyName(k)}</dt>
+              <dd className="text-foreground">{formatValue(v)}</dd>
             </div>
           ))}
         </dl>
@@ -1884,14 +1884,14 @@ function CardsBlock({ entity, records, section, primary }: { entity?: Entity; re
       {section.title && <div className="mb-2 text-sm font-medium">{section.title}</div>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.length === 0 && (
-          <Card className="col-span-full border-dashed border-white/10 bg-transparent p-8 text-center text-xs text-slate-500">
+          <Card className="col-span-full border-dashed border-white/10 bg-transparent p-8 text-center text-xs text-muted-foreground">
             Os primeiros itens aparecerão aqui.
           </Card>
         )}
         {items.map((r) => (
           <Card key={r.id} className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
             <div className="text-sm font-medium" style={{ color: primary }}>{pickTitle(r.data, entity?.schema?.fields ?? [])}</div>
-            <div className="mt-1 text-xs text-slate-500">{r.state ?? "—"}</div>
+            <div className="mt-1 text-xs text-muted-foreground">{r.state ?? "—"}</div>
           </Card>
         ))}
       </div>
@@ -1904,9 +1904,9 @@ function SettingsBlock({ section }: { section: Section }) {
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-6">
       <div className="text-sm font-medium">{section.title || "Configurações"}</div>
       <div className="mt-3 space-y-2 text-sm">
-        <div className="flex justify-between border-b border-white/5 py-2"><span className="text-slate-400">Tema</span><span>Escuro</span></div>
-        <div className="flex justify-between border-b border-white/5 py-2"><span className="text-slate-400">Idioma</span><span>Português (BR)</span></div>
-        <div className="flex justify-between py-2"><span className="text-slate-400">Notificações</span><span>Ativadas</span></div>
+        <div className="flex justify-between border-b border-white/5 py-2"><span className="text-muted-foreground">Tema</span><span>Escuro</span></div>
+        <div className="flex justify-between border-b border-white/5 py-2"><span className="text-muted-foreground">Idioma</span><span>Português (BR)</span></div>
+        <div className="flex justify-between py-2"><span className="text-muted-foreground">Notificações</span><span>Ativadas</span></div>
       </div>
     </Card>
   );
@@ -1928,8 +1928,8 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
         <div className="mx-auto max-w-6xl">
           <div className="max-w-2xl">
             {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
-            {section.title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-white md:text-4xl">{section.title}</h2>}
-            {subtitle && <p className="mt-3 text-base text-slate-400">{subtitle}</p>}
+            {section.title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-4xl">{section.title}</h2>}
+            {subtitle && <p className="mt-3 text-base text-muted-foreground">{subtitle}</p>}
           </div>
           <div className={`mt-8 grid gap-4 ${image ? "md:grid-cols-[1.1fr_1fr] md:gap-10 md:items-center" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
             <ul className={`grid gap-3 ${image ? "" : "sm:grid-cols-2 lg:grid-cols-3 sm:col-span-full lg:col-span-full"}`}>
@@ -1938,7 +1938,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
                   <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: `${primary}22`, color: primary }}>
                     <Check className="h-4 w-4" />
                   </span>
-                  <span className="text-sm leading-relaxed text-slate-200">{it}</span>
+                  <span className="text-sm leading-relaxed text-foreground">{it}</span>
                 </li>
               ))}
             </ul>
@@ -1968,15 +1968,15 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
             )}
             <div>
               {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
-              {section.title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-white md:text-4xl">{section.title}</h2>}
-              {subtitle && <p className="mt-3 text-base text-slate-400">{subtitle}</p>}
+              {section.title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-4xl">{section.title}</h2>}
+              {subtitle && <p className="mt-3 text-base text-muted-foreground">{subtitle}</p>}
               <ul className="mt-6 space-y-4">
                 {items.map((it, i) => (
                   <li key={i} className="flex items-start gap-4">
                     <span className="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={{ background: `${primary}22`, color: primary }}>
                       <Sparkles className="h-4 w-4" />
                     </span>
-                    <span className="text-[15px] leading-relaxed text-slate-200">{it}</span>
+                    <span className="text-[15px] leading-relaxed text-foreground">{it}</span>
                   </li>
                 ))}
               </ul>
@@ -2005,8 +2005,8 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
         <div className="mx-auto max-w-6xl">
           <div className="max-w-2xl">
             {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
-            {section.title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-white md:text-4xl">{section.title}</h2>}
-            {subtitle && <p className="mt-3 text-base text-slate-400">{subtitle}</p>}
+            {section.title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-4xl">{section.title}</h2>}
+            {subtitle && <p className="mt-3 text-base text-muted-foreground">{subtitle}</p>}
           </div>
           <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {cards.slice(0, 6).map((t, i) => {
@@ -2022,7 +2022,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
                     ))}
                   </div>
                   <Quote className="mt-4 h-5 w-5 opacity-40" style={{ color: primary }} />
-                  <blockquote className="mt-2 flex-1 text-[15px] leading-relaxed text-slate-200">
+                  <blockquote className="mt-2 flex-1 text-[15px] leading-relaxed text-foreground">
                     “{t.quote}”
                   </blockquote>
                   <figcaption className="mt-6 flex items-center gap-3 border-t border-white/[0.06] pt-5">
@@ -2035,16 +2035,16 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
                         className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-white/10"
                       />
                     ) : (
-                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-sm font-semibold text-white" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>
+                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-sm font-semibold text-foreground" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>
                         {t.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
                       </span>
                     )}
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-white">{t.name}</div>
-                      <div className="truncate text-xs text-slate-400">
+                      <div className="truncate text-sm font-semibold text-foreground">{t.name}</div>
+                      <div className="truncate text-xs text-muted-foreground">
                         {t.role}{t.company ? ` · ${t.company}` : ""}
                       </div>
-                      {t.tenure && <div className="mt-0.5 text-[11px] uppercase tracking-wider text-slate-500">{t.tenure}</div>}
+                      {t.tenure && <div className="mt-0.5 text-[11px] uppercase tracking-wider text-muted-foreground">{t.tenure}</div>}
                     </div>
                   </figcaption>
                 </figure>
@@ -2062,7 +2062,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
       <section className="py-6 md:py-10">
         <div className="mx-auto max-w-3xl">
           {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
-          {section.title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-white md:text-4xl">{section.title}</h2>}
+          {section.title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-4xl">{section.title}</h2>}
           <FaqAccordion items={items} primary={primary} />
         </div>
       </section>
@@ -2082,16 +2082,16 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
             </>
           )}
           <div className="relative max-w-2xl">
-            {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/80">{eyebrow}</div>}
-            <h2 className="mt-2 text-3xl font-semibold leading-tight text-white md:text-5xl">{section.title || "Pronto para começar?"}</h2>
-            {subtitle && <p className="mt-4 text-base text-white/85 md:text-lg">{subtitle}</p>}
+            {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-foreground/80">{eyebrow}</div>}
+            <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-5xl">{section.title || "Pronto para começar?"}</h2>
+            {subtitle && <p className="mt-4 text-base text-foreground/85 md:text-lg">{subtitle}</p>}
             <div className="mt-6 flex flex-wrap gap-3">
-              <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white shadow-xl transition hover:brightness-110"
+              <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition hover:brightness-110"
                  style={{ background: accent || primary }}>
                 {primaryCta?.label ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
               </a>
               {secondaryCta?.label && (
-                <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-white/30 px-6 py-3 text-sm font-medium text-white/95 hover:bg-white/10">
+                <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-white/30 px-6 py-3 text-sm font-medium text-foreground/95 hover:bg-white/10">
                   {secondaryCta.label}
                 </a>
               )}
@@ -2114,19 +2114,19 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
              style={{ background: `radial-gradient(circle, ${accent || primary} 0%, transparent 70%)` }} />
         <div className={`relative mx-auto grid max-w-6xl gap-10 ${image ? "md:grid-cols-[1.05fr_1fr] md:items-center" : "max-w-4xl text-center"}`}>
           <div className={image ? "" : "mx-auto"}>
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-white/80">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-foreground/80">
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: primary }} />
               {eyebrow || "Nova plataforma"}
             </div>
-            <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-white md:text-6xl">{title}</h1>
-            <p className={`mt-5 text-lg leading-relaxed text-slate-300 md:text-xl ${image ? "" : "mx-auto max-w-2xl"}`}>{sub}</p>
+            <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-foreground md:text-6xl">{title}</h1>
+            <p className={`mt-5 text-lg leading-relaxed text-muted-foreground md:text-xl ${image ? "" : "mx-auto max-w-2xl"}`}>{sub}</p>
             <div className={`mt-8 flex flex-wrap gap-3 ${image ? "" : "justify-center"}`}>
-              <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white shadow-xl transition hover:brightness-110"
+              <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition hover:brightness-110"
                  style={{ background: accent || primary }}>
                 {primaryCta?.label ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
               </a>
               {secondaryCta?.label && (
-                <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-white/15 px-6 py-3 text-sm font-medium text-slate-200 hover:bg-white/5">
+                <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-white/15 px-6 py-3 text-sm font-medium text-foreground hover:bg-white/5">
                   {secondaryCta.label}
                 </a>
               )}
@@ -2149,13 +2149,13 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
   // ─── FALLBACK genérico (footer, search, filters, etc) ────────
   return (
     <Card className="border-white/5 p-8" style={{ background: `linear-gradient(135deg, ${primary}22, ${accent}11)` }}>
-      <div className="text-[11px] uppercase tracking-widest text-slate-400">{eyebrow || (section.title ? "Destaque" : "Bem-vindo")}</div>
+      <div className="text-[11px] uppercase tracking-widest text-muted-foreground">{eyebrow || (section.title ? "Destaque" : "Bem-vindo")}</div>
       <h2 className="mt-1 text-2xl font-semibold">{section.title || ""}</h2>
-      {subtitle && <p className="mt-2 max-w-xl text-sm text-slate-300">{subtitle}</p>}
+      {subtitle && <p className="mt-2 max-w-xl text-sm text-muted-foreground">{subtitle}</p>}
       {items.length > 0 && (
         <ul className="mt-4 grid gap-2 sm:grid-cols-2">
           {items.map((it, i) => (
-            <li key={i} className="flex items-start gap-2 rounded-xl border border-white/5 bg-white/[0.04] p-3 text-sm text-slate-200">
+            <li key={i} className="flex items-start gap-2 rounded-xl border border-white/5 bg-white/[0.04] p-3 text-sm text-foreground">
               <span className="mt-1 h-2 w-2 rounded-full" style={{ background: primary }} />
               <span>{it}</span>
             </li>
@@ -2165,10 +2165,10 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
       {(primaryCta || secondaryCta) && (
         <div className="mt-4 flex flex-wrap gap-2">
           {primaryCta?.label && (
-            <a href={primaryCta.href ?? "/signup"} className="rounded-full px-4 py-2 text-sm font-medium text-white" style={{ background: primary }}>{primaryCta.label}</a>
+            <a href={primaryCta.href ?? "/signup"} className="rounded-full px-4 py-2 text-sm font-medium text-foreground" style={{ background: primary }}>{primaryCta.label}</a>
           )}
           {secondaryCta?.label && (
-            <a href={secondaryCta.href ?? "/login"} className="rounded-full border border-white/15 px-4 py-2 text-sm text-slate-200 hover:bg-white/5">{secondaryCta.label}</a>
+            <a href={secondaryCta.href ?? "/login"} className="rounded-full border border-white/15 px-4 py-2 text-sm text-foreground hover:bg-white/5">{secondaryCta.label}</a>
           )}
         </div>
       )}
@@ -2188,9 +2188,9 @@ function TabsBlock({ section, entities, records, primary, onEdit, onCreate }: { 
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="text-sm font-medium">{section.title || "Visões"}</div>
         <div className="flex items-center gap-2">
-          <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-slate-400">{records.filter((r) => r.entity_name === active.name).length} reg.</span>
+          <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-muted-foreground">{records.filter((r) => r.entity_name === active.name).length} reg.</span>
           {onCreate && (
-            <Button size="sm" className="h-7 rounded-full px-3 text-[11px] text-white" style={{ background: primary }} onClick={() => onCreate(active.name)}>
+            <Button size="sm" className="h-7 rounded-full px-3 text-[11px] text-foreground" style={{ background: primary }} onClick={() => onCreate(active.name)}>
               <Plus className="mr-1 h-3 w-3" /> Novo
             </Button>
           )}
@@ -2199,7 +2199,7 @@ function TabsBlock({ section, entities, records, primary, onEdit, onCreate }: { 
       <div className="flex flex-wrap gap-1 border-b border-white/5">
         {tabs.map((t, i) => (
           <button key={t.name} onClick={() => setTab(i)}
-            className={`-mb-px flex items-center gap-1.5 rounded-t-md px-3 py-2 text-xs transition ${i === tab ? "border-b-2 bg-white/5 text-white" : "text-slate-400 hover:text-slate-200"}`}
+            className={`-mb-px flex items-center gap-1.5 rounded-t-md px-3 py-2 text-xs transition ${i === tab ? "border-b-2 bg-white/5 text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             style={i === tab ? { borderColor: primary } : undefined}>
             {iconFor(t.name)}<span>{prettyName(t.label ?? t.name)}</span>
           </button>
@@ -2207,7 +2207,7 @@ function TabsBlock({ section, entities, records, primary, onEdit, onCreate }: { 
       </div>
       <div className="mt-3 space-y-1.5">
         {rows.length === 0 && (
-          <div className="rounded-md border border-dashed border-white/10 py-6 text-center text-xs text-slate-500">
+          <div className="rounded-md border border-dashed border-white/10 py-6 text-center text-xs text-muted-foreground">
             Nenhum {prettyName(active.label ?? active.name).toLowerCase()} ainda.
           </div>
         )}
@@ -2215,8 +2215,8 @@ function TabsBlock({ section, entities, records, primary, onEdit, onCreate }: { 
           <button key={r.id} type="button" onClick={() => onEdit?.(r, active.name)} disabled={!onEdit}
             className="flex w-full items-center gap-3 rounded-md bg-black/20 px-3 py-2 text-left text-sm transition hover:bg-black/30 disabled:cursor-default">
             <span className="grid h-7 w-7 place-items-center rounded-md" style={{ background: `${primary}1f`, color: primary }}>{iconFor(active.name)}</span>
-            <span className="flex-1 truncate text-slate-200">{pickTitle(r.data, active.schema?.fields ?? [])}</span>
-            <span className="text-[10px] text-slate-500">{r.state ?? "—"}</span>
+            <span className="flex-1 truncate text-foreground">{pickTitle(r.data, active.schema?.fields ?? [])}</span>
+            <span className="text-[10px] text-muted-foreground">{r.state ?? "—"}</span>
           </button>
         ))}
       </div>
@@ -2233,8 +2233,8 @@ function Stepper({ section, primary }: { section: Section; primary: string }) {
       <ol className="flex items-center gap-3 text-xs">
         {steps.map((s, i) => (
           <li key={i} className="flex items-center gap-2">
-            <span className="grid h-6 w-6 place-items-center rounded-full text-[11px] font-semibold text-white" style={{ background: primary }}>{i + 1}</span>
-            <span className="text-slate-300">{s}</span>
+            <span className="grid h-6 w-6 place-items-center rounded-full text-[11px] font-semibold text-foreground" style={{ background: primary }}>{i + 1}</span>
+            <span className="text-muted-foreground">{s}</span>
             {i < steps.length - 1 && <span className="mx-1 h-px w-8 bg-white/10" />}
           </li>
         ))}
@@ -2246,8 +2246,8 @@ function Stepper({ section, primary }: { section: Section; primary: string }) {
 function MapPlaceholder({ section, primary }: { section: Section; primary: string }) {
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
-      <div className="mb-2 flex items-center gap-2"><MapPin className="h-4 w-4 text-slate-400" /><div className="text-sm font-medium">{section.title || "Mapa"}</div></div>
-      <div className="grid h-48 place-items-center rounded border border-dashed border-white/10 text-xs text-slate-500" style={{ background: `radial-gradient(circle at 50% 50%, ${primary}22, transparent 60%)` }}>
+      <div className="mb-2 flex items-center gap-2"><MapPin className="h-4 w-4 text-muted-foreground" /><div className="text-sm font-medium">{section.title || "Mapa"}</div></div>
+      <div className="grid h-48 place-items-center rounded border border-dashed border-white/10 text-xs text-muted-foreground" style={{ background: `radial-gradient(circle at 50% 50%, ${primary}22, transparent 60%)` }}>
         <div className="text-center"><Zap className="mx-auto mb-1 h-4 w-4" />Conecte uma API de geolocalização.</div>
       </div>
     </Card>
@@ -2258,7 +2258,7 @@ function ChatBlock({ section }: { section: Section }) {
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-4">
       <div className="mb-2 text-sm font-medium">{section.title || "Conversas"}</div>
-      <div className="rounded border border-white/5 bg-black/30 p-6 text-center text-xs text-slate-500">Sem mensagens — aguardando primeira interação.</div>
+      <div className="rounded border border-white/5 bg-black/30 p-6 text-center text-xs text-muted-foreground">Sem mensagens — aguardando primeira interação.</div>
     </Card>
   );
 }
@@ -2266,8 +2266,8 @@ function ChatBlock({ section }: { section: Section }) {
 function EmptyKind({ label, icon }: { label: string; icon: React.ReactNode }) {
   return (
     <Card className="border-white/5 bg-[var(--nx-surface-muted)] p-6">
-      <div className="flex items-center gap-2 text-slate-300">{icon}<span className="text-sm font-medium">{label}</span></div>
-      <div className="mt-2 text-xs text-slate-500">Aguardando dados para renderizar.</div>
+      <div className="flex items-center gap-2 text-muted-foreground">{icon}<span className="text-sm font-medium">{label}</span></div>
+      <div className="mt-2 text-xs text-muted-foreground">Aguardando dados para renderizar.</div>
     </Card>
   );
 }
@@ -2290,22 +2290,22 @@ function RecordDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-lg border-white/10 bg-slate-950 text-slate-100 shadow-2xl">
+      <DialogContent className="max-w-lg border-white/10 bg-slate-950 text-foreground shadow-2xl">
         <DialogHeader>
           <DialogTitle>{record ? "Editar" : "Novo"} · {prettyName(entity.label ?? entity.name)}</DialogTitle>
         </DialogHeader>
         <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
           {fields.map((f) => (
             <div key={f.name}>
-              <Label className="mb-1 block text-xs text-slate-400">{f.label ?? f.name}{f.required && <span className="text-red-400"> *</span>}</Label>
+              <Label className="mb-1 block text-xs text-muted-foreground">{f.label ?? f.name}{f.required && <span className="text-red-400"> *</span>}</Label>
               {renderInput(f, values[f.name], (v) => setValues((s) => ({ ...s, [f.name]: v })))}
             </div>
           ))}
-          {fields.length === 0 && <div className="text-sm text-slate-500">Esta entidade não declarou campos.</div>}
+          {fields.length === 0 && <div className="text-sm text-muted-foreground">Esta entidade não declarou campos.</div>}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={saving}>Cancelar</Button>
-          <Button className="text-white" style={{ background: "var(--nx-primary)" }} disabled={saving}
+          <Button className="text-foreground" style={{ background: "var(--nx-primary)" }} disabled={saving}
             onClick={async () => {
               setSaving(true);
               try { await onSave(values, initialState); } finally { setSaving(false); }
@@ -2320,7 +2320,7 @@ function RecordDialog({
 }
 
 function renderInput(f: Field, value: unknown, onChange: (v: unknown) => void) {
-  const cls = "border-white/10 bg-black/30 text-slate-100 placeholder:text-slate-500";
+  const cls = "border-white/10 bg-black/30 text-foreground placeholder:text-muted-foreground";
   if (f.type === "text" || f.type === "json")
     return <Textarea className={cls} rows={3} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />;
   if (f.type === "number")
@@ -2371,42 +2371,42 @@ function AuthGateDialog({
       >
         <div className="flex items-center gap-2.5">
           <span className="inline-block h-8 w-8 rounded-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
-          <div className="text-base font-semibold text-white">{projectName}</div>
+          <div className="text-base font-semibold text-foreground">{projectName}</div>
         </div>
-        <h2 className="mt-5 text-xl font-semibold text-white">{isSignup ? "Criar sua conta" : "Entrar na sua conta"}</h2>
-        <p className="mt-1 text-[13px] text-slate-400">{isSignup ? "Cadastre-se para acessar o painel." : "Acesse o painel com seus dados."}</p>
+        <h2 className="mt-5 text-xl font-semibold text-foreground">{isSignup ? "Criar sua conta" : "Entrar na sua conta"}</h2>
+        <p className="mt-1 text-[13px] text-muted-foreground">{isSignup ? "Cadastre-se para acessar o painel." : "Acesse o painel com seus dados."}</p>
         <form
           className="mt-5 space-y-3"
           onSubmit={(e) => { e.preventDefault(); if (canSubmit) onSubmit(); }}
         >
           {isSignup && (
             <div>
-              <Label className="text-[12px] text-slate-300">Nome</Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" className="mt-1 bg-white/5 border-white/10 text-white" />
+              <Label className="text-[12px] text-muted-foreground">Nome</Label>
+              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" className="mt-1 bg-white/5 border-white/10 text-foreground" />
             </div>
           )}
           <div>
-            <Label className="text-[12px] text-slate-300">E-mail</Label>
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@exemplo.com" className="mt-1 bg-white/5 border-white/10 text-white" />
+            <Label className="text-[12px] text-muted-foreground">E-mail</Label>
+            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@exemplo.com" className="mt-1 bg-white/5 border-white/10 text-foreground" />
           </div>
           <div>
-            <Label className="text-[12px] text-slate-300">Senha</Label>
-            <Input type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} placeholder="••••••••" className="mt-1 bg-white/5 border-white/10 text-white" />
+            <Label className="text-[12px] text-muted-foreground">Senha</Label>
+            <Input type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} placeholder="••••••••" className="mt-1 bg-white/5 border-white/10 text-foreground" />
           </div>
           <button
             type="submit"
             disabled={!canSubmit}
-            className="mt-2 w-full rounded-full py-2.5 text-sm font-semibold text-white transition disabled:opacity-50"
+            className="mt-2 w-full rounded-full py-2.5 text-sm font-semibold text-foreground transition disabled:opacity-50"
             style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 10px 30px ${primary}55` }}
           >
             {isSignup ? "Criar conta e entrar" : "Entrar no painel"}
           </button>
         </form>
-        <div className="mt-4 flex items-center justify-between text-[12px] text-slate-400">
-          <button onClick={() => onSwitch(isSignup ? "login" : "signup")} className="hover:text-white transition">
+        <div className="mt-4 flex items-center justify-between text-[12px] text-muted-foreground">
+          <button onClick={() => onSwitch(isSignup ? "login" : "signup")} className="hover:text-foreground transition">
             {isSignup ? "Já tenho conta" : "Criar uma conta"}
           </button>
-          <button onClick={onClose} className="hover:text-white transition">Fechar</button>
+          <button onClick={onClose} className="hover:text-foreground transition">Fechar</button>
         </div>
       </div>
     </div>

@@ -1465,8 +1465,7 @@ function KpiGrid({ section, entities, records, primary, accent }: { section: Sec
                 </span>
               </div>
               <div className="mt-2 flex items-center justify-between gap-3">
-                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${up ? "text-emerald-300" : "text-rose-300"}`}
-                  style={{ background: up ? "rgba(16,185,129,.12)" : "rgba(244,63,94,.12)" }}>
+                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${up ? "bg-primary/10 text-primary" : "bg-destructive/10 text-destructive"}`}>
                   <TrendingUp className={`h-3 w-3 ${up ? "" : "rotate-180"}`} /> {up ? "+" : ""}{delta}%
                 </span>
                 <svg viewBox="0 0 120 32" className="h-8 w-28">
@@ -1520,7 +1519,7 @@ function ChartLine({ section, primary, accent }: { section: Section; primary: st
         <path d={area} fill="url(#lg)" />
         <path d={line} fill="none" stroke={primary} strokeWidth="2.25" strokeLinecap="round" />
         <path d={vals.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i)} ${y(Math.max(0.1, v - 0.18))}`).join(" ")} fill="none" stroke={accent} strokeWidth="1.5" strokeDasharray="4 4" opacity="0.6" />
-        {vals.map((v, i) => i === N - 1 ? <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill={primary} stroke="#fff" strokeOpacity="0.4" /> : null)}
+        {vals.map((v, i) => i === N - 1 ? <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill={primary} stroke="currentColor" strokeOpacity="0.4" /> : null)}
       </svg>
     </Card>
   );
@@ -1670,7 +1669,7 @@ function TableBlock({
             placeholder={`Pesquisar...`}
             className="border-border bg-background/30 pl-8 text-sm text-foreground placeholder:text-muted-foreground" />
         </div>
-        <Button size="sm" style={{ background: primary, color: "#fff" }} onClick={onCreate}>
+        <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={onCreate}>
           <Plus className="mr-1 h-4 w-4" /> Novo
         </Button>
       </div>
@@ -2032,7 +2031,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
                         alt={t.name}
                         loading="lazy"
                         onError={hideBrokenImage}
-                        className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-white/10"
+                        className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-border"
                       />
                     ) : (
                       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-sm font-semibold text-foreground" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>

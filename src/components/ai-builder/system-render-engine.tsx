@@ -401,17 +401,23 @@ useEffect(() => {
     }
     return bp.map((p) => {
       const meta = (p.meta ?? {}) as Record<string, unknown>;
+      const rawSlug = String(p.slug || "home").toLowerCase();
+      const isLandingSlug = ["", "home", "index", "inicio", "landing", "landing-page"].includes(rawSlug);
+      const rawType = typeof meta.type === "string" ? (meta.type as string) : undefined;
       return {
-        slug: String(p.slug || "home"),
+        slug: isLandingSlug ? "home" : String(p.slug || "home"),
         title: String(p.title || meta.title || p.slug || "Página"),
         module: typeof meta.module === "string" ? (meta.module as string) : undefined,
         entity: typeof meta.entity === "string" ? (meta.entity as string) : undefined,
-        type: typeof meta.type === "string" ? (meta.type as string) : undefined,
+        // SaaS legado sem meta.type: se o slug é de landing, força "landing" para
+        // manter findSaasLandingPage()/gate público funcionando.
+        type: rawType ?? (isLandingSlug ? "landing" : undefined),
         icon: typeof meta.icon === "string" ? (meta.icon as string) : undefined,
         sections: byPage.get(p.id as string) ?? [],
       };
     });
   };
+
 
   // Carregador da FONTE PRIMÁRIA: builder_pages + page_components.
   // Em modo readOnly, hidrata a partir do bundle público (não usa supabase client).

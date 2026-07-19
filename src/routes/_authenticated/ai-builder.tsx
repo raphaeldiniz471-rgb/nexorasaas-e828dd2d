@@ -1356,7 +1356,7 @@ export function BuilderPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => { setPublishOpen(false); openExternalPreview(); }}
+                onClick={() => { setPublishOpen(false); openPreview("user_click_publish_preview"); openExternalPreview(); }}
                 className="gap-1 border-sky-400/40 text-sky-300 hover:bg-sky-500/10"
               >
                 <Eye className="h-3.5 w-3.5" /> Visualizar

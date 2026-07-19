@@ -215,7 +215,6 @@ export function BuilderPage() {
   const touchStartX = useRef<number | null>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const openedProjectFromUrl = useRef(false);
-  const persistenceReady = useRef(false);
 
   const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -419,27 +418,14 @@ export function BuilderPage() {
   useEffect(() => {
     if (openedProjectFromUrl.current || typeof window === "undefined") return;
     openedProjectFromUrl.current = true;
-    const projectId = new URLSearchParams(window.location.search).get("project") || sessionStorage.getItem("nexora:builder:active-project");
-    if (!projectId) {
-      persistenceReady.current = true;
-      return;
-    }
+    const projectId = new URLSearchParams(window.location.search).get("project");
+    if (!projectId) return;
     setActiveId(projectId);
     setInternalView(null);
     setShowHome(false);
-    
-    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+    setMobilePane(1);
+    window.history.replaceState(null, "", window.location.pathname);
   }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!persistenceReady.current) {
-      persistenceReady.current = true;
-      return;
-    }
-    if (activeId) sessionStorage.setItem("nexora:builder:active-project", activeId);
-    else sessionStorage.removeItem("nexora:builder:active-project");
-  }, [activeId]);
 
   const resetToNewSite = () => {
     setActiveId(null);
@@ -468,11 +454,6 @@ export function BuilderPage() {
     const t = text.trim();
     if (!t || sending) return;
     let projectId = activeId;
-    const isCreatingProject =
-      !projectId ||
-      (!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec &&
-        (detail.data?.versions?.length ?? 0) === 0);
-    if (isCreatingProject) setMobilePane(1);
     const savedProjectCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     const inferredCategory = inferPipelineCategory(t);
     let projectCategory: string | null =
@@ -484,7 +465,6 @@ export function BuilderPage() {
       // Essa corrida era a causa do CategoryGate reaparecer e do SaaS não gerar o SystemSpec.
       projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? projectCategory ?? null;
       setActiveId(projectId);
-      sessionStorage.setItem("nexora:builder:active-project", projectId);
       await qc.invalidateQueries({ queryKey: ["aib-projects"] });
     } else if (projectCategory && projectCategory !== savedProjectCategory) {
       await setCategoryFn({ data: { id: projectId, category: projectCategory } });
@@ -529,7 +509,6 @@ export function BuilderPage() {
       toast.error((e as Error).message);
     } finally {
       setSending(false);
-      if (isCreatingProject) setMobilePane(1);
     }
   };
 
@@ -1126,9 +1105,7 @@ export function BuilderPage() {
               {/* Mobile: swipe fluído entre Chat e Preview */}
               <MobileSwipePanes
                 pane={mobilePane}
-                onChange={(pane) => {
-                  if (!sending) setMobilePane(pane);
-                }}
+                onChange={setMobilePane}
                 chat={ChatPanel}
                 preview={PreviewPanel}
               />

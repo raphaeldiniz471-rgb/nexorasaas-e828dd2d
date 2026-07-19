@@ -12,16 +12,16 @@ interface Props {
 // Curva premium (ease-out expo-like) para o snap final.
 const SNAP_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 const SNAP_MS = 320;
-// Ativa o gesto após um arrasto curto — resposta natural.
-const START_THRESHOLD = 14;
-// Exige ~32% da largura para trocar de painel.
-const COMMIT_RATIO = 0.32;
+// Ativa o gesto só depois de um arrasto claro, evitando trocas acidentais.
+const START_THRESHOLD = 16;
+// Exige > ~1/3 da largura para trocar de painel.
+const COMMIT_RATIO = 0.34;
 // Velocidade mínima (px/ms) para trocar com flick rápido.
-const COMMIT_VELOCITY = 0.55;
+const COMMIT_VELOCITY = 0.65;
 // Resistência nas bordas (quando arrasta além do primeiro/último).
 const OVERSCROLL_RESIST = 0.28;
 // Só assume horizontal quando dx supera dy por essa razão (reduz falso-positivo).
-const HORIZONTAL_BIAS = 1.3;
+const HORIZONTAL_BIAS = 1.4;
 
 export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -141,15 +141,6 @@ export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
     }
   }
 
-  function cancel() {
-    if (!dragging.current) return;
-    dragging.current = false;
-    pointerId.current = null;
-    decided.current = null;
-    velocity.current = 0;
-    applyTransform(currentBase(), true);
-  }
-
   // Recalcula largura em resize/rotation.
   useEffect(() => {
     const el = wrapRef.current;
@@ -170,7 +161,7 @@ export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={finish}
-      onPointerCancel={cancel}
+      onPointerCancel={finish}
     >
       <div
         ref={trackRef}
@@ -180,16 +171,16 @@ export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
         <div className="h-full w-1/2 shrink-0 overflow-hidden">{chat}</div>
         <div className="h-full w-1/2 shrink-0 overflow-hidden">{preview}</div>
       </div>
-      {/* Edge-swipe estreita: gesto de voltar sem cobrir o preview */}
+      {/* Edge-swipe zone: garante gesto de voltar quando o preview (iframe) intercepta toques */}
       {pane === 2 && (
         <div
           aria-hidden
           className="absolute inset-y-0 left-0 z-20"
-          style={{ width: 24, touchAction: "pan-y" }}
+          style={{ width: 28, touchAction: "pan-y" }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={finish}
-          onPointerCancel={cancel}
+          onPointerCancel={finish}
         />
       )}
     </div>

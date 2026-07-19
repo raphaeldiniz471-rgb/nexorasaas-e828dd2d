@@ -14,9 +14,13 @@ export type BlueprintDesign = {
   mood: string;
   /** cor primária do produto (botões, destaques) — hex */
   primary: string;
+  /** cor secundária (superfícies alternativas, badges suaves) — hex */
+  secondary: string;
   /** cor de acento (badges, gráficos secundários) — hex */
   accent: string;
-  /** fundo da aplicação — hex */
+  /** fundo global da aplicação — hex */
+  background: string;
+  /** fundo da aplicação (alias legado de background) — hex */
   surface: string;
   /** fundo de cards / superfícies elevadas — hex */
   surfaceMuted: string;
@@ -24,6 +28,16 @@ export type BlueprintDesign = {
   text: string;
   /** texto secundário — hex */
   textMuted: string;
+  /** cor de borda semântica — hex */
+  border: string;
+  /** raio de borda base (ex.: "0.75rem") */
+  radius: string;
+  /** unidade base de espaçamento (ex.: "1rem") */
+  spacing: string;
+  /** família tipográfica principal (ex.: "Inter, sans-serif") */
+  typography: string;
+  /** sombra base (ex.: "0 10px 30px rgba(0,0,0,0.15)") */
+  shadows: string;
   /** "sans" | "serif" | "display" | "mono" */
   font: string;
   /** "compact" | "comfortable" | "spacious" */
@@ -31,6 +45,7 @@ export type BlueprintDesign = {
   /** "sidebar" | "topbar" | "split" */
   layout: string;
 };
+
 
 export type BlueprintPage = {
   slug: string;
@@ -138,9 +153,12 @@ Devolva exatamente:
   "integrations": ["..."], "uxNotes": "...",
   "design": {
     "mood": "midnight|ivory|forest|sunset|ocean|mono|neon|custom",
-    "primary": "#RRGGBB", "accent": "#RRGGBB",
-    "surface": "#RRGGBB", "surfaceMuted": "#RRGGBB",
-    "text": "#RRGGBB", "textMuted": "#RRGGBB",
+    "primary": "#RRGGBB", "secondary": "#RRGGBB", "accent": "#RRGGBB",
+    "background": "#RRGGBB", "surface": "#RRGGBB", "surfaceMuted": "#RRGGBB",
+    "text": "#RRGGBB", "textMuted": "#RRGGBB", "border": "#RRGGBB",
+    "radius": "0.75rem", "spacing": "1rem",
+    "typography": "Inter, sans-serif",
+    "shadows": "0 10px 30px rgba(0,0,0,0.15)",
     "font": "sans|serif|display|mono",
     "density": "compact|comfortable|spacious",
     "layout": "sidebar|topbar|split"
@@ -156,8 +174,8 @@ Regras OBRIGATÓRIAS:
 - SaaS/CRM/ERP devem ter dashboards e telas específicas do domínio, nunca títulos ou KPIs genéricos.
 - Para cada página, defina seções concretas em "sections" (kind ∈ hero, banner, benefits, features, testimonials, faq, cta, product-grid, category-grid, cart, checkout, sellers, customer-area, kpi-grid, table, kanban, chart-line, chart-bar, chart-donut, calendar, activity-feed, form, detail, gallery, map, timeline, settings-form, filters).
 - Navegação agrupada por contexto quando fizer sentido.
-- O bloco "design" é OBRIGATÓRIO. Escolha paleta, fonte, densidade e layout que combinem com o nicho/marca (ex.: clínica = ivory + sans + spacious; fintech = midnight + display + comfortable; food = sunset + serif + comfortable). NUNCA devolva sempre o mesmo midnight/indigo.
-- Cores em HEX 6 dígitos. Garanta contraste (text claro sobre surface escuro e vice-versa).
+- O bloco "design" é OBRIGATÓRIO e COMPLETO. TODAS as 16 chaves acima devem estar presentes com valores reais — nunca deixe vazio, null ou string genérica. Escolha paleta, fonte, densidade e layout que combinem com o nicho/marca (ex.: clínica = ivory + sans + spacious; fintech = midnight + display + comfortable; food = sunset + serif + comfortable). NUNCA devolva sempre o mesmo midnight/indigo.
+- Cores em HEX 6 dígitos. Garanta harmonia: primary vibrante + text contrastando com background/surface. Em temas dark: background/surface escuros + text claro. Em temas light: background/surface claros + text escuro. secondary deve ser variação sutil de surface; border deve ser sutil e contrastar com surface; accent complementa primary sem competir.
 
 REGRA ABSOLUTA DE GERAÇÃO DA INTERFACE (prioridade máxima, igual à identidade visual):
 - A interface final é construída EXCLUSIVAMENTE a partir desta especificação. PROIBIDO usar template fixo como estrutura principal.

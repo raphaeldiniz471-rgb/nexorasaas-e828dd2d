@@ -2369,6 +2369,7 @@ export type Database = {
         Row: {
           alternatives: Json
           brain_id: string
+          brain_name: string | null
           confidence: number
           created_at: string
           decisions: Json
@@ -2383,6 +2384,7 @@ export type Database = {
         Insert: {
           alternatives?: Json
           brain_id: string
+          brain_name?: string | null
           confidence?: number
           created_at?: string
           decisions?: Json
@@ -2397,6 +2399,7 @@ export type Database = {
         Update: {
           alternatives?: Json
           brain_id?: string
+          brain_name?: string | null
           confidence?: number
           created_at?: string
           decisions?: Json
@@ -3533,49 +3536,70 @@ export type Database = {
       }
       nexora_brain_metrics: {
         Row: {
+          accuracy: number
           attention_score: number
           brain: string
+          brain_name: string | null
           confidence_average: number
+          cost_score: number
           decision_quality: number
           executions: number
           fallback_rate: number
           goal_completion_rate: number
           id: string
+          independence_score: number
           native_resolution_rate: number
           planning_quality: number
           reasoning_depth: number
+          reuse_rate: number
+          speed: number
+          total_score: number
           updated_at: string
           verification_rate: number
           working_memory_efficiency: number
         }
         Insert: {
+          accuracy?: number
           attention_score?: number
           brain: string
+          brain_name?: string | null
           confidence_average?: number
+          cost_score?: number
           decision_quality?: number
           executions?: number
           fallback_rate?: number
           goal_completion_rate?: number
           id?: string
+          independence_score?: number
           native_resolution_rate?: number
           planning_quality?: number
           reasoning_depth?: number
+          reuse_rate?: number
+          speed?: number
+          total_score?: number
           updated_at?: string
           verification_rate?: number
           working_memory_efficiency?: number
         }
         Update: {
+          accuracy?: number
           attention_score?: number
           brain?: string
+          brain_name?: string | null
           confidence_average?: number
+          cost_score?: number
           decision_quality?: number
           executions?: number
           fallback_rate?: number
           goal_completion_rate?: number
           id?: string
+          independence_score?: number
           native_resolution_rate?: number
           planning_quality?: number
           reasoning_depth?: number
+          reuse_rate?: number
+          speed?: number
+          total_score?: number
           updated_at?: string
           verification_rate?: number
           working_memory_efficiency?: number

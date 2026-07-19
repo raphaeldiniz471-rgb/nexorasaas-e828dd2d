@@ -1029,8 +1029,9 @@ export function BuilderPage() {
         );
 
         const PreviewPanel = (
-          <aside className="flex h-full min-h-0 flex-col gap-3 overflow-hidden text-white lg:border-l lg:border-white/8 lg:bg-[#070817] lg:p-3">
-            <section className="flex min-h-0 flex-1 flex-col bg-white/[0.03] p-0 lg:rounded-xl lg:border lg:border-white/8 lg:p-4">
+          <aside className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-3 pt-3 text-white lg:border-l lg:border-white/8 lg:bg-[#070817] lg:p-3">
+            <section className="flex min-h-0 flex-1 flex-col rounded-xl border border-white/8 bg-white/[0.03] p-3 lg:p-4">
+
               <div className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
                 <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
               </div>

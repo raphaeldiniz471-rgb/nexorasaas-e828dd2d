@@ -413,7 +413,7 @@ export async function generateSystemSpec(
     pages: (base.pages ?? []).map((p) => ({ slug: p.slug, title: p.title ?? p.slug, type: p.type, module: p.entity, sections: [] })),
     kpis: [], charts: [], integrations: [], uxNotes: "",
     // Design completo (16 chaves) — evita tela preta por defaults do renderer.
-    design: completeBlueprintDesign({ palette: "indigo", font: "sans", density: "comfortable", layout: "sidebar" }),
+    design: completeBlueprintDesign({ mood: "midnight", font: "sans", density: "comfortable", layout: "sidebar" }),
   };
   (base as unknown as { blueprint?: unknown }).blueprint = synth;
   const { composeUI } = await import("./ui-composer.server");

@@ -305,13 +305,13 @@ export function SystemRenderEngine(props: {
   const [resolvedDesign, setResolvedDesign] = useState<Record<string, string>>({});
   return (
     <PreviewPortalProvider container={portalNode}>
-      <div className="relative h-full w-full overflow-hidden">
+      <div className="relative h-full w-full overflow-x-hidden overflow-y-auto overscroll-contain pb-24 lg:pb-0">
         <SystemRenderEngineInner {...props} onDesignResolved={setResolvedDesign} />
         <div
           ref={setPortalNode as never}
           data-nx-preview-portal=""
           style={{ ...buildPreviewThemeStyle(resolvedDesign), background: "transparent" }}
-          className="absolute inset-0 z-10 pointer-events-none [&>*]:pointer-events-auto"
+          className="pointer-events-none absolute inset-0 z-10 [&>*]:pointer-events-auto"
           aria-hidden="false"
         />
       </div>

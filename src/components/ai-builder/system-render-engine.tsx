@@ -1336,6 +1336,9 @@ function SectionRenderer(p: RendererProps) {
   if (kind === "pagination") return null;
   if (kind === "auth-split")
     return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
+  // `filters` NUNCA é banner de landing — sempre controles de dados CRUD.
+  if (kind === "filters")
+    return <FiltersBlock section={section} entity={linkedEntity ?? p.entities[0]} records={p.records} query={p.query} setQuery={p.setQuery} primary={p.primary} />;
 
 
   if (/^kpi/.test(kind) || kind === "stats" || kind === "metrics")

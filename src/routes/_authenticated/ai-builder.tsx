@@ -192,17 +192,37 @@ export function BuilderPage() {
   const [sending, setSending] = useState(false);
   const [mobilePane, _setMobilePane] = useState<1 | 2>(1); // 1 chat · 2 preview
   const mobilePaneRef = useRef<1 | 2>(1);
+  const allowPreviewReasonRef = useRef<null | "user_click_visualize" | "user_click_publish_preview">(null);
   const setMobilePane: React.Dispatch<React.SetStateAction<1 | 2>> = (value) => {
     const next = typeof value === "function" ? (value as (p: 1 | 2) => 1 | 2)(mobilePaneRef.current) : value;
+    // Trava dura: só permite ir para Preview (2) via openPreview(reason).
+    if (next === 2 && allowPreviewReasonRef.current == null) {
+      tracePreview("setMobilePane:BLOCKED", {
+        from: mobilePaneRef.current,
+        to: next,
+        stack: new Error().stack?.split("\n").slice(1, 6).join(" | "),
+      });
+      return;
+    }
     tracePreview("setMobilePane", {
       from: mobilePaneRef.current,
       to: next,
+      reason: allowPreviewReasonRef.current,
       projectId: (typeof window !== "undefined" ? (window as unknown as { __nx_activeId?: string }).__nx_activeId : undefined) ?? null,
-      stack: new Error().stack?.split("\n").slice(1, 6).join(" | "),
     });
+    if (next === 2) allowPreviewReasonRef.current = null; // consome o token
     mobilePaneRef.current = next;
     _setMobilePane(next);
   };
+  const openPreview = (reason: "user_click_visualize" | "user_click_publish_preview") => {
+    if (reason !== "user_click_visualize" && reason !== "user_click_publish_preview") {
+      tracePreview("openPreview:invalid_reason", { reason });
+      return;
+    }
+    allowPreviewReasonRef.current = reason;
+    setMobilePane(2);
+  };
+
   const [publishOpen, setPublishOpen] = useState(false);
   const [slugInput, setSlugInput] = useState("");
   const [publishing, setPublishing] = useState(false);

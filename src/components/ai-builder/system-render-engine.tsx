@@ -289,14 +289,43 @@ const PAGE_SIZE = 8;
 
 type Bundle = Awaited<ReturnType<typeof getActiveSystemSpec>>;
 
-export function SystemRenderEngine({
+export function SystemRenderEngine(props: {
+  projectId: string;
+  initialBundle?: Bundle | null;
+  readOnly?: boolean;
+}) {
+  // Portal Root do preview: envolve toda a árvore num Provider e monta um
+  // div dedicado que herda os tokens da Preview Theme Bridge. Radix Portais
+  // (Dialog, Sheet, Dropdown, Popover, Tooltip, Select, Context Menu, Alert)
+  // usam esse container em vez de document.body — assim overlays herdam o
+  // Design System do projeto. Fora do preview o hook devolve `undefined` e
+  // o Radix retorna ao comportamento padrão (body).
+  const [portalNode, setPortalNode] = useState<HTMLElement | null>(null);
+  const [resolvedDesign, setResolvedDesign] = useState<Record<string, string>>({});
+  return (
+    <PreviewPortalProvider container={portalNode}>
+      <SystemRenderEngineInner {...props} onDesignResolved={setResolvedDesign} />
+      <div
+        ref={setPortalNode as never}
+        data-nx-preview-portal=""
+        style={buildPreviewThemeStyle(resolvedDesign)}
+        className="fixed inset-0 z-[100] pointer-events-none [&>*]:pointer-events-auto"
+        aria-hidden="false"
+      />
+    </PreviewPortalProvider>
+  );
+}
+
+function SystemRenderEngineInner({
   projectId,
   initialBundle,
   readOnly = false,
+  onDesignResolved,
 }: {
   projectId: string;
   initialBundle?: Bundle | null;
   readOnly?: boolean;
+  onDesignResolved?: (design: Record<string, string>) => void;
 }) {
   const fetchSpec = useServerFn(getActiveSystemSpec);
   const fireTransition = useServerFn(transitionRecordState);

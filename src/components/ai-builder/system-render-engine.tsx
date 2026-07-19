@@ -296,25 +296,40 @@ export function SystemRenderEngine(props: {
   initialBundle?: Bundle | null;
   readOnly?: boolean;
 }) {
-  // Portal Root do preview: envolve toda a árvore num Provider e monta um
-  // div dedicado que herda os tokens da Preview Theme Bridge. Radix Portais
-  // (Dialog, Sheet, Dropdown, Popover, Tooltip, Select, Context Menu, Alert)
-  // usam esse container em vez de document.body — assim overlays herdam o
-  // Design System do projeto. Fora do preview o hook devolve `undefined` e
-  // o Radix retorna ao comportamento padrão (body).
+  // Portal Root do preview: monta um <div> dedicado direto em document.body
+  // para que Radix Portais (Sheet, Dialog, Dropdown, Popover…) escapem de
+  // ancestrais transformados (ex.: MobileSwipePanes translada o painel via
+  // CSS `transform`, o que faz `position:fixed` referenciar o ancestral e
+  // jogar o Sheet para fora da tela). Os tokens do Design System do projeto
+  // são aplicados como inline style nesse container, então overlays herdam
+  // o tema. Fora do preview o hook devolve `undefined` e o Radix volta ao
+  // padrão (document.body direto).
   const [portalNode, setPortalNode] = useState<HTMLElement | null>(null);
   const [resolvedDesign, setResolvedDesign] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const el = document.createElement("div");
+    el.setAttribute("data-nx-preview-portal", "");
+    document.body.appendChild(el);
+    setPortalNode(el);
+    return () => {
+      setPortalNode((cur) => (cur === el ? null : cur));
+      el.remove();
+    };
+  }, []);
+  useEffect(() => {
+    if (!portalNode) return;
+    Object.assign(portalNode.style, buildPreviewThemeStyle(resolvedDesign) as CSSStyleDeclaration);
+    portalNode.style.background = "transparent";
+    portalNode.style.position = "fixed";
+    portalNode.style.inset = "0";
+    portalNode.style.pointerEvents = "none";
+    portalNode.style.zIndex = "60";
+  }, [portalNode, resolvedDesign]);
   return (
     <PreviewPortalProvider container={portalNode}>
       <div className="relative h-full w-full overflow-x-hidden overflow-y-auto overscroll-contain pb-24 lg:pb-0">
         <SystemRenderEngineInner {...props} onDesignResolved={setResolvedDesign} />
-        <div
-          ref={setPortalNode as never}
-          data-nx-preview-portal=""
-          style={{ ...buildPreviewThemeStyle(resolvedDesign), background: "transparent" }}
-          className="pointer-events-none absolute inset-0 z-10 [&>*]:pointer-events-auto"
-          aria-hidden="false"
-        />
       </div>
     </PreviewPortalProvider>
   );

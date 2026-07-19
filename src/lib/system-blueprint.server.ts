@@ -270,35 +270,44 @@ export function completeBlueprintDesign(d: Partial<BlueprintDesign> | null | und
   };
 }
 
-export function auditBlueprintDesign(d: Partial<BlueprintDesign> | null | undefined): string[] {
+// Etapa 4.4 — foreground automático por luminância (alinhado à Bridge)
+export function resolveForeground(color: string | undefined): string {
+  if (!isHex(color)) return "#ffffff";
+  return hexLuma(color) > 0.5 ? "#0f172a" : "#ffffff";
+}
+
+export type BlueprintDesignAudit = { missing: string[]; warnings: string[] };
+
+export function auditBlueprintDesignDetailed(d: Partial<BlueprintDesign> | null | undefined): BlueprintDesignAudit {
   const src = (d ?? {}) as Record<string, unknown>;
   const missing = DESIGN_KEYS.filter((k) => {
     const v = src[k];
     return v === undefined || v === null || v === "";
   }) as string[];
-  // Etapa 4.3 — auditoria de contraste (WCAG AA)
+  const warnings: string[] = [];
   const s = src as Partial<BlueprintDesign>;
   const check = (fg: string | undefined, bg: string | undefined, min: number, label: string) => {
     if (isHex(fg) && isHex(bg)) {
       const r = contrastRatio(fg, bg);
       if (r < min) {
         console.warn(`[blueprint] contrast warning: ${label} ratio=${r.toFixed(2)} (min ${min})`);
-        missing.push(`contrast:${label}`);
+        warnings.push(`contrast:${label}`);
       }
     }
   };
   check(s.text, s.background, 4.5, "text/background");
   check(s.textMuted, s.surface ?? s.background, 3.0, "textMuted/surface");
-  if (isHex(s.primary)) {
-    const pf = hexLuma(s.primary) > 0.5 ? "#0f172a" : "#ffffff";
-    check(pf, s.primary, 3.0, "primaryForeground/primary");
-  }
-  if (isHex(s.accent)) {
-    const af = hexLuma(s.accent) > 0.5 ? "#0f172a" : "#ffffff";
-    check(af, s.accent, 3.0, "accentForeground/accent");
-  }
-  return missing;
+  if (isHex(s.primary)) check(resolveForeground(s.primary), s.primary, 3.0, "primaryForeground/primary");
+  if (isHex(s.accent)) check(resolveForeground(s.accent), s.accent, 3.0, "accentForeground/accent");
+  if (missing.length > 0) console.warn(`[blueprint] missing design keys: ${missing.join(",")}`);
+  return { missing, warnings };
 }
+
+// Compat: retorna apenas as chaves ausentes (sem warnings de contraste).
+export function auditBlueprintDesign(d: Partial<BlueprintDesign> | null | undefined): string[] {
+  return auditBlueprintDesignDetailed(d).missing;
+}
+
 
 
 export async function planBlueprint(

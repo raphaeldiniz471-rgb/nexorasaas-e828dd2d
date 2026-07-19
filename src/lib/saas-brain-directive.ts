@@ -45,6 +45,21 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
     ],
   },
   {
+    id: "originality",
+    role: "Cada SaaS é um produto único — nunca reutilizar layout entre projetos do mesmo nicho.",
+    rules: [
+      "Proibido reaproveitar estrutura, dashboard, hierarquia de menus, abas/subabas, componentes, navegação ou identidade visual entre dois projetos apenas por compartilharem nicho.",
+      "Variar automaticamente: estrutura do dashboard, KPIs exibidos, disposição e tipos de gráficos, cards, widgets, navegação, layout das páginas.",
+      "Variar identidade visual: paleta, tipografia, ícones, espaçamentos, bordas, raios, sombras, estilo de formulários/tabelas/calendários.",
+      "Variar experiência: microinterações, animações, organização das informações.",
+      "Funcionalidades essenciais do nicho permanecem — apenas a apresentação é reinventada a cada geração.",
+      "Combinar referências dos melhores SaaS do mercado para gerar composições originais; nunca template repetido.",
+      "Usar semente/variação por projeto (mulberry32 já disponível) para garantir divergência determinística e auditável entre gerações.",
+      "Regra final: dois SaaS do mesmo nicho DEVEM diferir em arquitetura visual, UX e organização do sistema.",
+    ],
+  },
+
+  {
     id: "dashboard",
     role: "Dashboard inicial com indicadores reais do nicho, nunca genérico.",
     rules: [

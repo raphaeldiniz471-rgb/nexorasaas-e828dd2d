@@ -638,8 +638,16 @@ useEffect(() => {
   });
   const isSaasLike = !["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType);
   if (isSaasLike && !entered && landingPage) {
+    const interceptAuthLinks = (e: React.MouseEvent<HTMLDivElement>) => {
+      const a = (e.target as HTMLElement).closest("a");
+      if (!a) return;
+      const href = (a.getAttribute("href") || "").trim().toLowerCase();
+      if (href === "/signup" || href === "/cadastro" || href === "/register") { e.preventDefault(); setAuthMode("signup"); }
+      else if (href === "/login" || href === "/entrar" || href === "/signin") { e.preventDefault(); setAuthMode("login"); }
+      else if (href === "/recuperar-senha" || href === "/recovery" || href === "/reset") { e.preventDefault(); setAuthMode("login"); }
+    };
     return (
-      <>
+      <div onClickCapture={interceptAuthLinks} className="min-h-full">
         <SpecDrivenPublicShell
           projectName={projectName}
           niche={niche}
@@ -652,7 +660,7 @@ useEffect(() => {
           text={text}
           textMuted={textMuted}
           headerCta={
-            <div className="ml-auto flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2 justify-self-end">
               <button
                 onClick={() => setAuthMode("login")}
                 className="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-medium transition sm:px-4 sm:text-[13px] text-foreground"
@@ -666,24 +674,6 @@ useEffect(() => {
                 style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 6px 20px ${primary}55` }}
               >
                 Criar conta
-              </button>
-            </div>
-          }
-          heroCta={
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button
-                onClick={() => setAuthMode("signup")}
-                className="rounded-full px-6 py-3 text-sm font-semibold text-foreground"
-                style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 10px 30px ${primary}55` }}
-              >
-                Criar conta grátis
-              </button>
-              <button
-                onClick={() => setAuthMode("login")}
-                className="rounded-full px-6 py-3 text-sm font-medium"
-                style={{ color: text, border: `1px solid ${primary}55` }}
-              >
-                Entrar na conta
               </button>
             </div>
           }
@@ -705,9 +695,10 @@ useEffect(() => {
             onSubmit={() => { setAuthMode(null); setEntered(true); setView("dashboard"); }}
           />
         )}
-      </>
+      </div>
     );
   }
+
 
   // agrupa nav
 
@@ -1120,35 +1111,35 @@ function SpecDrivenPublicShell({
   const sectionLabels = pages.map((p) => p.title).filter(Boolean);
   return (
     <div className="min-h-full overflow-y-auto" style={style}>
-      <header className="sticky top-0 z-20 border-b border-border bg-background/40 px-5 py-3 backdrop-blur-2xl">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2">
-
-          <ExperienceNavSheet projectName={projectName} niche={niche} sections={sectionLabels} primary={primary} text={text} textMuted={textMuted} />
-          <div className="flex items-center gap-2.5">
-            <span className="inline-block h-6 w-6 rounded-lg shadow-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
-            <div className="text-sm font-semibold tracking-tight" style={{ color: text }}>{projectName}</div>
+      <header className="sticky top-0 z-20 border-b border-border bg-background/40 px-4 py-3 backdrop-blur-2xl sm:px-5">
+        <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <ExperienceNavSheet projectName={projectName} niche={niche} sections={sectionLabels} primary={primary} text={text} textMuted={textMuted} />
+            <span className="inline-block h-6 w-6 shrink-0 rounded-lg shadow-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
+            <div className="truncate text-sm font-semibold tracking-tight" style={{ color: text }}>{projectName}</div>
+            <nav className="ml-4 hidden min-w-0 items-center gap-1 text-[13px] md:flex" style={{ color: textMuted }}>
+              {pages.slice(0, 6).map((p) => {
+                const active = currentPage?.slug === p.slug;
+                return (
+                  <button
+                    key={p.slug}
+                    onClick={() => setView(p.slug.replace(/^\/+/, ""))}
+                    className="whitespace-nowrap rounded-full px-3.5 py-1.5 font-medium transition-all duration-200 hover:text-foreground"
+                    style={{
+                      background: active ? `linear-gradient(135deg, ${primary}33, ${accent}22)` : "transparent",
+                      color: active ? text : textMuted,
+                      border: active ? `1px solid ${primary}66` : "1px solid transparent",
+                      boxShadow: active ? `0 0 20px ${primary}33, inset 0 1px 0 rgba(255,255,255,.08)` : "none",
+                    }}
+                  >
+                    {p.title}
+                  </button>
+                );
+              })}
+            </nav>
           </div>
-          <nav className="ml-6 hidden flex-1 items-center gap-1 text-[13px] md:flex" style={{ color: textMuted }}>
-            {pages.slice(0, 6).map((p) => {
-              const active = currentPage?.slug === p.slug;
-              return (
-                <button
-                  key={p.slug}
-                  onClick={() => setView(p.slug.replace(/^\/+/, ""))}
-                  className="rounded-full px-3.5 py-1.5 font-medium transition-all duration-200 hover:text-foreground"
-                  style={{
-                    background: active ? `linear-gradient(135deg, ${primary}33, ${accent}22)` : "transparent",
-                    color: active ? text : textMuted,
-                    border: active ? `1px solid ${primary}66` : "1px solid transparent",
-                    boxShadow: active ? `0 0 20px ${primary}33, inset 0 1px 0 rgba(255,255,255,.08)` : "none",
-                  }}
-                >
-                  {p.title}
-                </button>
-              );
-            })}
-          </nav>
           {headerCta}
+
         </div>
       </header>
       <main className="mx-auto max-w-7xl space-y-16 px-5 pb-12 md:space-y-24 md:pb-20">

@@ -63,10 +63,11 @@ export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
   function onPointerDown(e: React.PointerEvent) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const width = wrapRef.current?.clientWidth ?? window.innerWidth;
-    const fromNavigationEdge = paneRef.current === 1
-      ? e.clientX >= width - EDGE_SWIPE_WIDTH
-      : e.clientX <= EDGE_SWIPE_WIDTH;
-    if (!fromNavigationEdge) return;
+    // Gesto habilitado APENAS para retornar do Preview (pane 2) ao Chat (pane 1),
+    // a partir da borda esquerda. Chat → Preview nunca é ativado por swipe —
+    // a aba Preview só abre via botão "Visualizar".
+    if (paneRef.current !== 2) return;
+    if (e.clientX > EDGE_SWIPE_WIDTH) return;
     widthRef.current = width;
     pointerId.current = e.pointerId;
     startX.current = e.clientX;

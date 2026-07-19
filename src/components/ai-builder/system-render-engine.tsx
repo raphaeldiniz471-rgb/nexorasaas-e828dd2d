@@ -942,7 +942,7 @@ function ExperienceNavSheet({ projectName, niche, sections, primary, text, textM
           <Menu className="h-5 w-5" />
         </button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-72 border-r border-border p-0" style={{ background: surfaceMuted, color: text }}>
+      <SheetContent side="left" className="w-72 border-r border-border bg-card p-0" style={{ color: text }}>
         <SheetHeader className="border-b border-border px-4 py-4 text-left">
           <div className="text-[10px] uppercase tracking-widest" style={{ color: textMuted }}>{niche || "Aplicação"}</div>
           <SheetTitle className="truncate text-sm font-semibold" style={{ color: text }}>{projectName}</SheetTitle>

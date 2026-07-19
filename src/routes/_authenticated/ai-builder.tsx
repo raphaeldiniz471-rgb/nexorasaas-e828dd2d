@@ -468,6 +468,8 @@ export function BuilderPage() {
     const t = text.trim();
     if (!t || sending) return;
     let projectId = activeId;
+    const isCreatingProject = !projectId;
+    if (isCreatingProject) setMobilePane(1);
     const savedProjectCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     const inferredCategory = inferPipelineCategory(t);
     let projectCategory: string | null =
@@ -524,6 +526,7 @@ export function BuilderPage() {
       toast.error((e as Error).message);
     } finally {
       setSending(false);
+      if (isCreatingProject) setMobilePane(1);
     }
   };
 

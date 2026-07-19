@@ -638,8 +638,16 @@ useEffect(() => {
   });
   const isSaasLike = !["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType);
   if (isSaasLike && !entered && landingPage) {
+    const interceptAuthLinks = (e: React.MouseEvent<HTMLDivElement>) => {
+      const a = (e.target as HTMLElement).closest("a");
+      if (!a) return;
+      const href = (a.getAttribute("href") || "").trim().toLowerCase();
+      if (href === "/signup" || href === "/cadastro" || href === "/register") { e.preventDefault(); setAuthMode("signup"); }
+      else if (href === "/login" || href === "/entrar" || href === "/signin") { e.preventDefault(); setAuthMode("login"); }
+      else if (href === "/recuperar-senha" || href === "/recovery" || href === "/reset") { e.preventDefault(); setAuthMode("login"); }
+    };
     return (
-      <>
+      <div onClickCapture={interceptAuthLinks} className="min-h-full">
         <SpecDrivenPublicShell
           projectName={projectName}
           niche={niche}
@@ -652,7 +660,7 @@ useEffect(() => {
           text={text}
           textMuted={textMuted}
           headerCta={
-            <div className="ml-auto flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2 justify-self-end">
               <button
                 onClick={() => setAuthMode("login")}
                 className="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-medium transition sm:px-4 sm:text-[13px] text-foreground"
@@ -666,24 +674,6 @@ useEffect(() => {
                 style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 6px 20px ${primary}55` }}
               >
                 Criar conta
-              </button>
-            </div>
-          }
-          heroCta={
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button
-                onClick={() => setAuthMode("signup")}
-                className="rounded-full px-6 py-3 text-sm font-semibold text-foreground"
-                style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 10px 30px ${primary}55` }}
-              >
-                Criar conta grátis
-              </button>
-              <button
-                onClick={() => setAuthMode("login")}
-                className="rounded-full px-6 py-3 text-sm font-medium"
-                style={{ color: text, border: `1px solid ${primary}55` }}
-              >
-                Entrar na conta
               </button>
             </div>
           }
@@ -705,9 +695,10 @@ useEffect(() => {
             onSubmit={() => { setAuthMode(null); setEntered(true); setView("dashboard"); }}
           />
         )}
-      </>
+      </div>
     );
   }
+
 
   // agrupa nav
 

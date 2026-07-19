@@ -1112,15 +1112,14 @@ function SpecDrivenPublicShell({
   return (
     <div className="min-h-full overflow-y-auto" style={style}>
       <header className="sticky top-0 z-20 border-b border-border bg-background/40 px-4 py-3 backdrop-blur-2xl sm:px-5">
-        <div className="mx-auto grid max-w-7xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
-
-
-          <ExperienceNavSheet projectName={projectName} niche={niche} sections={sectionLabels} primary={primary} text={text} textMuted={textMuted} />
-          <div className="flex items-center gap-2.5">
-            <span className="inline-block h-6 w-6 rounded-lg shadow-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
-            <div className="text-sm font-semibold tracking-tight" style={{ color: text }}>{projectName}</div>
+        <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <ExperienceNavSheet projectName={projectName} niche={niche} sections={sectionLabels} primary={primary} text={text} textMuted={textMuted} />
+            <span className="inline-block h-6 w-6 shrink-0 rounded-lg shadow-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
+            <div className="truncate text-sm font-semibold tracking-tight" style={{ color: text }}>{projectName}</div>
           </div>
           <nav className="ml-6 hidden flex-1 items-center gap-1 text-[13px] md:flex" style={{ color: textMuted }}>
+
             {pages.slice(0, 6).map((p) => {
               const active = currentPage?.slug === p.slug;
               return (

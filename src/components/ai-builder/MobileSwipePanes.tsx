@@ -173,15 +173,22 @@ export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
       </div>
       {/* Edge-swipe zone: garante gesto de voltar quando o preview (iframe) intercepta toques */}
       {pane === 2 && (
-        <div
-          aria-hidden
-          className="absolute inset-y-0 left-0 z-20"
-          style={{ width: 28, touchAction: "pan-y" }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={finish}
-          onPointerCancel={finish}
-        />
+        <>
+          <div
+            aria-hidden
+            className="absolute inset-y-0 left-0 z-20"
+            style={{ width: 72, touchAction: "pan-y" }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={finish}
+            onPointerCancel={finish}
+          />
+          {/* Afordância visual sutil (handle) para indicar o gesto de voltar ao chat */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-1 top-1/2 z-20 -translate-y-1/2 h-14 w-1 rounded-full bg-foreground/20"
+          />
+        </>
       )}
     </div>
   );

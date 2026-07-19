@@ -468,7 +468,10 @@ export function BuilderPage() {
     const t = text.trim();
     if (!t || sending) return;
     let projectId = activeId;
-    const isCreatingProject = !projectId;
+    const isCreatingProject =
+      !projectId ||
+      (!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec &&
+        (detail.data?.versions?.length ?? 0) === 0);
     if (isCreatingProject) setMobilePane(1);
     const savedProjectCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     const inferredCategory = inferPipelineCategory(t);
@@ -1123,7 +1126,9 @@ export function BuilderPage() {
               {/* Mobile: swipe fluído entre Chat e Preview */}
               <MobileSwipePanes
                 pane={mobilePane}
-                onChange={setMobilePane}
+                onChange={(pane) => {
+                  if (!sending) setMobilePane(pane);
+                }}
                 chat={ChatPanel}
                 preview={PreviewPanel}
               />

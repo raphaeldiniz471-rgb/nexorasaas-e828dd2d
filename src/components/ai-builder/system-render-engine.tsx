@@ -352,7 +352,7 @@ function SystemRenderEngineInner({
   const [authMode, setAuthMode] = useState<null | "login" | "signup">(null);
 
   const reload = async () => {
-    if (readOnly) return;
+    if (readOnly) { setLoading(false); return; }
     try { setBundle(await fetchSpec({ data: { projectId } })); }
     finally { setLoading(false); }
   };
@@ -377,9 +377,50 @@ useEffect(() => {
 }, [bundle?.spec?.id, (bundle?.spec as { needs_revalidation?: boolean } | undefined)?.needs_revalidation]);
 
 
+  // Constrói Page[] a partir de builder_pages + page_components (formato bruto).
+  const buildPagesFromRaw = (bp: Array<Record<string, unknown>>, pc: Array<Record<string, unknown>>): Page[] => {
+    const byPage = new Map<string, Section[]>();
+    for (const c of pc) {
+      const arr = byPage.get(c.page_id as string) ?? [];
+      const content = (c.content ?? {}) as Record<string, unknown>;
+      const styles = (c.styles ?? {}) as Record<string, unknown>;
+      const nestedProps = (content.props && typeof content.props === "object" && !Array.isArray(content.props))
+        ? (content.props as Record<string, unknown>)
+        : {};
+      const { props: _p, title: _t, data: _d, ...rest } = content;
+      arr.push({
+        kind: String(c.type),
+        title: typeof content.title === "string" ? (content.title as string) : undefined,
+        data: typeof content.data === "string" ? (content.data as string) : undefined,
+        props: { ...rest, ...nestedProps, ...(Object.keys(styles).length ? { styles } : {}) },
+      });
+      byPage.set(c.page_id as string, arr);
+    }
+    return bp.map((p) => {
+      const meta = (p.meta ?? {}) as Record<string, unknown>;
+      return {
+        slug: String(p.slug || "home"),
+        title: String(p.title || meta.title || p.slug || "Página"),
+        module: typeof meta.module === "string" ? (meta.module as string) : undefined,
+        entity: typeof meta.entity === "string" ? (meta.entity as string) : undefined,
+        type: typeof meta.type === "string" ? (meta.type as string) : undefined,
+        icon: typeof meta.icon === "string" ? (meta.icon as string) : undefined,
+        sections: byPage.get(p.id as string) ?? [],
+      };
+    });
+  };
+
   // Carregador da FONTE PRIMÁRIA: builder_pages + page_components.
+  // Em modo readOnly, hidrata a partir do bundle público (não usa supabase client).
   const loadDbPages = async () => {
-    if (readOnly) return;
+    if (readOnly) {
+      const raw = initialBundle as unknown as { builderPages?: unknown[]; pageComponents?: unknown[] } | null;
+      const bp = (raw?.builderPages ?? []) as Array<Record<string, unknown>>;
+      const pc = (raw?.pageComponents ?? []) as Array<Record<string, unknown>>;
+      if (!bp.length) { setDbPages(null); return; }
+      setDbPages(buildPagesFromRaw(bp, pc));
+      return;
+    }
     try {
       const { data: bp } = await supabase
         .from("builder_pages")
@@ -393,44 +434,13 @@ useEffect(() => {
         .select("page_id, type, content, styles, order_index")
         .in("page_id", ids)
         .order("order_index", { ascending: true });
-      const byPage = new Map<string, Section[]>();
-      for (const c of pc ?? []) {
-        const arr = byPage.get(c.page_id as string) ?? [];
-        const content = (c.content ?? {}) as Record<string, unknown>;
-        const styles = (c.styles ?? {}) as Record<string, unknown>;
-        // Achata `content.props` (formato original do manifest) para preservar
-        // image/items/cta/etc no nível esperado pelo renderer.
-        const nestedProps = (content.props && typeof content.props === "object" && !Array.isArray(content.props))
-          ? (content.props as Record<string, unknown>)
-          : {};
-        const { props: _p, title: _t, data: _d, ...rest } = content;
-        arr.push({
-          kind: String(c.type),
-          title: typeof content.title === "string" ? (content.title as string) : undefined,
-          data: typeof content.data === "string" ? (content.data as string) : undefined,
-          props: { ...rest, ...nestedProps, ...(Object.keys(styles).length ? { styles } : {}) },
-        });
-        byPage.set(c.page_id as string, arr);
-      }
-      const built: Page[] = bp.map((p) => {
-        const meta = (p.meta ?? {}) as Record<string, unknown>;
-        return {
-          slug: String(p.slug || "home"),
-          title: String(p.title || meta.title || p.slug || "Página"),
-          module: typeof meta.module === "string" ? (meta.module as string) : undefined,
-          entity: typeof meta.entity === "string" ? (meta.entity as string) : undefined,
-          type: typeof meta.type === "string" ? (meta.type as string) : undefined,
-          icon: typeof meta.icon === "string" ? (meta.icon as string) : undefined,
-          sections: byPage.get(p.id as string) ?? [],
-        };
-      });
-      setDbPages(built);
+      setDbPages(buildPagesFromRaw(bp as never, (pc ?? []) as never));
     } catch (e) {
       console.warn("[render-engine] loadDbPages falhou:", (e as Error).message);
       setDbPages(null);
     }
   };
-  useEffect(() => { void loadDbPages(); /* eslint-disable-next-line */ }, [projectId, readOnly]);
+  useEffect(() => { void loadDbPages(); /* eslint-disable-next-line */ }, [projectId, readOnly, initialBundle]);
 
   useEffect(() => {
     if (readOnly) return;

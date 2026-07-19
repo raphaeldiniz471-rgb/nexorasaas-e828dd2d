@@ -310,7 +310,7 @@ export function SystemRenderEngine(props: {
         <div
           ref={setPortalNode as never}
           data-nx-preview-portal=""
-          style={buildPreviewThemeStyle(resolvedDesign)}
+          style={{ ...buildPreviewThemeStyle(resolvedDesign), background: "transparent" }}
           className="absolute inset-0 z-10 pointer-events-none [&>*]:pointer-events-auto"
           aria-hidden="false"
         />

@@ -13,3 +13,4 @@ Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em
 - [SaaS Builder Brain](mem://features/saas-brain-directive) — diretriz funcional (identidade/dashboard/abas/features/entidades) + blueprints por nicho em src/lib/saas-brain-directive.ts, injetada no saas-pipeline
 - [SaaS Originality](mem://constraints/saas-originality) — proibido reutilizar layout/dashboard/identidade entre projetos do mesmo nicho; variar via mulberry32
 - [User Prompt Priority](mem://constraints/user-prompt-priority) — prompt do usuário é a maior prioridade; nicho/boas práticas/padrões Nexora ficam abaixo
+- [Niche Image Selection](mem://constraints/niche-image-selection) — proibido usar imagens genéricas; toda imagem deve refletir o nicho real e passar por validação de 4 perguntas

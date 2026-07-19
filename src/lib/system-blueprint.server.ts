@@ -191,6 +191,54 @@ function extractJson(text: string): string {
   return (m ? m[1] : text).trim();
 }
 
+/**
+ * Etapa 4.2 — completador determinístico do Design System.
+ * Garante que todo blueprint saia com as 16 chaves obrigatórias mesmo se a IA
+ * omitir alguma. Nunca sobrescreve valor válido — apenas preenche ausências.
+ */
+const DESIGN_KEYS = [
+  "mood","primary","secondary","accent","background","surface","surfaceMuted",
+  "text","textMuted","border","radius","spacing","typography","shadows",
+  "font","density","layout",
+] as const;
+function isHex(v: unknown): v is string { return typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v); }
+function pick<T>(v: unknown, fb: T): T { return (v !== undefined && v !== null && v !== "") ? (v as T) : fb; }
+export function completeBlueprintDesign(d: Partial<BlueprintDesign> | null | undefined): BlueprintDesign {
+  const src = (d ?? {}) as Partial<BlueprintDesign>;
+  const mood = pick(src.mood, "midnight");
+  const isLight = mood === "ivory" || mood === "sunset";
+  const primary = isHex(src.primary) ? src.primary : (isLight ? "#4f46e5" : "#6366f1");
+  const accent = isHex(src.accent) ? src.accent : (isLight ? "#0ea5e9" : "#22d3ee");
+  const background = isHex(src.background) ? src.background : isHex(src.surface) ? src.surface! : (isLight ? "#ffffff" : "#0a0b14");
+  const surface = isHex(src.surface) ? src.surface : background;
+  const surfaceMuted = isHex(src.surfaceMuted) ? src.surfaceMuted : (isLight ? "#f4f5fb" : "#0d0f1a");
+  const secondary = isHex(src.secondary) ? src.secondary : surfaceMuted;
+  const text = isHex(src.text) ? src.text : (isLight ? "#0f172a" : "#e2e8f0");
+  const textMuted = isHex(src.textMuted) ? src.textMuted : (isLight ? "#475569" : "#94a3b8");
+  const border = isHex(src.border) ? src.border : (isLight ? "#e2e8f0" : "#1f2937");
+  return {
+    mood,
+    primary, secondary, accent,
+    background, surface, surfaceMuted,
+    text, textMuted, border,
+    radius: pick(src.radius, "0.75rem"),
+    spacing: pick(src.spacing, "1rem"),
+    typography: pick(src.typography, "Inter, sans-serif"),
+    shadows: pick(src.shadows, isLight ? "0 8px 24px rgba(15,23,42,0.08)" : "0 10px 30px rgba(0,0,0,0.35)"),
+    font: pick(src.font, "sans"),
+    density: pick(src.density, "comfortable"),
+    layout: pick(src.layout, "sidebar"),
+  };
+}
+export function auditBlueprintDesign(d: Partial<BlueprintDesign> | null | undefined): string[] {
+  const src = (d ?? {}) as Record<string, unknown>;
+  return DESIGN_KEYS.filter((k) => {
+    const v = src[k];
+    return v === undefined || v === null || v === "";
+  });
+}
+
+
 export async function planBlueprint(
   prompt: string,
   userId: string,
@@ -262,6 +310,12 @@ export async function planBlueprint(
             const parsed = JSON.parse(extractJson(res.text)) as Blueprint;
             if (!parsed || !Array.isArray(parsed.modules)) throw new Error("BLUEPRINT_INVALID_SHAPE");
             if (!parsed.design) throw new Error("BLUEPRINT_MISSING_DESIGN");
+            // Etapa 4.2 — completa chaves ausentes via regra determinística e audita.
+            const missing = auditBlueprintDesign(parsed.design);
+            if (missing.length > 0) {
+              console.warn(`[blueprint] design incompleto (${missing.length}): ${missing.join(",")} — completando via fallback determinístico`);
+            }
+            parsed.design = completeBlueprintDesign(parsed.design);
             return parsed;
           } catch (e) {
             parseError = (e as Error).message;

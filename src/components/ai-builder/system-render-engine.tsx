@@ -648,7 +648,8 @@ useEffect(() => {
       else if (href === "/recuperar-senha" || href === "/recovery" || href === "/reset") { e.preventDefault(); setAuthMode("login"); }
     };
     return (
-      <div onClickCapture={interceptAuthLinks} className="contents">
+      <div onClickCapture={interceptAuthLinks}>
+
 
         <SpecDrivenPublicShell
           projectName={projectName}

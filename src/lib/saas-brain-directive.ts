@@ -17,6 +17,7 @@ export type SaasBrainRule = {
     | "user_prompt_priority"
     | "identity"
     | "originality"
+    | "images"
     | "dashboard"
     | "structure"
     | "tabs"
@@ -72,6 +73,22 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
       "Regra final: dois SaaS do mesmo nicho DEVEM diferir em arquitetura visual, UX e organização do sistema.",
     ],
   },
+  {
+    id: "images",
+    role: "Seleção inteligente de imagens por nicho — proibido usar imagens genéricas ou descontextualizadas.",
+    rules: [
+      "Antes de escolher qualquer imagem, identificar o nicho do projeto e gerar lista de elementos visuais esperados para o segmento.",
+      "Exemplos de vocabulário visual por nicho: Odontologia → dentistas, consultórios odontológicos, pacientes em atendimento, equipamentos, radiografias, implantes, sorrisos saudáveis, higiene bucal; Clínica médica → médicos, consultórios, exames, estetoscópios, pacientes, hospitais; Academia → treino, musculação, equipamentos fitness, personal trainers, exercícios; Restaurante → pratos reais, chefs, cozinha profissional, ambiente gastronômico; Veterinária → veterinários, animais, consultas, clínicas; Psicologia → consultórios acolhedores, terapeutas, atendimento humanizado, bem-estar; Imobiliária → casas, apartamentos, corretores, visitas a imóveis.",
+      "Preferir imagens que representem situações reais do nicho a imagens abstratas, decorativas ou meramente estéticas.",
+      "Respeitar identidade visual do projeto (paleta, mood, tom) e transmitir profissionalismo.",
+      "Validar cada imagem antes de finalizar respondendo: (1) representa claramente o nicho? (2) um cliente do segmento reconheceria imediatamente seu negócio? (3) reforça a proposta de valor? (4) existe imagem mais adequada?",
+      "Se qualquer resposta for negativa, substituir automaticamente a imagem por uma alternativa mais alinhada ao nicho.",
+      "Proibido finalizar o projeto com imagens incompatíveis com o nicho solicitado pelo usuário — bloquear entrega até correção.",
+      "Aplicar a regra a hero, features, depoimentos, cards, seções, dashboards ilustrativos, criativos e qualquer superfície visual do SaaS.",
+    ],
+  },
+
+
 
   {
     id: "dashboard",

@@ -54,14 +54,27 @@ export const Route = createFileRoute("/api/public/system-bundle/$projectId")({
           .maybeSingle();
         if (!spec) return json({ error: "no_spec" }, 404);
 
-        const [{ data: entities }, { data: states }, { data: flows }, { data: records }, { data: roles }, { data: permissions }] = await Promise.all([
+        const [{ data: entities }, { data: states }, { data: flows }, { data: records }, { data: roles }, { data: permissions }, { data: builderPages }] = await Promise.all([
           supabaseAdmin.from("system_entities").select("*").eq("spec_id", spec.id).order("order_index"),
           supabaseAdmin.from("system_states").select("*").eq("spec_id", spec.id),
           supabaseAdmin.from("system_flows").select("*").eq("spec_id", spec.id),
           supabaseAdmin.from("system_records").select("*").eq("spec_id", spec.id).order("order_index"),
           supabaseAdmin.from("system_roles").select("*").eq("spec_id", spec.id),
           supabaseAdmin.from("system_permissions").select("*").eq("spec_id", spec.id),
+          supabaseAdmin.from("builder_pages").select("id, slug, title, order_index, meta").eq("project_id", params.projectId).order("order_index", { ascending: true }),
         ]);
+
+        // Componentes materializados por página (fonte primária do renderer).
+        let pageComponents: unknown[] = [];
+        if (builderPages && builderPages.length > 0) {
+          const ids = builderPages.map((p) => p.id as string);
+          const { data: pc } = await supabaseAdmin
+            .from("page_components")
+            .select("page_id, type, content, styles, order_index")
+            .in("page_id", ids)
+            .order("order_index", { ascending: true });
+          pageComponents = pc ?? [];
+        }
 
         return json({
           spec,
@@ -71,6 +84,8 @@ export const Route = createFileRoute("/api/public/system-bundle/$projectId")({
           records: records ?? [],
           roles: roles ?? [],
           permissions: permissions ?? [],
+          builderPages: builderPages ?? [],
+          pageComponents,
         });
       },
     },

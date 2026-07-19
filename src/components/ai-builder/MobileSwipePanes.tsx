@@ -12,16 +12,16 @@ interface Props {
 // Curva premium (ease-out expo-like) para o snap final.
 const SNAP_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 const SNAP_MS = 320;
-// Ativa o gesto só depois de um arrasto claro, evitando trocas acidentais.
-const START_THRESHOLD = 16;
-// Exige > ~1/3 da largura para trocar de painel.
-const COMMIT_RATIO = 0.34;
+// Ativa o gesto após um arrasto curto — resposta imediata como no Lovable.
+const START_THRESHOLD = 8;
+// Exige ~25% da largura para trocar de painel.
+const COMMIT_RATIO = 0.25;
 // Velocidade mínima (px/ms) para trocar com flick rápido.
-const COMMIT_VELOCITY = 0.65;
+const COMMIT_VELOCITY = 0.4;
 // Resistência nas bordas (quando arrasta além do primeiro/último).
 const OVERSCROLL_RESIST = 0.28;
 // Só assume horizontal quando dx supera dy por essa razão (reduz falso-positivo).
-const HORIZONTAL_BIAS = 1.4;
+const HORIZONTAL_BIAS = 1.15;
 
 export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -173,15 +173,22 @@ export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
       </div>
       {/* Edge-swipe zone: garante gesto de voltar quando o preview (iframe) intercepta toques */}
       {pane === 2 && (
-        <div
-          aria-hidden
-          className="absolute inset-y-0 left-0 z-20"
-          style={{ width: 28, touchAction: "pan-y" }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={finish}
-          onPointerCancel={finish}
-        />
+        <>
+          <div
+            aria-hidden
+            className="absolute inset-y-0 left-0 z-20"
+            style={{ width: 72, touchAction: "pan-y" }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={finish}
+            onPointerCancel={finish}
+          />
+          {/* Afordância visual sutil (handle) para indicar o gesto de voltar ao chat */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-1 top-1/2 z-20 -translate-y-1/2 h-14 w-1 rounded-full bg-foreground/20"
+          />
+        </>
       )}
     </div>
   );

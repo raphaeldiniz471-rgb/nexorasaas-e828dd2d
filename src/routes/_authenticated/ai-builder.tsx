@@ -420,11 +420,14 @@ export function BuilderPage() {
     if (openedProjectFromUrl.current || typeof window === "undefined") return;
     openedProjectFromUrl.current = true;
     const projectId = new URLSearchParams(window.location.search).get("project") || sessionStorage.getItem("nexora:builder:active-project");
-    if (!projectId) return;
+    if (!projectId) {
+      persistenceReady.current = true;
+      return;
+    }
     setActiveId(projectId);
     setInternalView(null);
     setShowHome(false);
-    setMobilePane(sessionStorage.getItem("nexora:builder:mobile-pane") === "2" ? 2 : 1);
+    setMobilePane(1);
     if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
@@ -437,10 +440,6 @@ export function BuilderPage() {
     if (activeId) sessionStorage.setItem("nexora:builder:active-project", activeId);
     else sessionStorage.removeItem("nexora:builder:active-project");
   }, [activeId]);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") sessionStorage.setItem("nexora:builder:mobile-pane", String(mobilePane));
-  }, [mobilePane]);
 
   const resetToNewSite = () => {
     setActiveId(null);
@@ -480,6 +479,7 @@ export function BuilderPage() {
       // Essa corrida era a causa do CategoryGate reaparecer e do SaaS não gerar o SystemSpec.
       projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? projectCategory ?? null;
       setActiveId(projectId);
+      sessionStorage.setItem("nexora:builder:active-project", projectId);
       await qc.invalidateQueries({ queryKey: ["aib-projects"] });
     } else if (projectCategory && projectCategory !== savedProjectCategory) {
       await setCategoryFn({ data: { id: projectId, category: projectCategory } });

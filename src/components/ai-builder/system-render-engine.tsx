@@ -1117,29 +1117,29 @@ function SpecDrivenPublicShell({
             <ExperienceNavSheet projectName={projectName} niche={niche} sections={sectionLabels} primary={primary} text={text} textMuted={textMuted} />
             <span className="inline-block h-6 w-6 shrink-0 rounded-lg shadow-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
             <div className="truncate text-sm font-semibold tracking-tight" style={{ color: text }}>{projectName}</div>
+            <nav className="ml-4 hidden min-w-0 items-center gap-1 text-[13px] md:flex" style={{ color: textMuted }}>
+              {pages.slice(0, 6).map((p) => {
+                const active = currentPage?.slug === p.slug;
+                return (
+                  <button
+                    key={p.slug}
+                    onClick={() => setView(p.slug.replace(/^\/+/, ""))}
+                    className="whitespace-nowrap rounded-full px-3.5 py-1.5 font-medium transition-all duration-200 hover:text-foreground"
+                    style={{
+                      background: active ? `linear-gradient(135deg, ${primary}33, ${accent}22)` : "transparent",
+                      color: active ? text : textMuted,
+                      border: active ? `1px solid ${primary}66` : "1px solid transparent",
+                      boxShadow: active ? `0 0 20px ${primary}33, inset 0 1px 0 rgba(255,255,255,.08)` : "none",
+                    }}
+                  >
+                    {p.title}
+                  </button>
+                );
+              })}
+            </nav>
           </div>
-          <nav className="ml-6 hidden flex-1 items-center gap-1 text-[13px] md:flex" style={{ color: textMuted }}>
-
-            {pages.slice(0, 6).map((p) => {
-              const active = currentPage?.slug === p.slug;
-              return (
-                <button
-                  key={p.slug}
-                  onClick={() => setView(p.slug.replace(/^\/+/, ""))}
-                  className="rounded-full px-3.5 py-1.5 font-medium transition-all duration-200 hover:text-foreground"
-                  style={{
-                    background: active ? `linear-gradient(135deg, ${primary}33, ${accent}22)` : "transparent",
-                    color: active ? text : textMuted,
-                    border: active ? `1px solid ${primary}66` : "1px solid transparent",
-                    boxShadow: active ? `0 0 20px ${primary}33, inset 0 1px 0 rgba(255,255,255,.08)` : "none",
-                  }}
-                >
-                  {p.title}
-                </button>
-              );
-            })}
-          </nav>
           {headerCta}
+
         </div>
       </header>
       <main className="mx-auto max-w-7xl space-y-16 px-5 pb-12 md:space-y-24 md:pb-20">

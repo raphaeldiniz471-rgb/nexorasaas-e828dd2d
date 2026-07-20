@@ -428,6 +428,74 @@ export function auditProjectCompleteness(spec: unknown): CompletenessReport {
     }
   }
 
+  // 7) Auth pages / Dashboard obrigatórios ----------------------------
+  const hasLogin = pages.some((p) => /login|entrar|sign[-_ ]?in/i.test(s(p.slug)));
+  const hasSignup = pages.some((p) => /signup|sign[-_ ]?up|cadastro|criar[-_ ]?conta|register/i.test(s(p.slug)));
+  const hasRecovery = pages.some((p) => /recover|reset|esqueci|forgot/i.test(s(p.slug)));
+  const hasDashboard = pages.some((p) => lc(p.type) === "dashboard");
+  const kind = lc((specObj as { systemType?: string; kind?: string }).systemType ?? (specObj as { kind?: string }).kind);
+  const isSaaS = kind === "saas" || pages.length > 3;
+  if (isSaaS) {
+    for (const [ok, name] of [[hasLogin, "login"], [hasSignup, "signup"], [hasRecovery, "recovery"]] as const) {
+      if (!ok) findings.push(findingOf(COMPLETENESS_CODES.MISSING_AUTH_PAGE, {
+        message: `Página de auth "${name}" ausente`, severity: "high",
+        cause: "SaaS 3-layers exige marketing + auth + product",
+      }));
+    }
+    if (!hasDashboard) findings.push(findingOf(COMPLETENESS_CODES.MISSING_DASHBOARD, {
+      message: "Nenhuma página type=dashboard encontrada",
+    }));
+  }
+
+  // 8) CRUD sub-parts + duplicatas por página -------------------------
+  for (const page of pages) {
+    const slug = lc(page.slug);
+    const sections = asArr(page.sections);
+    const kindCount = new Map<string, number>();
+    for (const sec of sections) {
+      const k = lc(sec.kind);
+      kindCount.set(k, (kindCount.get(k) ?? 0) + 1);
+      if (TABLE_KIND_RE.test(k)) {
+        const props = (sec.props as Loose | undefined) ?? {};
+        if (!props.search && !props.searchable) {
+          findings.push(findingOf(COMPLETENESS_CODES.CRUD_MISSING_SEARCH, {
+            page: slug, component: k, severity: "medium",
+            message: `Tabela em "${slug}" sem busca`,
+          }));
+        }
+        if (!props.pagination && !props.paginated && !props.pageSize) {
+          findings.push(findingOf(COMPLETENESS_CODES.CRUD_MISSING_PAGINATION, {
+            page: slug, component: k, severity: "low",
+            message: `Tabela em "${slug}" sem paginação`,
+          }));
+        }
+        const hasFiltersSibling = sections.some((s2) => lc(s2.kind) === "filters");
+        if (!hasFiltersSibling && !props.filters) {
+          findings.push(findingOf(COMPLETENESS_CODES.CRUD_MISSING_FILTERS, {
+            page: slug, component: k, severity: "low",
+            message: `Tabela em "${slug}" sem filtros`,
+          }));
+        }
+        const actions = [...asArr(props.rowActions), ...asArr(props.actions)];
+        const del = actions.find((a) => /delete|excluir|remover/i.test(s(a.label ?? a.action ?? a.id)));
+        if (del && !del.confirm && !del.confirmDelete) {
+          findings.push(findingOf(COMPLETENESS_CODES.CRUD_MISSING_DELETE_CONFIRM, {
+            page: slug, component: k, severity: "medium",
+            message: `Ação "excluir" em "${slug}" sem confirmação`,
+          }));
+        }
+      }
+    }
+    for (const [k, n] of kindCount) {
+      if (n > 1 && /^(hero|kpi-grid|filters|page-header|cta-final|footer|dashboard)$/.test(k)) {
+        findings.push(findingOf(COMPLETENESS_CODES.DUPLICATE_SECTION, {
+          page: slug, component: k, severity: "medium",
+          message: `Seção "${k}" duplicada (${n}x) em "${slug}"`,
+        }));
+      }
+    }
+  }
+
   // ----- Consolidação -------------------------------------------------
   const criticals = findings.filter((f) => BLOCKING.has(f.code));
   const errorCode = criticals[0]?.code ?? null;

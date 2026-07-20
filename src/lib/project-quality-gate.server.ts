@@ -394,6 +394,16 @@ export function evaluateProjectQualityGate(
     }
   }
 
+
+  // 8) auditProjectCompleteness — última barreira antes da materialização.
+  const completenessReport = auditProjectCompleteness(specObj);
+  if (!blockedBy && completenessReport.status === "BLOCK_DELIVERY") {
+    blockedBy = "auditCompleteness";
+    errorCode = completenessReport.errorCode ?? "BLOCK_DELIVERY";
+    reasons.push(...completenessReport.criticalErrors.slice(0, 8));
+  }
+  console.log(formatCompletenessReport(completenessReport));
+
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
     blockedBy = "diagnoseCreator";
     errorCode = "BLUEPRINT_INCOMPLETE";
@@ -412,6 +422,7 @@ export function evaluateProjectQualityGate(
     auditRender: renderReport,
     auditUI: uiReport,
     auditRuntime: runtimeReport,
+    auditCompleteness: completenessReport,
     diagnostic,
   };
 }

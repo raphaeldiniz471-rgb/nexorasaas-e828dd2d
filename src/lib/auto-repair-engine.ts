@@ -90,19 +90,35 @@ export function applyRepair(
   plan: RepairPlan,
 ): Record<string, unknown> {
   if (!plan.repairable) return spec;
-  const pack = detectNiche(prompt);
-  if (!pack) return spec;
 
   let out: Record<string, unknown> = { ...spec };
 
-  if (plan.stages.includes("project")) {
-    const rebuilt = renderProjectFromNiche(pack);
-    out = { ...out, ...rebuilt };
+  const pack = detectNiche(prompt);
+  if (pack) {
+    if (plan.stages.includes("project")) {
+      const rebuilt = renderProjectFromNiche(pack);
+      out = { ...out, ...rebuilt };
+    }
+    if (plan.stages.includes("ui")) {
+      const ui = renderUIBlueprint(pack, out as never);
+      out = { ...out, ...(ui as unknown as Record<string, unknown>) };
+    }
   }
-  if (plan.stages.includes("ui")) {
-    const ui = renderUIBlueprint(pack, out as never);
-    out = { ...out, ...(ui as unknown as Record<string, unknown>) };
+
+  // Reparo determinístico dos findings de completude (não depende de nicho).
+  try {
+    // dynamic import evita ciclo com quality-gate
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { auditProjectCompleteness, autoRepairCompleteness } =
+      require("./project-completeness-auditor.server") as typeof import("./project-completeness-auditor.server");
+    const report = auditProjectCompleteness(out);
+    const { spec: repaired, fixed } = autoRepairCompleteness(out, report);
+    if (fixed.length) console.log(`[auto-repair] completeness fixes: ${fixed.join(",")}`);
+    out = repaired;
+  } catch (e) {
+    console.warn("[auto-repair] completeness pass falhou:", (e as Error).message);
   }
+
   // runtime é apenas revalidação; não muta spec.
   return out;
 }

@@ -20,6 +20,7 @@ export type SaasBrainRule = {
     | "originality"
     | "images"
     | "dashboard"
+    | "dashboard_reference"
     | "structure"
     | "tabs"
     | "niche_features"

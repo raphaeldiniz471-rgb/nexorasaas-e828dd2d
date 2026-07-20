@@ -6,6 +6,7 @@
 import { detectNiche } from "./niche-library.server";
 import { renderProjectFromNiche } from "./project-render-engine";
 import { renderUIBlueprint } from "./project-ui-blueprint";
+import { auditProjectCompleteness, autoRepairCompleteness } from "./project-completeness-auditor.server";
 import type { QualityGateResult } from "./project-quality-gate.server";
 
 export type PipelineStage =

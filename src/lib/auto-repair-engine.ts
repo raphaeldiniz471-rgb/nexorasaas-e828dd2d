@@ -79,7 +79,7 @@ export function planRepair(result: QualityGateResult): RepairPlan {
   if (["EMPTY_STATE_MISSING", "BROKEN_MENU"].includes(code)) {
     stages.add("runtime");
   }
-  if (["BLUEPRINT_MANIFEST_MISMATCH", "MISSING_EMPTY_STATE", "PLACEHOLDER_CONTENT", "TODO_STUB_MOCK", "ENTITY_WITHOUT_SEED"].includes(code)) {
+  if (["BLUEPRINT_MANIFEST_MISMATCH", "MISSING_EMPTY_STATE", "PLACEHOLDER_CONTENT", "TODO_STUB_MOCK", "ENTITY_WITHOUT_SEED", "CRUD_MISSING_SEARCH", "CRUD_MISSING_PAGINATION", "CRUD_MISSING_FILTERS", "CRUD_MISSING_DELETE_CONFIRM", "DUPLICATE_SECTION"].includes(code)) {
     stages.add("ui"); stages.add("runtime");
   }
   reasons.push(`repair:${code} → ${[...stages].join(",")}`);

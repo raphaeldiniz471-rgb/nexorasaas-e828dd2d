@@ -15,3 +15,4 @@ Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em
 - [User Prompt Priority](mem://constraints/user-prompt-priority) — prompt do usuário é a maior prioridade; nicho/boas práticas/padrões Nexora ficam abaixo
 - [Niche Image Selection](mem://constraints/niche-image-selection) — proibido usar imagens genéricas; toda imagem deve refletir o nicho real e passar por validação de 4 perguntas
 - [SaaS Engineering Completeness](mem://constraints/saas-engineering-completeness) — todo SaaS = produto de produção completo, sem TODOs/stubs; stack, arquitetura, segurança e integrações obrigatórias
+- [Dashboard Reference Standard](mem://features/dashboard-reference-standard) — padrão oficial permanente de dashboards (arquitetura, KPIs, gráficos, owner+user, desktop≠mobile, 11 critérios de validação); refs em src/assets/dashboard-references/

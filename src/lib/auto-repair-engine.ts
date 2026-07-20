@@ -162,6 +162,17 @@ export function applyRepair(
     console.warn("[auto-repair] functional pass falhou:", (e as Error).message);
   }
 
+  // Reparo empresarial (Etapa 5.2).
+  try {
+    const ereport = runEnterpriseGate(out);
+    const { spec: fixedSpec, fixed } = autoRepairEnterprise(out, ereport);
+    if (fixed.length) console.log(`[auto-repair] enterprise fixes: ${fixed.join(",")}`);
+    out = fixedSpec;
+  } catch (e) {
+    console.warn("[auto-repair] enterprise pass falhou:", (e as Error).message);
+  }
+
   // runtime é apenas revalidação; não muta spec.
   return out;
 }
+

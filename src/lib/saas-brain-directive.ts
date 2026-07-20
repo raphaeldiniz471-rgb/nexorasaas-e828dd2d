@@ -106,17 +106,23 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
 
 
   {
-    id: "dashboard",
-    role: "Dashboard inicial com indicadores reais do nicho, nunca genérico.",
+    id: "dashboard_reference",
+    role: "Padrão oficial permanente de qualidade para dashboards — inspirado nas referências integradas (CRM, Fitness, Financeiro, Veterinária, Geral). Inspiração, nunca cópia.",
     rules: [
-      "KPIs, gráficos, alertas, atalhos e resumo operacional específicos do segmento.",
-      "Academia → alunos ativos, frequência, planos, inadimplência, evolução, receita.",
-      "Odontologia → pacientes, consultas, tratamentos, faturamento, retornos.",
-      "CRM → leads, oportunidades, vendas, conversão, pipeline.",
-      "ERP → faturamento, estoque, compras, financeiro, fluxo de caixa.",
-      "Proibido dashboard vazio, decorativo ou reutilizado entre nichos diferentes.",
+      "Cada dashboard deve atingir o mesmo NÍVEL de organização, hierarquia visual, sofisticação e usabilidade das referências integradas — sem replicar layout, cores, textos ou estrutura literalmente.",
+      "Arquitetura obrigatória: sidebar organizada por módulos (com logo/marca do nicho + plano/status no rodapé + perfil do usuário), cabeçalho limpo com saudação/título + busca global + ações rápidas + notificações + data range/filtros, faixa de KPIs no topo (4-6 cards com ícone colorido, valor, delta vs período), área central com gráficos (linha/área para tendência + donut/pie para distribuição + barras para comparativo) + painel lateral de próximas ações/atividades/alertas, seção inferior com tabelas profissionais + listas top-N + metas com progresso.",
+      "Hierarquia visual extremamente clara: KPIs > Gráficos principais > Painéis auxiliares > Tabelas > Metas/atalhos. Espaçamento consistente (grid 4/8px), componentes perfeitamente alinhados, sem poluição visual.",
+      "Cada nicho possui identidade e organização próprias — Academia (alunos, check-ins, planos, receita, retenção, próximas aulas), Odontologia (agenda, pacientes, tratamentos, convênios, retornos), Veterinária (consultas, animais, distribuição por espécie, próximas consultas, estoque, alertas de vacina), CRM (funil por estágio, leads, oportunidades, ticket médio, atividades), Financeiro (receita, despesa, lucro, margem, fluxo de caixa, contas a receber, metas), Restaurante (pedidos, mesas, cozinha, delivery), Clínica (agenda, pacientes, exames), ERP (compras, vendas, estoque, fiscal), E-commerce (pedidos, produtos, conversão, canais). Nunca genérico.",
+      "Componentes obrigatórios com padrão premium: cards de KPI (ícone gradiente + rótulo + valor grande + delta com seta + sparkline opcional), gráficos com legenda clara, tabelas com header sticky/badges de status/ações contextuais, listas com avatar + título + subtítulo + timestamp/valor, barras de progresso para metas com % à direita, badges coloridos por status, atalhos rápidos ao final.",
+      "Estados: proibido inventar dados fictícios — usar dados reais ou seed determinístico; quando vazio, exibir empty state profissional (ilustração/ícone + título + descrição + CTA). Layout permanece premium mesmo vazio. Sempre implementar loading skeletons, error states e confirmações.",
+      "Duas experiências obrigatórias: (1) DASHBOARD DO PROPRIETÁRIO — visão geral do negócio, KPIs globais, gráficos, notificações, tarefas, atividades recentes, indicadores financeiros, usuários, permissões, configurações, auditoria, integrações, monitoramento; (2) DASHBOARD DO USUÁRIO FINAL — enxerga apenas o que lhe pertence, sem funções administrativas (ex.: Academia → meus treinos/evolução/frequência/pagamentos/avaliações; Veterinária → meus pets/consultas/vacinas/exames; Odontologia → tratamentos/agendamentos/documentos/pagamentos; CRM → minhas oportunidades/tarefas/metas).",
+      "Desktop vs Mobile — nunca reduzir o desktop. Desktop: aproveitamento máximo da largura, tabelas completas, gráficos maiores, múltiplos painéis simultâneos. Mobile: redesenhado especificamente — sidebar vira drawer, cards empilhados, tabelas adaptadas em lista, ações rápidas em FAB/bottom-nav, usabilidade com uma mão, tipografia e toque-alvos ampliados.",
+      "Qualidade mínima: comparável a Stripe, Linear, Notion, HubSpot, Salesforce, ClickUp, Monday, Asana, Shopify, Vercel, Framer — respeitando identidade exclusiva de cada nicho.",
+      "Validação automática antes de entregar: organização visual, hierarquia, alinhamento, responsividade desktop+tablet+mobile, acessibilidade (WCAG AA, contraste, foco visível, aria), coerência com o nicho, presença de todas as funcionalidades obrigatórias, consistência entre desktop e mobile, ausência de componentes genéricos, ausência de dados fictícios, qualidade equivalente às referências. Se qualquer critério falhar → reconstruir o dashboard automaticamente até atingir o padrão premium Nexora.",
+      "Proibido dashboard vazio decorativo, abas sem função, layout reutilizado entre nichos ou entre projetos distintos do mesmo nicho.",
     ],
   },
+
   {
     id: "structure",
     role: "Estrutura obrigatória presente em qualquer SaaS gerado.",

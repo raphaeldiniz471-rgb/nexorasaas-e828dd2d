@@ -40,6 +40,17 @@ export const REPAIRABLE_CODES = new Set<string>([
   "CRUD_MISSING_FILTERS",
   "CRUD_MISSING_DELETE_CONFIRM",
   "DUPLICATE_SECTION",
+  // Functional (project-functional-gate)
+  "BLANK_PAGE",
+  "UNSUPPORTED_SECTION_RUNTIME",
+  "INFINITE_LOADING",
+  "AUTH_FLOW_BROKEN",
+  "TABLE_EMPTY_UNEXPECTED",
+  "DASHBOARD_WIDGET_EMPTY",
+  "CRUD_ACTION_MISSING",
+  "KPI_INVALID",
+  "CHART_NO_DATA",
+  "BROKEN_MENU_NAV",
 ]);
 
 /** Códigos terminais: bloqueiam a entrega sem tentativa de reparo. */

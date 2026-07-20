@@ -513,8 +513,15 @@ export async function enforceQualityGateWithRepair(
   prompt: string,
   spec: unknown,
   category?: string,
-  maxIterations = 3,
-): Promise<{ result: QualityGateResult; spec: unknown; iterations: number; repairs: string[] }> {
+  maxIterations = 5,
+): Promise<{
+  result: QualityGateResult;
+  spec: unknown;
+  iterations: number;
+  repairs: string[];
+  enterpriseReport: EnterpriseTechnicalReport;
+  publishAllowed: boolean;
+}> {
   const { planRepair, applyRepair } = await import("./auto-repair-engine");
   let current = spec as Record<string, unknown>;
   const repairs: string[] = [];
@@ -528,6 +535,24 @@ export async function enforceQualityGateWithRepair(
     result = evaluateProjectQualityGate(prompt, current, category);
     i++;
   }
-  console.log(`[quality-gate] repair-loop iterations=${i} approved=${result.approved} repairs=${repairs.join("|")}`);
-  return { result, spec: current, iterations: i, repairs };
+  const enterpriseReport = generateEnterpriseTechnicalReport(result.auditEnterprise, {
+    repairsApplied: repairs,
+    iterations: i,
+  });
+  const publishAllowed = result.approved && isPublishAllowed(result.auditEnterprise);
+  console.log(
+    `[quality-gate] repair-loop iterations=${i} approved=${result.approved} publishAllowed=${publishAllowed} overall=${enterpriseReport.overall} repairs=${repairs.length}`,
+  );
+  return { result, spec: current, iterations: i, repairs, enterpriseReport, publishAllowed };
 }
+
+/**
+ * Guarda final: garante que o projeto atingiu padrão empresarial máximo
+ * antes de qualquer publicação. Lança QualityGateBlockedError se reprovar.
+ */
+export function assertPublishReady(result: QualityGateResult): void {
+  if (!result.approved || !isPublishAllowed(result.auditEnterprise)) {
+    throw new QualityGateBlockedError(result);
+  }
+}
+

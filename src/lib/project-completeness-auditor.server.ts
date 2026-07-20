@@ -581,6 +581,49 @@ export function autoRepairCompleteness(
     fixed.push("SCRUB_PLACEHOLDERS");
   }
 
+  // Autofix CRUD props (search / pagination / filters / confirmDelete)
+  const crudCodes = [
+    COMPLETENESS_CODES.CRUD_MISSING_SEARCH,
+    COMPLETENESS_CODES.CRUD_MISSING_PAGINATION,
+    COMPLETENESS_CODES.CRUD_MISSING_FILTERS,
+    COMPLETENESS_CODES.CRUD_MISSING_DELETE_CONFIRM,
+  ];
+  if (crudCodes.some((c) => findingsByCode.has(c))) {
+    const bp = asArr((specObj.blueprint as Loose | undefined)?.pages);
+    for (const page of bp) {
+      for (const sec of asArr(page.sections)) {
+        const k = lc(sec.kind);
+        if (!TABLE_KIND_RE.test(k)) continue;
+        sec.props = sec.props ?? {};
+        if (!sec.props.search) sec.props.search = true;
+        if (!sec.props.pagination) sec.props.pagination = true;
+        if (!sec.props.filters) sec.props.filters = [];
+        const actions = [...asArr(sec.props.rowActions), ...asArr(sec.props.actions)];
+        for (const a of actions) {
+          if (/delete|excluir|remover/i.test(s(a.label ?? a.action ?? a.id)) && !a.confirm) a.confirm = true;
+        }
+      }
+    }
+    fixed.push("INJECT_CRUD_DEFAULTS");
+  }
+
+  // Deduplica seções repetidas do mesmo kind
+  if (findingsByCode.has(COMPLETENESS_CODES.DUPLICATE_SECTION)) {
+    const bp = asArr((specObj.blueprint as Loose | undefined)?.pages);
+    const uniqKinds = new Set(["hero", "kpi-grid", "filters", "page-header", "cta-final", "footer", "dashboard"]);
+    for (const page of bp) {
+      const seen = new Set<string>();
+      page.sections = asArr(page.sections).filter((sec) => {
+        const k = lc(sec.kind);
+        if (!uniqKinds.has(k)) return true;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    }
+    fixed.push("DEDUPE_SECTIONS");
+  }
+
   return { spec: specObj, fixed };
 }
 

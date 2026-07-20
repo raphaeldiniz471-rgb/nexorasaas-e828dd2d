@@ -39,6 +39,14 @@ import {
   COMPLETENESS_CODES,
   type CompletenessReport,
 } from "./project-completeness-auditor.server";
+import {
+  runFunctionalGate,
+  autoRepairFunctional,
+  formatFunctionalReport,
+  FUNCTIONAL_CODES,
+  FUNCTIONAL_BLOCKING,
+  type FunctionalReport,
+} from "./project-functional-gate.server";
 
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",
@@ -85,6 +93,7 @@ export const BLOCKING_CODES = new Set<string>([
   "PERFORMANCE_FAILED",
   "DATABASE_INCONSISTENT",
   ...Object.values(COMPLETENESS_CODES),
+  ...FUNCTIONAL_BLOCKING,
 ]);
 
 
@@ -101,6 +110,7 @@ export type QualityGateResult = {
   auditUI: UIBlueprintAudit;
   auditRuntime: RuntimeAudit;
   auditCompleteness: CompletenessReport;
+  auditFunctional: FunctionalReport;
   diagnostic: DiagnosticReport;
 };
 
@@ -404,6 +414,15 @@ export function evaluateProjectQualityGate(
   }
   console.log(formatCompletenessReport(completenessReport));
 
+  // 9) runFunctionalGate — Etapa 5.1: simulação funcional determinística.
+  const functionalReport = runFunctionalGate(specObj);
+  if (!blockedBy && functionalReport.status === "BLOCK_DELIVERY") {
+    blockedBy = "auditFunctional";
+    errorCode = functionalReport.errorCode ?? "PAGE_RENDER_FAILED";
+    reasons.push(...functionalReport.criticalErrors.slice(0, 8));
+  }
+  console.log(formatFunctionalReport(functionalReport));
+
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
     blockedBy = "diagnoseCreator";
     errorCode = "BLUEPRINT_INCOMPLETE";
@@ -423,6 +442,7 @@ export function evaluateProjectQualityGate(
     auditUI: uiReport,
     auditRuntime: runtimeReport,
     auditCompleteness: completenessReport,
+    auditFunctional: functionalReport,
     diagnostic,
   };
 }

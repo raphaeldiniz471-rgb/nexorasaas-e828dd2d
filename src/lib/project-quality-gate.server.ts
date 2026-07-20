@@ -47,6 +47,13 @@ import {
   FUNCTIONAL_BLOCKING,
   type FunctionalReport,
 } from "./project-functional-gate.server";
+import {
+  runEnterpriseGate,
+  formatEnterpriseReport,
+  ENTERPRISE_BLOCKING,
+  type EnterpriseReport,
+} from "./project-enterprise-gate.server";
+
 
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",
@@ -94,6 +101,7 @@ export const BLOCKING_CODES = new Set<string>([
   "DATABASE_INCONSISTENT",
   ...Object.values(COMPLETENESS_CODES),
   ...FUNCTIONAL_BLOCKING,
+  ...ENTERPRISE_BLOCKING,
 ]);
 
 
@@ -111,6 +119,7 @@ export type QualityGateResult = {
   auditRuntime: RuntimeAudit;
   auditCompleteness: CompletenessReport;
   auditFunctional: FunctionalReport;
+  auditEnterprise: EnterpriseReport;
   diagnostic: DiagnosticReport;
 };
 
@@ -423,6 +432,15 @@ export function evaluateProjectQualityGate(
   }
   console.log(formatFunctionalReport(functionalReport));
 
+  // 10) runEnterpriseGate — Etapa 5.2: auditoria empresarial (arch/db/security/perf/…).
+  const enterpriseReport = runEnterpriseGate(specObj);
+  if (!blockedBy && enterpriseReport.status === "BLOCK_DELIVERY") {
+    blockedBy = "auditEnterprise";
+    errorCode = enterpriseReport.errorCode ?? "BLOCK_DELIVERY";
+    reasons.push(...enterpriseReport.criticalErrors.slice(0, 8));
+  }
+  console.log(formatEnterpriseReport(enterpriseReport));
+
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
     blockedBy = "diagnoseCreator";
     errorCode = "BLUEPRINT_INCOMPLETE";
@@ -443,9 +461,11 @@ export function evaluateProjectQualityGate(
     auditRuntime: runtimeReport,
     auditCompleteness: completenessReport,
     auditFunctional: functionalReport,
+    auditEnterprise: enterpriseReport,
     diagnostic,
   };
 }
+
 
 /** Wrapper que LANÇA QualityGateBlockedError quando reprovado. */
 export function enforceProjectQualityGate(

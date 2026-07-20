@@ -7,6 +7,7 @@ import { detectNiche } from "./niche-library.server";
 import { renderProjectFromNiche } from "./project-render-engine";
 import { renderUIBlueprint } from "./project-ui-blueprint";
 import { auditProjectCompleteness, autoRepairCompleteness } from "./project-completeness-auditor.server";
+import { runFunctionalGate, autoRepairFunctional } from "./project-functional-gate.server";
 import type { QualityGateResult } from "./project-quality-gate.server";
 
 export type PipelineStage =
@@ -137,17 +138,12 @@ export function applyRepair(
 
   // Reparo funcional (Etapa 5.1).
   try {
-    // Import estático seria ideal, mas evita ciclo — usamos require dinâmico ESM.
-    const mod = await import("./project-functional-gate.server");
-    const freport = mod.runFunctionalGate(out);
-    const { spec: fixedSpec, fixed } = mod.autoRepairFunctional(out, freport);
+    const freport = runFunctionalGate(out);
+    const { spec: fixedSpec, fixed } = autoRepairFunctional(out, freport);
     if (fixed.length) console.log(`[auto-repair] functional fixes: ${fixed.join(",")}`);
     out = fixedSpec;
   } catch (e) {
     console.warn("[auto-repair] functional pass falhou:", (e as Error).message);
-  }
-  } catch (e) {
-    console.warn("[auto-repair] completeness pass falhou:", (e as Error).message);
   }
 
   // runtime é apenas revalidação; não muta spec.

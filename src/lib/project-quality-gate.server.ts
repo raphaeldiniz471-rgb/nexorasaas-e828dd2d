@@ -459,3 +459,31 @@ export function enforceProjectQualityGate(
   );
   return result;
 }
+
+/**
+ * Executa evaluate → auto-repair → re-evaluate em loop até: aprovar,
+ * atingir maxIterations ou encontrar código não-reparável.
+ * Não lança — retorna o resultado final + o spec mutado + histórico.
+ */
+export async function enforceQualityGateWithRepair(
+  prompt: string,
+  spec: unknown,
+  category?: string,
+  maxIterations = 3,
+): Promise<{ result: QualityGateResult; spec: unknown; iterations: number; repairs: string[] }> {
+  const { planRepair, applyRepair } = await import("./auto-repair-engine");
+  let current = spec as Record<string, unknown>;
+  const repairs: string[] = [];
+  let result = evaluateProjectQualityGate(prompt, current, category);
+  let i = 0;
+  while (!result.approved && i < maxIterations) {
+    const plan = planRepair(result);
+    if (!plan.repairable) break;
+    current = applyRepair(prompt, current, plan);
+    repairs.push(...plan.reasons);
+    result = evaluateProjectQualityGate(prompt, current, category);
+    i++;
+  }
+  console.log(`[quality-gate] repair-loop iterations=${i} approved=${result.approved} repairs=${repairs.join("|")}`);
+  return { result, spec: current, iterations: i, repairs };
+}

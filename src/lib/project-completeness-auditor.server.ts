@@ -93,6 +93,13 @@ export const COMPLETENESS_CODES = {
   MISSING_PERMISSIONS: "MISSING_PERMISSIONS",
   ORPHAN_RELATION: "ORPHAN_RELATION",
   DATABASE_INCONSISTENT: "DATABASE_INCONSISTENT",
+  MISSING_AUTH_PAGE: "MISSING_AUTH_PAGE",
+  CRUD_MISSING_SEARCH: "CRUD_MISSING_SEARCH",
+  CRUD_MISSING_PAGINATION: "CRUD_MISSING_PAGINATION",
+  CRUD_MISSING_FILTERS: "CRUD_MISSING_FILTERS",
+  CRUD_MISSING_DELETE_CONFIRM: "CRUD_MISSING_DELETE_CONFIRM",
+  DUPLICATE_SECTION: "DUPLICATE_SECTION",
+  MISSING_DASHBOARD: "MISSING_DASHBOARD",
 } as const;
 
 const BLOCKING: ReadonlySet<string> = new Set([
@@ -109,6 +116,8 @@ const BLOCKING: ReadonlySet<string> = new Set([
   COMPLETENESS_CODES.BLUEPRINT_MANIFEST_MISMATCH,
   COMPLETENESS_CODES.ORPHAN_RELATION,
   COMPLETENESS_CODES.DATABASE_INCONSISTENT,
+  COMPLETENESS_CODES.MISSING_AUTH_PAGE,
+  COMPLETENESS_CODES.MISSING_DASHBOARD,
 ]);
 
 const REPAIR_SUGGESTION: Record<string, string> = {
@@ -132,6 +141,13 @@ const REPAIR_SUGGESTION: Record<string, string> = {
   [COMPLETENESS_CODES.MISSING_PERMISSIONS]: "Definir spec.permissions ou spec.roles.",
   [COMPLETENESS_CODES.ORPHAN_RELATION]: "Corrigir relations[].to para uma entidade existente.",
   [COMPLETENESS_CODES.DATABASE_INCONSISTENT]: "Garantir que toda entidade referenciada exista em spec.entities.",
+  [COMPLETENESS_CODES.MISSING_AUTH_PAGE]: "Adicionar página de auth (login/signup/recovery) em blueprint.pages.",
+  [COMPLETENESS_CODES.CRUD_MISSING_SEARCH]: "Habilitar props.search=true no bloco de tabela.",
+  [COMPLETENESS_CODES.CRUD_MISSING_PAGINATION]: "Habilitar props.pagination=true no bloco de tabela.",
+  [COMPLETENESS_CODES.CRUD_MISSING_FILTERS]: "Adicionar seção kind=filters ou props.filters na tabela.",
+  [COMPLETENESS_CODES.CRUD_MISSING_DELETE_CONFIRM]: "Habilitar props.confirmDelete=true na ação de excluir.",
+  [COMPLETENESS_CODES.DUPLICATE_SECTION]: "Remover seções repetidas do mesmo kind na mesma página.",
+  [COMPLETENESS_CODES.MISSING_DASHBOARD]: "Adicionar página type=dashboard no blueprint.",
 };
 
 function findingOf(code: string, extra: Partial<CompletenessFinding>): CompletenessFinding {
@@ -412,6 +428,74 @@ export function auditProjectCompleteness(spec: unknown): CompletenessReport {
     }
   }
 
+  // 7) Auth pages / Dashboard obrigatórios ----------------------------
+  const hasLogin = pages.some((p) => /login|entrar|sign[-_ ]?in/i.test(s(p.slug)));
+  const hasSignup = pages.some((p) => /signup|sign[-_ ]?up|cadastro|criar[-_ ]?conta|register/i.test(s(p.slug)));
+  const hasRecovery = pages.some((p) => /recover|reset|esqueci|forgot/i.test(s(p.slug)));
+  const hasDashboard = pages.some((p) => lc(p.type) === "dashboard");
+  const kind = lc((specObj as { systemType?: string; kind?: string }).systemType ?? (specObj as { kind?: string }).kind);
+  const isSaaS = kind === "saas" || pages.length > 3;
+  if (isSaaS) {
+    for (const [ok, name] of [[hasLogin, "login"], [hasSignup, "signup"], [hasRecovery, "recovery"]] as const) {
+      if (!ok) findings.push(findingOf(COMPLETENESS_CODES.MISSING_AUTH_PAGE, {
+        message: `Página de auth "${name}" ausente`, severity: "high",
+        cause: "SaaS 3-layers exige marketing + auth + product",
+      }));
+    }
+    if (!hasDashboard) findings.push(findingOf(COMPLETENESS_CODES.MISSING_DASHBOARD, {
+      message: "Nenhuma página type=dashboard encontrada",
+    }));
+  }
+
+  // 8) CRUD sub-parts + duplicatas por página -------------------------
+  for (const page of pages) {
+    const slug = lc(page.slug);
+    const sections = asArr(page.sections);
+    const kindCount = new Map<string, number>();
+    for (const sec of sections) {
+      const k = lc(sec.kind);
+      kindCount.set(k, (kindCount.get(k) ?? 0) + 1);
+      if (TABLE_KIND_RE.test(k)) {
+        const props = (sec.props as Loose | undefined) ?? {};
+        if (!props.search && !props.searchable) {
+          findings.push(findingOf(COMPLETENESS_CODES.CRUD_MISSING_SEARCH, {
+            page: slug, component: k, severity: "medium",
+            message: `Tabela em "${slug}" sem busca`,
+          }));
+        }
+        if (!props.pagination && !props.paginated && !props.pageSize) {
+          findings.push(findingOf(COMPLETENESS_CODES.CRUD_MISSING_PAGINATION, {
+            page: slug, component: k, severity: "low",
+            message: `Tabela em "${slug}" sem paginação`,
+          }));
+        }
+        const hasFiltersSibling = sections.some((s2) => lc(s2.kind) === "filters");
+        if (!hasFiltersSibling && !props.filters) {
+          findings.push(findingOf(COMPLETENESS_CODES.CRUD_MISSING_FILTERS, {
+            page: slug, component: k, severity: "low",
+            message: `Tabela em "${slug}" sem filtros`,
+          }));
+        }
+        const actions = [...asArr(props.rowActions), ...asArr(props.actions)];
+        const del = actions.find((a) => /delete|excluir|remover/i.test(s(a.label ?? a.action ?? a.id)));
+        if (del && !del.confirm && !del.confirmDelete) {
+          findings.push(findingOf(COMPLETENESS_CODES.CRUD_MISSING_DELETE_CONFIRM, {
+            page: slug, component: k, severity: "medium",
+            message: `Ação "excluir" em "${slug}" sem confirmação`,
+          }));
+        }
+      }
+    }
+    for (const [k, n] of kindCount) {
+      if (n > 1 && /^(hero|kpi-grid|filters|page-header|cta-final|footer|dashboard)$/.test(k)) {
+        findings.push(findingOf(COMPLETENESS_CODES.DUPLICATE_SECTION, {
+          page: slug, component: k, severity: "medium",
+          message: `Seção "${k}" duplicada (${n}x) em "${slug}"`,
+        }));
+      }
+    }
+  }
+
   // ----- Consolidação -------------------------------------------------
   const criticals = findings.filter((f) => BLOCKING.has(f.code));
   const errorCode = criticals[0]?.code ?? null;
@@ -495,6 +579,49 @@ export function autoRepairCompleteness(
       }
     }
     fixed.push("SCRUB_PLACEHOLDERS");
+  }
+
+  // Autofix CRUD props (search / pagination / filters / confirmDelete)
+  const crudCodes = [
+    COMPLETENESS_CODES.CRUD_MISSING_SEARCH,
+    COMPLETENESS_CODES.CRUD_MISSING_PAGINATION,
+    COMPLETENESS_CODES.CRUD_MISSING_FILTERS,
+    COMPLETENESS_CODES.CRUD_MISSING_DELETE_CONFIRM,
+  ];
+  if (crudCodes.some((c) => findingsByCode.has(c))) {
+    const bp = asArr((specObj.blueprint as Loose | undefined)?.pages);
+    for (const page of bp) {
+      for (const sec of asArr(page.sections)) {
+        const k = lc(sec.kind);
+        if (!TABLE_KIND_RE.test(k)) continue;
+        sec.props = sec.props ?? {};
+        if (!sec.props.search) sec.props.search = true;
+        if (!sec.props.pagination) sec.props.pagination = true;
+        if (!sec.props.filters) sec.props.filters = [];
+        const actions = [...asArr(sec.props.rowActions), ...asArr(sec.props.actions)];
+        for (const a of actions) {
+          if (/delete|excluir|remover/i.test(s(a.label ?? a.action ?? a.id)) && !a.confirm) a.confirm = true;
+        }
+      }
+    }
+    fixed.push("INJECT_CRUD_DEFAULTS");
+  }
+
+  // Deduplica seções repetidas do mesmo kind
+  if (findingsByCode.has(COMPLETENESS_CODES.DUPLICATE_SECTION)) {
+    const bp = asArr((specObj.blueprint as Loose | undefined)?.pages);
+    const uniqKinds = new Set(["hero", "kpi-grid", "filters", "page-header", "cta-final", "footer", "dashboard"]);
+    for (const page of bp) {
+      const seen = new Set<string>();
+      page.sections = asArr(page.sections).filter((sec) => {
+        const k = lc(sec.kind);
+        if (!uniqKinds.has(k)) return true;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    }
+    fixed.push("DEDUPE_SECTIONS");
   }
 
   return { spec: specObj, fixed };

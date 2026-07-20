@@ -93,6 +93,9 @@ export function planRepair(result: QualityGateResult): RepairPlan {
   if (["BLUEPRINT_MANIFEST_MISMATCH", "MISSING_EMPTY_STATE", "PLACEHOLDER_CONTENT", "TODO_STUB_MOCK", "ENTITY_WITHOUT_SEED", "CRUD_MISSING_SEARCH", "CRUD_MISSING_PAGINATION", "CRUD_MISSING_FILTERS", "CRUD_MISSING_DELETE_CONFIRM", "DUPLICATE_SECTION"].includes(code)) {
     stages.add("ui"); stages.add("runtime");
   }
+  if (["BLANK_PAGE","UNSUPPORTED_SECTION_RUNTIME","INFINITE_LOADING","AUTH_FLOW_BROKEN","TABLE_EMPTY_UNEXPECTED","DASHBOARD_WIDGET_EMPTY","CRUD_ACTION_MISSING","KPI_INVALID","CHART_NO_DATA","BROKEN_MENU_NAV"].includes(code)) {
+    stages.add("ui"); stages.add("runtime");
+  }
   reasons.push(`repair:${code} → ${[...stages].join(",")}`);
   return { repairable: true, stages: [...stages], reasons };
 }
@@ -128,6 +131,21 @@ export function applyRepair(
     const { spec: repaired, fixed } = autoRepairCompleteness(out, report);
     if (fixed.length) console.log(`[auto-repair] completeness fixes: ${fixed.join(",")}`);
     out = repaired;
+  } catch (e) {
+    console.warn("[auto-repair] completeness pass falhou:", (e as Error).message);
+  }
+
+  // Reparo funcional (Etapa 5.1).
+  try {
+    // Import estático seria ideal, mas evita ciclo — usamos require dinâmico ESM.
+    const mod = await import("./project-functional-gate.server");
+    const freport = mod.runFunctionalGate(out);
+    const { spec: fixedSpec, fixed } = mod.autoRepairFunctional(out, freport);
+    if (fixed.length) console.log(`[auto-repair] functional fixes: ${fixed.join(",")}`);
+    out = fixedSpec;
+  } catch (e) {
+    console.warn("[auto-repair] functional pass falhou:", (e as Error).message);
+  }
   } catch (e) {
     console.warn("[auto-repair] completeness pass falhou:", (e as Error).message);
   }

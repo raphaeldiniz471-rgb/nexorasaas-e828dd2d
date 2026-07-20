@@ -101,6 +101,7 @@ export const BLOCKING_CODES = new Set<string>([
   "DATABASE_INCONSISTENT",
   ...Object.values(COMPLETENESS_CODES),
   ...FUNCTIONAL_BLOCKING,
+  ...ENTERPRISE_BLOCKING,
 ]);
 
 

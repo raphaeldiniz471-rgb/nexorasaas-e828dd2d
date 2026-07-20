@@ -139,6 +139,13 @@ const REPAIR_SUGGESTION: Record<string, string> = {
   [COMPLETENESS_CODES.MISSING_PERMISSIONS]: "Definir spec.permissions ou spec.roles.",
   [COMPLETENESS_CODES.ORPHAN_RELATION]: "Corrigir relations[].to para uma entidade existente.",
   [COMPLETENESS_CODES.DATABASE_INCONSISTENT]: "Garantir que toda entidade referenciada exista em spec.entities.",
+  [COMPLETENESS_CODES.MISSING_AUTH_PAGE]: "Adicionar página de auth (login/signup/recovery) em blueprint.pages.",
+  [COMPLETENESS_CODES.CRUD_MISSING_SEARCH]: "Habilitar props.search=true no bloco de tabela.",
+  [COMPLETENESS_CODES.CRUD_MISSING_PAGINATION]: "Habilitar props.pagination=true no bloco de tabela.",
+  [COMPLETENESS_CODES.CRUD_MISSING_FILTERS]: "Adicionar seção kind=filters ou props.filters na tabela.",
+  [COMPLETENESS_CODES.CRUD_MISSING_DELETE_CONFIRM]: "Habilitar props.confirmDelete=true na ação de excluir.",
+  [COMPLETENESS_CODES.DUPLICATE_SECTION]: "Remover seções repetidas do mesmo kind na mesma página.",
+  [COMPLETENESS_CODES.MISSING_DASHBOARD]: "Adicionar página type=dashboard no blueprint.",
 };
 
 function findingOf(code: string, extra: Partial<CompletenessFinding>): CompletenessFinding {

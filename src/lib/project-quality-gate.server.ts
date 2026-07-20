@@ -39,6 +39,14 @@ import {
   COMPLETENESS_CODES,
   type CompletenessReport,
 } from "./project-completeness-auditor.server";
+import {
+  runFunctionalGate,
+  autoRepairFunctional,
+  formatFunctionalReport,
+  FUNCTIONAL_CODES,
+  FUNCTIONAL_BLOCKING,
+  type FunctionalReport,
+} from "./project-functional-gate.server";
 
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",

@@ -32,6 +32,13 @@ import { auditUIBlueprint, renderUIBlueprint, type UIBlueprintAudit } from "./pr
 import { renderProjectFromNiche } from "./project-render-engine";
 import { validateRuntimeExperience, type RuntimeAudit } from "./project-runtime-intelligence";
 import { REPAIRABLE_CODES, TERMINAL_CODES } from "./auto-repair-engine";
+import {
+  auditProjectCompleteness,
+  autoRepairCompleteness,
+  formatCompletenessReport,
+  COMPLETENESS_CODES,
+  type CompletenessReport,
+} from "./project-completeness-auditor.server";
 
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",

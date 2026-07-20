@@ -366,7 +366,7 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
               data: r as never, state: initialStateByEntity.get(s.entity) ?? null, order_index: i,
             })));
           const allRows = [...freeAiRows, ...syntheticRows];
-          const { error: seedErr } = await context.supabase.from("system_records").insert(allRows);
+          const { error: seedErr } = await context.supabase.from("system_records").insert(allRows as never);
           if (seedErr) console.warn("[system-spec] seed sintético falhou (seguindo)", seedErr);
           else console.log(`[system-spec] seed sintético: ${allRows.length} registros (${spec.entities.length} entidades)`);
         }

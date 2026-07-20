@@ -331,8 +331,10 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
 
       const userProducts = extractUserProducts(data.prompt);
       const userProductEntities = new Set(userProducts.length ? spec.entities.filter((e) => spec.seed?.some((s) => s.entity === e.name && s.records.length === userProducts.length)).map((e) => e.name) : []);
-      const lockedSeed = ((spec as unknown as { seed?: Array<{ entity: string; records: Array<Record<string, unknown>> }> }).seed ?? [])
+      const specSeed = ((spec as unknown as { seed?: Array<{ entity: string; records: Array<Record<string, unknown>> }> }).seed ?? []);
+      const lockedSeed = specSeed
         .filter((s) => s.records.length && (/products?|produtos?|items?|itens|catalog|cat[áa]logo|listings?|servi[çc]os?|menu|pratos?/i.test(s.entity) || userProductEntities.has(s.entity)));
+      const entitiesWithSeed = new Set<string>();
       if (lockedSeed.length) {
         const rows = lockedSeed.flatMap((s) => s.records.map((r, i) => ({
           spec_id: specId, user_id: context.userId, entity_name: s.entity,
@@ -340,7 +342,38 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         })));
         const { error } = await context.supabase.from("system_records").insert(rows);
         if (error) throw error;
+        for (const s of lockedSeed) entitiesWithSeed.add(s.entity);
       }
+      // Seed determinístico para todas as entidades restantes — evita
+      // qualquer tabela interna renderizar vazia quando a IA não devolve
+      // seed.records. Semeado por (projectId + entity) → reprodutível.
+      try {
+        const { synthesizeSeedRows } = await import("./entity-seed-generator");
+        // também respeita seeds livres devolvidos pela IA (não apenas o "locked").
+        for (const s of specSeed) if (s.records.length) entitiesWithSeed.add(s.entity);
+        const syntheticRows = synthesizeSeedRows({
+          specId, userId: context.userId, projectId: data.projectId, prompt: data.prompt,
+          entities: spec.entities as never,
+          states: spec.states as never,
+          existingByEntity: entitiesWithSeed,
+        });
+        if (syntheticRows.length) {
+          // Persiste também qualquer seed livre da IA para entidades não travadas.
+          const freeAiRows = specSeed
+            .filter((s) => s.records.length && !lockedSeed.some((l) => l.entity === s.entity))
+            .flatMap((s) => s.records.map((r, i) => ({
+              spec_id: specId, user_id: context.userId, entity_name: s.entity,
+              data: r as never, state: initialStateByEntity.get(s.entity) ?? null, order_index: i,
+            })));
+          const allRows = [...freeAiRows, ...syntheticRows];
+          const { error: seedErr } = await context.supabase.from("system_records").insert(allRows);
+          if (seedErr) console.warn("[system-spec] seed sintético falhou (seguindo)", seedErr);
+          else console.log(`[system-spec] seed sintético: ${allRows.length} registros (${spec.entities.length} entidades)`);
+        }
+      } catch (e) {
+        console.warn("[system-spec] entity-seed-generator falhou (seguindo)", (e as Error).message);
+      }
+
 
       // roles + permissions (Phase 1 — Permission Engine). Não bloqueia o core do projeto.
       const roles = (spec as unknown as { roles?: Array<{ name: string; label?: string; description?: string; isDefault?: boolean }> }).roles ?? [];

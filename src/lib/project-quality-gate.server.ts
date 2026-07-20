@@ -32,6 +32,13 @@ import { auditUIBlueprint, renderUIBlueprint, type UIBlueprintAudit } from "./pr
 import { renderProjectFromNiche } from "./project-render-engine";
 import { validateRuntimeExperience, type RuntimeAudit } from "./project-runtime-intelligence";
 import { REPAIRABLE_CODES, TERMINAL_CODES } from "./auto-repair-engine";
+import {
+  auditProjectCompleteness,
+  autoRepairCompleteness,
+  formatCompletenessReport,
+  COMPLETENESS_CODES,
+  type CompletenessReport,
+} from "./project-completeness-auditor.server";
 
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",
@@ -77,6 +84,7 @@ export const BLOCKING_CODES = new Set<string>([
   "INVALID_SESSION",
   "PERFORMANCE_FAILED",
   "DATABASE_INCONSISTENT",
+  ...Object.values(COMPLETENESS_CODES),
 ]);
 
 
@@ -92,6 +100,7 @@ export type QualityGateResult = {
   auditRender: RenderAuditReport;
   auditUI: UIBlueprintAudit;
   auditRuntime: RuntimeAudit;
+  auditCompleteness: CompletenessReport;
   diagnostic: DiagnosticReport;
 };
 
@@ -385,6 +394,16 @@ export function evaluateProjectQualityGate(
     }
   }
 
+
+  // 8) auditProjectCompleteness — última barreira antes da materialização.
+  const completenessReport = auditProjectCompleteness(specObj);
+  if (!blockedBy && completenessReport.status === "BLOCK_DELIVERY") {
+    blockedBy = "auditCompleteness";
+    errorCode = completenessReport.errorCode ?? "BLOCK_DELIVERY";
+    reasons.push(...completenessReport.criticalErrors.slice(0, 8));
+  }
+  console.log(formatCompletenessReport(completenessReport));
+
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
     blockedBy = "diagnoseCreator";
     errorCode = "BLUEPRINT_INCOMPLETE";
@@ -403,6 +422,7 @@ export function evaluateProjectQualityGate(
     auditRender: renderReport,
     auditUI: uiReport,
     auditRuntime: runtimeReport,
+    auditCompleteness: completenessReport,
     diagnostic,
   };
 }

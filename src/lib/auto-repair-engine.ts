@@ -6,6 +6,7 @@
 import { detectNiche } from "./niche-library.server";
 import { renderProjectFromNiche } from "./project-render-engine";
 import { renderUIBlueprint } from "./project-ui-blueprint";
+import { auditProjectCompleteness, autoRepairCompleteness } from "./project-completeness-auditor.server";
 import type { QualityGateResult } from "./project-quality-gate.server";
 
 export type PipelineStage =
@@ -28,6 +29,12 @@ export const REPAIRABLE_CODES = new Set<string>([
   "BROKEN_MENU",
   "ORPHAN_PAGE",
   "ORPHAN_COMPONENT",
+  // Completeness (project-completeness-auditor)
+  "BLUEPRINT_MANIFEST_MISMATCH",
+  "MISSING_EMPTY_STATE",
+  "PLACEHOLDER_CONTENT",
+  "TODO_STUB_MOCK",
+  "ENTITY_WITHOUT_SEED",
 ]);
 
 /** Códigos terminais: bloqueiam a entrega sem tentativa de reparo. */
@@ -67,6 +74,9 @@ export function planRepair(result: QualityGateResult): RepairPlan {
   if (["EMPTY_STATE_MISSING", "BROKEN_MENU"].includes(code)) {
     stages.add("runtime");
   }
+  if (["BLUEPRINT_MANIFEST_MISMATCH", "MISSING_EMPTY_STATE", "PLACEHOLDER_CONTENT", "TODO_STUB_MOCK", "ENTITY_WITHOUT_SEED"].includes(code)) {
+    stages.add("ui"); stages.add("runtime");
+  }
   reasons.push(`repair:${code} → ${[...stages].join(",")}`);
   return { repairable: true, stages: [...stages], reasons };
 }
@@ -81,19 +91,31 @@ export function applyRepair(
   plan: RepairPlan,
 ): Record<string, unknown> {
   if (!plan.repairable) return spec;
-  const pack = detectNiche(prompt);
-  if (!pack) return spec;
 
   let out: Record<string, unknown> = { ...spec };
 
-  if (plan.stages.includes("project")) {
-    const rebuilt = renderProjectFromNiche(pack);
-    out = { ...out, ...rebuilt };
+  const pack = detectNiche(prompt);
+  if (pack) {
+    if (plan.stages.includes("project")) {
+      const rebuilt = renderProjectFromNiche(pack);
+      out = { ...out, ...rebuilt };
+    }
+    if (plan.stages.includes("ui")) {
+      const ui = renderUIBlueprint(pack, out as never);
+      out = { ...out, ...(ui as unknown as Record<string, unknown>) };
+    }
   }
-  if (plan.stages.includes("ui")) {
-    const ui = renderUIBlueprint(pack, out as never);
-    out = { ...out, ...(ui as unknown as Record<string, unknown>) };
+
+  // Reparo determinístico dos findings de completude (não depende de nicho).
+  try {
+    const report = auditProjectCompleteness(out);
+    const { spec: repaired, fixed } = autoRepairCompleteness(out, report);
+    if (fixed.length) console.log(`[auto-repair] completeness fixes: ${fixed.join(",")}`);
+    out = repaired;
+  } catch (e) {
+    console.warn("[auto-repair] completeness pass falhou:", (e as Error).message);
   }
+
   // runtime é apenas revalidação; não muta spec.
   return out;
 }

@@ -447,6 +447,26 @@ export function autoRepairEnterprise(
         // completeness/functional autoRepair já semeiam — apenas sinaliza.
         fixed.push(f.code); break;
       }
+      case ENTERPRISE_CODES.CORS_POLICY_MISSING: {
+        out.cors = { origins: ["self"], methods: ["GET","POST","PATCH","DELETE"], credentials: true };
+        fixed.push(f.code); break;
+      }
+      case ENTERPRISE_CODES.CSRF_PROTECTION_MISSING: {
+        out.csrf = { enabled: true, sameSite: "lax", tokenHeader: "x-csrf-token" };
+        fixed.push(f.code); break;
+      }
+      case ENTERPRISE_CODES.XSS_RISK_UNESCAPED: {
+        for (const bag of asArr(out.seed)) {
+          for (const rec of asArr(bag.records)) {
+            for (const [k, v] of Object.entries(rec)) {
+              if (typeof v === "string" && /<\s*script|onerror\s*=|javascript:/i.test(v)) {
+                rec[k] = v.replace(/<[^>]+>/g, "").slice(0, 200);
+              }
+            }
+          }
+        }
+        fixed.push(f.code); break;
+      }
       default: break;
     }
   }

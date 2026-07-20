@@ -73,6 +73,9 @@ export function planRepair(result: QualityGateResult): RepairPlan {
   if (["EMPTY_STATE_MISSING", "BROKEN_MENU"].includes(code)) {
     stages.add("runtime");
   }
+  if (["BLUEPRINT_MANIFEST_MISMATCH", "MISSING_EMPTY_STATE", "PLACEHOLDER_CONTENT", "TODO_STUB_MOCK", "ENTITY_WITHOUT_SEED"].includes(code)) {
+    stages.add("ui"); stages.add("runtime");
+  }
   reasons.push(`repair:${code} → ${[...stages].join(",")}`);
   return { repairable: true, stages: [...stages], reasons };
 }

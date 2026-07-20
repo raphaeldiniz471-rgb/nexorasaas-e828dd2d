@@ -135,7 +135,7 @@ function fieldKind(f: SeedField, entity: string, niche: string): FieldKind {
   if (f.type === "url" || /url|link|website/.test(n)) return "url";
   if (f.type === "date" || /birth|nascimento|dob/.test(n)) return "birthdate";
   if (/datetime|_at$|hora|horario/.test(n)) return "datetime";
-  if (f.type === "date") return "date";
+  
   if (/first.?name|primeiro.?nome/.test(n)) return "first_name";
   if (/last.?name|sobrenome/.test(n)) return "last_name";
   if (/full.?name|nome.?completo|^name$|^nome$|paciente|aluno|cliente|tutor|lead|contact|responsavel|professor|medico|dentista|owner|customer/.test(n)) return niche === "petshop" && /pet/.test(entity) ? "pet_name" : "person";

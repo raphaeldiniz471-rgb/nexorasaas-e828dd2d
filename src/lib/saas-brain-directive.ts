@@ -15,6 +15,7 @@
 export type SaasBrainRule = {
   id:
     | "user_prompt_priority"
+    | "engineering"
     | "identity"
     | "originality"
     | "images"
@@ -35,6 +36,7 @@ export type SaasBrainRule = {
   role: string;
   rules: string[];
 };
+
 
 export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
   {

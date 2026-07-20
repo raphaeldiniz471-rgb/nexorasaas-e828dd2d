@@ -28,6 +28,12 @@ export const REPAIRABLE_CODES = new Set<string>([
   "BROKEN_MENU",
   "ORPHAN_PAGE",
   "ORPHAN_COMPONENT",
+  // Completeness (project-completeness-auditor)
+  "BLUEPRINT_MANIFEST_MISMATCH",
+  "MISSING_EMPTY_STATE",
+  "PLACEHOLDER_CONTENT",
+  "TODO_STUB_MOCK",
+  "ENTITY_WITHOUT_SEED",
 ]);
 
 /** Códigos terminais: bloqueiam a entrega sem tentativa de reparo. */

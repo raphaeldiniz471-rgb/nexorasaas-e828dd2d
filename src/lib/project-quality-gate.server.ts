@@ -100,6 +100,7 @@ export type QualityGateResult = {
   auditRender: RenderAuditReport;
   auditUI: UIBlueprintAudit;
   auditRuntime: RuntimeAudit;
+  auditCompleteness: CompletenessReport;
   diagnostic: DiagnosticReport;
 };
 

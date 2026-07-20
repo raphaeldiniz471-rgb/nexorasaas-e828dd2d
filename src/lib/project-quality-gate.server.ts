@@ -84,6 +84,7 @@ export const BLOCKING_CODES = new Set<string>([
   "INVALID_SESSION",
   "PERFORMANCE_FAILED",
   "DATABASE_INCONSISTENT",
+  ...Object.values(COMPLETENESS_CODES),
 ]);
 
 

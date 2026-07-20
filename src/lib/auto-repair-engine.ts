@@ -8,6 +8,7 @@ import { renderProjectFromNiche } from "./project-render-engine";
 import { renderUIBlueprint } from "./project-ui-blueprint";
 import { auditProjectCompleteness, autoRepairCompleteness } from "./project-completeness-auditor.server";
 import { runFunctionalGate, autoRepairFunctional } from "./project-functional-gate.server";
+import { runEnterpriseGate, autoRepairEnterprise } from "./project-enterprise-gate.server";
 import type { QualityGateResult } from "./project-quality-gate.server";
 
 export type PipelineStage =

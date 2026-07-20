@@ -479,3 +479,65 @@ export function formatEnterpriseReport(r: EnterpriseReport): string {
   const top = r.findings.slice(0, 6).map((f) => `  · [${f.severity}] ${f.code}[${f.category}] — ${f.message}`).join("\n");
   return top ? `${head}\n  scores ${scores}\n${top}` : `${head}\n  scores ${scores}`;
 }
+
+/**
+ * Relatório técnico consolidado de nível empresarial. Estrutura estável
+ * para persistência, exibição em UI ou anexo em decisões de publicação.
+ */
+export type EnterpriseTechnicalReport = {
+  status: EnterpriseReport["status"];
+  overall: number;
+  scores: Record<EnterpriseCategory, number>;
+  categoriesApproved: EnterpriseCategory[];
+  categoriesFailed: EnterpriseCategory[];
+  findingsBySeverity: { critical: number; warning: number; info: number };
+  findingsByCategory: Record<EnterpriseCategory, EnterpriseFinding[]>;
+  criticalErrors: string[];
+  repairsApplied: string[];
+  iterations: number;
+  publishAllowed: boolean;
+  generatedAt: string;
+  durationMs: number;
+};
+
+export function generateEnterpriseTechnicalReport(
+  report: EnterpriseReport,
+  ctx: { repairsApplied?: string[]; iterations?: number } = {},
+): EnterpriseTechnicalReport {
+  const byCat = Object.fromEntries(
+    CATEGORIES.map((c) => [c, [] as EnterpriseFinding[]]),
+  ) as Record<EnterpriseCategory, EnterpriseFinding[]>;
+  const sev = { critical: 0, warning: 0, info: 0 };
+  for (const f of report.findings) {
+    byCat[f.category].push(f);
+    sev[f.severity]++;
+  }
+  const approved: EnterpriseCategory[] = [];
+  const failed: EnterpriseCategory[] = [];
+  for (const c of CATEGORIES) (report.scores[c] >= 80 ? approved : failed).push(c);
+  return {
+    status: report.status,
+    overall: report.overall,
+    scores: report.scores,
+    categoriesApproved: approved,
+    categoriesFailed: failed,
+    findingsBySeverity: sev,
+    findingsByCategory: byCat,
+    criticalErrors: report.criticalErrors,
+    repairsApplied: ctx.repairsApplied ?? [],
+    iterations: ctx.iterations ?? 0,
+    publishAllowed: report.status === "APPROVED",
+    generatedAt: report.checkedAt,
+    durationMs: report.durationMs,
+  };
+}
+
+/**
+ * Guarda final de publicação. Só retorna true quando o Enterprise Gate
+ * está APPROVED e nenhum erro crítico permanece. Usar imediatamente
+ * antes de qualquer chamada de publish/deploy.
+ */
+export function isPublishAllowed(report: EnterpriseReport): boolean {
+  return report.status === "APPROVED" && report.criticalErrors.length === 0;
+}
+

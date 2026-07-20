@@ -110,6 +110,9 @@ export function planRepair(result: QualityGateResult): RepairPlan {
   if (["BLANK_PAGE","UNSUPPORTED_SECTION_RUNTIME","INFINITE_LOADING","AUTH_FLOW_BROKEN","TABLE_EMPTY_UNEXPECTED","DASHBOARD_WIDGET_EMPTY","CRUD_ACTION_MISSING","KPI_INVALID","CHART_NO_DATA","BROKEN_MENU_NAV"].includes(code)) {
     stages.add("ui"); stages.add("runtime");
   }
+  if (["MULTI_TENANT_ISOLATION_MISSING","RLS_MISSING","PERMISSIONS_MISSING","INPUT_VALIDATION_MISSING","RATE_LIMIT_MISSING","SENSITIVE_DATA_EXPOSURE","RESPONSIVE_META_MISSING","SEO_METADATA_MISSING","A11Y_LABELS_MISSING","MISSING_API_LAYER","BACKEND_DISCONNECTED"].includes(code)) {
+    stages.add("project"); stages.add("runtime");
+  }
   reasons.push(`repair:${code} → ${[...stages].join(",")}`);
   return { repairable: true, stages: [...stages], reasons };
 }

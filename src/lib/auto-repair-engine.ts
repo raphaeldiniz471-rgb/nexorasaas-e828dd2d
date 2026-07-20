@@ -108,10 +108,6 @@ export function applyRepair(
 
   // Reparo determinístico dos findings de completude (não depende de nicho).
   try {
-    // dynamic import evita ciclo com quality-gate
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { auditProjectCompleteness, autoRepairCompleteness } =
-      require("./project-completeness-auditor.server") as typeof import("./project-completeness-auditor.server");
     const report = auditProjectCompleteness(out);
     const { spec: repaired, fixed } = autoRepairCompleteness(out, report);
     if (fixed.length) console.log(`[auto-repair] completeness fixes: ${fixed.join(",")}`);

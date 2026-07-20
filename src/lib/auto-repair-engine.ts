@@ -53,6 +53,18 @@ export const REPAIRABLE_CODES = new Set<string>([
   "KPI_INVALID",
   "CHART_NO_DATA",
   "BROKEN_MENU_NAV",
+  // Enterprise (project-enterprise-gate)
+  "MULTI_TENANT_ISOLATION_MISSING",
+  "RLS_MISSING",
+  "PERMISSIONS_MISSING",
+  "INPUT_VALIDATION_MISSING",
+  "RATE_LIMIT_MISSING",
+  "SENSITIVE_DATA_EXPOSURE",
+  "RESPONSIVE_META_MISSING",
+  "SEO_METADATA_MISSING",
+  "A11Y_LABELS_MISSING",
+  "MISSING_API_LAYER",
+  "BACKEND_DISCONNECTED",
 ]);
 
 /** Códigos terminais: bloqueiam a entrega sem tentativa de reparo. */

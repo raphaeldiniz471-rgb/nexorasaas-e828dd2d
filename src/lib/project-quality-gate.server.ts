@@ -47,6 +47,13 @@ import {
   FUNCTIONAL_BLOCKING,
   type FunctionalReport,
 } from "./project-functional-gate.server";
+import {
+  runEnterpriseGate,
+  formatEnterpriseReport,
+  ENTERPRISE_BLOCKING,
+  type EnterpriseReport,
+} from "./project-enterprise-gate.server";
+
 
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",

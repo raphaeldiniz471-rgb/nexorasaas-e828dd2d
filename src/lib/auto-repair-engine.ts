@@ -65,6 +65,9 @@ export const REPAIRABLE_CODES = new Set<string>([
   "A11Y_LABELS_MISSING",
   "MISSING_API_LAYER",
   "BACKEND_DISCONNECTED",
+  "CORS_POLICY_MISSING",
+  "CSRF_PROTECTION_MISSING",
+  "XSS_RISK_UNESCAPED",
 ]);
 
 /** Códigos terminais: bloqueiam a entrega sem tentativa de reparo. */

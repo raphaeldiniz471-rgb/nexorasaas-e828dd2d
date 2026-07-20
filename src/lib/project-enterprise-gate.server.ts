@@ -289,7 +289,50 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
       autofix: false });
   }
 
-  // ── Scoring ─────────────────────────────────────────────────────────
+  // ── Segurança adicional: CORS / CSRF / XSS / SQLi ───────────────────
+  const corsDeclared = !!specObj.cors
+    || asArr(specObj.middlewares).some((m) => /cors/i.test(s(m.name ?? m)));
+  if (apis.length && !corsDeclared) {
+    push({ code: ENTERPRISE_CODES.CORS_POLICY_MISSING, category: "security",
+      severity: "critical", message: "APIs declaradas sem política CORS.",
+      suggestion: "Definir origins permitidos e cabeçalhos aceitos.", autofix: true });
+  }
+  const csrfDeclared = !!specObj.csrf
+    || asArr(specObj.middlewares).some((m) => /csrf/i.test(s(m.name ?? m)));
+  const mutatingApis = apis.filter((a) => {
+    const methods = asArr(a.methods).map((x) => lc(x));
+    return methods.some((m) => /post|put|patch|delete/.test(m));
+  });
+  if (mutatingApis.length && !csrfDeclared) {
+    push({ code: ENTERPRISE_CODES.CSRF_PROTECTION_MISSING, category: "security",
+      severity: "critical", message: "Endpoints mutantes sem proteção CSRF.",
+      suggestion: "Habilitar token CSRF / SameSite em cookies de sessão.", autofix: true });
+  }
+  const xssPat = /<\s*script|onerror\s*=|javascript:/i;
+  for (const bag of seed) {
+    for (const rec of asArr(bag.records)) {
+      for (const [k, v] of Object.entries(rec)) {
+        if (typeof v === "string" && xssPat.test(v)) {
+          push({ code: ENTERPRISE_CODES.XSS_RISK_UNESCAPED, category: "security",
+            severity: "critical",
+            message: `Seed contém payload potencialmente XSS em ${s(bag.entity)}.${k}.`,
+            suggestion: "Sanitizar/escapar valores antes de persistir.", autofix: true });
+        }
+      }
+    }
+  }
+  const sqliPat = /(--|;|\bunion\b|\bselect\b\s+.+\bfrom\b|\bor\s+1=1)/i;
+  for (const a of apis) {
+    const raw = s(a.query ?? a.sql ?? a.raw);
+    if (raw && sqliPat.test(raw) && !/\$\d+|:\w+/.test(raw)) {
+      push({ code: ENTERPRISE_CODES.SQLI_RISK_RAWQUERY, category: "security",
+        severity: "critical",
+        message: `Endpoint ${s(a.entity ?? a.name)} usa SQL cru sem parametrização.`,
+        suggestion: "Usar prepared statements / query builder parametrizado.", autofix: false });
+    }
+  }
+
+
   const scores = Object.fromEntries(CATEGORIES.map((c) => [c, 100])) as Record<EnterpriseCategory, number>;
   for (const f of findings) {
     const weight = f.severity === "critical" ? 25 : f.severity === "warning" ? 10 : 4;

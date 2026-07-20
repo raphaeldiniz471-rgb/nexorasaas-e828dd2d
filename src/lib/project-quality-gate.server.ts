@@ -119,6 +119,7 @@ export type QualityGateResult = {
   auditRuntime: RuntimeAudit;
   auditCompleteness: CompletenessReport;
   auditFunctional: FunctionalReport;
+  auditEnterprise: EnterpriseReport;
   diagnostic: DiagnosticReport;
 };
 

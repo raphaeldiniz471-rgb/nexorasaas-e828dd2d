@@ -35,6 +35,11 @@ export const REPAIRABLE_CODES = new Set<string>([
   "PLACEHOLDER_CONTENT",
   "TODO_STUB_MOCK",
   "ENTITY_WITHOUT_SEED",
+  "CRUD_MISSING_SEARCH",
+  "CRUD_MISSING_PAGINATION",
+  "CRUD_MISSING_FILTERS",
+  "CRUD_MISSING_DELETE_CONFIRM",
+  "DUPLICATE_SECTION",
 ]);
 
 /** Códigos terminais: bloqueiam a entrega sem tentativa de reparo. */

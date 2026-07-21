@@ -441,7 +441,7 @@ export function buildQualityManifest(input: {
 
   return {
     origin: "master_document",
-    niche: (md?.niche as string | null) || null,
+    niche: (md?.identity?.niche as string | null) || null,
     checks: finalChecks,
     score,
     ok,

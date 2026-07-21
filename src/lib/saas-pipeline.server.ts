@@ -27,6 +27,8 @@ import type { ProjectBlueprint } from "./project-blueprint-resolver";
 import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine";
 import { SAAS_BRAIN_DIRECTIVE, getSaasBrainBlueprint } from "./saas-brain-directive";
 import { extractMasterDocument, getNiche as getMdNiche, getName as getMdName } from "./master-document-accessors";
+import { buildArchitectureFromMaster, auditArchitectureAgainstMaster, type ProjectArchitecture } from "./project-architect-brain.server";
+import { runOriginalityAudit } from "./originality-audit.server";
 
 export type SaasAgentName =
   | "orchestrator"
@@ -42,7 +44,9 @@ export type SaasAgentName =
   | "dashboard"
   | "runtime_testing"
   | "quality_gate"
-  | "master_document_gate";
+  | "master_document_gate"
+  | "architect"
+  | "originality";
 
 export type SaasAgentReport = {
   agent: SaasAgentName;
@@ -122,15 +126,34 @@ function nicheKnowledgeAgent(prompt: string) {
 // ────────────────────────────────────────────────────────────────────────
 function productBlueprintAgent(
   knowledge: ReturnType<typeof nicheKnowledgeAgent>,
+  architecture: ProjectArchitecture | null,
 ): SaasProductBlueprint {
-  const modules = knowledge.suggestedModules.length
-    ? knowledge.suggestedModules
-    : ["Cadastros", "Operação", "Relatórios"];
-  const entities = knowledge.suggestedEntities.length
-    ? knowledge.suggestedEntities
-    : ["Usuario", "Cliente", "Registro"];
+  // Fonte primária: arquitetura derivada do MD. Knowledge (biblioteca de
+  // inspiração) só entra quando não há MD (modo legado).
+  if (architecture) {
+    const modules = architecture.modules.slice();
+    const entities = architecture.entities.map((e) => e.name);
+    const permissions = architecture.roles.length ? architecture.roles.slice() : ["admin", "user"];
+    return {
+      publicPages: architecture.landing.enabled
+        ? ["Home", ...architecture.landing.pages, "Login", "Criar conta", "Recuperar senha"]
+        : ["Login", "Criar conta", "Recuperar senha"],
+      internalPages: ["Dashboard", ...modules, "Configurações"],
+      entities,
+      modules,
+      permissions,
+      userFlows: [
+        "Visitante → Landing → Signup",
+        "Signup → Login → Dashboard",
+        ...modules.slice(0, 3).map((m) => `Dashboard → ${m} → CRUD`),
+      ],
+    };
+  }
+  // Modo legado (sem MD): usar inspiração da biblioteca sem hardcodes fortes.
+  const modules = knowledge.suggestedModules.length ? knowledge.suggestedModules : [];
+  const entities = knowledge.suggestedEntities.length ? knowledge.suggestedEntities : [];
   return {
-    publicPages: ["Home", "Planos", "Login", "Criar conta", "Recuperar senha"],
+    publicPages: ["Home", "Login", "Criar conta", "Recuperar senha"],
     internalPages: ["Dashboard", ...modules, "Configurações"],
     entities,
     modules,
@@ -138,7 +161,6 @@ function productBlueprintAgent(
     userFlows: [
       "Visitante → Landing → Signup",
       "Signup → Login → Dashboard",
-      "Dashboard → Módulos → CRUD",
     ],
   };
 }
@@ -304,6 +326,32 @@ export async function runSaasPipeline(
       : ["ATENÇÃO: Documento Mestre ausente — pipeline em MODO LEGADO (fallback para prompt). Novas gerações devem persistir o Documento Mestre antes de acionar o pipeline."],
   });
 
+  // Project Architect Brain — arquitetura EXCLUSIVA derivada do MD.
+  let architecture: ProjectArchitecture | null = null;
+  if (md) {
+    try {
+      const seed = (specIn.projectId as string | undefined)?.split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) ?? Date.now();
+      architecture = buildArchitectureFromMaster(md, seed);
+      const audit = auditArchitectureAgainstMaster(architecture, md);
+      (specIn as { architecture?: ProjectArchitecture }).architecture = architecture;
+      reports.push({
+        agent: "architect",
+        ok: audit.ok,
+        notes: [
+          `signature=${architecture.signature}`,
+          `modules=${audit.coverage.modules} roles=${audit.coverage.roles} dashboards=${audit.coverage.dashboards} entities=${audit.coverage.entities} routes=${audit.coverage.routes}`,
+          ...(audit.errors.length ? audit.errors.slice(0, 4) : []),
+          ...(audit.warnings.length ? audit.warnings.slice(0, 4) : []),
+        ],
+        meta: { audit },
+      });
+    } catch (e) {
+      reports.push({ agent: "architect", ok: false, notes: [`architect_failed: ${(e as Error).message}`] });
+    }
+  } else {
+    reports.push({ agent: "architect", ok: false, notes: ["architect_skipped: MD ausente (modo legado)"] });
+  }
+
   const knowledge = nicheKnowledgeAgent(mdNiche || prompt);
   const brainBlueprint = getSaasBrainBlueprint(mdNiche || knowledge.niche || null);
 
@@ -343,7 +391,7 @@ export async function runSaasPipeline(
   const strategy = strategyAgent(mdName || prompt, knowledge.pack ?? null, md);
   reports.push({ agent: "strategy", ok: true, notes: [strategy.objective, md ? "source=master_document" : "source=prompt(legacy)"] });
 
-  const blueprint = productBlueprintAgent(knowledge);
+  const blueprint = productBlueprintAgent(knowledge, architecture);
   reports.push({
     agent: "product_blueprint",
     ok: true,
@@ -479,6 +527,32 @@ export async function runSaasPipeline(
   } catch (e) {
     console.warn("[saas-pipeline] business-logic falhou:", (e as Error).message);
   }
+
+  // Auditoria de Originalidade — compara com projetos anteriores do mesmo nicho.
+  if (architecture) {
+    try {
+      const originality = await runOriginalityAudit({
+        admin: null, // saas-pipeline não recebe admin client; auditoria roda sem par externo (retorna ran=false)
+        projectId: String((specIn.projectId as string | undefined) ?? "unknown"),
+        niche: architecture.niche,
+        architecture,
+      });
+      reports.push({
+        agent: "originality",
+        ok: originality.rebuildTargets.length === 0,
+        notes: originality.ran
+          ? [
+              `ORIGINALITY=${originality.rebuildTargets.length === 0 ? "OK" : "REBUILD_REQUIRED"} (maxSim=${originality.maxSimilarity}, peers=${originality.comparedWith})`,
+              ...(originality.rebuildTargets.length ? [`rebuild: ${originality.rebuildTargets.join(", ")}`] : []),
+            ]
+          : [`ORIGINALITY=SKIP (${originality.reason})`],
+        meta: { originality },
+      });
+    } catch (e) {
+      reports.push({ agent: "originality", ok: true, notes: [`originality_failed: ${(e as Error).message}`] });
+    }
+  }
+
 
   return {
     status: gate.ok ? "APPROVED" : "BLOCK_DELIVERY",

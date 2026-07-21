@@ -17,6 +17,7 @@ export type SaasBrainRule = {
     | "discovery_first"
     | "user_answers_source_of_truth"
     | "master_document_source_of_truth"
+    | "no_fixed_templates"
     | "engineering"
     | "identity"
     | "originality"
@@ -88,6 +89,20 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
       "Conflito Documento Mestre × padrão interno: Documento Mestre sempre vence. Cérebros podem complementar performance/segurança/a11y desde que não alterem requisitos definidos.",
       "Nunca ignorar cores, páginas, módulos, integrações, menus ou fluxos definidos no Documento Mestre porque o blueprint do nicho não os prevê — incorporar como requisito prioritário.",
       "Todo SaaS deve parecer feito sob medida para o Documento Mestre recebido, refletindo fielmente as escolhas do usuário no wizard.",
+    ],
+  },
+  {
+    id: "no_fixed_templates",
+    role: "ARQUITETURA DINÂMICA — proibido gerar SaaS a partir de templates fixos. Todo projeto nasce do Documento Mestre via Project Architect Brain.",
+    rules: [
+      "Módulos, entidades, rotas, menus, dashboards, KPIs, widgets, landing e branding devem ser derivados EXCLUSIVAMENTE do Documento Mestre por `buildArchitectureFromMaster` (src/lib/project-architect-brain.server.ts).",
+      "Templates antigos (`saas-niche-blueprints`, `niche-library`) são BIBLIOTECA DE INSPIRAÇÃO — nunca origem de geração. Podem sugerir vocabulário, nunca decidir estrutura.",
+      "Proibido literais tipo `EXPECTED_TABS`, `LANDING_SECTIONS=`, `MENU_ITEMS=`, `DEFAULT_DASHBOARD=`, `HEADLINE_TEMPLATES=` no código.",
+      "Dashboards: `layout`, KPIs e widgets são escolhidos por perfil a partir dos módulos e KPIs do MD, com semente por projeto — nunca layout fixo.",
+      "Banco: as tabelas emergem das entities derivadas dos módulos do MD. Proibido `CREATE TABLE public.users/clients/records` genéricos.",
+      "Backend: rotas surgem de `architecture.routes`; permissões surgem de `architecture.permissions`. Nada de endpoints fixos.",
+      "Auditoria final via `runOriginalityAudit`: se um projeto do mesmo nicho apresentar similaridade > 0.7 em landing/dashboard/menus/entidades/branding, os cérebros DEVEM reconstruir os elementos afetados antes da entrega.",
+      "Auditoria de código via `runDynamicArchitectureAudit` (src/lib/dynamic-architecture-audit.ts) deve retornar PASS antes de qualquer release do gerador.",
     ],
   },
   {

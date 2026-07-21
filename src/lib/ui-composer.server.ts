@@ -441,47 +441,17 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
 
   const pages: BlueprintPage[] = [...(blueprint.pages ?? [])];
 
-  // EXPECTED TABS GATE — garante que as abas obrigatórias da categoria
-  // existam na navegação e estejam conectadas à entidade correta.
-  const nav = [...(spec.navigation ?? [])];
+  // DYNAMIC NAVIGATION — navegação e páginas essenciais são materializadas
+  // a partir do FrontendManifest (que reflete Documento Mestre + módulos +
+  // permissões). Sem tabelas fixas por categoria.
+  const nav: Array<{ label: string; route: string; group?: string }> = [...(spec.navigation ?? [])];
   const norm = (s: string) => (s || "").toLowerCase().replace(/^\/+|\/+$/g, "") || "home";
   const bySlug = new Map(pages.map((p) => [norm(p.slug), p]));
   const navSlugs = new Set(nav.map((n) => norm((n as { route?: string }).route || (n as { label?: string }).label || "")));
 
-  const expected = EXPECTED_TABS[cat] ?? [];
-  // R26: com nicho, camada de infraestrutura (usuários/permissões/métricas)
-  // não aparece no menu principal — só produto + configurações.
-  const nicheActive = !!(spec.intention?.niche && spec.intention.niche.trim());
-  const INFRA_SLUGS = new Set(["usuarios", "permissoes", "metricas", "sessoes", "logs"]);
-  for (const tab of expected) {
-    if (nicheActive && INFRA_SLUGS.has(tab.slug)) continue;
-    // Abas com entidade específica (regex ≠ /.*/) só são injetadas se a
-    // entidade correspondente REALMENTE existir no spec. Evita herdar
-    // "Assinaturas", "Faturamento", "Kanban" etc. em nichos que não pediram.
-    const requiresEntity = tab.entity.source !== ".*";
-    const entity = pickEntity(tab.entity, entities);
-    const entityMatches = requiresEntity ? entities.some((e) => tab.entity.test(e)) : true;
-    if (requiresEntity && !entityMatches) continue;
-    if (!navSlugs.has(tab.slug)) {
-      nav.push({ label: tab.label, route: `/${tab.slug}` });
-      navSlugs.add(tab.slug);
-    }
-    if (!bySlug.has(tab.slug)) {
-      const synth: BlueprintPage = {
-        slug: tab.slug,
-        title: tab.label,
-        type: tab.type,
-        module: entity,
-        sections: [],
-      };
-      pages.push(synth);
-      bySlug.set(tab.slug, synth);
-    } else {
-      const existing = bySlug.get(tab.slug)!;
-      if (!existing.module && entity) existing.module = entity;
-    }
-  }
+  applyNavigationFromManifest(frontend, spec, pages, bySlug, navSlugs, nav, entities, norm);
   spec.navigation = nav;
+
 
   // NICHE PACK GATE — se detectado nicho, injeta páginas típicas + navegação.
   if (pack) {

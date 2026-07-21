@@ -699,7 +699,7 @@ type Props = {
   prompt: string;
   loading?: boolean;
   onClose: () => void;
-  onFinish: (briefing: string) => void;
+  onFinish: (briefing: string, answers: Answers) => void;
   storageKey?: string;
 };
 
@@ -747,8 +747,9 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
 
   const confirm = () => {
     const briefing = buildDiscoveryBriefing(answers);
+    const snapshot = { ...answers };
     try { localStorage.removeItem(storageKey); } catch {}
-    onFinish(briefing);
+    onFinish(briefing, snapshot);
     setAnswers(EMPTY);
     setStep(0);
     setShowSummary(false);

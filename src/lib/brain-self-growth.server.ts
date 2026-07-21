@@ -45,8 +45,8 @@ export async function knowledgeFactoryIngest(input: {
     const sig = input.task.toLowerCase().slice(0, 60);
     await safe(
       db.from("nexora_brain_patterns").upsert(
-        { brain_id: input.brainId, name: sig, body: input.output.slice(0, 2000), quality: input.quality },
-        { onConflict: "brain_id,name" },
+        { brain_name: input.brainName, signature: sig, output: input.output.slice(0, 2000), quality: input.quality },
+        { onConflict: "brain_name,signature" },
       ),
       null,
     );

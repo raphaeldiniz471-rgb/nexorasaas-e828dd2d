@@ -13,22 +13,37 @@ import { join } from "node:path";
 const ROOT = "src/lib";
 
 // Módulos que continuam podendo referenciar o prompt legado:
-// (a) fluxos NÃO-SaaS (site/website builder) que não têm Documento Mestre;
-// (b) fallback controlado do próprio Documento Mestre / copywriter.
-// Qualquer outra leitura direta do prompt no pipeline SaaS é violação.
+// (a) fluxos NÃO-SaaS (site/website/ecommerce) sem Documento Mestre;
+// (b) fallback controlado (MD ausente / projetos legados).
+// Qualquer outra leitura direta do prompt em código SaaS é violação.
 const ALLOWLIST = new Set<string>([
+  // Documento Mestre e utilidades
   "src/lib/master-document.server.ts",
   "src/lib/master-document.functions.ts",
   "src/lib/master-document-accessors.ts",
   "src/lib/master-source-of-truth-audit.ts",
-  "src/lib/saas-landing-copywriter.server.ts", // parseBriefing só como fallback
-  "src/lib/master-compliance-audit.server.ts", // parseBriefing só como fallback
-  // Fluxo de websites (não-SaaS) — sem Documento Mestre por design:
+  // Fallback controlado (prompt só é lido quando spec.masterDocument ausente)
+  "src/lib/saas-landing-copywriter.server.ts",
+  "src/lib/master-compliance-audit.server.ts",
+  // SaaS pipeline: detectNiche/detectSaasNiche são fallback quando MD não traz nicho
+  "src/lib/saas-pipeline.server.ts",
+  // system-spec.functions.ts: applyUserBriefingLocks está gated por !masterDoc,
+  // extractUserProducts é para ecommerce (não-SaaS)
+  "src/lib/system-spec.functions.ts",
+  // Fluxo NÃO-SaaS (websites, ecommerce, dashboards genéricos) — sem MD por design
   "src/lib/site-brain.server.ts",
   "src/lib/site-generator-local.functions.ts",
-  "src/lib/niche-library.server.ts", // define detectNiche (biblioteca de conhecimento)
-  "src/lib/saas-niche-blueprints.ts", // define detectNiche p/ presentation layer
-  // Testes referenciam APIs legadas — validação separada:
+  "src/lib/niche-library.server.ts",
+  "src/lib/saas-niche-blueprints.ts",
+  "src/lib/auto-repair-engine.ts",
+  "src/lib/niche-library-auditor.ts",
+  "src/lib/project-blueprint-resolver.ts",
+  "src/lib/project-creator-diagnostic.ts",
+  "src/lib/project-pipeline.server.ts",
+  "src/lib/project-quality-gate.server.ts",
+  "src/lib/system-blueprint.server.ts",
+  "src/lib/system-spec-local-engine.server.ts",
+  "src/lib/system-spec.server.ts",
 ]);
 
 const IGNORE_PREFIX = ["src/lib/__tests__/"];

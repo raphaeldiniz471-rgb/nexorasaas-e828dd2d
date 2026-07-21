@@ -337,8 +337,14 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       { kind: "auth-split", title: page.title },
       { kind: "form", title: page.title, data: entity },
     ];
-  if (t === "dashboard" || slug === "dashboard" || slug === "painel")
+  if (t === "dashboard" || slug === "dashboard" || slug === "painel") {
+    // FrontendManifest é a ÚNICA fonte de verdade quando disponível.
+    // Sem manifest (pipelines legados/não-SaaS), usa fallback por categoria.
+    if (frontendDashboard && (frontendDashboard.widgets?.length ?? 0) > 0) {
+      return dashboardFromManifest(frontendDashboard, niche ?? null, entities);
+    }
     return dashboardByCategory(category, entities, niche);
+  }
 
   if (t === "list" || slug === "notifications" || slug === "notificacoes")
     return [

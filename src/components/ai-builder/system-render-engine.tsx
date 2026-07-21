@@ -1598,7 +1598,6 @@ function ChartBar({ section, entities, records, primary }: { section: Section; e
     value: records.filter((r) => r.entity_name === e.name).length,
   }));
   const allZero = data.length > 0 && data.every((d) => d.value === 0);
-
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <Card className="border-border bg-muted p-4">
@@ -1606,18 +1605,22 @@ function ChartBar({ section, entities, records, primary }: { section: Section; e
         <BarChart className="h-4 w-4 text-muted-foreground" />
         <div className="text-sm font-medium">{section.title || "Distribuição"}</div>
       </div>
-      <div className="space-y-2">
-        {data.map((d) => (
-          <div key={d.name} className="flex items-center gap-3 text-xs">
-            <div className="w-32 truncate text-muted-foreground">{d.name}</div>
-            <div className="h-2 flex-1 overflow-hidden rounded bg-foreground/5">
-              <div className="h-full rounded" style={{ width: `${(d.value / max) * 100}%`, background: primary }} />
+      {allZero ? (
+        <div className="py-8 text-center text-xs text-muted-foreground">Sem dados ainda. Cadastre registros para visualizar.</div>
+      ) : (
+        <div className="space-y-2">
+          {data.map((d) => (
+            <div key={d.name} className="flex items-center gap-3 text-xs">
+              <div className="w-32 truncate text-muted-foreground">{d.name}</div>
+              <div className="h-2 flex-1 overflow-hidden rounded bg-foreground/5">
+                <div className="h-full rounded" style={{ width: `${(d.value / max) * 100}%`, background: primary }} />
+              </div>
+              <div className="w-8 text-right text-muted-foreground">{d.value}</div>
             </div>
-            <div className="w-8 text-right text-muted-foreground">{d.value}</div>
-          </div>
-        ))}
-        {!data.length && <div className="py-6 text-center text-xs text-muted-foreground">Sem entidades para comparar.</div>}
-      </div>
+          ))}
+          {!data.length && <div className="py-6 text-center text-xs text-muted-foreground">Sem entidades para comparar.</div>}
+        </div>
+      )}
     </Card>
   );
 }

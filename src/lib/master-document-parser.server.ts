@@ -28,7 +28,7 @@ export type StructuredField = {
   category: FieldCategory;
   label: string;
   type: FieldType;
-  value: unknown;
+  value: string | number | boolean | null | string[] | Record<string, unknown>;
   origin: "wizard";
   status: FieldStatus;
 };

@@ -53,10 +53,18 @@ export type FrontendNavigation = {
   contextual: Record<string, string[]>;             // route → ações contextuais
 };
 
+export type FrontendDashboardWidget = {
+  kind: string;
+  source: string;
+  span: number;
+  /** Rótulo humano derivado do módulo/KPI original (usado pelo UI Composer). */
+  label?: string;
+};
+
 export type FrontendDashboardManifest = {
   role: string;
   layout: string;
-  widgets: Array<{ kind: string; source: string; span: number }>;
+  widgets: FrontendDashboardWidget[];
   quickActions: string[];
   shortcuts: string[];
   origin: "master_document";

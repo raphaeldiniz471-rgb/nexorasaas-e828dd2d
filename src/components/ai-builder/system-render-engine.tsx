@@ -1593,7 +1593,7 @@ function ChartLine({ section, primary, accent }: { section: Section; primary: st
 }
 
 function ChartBar({ section, entities, records, primary }: { section: Section; entities: Entity[]; records: Rec[]; primary: string }) {
-  let data = entities.slice(0, 6).map((e) => ({
+  const data = entities.slice(0, 6).map((e) => ({
     name: prettyName(e.label ?? e.name),
     value: records.filter((r) => r.entity_name === e.name).length,
   }));

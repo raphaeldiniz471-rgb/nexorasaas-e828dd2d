@@ -44,7 +44,9 @@ export type SaasAgentName =
   | "dashboard"
   | "runtime_testing"
   | "quality_gate"
-  | "master_document_gate";
+  | "master_document_gate"
+  | "architect"
+  | "originality";
 
 export type SaasAgentReport = {
   agent: SaasAgentName;

@@ -528,6 +528,32 @@ export async function runSaasPipeline(
     console.warn("[saas-pipeline] business-logic falhou:", (e as Error).message);
   }
 
+  // Auditoria de Originalidade — compara com projetos anteriores do mesmo nicho.
+  if (architecture) {
+    try {
+      const originality = await runOriginalityAudit({
+        admin: null, // saas-pipeline não recebe admin client; auditoria roda sem par externo (retorna ran=false)
+        projectId: String((specIn.projectId as string | undefined) ?? "unknown"),
+        niche: architecture.niche,
+        architecture,
+      });
+      reports.push({
+        agent: "originality",
+        ok: originality.rebuildTargets.length === 0,
+        notes: originality.ran
+          ? [
+              `ORIGINALITY=${originality.rebuildTargets.length === 0 ? "OK" : "REBUILD_REQUIRED"} (maxSim=${originality.maxSimilarity}, peers=${originality.comparedWith})`,
+              ...(originality.rebuildTargets.length ? [`rebuild: ${originality.rebuildTargets.join(", ")}`] : []),
+            ]
+          : [`ORIGINALITY=SKIP (${originality.reason})`],
+        meta: { originality },
+      });
+    } catch (e) {
+      reports.push({ agent: "originality", ok: true, notes: [`originality_failed: ${(e as Error).message}`] });
+    }
+  }
+
+
   return {
     status: gate.ok ? "APPROVED" : "BLOCK_DELIVERY",
     errorCode: gate.ok ? undefined : gate.errors[0],

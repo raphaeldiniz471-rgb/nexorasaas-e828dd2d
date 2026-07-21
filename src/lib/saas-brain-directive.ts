@@ -22,6 +22,7 @@ export type SaasBrainRule = {
     | "originality"
     | "images"
     | "visual_reference_bank"
+    | "copywriter_intelligence"
     | "sales_page_identity"
     | "dashboard"
     | "dashboard_reference"
@@ -148,6 +149,22 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
       "Registrar uso de cada referência selecionada para permitir aprendizado (peso de reuso) e retroalimentar a curadoria de qualidade.",
     ],
   },
+
+  {
+    id: "copywriter_intelligence",
+    role: "Cérebro de Copywriting — cada landing tem comunicação única, construída a partir das respostas do Discovery Wizard.",
+    rules: [
+      "Fonte da verdade: Nome, Slogan, Descrição, Problema, Objetivo, Público-alvo, Modelo de negócio, Módulos, Diferenciais, Automações, IA, Integrações, Estilos, Paleta, Tipografia — coletados no Wizard. NADA fora do briefing pode ser inventado (funcionalidade, benefício, número, cliente, prêmio).",
+      "Proibido usar modelos fixos, headlines genéricas ('Modernize sua gestão', 'Tudo em um só lugar' sem contexto), copy repetitiva entre projetos ou frases institucionais vazias.",
+      "Selecionar uma entre dezenas de arquiteturas variáveis: (Hero→Benefícios→Funcionalidades→Planos→FAQ→CTA), (Hero→Problema→Solução→Features→Depoimentos→CTA), (Hero→Diferenciais→Features→Comparação→CTA), (Hero→Stats→Benefícios→Integrações→CTA), etc. — a escolha é determinística por seed do briefing.",
+      "Tom de voz inferido dos estilos de design escolhidos (premium, corporativo, tecnológico, minimalista, jovem, luxuoso, inovador, institucional, descontraído, técnico, moderno) — molda CTAs, headlines, vocabulário e conjunções.",
+      "Headlines, subtítulos e CTAs são gerados a partir de Objetivo + Problema + Público + Diferenciais reais. Cada CTA usa verbo de ação alinhado ao tom.",
+      "Validar similaridade contra fingerprints de templates conhecidos (Jaccard > 0.55) e reconstruir automaticamente a copy até no máximo 3 vezes.",
+      "Dois projetos com briefings distintos JAMAIS produzem landings iguais — arquitetura, tom, vocabulário e ordenação variam por seed hash(briefing + prompt).",
+      "Manter integração com sales_page_identity (arquétipo/posicionamento) e visual_reference_bank (inspiração) — copywriter e identidade convivem, briefing sempre vence.",
+    ],
+  },
+
 
 
   {

@@ -342,6 +342,27 @@ export async function runSaasPipeline(
   spec = frontendAgent(spec, knowledge);
   reports.push({ agent: "frontend", ok: true, notes: ["composeUI aplicado (M→A→P)"] });
 
+  // Copywriter Inteligente da Landing — reescreve copy usando o briefing do Wizard.
+  try {
+    const { rewriteLandingWithCopywriter } = await import("./saas-landing-copywriter.server");
+    const cw = rewriteLandingWithCopywriter(spec, prompt, saasNiche?.slug ?? knowledge.niche ?? null);
+    if (cw.rewritten) {
+      reports.push({
+        agent: "frontend",
+        ok: true,
+        notes: [
+          `copywriter: arquitetura=${(cw.architecture ?? []).join(" → ")}`,
+          `copywriter: tom=${cw.briefing?.tone ?? "moderno"}`,
+          `copywriter: similaridade_rebuilds=${cw.similarityRebuilds ?? 0}`,
+        ],
+      });
+    } else {
+      reports.push({ agent: "frontend", ok: true, notes: [`copywriter: skip (${cw.reason})`] });
+    }
+  } catch (e) {
+    console.warn("[saas-pipeline] copywriter falhou:", (e as Error).message);
+  }
+
   const feCheck = frontendValidationAgent(spec);
   reports.push(feCheck);
   if (!feCheck.ok) {

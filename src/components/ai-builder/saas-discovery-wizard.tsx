@@ -191,7 +191,7 @@ type StepDef = {
   id: string;
   title: string;
   hint?: string;
-  render: (a: Answers, set: (patch: Partial<Answers>) => void) => React.ReactNode;
+  render: (a: Answers, set: (patch: Partial<Answers>) => void) => ReactNode;
   valid: (a: Answers) => boolean;
 };
 

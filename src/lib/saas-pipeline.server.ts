@@ -308,6 +308,32 @@ export async function runSaasPipeline(
       : ["ATENÇÃO: Documento Mestre ausente — pipeline em MODO LEGADO (fallback para prompt). Novas gerações devem persistir o Documento Mestre antes de acionar o pipeline."],
   });
 
+  // Project Architect Brain — arquitetura EXCLUSIVA derivada do MD.
+  let architecture: ProjectArchitecture | null = null;
+  if (md) {
+    try {
+      const seed = (specIn.projectId as string | undefined)?.split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) ?? Date.now();
+      architecture = buildArchitectureFromMaster(md, seed);
+      const audit = auditArchitectureAgainstMaster(architecture, md);
+      (specIn as { architecture?: ProjectArchitecture }).architecture = architecture;
+      reports.push({
+        agent: "architect",
+        ok: audit.ok,
+        notes: [
+          `signature=${architecture.signature}`,
+          `modules=${audit.coverage.modules} roles=${audit.coverage.roles} dashboards=${audit.coverage.dashboards} entities=${audit.coverage.entities} routes=${audit.coverage.routes}`,
+          ...(audit.errors.length ? audit.errors.slice(0, 4) : []),
+          ...(audit.warnings.length ? audit.warnings.slice(0, 4) : []),
+        ],
+        meta: { audit },
+      });
+    } catch (e) {
+      reports.push({ agent: "architect", ok: false, notes: [`architect_failed: ${(e as Error).message}`] });
+    }
+  } else {
+    reports.push({ agent: "architect", ok: false, notes: ["architect_skipped: MD ausente (modo legado)"] });
+  }
+
   const knowledge = nicheKnowledgeAgent(mdNiche || prompt);
   const brainBlueprint = getSaasBrainBlueprint(mdNiche || knowledge.niche || null);
 

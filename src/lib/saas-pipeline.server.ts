@@ -472,7 +472,7 @@ export async function runSaasPipeline(
           errorCode: "FRONTEND_ENGINE_FAILED",
           intent: "saas",
           strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
-          blueprint: { publicPages: [], internalPages: [] } as unknown as ProjectBlueprint,
+          blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as ProjectBlueprint,
           spec: specIn,
           reports,
           gate: { ok: false, errors: feAudit.errors },

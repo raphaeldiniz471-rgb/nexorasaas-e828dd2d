@@ -728,7 +728,7 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
     } catch {}
   }, [answers, step, open, storageKey]);
 
-  const visible = STEPS;
+  const visible = useMemo(() => buildVisibleSteps(answers), [answers]);
   const total = visible.length;
   const current = visible[step];
   const progress = Math.round(((step + (showSummary ? 1 : 0)) / (total + 1)) * 100);

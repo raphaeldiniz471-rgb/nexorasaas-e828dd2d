@@ -324,8 +324,8 @@ export async function runSaasPipeline(
     },
   });
 
-  const strategy = strategyAgent(prompt, knowledge.pack ?? null);
-  reports.push({ agent: "strategy", ok: true, notes: [strategy.objective] });
+  const strategy = strategyAgent(mdName || prompt, knowledge.pack ?? null);
+  reports.push({ agent: "strategy", ok: true, notes: [strategy.objective, md ? "source=master_document" : "source=prompt(legacy)"] });
 
   const blueprint = productBlueprintAgent(knowledge);
   reports.push({
@@ -335,12 +335,13 @@ export async function runSaasPipeline(
     meta: blueprint as unknown as Record<string, unknown>,
   });
 
-  let spec = (initialSpec ?? {}) as Record<string, unknown>;
+  let spec = specIn;
 
-  // Presentation-layer: garante que a landing enxergue o nicho vindo do prompt,
-  // mesmo quando o NichePack (Niche Library) não bate 1:1. Não altera detecção
-  // de intenção nem estrutura interna — apenas alimenta o composer.
-  const saasNiche = detectSaasNiche(prompt);
+  // Presentation-layer: garante que a landing enxergue o nicho.
+  // Preferimos o nicho do Documento Mestre; detectSaasNiche(prompt) é fallback.
+  const saasNiche = mdNiche
+    ? { slug: mdNiche.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") }
+    : detectSaasNiche(prompt);
   if (saasNiche) {
     const intention = (spec.intention ?? {}) as Record<string, unknown>;
     if (!intention.niche) intention.niche = saasNiche.slug;

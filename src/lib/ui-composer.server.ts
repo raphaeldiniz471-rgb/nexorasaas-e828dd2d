@@ -589,21 +589,23 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
         },
   );
 
-  // TAB VALIDATION — confirma que cada aba esperada está: (a) presente
-  // na navegação, (b) conectada a uma entidade real quando aplicável, e
-  // (c) com seções funcionais (não vazias). Loga divergências sem bloquear.
+  // NAV VALIDATION — confirma que cada rota da navegação dinâmica
+  // tem página materializada, e — quando é list/kanban/detail — está
+  // ligada a uma entidade real. Loga divergências sem bloquear.
   const violations: string[] = [];
   const entitySet = new Set(entities);
-  for (const tab of expected) {
-    const page = safe.find((p) => norm(p.slug) === tab.slug);
-    if (!page) { violations.push(`aba ausente: ${tab.slug}`); continue; }
-    const needsEntity = tab.type === "list" || tab.type === "kanban" || tab.type === "detail";
+  for (const n of spec.navigation ?? []) {
+    const slugKey = norm(n.route || n.label);
+    const page = safe.find((p) => norm(p.slug) === slugKey);
+    if (!page) { violations.push(`nav ausente: ${slugKey}`); continue; }
+    const needsEntity = page.type === "list" || page.type === "kanban" || page.type === "detail";
     if (needsEntity && (!page.module || !entitySet.has(page.module))) {
-      violations.push(`aba ${tab.slug} sem entidade válida (module=${page.module ?? "∅"})`);
+      violations.push(`nav ${slugKey} sem entidade válida (module=${page.module ?? "∅"})`);
     }
-    if (!(page.sections ?? []).length) violations.push(`aba ${tab.slug} sem conteúdo funcional`);
+    if (!(page.sections ?? []).length) violations.push(`nav ${slugKey} sem conteúdo funcional`);
   }
-  if (violations.length) console.warn("[ui-composer] TAB VALIDATION:", violations.join(" | "));
+  if (violations.length) console.warn("[ui-composer] NAV VALIDATION:", violations.join(" | "));
+
 
   // R28 — GENERIC_TEMPLATE_DETECTED: com nicho ativo, a landing e o dashboard
   // NÃO podem cair em textos/kpis genéricos. Se a landing não tem items do

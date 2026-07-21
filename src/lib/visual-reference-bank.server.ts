@@ -161,12 +161,13 @@ export async function ingestReference(input: {
   const niche = (input.hintNiche ?? analysis.niche ?? null)?.toLowerCase() ?? null;
 
   // Checagem de diversidade — se já existe MESMO hash (categoria+niche) e há ≥5 refs, marca duplicate.
-  const { data: existing } = await supabaseAdmin
+  let existingQ = supabaseAdmin
     .from("nexora_visual_references")
     .select("id, diversity_hash")
     .eq("category", analysis.category)
-    .eq("niche", niche)
     .eq("status", "active");
+  existingQ = niche ? existingQ.eq("niche", niche) : existingQ.is("niche", null);
+  const { data: existing } = await existingQ;
   const count = existing?.length ?? 0;
   const dupe = (existing ?? []).some((r) => r.diversity_hash === analysis.diversity_hash);
   const status: VRefRecord["status"] = dupe && count >= 5 ? "duplicate" : "active";
@@ -180,7 +181,7 @@ export async function ingestReference(input: {
       category: analysis.category,
       niche,
       device: analysis.device,
-      analysis: analysis.analysis as unknown as Record<string, unknown>,
+      analysis: analysis.analysis as unknown as never,
       palette: analysis.palette,
       tags: analysis.tags,
       quality_score: analysis.quality_score,

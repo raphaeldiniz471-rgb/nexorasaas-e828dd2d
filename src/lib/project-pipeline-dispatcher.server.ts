@@ -13,8 +13,8 @@ import { classifyProjectIntent, type ProjectIntent } from "./project-intent-clas
 import { runSaasPipeline, type SaasPipelineOutcome } from "./saas-pipeline.server";
 import { runProjectPipeline } from "./project-pipeline.server";
 
-export type DispatchResult =
-  | { kind: "saas"; intent: ProjectIntent; outcome: SaasPipelineOutcome }
+export type DispatchResultAsync =
+  | { kind: "saas"; intent: ProjectIntent; outcome: Promise<SaasPipelineOutcome> }
   | { kind: "legacy"; intent: ProjectIntent | null; outcome: ReturnType<typeof runProjectPipeline> };
 
 export function dispatchProjectPipeline(
@@ -22,7 +22,7 @@ export function dispatchProjectPipeline(
   initialSpec: unknown,
   category?: string,
   userId?: string | null,
-): DispatchResult {
+): DispatchResultAsync {
   const intent = classifyProjectIntent(prompt);
   const isSaas = (category ?? "").toLowerCase() === "saas" || intent === "saas";
   if (isSaas) {

@@ -1,0 +1,92 @@
+/**
+ * NEXORA — Auditoria: Documento Mestre = Única Fonte da Verdade.
+ *
+ * Verifica leituras diretas do prompt bruto (parseBriefing / extractLockedName /
+ * extractUserProducts / applyUserBriefingLocks / detectNiche / detectSaasNiche /
+ * regex sobre briefing) dentro do código de geração SaaS.
+ *
+ * Uso: `bun run src/lib/master-source-of-truth-audit.ts` ou importar em admin fn.
+ */
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+const ROOT = "src/lib";
+
+// Módulos que continuam podendo referenciar o prompt legado (para fallback
+// controlado). Toda leitura fora daqui é violação.
+const ALLOWLIST = new Set<string>([
+  "src/lib/master-document.server.ts",
+  "src/lib/master-document.functions.ts",
+  "src/lib/master-document-accessors.ts",
+  "src/lib/master-source-of-truth-audit.ts",
+  // Copywriter e master-compliance mantêm parseBriefing SOMENTE como fallback
+  // quando o Documento Mestre está ausente.
+  "src/lib/saas-landing-copywriter.server.ts",
+  "src/lib/master-compliance-audit.server.ts",
+]);
+
+const PATTERNS: Array<{ id: string; re: RegExp; reason: string }> = [
+  { id: "parseBriefing", re: /\bparseBriefing\s*\(/, reason: "leitura direta do prompt" },
+  { id: "extractLockedName", re: /\bextractLockedName\s*\(/, reason: "regex sobre prompt" },
+  { id: "extractUserProducts", re: /\bextractUserProducts\s*\(/, reason: "regex sobre prompt" },
+  { id: "applyUserBriefingLocks", re: /\bapplyUserBriefingLocks\s*\(/, reason: "aplica dados extraídos do prompt" },
+  { id: "detectSaasNiche(prompt)", re: /\bdetectSaasNiche\s*\(\s*prompt/, reason: "detecção de nicho pelo prompt" },
+  { id: "detectNiche(prompt)", re: /\bdetectNiche\s*\(\s*prompt/, reason: "detecção de nicho pelo prompt" },
+];
+
+type Violation = { file: string; line: number; pattern: string; reason: string; snippet: string };
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    const p = join(dir, entry);
+    const st = statSync(p);
+    if (st.isDirectory()) walk(p, out);
+    else if (/\.(ts|tsx)$/.test(entry)) out.push(p);
+  }
+  return out;
+}
+
+export function auditMasterSourceOfTruth(): { ok: boolean; violations: Violation[] } {
+  const files = walk(ROOT);
+  const violations: Violation[] = [];
+  for (const f of files) {
+    const rel = f.replace(/\\/g, "/");
+    if (ALLOWLIST.has(rel)) continue;
+    const src = readFileSync(f, "utf8");
+    const lines = src.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      for (const p of PATTERNS) {
+        if (p.re.test(line)) {
+          violations.push({
+            file: rel,
+            line: i + 1,
+            pattern: p.id,
+            reason: p.reason,
+            snippet: line.trim().slice(0, 160),
+          });
+        }
+      }
+    }
+  }
+  return { ok: violations.length === 0, violations };
+}
+
+// Execução direta via `bun run`.
+if (
+  typeof process !== "undefined"
+  && Array.isArray(process.argv)
+  && process.argv[1]
+  && process.argv[1].endsWith("master-source-of-truth-audit.ts")
+) {
+  const r = auditMasterSourceOfTruth();
+  if (r.ok) {
+    console.log("MASTER_SOURCE_OF_TRUTH=PASS (nenhuma leitura direta do prompt).");
+  } else {
+    console.log(`MASTER_SOURCE_OF_TRUTH=FAIL (${r.violations.length} violações):`);
+    for (const v of r.violations) {
+      console.log(`  ${v.file}:${v.line}  [${v.pattern}] ${v.reason}\n    → ${v.snippet}`);
+    }
+    process.exit(1);
+  }
+}

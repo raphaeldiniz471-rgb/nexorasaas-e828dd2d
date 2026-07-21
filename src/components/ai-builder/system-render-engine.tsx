@@ -2681,7 +2681,7 @@ function AuthGateDialog({
   const isSignup = mode === "signup";
   const canSubmit = email.trim().length > 3 && pwd.trim().length >= 4 && (!isSignup || name.trim().length > 1);
   return (
-    <div className="absolute inset-0 z-50 grid place-items-center overflow-y-auto bg-background/70 p-3 backdrop-blur-sm animate-fade-in sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-background/70 p-3 backdrop-blur-sm animate-fade-in sm:p-4" onClick={onClose}>
       <div
         className="my-auto w-full max-w-md rounded-2xl border border-border bg-background p-5 shadow-2xl sm:p-6"
         onClick={(e) => e.stopPropagation()}

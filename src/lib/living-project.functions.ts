@@ -64,11 +64,25 @@ export const listLivingChangelogFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertProjectOwnership(context.supabase, data.projectId, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    type ChangelogRow = {
+      id: string;
+      from_master_version: number | null;
+      to_master_version: number;
+      changed_domains: string[];
+      affected_modules: string[];
+      affected_tables: string[];
+      affected_routes: string[];
+      affected_apis: string[];
+      risk: string;
+      regenerated: string[];
+      applied: boolean;
+      created_at: string;
+    };
     const admin = supabaseAdmin as unknown as {
       from: (t: string) => {
         select: (c: string) => {
           eq: (c: string, v: unknown) => {
-            order: (c: string, o: { ascending: boolean }) => { limit: (n: number) => Promise<{ data: Record<string, unknown>[] | null }> };
+            order: (c: string, o: { ascending: boolean }) => { limit: (n: number) => Promise<{ data: ChangelogRow[] | null }> };
           };
         };
       };
@@ -79,5 +93,6 @@ export const listLivingChangelogFn = createServerFn({ method: "POST" })
       .eq("project_id", data.projectId)
       .order("created_at", { ascending: false })
       .limit(data.limit ?? 20);
-    return { entries: rows ?? [] };
+    const entries: ChangelogRow[] = rows ?? [];
+    return { entries };
   });

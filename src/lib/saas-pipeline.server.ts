@@ -55,6 +55,7 @@ export type SaasAgentName =
   | "business_rules"
   | "database_engine"
   | "frontend_engine"
+  | "ai_orchestration"
   | "originality";
 
 export type SaasAgentReport = {

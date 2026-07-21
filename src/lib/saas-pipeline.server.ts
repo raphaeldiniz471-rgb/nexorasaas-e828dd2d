@@ -559,6 +559,9 @@ export async function runSaasPipeline(
         `frontend=${qualityManifest.byCategory.frontend.score} ai=${qualityManifest.byCategory.ai.score} performance=${qualityManifest.byCategory.performance.score}`,
         `repairs_applied=${qualityManifest.repairs.filter((r) => r.applied).length}/${qualityManifest.repairs.length}`,
         `signature=${qualityManifest.signature}`,
+        ...(qualityManifest.premiumLanding
+          ? [`premium_landing=${qualityManifest.premiumLanding.status} score=${qualityManifest.premiumLanding.score}/100 issues=${qualityManifest.premiumLanding.issues.length} repairs=${qualityManifest.premiumLanding.repairs.length}`]
+          : []),
         ...qualityManifest.errors.slice(0, 4),
         ...qualityManifest.warnings.slice(0, 2),
       ],

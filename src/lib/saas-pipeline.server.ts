@@ -29,6 +29,7 @@ import { SAAS_BRAIN_DIRECTIVE, getSaasBrainBlueprint } from "./saas-brain-direct
 import { extractMasterDocument, getNiche as getMdNiche, getName as getMdName } from "./master-document-accessors";
 import { buildArchitectureFromMaster, auditArchitectureAgainstMaster, type ProjectArchitecture } from "./project-architect-brain.server";
 import { buildFeatureModules, auditFeatureEngine, type FeatureEngineOutput } from "./feature-engine.server";
+import { buildBusinessManifests, auditBusinessRules, type BusinessRulesOutput } from "./business-rules-engine.server";
 import { runOriginalityAudit } from "./originality-audit.server";
 
 export type SaasAgentName =
@@ -48,6 +49,7 @@ export type SaasAgentName =
   | "master_document_gate"
   | "architect"
   | "feature_engine"
+  | "business_rules"
   | "originality";
 
 export type SaasAgentReport = {
@@ -380,6 +382,34 @@ export async function runSaasPipeline(
     }
   } else {
     reports.push({ agent: "feature_engine", ok: false, notes: ["feature_engine_skipped: MD ou arch ausente"] });
+  }
+
+  // Business Rules Engine — cada módulo do Feature Engine ganha um
+  // manifesto de negócio (estados, eventos, regras, validações,
+  // dependências, automações, permissões, integrações, KPIs).
+  let businessRules: BusinessRulesOutput | null = null;
+  if (md && architecture && featureEngine) {
+    try {
+      businessRules = buildBusinessManifests(md, architecture, featureEngine);
+      const brAudit = auditBusinessRules(businessRules, featureEngine);
+      (specIn as { businessRules?: BusinessRulesOutput }).businessRules = businessRules;
+      reports.push({
+        agent: "business_rules",
+        ok: brAudit.ok,
+        notes: [
+          `manifests=${businessRules.coverage.total} states=${businessRules.coverage.withStates} events=${businessRules.coverage.withEvents}`,
+          `validations=${businessRules.coverage.withValidations} automations=${businessRules.coverage.withAutomations} deps=${businessRules.coverage.withDependencies}`,
+          `signature=${businessRules.signature}`,
+          ...brAudit.errors.slice(0, 4),
+          ...brAudit.warnings.slice(0, 2),
+        ],
+        meta: { coverage: businessRules.coverage, audit: brAudit },
+      });
+    } catch (e) {
+      reports.push({ agent: "business_rules", ok: false, notes: [`business_rules_failed: ${(e as Error).message}`] });
+    }
+  } else {
+    reports.push({ agent: "business_rules", ok: false, notes: ["business_rules_skipped: MD/arch/features ausente"] });
   }
 
   const knowledge = nicheKnowledgeAgent(mdNiche || prompt);

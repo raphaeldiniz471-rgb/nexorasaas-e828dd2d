@@ -194,6 +194,34 @@ export function auditProjectCompleteness(spec: unknown): CompletenessReport {
   const permissions = asArr(specObj.permissions);
   const roles = asArr(specObj.roles);
 
+  // 0) Estrutura completa obrigatória: entidades devem existir mesmo que
+  //    banco esteja vazio. Dados reais só existem após uso do cliente.
+  if (!entities.length) {
+    findings.push(findingOf(COMPLETENESS_CODES.MISSING_ENTITIES, {
+      file: "src/lib/system-spec.functions.ts",
+      message: "Nenhuma entidade definida em spec.entities",
+      cause: "Estrutura de banco ausente — SaaS precisa de schema mesmo sem dados",
+    }));
+  }
+
+  // 0.1) Seeds fictícios = falha crítica. Banco vazio é permitido; dados
+  //      fabricados NÃO são. Reaproveita o Zero Fake Data Gate.
+  if (seed.length || specObj.records || specObj.demoMode || specObj.mockData || specObj.fixtures) {
+    // Import local evita ciclo — o gate já é puro/síncrono.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { assertNoSyntheticRecords } = require("./zero-fake-data-gate.server") as typeof import("./zero-fake-data-gate.server");
+    const zfd = assertNoSyntheticRecords(specObj);
+    if (zfd.status === "FAILED") {
+      for (const v of zfd.violations.slice(0, 20)) {
+        findings.push(findingOf(COMPLETENESS_CODES.SYNTHETIC_SEED_DETECTED, {
+          file: "src/lib/system-spec.functions.ts",
+          message: `Dado fictício em ${v.path}: ${v.reason}${v.sample ? ` (ex: ${v.sample})` : ""}`,
+          cause: "Seed/mock sintético — SaaS de produção deve iniciar com banco vazio",
+        }));
+      }
+    }
+  }
+
   // 1) Consistência blueprint ↔ manifest --------------------------------
   if (blueprintPages.length && specPages.length) {
     const bpSlugs = new Set(blueprintPages.map((p) => lc(p.slug)));

@@ -17,6 +17,7 @@ import type { BusinessRulesOutput } from "./business-rules-engine.server";
 import type { DatabaseManifest } from "./database-engine.server";
 import type { FrontendManifest } from "./frontend-engine.server";
 import type { AIOrchestrationManifest } from "./ai-orchestration-engine.server";
+import { buildPremiumLandingAudit, type LandingSection, type PremiumLandingAuditReport } from "./premium-landing-audit.server";
 
 export type QualityCheck = {
   id: string;
@@ -55,6 +56,7 @@ export type QualityManifest = {
   errors: string[];
   warnings: string[];
   signature: string;
+  premiumLanding?: PremiumLandingAuditReport;
 };
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -390,6 +392,7 @@ export function buildQualityManifest(input: {
   database: DatabaseManifest | null;
   frontend: FrontendManifest | null;
   ai: AIOrchestrationManifest | null;
+  landingSections?: LandingSection[];
 }): QualityManifest {
   const { md, features, business, database, frontend, ai } = input;
 
@@ -402,8 +405,41 @@ export function buildQualityManifest(input: {
     ...auditPerformance(database, frontend),
   ];
 
+  // Premium Landing Experience — auditoria dedicada da apresentação.
+  const premiumLanding = buildPremiumLandingAudit({
+    md,
+    frontend,
+    sections: input.landingSections ?? [],
+  });
+  const plSeverityMap: Record<string, QualityCheck["severity"]> = {
+    critical: "critical", high: "high", medium: "medium", low: "low",
+  };
+  for (const i of premiumLanding.issues) {
+    initial.push(check(
+      `PREMIUM_LANDING:${i.id}`,
+      "frontend",
+      i.description,
+      false,
+      plSeverityMap[i.severity] ?? "medium",
+      i.rootCause,
+      i.fixHint,
+    ));
+  }
+  if (premiumLanding.status === "PREMIUM") {
+    initial.push(check("PREMIUM_LANDING_OK", "frontend", "Landing PREMIUM aprovada", true, "low"));
+  }
+
   // Executa reparo automático (patches determinísticos nos manifests em memória)
   const { checks: afterRepair, repairs } = autoRepair(initial, { db: database, fe: frontend, ai });
+  for (const r of premiumLanding.repairs) {
+    repairs.push({
+      checkId: `PREMIUM_LANDING:${r.target}`,
+      cause: r.action,
+      plan: `premium_landing.autoRepair(${r.target})`,
+      applied: r.applied,
+      result: r.applied ? "patched" : "flagged_for_regen",
+    });
+  }
 
   // Segunda auditoria após reparo
   const finalChecks = afterRepair;
@@ -450,6 +486,7 @@ export function buildQualityManifest(input: {
     errors,
     warnings,
     signature,
+    premiumLanding,
   };
 }
 

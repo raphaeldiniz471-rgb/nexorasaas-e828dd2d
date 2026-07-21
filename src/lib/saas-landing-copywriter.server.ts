@@ -477,5 +477,108 @@ export function rewriteLandingWithCopywriter(
   else rewritten.push({ kind: "footer", title: "" });
 
   landing.sections = rewritten;
+
+  // Auditoria de Fidelidade da Copy — copy_fidelity (regra permanente).
+  const audit = auditCopyFidelity(rewritten, briefing);
+  if (!audit.ok) {
+    // Reconstrução automática: strip de frases genéricas e menções a outros nichos.
+    for (const s of rewritten) {
+      if (s.title && audit.genericTitles.has(s.title)) {
+        s.title = briefing.goal
+          ? firstSentence(briefing.goal, 90)
+          : (briefing.name ? `${briefing.name} para ${briefing.audience || briefing.niche || "sua operação"}` : s.title);
+      }
+      const p = (s.props ?? {}) as Record<string, unknown>;
+      if (Array.isArray(p.items)) {
+        p.items = (p.items as unknown[])
+          .filter((it) => typeof it === "string" && !audit.foreignNicheTerms.some((t) => (it as string).toLowerCase().includes(t)))
+          .slice(0, 8);
+        if ((p.items as unknown[]).length === 0 && briefing.modules.length) {
+          p.items = briefing.modules.slice(0, 4);
+        }
+      }
+      s.props = p;
+    }
+  }
+
   return { rewritten: true, briefing, architecture, similarityRebuilds: rebuilds };
+}
+
+// ---------------------------------------------------------------------------
+// Auditoria de Fidelidade da Copy (regra copy_fidelity).
+// Verifica se cada frase da landing deriva do briefing e bloqueia nichos alheios.
+// ---------------------------------------------------------------------------
+const NICHE_VOCAB: Record<string, string[]> = {
+  academia: ["academia", "treino", "aluno", "personal", "cross"],
+  clinica: ["clínica", "paciente", "consulta", "prontuário", "odonto"],
+  restaurante: ["restaurante", "cardápio", "garçom", "mesa", "cozinha"],
+  mercado: ["mercado", "pdv", "estoque de loja", "gôndola", "supermercado"],
+  hotel: ["hotel", "hóspede", "diária", "check-in", "pousada"],
+  escola: ["escola", "aluno", "matrícula", "boletim", "professor"],
+  pet: ["pet", "petshop", "animal", "veterin", "banho e tosa"],
+  ecommerce: ["ecommerce", "carrinho", "checkout", "frete", "marketplace"],
+  imobiliaria: ["imobiliária", "imóvel", "corretor", "aluguel", "locação"],
+  advocacia: ["advocacia", "processo", "advogado", "cliente jurídico"],
+  salao: ["salão", "cabeleireiro", "barbearia", "estética"],
+};
+
+function auditCopyFidelity(
+  sections: Section[],
+  briefing: Briefing,
+): { ok: boolean; genericTitles: Set<string>; foreignNicheTerms: string[] } {
+  const nicheKey = (briefing.niche || "").toLowerCase();
+  const foreign: string[] = [];
+  for (const [key, terms] of Object.entries(NICHE_VOCAB)) {
+    if (nicheKey.includes(key)) continue;
+    for (const t of terms) foreign.push(t.toLowerCase());
+  }
+
+  const briefingTokens = new Set<string>(
+    [
+      briefing.name, briefing.slogan, briefing.description, briefing.problem,
+      briefing.goal, briefing.audience, briefing.business, briefing.niche,
+      ...briefing.modules, briefing.customModules, ...briefing.differentials,
+      ...briefing.automations, ...briefing.aiFeatures, ...briefing.integrations,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((w) => w.length >= 4),
+  );
+
+  const genericTitles = new Set<string>();
+  const GENERIC_PATTERNS = [
+    /^transforme seu neg[óo]cio$/i,
+    /^a solu[çc][ãa]o completa$/i,
+    /^por que nos escolher$/i,
+    /^bem-vindo$/i,
+    /^comece agora mesmo$/i,
+  ];
+
+  let ok = true;
+  for (const s of sections) {
+    const title = (s.title ?? "").trim();
+    if (title) {
+      const lower = title.toLowerCase();
+      if (GENERIC_PATTERNS.some((r) => r.test(title))) {
+        genericTitles.add(title); ok = false;
+      }
+      if (foreign.some((t) => lower.includes(t))) { genericTitles.add(title); ok = false; }
+      // deve conter pelo menos um token do briefing (>=4 chars) — títulos muito curtos ficam livres.
+      if (title.length > 24) {
+        const words = lower.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4);
+        const derived = words.some((w) => briefingTokens.has(w));
+        if (!derived) { genericTitles.add(title); ok = false; }
+      }
+    }
+    const items = (s.props as { items?: unknown } | undefined)?.items;
+    if (Array.isArray(items)) {
+      for (const it of items) {
+        if (typeof it !== "string") continue;
+        const lower = it.toLowerCase();
+        if (foreign.some((t) => lower.includes(t))) { ok = false; }
+      }
+    }
+  }
+  return { ok, genericTitles, foreignNicheTerms: foreign };
 }

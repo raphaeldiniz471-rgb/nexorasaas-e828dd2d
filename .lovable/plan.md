@@ -1,60 +1,103 @@
-## Banco Inteligente de Referências Visuais (Visual Reference Bank)
+# Documento Mestre do Projeto (Project Blueprint) — Persistente
 
-Memória visual permanente que inspira (nunca copia) a criação de SaaS. Cresce continuamente, com análise automática por IA, categorização, curadoria de qualidade e diversidade.
+Transforma o briefing do Wizard em entidade persistente, versionada, imutável durante a geração e obrigatória para todos os cérebros.
 
-### Componentes
+## 1. Banco de dados (migration)
 
-**1. Schema (migration)**
-- `nexora_visual_references`: `id`, `image_url`, `storage_path`, `source` (`user_upload`|`ai_generated`|`seed`), `category` (enum text: landing, dashboard, crm, erp, finance, agenda, marketplace, health, gym, education, restaurant, hotel, petshop, login, signup, settings, profile, reports, tables, charts, cards, forms, components, mobile, desktop, other), `niche`, `device` (`mobile`|`desktop`|`tablet`), `analysis jsonb` (style, typography, spacing, hierarchy, layout, palette, components, ux_patterns, navigation, professionalism, identity, responsiveness), `palette text[]`, `tags text[]`, `quality_score numeric(3,2)`, `diversity_hash text` (perceptual/style fingerprint), `embedding vector(1536)` (opcional p/ busca semântica), `status` (`active`|`rejected`|`duplicate`), `created_at`, `updated_at`.
-- GRANTs: `authenticated` SELECT; `service_role` ALL. RLS: leitura autenticada; escrita apenas service_role.
-- Índices: `(category)`, `(niche)`, `(quality_score desc)`, GIN em `tags`.
-- Storage bucket privado `nexora-visual-refs` (imagens geradas + uploads).
+Nova tabela `public.project_master_documents`:
 
-**2. Motor (`src/lib/visual-reference-bank.server.ts`)**
-- `analyzeReference(imageUrl)` — chama Lovable AI Gateway (`google/gemini-3-flash-preview`, JSON schema) para extrair `analysis`, `category`, `niche`, `palette`, `tags`, `quality_score`, `diversity_hash`.
-- `ingestReference({ imageUrl, source })` — pipeline: análise → quality gate (`quality_score >= 0.75`, sem "amateur/cluttered/broken") → checagem de similaridade (`diversity_hash` + palette overlap; se >0.9 match e categoria já tem ≥5 refs, marca `duplicate`) → insert.
-- `findReferences({ niche, category, style, limit })` — consulta priorizando qualidade + fit, retorna URLs + análise. Nunca retorna binário para o LLM.
-- `expandLibrary({ category, niche, count })` — se `active` < threshold (ex.: 6 por par category×niche), gera novas via `openai/gpt-image-2` com prompts variando layout/paleta/estilo, salva no bucket, roda `ingestReference({ source: "ai_generated" })`.
-- `runLibraryTick()` — job idempotente: detecta pares carentes, chama `expandLibrary`, cataloga.
+- `id uuid pk`
+- `project_id uuid` (referência a `ai_builder_projects.id`, unique + FK)
+- `user_id uuid`
+- `version int` (incrementa a cada update)
+- `status text` — `draft` | `locked` | `generating` | `ready` | `invalid`
+- `document jsonb` — payload estruturado (ver §2)
+- `checksum text` — hash sha256 do document para detectar corrupção
+- `audit jsonb` — último relatório de auditoria (campos vazios, contradições)
+- `locked_at timestamptz` (quando entrou em `generating`)
+- `created_at`, `updated_at`
 
-**3. Server functions (`src/lib/visual-reference-bank.functions.ts`)**
-- `ingestVisualReference` (auth admin): recebe URL/base64, roda pipeline.
-- `queryVisualReferences` (auth): filtros `{niche, category, style, limit}`.
-- `tickVisualReferenceExpansion` (auth admin): dispara `runLibraryTick`.
+Nova tabela `public.project_master_document_history`:
+- `id uuid pk`, `master_id uuid fk`, `version int`, `document jsonb`, `diff jsonb`, `changed_by uuid`, `created_at`
+- GRANTs padrão + RLS `auth.uid() = user_id`.
 
-**4. Hook público (`src/routes/api/public/hooks/visual-reference-tick.ts`)**
-- Endpoint protegido por `NEXORA_RENDER_SECRET` para cron externo chamar `runLibraryTick`.
+## 2. Estrutura do JSON (`document`)
 
-**5. Integração com o cérebro SaaS**
-- Em `src/lib/saas-pipeline.server.ts` (agente de design/UI): antes de compor blueprint, chamar `findReferences({ niche, category, style })` e injetar bloco `===== VISUAL REFERENCES` no prompt com metadados (analysis + tags), **URLs apenas como memória**, com instrução explícita "inspiração, nunca cópia literal".
-- Regra nova em `SAAS_BRAIN_RULES` (`visual_reference_bank`): consultar banco, priorizar diversidade, nunca copiar, respeitar identidade do wizard.
-- Memória: `mem/features/visual-reference-bank.md` + entrada em `mem/index.md`.
-
-### Fluxo
-
-```text
-Upload / geração ─▶ analyzeReference (IA) ─▶ quality gate ─▶ diversity check
-                                         │
-                                         ├─ reject (baixa qualidade / duplicata)
-                                         └─ insert (active)
-                                                 │
-Criação de SaaS ─▶ findReferences(niche,category,style) ─▶ prompt do UI Agent
-                                                       │
-Tick periódico ─▶ pares carentes ─▶ expandLibrary(gpt-image-2) ─▶ ingest loop
+```
+{
+  identity: { name, type, niche, goal, audience, languages[], countries[], aiPersona },
+  branding: { brandName, style, palette, typography, tone },
+  landing:  { enabled, sections[], cta, style },
+  dashboards: [{ id, name, kpis[], widgets[], menus[] }],
+  users:    { profiles[], permissions{}, loginMethods[], flows[] },
+  database: { entities[], relations[], features[] },
+  integrations: [{ service, apis[], config, status }],
+  features: string[],
+  rules:    { flows[], automations[], ai[] },
+  sourceMap: { <componentId>: { field: "landing.sections[2]", answerId } }
+}
 ```
 
-### Regras invioláveis
+Todo campo do wizard tem posição fixa; respostas vazias viram `null` explícito com justificativa.
 
-- Preserva 100% das referências existentes; só adiciona.
-- Nunca expõe URLs de referência ao usuário final; uso interno do cérebro.
-- Nunca copia layout/componentes literalmente — apenas inspiração.
-- Respeita `user_answers_source_of_truth`: identidade/paleta/estilo do wizard vencem sobre o banco.
-- Sem chaves privadas expostas; Lovable AI Gateway (`LOVABLE_API_KEY`) no server.
+## 3. Módulos novos
 
-### Detalhes técnicos
+- `src/lib/master-document.server.ts`
+  - `buildMasterDocumentFromWizard(answers, prompt)` → objeto estruturado
+  - `auditMasterDocument(doc)` → `{ valid, issues[] }` (campos vazios sem justificativa, contradições, integrações sem parâmetro, permissões incompletas)
+  - `persistMasterDocument(projectId, userId, doc)` (insert/update + history + checksum)
+  - `loadMasterDocument(projectId)` / `requireMasterDocument(projectId)` (throw se ausente/inválido)
+  - `lockMasterDocument(projectId)` / `unlockMasterDocument(projectId, status)`
+  - `updateMasterDocument(projectId, patch)` — versiona + diff + retorna módulos impactados
+- `src/lib/master-document.functions.ts` — server functions para o frontend (`saveWizardAnswers`, `getMasterDocument`).
 
-- Análise via Lovable AI Gateway multimodal (`image_url` block) + `response_format` json.
-- `diversity_hash`: string composta (dominant_palette + layout_signature + density) para bloqueio rápido; complementar por comparação de palette (Jaccard) e tags.
-- Geração de novas refs: prompts derivados do `SAAS_NICHE_BLUEPRINTS` + variação randômica (mulberry32) de estilo/paleta/composição.
-- Storage: `supabase.storage.from('nexora-visual-refs').upload(...)` server-side; URL assinada apenas para uso interno do agente.
-- Aprendizado: cada seleção usada em projeto registra em `nexora_learning_events` (reuso peso +) e reforça `quality_score` (bump pequeno).
+## 4. Integração no fluxo
+
+- `SaasDiscoveryWizard` final: chama `saveWizardAnswers` → cria Documento Mestre `draft` → audita → só libera "Gerar" quando `valid=true`.
+- `saas-pipeline.server.ts`:
+  1. `requireMasterDocument(projectId)`; se ausente/inválido → aborta com `MASTER_DOCUMENT_MISSING`.
+  2. `lockMasterDocument` (status=`generating`).
+  3. Passa o `document` como contrato para todos os agentes (orquestrador, classifier, copywriter, dashboard, backend, DB, design). Cérebros passam a receber `master` em vez de reparsear o prompt.
+  4. `runMasterComplianceAudit` compara spec × master (não mais × briefing textual).
+  5. Ao final: `unlockMasterDocument(status='ready')`.
+- Edições posteriores no editor chamam `updateMasterDocument` → versiona + retorna módulos afetados → regenera só os módulos impactados.
+
+## 5. Imutabilidade & rastreabilidade
+
+- Durante `status='generating'`: qualquer `updateMasterDocument` rejeita com `MASTER_LOCKED`.
+- Cada componente gerado carrega `sourceRef` apontando ao caminho no documento (ex.: `landing.sections[1]`). Auditoria final marca componente sem `sourceRef` como inválido.
+
+## 6. Copywriter/Compliance
+
+- `saas-landing-copywriter.server.ts`: `parseBriefing` deprecado para SaaS; aceita `MasterDocument` diretamente.
+- `master-compliance-audit.server.ts`: recebe `master` e compara literalmente.
+
+## 7. Auditoria bloqueante pré-geração
+
+Rota `POST /api/master/audit` (server-fn) e checagem no botão Gerar:
+- campos obrigatórios preenchidos
+- integrações com parâmetros
+- permissões por perfil
+- funcionalidades com definição
+- ausência de contradição (ex.: landing=false + seções configuradas)
+
+Falha → UI mostra issues, geração fica bloqueada.
+
+## 8. Ordem de implementação
+
+1. Migration (tabelas + RLS + GRANTs).
+2. `master-document.server.ts` (build/audit/persist/lock/version).
+3. Server functions + wiring do wizard.
+4. Refactor do `saas-pipeline` para consumir `master`.
+5. Refactor de copywriter/compliance/dashboards para ler `master`.
+6. Rastreabilidade (`sourceRef`) + auditoria final.
+7. Edição incremental (updateMasterDocument + regeneração parcial).
+
+## Detalhes técnicos
+
+- Persistência via `supabaseAdmin` só dentro de handlers de `createServerFn` autenticados (regra do template).
+- Checksum: `sha256(JSON.stringify(document))` para detectar corrupção antes de qualquer cérebro consumir.
+- History diff: usa deep-diff simples (`{ added, removed, changed }`).
+- Todos os cérebros passam a receber `master: MasterDocument` por parâmetro; nenhum lê o prompt cru.
+
+Depois de aprovado, implemento na ordem acima.

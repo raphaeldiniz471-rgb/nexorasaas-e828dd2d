@@ -6966,6 +6966,92 @@ export type Database = {
         }
         Relationships: []
       }
+      project_master_document_history: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          diff: Json
+          document: Json
+          id: string
+          master_id: string
+          project_id: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          diff?: Json
+          document: Json
+          id?: string
+          master_id: string
+          project_id: string
+          user_id: string
+          version: number
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          diff?: Json
+          document?: Json
+          id?: string
+          master_id?: string
+          project_id?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_master_document_history_master_id_fkey"
+            columns: ["master_id"]
+            isOneToOne: false
+            referencedRelation: "project_master_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_master_documents: {
+        Row: {
+          audit: Json
+          checksum: string
+          created_at: string
+          document: Json
+          id: string
+          locked_at: string | null
+          project_id: string
+          status: string
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          audit?: Json
+          checksum?: string
+          created_at?: string
+          document?: Json
+          id?: string
+          locked_at?: string | null
+          project_id: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          version?: number
+        }
+        Update: {
+          audit?: Json
+          checksum?: string
+          created_at?: string
+          document?: Json
+          id?: string
+          locked_at?: string | null
+          project_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: []
+      }
       projects: {
         Row: {
           color: string | null

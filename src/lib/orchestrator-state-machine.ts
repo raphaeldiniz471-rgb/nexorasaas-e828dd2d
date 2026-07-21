@@ -117,6 +117,18 @@ const EXPECTED: Record<Exclude<OrchestratorState, "BLOCKED">, string> = {
  */
 function decide(state: Exclude<OrchestratorState, "BLOCKED">, report: OrchestratorReport) {
   const stage = STATE_STAGE[state];
+  // Zero Fake Data Gate → decidido exclusivamente pelo check `zero_fake_data`
+  // do Master Compliance. Bloqueia antes do Master Architecture Audit.
+  if (state === "ZERO_FAKE_DATA_GATE") {
+    const c = report.compliance.find((x) => x.key === "zero_fake_data");
+    const ok = c?.ok !== false;
+    return {
+      ok,
+      alerts: ok ? [] : [c?.reason ?? "SaaS contains synthetic business data."],
+      input: "scan(spec.seed, spec.records, mocks)",
+      result: ok ? "sem dados fictícios" : "FAILED: SaaS contains synthetic business data.",
+    };
+  }
   const msgs = report.communication.filter((m) => m.stage === stage);
   if (msgs.length === 0) {
     // Alguns estágios são cobertos indiretamente — checa compliance final.

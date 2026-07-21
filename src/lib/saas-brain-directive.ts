@@ -26,6 +26,7 @@ export type SaasBrainRule = {
     | "sales_page_identity"
     | "landing_composition"
     | "copy_fidelity"
+    | "master_compliance"
     | "dashboard"
     | "dashboard_reference"
     | "dashboard_intelligence"

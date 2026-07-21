@@ -81,20 +81,21 @@ function auditMasterDocument(s: SpecShape): AreaReport {
   const md = s.masterDocument;
   return makeArea("master_document", [
     { label: "MD existe", ok: !!md, risk: "sem MD nenhum cérebro pode operar", rec: "gerar MD via wizard" },
-    { label: "Nicho definido", ok: !!md?.niche, rec: "capturar nicho na entrevista" },
-    { label: "Módulos declarados", ok: (md?.modules?.length ?? 0) > 0, rec: "wizard etapa módulos" },
-    { label: "Perfis declarados", ok: (md?.users?.roles?.length ?? 0) > 0 },
+    { label: "Nicho definido", ok: !!md?.identity?.niche, rec: "capturar nicho na entrevista" },
+    { label: "Módulos declarados", ok: (md?.features?.modules?.length ?? 0) > 0, rec: "wizard etapa módulos" },
+    { label: "Perfis declarados", ok: (md?.users?.profiles?.length ?? 0) > 0 },
     { label: "Versionamento (spec.masterDocument presente = persistido)", ok: !!md },
     { label: "Arquitetura referencia MD", ok: s.architecture?.source === "master_document" },
     { label: "Feature Engine referencia MD", ok: !!s.featureEngine && (s.featureEngine.coverage?.total ?? 0) > 0 },
   ]);
 }
 
+
 function auditArchitect(s: SpecShape): AreaReport {
   const a = s.architecture;
   return makeArea("project_architect", [
     { label: "Arquitetura gerada", ok: !!a, rec: "rodar buildArchitectureFromMaster" },
-    { label: "Módulos preservados do MD", ok: (a?.modules?.length ?? 0) === (s.masterDocument?.modules?.length ?? 0) },
+    { label: "Módulos preservados do MD", ok: (a?.modules?.length ?? 0) === (s.masterDocument?.features?.modules?.length ?? 0) },
     { label: "Rotas derivadas", ok: (a?.routes?.length ?? 0) > 0 },
     { label: "Menus por perfil", ok: !!a && Object.keys(a.menus).length > 0 },
     { label: "Dashboards presentes", ok: (a?.dashboards?.length ?? 0) > 0 },
@@ -127,7 +128,7 @@ function auditBusinessRules(s: SpecShape): AreaReport {
     { label: "Eventos de domínio", ok: (cov?.withEvents ?? 0) === total && total > 0 },
     { label: "Validações", ok: (cov?.withValidations ?? 0) === total && total > 0 },
     { label: "Automações", ok: (cov?.withAutomations ?? 0) === total && total > 0 },
-    { label: "Nicho aplicado (não genérico)", ok: !!b && !!s.masterDocument?.niche },
+    { label: "Nicho aplicado (não genérico)", ok: !!b && !!s.masterDocument?.identity?.niche },
   ]);
 }
 
@@ -153,7 +154,7 @@ function auditFrontend(s: SpecShape): AreaReport {
     { label: "Dashboards por perfil", ok: (f?.dashboards?.length ?? 0) > 0 },
     { label: "Design System com signature", ok: !!f?.designSystem?.signature },
     { label: "Componentes usados > 0", ok: (f?.coverage?.componentsUsed ?? 0) > 0 },
-    { label: "Cobre módulos do MD", ok: !!f && (f.screens?.length ?? 0) >= (s.masterDocument?.modules?.length ?? 0) },
+    { label: "Cobre módulos do MD", ok: !!f && (f.screens?.length ?? 0) >= (s.masterDocument?.features?.modules?.length ?? 0) },
   ]);
 }
 
@@ -219,7 +220,7 @@ function auditPlatformSecurity(s: SpecShape): AreaReport {
   const d = s.database;
   const tables = d?.tables ?? [];
   return makeArea("platform_security", [
-    { label: "RLS habilitado em todas as tabelas", ok: tables.length > 0 && tables.every((t) => t.rls !== false) },
+    { label: "RLS habilitado em todas as tabelas", ok: tables.length > 0 && tables.every((t) => t.rlsEnabled !== false) },
     { label: "Policies presentes", ok: (d?.policies ?? 0) >= tables.length && tables.length > 0 },
     { label: "Auth exigida em módulos privados", ok: (s.architecture?.roles?.length ?? 0) > 0 },
     { label: "Isolamento tenant via owner_id/user_id", ok: tables.length > 0 && tables.every((t) => (t.columns ?? []).some((c) => c.name === "owner_id" || c.name === "user_id")) },
@@ -271,13 +272,13 @@ export async function runMasterArchitectureAudit(spec: unknown): Promise<MasterA
     // Auto Repair: reconstrói Quality Manifest (aplica seus próprios patches).
     try {
       const repaired = buildQualityManifest({
-        md: s.masterDocument,
-        architecture: s.architecture,
-        features: s.featureEngine,
-        business: s.businessRules,
-        database: s.database,
-        frontend: s.frontend,
-        ai: s.ai,
+        md: s.masterDocument ?? null,
+        architecture: s.architecture ?? null,
+        features: s.featureEngine ?? null,
+        business: s.businessRules ?? null,
+        database: s.database ?? null,
+        frontend: s.frontend ?? null,
+        ai: s.ai ?? null,
       });
       (s as SpecShape).quality = repaired;
       autoRepairApplied = true;

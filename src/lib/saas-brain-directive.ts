@@ -206,6 +206,26 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
   },
 
   {
+    id: "dashboard_intelligence",
+    role: "CÉREBRO INTELIGENTE DE ARQUITETURA DE DASHBOARDS — cada dashboard é produto exclusivo derivado das respostas do Discovery Wizard, jamais um template genérico ou estrutura fixa reutilizada.",
+    rules: [
+      "Dashboard NÃO é modelo visual padrão — é a interface operacional do negócio descrito pelo usuário. Antes de gerar qualquer tela, analisar profundamente TODAS as respostas do Wizard: objetivo, nicho, funcionalidades, módulos, tipos de usuários, dashboards solicitados, permissões, indicadores desejados, fluxos, integrações e regras de negócio.",
+      "PROIBIDO layout fixo com menus/gráficos genéricos. A organização nasce da estrutura do próprio SaaS: um sistema de academia é orientado a alunos/planos/treinos/avaliações/frequência/pagamentos/professores/modalidades/equipamentos; um veterinário a pacientes/consultas/vacinas/exames/internações/tutores/prontuários; um CRM a funis/leads/oportunidades/tarefas/metas/vendedores. Cada nicho tem lógica operacional própria.",
+      "MENU LATERAL só contém áreas realmente existentes no projeto conforme escolhas do Wizard. Sem módulo financeiro no Wizard → sem gráficos financeiros e sem menu financeiro. Sem CRM → sem funil. Se o usuário escolheu Agenda+Financeiro+CRM+Relatórios, exibir apenas esses, organizados de forma estratégica e integrada.",
+      "KPIs da home são GERADOS DINAMICAMENTE apenas a partir das funcionalidades escolhidas — nada de KPI genérico. Academia → alunos ativos/planos vendidos/frequência diária/renovações/inadimplência. Escola → matriculados/presença/turmas/desempenho. Financeiro → fluxo de caixa/receitas/despesas/saldo. Cada indicador precisa amarrar a um módulo/funcionalidade selecionada.",
+      "CADA PERFIL tem seu próprio dashboard, jamais idênticos: Admin, Proprietário, Funcionário e Cliente enxergam apenas o compatível com suas permissões e responsabilidades declaradas no Wizard.",
+      "ORGANIZAÇÃO DINÂMICA: o cérebro decide automaticamente o que aparece na home, o que vai no menu lateral, quais ações rápidas existem, quais gráficos fazem sentido, quais tabelas exibir e quais atalhos priorizar — sempre em função das respostas.",
+      "ARQUITETURAS VARIÁVEIS: manter um catálogo de arquiteturas de dashboard (ex.: sidebar+topbar clássica, sidebar dupla, split-view com painel lateral persistente, command-center com KPIs em faixa larga, workspace kanban-first, analytics-first com gráfico hero, feed operacional, mosaico de widgets) e alternar entre elas por seed determinística do projeto — nunca a mesma disposição de cards/gráficos/tabelas/menus em SaaS diferentes, sem comprometer usabilidade.",
+      "LAYOUT SEGUE IDENTIDADE VISUAL do projeto (paleta, tipografia, estilo) definida no Wizard — não impor look-and-feel padrão.",
+      "VALIDAÇÃO OBRIGATÓRIA antes de finalizar: (a) TODAS as funcionalidades selecionadas estão representadas na interface; (b) NÃO EXISTEM módulos/gráficos/indicadores/menus referentes a funcionalidades NÃO escolhidas; (c) cada perfil só vê o permitido; (d) KPIs correspondem a módulos ativos. Falhou qualquer item → reconstruir o dashboard.",
+      "ANÁLISE DE SIMILARIDADE contra dashboards já criados (mesmo nicho e globais): se estrutura, organização, componentes ou fluxo de navegação repetirem em excesso, REORGANIZAR automaticamente (nova arquitetura, nova ordem de seções, novos componentes, nova navegação) até resultado visualmente distinto, mantendo qualidade premium.",
+      "BANCO DE REFERÊNCIAS VISUAIS é INSPIRAÇÃO — escolher referências compatíveis com nicho + estilo do usuário. NUNCA copiar um dashboard existente nem usar um único modelo como base para todos os projetos.",
+      "REGRA PERMANENTE: dois usuários que criem SaaS do mesmo nicho com requisitos diferentes DEVEM receber dashboards completamente distintos e perfeitamente alinhados às suas escolhas. Cada dashboard é um produto exclusivo.",
+    ],
+  },
+
+
+  {
     id: "structure",
     role: "Estrutura obrigatória presente em qualquer SaaS gerado.",
     rules: [

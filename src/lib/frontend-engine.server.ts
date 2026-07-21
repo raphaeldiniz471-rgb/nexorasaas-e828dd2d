@@ -547,6 +547,7 @@ export function auditFrontendManifest(
     navigation_reflects_modules: modules.every((m) => Object.values(fe.navigation.sidebar).some((items) => items.some((i) => i.route === `/${slug(m)}`))),
     design_system_exclusive: !!fe.designSystem.signature,
     dashboard_represents_business: fe.dashboards.every((d) => d.widgets.length > 0),
+    dashboard_widgets_justified: fe.dashboards.every((d) => d.widgets.every((w) => !!w.justification)),
     landing_integrated: getLandingEnabled(md) ? fe.landingIntegrated : true,
     ready_desktop_tablet_mobile: !!(fe.responsive.desktop && fe.responsive.tablet && fe.responsive.mobile),
     production_ready: fe.accessibility.wcagLevel === "AA" && fe.performance.codeSplitting && fe.performance.lazyLoading,

@@ -20,8 +20,8 @@ describe("SAAS_PRESENTATION_PAGE_QUALITY", () => {
   ];
 
   for (const prompt of CASES) {
-    it(`landing gerada pelo pipeline passa na auditoria :: ${prompt}`, () => {
-      const sections = landingSections(prompt);
+    it(`landing gerada pelo pipeline passa na auditoria :: ${prompt}`, async () => {
+      const sections = await landingSections(prompt);
       const audit = auditSaaSPresentationPage(sections);
       if (!audit.ok) console.log("presentation audit errors:", prompt, audit.errors);
       expect(audit.status).toBe("PASS");

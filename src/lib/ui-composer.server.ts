@@ -407,6 +407,16 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   const niche = resolveNicheBlueprint(spec.intention?.niche || (pack ? pack.key : null));
   console.log(`[niche-trace] composeUI :: category=${cat} specNiche=${spec.intention?.niche ?? "-"} packNiche=${pack?.key ?? "-"} resolvedNiche=${niche?.slug ?? "-"} entities=[${entities.join(",")}]`);
 
+  // FrontendManifest é a única fonte de verdade para o dashboard.
+  // Preferimos o dashboard do perfil admin/dono/owner; senão o primeiro.
+  const frontend = (spec as unknown as { frontend?: FrontendManifest }).frontend ?? null;
+  const dashboards = frontend?.dashboards ?? [];
+  const frontendDashboard: FrontendDashboardManifest | null =
+    dashboards.find((d) => /admin|dono|owner|propriet/i.test(d.role)) ?? dashboards[0] ?? null;
+  if (frontendDashboard) {
+    console.log(`[niche-trace] composeUI :: dashboard source=frontend_manifest role=${frontendDashboard.role} widgets=${frontendDashboard.widgets?.length ?? 0}`);
+  }
+
 
   const pages: BlueprintPage[] = [...(blueprint.pages ?? [])];
 

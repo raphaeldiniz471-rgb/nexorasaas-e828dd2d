@@ -209,9 +209,6 @@ export function auditProjectCompleteness(spec: unknown): CompletenessReport {
   // 0.1) Seeds fictícios = falha crítica. Banco vazio é permitido; dados
   //      fabricados NÃO são. Reaproveita o Zero Fake Data Gate.
   if (seed.length || specObj.records || specObj.demoMode || specObj.mockData || specObj.fixtures) {
-    // Import local evita ciclo — o gate já é puro/síncrono.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { assertNoSyntheticRecords } = require("./zero-fake-data-gate.server") as typeof import("./zero-fake-data-gate.server");
     const zfd = assertNoSyntheticRecords(specObj);
     if (zfd.status === "FAILED") {
       for (const v of zfd.violations.slice(0, 20)) {

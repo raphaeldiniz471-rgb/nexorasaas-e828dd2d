@@ -206,15 +206,15 @@ function auditBackend(
   const out: QualityCheck[] = [];
   const modules = features?.modules || [];
 
-  const hasValidation = modules.every((m) => (m.layers as unknown as { name: string }[]).some((l) => /valid|schema|input/i.test(l.name)));
+  const hasValidation = modules.every((m) => (m.backend?.validation?.length || 0) > 0);
   out.push(check("be.input_validation", "backend", "Validação de entrada em todos os módulos", hasValidation, "critical",
     `modules=${modules.length}`, "Adicionar schema (zod) em cada endpoint."));
 
-  const hasErrors = modules.every((m) => (m.layers as unknown as { name: string }[]).some((l) => /error|logs?/i.test(l.name)));
+  const hasErrors = modules.every((m) => (m.backend?.middleware?.length || 0) > 0 || (m.logs?.length || 0) > 0);
   out.push(check("be.errors", "backend", "Tratamento de erros documentado", hasErrors, "high",
     "", "Definir camada Errors/Logs em cada módulo."));
 
-  const hasLogs = modules.every((m) => (m.layers as unknown as { name: string }[]).some((l) => /log/i.test(l.name)));
+  const hasLogs = modules.every((m) => (m.logs?.length || 0) > 0);
   out.push(check("be.logs", "backend", "Logs por módulo", hasLogs, "high",
     "", "Adicionar camada Logs em cada módulo."));
 

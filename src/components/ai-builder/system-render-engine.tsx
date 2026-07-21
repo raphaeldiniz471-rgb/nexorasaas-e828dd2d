@@ -2390,29 +2390,31 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
   if (kind === "cta" || kind === "cta-final") {
     return (
       <section className="py-6 md:py-10">
-        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl border border-border p-8 md:p-14"
-             style={{ background: `linear-gradient(135deg, ${primary}33 0%, ${accent}1a 60%, transparent 100%)` }}>
-          {image && (
-            <>
-              <img src={image} alt="" onError={hideBrokenImage} loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-30" />
-              <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${primary}cc 0%, ${primary}55 55%, transparent 100%)` }} />
-            </>
-          )}
-          <div className="relative max-w-2xl">
-            {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-foreground/80">{eyebrow}</div>}
-            <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-5xl">{section.title || "Pronto para começar?"}</h2>
-            {subtitle && <p className="mt-4 text-base text-foreground/85 md:text-lg">{subtitle}</p>}
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition hover:brightness-110"
-                 style={{ background: accent || primary }}>
-                {primaryCtaLabel ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
-              </a>
-              {secondaryCta?.label && (
-                <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-medium text-foreground/95 hover:bg-foreground/10">
-                  {secondaryCta.label}
+        <div className="mx-auto max-w-6xl">
+          <div className={`relative overflow-hidden rounded-3xl border border-border p-8 md:p-14 ${image ? "grid gap-10 md:grid-cols-[1.1fr_1fr] md:items-center" : ""}`}
+               style={{ background: `linear-gradient(135deg, ${primary}22 0%, ${accent}12 60%, transparent 100%)` }}>
+            <div className="relative max-w-2xl">
+              {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
+              <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-5xl">{section.title || "Pronto para começar?"}</h2>
+              {subtitle && <p className="mt-4 text-base text-muted-foreground md:text-lg">{subtitle}</p>}
+              <div className="mt-6 flex flex-wrap gap-3">
+                <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition hover:brightness-110"
+                   style={{ background: accent || primary }}>
+                  {primaryCtaLabel ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
                 </a>
-              )}
+                {secondaryCta?.label && (
+                  <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-medium text-foreground hover:bg-foreground/5">
+                    {secondaryCta.label}
+                  </a>
+                )}
+              </div>
             </div>
+            {image && (
+              <div className="relative overflow-hidden rounded-2xl border border-border shadow-2xl">
+                <img src={image} alt="" onError={hideBrokenImage} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${primary}22, transparent 60%)` }} />
+              </div>
+            )}
           </div>
         </div>
       </section>

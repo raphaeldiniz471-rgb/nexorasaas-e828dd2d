@@ -273,8 +273,12 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       }
 
       // ── RESPEITAR RESTRIÇÕES DO BRIEFING (nome + paleta) ───────────────
-      // Evita PrimeLoja/ClientFlow genérico e tema midnight quando o cliente pediu outra cor.
-      applyUserBriefingLocks(spec as unknown as Record<string, unknown>, data.prompt);
+      // Fallback histórico: só executa quando o Documento Mestre está
+      // ausente. Para SaaS o MD já é a fonte oficial e locks são derivados
+      // dele em `saas-pipeline.server.ts` / composeUI.
+      if (!masterDoc) {
+        applyUserBriefingLocks(spec as unknown as Record<string, unknown>, data.prompt);
+      }
 
       // ── QUALITY GATE OBRIGATÓRIO (auditProject + auditProjectRules +
       //    auditSaaSLayers + diagnoseCreator). Nenhuma tabela recebe dados

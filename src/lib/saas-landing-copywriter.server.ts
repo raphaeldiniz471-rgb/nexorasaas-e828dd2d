@@ -12,6 +12,7 @@
  * - Dois SaaS do mesmo nicho com briefings distintos geram landings totalmente distintas.
  * - Wizard (user_answers_source_of_truth) sempre vence.
  */
+import { briefingFromMasterDocument } from "./master-document-accessors";
 
 type Section = { kind: string; title?: string; props?: Record<string, unknown> };
 
@@ -340,9 +341,20 @@ export function rewriteLandingWithCopywriter(
   prompt: string,
   fallbackNiche?: string | null,
 ): { rewritten: boolean; reason?: string; briefing?: Briefing; architecture?: string[]; similarityRebuilds?: number } {
-  const briefing = parseBriefing(prompt, fallbackNiche ?? null);
+  // FONTE DA VERDADE: Documento Mestre persistido (spec.masterDocument).
+  // parseBriefing sobre prompt é fallback histórico e só roda quando o
+  // Documento Mestre está ausente (projetos legados / testes isolados).
+  let briefing: Briefing | null = null;
+  let seedExtra = "";
+  const md = (spec as { masterDocument?: unknown }).masterDocument;
+  if (md && typeof md === "object" && (md as { identity?: unknown }).identity) {
+    briefing = briefingFromMasterDocument(md as never);
+    seedExtra = `md::${(md as { identity: { name?: string } }).identity.name ?? ""}`;
+  } else {
+    briefing = parseBriefing(prompt, fallbackNiche ?? null);
+    seedExtra = prompt.slice(0, 400);
+  }
   if (!briefing) return { rewritten: false, reason: "sem_briefing" };
-  // Sem dados mínimos → mantém copy padrão do composer.
   const minimal = briefing.name || briefing.problem || briefing.goal || briefing.description;
   if (!minimal) return { rewritten: false, reason: "briefing_vazio" };
 
@@ -353,8 +365,8 @@ export function rewriteLandingWithCopywriter(
   });
   if (!landing) return { rewritten: false, reason: "sem_landing" };
 
-  // Seed determinística por briefing + prompt (unicidade entre projetos).
-  const seedStr = JSON.stringify(briefing) + "::" + prompt.slice(0, 400);
+  // Seed determinística por briefing + fonte (unicidade entre projetos).
+  const seedStr = JSON.stringify(briefing) + "::" + seedExtra;
   const rnd = mulberry32(hashSeed(seedStr));
 
   // 1. Arquitetura variável

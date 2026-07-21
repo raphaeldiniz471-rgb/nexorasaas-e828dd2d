@@ -26,6 +26,7 @@ import { auditSaaSPresentationPage } from "./project-saas-presentation-page-audi
 import type { ProjectBlueprint } from "./project-blueprint-resolver";
 import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine";
 import { SAAS_BRAIN_DIRECTIVE, getSaasBrainBlueprint } from "./saas-brain-directive";
+import { extractMasterDocument, getNiche as getMdNiche, getName as getMdName } from "./master-document-accessors";
 
 export type SaasAgentName =
   | "orchestrator"
@@ -80,13 +81,21 @@ export type SaasPipelineOutcome = {
 // ────────────────────────────────────────────────────────────────────────
 // Agente 2 — SaaS Strategy
 // ────────────────────────────────────────────────────────────────────────
-function strategyAgent(prompt: string, niche: { name?: string } | null): SaasStrategy {
-  const nicheName = niche?.name ?? "genérico";
+function strategyAgent(
+  contextSummary: string,
+  niche: { name?: string } | null,
+  md?: ReturnType<typeof extractMasterDocument>,
+): SaasStrategy {
+  const nicheName = niche?.name ?? md?.identity?.niche ?? "genérico";
+  const problemText = md?.identity?.problem
+    || md?.identity?.description
+    || contextSummary.slice(0, 140);
+  const goalText = md?.identity?.goal || `Entregar SaaS para o nicho ${nicheName} conforme o pedido do usuário.`;
   return {
-    objective: `Entregar SaaS para o nicho ${nicheName} conforme o pedido do usuário.`,
-    users: ["administrador", "operador", "cliente final"],
-    problem: `Automatizar operação do nicho ${nicheName} descrita em: "${prompt.slice(0, 140)}"`,
-    coreFeatures: ["autenticação", "dashboard", "cadastros do domínio", "relatórios"],
+    objective: goalText,
+    users: md?.users?.profiles?.length ? md.users.profiles.slice() : ["administrador", "operador", "cliente final"],
+    problem: `Automatizar operação do nicho ${nicheName}: ${problemText}`,
+    coreFeatures: md?.features?.modules?.length ? md.features.modules.slice(0, 6) : ["autenticação", "dashboard", "cadastros do domínio", "relatórios"],
     initialScope: ["landing pública", "auth", "produto interno mínimo viável"],
   };
 }
@@ -280,8 +289,15 @@ export async function runSaasPipeline(
   reports.push({ agent: "orchestrator", ok: true, notes: ["prompt recebido"] });
   reports.push({ agent: "classifier", ok: true, notes: ["intent=saas"] });
 
-  const knowledge = nicheKnowledgeAgent(prompt);
-  const brainBlueprint = getSaasBrainBlueprint(knowledge.niche ?? null);
+  // FONTE DA VERDADE: Documento Mestre já persistido e injetado em spec.masterDocument.
+  // A partir daqui, nicho/nome vêm do MD quando disponível; prompt é apenas registro.
+  const specIn = (initialSpec ?? {}) as Record<string, unknown>;
+  const md = extractMasterDocument(specIn);
+  const mdNiche = md ? getMdNiche(md) : "";
+  const mdName = md ? getMdName(md) : "";
+
+  const knowledge = nicheKnowledgeAgent(mdNiche || prompt);
+  const brainBlueprint = getSaasBrainBlueprint(mdNiche || knowledge.niche || null);
 
   // Banco Inteligente de Referências Visuais — consulta como inspiração (nunca copiar).
   let visualReferences: unknown[] = [];
@@ -289,8 +305,8 @@ export async function runSaasPipeline(
   try {
     const mod = await import("./visual-reference-bank.server");
     const [dash, landing] = await Promise.all([
-      mod.findReferences({ niche: knowledge.niche ?? null, category: "dashboard", limit: 4 }),
-      mod.findReferences({ niche: knowledge.niche ?? null, category: "landing", limit: 3 }),
+      mod.findReferences({ niche: mdNiche || knowledge.niche || null, category: "dashboard", limit: 4 }),
+      mod.findReferences({ niche: mdNiche || knowledge.niche || null, category: "landing", limit: 3 }),
     ]);
     visualReferences = [...dash, ...landing];
     referenceBriefing = mod.buildReferenceBriefing([...dash, ...landing]);
@@ -316,8 +332,8 @@ export async function runSaasPipeline(
     },
   });
 
-  const strategy = strategyAgent(prompt, knowledge.pack ?? null);
-  reports.push({ agent: "strategy", ok: true, notes: [strategy.objective] });
+  const strategy = strategyAgent(mdName || prompt, knowledge.pack ?? null, md);
+  reports.push({ agent: "strategy", ok: true, notes: [strategy.objective, md ? "source=master_document" : "source=prompt(legacy)"] });
 
   const blueprint = productBlueprintAgent(knowledge);
   reports.push({
@@ -327,12 +343,13 @@ export async function runSaasPipeline(
     meta: blueprint as unknown as Record<string, unknown>,
   });
 
-  let spec = (initialSpec ?? {}) as Record<string, unknown>;
+  let spec = specIn;
 
-  // Presentation-layer: garante que a landing enxergue o nicho vindo do prompt,
-  // mesmo quando o NichePack (Niche Library) não bate 1:1. Não altera detecção
-  // de intenção nem estrutura interna — apenas alimenta o composer.
-  const saasNiche = detectSaasNiche(prompt);
+  // Presentation-layer: garante que a landing enxergue o nicho.
+  // Preferimos o nicho do Documento Mestre; detectSaasNiche(prompt) é fallback.
+  const saasNiche = mdNiche
+    ? { slug: mdNiche.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") }
+    : detectSaasNiche(prompt);
   if (saasNiche) {
     const intention = (spec.intention ?? {}) as Record<string, unknown>;
     if (!intention.niche) intention.niche = saasNiche.slug;

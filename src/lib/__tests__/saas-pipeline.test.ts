@@ -7,12 +7,12 @@ describe("SaaS Pipeline (isolado)", () => {
     expect(isSaasPrompt("Crie um SaaS de academia profissional")).toBe(true);
   });
 
-  it("executa fluxo SaaS com Marketing → Auth → Product e aprova gate", () => {
-    const out = runSaasPipeline("Crie um SaaS de academia profissional", {});
+  it("executa fluxo SaaS com Marketing → Auth → Product e aprova gate", async () => {
+    const out = await runSaasPipeline("Crie um SaaS de academia profissional", {});
     expect(out.intent).toBe("saas");
     expect(out.status).toBe("APPROVED");
 
-    const agents = out.reports.map((r) => r.agent);
+    const agents = out.reports.map((r: { agent: string }) => r.agent);
     for (const a of [
       "orchestrator",
       "classifier",
@@ -39,9 +39,12 @@ describe("SaaS Pipeline (isolado)", () => {
     expect(slugs).toContain("dashboard");
   });
 
-  it("dispatcher roteia SaaS → saas-pipeline sem tocar no fluxo legado", () => {
+  it("dispatcher roteia SaaS → saas-pipeline sem tocar no fluxo legado", async () => {
     const r = dispatchProjectPipeline("Crie um SaaS veterinário profissional", {}, "saas");
     expect(r.kind).toBe("saas");
-    if (r.kind === "saas") expect(r.outcome.intent).toBe("saas");
+    if (r.kind === "saas") {
+      const outcome = await r.outcome;
+      expect(outcome.intent).toBe("saas");
+    }
   });
 });

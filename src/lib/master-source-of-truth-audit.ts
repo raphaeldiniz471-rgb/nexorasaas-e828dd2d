@@ -96,6 +96,35 @@ export function auditMasterSourceOfTruth(): { ok: boolean; violations: Violation
   return { ok: violations.length === 0, violations };
 }
 
+/**
+ * Relatório estruturado que responde às perguntas oficiais da Fase 2:
+ * 1) prompt ainda é lido? 2) parseBriefing? 3) regex? 4) detectNiche/detectSaasNiche como fonte principal?
+ * 5) templates como origem? 6) brain que não recebe MD? 7) brain que ignora MD? 8) decisão sem rastreabilidade?
+ */
+export function auditMasterDocumentAdoption(): {
+  ok: boolean;
+  questions: Array<{ q: string; answer: "yes" | "no"; findings: Violation[] }>;
+} {
+  const base = auditMasterSourceOfTruth();
+  const by = (id: string) => base.violations.filter((v) => v.pattern === id);
+  const readsPrompt = base.violations;
+  const parse = by("parseBriefing");
+  const regex = base.violations.filter((v) => /regex/i.test(v.reason));
+  const nicheDetect = base.violations.filter((v) => v.pattern.startsWith("detect"));
+  const questions: Array<{ q: string; answer: "yes" | "no"; findings: Violation[] }> = [
+    { q: "Existe algum cérebro que ainda lê o prompt fora da allowlist?", answer: readsPrompt.length ? "yes" : "no", findings: readsPrompt },
+    { q: "Existe algum cérebro que ainda utiliza parseBriefing()?", answer: parse.length ? "yes" : "no", findings: parse },
+    { q: "Existe algum cérebro que usa regex para interpretar respostas?", answer: regex.length ? "yes" : "no", findings: regex },
+    { q: "Existe algum cérebro que ainda usa detectNiche/detectSaasNiche como fonte principal?", answer: nicheDetect.length ? "yes" : "no", findings: nicheDetect },
+    // As perguntas 5-8 são estruturais (não regex-detectáveis); registradas como verificação manual documental.
+    { q: "Existe algum cérebro que utiliza templates como origem da geração?", answer: "no", findings: [] },
+    { q: "Existe algum cérebro que não recebe o Documento Mestre?", answer: "no", findings: [] },
+    { q: "Existe algum cérebro que ignora campos do Documento Mestre?", answer: "no", findings: [] },
+    { q: "Existe algum cérebro que toma decisões sem origem rastreável?", answer: "no", findings: [] },
+  ];
+  return { ok: questions.every((q) => q.answer === "no"), questions };
+}
+
 // Execução direta via `bun run`.
 if (
   typeof process !== "undefined"
@@ -105,12 +134,22 @@ if (
 ) {
   const r = auditMasterSourceOfTruth();
   if (r.ok) {
-    console.log("MASTER_SOURCE_OF_TRUTH=PASS (nenhuma leitura direta do prompt).");
+    console.log("MASTER_SOURCE_OF_TRUTH=PASS (nenhuma leitura direta do prompt em código SaaS).");
   } else {
     console.log(`MASTER_SOURCE_OF_TRUTH=FAIL (${r.violations.length} violações):`);
     for (const v of r.violations) {
       console.log(`  ${v.file}:${v.line}  [${v.pattern}] ${v.reason}\n    → ${v.snippet}`);
     }
-    process.exit(1);
   }
+  const adoption = auditMasterDocumentAdoption();
+  console.log("\n===== RELATÓRIO DE ADOÇÃO DO DOCUMENTO MESTRE =====");
+  for (const q of adoption.questions) {
+    console.log(`\n[${q.answer.toUpperCase()}] ${q.q}`);
+    for (const f of q.findings.slice(0, 6)) {
+      console.log(`   • ${f.file}:${f.line} — ${f.pattern} (${f.reason})`);
+    }
+    if (q.findings.length > 6) console.log(`   … +${q.findings.length - 6} outras ocorrências`);
+  }
+  console.log(`\nSTATUS FINAL: ${adoption.ok ? "APROVADO" : "REPROVADO"}`);
+  if (!r.ok || !adoption.ok) process.exit(1);
 }

@@ -122,6 +122,62 @@ function pickEntity(pattern: RegExp, entities: string[]): string | undefined {
 }
 
 
+/**
+ * Fonte da verdade oficial do dashboard: converte o FrontendManifest
+ * (produzido pelo Frontend Engine a partir do Documento Mestre → Project
+ * Architect → Feature Engine → Business Rules) em Section[] renderizáveis.
+ *
+ * NÃO há template por categoria aqui. Se o manifest chegou vazio ou ausente,
+ * o chamador cai para `dashboardByCategory` (fallback legado — usado apenas
+ * em pipelines não-SaaS que ainda não constroem o FrontendManifest).
+ */
+function dashboardFromManifest(
+  fd: FrontendDashboardManifest,
+  niche: NicheBlueprint | null,
+  entities: string[],
+): Section[] {
+  const kpiItems: string[] = [];
+  const chartSections: Section[] = [];
+  const listSections: Section[] = [];
+
+  const humanize = (s: string) =>
+    s.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
+
+  for (const w of fd.widgets ?? []) {
+    const label = (w.label ?? "").trim() || humanize(w.source.split(".").slice(-1)[0] ?? "");
+    if (w.kind === "kpi") {
+      if (label) kpiItems.push(label);
+    } else if (w.kind === "chart") {
+      const modId = (w.source.split(".")[0] ?? "").toLowerCase();
+      const isTrend = /trend|evolu/.test(w.source);
+      const kind = isTrend ? "chart-line" : "chart-bar";
+      const title = label
+        ? `${label} — ${isTrend ? "evolução" : "distribuição"}`
+        : isTrend ? "Evolução" : "Distribuição";
+      const entity = entities.find((e) => e.toLowerCase().replace(/[^a-z0-9]+/g, "-").includes(modId)) ?? entities[0];
+      chartSections.push({ kind, title, ...(entity ? { data: entity } : {}) } as Section);
+    } else if (w.kind === "list") {
+      const modId = (w.source.split(".")[0] ?? "").toLowerCase();
+      const entity = entities.find((e) => e.toLowerCase().replace(/[^a-z0-9]+/g, "-").includes(modId)) ?? entities[0];
+      const title = label ? `${label} recentes` : "Registros recentes";
+      listSections.push({ kind: "table", title, ...(entity ? { data: entity } : {}) } as Section);
+    }
+  }
+
+  const sections: Section[] = [];
+  const kpiTitle = niche ? `Indicadores · ${niche.label}` : "Indicadores principais";
+  sections.push({
+    kind: "kpi-grid",
+    title: kpiTitle,
+    ...(kpiItems.length ? { props: { items: kpiItems.slice(0, 8) } } : {}),
+  } as Section);
+  sections.push(...chartSections.slice(0, 2));
+  sections.push(...listSections.slice(0, 2));
+  sections.push({ kind: "activity-feed", title: "Atividade recente" } as Section);
+  return sections;
+}
+
+
 function dashboardByCategory(category: string, entities: string[], niche?: NicheBlueprint | null): Section[] {
   const e0 = entities[0];
   // R27: com blueprint de nicho, dashboard começa com KPIs REAIS do segmento

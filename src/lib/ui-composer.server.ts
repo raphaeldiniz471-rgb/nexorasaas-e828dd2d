@@ -45,81 +45,102 @@ function shuffled<T>(arr: readonly T[], rnd: () => number): T[] {
 
 
 /**
- * Abas obrigatórias por categoria de SaaS. Cada aba declara:
- *  - slug   : rota canônica
- *  - label  : rótulo em pt-BR
- *  - type   : tipo de página (dashboard|list|settings|report|...)
- *  - entity : padrão(ões) para casar com uma entidade real do spec
+ * Navegação e páginas essenciais NÃO são mais definidas por tabela fixa
+ * por categoria (`EXPECTED_TABS`). Elas nascem dinamicamente do
+ * FrontendManifest — que por sua vez deriva do Documento Mestre →
+ * Project Architect → Feature Engine → Business Rules. Ver
+ * `navigationFromManifest()` abaixo.
  */
-type ExpectedTab = {
-  slug: string;
-  label: string;
-  type: BlueprintPage["type"];
-  entity: RegExp;
-};
 
-const EXPECTED_TABS: Record<string, ExpectedTab[]> = {
-  // SaaS: apenas abas neutras. Assinaturas/Faturamento/Planos só entram se o
-  // spec já tiver essas entidades (ver filtro condicional em composeUI).
-  saas: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "usuarios", label: "Usuários", type: "list", entity: /user|usuario|member|conta/i },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-  crm: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "clientes", label: "Clientes", type: "list", entity: /client|contact|lead/i },
-    { slug: "kanban", label: "Kanban", type: "kanban", entity: /deal|opportun|negoci/i },
-    { slug: "atividades", label: "Atividades", type: "list", entity: /activit|task|atividade/i },
-    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-  ecommerce: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "produtos", label: "Produtos", type: "list", entity: /product|produto|item/i },
-    { slug: "pedidos", label: "Pedidos", type: "list", entity: /order|pedido/i },
-    { slug: "clientes", label: "Clientes", type: "list", entity: /customer|client|user/i },
-    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-  marketplace: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "vendedores", label: "Vendedores", type: "list", entity: /seller|vendedor|store|loja/i },
-    { slug: "produtos", label: "Produtos", type: "list", entity: /product|produto/i },
-    { slug: "pedidos", label: "Pedidos", type: "list", entity: /order|pedido|transaction/i },
-    { slug: "financeiro", label: "Financeiro", type: "report", entity: /payout|financ|invoice/i },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-  dashboard: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-  internal: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "usuarios", label: "Usuários", type: "list", entity: /user|usuario|member|conta/i },
-    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-  financial: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "lancamentos", label: "Lançamentos", type: "list", entity: /transaction|entry|lancamento|movimenta/i },
-    { slug: "categorias", label: "Categorias", type: "list", entity: /categor/i },
-    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-  erp: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "estoque", label: "Estoque", type: "list", entity: /inventor|stock|estoque|product/i },
-    { slug: "ordens", label: "Ordens", type: "list", entity: /order|ordem|workorder/i },
-    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-};
-
-function pickEntity(pattern: RegExp, entities: string[]): string | undefined {
-  return entities.find((e) => pattern.test(e)) ?? entities[0];
+function pickEntityByPatterns(patterns: RegExp[], entities: string[]): string | undefined {
+  for (const p of patterns) {
+    const hit = entities.find((e) => p.test(e));
+    if (hit) return hit;
+  }
+  return entities[0];
 }
+
+/**
+ * Materializa navegação + páginas essenciais a partir do FrontendManifest.
+ * Cada item do sidebar (agregado entre perfis) vira uma entrada de navegação
+ * agrupada por role de origem e uma página `list` sintética, quando ainda
+ * não existir no blueprint.
+ *
+ * Retorna a lista mutada de navegação/páginas — o chamador substitui os
+ * arrays no spec. Se `manifest` é null, ninguém injeta menus fixos: cai no
+ * caminho de CRUD por entidade (mais abaixo em composeUI) que já cobre o
+ * mínimo funcional.
+ */
+function applyNavigationFromManifest(
+  manifest: FrontendManifest | null,
+  spec: SystemSpec,
+  pages: BlueprintPage[],
+  bySlug: Map<string, BlueprintPage>,
+  navSlugs: Set<string>,
+  nav: Array<{ label: string; route: string; group?: string }>,
+  entities: string[],
+  norm: (s: string) => string,
+): void {
+  if (!manifest) return;
+  const sidebar = manifest.navigation?.sidebar ?? {};
+  const roles = Object.keys(sidebar);
+  if (!roles.length) return;
+
+  // Agrupa por rota; primeiro role encontrado define o grupo humano.
+  const seen = new Map<string, { label: string; route: string; role: string; origin: string }>();
+  for (const role of roles) {
+    for (const item of sidebar[role] ?? []) {
+      const key = norm(item.route);
+      if (!key) continue;
+      if (!seen.has(key)) seen.set(key, { label: item.label, route: item.route, role, origin: item.origin });
+    }
+  }
+
+  for (const { label, route, role, origin } of seen.values()) {
+    const slugKey = norm(route);
+    if (!navSlugs.has(slugKey)) {
+      nav.push({ label, route, group: role });
+      navSlugs.add(slugKey);
+    }
+    if (!bySlug.has(slugKey)) {
+      // Escolhe entidade correspondente ao módulo de origem (fuzzy).
+      const originNorm = origin.toLowerCase().replace(/[^a-z0-9]+/g, "");
+      const entity = entities.find((e) => e.toLowerCase().replace(/[^a-z0-9]+/g, "").includes(originNorm))
+        ?? pickEntityByPatterns([new RegExp(originNorm, "i")], entities);
+      const type: BlueprintPage["type"] =
+        slugKey === "dashboard" ? "dashboard"
+        : slugKey === "configuracoes" || slugKey === "settings" ? "settings"
+        : slugKey === "relatorios" || slugKey === "reports" ? "report"
+        : "list";
+      const synth: BlueprintPage = {
+        slug: slugKey,
+        title: label,
+        type,
+        module: entity,
+        sections: [],
+      };
+      pages.push(synth);
+      bySlug.set(slugKey, synth);
+    }
+  }
+
+  // Garantia mínima: dashboard e configurações sempre presentes.
+  for (const [slug, meta] of [
+    ["dashboard", { label: "Dashboard", type: "dashboard" as const }],
+    ["configuracoes", { label: "Configurações", type: "settings" as const }],
+  ] as const) {
+    if (!navSlugs.has(slug)) { nav.push({ label: meta.label, route: `/${slug}` }); navSlugs.add(slug); }
+    if (!bySlug.has(slug)) {
+      const synth: BlueprintPage = { slug, title: meta.label, type: meta.type, module: entities[0], sections: [] };
+      pages.push(synth); bySlug.set(slug, synth);
+    }
+  }
+
+  // Referências para o compilador não reclamar de vars não usadas em specs sem entidades.
+  void spec;
+}
+
+
 
 
 /**
@@ -420,47 +441,17 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
 
   const pages: BlueprintPage[] = [...(blueprint.pages ?? [])];
 
-  // EXPECTED TABS GATE — garante que as abas obrigatórias da categoria
-  // existam na navegação e estejam conectadas à entidade correta.
-  const nav = [...(spec.navigation ?? [])];
+  // DYNAMIC NAVIGATION — navegação e páginas essenciais são materializadas
+  // a partir do FrontendManifest (que reflete Documento Mestre + módulos +
+  // permissões). Sem tabelas fixas por categoria.
+  const nav: Array<{ label: string; route: string; group?: string }> = [...(spec.navigation ?? [])];
   const norm = (s: string) => (s || "").toLowerCase().replace(/^\/+|\/+$/g, "") || "home";
   const bySlug = new Map(pages.map((p) => [norm(p.slug), p]));
   const navSlugs = new Set(nav.map((n) => norm((n as { route?: string }).route || (n as { label?: string }).label || "")));
 
-  const expected = EXPECTED_TABS[cat] ?? [];
-  // R26: com nicho, camada de infraestrutura (usuários/permissões/métricas)
-  // não aparece no menu principal — só produto + configurações.
-  const nicheActive = !!(spec.intention?.niche && spec.intention.niche.trim());
-  const INFRA_SLUGS = new Set(["usuarios", "permissoes", "metricas", "sessoes", "logs"]);
-  for (const tab of expected) {
-    if (nicheActive && INFRA_SLUGS.has(tab.slug)) continue;
-    // Abas com entidade específica (regex ≠ /.*/) só são injetadas se a
-    // entidade correspondente REALMENTE existir no spec. Evita herdar
-    // "Assinaturas", "Faturamento", "Kanban" etc. em nichos que não pediram.
-    const requiresEntity = tab.entity.source !== ".*";
-    const entity = pickEntity(tab.entity, entities);
-    const entityMatches = requiresEntity ? entities.some((e) => tab.entity.test(e)) : true;
-    if (requiresEntity && !entityMatches) continue;
-    if (!navSlugs.has(tab.slug)) {
-      nav.push({ label: tab.label, route: `/${tab.slug}` });
-      navSlugs.add(tab.slug);
-    }
-    if (!bySlug.has(tab.slug)) {
-      const synth: BlueprintPage = {
-        slug: tab.slug,
-        title: tab.label,
-        type: tab.type,
-        module: entity,
-        sections: [],
-      };
-      pages.push(synth);
-      bySlug.set(tab.slug, synth);
-    } else {
-      const existing = bySlug.get(tab.slug)!;
-      if (!existing.module && entity) existing.module = entity;
-    }
-  }
+  applyNavigationFromManifest(frontend, spec, pages, bySlug, navSlugs, nav, entities, norm);
   spec.navigation = nav;
+
 
   // NICHE PACK GATE — se detectado nicho, injeta páginas típicas + navegação.
   if (pack) {
@@ -598,21 +589,23 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
         },
   );
 
-  // TAB VALIDATION — confirma que cada aba esperada está: (a) presente
-  // na navegação, (b) conectada a uma entidade real quando aplicável, e
-  // (c) com seções funcionais (não vazias). Loga divergências sem bloquear.
+  // NAV VALIDATION — confirma que cada rota da navegação dinâmica
+  // tem página materializada, e — quando é list/kanban/detail — está
+  // ligada a uma entidade real. Loga divergências sem bloquear.
   const violations: string[] = [];
   const entitySet = new Set(entities);
-  for (const tab of expected) {
-    const page = safe.find((p) => norm(p.slug) === tab.slug);
-    if (!page) { violations.push(`aba ausente: ${tab.slug}`); continue; }
-    const needsEntity = tab.type === "list" || tab.type === "kanban" || tab.type === "detail";
+  for (const n of spec.navigation ?? []) {
+    const slugKey = norm(n.route || n.label);
+    const page = safe.find((p) => norm(p.slug) === slugKey);
+    if (!page) { violations.push(`nav ausente: ${slugKey}`); continue; }
+    const needsEntity = page.type === "list" || page.type === "kanban" || page.type === "detail";
     if (needsEntity && (!page.module || !entitySet.has(page.module))) {
-      violations.push(`aba ${tab.slug} sem entidade válida (module=${page.module ?? "∅"})`);
+      violations.push(`nav ${slugKey} sem entidade válida (module=${page.module ?? "∅"})`);
     }
-    if (!(page.sections ?? []).length) violations.push(`aba ${tab.slug} sem conteúdo funcional`);
+    if (!(page.sections ?? []).length) violations.push(`nav ${slugKey} sem conteúdo funcional`);
   }
-  if (violations.length) console.warn("[ui-composer] TAB VALIDATION:", violations.join(" | "));
+  if (violations.length) console.warn("[ui-composer] NAV VALIDATION:", violations.join(" | "));
+
 
   // R28 — GENERIC_TEMPLATE_DETECTED: com nicho ativo, a landing e o dashboard
   // NÃO podem cair em textos/kpis genéricos. Se a landing não tem items do

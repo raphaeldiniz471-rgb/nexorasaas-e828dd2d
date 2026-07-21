@@ -392,6 +392,7 @@ export function buildQualityManifest(input: {
   database: DatabaseManifest | null;
   frontend: FrontendManifest | null;
   ai: AIOrchestrationManifest | null;
+  landingSections?: LandingSection[];
 }): QualityManifest {
   const { md, features, business, database, frontend, ai } = input;
 

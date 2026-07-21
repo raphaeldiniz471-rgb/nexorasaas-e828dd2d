@@ -16,6 +16,8 @@
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { assertNoSyntheticRecords } from "./zero-fake-data-gate.server";
+
 type Loose = Record<string, any>;
 
 const asArr = (v: unknown): Loose[] => (Array.isArray(v) ? (v as Loose[]) : []);
@@ -100,6 +102,8 @@ export const COMPLETENESS_CODES = {
   CRUD_MISSING_DELETE_CONFIRM: "CRUD_MISSING_DELETE_CONFIRM",
   DUPLICATE_SECTION: "DUPLICATE_SECTION",
   MISSING_DASHBOARD: "MISSING_DASHBOARD",
+  SYNTHETIC_SEED_DETECTED: "SYNTHETIC_SEED_DETECTED",
+  MISSING_ENTITIES: "MISSING_ENTITIES",
 } as const;
 
 const BLOCKING: ReadonlySet<string> = new Set([
@@ -118,6 +122,8 @@ const BLOCKING: ReadonlySet<string> = new Set([
   COMPLETENESS_CODES.DATABASE_INCONSISTENT,
   COMPLETENESS_CODES.MISSING_AUTH_PAGE,
   COMPLETENESS_CODES.MISSING_DASHBOARD,
+  COMPLETENESS_CODES.SYNTHETIC_SEED_DETECTED,
+  COMPLETENESS_CODES.MISSING_ENTITIES,
 ]);
 
 const REPAIR_SUGGESTION: Record<string, string> = {
@@ -127,7 +133,9 @@ const REPAIR_SUGGESTION: Record<string, string> = {
   [COMPLETENESS_CODES.EMPTY_TAB]: "Preencher a aba com CRUD/lista da entidade correspondente.",
   [COMPLETENESS_CODES.TABLE_WITHOUT_ENTITY]: "Vincular a tabela a uma entidade existente ou criar a entidade no spec.entities.",
   [COMPLETENESS_CODES.ENTITY_WITHOUT_CRUD]: "Gerar página CRUD (page-header + table + form) via ui-composer.",
-  [COMPLETENESS_CODES.ENTITY_WITHOUT_SEED]: "Gerar registros sintéticos via entity-seed-generator.ts.",
+  [COMPLETENESS_CODES.ENTITY_WITHOUT_SEED]: "Banco vazio é o comportamento esperado — dados reais aparecem após uso do cliente.",
+  [COMPLETENESS_CODES.SYNTHETIC_SEED_DETECTED]: "Remover seeds fictícios (nomes/emails/preços gerados). Novo SaaS deve iniciar com banco vazio.",
+  [COMPLETENESS_CODES.MISSING_ENTITIES]: "Definir ao menos uma entidade em spec.entities (estrutura obrigatória, dados não).",
   [COMPLETENESS_CODES.ENTITY_WITHOUT_FIELDS]: "Adicionar fields em spec.entities[].schema.fields (mínimo: nome/label).",
   [COMPLETENESS_CODES.BROKEN_ROUTE]: "Corrigir slug em blueprint.pages ou remover referência quebrada da navegação.",
   [COMPLETENESS_CODES.BROKEN_MENU]: "Sincronizar spec.navigation com blueprint.pages (todo item deve apontar para slug existente).",
@@ -187,6 +195,31 @@ export function auditProjectCompleteness(spec: unknown): CompletenessReport {
   const routes = asArr(specObj.routes);
   const permissions = asArr(specObj.permissions);
   const roles = asArr(specObj.roles);
+
+  // 0) Estrutura completa obrigatória: entidades devem existir mesmo que
+  //    banco esteja vazio. Dados reais só existem após uso do cliente.
+  if (!entities.length) {
+    findings.push(findingOf(COMPLETENESS_CODES.MISSING_ENTITIES, {
+      file: "src/lib/system-spec.functions.ts",
+      message: "Nenhuma entidade definida em spec.entities",
+      cause: "Estrutura de banco ausente — SaaS precisa de schema mesmo sem dados",
+    }));
+  }
+
+  // 0.1) Seeds fictícios = falha crítica. Banco vazio é permitido; dados
+  //      fabricados NÃO são. Reaproveita o Zero Fake Data Gate.
+  if (seed.length || specObj.records || specObj.demoMode || specObj.mockData || specObj.fixtures) {
+    const zfd = assertNoSyntheticRecords(specObj);
+    if (zfd.status === "FAILED") {
+      for (const v of zfd.violations.slice(0, 20)) {
+        findings.push(findingOf(COMPLETENESS_CODES.SYNTHETIC_SEED_DETECTED, {
+          file: "src/lib/system-spec.functions.ts",
+          message: `Dado fictício em ${v.path}: ${v.reason}${v.sample ? ` (ex: ${v.sample})` : ""}`,
+          cause: "Seed/mock sintético — SaaS de produção deve iniciar com banco vazio",
+        }));
+      }
+    }
+  }
 
   // 1) Consistência blueprint ↔ manifest --------------------------------
   if (blueprintPages.length && specPages.length) {

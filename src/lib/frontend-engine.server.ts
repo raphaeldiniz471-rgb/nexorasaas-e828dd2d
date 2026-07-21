@@ -21,6 +21,7 @@ import {
   getName, getNiche, getGoal, getAudience, getModules, getRoles,
   getPalette, getTypography, getDesignStyles, getLandingEnabled,
 } from "./master-document-accessors";
+import { deriveDashboardIntelligence, intelligenceByModule } from "./dashboard-intelligence.server";
 
 // ─── Tipos públicos ─────────────────────────────────────────────────────
 export type FrontendScreenKind =
@@ -59,12 +60,33 @@ export type FrontendDashboardWidget = {
   span: number;
   /** Rótulo humano derivado do módulo/KPI original (usado pelo UI Composer). */
   label?: string;
+  /** Justificativa oficial — obrigatória: aponta para a regra de negócio de origem. */
+  justification?: string;
+  /** Regra literal (quando o widget nasceu diretamente de uma regra). */
+  businessRule?: string;
+  /** Severidade (usada por widgets do tipo "alert"). */
+  severity?: "info" | "warning" | "critical";
+};
+
+export type FrontendDashboardAlert = {
+  label: string;
+  severity: "info" | "warning" | "critical";
+  source: string;
+  justification: string;
+};
+
+export type FrontendDashboardIndicator = {
+  label: string;
+  source: string;
+  justification: string;
 };
 
 export type FrontendDashboardManifest = {
   role: string;
   layout: string;
   widgets: FrontendDashboardWidget[];
+  alerts: FrontendDashboardAlert[];
+  indicators: FrontendDashboardIndicator[];
   quickActions: string[];
   shortcuts: string[];
   origin: "master_document";
@@ -300,25 +322,71 @@ function buildNavigation(md: MasterDocument, arch: ProjectArchitecture, features
 }
 
 // ─── Dashboards por perfil ──────────────────────────────────────────────
-function buildDashboards(md: MasterDocument, arch: ProjectArchitecture, features: FeatureEngineOutput): FrontendDashboardManifest[] {
+function buildDashboards(
+  md: MasterDocument,
+  arch: ProjectArchitecture,
+  features: FeatureEngineOutput,
+  business: BusinessRulesOutput | null,
+): FrontendDashboardManifest[] {
   const roles = getRoles(md).length ? getRoles(md) : ["admin"];
   const seedBase = parseInt(arch.signature.slice(0, 6), 16) || 1;
   const layouts = ["grid", "kanban-first", "analytics-first", "hero-metrics", "split-view", "cards", "command-center", "timeline"];
+  const intel = deriveDashboardIntelligence(features, business);
+  const intelById = intelligenceByModule(intel);
+
   return roles.map((role, idx) => {
     const layout = layouts[(seedBase + idx) % layouts.length];
-    const rolePerm = (name: string) =>
-      features.modules.some((m) => Object.keys(m.permissions).some((r) => r.toLowerCase() === role.toLowerCase() && m.name === name));
-    const modsForRole = features.modules.filter((m) => rolePerm(m.name));
-    const widgets: FrontendDashboardWidget[] = modsForRole.flatMap((m) =>
-      m.kpis.map((k) => ({ kind: "kpi", source: `${m.id}.${slug(k)}`, span: 3, label: k })),
-    ).slice(0, 12);
-    modsForRole.slice(0, 2).forEach((m) => widgets.push({ kind: "chart", source: `${m.id}.trend`, span: 6, label: m.name }));
-    modsForRole.slice(0, 1).forEach((m) => widgets.push({ kind: "list", source: `${m.id}.recent`, span: 6, label: m.name }));
+    const modsForRole = features.modules.filter((m) =>
+      Object.keys(m.permissions).some((r) => r.toLowerCase() === role.toLowerCase()),
+    );
+
+    const widgets: FrontendDashboardWidget[] = [];
+    const alerts: FrontendDashboardAlert[] = [];
+    const indicators: FrontendDashboardIndicator[] = [];
+    const quickActionSet = new Set<string>();
+
+    for (const m of modsForRole) {
+      const di = intelById[m.id];
+      if (!di) continue;
+      for (const k of di.kpis) {
+        widgets.push({
+          kind: "kpi", source: k.source, span: 3, label: k.label,
+          justification: k.justification,
+          ...(k.businessRule ? { businessRule: k.businessRule } : {}),
+        });
+      }
+      for (const a of di.alerts) {
+        alerts.push({ label: a.label, severity: a.severity, source: a.source, justification: a.justification });
+      }
+      for (const i of di.indicators) {
+        indicators.push({ label: i.label, source: i.source, justification: i.justification });
+      }
+      for (const qa of di.quickActions) quickActionSet.add(qa.label);
+    }
+
+    // Charts derivados da inteligência (funil quando houver máquina de estados; trend sempre).
+    for (const m of modsForRole.slice(0, 2)) {
+      const di = intelById[m.id];
+      const trend = di?.charts.find((c) => c.kind === "trend");
+      if (trend) widgets.push({ kind: "chart", source: trend.source, span: 6, label: trend.label, justification: trend.justification });
+    }
+    for (const m of modsForRole.slice(0, 1)) {
+      const di = intelById[m.id];
+      const funnel = di?.charts.find((c) => c.kind === "funnel");
+      if (funnel) widgets.push({ kind: "chart", source: funnel.source, span: 6, label: funnel.label, justification: funnel.justification });
+      widgets.push({
+        kind: "list", source: `${m.id}.recent`, span: 6, label: m.name,
+        justification: `Registros recentes do módulo ${m.name} (fonte de operação diária).`,
+      });
+    }
+
     return {
       role,
       layout,
-      widgets,
-      quickActions: modsForRole.slice(0, 4).map((m) => `Novo ${m.name}`),
+      widgets: widgets.slice(0, 16),
+      alerts: alerts.slice(0, 8),
+      indicators: indicators.slice(0, 8),
+      quickActions: Array.from(quickActionSet).slice(0, 6),
       shortcuts: modsForRole.slice(0, 6).map((m) => `/${m.id}`),
       origin: "master_document" as const,
     };
@@ -353,7 +421,7 @@ export function buildFrontendManifest(
 ): FrontendManifest {
   const screens = features.modules.flatMap((m) => screensForModule(m, arch));
   const navigation = buildNavigation(md, arch, features);
-  const dashboards = buildDashboards(md, arch, features);
+  const dashboards = buildDashboards(md, arch, features, business);
   const designSystem = buildDesignSystem(md, arch);
   const flows = buildFlows(features, business);
 
@@ -479,6 +547,7 @@ export function auditFrontendManifest(
     navigation_reflects_modules: modules.every((m) => Object.values(fe.navigation.sidebar).some((items) => items.some((i) => i.route === `/${slug(m)}`))),
     design_system_exclusive: !!fe.designSystem.signature,
     dashboard_represents_business: fe.dashboards.every((d) => d.widgets.length > 0),
+    dashboard_widgets_justified: fe.dashboards.every((d) => d.widgets.every((w) => !!w.justification)),
     landing_integrated: getLandingEnabled(md) ? fe.landingIntegrated : true,
     ready_desktop_tablet_mobile: !!(fe.responsive.desktop && fe.responsive.tablet && fe.responsive.mobile),
     production_ready: fe.accessibility.wcagLevel === "AA" && fe.performance.codeSplitting && fe.performance.lazyLoading,

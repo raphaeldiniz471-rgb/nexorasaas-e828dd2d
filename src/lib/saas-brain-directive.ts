@@ -16,7 +16,7 @@ export type SaasBrainRule = {
   id:
     | "discovery_first"
     | "user_answers_source_of_truth"
-    | "user_prompt_priority"
+    | "master_document_source_of_truth"
     | "engineering"
     | "identity"
     | "originality"

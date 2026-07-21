@@ -372,6 +372,19 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
       "Duas empresas do mesmo nicho com briefings diferentes recebem comunicações completamente diferentes. A entrevista é o briefing oficial — as respostas do usuário têm prioridade absoluta.",
     ],
   },
+  {
+    id: "master_compliance",
+    role: "REGRA PERMANENTE — Auditoria Mestre de Conformidade: briefing é contrato; nenhum projeto entrega com divergência.",
+    rules: [
+      "As respostas do Discovery Wizard formam o Documento Mestre de Requisitos (Project Blueprint) — única fonte oficial de verdade em toda a geração.",
+      "Antes de gerar qualquer artefato, converter o briefing em requisitos estruturados (nicho, objetivo, público, módulos escolhidos, dashboards solicitados, integrações, design, autenticação, IA, automações).",
+      "Cada cérebro (landing, dashboards, banco, front, back, IA, auth, APIs, componentes, design) consulta o Documento Mestre antes de iniciar. Nenhum cérebro pode inventar módulo, integração, tabela, menu ou tom fora do contrato.",
+      "Após a geração, executar Auditoria Mestre comparando cada elemento com o contrato: landing (título/sub/imagens/benefícios/CTAs), dashboards (menus/módulos/perfis), banco (tabelas), APIs (apenas integrações escolhidas), design (só o estilo escolhido), copy (só informações da entrevista), imagens (só nicho escolhido).",
+      "Auto-correção obrigatória: itens de outros nichos são removidos; landing com contaminação é reescrita automaticamente; tabelas/menus incompatíveis são deletados; nenhum projeto pode ser entregue com divergência entre briefing e artefato.",
+      "A IA pode melhorar desempenho, segurança, organização, UX, acessibilidade e qualidade técnica — mas jamais alterar nicho, adicionar módulos não solicitados, usar imagens de outro segmento, gerar textos incompatíveis ou criar funcionalidades diferentes das escolhidas.",
+      "Implementação: `runMasterComplianceAudit` em src/lib/master-compliance-audit.server.ts, executada no saas-pipeline após o copywriter; anexa relatório MASTER_COMPLIANCE aos reports.",
+    ],
+  },
 ];
 
 /** Diretriz textual injetável em prompts/manifestos do cérebro SaaS. */

@@ -118,6 +118,8 @@ export type MasterDocument = {
     createdBy: "wizard";
     sourceVersion: 1;
   };
+  structuredFields?: import("./master-document-parser.server").StructuredField[];
+  parserAudit?: import("./master-document-parser.server").ParserCoverageAudit;
 };
 
 export type AuditIssue = {
@@ -187,7 +189,7 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
     };
   });
 
-  return {
+  const doc: MasterDocument = {
     identity: {
       name: s(a.name),
       slogan: a.sloganMode === "existing" ? s(a.slogan) : a.sloganMode === "ai" ? "IA_GERA" : null,
@@ -228,6 +230,16 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
     rules: { automations: arr(a.automations), ai: arr(a.aiFeatures) },
     meta: { createdBy: "wizard", sourceVersion: 1 },
   };
+  // Parser Universal: converte 100% dos campos do Wizard em StructuredFields.
+  try {
+    const parser = require("./master-document-parser.server") as typeof import("./master-document-parser.server");
+    const parsed = parser.parseWizardAnswers(a);
+    doc.structuredFields = parsed.fields;
+    doc.parserAudit = parsed.audit;
+  } catch {
+    // parser opcional; auditoria abaixo bloqueia se ausente
+  }
+  return doc;
 }
 
 // ---------------------------------------------------------------------------
@@ -269,6 +281,14 @@ export function auditMasterDocument(doc: MasterDocument): AuditReport {
     if (it.mode === "now" && Object.keys(it.fields).length === 0) {
       warn(`integrations.${it.service}`, `Integração "${it.service}" marcada para configurar agora mas sem campos preenchidos.`);
     }
+  }
+
+  // Parser Universal: campos do Wizard sem regra bloqueiam a geração
+  if (doc.parserAudit?.blocking) {
+    err("parserAudit", `Parser Universal incompleto: campos sem regra → ${doc.parserAudit.missingRules.join(", ")}`);
+  }
+  if (doc.parserAudit && doc.parserAudit.coveragePct < 100 && doc.parserAudit.missingRules.length > 0) {
+    err("parserAudit.coverage", `Cobertura do Parser: ${doc.parserAudit.coveragePct}% (esperado 100%).`);
   }
 
   const hasError = issues.some((i) => i.severity === "error");

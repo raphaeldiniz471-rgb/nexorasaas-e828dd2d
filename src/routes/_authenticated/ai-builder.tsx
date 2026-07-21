@@ -559,9 +559,13 @@ export function BuilderPage() {
       // MODO AUTÔNOMO — se o prompt já entrega categoria + sinais de funcionalidades/módulos,
       // pula o briefing e vai direto para a geração.
       const inferred = inferPipelineCategory(t);
-      // Briefing é o padrão. Só pula se o prompt for muito denso (>=220 chars
-      // e múltiplos sinais de funcionalidades) — caso contrário sempre abre
-      // o wizard específico da categoria detectada.
+      // SaaS SEMPRE passa pelo Discovery Wizard obrigatório — nenhum atalho autônomo.
+      if (inferred === "saas") {
+        setWizardPrompt(t);
+        setWizardOpen(true);
+        return;
+      }
+      // Demais categorias: briefing padrão, com atalho autônomo para prompts densos.
       const featureSignals = /(m[óo]dulos?|funcionalidades?|clientes?|usu[áa]rios?|produtos?|pedidos?|vendas?|financeiro|agenda|relat[óo]rios?|dashboard|crm|estoque|leads?|assinaturas?|planos?|checkout|carrinho|login|cadastro|permiss[õo]es?)/gi;
       const signalHits = (t.match(featureSignals) || []).length;
       const isAutonomous = !!inferred && t.length >= 220 && signalHits >= 3;

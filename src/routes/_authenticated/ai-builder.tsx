@@ -52,8 +52,6 @@ import {
   ShieldCheck,
   ArrowLeft,
   CheckCircle2,
-  Rocket,
-  Globe,
   Users,
   Plug,
   PencilLine,

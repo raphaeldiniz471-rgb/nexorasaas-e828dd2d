@@ -8,9 +8,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   analyzeProjectImpact,
   applyLivingUpdate,
-  type MasterAnswers,
 } from "./living-project-engine.server";
-import type { MasterAnswers as MasterAnswersType } from "./master-document.server";
+import type { MasterAnswers } from "./master-document.server";
 
 const inputSchema = z.object({
   projectId: z.string().uuid(),

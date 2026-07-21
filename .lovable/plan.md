@@ -1,103 +1,75 @@
-# Documento Mestre do Projeto (Project Blueprint) — Persistente
+# Documento Mestre = Única Fonte da Verdade
 
-Transforma o briefing do Wizard em entidade persistente, versionada, imutável durante a geração e obrigatória para todos os cérebros.
+## Objetivo
+Eliminar dependência do prompt bruto no pipeline SaaS. Toda decisão passa a ler exclusivamente o `MasterDocument` persistido.
 
-## 1. Banco de dados (migration)
+## Etapas
 
-Nova tabela `public.project_master_documents`:
-
-- `id uuid pk`
-- `project_id uuid` (referência a `ai_builder_projects.id`, unique + FK)
-- `user_id uuid`
-- `version int` (incrementa a cada update)
-- `status text` — `draft` | `locked` | `generating` | `ready` | `invalid`
-- `document jsonb` — payload estruturado (ver §2)
-- `checksum text` — hash sha256 do document para detectar corrupção
-- `audit jsonb` — último relatório de auditoria (campos vazios, contradições)
-- `locked_at timestamptz` (quando entrou em `generating`)
-- `created_at`, `updated_at`
-
-Nova tabela `public.project_master_document_history`:
-- `id uuid pk`, `master_id uuid fk`, `version int`, `document jsonb`, `diff jsonb`, `changed_by uuid`, `created_at`
-- GRANTs padrão + RLS `auth.uid() = user_id`.
-
-## 2. Estrutura do JSON (`document`)
-
+### 1. Reordenar o pipeline (`src/lib/saas-pipeline.server.ts`)
+Fluxo novo:
+```text
+Wizard → saveWizardMasterDocument → validate → lockMasterDocument
+       → loadMasterDocument (spec.masterDocument disponível ANTES dos agentes)
+       → orchestrator → classifier(md) → niche(md) → strategy(md)
+       → product_blueprint(md) → frontend(md) → backend(md)
+       → database(md) → integration(md) → dashboard(md)
+       → copywriter(md) → master_compliance(md) → quality_gate(md)
+       → unlock(ready)
 ```
-{
-  identity: { name, type, niche, goal, audience, languages[], countries[], aiPersona },
-  branding: { brandName, style, palette, typography, tone },
-  landing:  { enabled, sections[], cta, style },
-  dashboards: [{ id, name, kpis[], widgets[], menus[] }],
-  users:    { profiles[], permissions{}, loginMethods[], flows[] },
-  database: { entities[], relations[], features[] },
-  integrations: [{ service, apis[], config, status }],
-  features: string[],
-  rules:    { flows[], automations[], ai[] },
-  sourceMap: { <componentId>: { field: "landing.sections[2]", answerId } }
-}
-```
+`masterDocument` injetado no `ctx` de todos os agentes. Sem MD → abort com `MASTER_DOCUMENT_MISSING`.
 
-Todo campo do wizard tem posição fixa; respostas vazias viram `null` explícito com justificativa.
+### 2. Novo módulo `src/lib/master-document-accessors.ts`
+Helpers puros que os cérebros consomem no lugar de regex/parseBriefing:
+- `getNiche(md)`, `getName(md)`, `getSlogan(md)`
+- `getModules(md)`, `getRoles(md)`, `getPermissions(md, role)`
+- `getDashboards(md)`, `getKpis(md, dashboard)`
+- `getIntegrations(md)`, `getAuth(md, role)`
+- `getLandingPages(md)`, `getLandingElements(md)`
+- `getBrand(md)` (paleta, tipografia, estilos)
+- `getAudience(md)`, `getGoal(md)`, `getProblem(md)`, `getDescription(md)`
+- `getLanguages(md)`, `getCountries(md)`, `getBusiness(md)`
 
-## 3. Módulos novos
+### 3. Migrar leitores de prompt
+Substituir em cada arquivo por acessors do MD. Alvos:
+- `saas-landing-copywriter.server.ts` — remover `parseBriefing`, receber `md` e derivar copy dele.
+- `master-compliance-audit.server.ts` — parar de reconstruir MD do prompt; ler o persistido.
+- `spec-niche-validator.server.ts` — `detectNiche` do prompt → `md.identity.niche`.
+- `saas-brain-directive.ts` (regras que leem prompt).
+- `visual-reference-bank.server.ts` — briefings visuais a partir do MD.
+- `ui-composer.server.ts` — landing/auth/product materializados via MD.
+- `entity-seed-generator.ts` — nicho/marca via MD.
+- `saas-pipeline.server.ts` agents internos (strategy/product/frontend/backend/dashboard/integration).
+- Qualquer uso de `extractLockedName`, `extractUserProducts`, `applyUserBriefingLocks`, `detectSaasNiche`.
 
-- `src/lib/master-document.server.ts`
-  - `buildMasterDocumentFromWizard(answers, prompt)` → objeto estruturado
-  - `auditMasterDocument(doc)` → `{ valid, issues[] }` (campos vazios sem justificativa, contradições, integrações sem parâmetro, permissões incompletas)
-  - `persistMasterDocument(projectId, userId, doc)` (insert/update + history + checksum)
-  - `loadMasterDocument(projectId)` / `requireMasterDocument(projectId)` (throw se ausente/inválido)
-  - `lockMasterDocument(projectId)` / `unlockMasterDocument(projectId, status)`
-  - `updateMasterDocument(projectId, patch)` — versiona + diff + retorna módulos impactados
-- `src/lib/master-document.functions.ts` — server functions para o frontend (`saveWizardAnswers`, `getMasterDocument`).
+Funções antigas viram deprecated/no-op ou são removidas quando não houver mais chamador.
 
-## 4. Integração no fluxo
+### 4. Guard-rail
+`assertMasterDocument(md)` no topo de cada agente. Sem MD → `throw new Error('MASTER_DOCUMENT_REQUIRED:<agent>')`.
 
-- `SaasDiscoveryWizard` final: chama `saveWizardAnswers` → cria Documento Mestre `draft` → audita → só libera "Gerar" quando `valid=true`.
-- `saas-pipeline.server.ts`:
-  1. `requireMasterDocument(projectId)`; se ausente/inválido → aborta com `MASTER_DOCUMENT_MISSING`.
-  2. `lockMasterDocument` (status=`generating`).
-  3. Passa o `document` como contrato para todos os agentes (orquestrador, classifier, copywriter, dashboard, backend, DB, design). Cérebros passam a receber `master` em vez de reparsear o prompt.
-  4. `runMasterComplianceAudit` compara spec × master (não mais × briefing textual).
-  5. Ao final: `unlockMasterDocument(status='ready')`.
-- Edições posteriores no editor chamam `updateMasterDocument` → versiona + retorna módulos afetados → regenera só os módulos impactados.
+### 5. Auditoria pós-refactor
+Script `src/lib/__audits__/master-source-of-truth-audit.ts` (invocável via server-fn admin) que:
+- greps por `parseBriefing|extractLockedName|extractUserProducts|applyUserBriefingLocks|detectNiche\(prompt|regex sobre prompt` dentro de `src/lib`.
+- reporta arquivo, função, motivo, impacto, correção.
+- roda `runSaasPipeline` com prompt sintético e valida que nenhum agente recebeu prompt bruto (spy).
 
-## 5. Imutabilidade & rastreabilidade
-
-- Durante `status='generating'`: qualquer `updateMasterDocument` rejeita com `MASTER_LOCKED`.
-- Cada componente gerado carrega `sourceRef` apontando ao caminho no documento (ex.: `landing.sections[1]`). Auditoria final marca componente sem `sourceRef` como inválido.
-
-## 6. Copywriter/Compliance
-
-- `saas-landing-copywriter.server.ts`: `parseBriefing` deprecado para SaaS; aceita `MasterDocument` diretamente.
-- `master-compliance-audit.server.ts`: recebe `master` e compara literalmente.
-
-## 7. Auditoria bloqueante pré-geração
-
-Rota `POST /api/master/audit` (server-fn) e checagem no botão Gerar:
-- campos obrigatórios preenchidos
-- integrações com parâmetros
-- permissões por perfil
-- funcionalidades com definição
-- ausência de contradição (ex.: landing=false + seções configuradas)
-
-Falha → UI mostra issues, geração fica bloqueada.
-
-## 8. Ordem de implementação
-
-1. Migration (tabelas + RLS + GRANTs).
-2. `master-document.server.ts` (build/audit/persist/lock/version).
-3. Server functions + wiring do wizard.
-4. Refactor do `saas-pipeline` para consumir `master`.
-5. Refactor de copywriter/compliance/dashboards para ler `master`.
-6. Rastreabilidade (`sourceRef`) + auditoria final.
-7. Edição incremental (updateMasterDocument + regeneração parcial).
+### 6. Testes
+Adicionar em `src/lib/__tests__/master-document-source-of-truth.test.ts`:
+- Pipeline aborta sem MD.
+- MD manda em conflito com prompt (prompt fala "clínica", MD diz "academia" → resultado = academia).
+- Copywriter usa somente campos do MD.
 
 ## Detalhes técnicos
+- `masterDocument` já é anexado em `system-spec.functions.ts`; mover essa injeção para ANTES de `generateSystemSpec` e propagar no `ctx` dos agentes SaaS.
+- Manter `prompt` no `spec.originalPrompt` só para auditoria/histórico — nunca lido por agentes.
+- `parseBriefing` marcado `@deprecated` + `throw` se `process.env.NEXORA_STRICT_MD === '1'` (ligado por padrão em prod).
 
-- Persistência via `supabaseAdmin` só dentro de handlers de `createServerFn` autenticados (regra do template).
-- Checksum: `sha256(JSON.stringify(document))` para detectar corrupção antes de qualquer cérebro consumir.
-- History diff: usa deep-diff simples (`{ added, removed, changed }`).
-- Todos os cérebros passam a receber `master: MasterDocument` por parâmetro; nenhum lê o prompt cru.
+## Fora de escopo
+- Parser Universal (próximo passo).
+- Alterações no Wizard UI.
+- Mudanças em pipelines não-SaaS.
 
-Depois de aprovado, implemento na ordem acima.
+## Critério de aceite
+- Grep por `parseBriefing(` em código de geração SaaS = 0 hits.
+- Todos os agentes recebem `md` como parâmetro tipado.
+- Auditoria automática reporta 0 violações.
+- Testes verdes.

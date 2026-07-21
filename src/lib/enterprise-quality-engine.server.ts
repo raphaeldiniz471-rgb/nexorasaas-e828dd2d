@@ -17,6 +17,7 @@ import type { BusinessRulesOutput } from "./business-rules-engine.server";
 import type { DatabaseManifest } from "./database-engine.server";
 import type { FrontendManifest } from "./frontend-engine.server";
 import type { AIOrchestrationManifest } from "./ai-orchestration-engine.server";
+import { buildPremiumLandingAudit, type LandingSection, type PremiumLandingAuditReport } from "./premium-landing-audit.server";
 
 export type QualityCheck = {
   id: string;

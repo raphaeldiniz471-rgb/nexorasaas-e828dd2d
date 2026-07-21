@@ -101,7 +101,7 @@ export const runBrainRuntime = createServerFn({ method: "POST" })
           .from("nexora_brain_templates")
           .select("id, name")
           .limit(10),
-        admin.from("nexora_brain_patterns").select("id, name").limit(10),
+        admin.from("nexora_brain_patterns").select("id, signature").limit(10),
         admin
           .from("nexora_brain_concepts")
           .select("id, name, quality")

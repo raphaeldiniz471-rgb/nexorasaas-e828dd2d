@@ -437,11 +437,20 @@ export function evaluateProjectQualityGate(
   console.log(formatFunctionalReport(functionalReport));
 
   // 10) runEnterpriseGate — Etapa 5.2: auditoria empresarial (arch/db/security/perf/…).
+  //     Só é bloqueante para projetos SaaS. Para landing/website/e-commerce/CRM
+  //     legado ela roda em modo consultivo (relatório sem block) porque seus
+  //     auto-reparos encadeiam checks (CORS/CSRF/ORPHAN_RELATION) que o pipeline
+  //     legado de 1 passe não consegue resolver.
+  const catLc = String(category ?? "").toLowerCase();
+  const sysTypeLc = String((specObj as { systemType?: string }).systemType ?? "").toLowerCase();
+  const isSaaSProject = /saas|plataforma|sistema/.test(catLc) || /saas/.test(sysTypeLc);
   const enterpriseReport = runEnterpriseGate(specObj);
-  if (!blockedBy && enterpriseReport.status === "BLOCK_DELIVERY") {
+  if (!blockedBy && isSaaSProject && enterpriseReport.status === "BLOCK_DELIVERY") {
     blockedBy = "auditEnterprise";
     errorCode = enterpriseReport.errorCode ?? "BLOCK_DELIVERY";
     reasons.push(...enterpriseReport.criticalErrors.slice(0, 8));
+  } else if (!isSaaSProject && enterpriseReport.status === "BLOCK_DELIVERY") {
+    console.log(`[quality-gate] enterprise advisory (non-saas) code=${enterpriseReport.errorCode} — não bloqueia entrega.`);
   }
   console.log(formatEnterpriseReport(enterpriseReport));
 

@@ -325,7 +325,7 @@ async function buildReasoningChain(
       .limit(6),
     admin
       .from("nexora_brain_patterns")
-      .select("id, name")
+      .select("id, signature")
       .limit(6),
   ]);
   const steps = [

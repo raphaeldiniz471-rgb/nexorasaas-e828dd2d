@@ -29,7 +29,7 @@ export async function scientificDiscovery(brainName: string): Promise<{ proposed
   try {
     const db = await admin();
     const { data } = await db.from("nexora_brain_execution_memory")
-      .select("task_ref, quality, duration_ms").eq("brain_name", brainName).limit(500);
+      .select("task_ref, quality, duration_ms").eq("brain_id", brainName).limit(500);
     const rows = (data ?? []) as Array<{ task_ref: string; quality: number; duration_ms: number }>;
     if (rows.length < 20) return { proposed: 0 };
     // agrupa por task_ref e propõe descoberta se quality<0.6 ou duration>2000

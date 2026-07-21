@@ -19,6 +19,7 @@ export type SaasBrainRule = {
     | "identity"
     | "originality"
     | "images"
+    | "sales_page_identity"
     | "dashboard"
     | "dashboard_reference"
     | "structure"

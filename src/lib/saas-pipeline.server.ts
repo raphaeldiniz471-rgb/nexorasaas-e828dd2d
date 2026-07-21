@@ -31,6 +31,7 @@ import { buildArchitectureFromMaster, auditArchitectureAgainstMaster, type Proje
 import { buildFeatureModules, auditFeatureEngine, type FeatureEngineOutput } from "./feature-engine.server";
 import { buildBusinessManifests, auditBusinessRules, type BusinessRulesOutput } from "./business-rules-engine.server";
 import { buildDatabaseManifest, auditDatabaseManifest, type DatabaseManifest } from "./database-engine.server";
+import { buildFrontendManifest, auditFrontendManifest, type FrontendManifest } from "./frontend-engine.server";
 import { runOriginalityAudit } from "./originality-audit.server";
 
 export type SaasAgentName =

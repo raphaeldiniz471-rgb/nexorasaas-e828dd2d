@@ -1,0 +1,410 @@
+/**
+ * NEXORA — Documento Mestre do Projeto (Project Blueprint) — server-only.
+ *
+ * Fonte oficial da verdade para todos os cérebros da Nexora. Persistido em
+ * `public.project_master_documents` + histórico em
+ * `public.project_master_document_history`.
+ *
+ * Nenhum cérebro deve reparsear o prompt cru: a entrada canônica é o
+ * MasterDocument carregado por projectId. Durante geração o documento é
+ * travado (status='generating') e nenhuma alteração é aceita.
+ */
+import { createHash } from "crypto";
+
+// ---------------------------------------------------------------------------
+// Tipos
+// ---------------------------------------------------------------------------
+
+export type MasterAnswers = {
+  name?: string;
+  sloganMode?: string;
+  slogan?: string;
+  description?: string;
+  problem?: string;
+  goal?: string;
+  audience?: string;
+  countries?: string[];
+  languages?: string[];
+  business?: string;
+  aiIdentity?: boolean | null;
+  systemType?: string;
+  systemTypeCustom?: string;
+  modules?: string[];
+  customModules?: string;
+  roles?: string[];
+  rolePerms?: Record<string, string[]>;
+  dashboards?: string[];
+  dashboardKpis?: Record<string, string[]>;
+  logins?: string[];
+  loginFeatures?: string[];
+  hasLanding?: boolean | null;
+  landingPages?: string[];
+  landingExtras?: string[];
+  designStyles?: string[];
+  palette?: string;
+  typography?: string;
+  designExtras?: string[];
+  automations?: string[];
+  dbFeatures?: string[];
+  aiFeatures?: string[];
+  integrations?: string[];
+  integrationConfigs?: Record<string, { mode?: string; fields?: Record<string, string> }>;
+  roleAuthConfigs?: Record<string, {
+    method?: string; email?: string; initialPassword?: string;
+    aiPassword?: boolean; changeOnFirst?: boolean | null;
+    recovery?: boolean | null; twofa?: boolean | null;
+  }>;
+};
+
+export type MasterDocument = {
+  identity: {
+    name: string | null;
+    slogan: string | null;
+    type: string | null;
+    niche: string | null;
+    goal: string | null;
+    problem: string | null;
+    audience: string | null;
+    description: string | null;
+    languages: string[];
+    countries: string[];
+    business: string | null;
+    aiPersona: boolean | null;
+  };
+  branding: {
+    brandName: string | null;
+    styles: string[];
+    palette: string | null;
+    typography: string | null;
+    extras: string[];
+  };
+  landing: {
+    enabled: boolean;
+    pages: string[];
+    elements: string[];
+  };
+  dashboards: Array<{ name: string; kpis: string[] }>;
+  users: {
+    profiles: string[];
+    permissions: Record<string, string[]>;
+    logins: string[];
+    loginFeatures: string[];
+    authByRole: Record<string, {
+      method: string | null;
+      email: string | null;
+      aiPassword: boolean;
+      changeOnFirst: boolean | null;
+      recovery: boolean | null;
+      twofa: boolean | null;
+    }>;
+  };
+  database: {
+    features: string[];
+  };
+  integrations: Array<{
+    service: string;
+    mode: "now" | "later" | "unset";
+    fields: Record<string, string>;
+  }>;
+  features: {
+    modules: string[];
+    custom: string | null;
+  };
+  rules: {
+    automations: string[];
+    ai: string[];
+  };
+  meta: {
+    createdBy: "wizard";
+    sourceVersion: 1;
+  };
+};
+
+export type AuditIssue = {
+  severity: "error" | "warn";
+  path: string;
+  message: string;
+};
+
+export type AuditReport = {
+  valid: boolean;
+  issues: AuditIssue[];
+};
+
+// ---------------------------------------------------------------------------
+// Build (Answers → MasterDocument)
+// ---------------------------------------------------------------------------
+
+const s = (v: unknown) => (typeof v === "string" ? v.trim() : "") || null;
+const arr = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim()) as string[] : []);
+
+function inferNiche(a: MasterAnswers): string | null {
+  const raw = [a.systemType, a.systemTypeCustom, a.audience, a.description, a.goal, a.problem].filter(Boolean).join(" ").toLowerCase();
+  const map: Record<string, string[]> = {
+    academia: ["academia", "fitness", "personal", "musculação"],
+    clinica: ["clinica", "clínica", "consultório", "paciente", "odonto", "médic"],
+    restaurante: ["restaurante", "cardápio", "cardapio", "garçom"],
+    hotel: ["hotel", "pousada", "hóspede"],
+    mercado: ["mercado", "supermercado", "pdv"],
+    escola: ["escola", "faculdade", "curso", "aluno"],
+    pet: ["pet", "veterin"],
+    ecommerce: ["ecommerce", "e-commerce", "loja online", "carrinho"],
+    imobiliaria: ["imóvel", "imovel", "imobiliária"],
+    advocacia: ["advocacia", "advogad", "processo judicial"],
+    salao: ["salão", "salao", "barbearia", "estética"],
+  };
+  for (const [k, terms] of Object.entries(map)) {
+    if (terms.some((t) => raw.includes(t))) return k;
+  }
+  return s(a.systemType) ?? s(a.systemTypeCustom);
+}
+
+export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument {
+  const roles = arr(a.roles);
+  const dashboards = arr(a.dashboards).map((d) => ({ name: d, kpis: arr(a.dashboardKpis?.[d]) }));
+  const permissions: Record<string, string[]> = {};
+  for (const r of roles) permissions[r] = arr(a.rolePerms?.[r]);
+  const authByRole: MasterDocument["users"]["authByRole"] = {};
+  for (const r of roles) {
+    const cfg = a.roleAuthConfigs?.[r] ?? {};
+    authByRole[r] = {
+      method: s(cfg.method),
+      email: s(cfg.email),
+      aiPassword: !!cfg.aiPassword,
+      changeOnFirst: cfg.changeOnFirst ?? null,
+      recovery: cfg.recovery ?? null,
+      twofa: cfg.twofa ?? null,
+    };
+  }
+  const integrations: MasterDocument["integrations"] = arr(a.integrations).map((svc) => {
+    const cfg = a.integrationConfigs?.[svc] ?? {};
+    return {
+      service: svc,
+      mode: cfg.mode === "now" || cfg.mode === "later" ? cfg.mode : "unset",
+      fields: Object.fromEntries(
+        Object.entries(cfg.fields ?? {}).filter(([, v]) => typeof v === "string" && v.trim()),
+      ),
+    };
+  });
+
+  return {
+    identity: {
+      name: s(a.name),
+      slogan: a.sloganMode === "existing" ? s(a.slogan) : a.sloganMode === "ai" ? "IA_GERA" : null,
+      type: s(a.systemType === "Outro" ? a.systemTypeCustom : a.systemType),
+      niche: inferNiche(a),
+      goal: s(a.goal),
+      problem: s(a.problem),
+      audience: s(a.audience),
+      description: s(a.description),
+      languages: arr(a.languages),
+      countries: arr(a.countries),
+      business: s(a.business),
+      aiPersona: a.aiIdentity ?? null,
+    },
+    branding: {
+      brandName: s(a.name),
+      styles: arr(a.designStyles),
+      palette: s(a.palette),
+      typography: s(a.typography),
+      extras: arr(a.designExtras),
+    },
+    landing: {
+      enabled: a.hasLanding === true,
+      pages: a.hasLanding === true ? arr(a.landingPages) : [],
+      elements: a.hasLanding === true ? arr(a.landingExtras) : [],
+    },
+    dashboards,
+    users: {
+      profiles: roles,
+      permissions,
+      logins: arr(a.logins),
+      loginFeatures: arr(a.loginFeatures),
+      authByRole,
+    },
+    database: { features: arr(a.dbFeatures) },
+    integrations,
+    features: { modules: arr(a.modules), custom: s(a.customModules) },
+    rules: { automations: arr(a.automations), ai: arr(a.aiFeatures) },
+    meta: { createdBy: "wizard", sourceVersion: 1 },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Auditoria
+// ---------------------------------------------------------------------------
+
+export function auditMasterDocument(doc: MasterDocument): AuditReport {
+  const issues: AuditIssue[] = [];
+  const err = (path: string, message: string) => issues.push({ severity: "error", path, message });
+  const warn = (path: string, message: string) => issues.push({ severity: "warn", path, message });
+
+  if (!doc.identity.name) err("identity.name", "Nome do projeto é obrigatório.");
+  if (!doc.identity.type && !doc.identity.niche) err("identity.type", "Tipo/nicho do sistema é obrigatório.");
+  if (!doc.identity.goal) warn("identity.goal", "Objetivo do projeto ausente.");
+  if (!doc.identity.audience) warn("identity.audience", "Público-alvo ausente.");
+
+  if (!doc.features.modules.length && !doc.features.custom) {
+    err("features.modules", "Selecione ao menos uma funcionalidade.");
+  }
+  if (!doc.users.profiles.length) {
+    err("users.profiles", "Defina ao menos um perfil de usuário.");
+  }
+  for (const role of doc.users.profiles) {
+    const perms = doc.users.permissions[role];
+    if (!perms || perms.length === 0) warn(`users.permissions.${role}`, `Perfil "${role}" sem permissões.`);
+    const auth = doc.users.authByRole[role];
+    if (!auth?.method) err(`users.authByRole.${role}.method`, `Perfil "${role}" sem método de acesso.`);
+  }
+
+  if (!doc.dashboards.length) warn("dashboards", "Nenhum dashboard configurado.");
+
+  // Contradições
+  if (doc.landing.enabled === false && (doc.landing.pages.length || doc.landing.elements.length)) {
+    err("landing", "Landing marcada como não criar, mas há páginas/elementos configurados.");
+  }
+
+  // Integrações pendentes de config
+  for (const it of doc.integrations) {
+    if (it.mode === "now" && Object.keys(it.fields).length === 0) {
+      warn(`integrations.${it.service}`, `Integração "${it.service}" marcada para configurar agora mas sem campos preenchidos.`);
+    }
+  }
+
+  const hasError = issues.some((i) => i.severity === "error");
+  return { valid: !hasError, issues };
+}
+
+// ---------------------------------------------------------------------------
+// Checksum
+// ---------------------------------------------------------------------------
+
+export function computeChecksum(doc: MasterDocument): string {
+  return createHash("sha256").update(JSON.stringify(doc)).digest("hex");
+}
+
+// ---------------------------------------------------------------------------
+// Persistência
+// ---------------------------------------------------------------------------
+
+type AdminClient = {
+  from: (t: string) => {
+    select: (cols?: string) => {
+      eq: (c: string, v: unknown) => { maybeSingle: () => Promise<{ data: unknown; error: unknown }> };
+    };
+    insert: (row: unknown) => Promise<{ error: unknown }>;
+    update: (row: unknown) => { eq: (c: string, v: unknown) => Promise<{ error: unknown }> };
+  };
+};
+
+export async function persistMasterDocument(
+  admin: AdminClient,
+  input: { projectId: string; userId: string; document: MasterDocument },
+): Promise<{ id: string; version: number; audit: AuditReport; checksum: string }> {
+  const audit = auditMasterDocument(input.document);
+  const checksum = computeChecksum(input.document);
+  const status = audit.valid ? "draft" : "invalid";
+
+  const existing = (await admin
+    .from("project_master_documents")
+    .select("id, version, status")
+    .eq("project_id", input.projectId)
+    .maybeSingle()) as { data: { id: string; version: number; status: string } | null; error: unknown };
+
+  if (existing.data) {
+    if (existing.data.status === "generating") {
+      throw new Error("MASTER_LOCKED");
+    }
+    const nextVersion = (existing.data.version ?? 1) + 1;
+    const { error } = await admin
+      .from("project_master_documents")
+      .update({
+        version: nextVersion,
+        status,
+        document: input.document as never,
+        checksum,
+        audit: audit as never,
+      })
+      .eq("id", existing.data.id);
+    if (error) throw error;
+    await admin.from("project_master_document_history").insert({
+      master_id: existing.data.id,
+      project_id: input.projectId,
+      user_id: input.userId,
+      version: nextVersion,
+      document: input.document as never,
+      diff: {} as never,
+      changed_by: input.userId,
+    });
+    return { id: existing.data.id, version: nextVersion, audit, checksum };
+  }
+
+  // insert
+  const insertRes = (await (admin as unknown as {
+    from: (t: string) => { insert: (row: unknown) => { select: () => { single: () => Promise<{ data: { id: string } | null; error: unknown }> } } };
+  }).from("project_master_documents").insert({
+    project_id: input.projectId,
+    user_id: input.userId,
+    version: 1,
+    status,
+    document: input.document as never,
+    checksum,
+    audit: audit as never,
+  }).select().single()) as { data: { id: string } | null; error: unknown };
+  if (insertRes.error || !insertRes.data) throw insertRes.error ?? new Error("MASTER_INSERT_FAILED");
+  await admin.from("project_master_document_history").insert({
+    master_id: insertRes.data.id,
+    project_id: input.projectId,
+    user_id: input.userId,
+    version: 1,
+    document: input.document as never,
+    diff: { initial: true } as never,
+    changed_by: input.userId,
+  });
+  return { id: insertRes.data.id, version: 1, audit, checksum };
+}
+
+export async function loadMasterDocument(
+  admin: AdminClient,
+  projectId: string,
+): Promise<{ id: string; version: number; status: string; document: MasterDocument; checksum: string } | null> {
+  const { data } = (await admin
+    .from("project_master_documents")
+    .select("id, version, status, document, checksum")
+    .eq("project_id", projectId)
+    .maybeSingle()) as { data: { id: string; version: number; status: string; document: MasterDocument; checksum: string } | null; error: unknown };
+  return data ?? null;
+}
+
+export async function requireReadyMasterDocument(
+  admin: AdminClient,
+  projectId: string,
+): Promise<{ id: string; version: number; document: MasterDocument }> {
+  const row = await loadMasterDocument(admin, projectId);
+  if (!row) throw new Error("MASTER_DOCUMENT_MISSING");
+  if (row.status === "invalid") throw new Error("MASTER_DOCUMENT_INVALID");
+  // Verifica integridade
+  const check = computeChecksum(row.document);
+  if (check !== row.checksum) throw new Error("MASTER_DOCUMENT_CORRUPTED");
+  return { id: row.id, version: row.version, document: row.document };
+}
+
+export async function lockMasterDocument(admin: AdminClient, projectId: string): Promise<void> {
+  const { error } = await admin
+    .from("project_master_documents")
+    .update({ status: "generating", locked_at: new Date().toISOString() as unknown as never })
+    .eq("project_id", projectId);
+  if (error) throw error;
+}
+
+export async function unlockMasterDocument(
+  admin: AdminClient,
+  projectId: string,
+  status: "ready" | "invalid" | "draft" = "ready",
+): Promise<void> {
+  const { error } = await admin
+    .from("project_master_documents")
+    .update({ status, locked_at: null as unknown as never })
+    .eq("project_id", projectId);
+  if (error) throw error;
+}

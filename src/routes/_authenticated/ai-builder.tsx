@@ -81,6 +81,7 @@ import {
   setProjectCategory,
 } from "@/lib/ai-builder.functions";
 import { generateAndPersistSystem } from "@/lib/system-spec.functions";
+import { saveWizardMasterDocument } from "@/lib/master-document.functions";
 import { proposeEdit, confirmEdit, discardEdit } from "@/lib/editor.functions";
 import { orchestrateEdit } from "@/lib/edit-orchestrator-brain.functions";
 import { inferPipelineCategory, isSystemCategory, pipelineRouter } from "@/lib/pipeline-router";
@@ -164,6 +165,7 @@ export function BuilderPage() {
   const saveEditFn = useServerFn(saveVisualEdit);
   const setCategoryFn = useServerFn(setProjectCategory);
   const genSystemFn = useServerFn(generateAndPersistSystem);
+  const saveMasterFn = useServerFn(saveWizardMasterDocument);
   const proposeEditFn = useServerFn(proposeEdit);
   const confirmEditFn = useServerFn(confirmEdit);
   const discardEditFn = useServerFn(discardEdit);
@@ -1744,9 +1746,24 @@ export function BuilderPage() {
           prompt={wizardPrompt}
           loading={sending}
           onClose={() => { tracePreview("SaasDiscoveryWizard:close", { projectId: activeId, mobilePane }); setWizardOpen(false); }}
-          onFinish={async (briefing) => {
+          onFinish={async (briefing, answers) => {
             tracePreview("SaasDiscoveryWizard:finish", { projectId: activeId, mobilePane });
             setWizardOpen(false);
+            // Persiste Documento Mestre ANTES da geração. Fonte oficial da verdade.
+            if (activeId) {
+              try {
+                const res = await saveMasterFn({ data: { projectId: activeId, answers: answers as unknown as Record<string, unknown> } });
+                if (!res.valid) {
+                  const msgs = (res.issues ?? []).filter((i) => i.severity === "error").map((i) => `• ${i.message}`).join("\n");
+                  alert(`Documento Mestre inválido. Corrija antes de gerar:\n\n${msgs || "Preencha todos os campos obrigatórios."}`);
+                  return;
+                }
+              } catch (e) {
+                console.error("[master-document] falha ao salvar", e);
+                alert("Não foi possível registrar o Documento Mestre. Tente novamente.");
+                return;
+              }
+            }
             await runSend(`${wizardPrompt}${briefing}`, "saas");
             setWizardPrompt("");
           }}

@@ -242,10 +242,35 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       content: data.prompt,
     });
 
+    // ── DOCUMENTO MESTRE: fonte oficial da verdade para SaaS ─────────────
+    // Carrega e trava o documento antes da geração. Injeta no spec como
+    // `masterDocument` para todos os cérebros consultarem.
+    let masterDoc: unknown = null;
+    if (data.category === "saas") {
+      try {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { requireReadyMasterDocument, lockMasterDocument, unlockMasterDocument } = await import("./master-document.server");
+        const ready = await requireReadyMasterDocument(supabaseAdmin as never, data.projectId);
+        masterDoc = ready.document;
+        await lockMasterDocument(supabaseAdmin as never, data.projectId);
+        // agenda unlock ao terminar (best-effort)
+        try {
+          setTimeout(() => { void unlockMasterDocument(supabaseAdmin as never, data.projectId, "ready"); }, 0);
+        } catch { /* noop */ }
+      } catch (e) {
+        console.warn("[master-document] indisponível, seguindo com fallback:", (e as Error).message);
+      }
+    }
+
     try {
       const { generateSystemSpec } = await import("./system-spec.server");
       const enrichedPrompt = `CATEGORIA OBRIGATÓRIA: ${data.category}\n\n${data.prompt}`;
       const spec = await generateSystemSpec(enrichedPrompt, context.userId, data.category);
+
+      // Anexa o Documento Mestre ao spec para consumo dos cérebros downstream.
+      if (masterDoc) {
+        (spec as unknown as Record<string, unknown>).masterDocument = masterDoc;
+      }
 
       // ── RESPEITAR RESTRIÇÕES DO BRIEFING (nome + paleta) ───────────────
       // Evita PrimeLoja/ClientFlow genérico e tema midnight quando o cliente pediu outra cor.

@@ -59,12 +59,33 @@ export type FrontendDashboardWidget = {
   span: number;
   /** Rótulo humano derivado do módulo/KPI original (usado pelo UI Composer). */
   label?: string;
+  /** Justificativa oficial — obrigatória: aponta para a regra de negócio de origem. */
+  justification?: string;
+  /** Regra literal (quando o widget nasceu diretamente de uma regra). */
+  businessRule?: string;
+  /** Severidade (usada por widgets do tipo "alert"). */
+  severity?: "info" | "warning" | "critical";
+};
+
+export type FrontendDashboardAlert = {
+  label: string;
+  severity: "info" | "warning" | "critical";
+  source: string;
+  justification: string;
+};
+
+export type FrontendDashboardIndicator = {
+  label: string;
+  source: string;
+  justification: string;
 };
 
 export type FrontendDashboardManifest = {
   role: string;
   layout: string;
   widgets: FrontendDashboardWidget[];
+  alerts: FrontendDashboardAlert[];
+  indicators: FrontendDashboardIndicator[];
   quickActions: string[];
   shortcuts: string[];
   origin: "master_document";

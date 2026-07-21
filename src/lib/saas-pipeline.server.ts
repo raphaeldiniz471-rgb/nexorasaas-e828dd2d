@@ -30,6 +30,7 @@ import { extractMasterDocument, getNiche as getMdNiche, getName as getMdName } f
 import { buildArchitectureFromMaster, auditArchitectureAgainstMaster, type ProjectArchitecture } from "./project-architect-brain.server";
 import { buildFeatureModules, auditFeatureEngine, type FeatureEngineOutput } from "./feature-engine.server";
 import { buildBusinessManifests, auditBusinessRules, type BusinessRulesOutput } from "./business-rules-engine.server";
+import { buildDatabaseManifest, auditDatabaseManifest, type DatabaseManifest } from "./database-engine.server";
 import { runOriginalityAudit } from "./originality-audit.server";
 
 export type SaasAgentName =
@@ -50,6 +51,7 @@ export type SaasAgentName =
   | "architect"
   | "feature_engine"
   | "business_rules"
+  | "database_engine"
   | "originality";
 
 export type SaasAgentReport = {
@@ -411,6 +413,35 @@ export async function runSaasPipeline(
   } else {
     reports.push({ agent: "business_rules", ok: false, notes: ["business_rules_skipped: MD/arch/features ausente"] });
   }
+
+  // Intelligent Database Engine — projeta o banco COMPLETO (tabelas,
+  // relacionamentos, índices, RLS, policies, grants, triggers, histórico,
+  // integrações, migrações e plano de escalabilidade) 100% derivado do MD.
+  let databaseManifest: DatabaseManifest | null = null;
+  if (md && architecture && featureEngine) {
+    try {
+      databaseManifest = buildDatabaseManifest(md, architecture, featureEngine, businessRules);
+      const dbAudit = auditDatabaseManifest(databaseManifest, md, architecture, featureEngine);
+      (specIn as { database?: DatabaseManifest }).database = databaseManifest;
+      reports.push({
+        agent: "database_engine",
+        ok: dbAudit.ok,
+        notes: [
+          `tables=${databaseManifest.tables.length} relations=${databaseManifest.relations.length} policies=${databaseManifest.policies} indexes=${databaseManifest.indexes}`,
+          `history=${databaseManifest.historyTables.length} integrations=${databaseManifest.integrationTables.length} migrations=${databaseManifest.migrations.length}`,
+          `signature=${databaseManifest.signature}`,
+          ...dbAudit.errors.slice(0, 4),
+          ...dbAudit.warnings.slice(0, 2),
+        ],
+        meta: { audit: dbAudit, scalability: databaseManifest.scalability },
+      });
+    } catch (e) {
+      reports.push({ agent: "database_engine", ok: false, notes: [`database_engine_failed: ${(e as Error).message}`] });
+    }
+  } else {
+    reports.push({ agent: "database_engine", ok: false, notes: ["database_engine_skipped: MD/arch/features ausente"] });
+  }
+
 
   const knowledge = nicheKnowledgeAgent(mdNiche || prompt);
   const brainBlueprint = getSaasBrainBlueprint(mdNiche || knowledge.niche || null);

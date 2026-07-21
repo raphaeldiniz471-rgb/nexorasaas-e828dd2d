@@ -12,6 +12,7 @@
  * - Dois SaaS do mesmo nicho com briefings distintos geram landings totalmente distintas.
  * - Wizard (user_answers_source_of_truth) sempre vence.
  */
+import { briefingFromMasterDocument } from "./master-document-accessors";
 
 type Section = { kind: string; title?: string; props?: Record<string, unknown> };
 
@@ -347,8 +348,6 @@ export function rewriteLandingWithCopywriter(
   let seedExtra = "";
   const md = (spec as { masterDocument?: unknown }).masterDocument;
   if (md && typeof md === "object" && (md as { identity?: unknown }).identity) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { briefingFromMasterDocument } = require("./master-document-accessors") as typeof import("./master-document-accessors");
     briefing = briefingFromMasterDocument(md as never);
     seedExtra = `md::${(md as { identity: { name?: string } }).identity.name ?? ""}`;
   } else {
@@ -366,8 +365,8 @@ export function rewriteLandingWithCopywriter(
   });
   if (!landing) return { rewritten: false, reason: "sem_landing" };
 
-  // Seed determinística por briefing + prompt (unicidade entre projetos).
-  const seedStr = JSON.stringify(briefing) + "::" + prompt.slice(0, 400);
+  // Seed determinística por briefing + fonte (unicidade entre projetos).
+  const seedStr = JSON.stringify(briefing) + "::" + seedExtra;
   const rnd = mulberry32(hashSeed(seedStr));
 
   // 1. Arquitetura variável

@@ -32,7 +32,7 @@ export type VRefRecord = {
   category: string;
   niche: string | null;
   device: "desktop" | "tablet" | "mobile";
-  analysis: Record<string, unknown>;
+  analysis: Record<string, string | number | boolean | string[] | null>;
   palette: string[];
   tags: string[];
   quality_score: number;

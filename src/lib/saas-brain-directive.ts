@@ -24,6 +24,7 @@ export type SaasBrainRule = {
     | "visual_reference_bank"
     | "copywriter_intelligence"
     | "sales_page_identity"
+    | "landing_composition"
     | "dashboard"
     | "dashboard_reference"
     | "dashboard_intelligence"

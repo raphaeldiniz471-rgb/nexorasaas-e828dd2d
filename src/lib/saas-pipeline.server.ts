@@ -536,6 +536,9 @@ export async function runSaasPipeline(
   // pode ser entregue sem 100% de aprovação (score === 100 e sem críticos).
   let qualityManifest: QualityManifest | null = null;
   try {
+    const bpQ = (specIn as { blueprint?: { pages?: Array<{ slug?: string; sections?: unknown[] }> } }).blueprint;
+    const landingQ = bpQ?.pages?.find((p) => (p.slug ?? "") === "" || p.slug === "home");
+    const landingSectionsQ = (landingQ?.sections ?? []) as Array<{ kind: string; title?: string; props?: Record<string, unknown> }>;
     qualityManifest = buildQualityManifest({
       md,
       architecture,
@@ -544,6 +547,7 @@ export async function runSaasPipeline(
       database: databaseManifest,
       frontend: frontendManifest,
       ai: aiManifest,
+      landingSections: landingSectionsQ,
     });
     (specIn as { quality?: QualityManifest }).quality = qualityManifest;
     reports.push({

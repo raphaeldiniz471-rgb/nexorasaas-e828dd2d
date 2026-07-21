@@ -283,6 +283,14 @@ export function auditMasterDocument(doc: MasterDocument): AuditReport {
     }
   }
 
+  // Parser Universal: campos do Wizard sem regra bloqueiam a geração
+  if (doc.parserAudit?.blocking) {
+    err("parserAudit", `Parser Universal incompleto: campos sem regra → ${doc.parserAudit.missingRules.join(", ")}`);
+  }
+  if (doc.parserAudit && doc.parserAudit.coveragePct < 100 && doc.parserAudit.missingRules.length > 0) {
+    err("parserAudit.coverage", `Cobertura do Parser: ${doc.parserAudit.coveragePct}% (esperado 100%).`);
+  }
+
   const hasError = issues.some((i) => i.severity === "error");
   return { valid: !hasError, issues };
 }

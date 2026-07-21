@@ -230,7 +230,21 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
     rules: { automations: arr(a.automations), ai: arr(a.aiFeatures) },
     meta: { createdBy: "wizard", sourceVersion: 1 },
   };
+  // Parser Universal: converte 100% dos campos do Wizard em StructuredFields
+  // e anexa auditoria de cobertura. Runtime-only para evitar ciclo de tipos.
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const parser = require("./master-document-parser.server") as typeof import("./master-document-parser.server");
+    const parsed = parser.parseWizardAnswers(a);
+    (doc as MasterDocument).structuredFields = parsed.fields;
+    (doc as MasterDocument).parserAudit = parsed.audit;
+  } catch {
+    // parser é opcional; auditoria abaixo bloqueia se ausente
+  }
+  return doc;
 }
+
+function _unusedBuildTail() {
 
 // ---------------------------------------------------------------------------
 // Auditoria

@@ -26,6 +26,7 @@ export type SaasBrainRule = {
     | "sales_page_identity"
     | "dashboard"
     | "dashboard_reference"
+    | "dashboard_intelligence"
     | "structure"
     | "tabs"
     | "niche_features"

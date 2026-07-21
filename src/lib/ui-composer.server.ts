@@ -571,7 +571,7 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   const socialProofSeed = `${niche?.slug ?? cat}|${(spec.intention?.goal ?? "").slice(0, 80)}|${(spec.intention?.summary ?? "").slice(0, 80)}|${entities.slice(0, 3).join(",")}|${variantNonce}`;
   const enriched = pages.map((p) =>
-    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed) },
+    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed, frontendDashboard) },
   );
 
 

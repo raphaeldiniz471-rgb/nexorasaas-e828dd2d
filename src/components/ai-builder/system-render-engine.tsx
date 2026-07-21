@@ -1193,7 +1193,7 @@ function SpecDrivenPublicShell({
 function StorefrontExperience({ kind, projectName, niche, goal, entities, pages, records, style, primary, accent, text, textMuted }: PublicExperienceProps & { kind: "ecommerce" | "marketplace"; entities: Entity[]; records: Rec[] }) {
   const productEntity = entities.find((e) => /product|produto|listing|anuncio|item|catalog/.test(e.name)) ?? entities[0];
   const productRecords = productEntity ? records.filter((r) => r.entity_name === productEntity.name) : [];
-  const categories = pageLabels(pages, kind === "marketplace" ? ["Lojas", "Categorias", "Vendedores", "Ofertas"] : ["Novidades", "Mais vendidos", "Promoções", "Categorias"]);
+  const categories = pageLabels(pages, []);
   const title = projectName === "Aplicação" ? (kind === "marketplace" ? "Marketplace premium" : "Loja online premium") : projectName;
   const subtitle = copyLine(goal, kind === "marketplace" ? `Compre de vendedores selecionados em ${niche || "um ecossistema completo"}, com busca, carrinho e checkout.` : `Uma vitrine completa para ${niche || "produtos selecionados"}, com catálogo, filtros, carrinho e checkout.`);
   const isLight = String((style as React.CSSProperties).background ?? "").toLowerCase().startsWith("#fff") || String(text).toLowerCase() === "#0f172a";

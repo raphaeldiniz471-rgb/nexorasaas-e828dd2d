@@ -1197,7 +1197,7 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
   const title = projectName === "Aplicação" ? (kind === "marketplace" ? "Marketplace premium" : "Loja online premium") : projectName;
   const subtitle = copyLine(goal, kind === "marketplace" ? `Compre de vendedores selecionados em ${niche || "um ecossistema completo"}, com busca, carrinho e checkout.` : `Uma vitrine completa para ${niche || "produtos selecionados"}, com catálogo, filtros, carrinho e checkout.`);
   const isLight = String((style as React.CSSProperties).background ?? "").toLowerCase().startsWith("#fff") || String(text).toLowerCase() === "#0f172a";
-  const demoProducts = productRecords.length ? productRecords.slice(0, 6).map((r) => ({ name: pickTitle(r.data, productEntity?.schema?.fields ?? []), price: Number(r.data.price ?? r.data.preco ?? Object.values(r.data).find((v) => typeof v === "number") ?? 129), image: imageFromData(r.data), state: r.state ?? "Disponível" })) : categories.slice(0, 6).map((c, i) => ({ name: c, price: [129, 189, 249, 319, 459, 690][i] ?? 199, image: undefined, state: kind === "marketplace" ? "Vendedor verificado" : "Pronta entrega" }));
+  const demoProducts = productRecords.length ? productRecords.slice(0, 6).map((r) => ({ name: pickTitle(r.data, productEntity?.schema?.fields ?? []), price: Number(r.data.price ?? r.data.preco ?? Object.values(r.data).find((v) => typeof v === "number") ?? 0), image: imageFromData(r.data), state: r.state ?? "Disponível" })) : [];
   return (
     <div className="min-h-full overflow-y-auto" style={style}>
       <header className="sticky top-0 z-20 border-b border-border bg-card/80 px-5 py-3 backdrop-blur-2xl">
@@ -1235,11 +1235,18 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
         <section className="px-5 pb-16">
           <div className="mx-auto max-w-7xl">
             <div className="mb-5 flex items-end justify-between"><div><h2 className="text-2xl font-semibold">{kind === "marketplace" ? "Vitrines em destaque" : "Produtos em destaque"}</h2><p className="mt-1 text-sm" style={{ color: textMuted }}>Catálogo, filtros, carrinho, favoritos e checkout já representados no preview.</p></div><Button variant="outline" className="hidden rounded-full border-border bg-foreground/10 text-foreground md:inline-flex">Ver tudo</Button></div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {demoProducts.map((p, i) => <div key={`${p.name}-${i}`} className="overflow-hidden rounded-3xl border border-border bg-foreground/[0.06]"><div className="aspect-[4/3]" style={{ background: `linear-gradient(135deg, ${i % 2 ? accent : primary}44, rgba(255,255,255,.08))` }}>{p.image && <img src={p.image} alt={p.name} onError={hideBrokenImage} loading="lazy" className="h-full w-full object-cover" />}</div><div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{p.name}</h3><span className="text-sm font-semibold" style={{ color: primary }}>R$ {p.price.toLocaleString("pt-BR")}</span></div><div className="mt-2 text-xs" style={{ color: textMuted }}>{p.state}</div><Button className="mt-4 w-full rounded-full text-foreground" style={{ background: primary }}>Adicionar ao carrinho</Button></div></div>)}
-            </div>
+            {demoProducts.length === 0 ? (
+              <div className="rounded-3xl border border-dashed border-border p-10 text-center text-sm" style={{ color: textMuted }}>
+                Nenhum produto cadastrado ainda. Adicione o primeiro item no painel para vê-lo aqui.
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {demoProducts.map((p, i) => <div key={`${p.name}-${i}`} className="overflow-hidden rounded-3xl border border-border bg-foreground/[0.06]"><div className="aspect-[4/3]" style={{ background: `linear-gradient(135deg, ${i % 2 ? accent : primary}44, rgba(255,255,255,.08))` }}>{p.image && <img src={p.image} alt={p.name} onError={hideBrokenImage} loading="lazy" className="h-full w-full object-cover" />}</div><div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{p.name}</h3><span className="text-sm font-semibold" style={{ color: primary }}>R$ {p.price.toLocaleString("pt-BR")}</span></div><div className="mt-2 text-xs" style={{ color: textMuted }}>{p.state}</div><Button className="mt-4 w-full rounded-full text-foreground" style={{ background: primary }}>Adicionar ao carrinho</Button></div></div>)}
+              </div>
+            )}
           </div>
         </section>
+
       </main>
       <footer className="border-t border-border px-5 py-8 text-sm" style={{ color: textMuted }}><div className="mx-auto flex max-w-7xl justify-between"><span>{title}</span><span>Checkout · Favoritos · Área do cliente</span></div></footer>
     </div>
@@ -1586,14 +1593,11 @@ function ChartLine({ section, primary, accent }: { section: Section; primary: st
 }
 
 function ChartBar({ section, entities, records, primary }: { section: Section; entities: Entity[]; records: Rec[]; primary: string }) {
-  let data = entities.slice(0, 6).map((e) => ({
+  const data = entities.slice(0, 6).map((e) => ({
     name: prettyName(e.label ?? e.name),
     value: records.filter((r) => r.entity_name === e.name).length,
   }));
-  if (data.length && data.every((d) => d.value === 0)) {
-    // pré-visualização com proporções determinísticas — não inventa números reais.
-    data = data.map((d, i) => ({ ...d, value: Math.round(40 + Math.abs(Math.sin((d.name.charCodeAt(0) || 1) + i)) * 60) }));
-  }
+  const allZero = data.length > 0 && data.every((d) => d.value === 0);
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <Card className="border-border bg-muted p-4">
@@ -1601,18 +1605,22 @@ function ChartBar({ section, entities, records, primary }: { section: Section; e
         <BarChart className="h-4 w-4 text-muted-foreground" />
         <div className="text-sm font-medium">{section.title || "Distribuição"}</div>
       </div>
-      <div className="space-y-2">
-        {data.map((d) => (
-          <div key={d.name} className="flex items-center gap-3 text-xs">
-            <div className="w-32 truncate text-muted-foreground">{d.name}</div>
-            <div className="h-2 flex-1 overflow-hidden rounded bg-foreground/5">
-              <div className="h-full rounded" style={{ width: `${(d.value / max) * 100}%`, background: primary }} />
+      {allZero ? (
+        <div className="py-8 text-center text-xs text-muted-foreground">Sem dados ainda. Cadastre registros para visualizar.</div>
+      ) : (
+        <div className="space-y-2">
+          {data.map((d) => (
+            <div key={d.name} className="flex items-center gap-3 text-xs">
+              <div className="w-32 truncate text-muted-foreground">{d.name}</div>
+              <div className="h-2 flex-1 overflow-hidden rounded bg-foreground/5">
+                <div className="h-full rounded" style={{ width: `${(d.value / max) * 100}%`, background: primary }} />
+              </div>
+              <div className="w-8 text-right text-muted-foreground">{d.value}</div>
             </div>
-            <div className="w-8 text-right text-muted-foreground">{d.value}</div>
-          </div>
-        ))}
-        {!data.length && <div className="py-6 text-center text-xs text-muted-foreground">Sem entidades para comparar.</div>}
-      </div>
+          ))}
+          {!data.length && <div className="py-6 text-center text-xs text-muted-foreground">Sem entidades para comparar.</div>}
+        </div>
+      )}
     </Card>
   );
 }

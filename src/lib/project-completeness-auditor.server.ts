@@ -234,15 +234,9 @@ export function auditProjectCompleteness(spec: unknown): CompletenessReport {
         cause: "ui-composer não materializou página para a entidade",
       }));
     }
-    // Seed mínimo
-    if (!seedByEntity.has(name) || (seedByEntity.get(name)?.length ?? 0) < 1) {
-      findings.push(findingOf(COMPLETENESS_CODES.ENTITY_WITHOUT_SEED, {
-        entity: name, file: "src/lib/entity-seed-generator.ts",
-        severity: "high",
-        message: `Entidade "${name}" sem seed`,
-        cause: "IA não retornou seed.records e gerador determinístico não foi acionado",
-      }));
-    }
+    // PRODUCTION_MODE: banco inicia vazio — entidades sem seed são o
+    // comportamento correto. Regra desativada (nenhum finding emitido).
+    void seedByEntity;
     // Relations órfãs
     for (const rel of asArr(ent.relations)) {
       const to = lc(rel.to ?? rel.target);

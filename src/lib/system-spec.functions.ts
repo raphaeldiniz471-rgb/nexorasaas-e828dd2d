@@ -373,35 +373,62 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         if (error) throw error;
         for (const s of lockedSeed) entitiesWithSeed.add(s.entity);
       }
-      // Seed determinístico para todas as entidades restantes — evita
-      // qualquer tabela interna renderizar vazia quando a IA não devolve
-      // seed.records. Semeado por (projectId + entity) → reprodutível.
-      try {
-        const { synthesizeSeedRows } = await import("./entity-seed-generator");
-        // também respeita seeds livres devolvidos pela IA (não apenas o "locked").
-        for (const s of specSeed) if (s.records.length) entitiesWithSeed.add(s.entity);
-        const syntheticRows = synthesizeSeedRows({
-          specId, userId: context.userId, projectId: data.projectId, prompt: data.prompt,
-          entities: spec.entities as never,
-          states: spec.states as never,
-          existingByEntity: entitiesWithSeed,
-        });
-        if (syntheticRows.length) {
-          // Persiste também qualquer seed livre da IA para entidades não travadas.
-          const freeAiRows = specSeed
-            .filter((s) => s.records.length && !lockedSeed.some((l) => l.entity === s.entity))
-            .flatMap((s) => s.records.map((r, i) => ({
-              spec_id: specId, user_id: context.userId, entity_name: s.entity,
-              data: r as never, state: initialStateByEntity.get(s.entity) ?? null, order_index: i,
-            })));
-          const allRows = [...freeAiRows, ...syntheticRows];
-          const { error: seedErr } = await context.supabase.from("system_records").insert(allRows as never);
-          if (seedErr) console.warn("[system-spec] seed sintético falhou (seguindo)", seedErr);
-          else console.log(`[system-spec] seed sintético: ${allRows.length} registros (${spec.entities.length} entidades)`);
-        }
-      } catch (e) {
-        console.warn("[system-spec] entity-seed-generator falhou (seguindo)", (e as Error).message);
+      // ── PRODUCTION_MODE (padrão): banco inicia VAZIO. ─────────────────
+      // Nenhum cliente, produto, venda, agendamento ou histórico fictício
+      // é criado. Seeds sintéticos só rodam quando spec.demoMode === true
+      // (fluxo isolado, jamais usado em criação/publicação normal).
+      const demoMode = (spec as unknown as { demoMode?: boolean }).demoMode === true;
+
+      // Persiste seeds livres da IA para entidades não travadas — apenas
+      // quando o próprio spec entrega registros; nada é sintetizado aqui.
+      const freeAiRows = specSeed
+        .filter((s) => s.records.length && !lockedSeed.some((l) => l.entity === s.entity))
+        .flatMap((s) => s.records.map((r, i) => ({
+          spec_id: specId, user_id: context.userId, entity_name: s.entity,
+          data: r as never, state: initialStateByEntity.get(s.entity) ?? null, order_index: i,
+        })));
+      if (freeAiRows.length) {
+        const { error: aiSeedErr } = await context.supabase.from("system_records").insert(freeAiRows as never);
+        if (aiSeedErr) console.warn("[system-spec] seed livre da IA falhou (seguindo)", aiSeedErr);
       }
+
+      if (demoMode) {
+        try {
+          const { synthesizeSeedRows } = await import("./entity-seed-generator");
+          for (const s of specSeed) if (s.records.length) entitiesWithSeed.add(s.entity);
+          const syntheticRows = synthesizeSeedRows({
+            specId, userId: context.userId, projectId: data.projectId, prompt: data.prompt,
+            entities: spec.entities as never,
+            states: spec.states as never,
+            existingByEntity: entitiesWithSeed,
+          });
+          if (syntheticRows.length) {
+            const { error: seedErr } = await context.supabase.from("system_records").insert(syntheticRows as never);
+            if (seedErr) console.warn("[system-spec] seed demoMode falhou (seguindo)", seedErr);
+            else console.log(`[system-spec] demoMode: ${syntheticRows.length} registros sintéticos`);
+          }
+        } catch (e) {
+          console.warn("[system-spec] entity-seed-generator falhou (seguindo)", (e as Error).message);
+        }
+      } else {
+        // Auditoria: registra a tentativa bloqueada de gerar dados fictícios.
+        const missing = spec.entities
+          .map((e) => e.name)
+          .filter((n) => !entitiesWithSeed.has(n));
+        if (missing.length) {
+          console.log(JSON.stringify({
+            tag: "[synthetic-blocked]",
+            projectId: data.projectId,
+            specId,
+            engine: "SystemSpec.persist",
+            reason: "PRODUCTION_MODE=true (demoMode !== true) — dados fictícios não são criados",
+            mode: "PRODUCTION_MODE",
+            skippedEntities: missing,
+          }));
+        }
+      }
+
+
 
 
       // roles + permissions (Phase 1 — Permission Engine). Não bloqueia o core do projeto.

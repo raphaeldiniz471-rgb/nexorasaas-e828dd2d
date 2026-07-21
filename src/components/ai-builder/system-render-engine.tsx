@@ -1482,18 +1482,43 @@ function SectionRenderer(p: RendererProps) {
 /* ============================================================
  * Blocos de seção
  * ============================================================ */
-function sparklinePath(seed: number, w = 120, h = 32) {
-  // curva determinística por seed — parece dados reais, mesmo zerado.
-  const n = 14;
-  const pts: Array<[number, number]> = [];
-  let v = 0.5;
-  for (let i = 0; i < n; i++) {
-    const r = Math.sin(seed * (i + 1) * 0.7) * 0.5 + Math.cos(seed * (i + 0.3)) * 0.3;
-    v = Math.max(0.05, Math.min(0.95, v + r * 0.18));
-    pts.push([(i / (n - 1)) * w, h - v * h]);
-  }
-  const d = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
-  return { d, area: `${d} L ${w} ${h} L 0 ${h} Z` };
+/* ============================================================
+ * EmptyChart — estado vazio profissional para gráficos.
+ * Nunca gera valores sintéticos; substitui qualquer curva/barra falsa
+ * quando não existem dados reais suficientes.
+ * ============================================================ */
+function EmptyChart({
+  title,
+  icon,
+  onCta,
+  ctaLabel = "Começar cadastro",
+}: {
+  title?: string;
+  icon?: React.ReactNode;
+  onCta?: () => void;
+  ctaLabel?: string;
+}) {
+  return (
+    <Card className="border-border bg-muted p-4">
+      <div className="mb-2 flex items-center gap-2">
+        {icon ?? <LineChart className="h-4 w-4 text-muted-foreground" />}
+        <div className="text-sm font-medium">{title || "Gráfico"}</div>
+      </div>
+      <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
+        <div className="grid h-12 w-12 place-items-center rounded-full border border-dashed border-border text-muted-foreground">
+          <BarChart3 className="h-5 w-5" />
+        </div>
+        <div className="text-sm text-muted-foreground max-w-xs">
+          Ainda não existem dados suficientes para gerar este gráfico.
+        </div>
+        {onCta && (
+          <Button size="sm" variant="outline" onClick={onCta}>
+            <Plus className="mr-1.5 h-3.5 w-3.5" /> {ctaLabel}
+          </Button>
+        )}
+      </div>
+    </Card>
+  );
 }
 
 function KpiGrid({ section, entities, records, primary, accent }: { section: Section; entities: Entity[]; records: Rec[]; primary: string; accent: string }) {
@@ -1516,55 +1541,49 @@ function KpiGrid({ section, entities, records, primary, accent }: { section: Sec
     <div>
       {section.title && <div className="mb-2 text-[11px] uppercase tracking-widest text-muted-foreground">{section.title}</div>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {base.map((k, i) => {
-          const seed = (k.label.charCodeAt(0) || 1) + i * 3;
-          const sp = sparklinePath(seed);
-          const delta = ((Math.sin(seed) * 18) + (i % 2 ? 6 : -3)).toFixed(1);
-          const up = Number(delta) >= 0;
-          const gradId = `kpi-grad-${i}`;
-          return (
-            <Card key={i} className="relative overflow-hidden border-border bg-muted p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="text-[11px] uppercase tracking-widest text-muted-foreground">{k.label}</div>
-                  <div className="mt-2 text-3xl font-semibold tabular-nums" style={{ color: k.color }}>{k.total.toLocaleString("pt-BR")}</div>
-                </div>
-                <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: `${k.color}1f`, color: k.color }}>
-                  {iconFor(k.ent?.name ?? k.label)}
-                </span>
+        {base.map((k, i) => (
+          <Card key={i} className="relative overflow-hidden border-border bg-muted p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="text-[11px] uppercase tracking-widest text-muted-foreground">{k.label}</div>
+                <div className="mt-2 text-3xl font-semibold tabular-nums" style={{ color: k.color }}>{k.total.toLocaleString("pt-BR")}</div>
               </div>
-              <div className="mt-2 flex items-center justify-between gap-3">
-                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${up ? "text-emerald-300" : "text-rose-300"}`}
-                  style={{ background: up ? "rgba(16,185,129,.12)" : "rgba(244,63,94,.12)" }}>
-                  <TrendingUp className={`h-3 w-3 ${up ? "" : "rotate-180"}`} /> {up ? "+" : ""}{delta}%
-                </span>
-                <svg viewBox="0 0 120 32" className="h-8 w-28">
-                  <defs>
-                    <linearGradient id={gradId} x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0%" stopColor={k.color} stopOpacity="0.45" />
-                      <stop offset="100%" stopColor={k.color} stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  <path d={sp.area} fill={`url(#${gradId})`} />
-                  <path d={sp.d} fill="none" stroke={k.color} strokeWidth="1.5" />
-                </svg>
-              </div>
-            </Card>
-          );
-        })}
+              <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: `${k.color}1f`, color: k.color }}>
+                {iconFor(k.ent?.name ?? k.label)}
+              </span>
+            </div>
+            {k.total === 0 && (
+              <div className="mt-3 text-[11px] text-muted-foreground">Sem dados ainda.</div>
+            )}
+          </Card>
+        ))}
       </div>
     </div>
   );
 }
 
-function ChartLine({ section, primary, accent }: { section: Section; primary: string; accent: string }) {
-  const W = 600, H = 180, pad = 28;
+function ChartLine({ section, entities, records, primary, accent }: { section: Section; entities: Entity[]; records: Rec[]; primary: string; accent: string }) {
+  // Bucketiza registros reais por dia (últimos 14 dias). Sem dados → EmptyChart.
   const N = 14;
-  const seed = (section.title?.charCodeAt(0) ?? 7) + 3;
-  const vals = Array.from({ length: N }, (_, i) => {
-    const v = Math.sin(seed * (i + 1) * 0.45) * 0.4 + Math.cos(seed * (i + 0.7) * 0.3) * 0.3 + 0.55;
-    return Math.max(0.08, Math.min(0.95, v));
-  });
+  const buckets = useMemo(() => {
+    const now = Date.now();
+    const dayMs = 86_400_000;
+    const arr = new Array<number>(N).fill(0);
+    for (const r of records) {
+      const t = r.created_at ? new Date(r.created_at).getTime() : NaN;
+      if (!Number.isFinite(t)) continue;
+      const idx = N - 1 - Math.floor((now - t) / dayMs);
+      if (idx >= 0 && idx < N) arr[idx] += 1;
+    }
+    return arr;
+  }, [records]);
+  const total = buckets.reduce((s, v) => s + v, 0);
+  if (total === 0) {
+    return <EmptyChart title={section.title || "Tendência"} icon={<LineChart className="h-4 w-4 text-muted-foreground" />} />;
+  }
+  const W = 600, H = 180, pad = 28;
+  const max = Math.max(1, ...buckets);
+  const vals = buckets.map((v) => v / max);
   const x = (i: number) => pad + (i * (W - pad * 2)) / (N - 1);
   const y = (v: number) => pad + (1 - v) * (H - pad * 2);
   const line = vals.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
@@ -1574,8 +1593,7 @@ function ChartLine({ section, primary, accent }: { section: Section; primary: st
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2"><LineChart className="h-4 w-4 text-muted-foreground" /><div className="text-sm font-medium">{section.title || "Tendência"}</div></div>
         <div className="hidden gap-1.5 text-[10px] text-muted-foreground sm:flex">
-          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: primary }} />Atual</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: accent }} />Meta</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: primary }} />Últimos {N} dias</span>
         </div>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-44 w-full">
@@ -1588,8 +1606,7 @@ function ChartLine({ section, primary, accent }: { section: Section; primary: st
         {[0.25, 0.5, 0.75].map((g) => <line key={g} x1={pad} x2={W - pad} y1={pad + g * (H - pad * 2)} y2={pad + g * (H - pad * 2)} stroke="rgba(255,255,255,0.05)" />)}
         <path d={area} fill="url(#lg)" />
         <path d={line} fill="none" stroke={primary} strokeWidth="2.25" strokeLinecap="round" />
-        <path d={vals.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i)} ${y(Math.max(0.1, v - 0.18))}`).join(" ")} fill="none" stroke={accent} strokeWidth="1.5" strokeDasharray="4 4" opacity="0.6" />
-        {vals.map((v, i) => i === N - 1 ? <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill={primary} stroke="#fff" strokeOpacity="0.4" /> : null)}
+        {vals.map((v, i) => i === N - 1 ? <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill={primary} stroke={accent} strokeOpacity="0.4" /> : null)}
       </svg>
     </Card>
   );

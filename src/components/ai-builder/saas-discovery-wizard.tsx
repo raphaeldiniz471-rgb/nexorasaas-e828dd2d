@@ -490,6 +490,127 @@ const STEPS: StepDef[] = [
 ];
 
 // ---------------------------------------------------------------------------
+// Etapas condicionais dinâmicas
+// ---------------------------------------------------------------------------
+
+function makeRoleAuthStep(role: string): StepDef {
+  return {
+    id: `role-auth:${role}`,
+    title: `Acesso — ${role}`,
+    hint: "Defina como este perfil vai autenticar.",
+    render: (a, set) => {
+      const cfg = a.roleAuthConfigs[role] ?? {
+        method: "", email: "", initialPassword: "", aiPassword: false,
+        changeOnFirst: null, recovery: null, twofa: null,
+      };
+      const patch = (p: Partial<typeof cfg>) =>
+        set({ roleAuthConfigs: { ...a.roleAuthConfigs, [role]: { ...cfg, ...p } } });
+      return (
+        <div className="space-y-4">
+          <Field label="Método de login *">
+            <CardGrid
+              items={LOGIN_METHODS}
+              selected={cfg.method ? [cfg.method] : []}
+              onToggle={(v) => patch({ method: v })}
+              columns={3}
+            />
+          </Field>
+          {cfg.method === "E-mail e Senha" && (
+            <>
+              <Field label="E-mail do acesso inicial">
+                <Input value={cfg.email} onChange={(e) => patch({ email: e.target.value })} placeholder="admin@empresa.com" />
+              </Field>
+              <Field label="Senha inicial">
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <ChoiceCard active={!cfg.aiPassword} onClick={() => patch({ aiPassword: false })}>Definir agora</ChoiceCard>
+                    <ChoiceCard active={cfg.aiPassword} onClick={() => patch({ aiPassword: true, initialPassword: "" })}>IA gera temporária</ChoiceCard>
+                  </div>
+                  {!cfg.aiPassword && (
+                    <Input value={cfg.initialPassword} onChange={(e) => patch({ initialPassword: e.target.value })} placeholder="Senha inicial" />
+                  )}
+                </div>
+              </Field>
+              <Field label="Trocar senha no primeiro acesso?">
+                <YesNo value={cfg.changeOnFirst} onChange={(v) => patch({ changeOnFirst: v })} />
+              </Field>
+              <Field label="Recuperação de senha?">
+                <YesNo value={cfg.recovery} onChange={(v) => patch({ recovery: v })} />
+              </Field>
+              <Field label="Autenticação em dois fatores (2FA)?">
+                <YesNo value={cfg.twofa} onChange={(v) => patch({ twofa: v })} />
+              </Field>
+            </>
+          )}
+        </div>
+      );
+    },
+    valid: (a) => {
+      const cfg = a.roleAuthConfigs[role];
+      if (!cfg?.method) return false;
+      if (cfg.method === "E-mail e Senha") {
+        if (!cfg.email.trim()) return false;
+        if (!cfg.aiPassword && !cfg.initialPassword.trim()) return false;
+        if (cfg.changeOnFirst === null || cfg.recovery === null || cfg.twofa === null) return false;
+      }
+      return true;
+    },
+  };
+}
+
+function makeIntegrationConfigStep(integ: string): StepDef {
+  const fields = INTEGRATION_FIELDS[integ] ?? ["API Key", "Webhook URL", "Ambiente (Teste/Produção)"];
+  return {
+    id: `integration:${integ}`,
+    title: `Integração — ${integ}`,
+    hint: "Preencha as credenciais desta integração ou marque para configurar depois.",
+    render: (a, set) => {
+      const cfg = a.integrationConfigs[integ] ?? { mode: "", fields: {} };
+      const patch = (p: Partial<typeof cfg>) =>
+        set({ integrationConfigs: { ...a.integrationConfigs, [integ]: { ...cfg, ...p } } });
+      return (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-2">
+            <ChoiceCard active={cfg.mode === "now"} onClick={() => patch({ mode: "now" })}>Configurar agora</ChoiceCard>
+            <ChoiceCard active={cfg.mode === "later"} onClick={() => patch({ mode: "later", fields: {} })}>Configurar depois</ChoiceCard>
+          </div>
+          {cfg.mode === "now" && (
+            <div className="space-y-3">
+              {fields.map((f) => (
+                <Field key={f} label={f}>
+                  <Input
+                    value={cfg.fields[f] ?? ""}
+                    onChange={(e) => patch({ fields: { ...cfg.fields, [f]: e.target.value } })}
+                    placeholder={f}
+                    type={/secret|key|token|password/i.test(f) ? "password" : "text"}
+                  />
+                </Field>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    },
+    valid: (a) => {
+      const cfg = a.integrationConfigs[integ];
+      if (!cfg?.mode) return false;
+      if (cfg.mode === "later") return true;
+      return fields.every((f) => (cfg.fields[f] ?? "").trim().length > 0);
+    },
+  };
+}
+
+function buildVisibleSteps(a: Answers): StepDef[] {
+  const out: StepDef[] = [];
+  for (const s of STEPS) {
+    out.push(s);
+    if (s.id === "roles") for (const r of a.roles) out.push(makeRoleAuthStep(r));
+    if (s.id === "integrations") for (const i of a.integrations) out.push(makeIntegrationConfigStep(i));
+  }
+  return out;
+}
+
+
 // Serialização em briefing (concatenado ao prompt)
 // ---------------------------------------------------------------------------
 

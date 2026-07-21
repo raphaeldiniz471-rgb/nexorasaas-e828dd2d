@@ -272,25 +272,47 @@ export function isSaasPrompt(prompt: string, category?: string): boolean {
   return classifyProjectIntent(prompt) === "saas";
 }
 
-export function runSaasPipeline(
+export async function runSaasPipeline(
   prompt: string,
   initialSpec: unknown,
-): SaasPipelineOutcome {
+): Promise<SaasPipelineOutcome> {
   const reports: SaasAgentReport[] = [];
   reports.push({ agent: "orchestrator", ok: true, notes: ["prompt recebido"] });
   reports.push({ agent: "classifier", ok: true, notes: ["intent=saas"] });
 
   const knowledge = nicheKnowledgeAgent(prompt);
   const brainBlueprint = getSaasBrainBlueprint(knowledge.niche ?? null);
+
+  // Banco Inteligente de Referências Visuais — consulta como inspiração (nunca copiar).
+  let visualReferences: unknown[] = [];
+  let referenceBriefing = "";
+  try {
+    const mod = await import("./visual-reference-bank.server");
+    const [dash, landing] = await Promise.all([
+      mod.findReferences({ niche: knowledge.niche ?? null, category: "dashboard", limit: 4 }),
+      mod.findReferences({ niche: knowledge.niche ?? null, category: "landing", limit: 3 }),
+    ]);
+    visualReferences = [...dash, ...landing];
+    referenceBriefing = mod.buildReferenceBriefing([...dash, ...landing]);
+  } catch {
+    // Banco visual é opcional; nunca bloqueia o pipeline.
+  }
+
   reports.push({
     agent: "niche_knowledge",
     ok: true,
-    notes: [`niche=${knowledge.niche ?? "genérico"}`, "diretriz do cérebro SaaS aplicada"],
+    notes: [
+      `niche=${knowledge.niche ?? "genérico"}`,
+      "diretriz do cérebro SaaS aplicada",
+      visualReferences.length ? `visual_refs=${visualReferences.length}` : "visual_refs=0",
+    ],
     meta: {
       modules: knowledge.suggestedModules,
       entities: knowledge.suggestedEntities,
       brainDirective: SAAS_BRAIN_DIRECTIVE,
       brainBlueprint,
+      visualReferences,
+      referenceBriefing,
     },
   });
 

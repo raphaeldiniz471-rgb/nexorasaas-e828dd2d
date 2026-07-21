@@ -362,26 +362,24 @@ export function regenerateLayers(
   if (layers.includes("database") && out.architecture && out.features && out.business) {
     out.database = buildDatabaseManifest(md, out.architecture, out.features, out.business);
   }
-  if (layers.includes("frontend") && out.architecture && out.features && out.business) {
-    out.frontend = buildFrontendManifest(md, out.architecture, out.features, out.business);
+  if (layers.includes("frontend") && out.architecture && out.features) {
+    out.frontend = buildFrontendManifest(md, out.architecture, out.features, out.business ?? null, out.database ?? null);
   }
   if (
     layers.includes("ai") &&
     out.architecture && out.features && out.business && out.database && out.frontend
   ) {
-    out.ai = buildAIOrchestrationManifest({
-      md, architecture: out.architecture, features: out.features,
-      business: out.business, database: out.database, frontend: out.frontend,
-    });
+    out.ai = buildAIOrchestrationManifest(md, out.architecture, out.features, out.business, out.database, out.frontend);
   }
-  if (
-    layers.includes("quality") &&
-    out.architecture && out.features && out.business && out.database && out.frontend && out.ai
-  ) {
+  if (layers.includes("quality")) {
     out.quality = buildQualityManifest({
-      md, architecture: out.architecture, features: out.features,
-      business: out.business, database: out.database,
-      frontend: out.frontend, ai: out.ai,
+      md,
+      architecture: out.architecture ?? null,
+      features: out.features ?? null,
+      business: out.business ?? null,
+      database: out.database ?? null,
+      frontend: out.frontend ?? null,
+      ai: out.ai ?? null,
     });
   }
   return out;

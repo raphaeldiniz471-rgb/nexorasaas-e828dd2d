@@ -730,7 +730,7 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
 
   const visible = useMemo(() => buildVisibleSteps(answers), [answers]);
   const total = visible.length;
-  const current = visible[step];
+  const current = visible[Math.min(step, total - 1)];
   const progress = Math.round(((step + (showSummary ? 1 : 0)) / (total + 1)) * 100);
 
   const set = (patch: Partial<Answers>) => setAnswers((a) => ({ ...a, ...patch }));

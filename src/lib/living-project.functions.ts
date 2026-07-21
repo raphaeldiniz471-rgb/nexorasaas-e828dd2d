@@ -39,7 +39,7 @@ export const analyzeLivingImpactFn = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     return analyzeProjectImpact(supabaseAdmin as never, {
       projectId: data.projectId,
-      answers: data.answers as MasterAnswers | MasterAnswersType,
+      answers: data.answers as MasterAnswers,
     });
   });
 
@@ -53,7 +53,7 @@ export const applyLivingUpdateFn = createServerFn({ method: "POST" })
     return applyLivingUpdate(supabaseAdmin as never, {
       projectId: data.projectId,
       userId: context.userId,
-      answers: data.answers as MasterAnswers | MasterAnswersType,
+      answers: data.answers as MasterAnswers,
     });
   });
 
@@ -68,7 +68,7 @@ export const listLivingChangelogFn = createServerFn({ method: "POST" })
       from: (t: string) => {
         select: (c: string) => {
           eq: (c: string, v: unknown) => {
-            order: (c: string, o: { ascending: boolean }) => { limit: (n: number) => Promise<{ data: unknown[] | null }> };
+            order: (c: string, o: { ascending: boolean }) => { limit: (n: number) => Promise<{ data: Record<string, unknown>[] | null }> };
           };
         };
       };

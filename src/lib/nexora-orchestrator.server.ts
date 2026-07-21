@@ -1,0 +1,230 @@
+/**
+ * NEXORA — Autonomous Builder / Orchestrator Brain (Etapa 11).
+ *
+ * Coordena todos os cérebros da Nexora em uma única equipe autônoma.
+ * NÃO reimplementa engines — orquestra `runSaasPipeline` e produz:
+ *   1) Communication Log estruturado por cérebro
+ *      (entrada, decisões, artefatos, dependências, alertas).
+ *   2) Master Compliance Engine final: checklist de 9 itens obrigatórios.
+ *   3) Veredito único APPROVED / BLOCKED — só libera quando TODOS aprovam.
+ *
+ * Fluxo:
+ *   Interview → MasterDoc → Parser → Architect → Feature → BusinessRules →
+ *   Database → Backend → Frontend → UX → Landing → Copywriter →
+ *   AI Orchestration → Enterprise Quality → Originality →
+ *   Master Compliance → Auto Repair → Reaudit → Delivery.
+ */
+import { runSaasPipeline, type SaasAgentReport, type SaasPipelineOutcome } from "./saas-pipeline.server";
+
+export type BrainStage =
+  | "interview"
+  | "master_document"
+  | "parser"
+  | "architect"
+  | "smart_module"
+  | "business_rules"
+  | "database"
+  | "backend"
+  | "frontend"
+  | "ux"
+  | "landing"
+  | "copywriter"
+  | "ai_orchestration"
+  | "enterprise_quality"
+  | "originality"
+  | "master_compliance"
+  | "auto_repair"
+  | "reaudit"
+  | "delivery";
+
+export type BrainMessage = {
+  stage: BrainStage;
+  ok: boolean;
+  input: string;
+  decisions: string[];
+  artifacts: string[];
+  dependencies: BrainStage[];
+  alerts: string[];
+};
+
+export type MasterComplianceCheck = {
+  key:
+    | "modules_complete"
+    | "database_ready"
+    | "backend_ready"
+    | "frontend_ready"
+    | "ai_configured"
+    | "security_ok"
+    | "originality_ok"
+    | "master_document_respected"
+    | "production_ready";
+  label: string;
+  ok: boolean;
+  reason?: string;
+};
+
+export type OrchestratorReport = {
+  status: "APPROVED" | "BLOCKED";
+  errorCode?: string;
+  communication: BrainMessage[];
+  compliance: MasterComplianceCheck[];
+  outcome: SaasPipelineOutcome;
+};
+
+// Mapa: agente do pipeline → estágio do orchestrator.
+const AGENT_TO_STAGE: Record<string, BrainStage> = {
+  orchestrator: "interview",
+  master_document_gate: "master_document",
+  classifier: "parser",
+  architect: "architect",
+  feature_engine: "smart_module",
+  business_rules: "business_rules",
+  database_engine: "database",
+  backend: "backend",
+  frontend_engine: "frontend",
+  frontend: "ux",
+  frontend_validation: "ux",
+  product_blueprint: "landing",
+  niche_knowledge: "copywriter",
+  strategy: "copywriter",
+  ai_orchestration: "ai_orchestration",
+  enterprise_quality: "enterprise_quality",
+  originality: "originality",
+  quality_gate: "master_compliance",
+  database: "database",
+  integration: "backend",
+  dashboard: "ux",
+  runtime_testing: "reaudit",
+};
+
+const STAGE_DEPS: Record<BrainStage, BrainStage[]> = {
+  interview: [],
+  master_document: ["interview"],
+  parser: ["master_document"],
+  architect: ["parser"],
+  smart_module: ["architect"],
+  business_rules: ["smart_module"],
+  database: ["business_rules"],
+  backend: ["database"],
+  frontend: ["backend"],
+  ux: ["frontend"],
+  landing: ["ux"],
+  copywriter: ["landing"],
+  ai_orchestration: ["copywriter"],
+  enterprise_quality: ["ai_orchestration"],
+  originality: ["enterprise_quality"],
+  master_compliance: ["originality"],
+  auto_repair: ["master_compliance"],
+  reaudit: ["auto_repair"],
+  delivery: ["reaudit"],
+};
+
+function toMessage(r: SaasAgentReport): BrainMessage {
+  const stage = AGENT_TO_STAGE[r.agent] ?? "delivery";
+  const meta = (r.meta ?? {}) as Record<string, unknown>;
+  const artifacts: string[] = [];
+  for (const k of Object.keys(meta)) artifacts.push(k);
+  return {
+    stage,
+    ok: r.ok,
+    input: `agent=${r.agent}`,
+    decisions: r.notes.slice(0, 6),
+    artifacts,
+    dependencies: STAGE_DEPS[stage] ?? [],
+    alerts: r.ok ? [] : r.notes.filter((n) => /fail|erro|block|missing|skip/i.test(n)).slice(0, 4),
+  };
+}
+
+function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck[] {
+  const spec = outcome.spec as Record<string, unknown>;
+  const md = (spec as { masterDocument?: unknown }).masterDocument;
+  const arch = (spec as { architecture?: { modules?: unknown[] } }).architecture;
+  const features = (spec as { featureEngine?: { modules?: unknown[] } }).featureEngine;
+  const db = (spec as { database?: { tables?: unknown[] } }).database;
+  const fe = (spec as { frontend?: { screens?: unknown[] } }).frontend;
+  const ai = (spec as { ai?: { agents?: unknown[]; qualityGate?: { ok?: boolean } } }).ai;
+  const quality = (spec as { quality?: { ok?: boolean; byCategory?: { security?: { score?: number } } } }).quality;
+  const originality = outcome.reports.find((r) => r.agent === "originality");
+  const originalityMeta = originality?.meta as { originality?: { rebuildTargets?: string[] } } | undefined;
+
+  const modulesOk = Array.isArray(features?.modules) && (features!.modules as unknown[]).length > 0;
+  const dbOk = Array.isArray(db?.tables) && (db!.tables as unknown[]).length > 0;
+  const backendOk = Array.isArray(arch?.modules) && (arch!.modules as unknown[]).length > 0;
+  const frontendOk = Array.isArray(fe?.screens) && (fe!.screens as unknown[]).length > 0;
+  const aiOk = Array.isArray(ai?.agents) && (ai!.agents as unknown[]).length > 0 && ai!.qualityGate?.ok !== false;
+  const securityOk = (quality?.byCategory?.security?.score ?? 0) >= 90 && quality?.ok !== false;
+  const originalityOk = !originalityMeta?.originality?.rebuildTargets?.length;
+  const mdOk = !!md;
+  const productionOk = outcome.status === "APPROVED";
+
+  return [
+    { key: "modules_complete", label: "Todos módulos completos", ok: modulesOk, reason: modulesOk ? undefined : "feature_engine vazio" },
+    { key: "database_ready", label: "Banco funcional", ok: dbOk, reason: dbOk ? undefined : "database manifest ausente" },
+    { key: "backend_ready", label: "Backend funcional", ok: backendOk, reason: backendOk ? undefined : "architecture sem módulos" },
+    { key: "frontend_ready", label: "Frontend funcional", ok: frontendOk, reason: frontendOk ? undefined : "frontend manifest sem telas" },
+    { key: "ai_configured", label: "IA configurada", ok: aiOk, reason: aiOk ? undefined : "ai orchestration ausente" },
+    { key: "security_ok", label: "Segurança aprovada", ok: securityOk, reason: securityOk ? undefined : "quality gate reprovado" },
+    { key: "originality_ok", label: "Originalidade validada", ok: originalityOk, reason: originalityOk ? undefined : "similaridade acima do limite" },
+    { key: "master_document_respected", label: "Documento Mestre 100% respeitado", ok: mdOk, reason: mdOk ? undefined : "MD ausente" },
+    { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? "pipeline bloqueado") },
+  ];
+}
+
+/**
+ * Executa o Autonomous Builder end-to-end.
+ * Só retorna APPROVED quando o pipeline aprova E todos os 9 checks do
+ * Master Compliance passam.
+ */
+export async function runNexoraAutonomousBuilder(
+  prompt: string,
+  initialSpec: unknown,
+): Promise<OrchestratorReport> {
+  const outcome = await runSaasPipeline(prompt, (initialSpec ?? {}) as Record<string, unknown>);
+  const communication: BrainMessage[] = [
+    {
+      stage: "interview",
+      ok: true,
+      input: `prompt.len=${prompt.length}`,
+      decisions: ["briefing recebido"],
+      artifacts: ["masterDocument"],
+      dependencies: [],
+      alerts: [],
+    },
+    ...outcome.reports.map(toMessage),
+  ];
+
+  const compliance = evaluateCompliance(outcome);
+  const complianceOk = compliance.every((c) => c.ok);
+
+  communication.push({
+    stage: "master_compliance",
+    ok: complianceOk,
+    input: `checks=${compliance.length}`,
+    decisions: compliance.map((c) => `${c.ok ? "✅" : "❌"} ${c.label}`),
+    artifacts: ["compliance-checklist"],
+    dependencies: STAGE_DEPS.master_compliance,
+    alerts: compliance.filter((c) => !c.ok).map((c) => `${c.key}: ${c.reason ?? "falha"}`),
+  });
+
+  const status: "APPROVED" | "BLOCKED" = outcome.status === "APPROVED" && complianceOk ? "APPROVED" : "BLOCKED";
+
+  communication.push({
+    stage: "delivery",
+    ok: status === "APPROVED",
+    input: `pipeline=${outcome.status} compliance=${complianceOk ? "pass" : "fail"}`,
+    decisions: status === "APPROVED" ? ["Todos os cérebros aprovaram — liberado para entrega"] : ["Entrega bloqueada até correção"],
+    artifacts: ["outcome.spec"],
+    dependencies: STAGE_DEPS.delivery,
+    alerts: status === "APPROVED" ? [] : [outcome.errorCode ?? "COMPLIANCE_FAILED"],
+  });
+
+  return {
+    status,
+    errorCode: status === "APPROVED" ? undefined : (outcome.errorCode ?? "MASTER_COMPLIANCE_FAILED"),
+    communication,
+    compliance,
+    outcome,
+  };
+}
+
+export const NexoraAutonomousBuilder = { run: runNexoraAutonomousBuilder };

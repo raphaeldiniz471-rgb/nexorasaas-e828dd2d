@@ -1193,7 +1193,7 @@ function SpecDrivenPublicShell({
 function StorefrontExperience({ kind, projectName, niche, goal, entities, pages, records, style, primary, accent, text, textMuted }: PublicExperienceProps & { kind: "ecommerce" | "marketplace"; entities: Entity[]; records: Rec[] }) {
   const productEntity = entities.find((e) => /product|produto|listing|anuncio|item|catalog/.test(e.name)) ?? entities[0];
   const productRecords = productEntity ? records.filter((r) => r.entity_name === productEntity.name) : [];
-  const categories = pageLabels(pages, kind === "marketplace" ? ["Lojas", "Categorias", "Vendedores", "Ofertas"] : ["Novidades", "Mais vendidos", "Promoções", "Categorias"]);
+  const categories = pageLabels(pages, []);
   const title = projectName === "Aplicação" ? (kind === "marketplace" ? "Marketplace premium" : "Loja online premium") : projectName;
   const subtitle = copyLine(goal, kind === "marketplace" ? `Compre de vendedores selecionados em ${niche || "um ecossistema completo"}, com busca, carrinho e checkout.` : `Uma vitrine completa para ${niche || "produtos selecionados"}, com catálogo, filtros, carrinho e checkout.`);
   const isLight = String((style as React.CSSProperties).background ?? "").toLowerCase().startsWith("#fff") || String(text).toLowerCase() === "#0f172a";
@@ -1228,7 +1228,9 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
                 <Button variant="outline" className="rounded-full border-border bg-foreground/5 px-6 text-foreground hover:bg-foreground/10">Ver catálogo</Button>
               </div>
             </div>
-            <div className="grid gap-3">{categories.slice(0, 3).map((c, i) => <div key={c} className="rounded-3xl border border-border bg-foreground/[0.06] p-5 backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-foreground/[0.09]"><div className="text-3xl font-semibold" style={{ color: i === 1 ? accent : primary }}>0{i + 1}</div><div className="mt-8 font-medium">{c}</div></div>)}</div>
+            {categories.length > 0 && (
+              <div className="grid gap-3">{categories.slice(0, 3).map((c, i) => <div key={c} className="rounded-3xl border border-border bg-foreground/[0.06] p-5 backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-foreground/[0.09]"><div className="text-3xl font-semibold" style={{ color: i === 1 ? accent : primary }}>0{i + 1}</div><div className="mt-8 font-medium">{c}</div></div>)}</div>
+            )}
           </div>
         </section>
 
@@ -1236,8 +1238,9 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
           <div className="mx-auto max-w-7xl">
             <div className="mb-5 flex items-end justify-between"><div><h2 className="text-2xl font-semibold">{kind === "marketplace" ? "Vitrines em destaque" : "Produtos em destaque"}</h2><p className="mt-1 text-sm" style={{ color: textMuted }}>Catálogo, filtros, carrinho, favoritos e checkout já representados no preview.</p></div><Button variant="outline" className="hidden rounded-full border-border bg-foreground/10 text-foreground md:inline-flex">Ver tudo</Button></div>
             {demoProducts.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-border p-10 text-center text-sm" style={{ color: textMuted }}>
-                Nenhum produto cadastrado ainda. Adicione o primeiro item no painel para vê-lo aqui.
+              <div className="flex flex-col items-center gap-4 rounded-3xl border border-dashed border-border p-10 text-center text-sm" style={{ color: textMuted }}>
+                <span>Nenhum produto cadastrado ainda.</span>
+                <Button className="rounded-full px-6 text-foreground shadow-lg" style={{ background: primary, boxShadow: `0 12px 32px ${primary}66` }}>Adicionar primeiro produto</Button>
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

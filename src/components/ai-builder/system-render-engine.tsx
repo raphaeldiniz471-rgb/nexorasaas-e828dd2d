@@ -1235,11 +1235,18 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
         <section className="px-5 pb-16">
           <div className="mx-auto max-w-7xl">
             <div className="mb-5 flex items-end justify-between"><div><h2 className="text-2xl font-semibold">{kind === "marketplace" ? "Vitrines em destaque" : "Produtos em destaque"}</h2><p className="mt-1 text-sm" style={{ color: textMuted }}>Catálogo, filtros, carrinho, favoritos e checkout já representados no preview.</p></div><Button variant="outline" className="hidden rounded-full border-border bg-foreground/10 text-foreground md:inline-flex">Ver tudo</Button></div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {demoProducts.map((p, i) => <div key={`${p.name}-${i}`} className="overflow-hidden rounded-3xl border border-border bg-foreground/[0.06]"><div className="aspect-[4/3]" style={{ background: `linear-gradient(135deg, ${i % 2 ? accent : primary}44, rgba(255,255,255,.08))` }}>{p.image && <img src={p.image} alt={p.name} onError={hideBrokenImage} loading="lazy" className="h-full w-full object-cover" />}</div><div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{p.name}</h3><span className="text-sm font-semibold" style={{ color: primary }}>R$ {p.price.toLocaleString("pt-BR")}</span></div><div className="mt-2 text-xs" style={{ color: textMuted }}>{p.state}</div><Button className="mt-4 w-full rounded-full text-foreground" style={{ background: primary }}>Adicionar ao carrinho</Button></div></div>)}
-            </div>
+            {demoProducts.length === 0 ? (
+              <div className="rounded-3xl border border-dashed border-border p-10 text-center text-sm" style={{ color: textMuted }}>
+                Nenhum produto cadastrado ainda. Adicione o primeiro item no painel para vê-lo aqui.
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {demoProducts.map((p, i) => <div key={`${p.name}-${i}`} className="overflow-hidden rounded-3xl border border-border bg-foreground/[0.06]"><div className="aspect-[4/3]" style={{ background: `linear-gradient(135deg, ${i % 2 ? accent : primary}44, rgba(255,255,255,.08))` }}>{p.image && <img src={p.image} alt={p.name} onError={hideBrokenImage} loading="lazy" className="h-full w-full object-cover" />}</div><div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{p.name}</h3><span className="text-sm font-semibold" style={{ color: primary }}>R$ {p.price.toLocaleString("pt-BR")}</span></div><div className="mt-2 text-xs" style={{ color: textMuted }}>{p.state}</div><Button className="mt-4 w-full rounded-full text-foreground" style={{ background: primary }}>Adicionar ao carrinho</Button></div></div>)}
+              </div>
+            )}
           </div>
         </section>
+
       </main>
       <footer className="border-t border-border px-5 py-8 text-sm" style={{ color: textMuted }}><div className="mx-auto flex max-w-7xl justify-between"><span>{title}</span><span>Checkout · Favoritos · Área do cliente</span></div></footer>
     </div>

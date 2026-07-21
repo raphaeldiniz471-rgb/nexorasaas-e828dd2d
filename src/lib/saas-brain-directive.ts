@@ -42,6 +42,16 @@ export type SaasBrainRule = {
 
 export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
   {
+    id: "discovery_first",
+    role: "OBRIGATÓRIO — nenhum SaaS pode ser gerado sem passar pelo Discovery Wizard oficial.",
+    rules: [
+      "Antes de gerar UI, banco ou código, o cérebro exige o BRIEFING NEXORA (12 etapas) preenchido: identidade, tipo, funcionalidades, perfis+permissões, dashboards+KPIs, login, landing, design, automações, banco, IA e integrações.",
+      "As respostas do Discovery Wizard são a fonte primária de verdade — prevalecem sobre blueprints de nicho e padrões internos.",
+      "Se o briefing não estiver presente no prompt (marcador '===== BRIEFING NEXORA'), tratar como bloqueio: solicitar o wizard em vez de assumir suposições.",
+      "Perguntas condicionais e respostas visuais evitam campos livres — respeitar essa hierarquia ao interpretar o briefing.",
+    ],
+  },
+  {
     id: "user_prompt_priority",
     role: "PRIORIDADE MÁXIMA — o prompt do usuário é a principal fonte de requisitos, acima de qualquer padrão interno.",
     rules: [

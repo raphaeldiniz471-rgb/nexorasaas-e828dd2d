@@ -26,6 +26,7 @@ import { auditSaaSPresentationPage } from "./project-saas-presentation-page-audi
 import type { ProjectBlueprint } from "./project-blueprint-resolver";
 import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine";
 import { SAAS_BRAIN_DIRECTIVE, getSaasBrainBlueprint } from "./saas-brain-directive";
+import { extractMasterDocument, getNiche as getMdNiche, getName as getMdName } from "./master-document-accessors";
 
 export type SaasAgentName =
   | "orchestrator"

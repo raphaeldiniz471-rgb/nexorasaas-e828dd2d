@@ -71,6 +71,20 @@ type Answers = {
 
   // 12 Integrações
   integrations: string[];
+
+  // Configuração condicional por integração
+  integrationConfigs: Record<string, { mode: "now" | "later" | ""; fields: Record<string, string> }>;
+
+  // Configuração condicional por perfil de acesso
+  roleAuthConfigs: Record<string, {
+    method: string;
+    email: string;
+    initialPassword: string;
+    aiPassword: boolean;
+    changeOnFirst: boolean | null;
+    recovery: boolean | null;
+    twofa: boolean | null;
+  }>;
 };
 
 const EMPTY: Answers = {

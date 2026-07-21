@@ -71,6 +71,20 @@ type Answers = {
 
   // 12 Integrações
   integrations: string[];
+
+  // Configuração condicional por integração
+  integrationConfigs: Record<string, { mode: "now" | "later" | ""; fields: Record<string, string> }>;
+
+  // Configuração condicional por perfil de acesso
+  roleAuthConfigs: Record<string, {
+    method: string;
+    email: string;
+    initialPassword: string;
+    aiPassword: boolean;
+    changeOnFirst: boolean | null;
+    recovery: boolean | null;
+    twofa: boolean | null;
+  }>;
 };
 
 const EMPTY: Answers = {
@@ -106,6 +120,8 @@ const EMPTY: Answers = {
   dbFeatures: [],
   aiFeatures: [],
   integrations: [],
+  integrationConfigs: {},
+  roleAuthConfigs: {},
 };
 
 // ---------------------------------------------------------------------------
@@ -182,9 +198,31 @@ const INTEGRATIONS = [
   "Stripe", "Mercado Pago", "Asaas", "WhatsApp", "Google", "Meta",
   "OpenAI", "Supabase", "Firebase", "N8N", "Zapier", "Make",
 ];
+const INTEGRATION_FIELDS: Record<string, string[]> = {
+  Stripe: ["Publishable Key", "Secret Key", "Webhook Secret", "Ambiente (Teste/Produção)"],
+  "Mercado Pago": ["Access Token", "Public Key", "Webhook URL", "Ambiente (Teste/Produção)"],
+  Asaas: ["API Key", "Webhook URL", "Ambiente (Teste/Produção)"],
+  WhatsApp: ["Phone Number ID", "Access Token", "Verify Token", "Webhook URL"],
+  Google: ["Client ID", "Client Secret", "Redirect URI"],
+  Meta: ["App ID", "App Secret", "Access Token"],
+  OpenAI: ["API Key", "Organization ID (opcional)"],
+  Supabase: ["Project URL", "Anon Key", "Service Role Key"],
+  Firebase: ["API Key", "Project ID", "App ID"],
+  N8N: ["Base URL", "API Key", "Webhook URL"],
+  Zapier: ["Webhook URL", "API Key"],
+  Make: ["Webhook URL", "API Key"],
+};
 
-// ---------------------------------------------------------------------------
-// Etapas
+const LOGIN_METHODS = [
+  "E-mail e Senha",
+  "Usuário e Senha",
+  "CPF e Senha",
+  "CNPJ e Senha",
+  "Telefone e Código",
+  "Login Social",
+  "Outro",
+];
+
 // ---------------------------------------------------------------------------
 
 type StepDef = {
@@ -452,6 +490,127 @@ const STEPS: StepDef[] = [
 ];
 
 // ---------------------------------------------------------------------------
+// Etapas condicionais dinâmicas
+// ---------------------------------------------------------------------------
+
+function makeRoleAuthStep(role: string): StepDef {
+  return {
+    id: `role-auth:${role}`,
+    title: `Acesso — ${role}`,
+    hint: "Defina como este perfil vai autenticar.",
+    render: (a, set) => {
+      const cfg = a.roleAuthConfigs[role] ?? {
+        method: "", email: "", initialPassword: "", aiPassword: false,
+        changeOnFirst: null, recovery: null, twofa: null,
+      };
+      const patch = (p: Partial<typeof cfg>) =>
+        set({ roleAuthConfigs: { ...a.roleAuthConfigs, [role]: { ...cfg, ...p } } });
+      return (
+        <div className="space-y-4">
+          <Field label="Método de login *">
+            <CardGrid
+              items={LOGIN_METHODS}
+              selected={cfg.method ? [cfg.method] : []}
+              onToggle={(v) => patch({ method: v })}
+              columns={3}
+            />
+          </Field>
+          {cfg.method === "E-mail e Senha" && (
+            <>
+              <Field label="E-mail do acesso inicial">
+                <Input value={cfg.email} onChange={(e) => patch({ email: e.target.value })} placeholder="admin@empresa.com" />
+              </Field>
+              <Field label="Senha inicial">
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <ChoiceCard active={!cfg.aiPassword} onClick={() => patch({ aiPassword: false })}>Definir agora</ChoiceCard>
+                    <ChoiceCard active={cfg.aiPassword} onClick={() => patch({ aiPassword: true, initialPassword: "" })}>IA gera temporária</ChoiceCard>
+                  </div>
+                  {!cfg.aiPassword && (
+                    <Input value={cfg.initialPassword} onChange={(e) => patch({ initialPassword: e.target.value })} placeholder="Senha inicial" />
+                  )}
+                </div>
+              </Field>
+              <Field label="Trocar senha no primeiro acesso?">
+                <YesNo value={cfg.changeOnFirst} onChange={(v) => patch({ changeOnFirst: v })} />
+              </Field>
+              <Field label="Recuperação de senha?">
+                <YesNo value={cfg.recovery} onChange={(v) => patch({ recovery: v })} />
+              </Field>
+              <Field label="Autenticação em dois fatores (2FA)?">
+                <YesNo value={cfg.twofa} onChange={(v) => patch({ twofa: v })} />
+              </Field>
+            </>
+          )}
+        </div>
+      );
+    },
+    valid: (a) => {
+      const cfg = a.roleAuthConfigs[role];
+      if (!cfg?.method) return false;
+      if (cfg.method === "E-mail e Senha") {
+        if (!cfg.email.trim()) return false;
+        if (!cfg.aiPassword && !cfg.initialPassword.trim()) return false;
+        if (cfg.changeOnFirst === null || cfg.recovery === null || cfg.twofa === null) return false;
+      }
+      return true;
+    },
+  };
+}
+
+function makeIntegrationConfigStep(integ: string): StepDef {
+  const fields = INTEGRATION_FIELDS[integ] ?? ["API Key", "Webhook URL", "Ambiente (Teste/Produção)"];
+  return {
+    id: `integration:${integ}`,
+    title: `Integração — ${integ}`,
+    hint: "Preencha as credenciais desta integração ou marque para configurar depois.",
+    render: (a, set) => {
+      const cfg = a.integrationConfigs[integ] ?? { mode: "", fields: {} };
+      const patch = (p: Partial<typeof cfg>) =>
+        set({ integrationConfigs: { ...a.integrationConfigs, [integ]: { ...cfg, ...p } } });
+      return (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-2">
+            <ChoiceCard active={cfg.mode === "now"} onClick={() => patch({ mode: "now" })}>Configurar agora</ChoiceCard>
+            <ChoiceCard active={cfg.mode === "later"} onClick={() => patch({ mode: "later", fields: {} })}>Configurar depois</ChoiceCard>
+          </div>
+          {cfg.mode === "now" && (
+            <div className="space-y-3">
+              {fields.map((f) => (
+                <Field key={f} label={f}>
+                  <Input
+                    value={cfg.fields[f] ?? ""}
+                    onChange={(e) => patch({ fields: { ...cfg.fields, [f]: e.target.value } })}
+                    placeholder={f}
+                    type={/secret|key|token|password/i.test(f) ? "password" : "text"}
+                  />
+                </Field>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    },
+    valid: (a) => {
+      const cfg = a.integrationConfigs[integ];
+      if (!cfg?.mode) return false;
+      if (cfg.mode === "later") return true;
+      return fields.every((f) => (cfg.fields[f] ?? "").trim().length > 0);
+    },
+  };
+}
+
+function buildVisibleSteps(a: Answers): StepDef[] {
+  const out: StepDef[] = [];
+  for (const s of STEPS) {
+    out.push(s);
+    if (s.id === "roles") for (const r of a.roles) out.push(makeRoleAuthStep(r));
+    if (s.id === "integrations") for (const i of a.integrations) out.push(makeIntegrationConfigStep(i));
+  }
+  return out;
+}
+
+
 // Serialização em briefing (concatenado ao prompt)
 // ---------------------------------------------------------------------------
 
@@ -509,6 +668,23 @@ export function buildDiscoveryBriefing(a: Answers): string {
     list("Recursos IA", a.aiFeatures),
     "\nINTEGRAÇÕES",
     list("Serviços", a.integrations),
+    ...a.integrations.map((i) => {
+      const cfg = a.integrationConfigs[i];
+      if (!cfg || cfg.mode === "later" || !cfg.mode) return `- ${i}: configurar depois (pendente)`;
+      const items = Object.entries(cfg.fields)
+        .filter(([, v]) => (v ?? "").trim())
+        .map(([k, v]) => `${k}=${/secret|key|token|password/i.test(k) ? "•••" : v}`)
+        .join("; ");
+      return `- ${i}: configurado agora (${items || "sem campos"})`;
+    }),
+    "\nACESSOS (autenticação por perfil)",
+    ...a.roles.map((r) => {
+      const cfg = a.roleAuthConfigs[r];
+      if (!cfg?.method) return `- ${r}: método não definido`;
+      if (cfg.method !== "E-mail e Senha") return `- ${r}: ${cfg.method}`;
+      const senha = cfg.aiPassword ? "IA gera temporária" : "definida no briefing";
+      return `- ${r}: E-mail e Senha (email=${cfg.email || "?"}, senha=${senha}, trocar 1º acesso=${cfg.changeOnFirst ? "sim" : "não"}, recuperação=${cfg.recovery ? "sim" : "não"}, 2FA=${cfg.twofa ? "sim" : "não"})`;
+    }),
     "===== FIM DO BRIEFING =====\n",
   ];
   return parts.filter(Boolean).join("\n");
@@ -552,9 +728,9 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
     } catch {}
   }, [answers, step, open, storageKey]);
 
-  const visible = STEPS;
+  const visible = useMemo(() => buildVisibleSteps(answers), [answers]);
   const total = visible.length;
-  const current = visible[step];
+  const current = visible[Math.min(step, total - 1)];
   const progress = Math.round(((step + (showSummary ? 1 : 0)) / (total + 1)) * 100);
 
   const set = (patch: Partial<Answers>) => setAnswers((a) => ({ ...a, ...patch }));

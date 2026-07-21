@@ -340,9 +340,22 @@ export function rewriteLandingWithCopywriter(
   prompt: string,
   fallbackNiche?: string | null,
 ): { rewritten: boolean; reason?: string; briefing?: Briefing; architecture?: string[]; similarityRebuilds?: number } {
-  const briefing = parseBriefing(prompt, fallbackNiche ?? null);
+  // FONTE DA VERDADE: Documento Mestre persistido (spec.masterDocument).
+  // parseBriefing sobre prompt é fallback histórico e só roda quando o
+  // Documento Mestre está ausente (projetos legados / testes isolados).
+  let briefing: Briefing | null = null;
+  let seedExtra = "";
+  const md = (spec as { masterDocument?: unknown }).masterDocument;
+  if (md && typeof md === "object" && (md as { identity?: unknown }).identity) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { briefingFromMasterDocument } = require("./master-document-accessors") as typeof import("./master-document-accessors");
+    briefing = briefingFromMasterDocument(md as never);
+    seedExtra = `md::${(md as { identity: { name?: string } }).identity.name ?? ""}`;
+  } else {
+    briefing = parseBriefing(prompt, fallbackNiche ?? null);
+    seedExtra = prompt.slice(0, 400);
+  }
   if (!briefing) return { rewritten: false, reason: "sem_briefing" };
-  // Sem dados mínimos → mantém copy padrão do composer.
   const minimal = briefing.name || briefing.problem || briefing.goal || briefing.description;
   if (!minimal) return { rewritten: false, reason: "briefing_vazio" };
 

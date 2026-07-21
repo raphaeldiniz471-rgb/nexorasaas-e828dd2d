@@ -1197,7 +1197,7 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
   const title = projectName === "Aplicação" ? (kind === "marketplace" ? "Marketplace premium" : "Loja online premium") : projectName;
   const subtitle = copyLine(goal, kind === "marketplace" ? `Compre de vendedores selecionados em ${niche || "um ecossistema completo"}, com busca, carrinho e checkout.` : `Uma vitrine completa para ${niche || "produtos selecionados"}, com catálogo, filtros, carrinho e checkout.`);
   const isLight = String((style as React.CSSProperties).background ?? "").toLowerCase().startsWith("#fff") || String(text).toLowerCase() === "#0f172a";
-  const demoProducts = productRecords.length ? productRecords.slice(0, 6).map((r) => ({ name: pickTitle(r.data, productEntity?.schema?.fields ?? []), price: Number(r.data.price ?? r.data.preco ?? Object.values(r.data).find((v) => typeof v === "number") ?? 129), image: imageFromData(r.data), state: r.state ?? "Disponível" })) : categories.slice(0, 6).map((c, i) => ({ name: c, price: [129, 189, 249, 319, 459, 690][i] ?? 199, image: undefined, state: kind === "marketplace" ? "Vendedor verificado" : "Pronta entrega" }));
+  const demoProducts = productRecords.length ? productRecords.slice(0, 6).map((r) => ({ name: pickTitle(r.data, productEntity?.schema?.fields ?? []), price: Number(r.data.price ?? r.data.preco ?? Object.values(r.data).find((v) => typeof v === "number") ?? 0), image: imageFromData(r.data), state: r.state ?? "Disponível" })) : [];
   return (
     <div className="min-h-full overflow-y-auto" style={style}>
       <header className="sticky top-0 z-20 border-b border-border bg-card/80 px-5 py-3 backdrop-blur-2xl">

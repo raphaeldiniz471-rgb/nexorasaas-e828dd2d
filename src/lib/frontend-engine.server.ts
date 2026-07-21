@@ -53,10 +53,18 @@ export type FrontendNavigation = {
   contextual: Record<string, string[]>;             // route → ações contextuais
 };
 
+export type FrontendDashboardWidget = {
+  kind: string;
+  source: string;
+  span: number;
+  /** Rótulo humano derivado do módulo/KPI original (usado pelo UI Composer). */
+  label?: string;
+};
+
 export type FrontendDashboardManifest = {
   role: string;
   layout: string;
-  widgets: Array<{ kind: string; source: string; span: number }>;
+  widgets: FrontendDashboardWidget[];
   quickActions: string[];
   shortcuts: string[];
   origin: "master_document";
@@ -301,11 +309,11 @@ function buildDashboards(md: MasterDocument, arch: ProjectArchitecture, features
     const rolePerm = (name: string) =>
       features.modules.some((m) => Object.keys(m.permissions).some((r) => r.toLowerCase() === role.toLowerCase() && m.name === name));
     const modsForRole = features.modules.filter((m) => rolePerm(m.name));
-    const widgets = modsForRole.flatMap((m) =>
-      m.kpis.map((k) => ({ kind: "kpi", source: `${m.id}.${slug(k)}`, span: 3 })),
+    const widgets: FrontendDashboardWidget[] = modsForRole.flatMap((m) =>
+      m.kpis.map((k) => ({ kind: "kpi", source: `${m.id}.${slug(k)}`, span: 3, label: k })),
     ).slice(0, 12);
-    modsForRole.slice(0, 2).forEach((m) => widgets.push({ kind: "chart", source: `${m.id}.trend`, span: 6 }));
-    modsForRole.slice(0, 1).forEach((m) => widgets.push({ kind: "list", source: `${m.id}.recent`, span: 6 }));
+    modsForRole.slice(0, 2).forEach((m) => widgets.push({ kind: "chart", source: `${m.id}.trend`, span: 6, label: m.name }));
+    modsForRole.slice(0, 1).forEach((m) => widgets.push({ kind: "list", source: `${m.id}.recent`, span: 6, label: m.name }));
     return {
       role,
       layout,

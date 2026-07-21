@@ -56,6 +56,7 @@ export type QualityManifest = {
   errors: string[];
   warnings: string[];
   signature: string;
+  premiumLanding?: PremiumLandingAuditReport;
 };
 
 // ─────────────────────────────────────────────────────────────────────────

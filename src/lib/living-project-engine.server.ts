@@ -301,14 +301,13 @@ export function analyzeImpact(diff: LivingDiff, arch: ProjectArchitecture | null
   for (const m of modChanges) affectedModules.add(m);
 
   if (arch) {
-    // arch.modules é string[]; entidades/rotas/dashboards vivem no topo
     for (const mod of arch.modules ?? []) affectedModules.add(mod);
     for (const e of arch.entities ?? []) affectedTables.add(e.name);
     for (const r of arch.routes ?? []) {
       affectedRoutes.add(r.path);
-      if (r.public === false) affectedApis.add(`route:${r.path}`);
+      affectedApis.add(`${r.method} ${r.path}`);
     }
-    for (const d of arch.dashboards ?? []) affectedScreens.add(`${d.role}:${d.module}`);
+    for (const d of arch.dashboards ?? []) affectedScreens.add(`dashboard:${d.role}`);
   }
   // Alterações de usuários mexem em rotas/telas de perfil e permissões
   if (diff.changedDomains.includes("users")) {

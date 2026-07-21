@@ -1597,10 +1597,8 @@ function ChartBar({ section, entities, records, primary }: { section: Section; e
     name: prettyName(e.label ?? e.name),
     value: records.filter((r) => r.entity_name === e.name).length,
   }));
-  if (data.length && data.every((d) => d.value === 0)) {
-    // pré-visualização com proporções determinísticas — não inventa números reais.
-    data = data.map((d, i) => ({ ...d, value: Math.round(40 + Math.abs(Math.sin((d.name.charCodeAt(0) || 1) + i)) * 60) }));
-  }
+  const allZero = data.length > 0 && data.every((d) => d.value === 0);
+
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <Card className="border-border bg-muted p-4">

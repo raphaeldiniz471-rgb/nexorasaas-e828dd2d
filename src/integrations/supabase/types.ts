@@ -6966,6 +6966,127 @@ export type Database = {
         }
         Relationships: []
       }
+      project_living_changelog: {
+        Row: {
+          affected_apis: string[]
+          affected_modules: string[]
+          affected_routes: string[]
+          affected_tables: string[]
+          applied: boolean
+          changed_domains: string[]
+          created_at: string
+          diff: Json
+          from_master_version: number | null
+          id: string
+          impact: Json
+          project_id: string
+          regenerated: string[]
+          risk: string
+          to_master_version: number
+          user_id: string
+        }
+        Insert: {
+          affected_apis?: string[]
+          affected_modules?: string[]
+          affected_routes?: string[]
+          affected_tables?: string[]
+          applied?: boolean
+          changed_domains?: string[]
+          created_at?: string
+          diff?: Json
+          from_master_version?: number | null
+          id?: string
+          impact?: Json
+          project_id: string
+          regenerated?: string[]
+          risk?: string
+          to_master_version: number
+          user_id: string
+        }
+        Update: {
+          affected_apis?: string[]
+          affected_modules?: string[]
+          affected_routes?: string[]
+          affected_tables?: string[]
+          applied?: boolean
+          changed_domains?: string[]
+          created_at?: string
+          diff?: Json
+          from_master_version?: number | null
+          id?: string
+          impact?: Json
+          project_id?: string
+          regenerated?: string[]
+          risk?: string
+          to_master_version?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_living_changelog_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_living_versions: {
+        Row: {
+          ai_hash: string | null
+          architecture_hash: string | null
+          business_hash: string | null
+          created_at: string
+          database_hash: string | null
+          features_hash: string | null
+          frontend_hash: string | null
+          id: string
+          master_version: number
+          project_id: string
+          quality_hash: string | null
+          snapshot: Json
+          user_id: string
+        }
+        Insert: {
+          ai_hash?: string | null
+          architecture_hash?: string | null
+          business_hash?: string | null
+          created_at?: string
+          database_hash?: string | null
+          features_hash?: string | null
+          frontend_hash?: string | null
+          id?: string
+          master_version: number
+          project_id: string
+          quality_hash?: string | null
+          snapshot?: Json
+          user_id: string
+        }
+        Update: {
+          ai_hash?: string | null
+          architecture_hash?: string | null
+          business_hash?: string | null
+          created_at?: string
+          database_hash?: string | null
+          features_hash?: string | null
+          frontend_hash?: string | null
+          id?: string
+          master_version?: number
+          project_id?: string
+          quality_hash?: string | null
+          snapshot?: Json
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_living_versions_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_master_document_history: {
         Row: {
           changed_by: string | null

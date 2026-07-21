@@ -17,3 +17,4 @@ Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em
 - [SaaS Engineering Completeness](mem://constraints/saas-engineering-completeness) — todo SaaS = produto de produção completo, sem TODOs/stubs; stack, arquitetura, segurança e integrações obrigatórias
 - [Dashboard Reference Standard](mem://features/dashboard-reference-standard) — padrão oficial permanente de dashboards (arquitetura, KPIs, gráficos, owner+user, desktop≠mobile, 11 critérios de validação); refs em src/assets/dashboard-references/
 - [Sales Page Identity](mem://features/sales-page-identity) — cada landing SaaS tem identidade exclusiva (branding+arquitetura+copy+imagem+design únicos), pool de arquiteturas variáveis e validação anti-similaridade
+- [SaaS Discovery Required](mem://constraints/saas-discovery-required) — SaaS só é gerado após Discovery Wizard visual (12 etapas + resumo) em saas-discovery-wizard.tsx; regra discovery_first em SAAS_BRAIN_RULES

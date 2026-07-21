@@ -88,6 +88,7 @@ import {
 } from "@/lib/site-publish.functions";
 import { uploadSiteMedia } from "@/lib/site-media.functions";
 import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
+import { SaasDiscoveryWizard } from "@/components/ai-builder/saas-discovery-wizard";
 import { tracePreview } from "@/lib/preview-trace";
 import { supabase } from "@/integrations/supabase/client";
 import { MySitesPage as ProjetosModule } from "@/routes/_authenticated/meus-sites";
@@ -558,9 +559,13 @@ export function BuilderPage() {
       // MODO AUTÔNOMO — se o prompt já entrega categoria + sinais de funcionalidades/módulos,
       // pula o briefing e vai direto para a geração.
       const inferred = inferPipelineCategory(t);
-      // Briefing é o padrão. Só pula se o prompt for muito denso (>=220 chars
-      // e múltiplos sinais de funcionalidades) — caso contrário sempre abre
-      // o wizard específico da categoria detectada.
+      // SaaS SEMPRE passa pelo Discovery Wizard obrigatório — nenhum atalho autônomo.
+      if (inferred === "saas") {
+        setWizardPrompt(t);
+        setWizardOpen(true);
+        return;
+      }
+      // Demais categorias: briefing padrão, com atalho autônomo para prompts densos.
       const featureSignals = /(m[óo]dulos?|funcionalidades?|clientes?|usu[áa]rios?|produtos?|pedidos?|vendas?|financeiro|agenda|relat[óo]rios?|dashboard|crm|estoque|leads?|assinaturas?|planos?|checkout|carrinho|login|cadastro|permiss[õo]es?)/gi;
       const signalHits = (t.match(featureSignals) || []).length;
       const isAutonomous = !!inferred && t.length >= 220 && signalHits >= 3;
@@ -1588,18 +1593,33 @@ export function BuilderPage() {
           </button>
         </div>
       )}
-      <BriefingWizard
-        open={wizardOpen}
-        prompt={wizardPrompt}
-        loading={sending}
-        onClose={() => { tracePreview("BriefingWizard:close", { projectId: activeId, mobilePane }); setWizardOpen(false); }}
-        onFinish={async (briefing) => {
-          tracePreview("BriefingWizard:finish", { projectId: activeId, mobilePane });
-          setWizardOpen(false);
-          await runSend(`${wizardPrompt}${briefing}`, inferPipelineCategory(wizardPrompt));
-          setWizardPrompt("");
-        }}
-      />
+      {inferPipelineCategory(wizardPrompt) === "saas" ? (
+        <SaasDiscoveryWizard
+          open={wizardOpen}
+          prompt={wizardPrompt}
+          loading={sending}
+          onClose={() => { tracePreview("SaasDiscoveryWizard:close", { projectId: activeId, mobilePane }); setWizardOpen(false); }}
+          onFinish={async (briefing) => {
+            tracePreview("SaasDiscoveryWizard:finish", { projectId: activeId, mobilePane });
+            setWizardOpen(false);
+            await runSend(`${wizardPrompt}${briefing}`, "saas");
+            setWizardPrompt("");
+          }}
+        />
+      ) : (
+        <BriefingWizard
+          open={wizardOpen}
+          prompt={wizardPrompt}
+          loading={sending}
+          onClose={() => { tracePreview("BriefingWizard:close", { projectId: activeId, mobilePane }); setWizardOpen(false); }}
+          onFinish={async (briefing) => {
+            tracePreview("BriefingWizard:finish", { projectId: activeId, mobilePane });
+            setWizardOpen(false);
+            await runSend(`${wizardPrompt}${briefing}`, inferPipelineCategory(wizardPrompt));
+            setWizardPrompt("");
+          }}
+        />
+      )}
       {categoryGate.open && (
         <div className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm grid place-items-center p-4">
           <div className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[#0a0b1c] p-6 space-y-4">

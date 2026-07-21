@@ -1,0 +1,749 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Loader2, ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
+
+// ---------------------------------------------------------------------------
+// Tipos
+// ---------------------------------------------------------------------------
+
+type Answers = {
+  // 1 Identidade
+  name: string;
+  sloganMode: "existing" | "ai" | "none" | "";
+  slogan: string;
+  description: string;
+  problem: string;
+  goal: string;
+  audience: string;
+  countries: string[];
+  languages: string[];
+  business: "gratuito" | "pago" | "freemium" | "";
+  aiIdentity: boolean | null;
+
+  // 2 Tipo
+  systemType: string;
+  systemTypeCustom: string;
+
+  // 3 Funcionalidades
+  modules: string[];
+  customModules: string;
+
+  // 4 Usuários
+  roles: string[];
+  rolePerms: Record<string, string[]>;
+
+  // 5 Dashboards
+  dashboards: string[];
+  dashboardKpis: Record<string, string[]>;
+
+  // 6 Login
+  logins: string[];
+  loginFeatures: string[];
+
+  // 7 Landing
+  hasLanding: boolean | null;
+  landingPages: string[];
+  landingExtras: string[];
+
+  // 8 Design
+  designStyles: string[];
+  palette: string;
+  typography: string;
+  designExtras: string[];
+
+  // 9 Automações
+  automations: string[];
+
+  // 10 Banco
+  dbFeatures: string[];
+
+  // 11 IA
+  aiFeatures: string[];
+
+  // 12 Integrações
+  integrations: string[];
+};
+
+const EMPTY: Answers = {
+  name: "",
+  sloganMode: "",
+  slogan: "",
+  description: "",
+  problem: "",
+  goal: "",
+  audience: "",
+  countries: [],
+  languages: [],
+  business: "",
+  aiIdentity: null,
+  systemType: "",
+  systemTypeCustom: "",
+  modules: [],
+  customModules: "",
+  roles: [],
+  rolePerms: {},
+  dashboards: [],
+  dashboardKpis: {},
+  logins: [],
+  loginFeatures: [],
+  hasLanding: null,
+  landingPages: [],
+  landingExtras: [],
+  designStyles: [],
+  palette: "",
+  typography: "",
+  designExtras: [],
+  automations: [],
+  dbFeatures: [],
+  aiFeatures: [],
+  integrations: [],
+};
+
+// ---------------------------------------------------------------------------
+// Constantes de opções (base de conhecimento visual)
+// ---------------------------------------------------------------------------
+
+const COUNTRIES = ["Brasil", "Portugal", "EUA", "México", "Argentina", "Espanha", "Global"];
+const LANGUAGES = ["Português", "Inglês", "Espanhol", "Francês"];
+const SYSTEM_TYPES = [
+  "CRM", "ERP", "Marketplace", "Academia", "Odontologia", "Veterinária",
+  "Clínica", "Financeiro", "Estoque", "Delivery", "Agendamento", "Cursos",
+  "Imobiliário", "Restaurante", "Hotel", "Pet Shop", "Escola", "Outro",
+];
+const MODULES = [
+  "Dashboard", "CRM", "Financeiro", "Agenda", "Usuários", "Funcionários",
+  "Clientes", "Relatórios", "Notificações", "Chat", "IA", "API",
+  "Integrações", "Pagamentos", "Assinaturas", "Upload", "Automações", "Auditoria",
+];
+const ROLES = [
+  "Administrador Geral", "Proprietário", "Gerente", "Funcionário", "Cliente",
+  "Aluno", "Professor", "Paciente", "Médico", "Vendedor", "Financeiro", "Suporte",
+];
+const PERMISSIONS = ["Visualizar", "Cadastrar", "Editar", "Excluir", "Aprovar"];
+const DASHBOARDS = [
+  "Administrador", "Proprietário", "Cliente", "Funcionário", "Financeiro",
+  "Executivo", "Operacional", "Analítico", "Mobile",
+];
+const KPI_LIBRARY = [
+  "Receita", "Ticket médio", "MRR", "Churn", "Leads", "Conversão",
+  "Clientes ativos", "Agendamentos", "Vendas", "Custo", "Lucro", "NPS",
+];
+const LOGINS = [
+  "Administrador", "Proprietário", "Cliente", "Funcionário", "Parceiro",
+  "Franquia", "Aluno", "Professor", "Médico", "Paciente", "Público",
+];
+const LOGIN_FEATURES = [
+  "Recuperação de senha", "Login social (Google)", "2FA", "Aprovação manual",
+  "Aprovação automática", "Convite por e-mail",
+];
+const LANDING_PAGES = ["Início", "Preços", "Contato", "FAQ", "Blog", "Sobre"];
+const LANDING_EXTRAS = [
+  "Integração WhatsApp", "Formulários", "Vídeos", "Depoimentos", "CTA forte", "Planos",
+];
+const DESIGN_STYLES = [
+  "Minimalista", "Apple", "Stripe", "Linear", "Dark", "Light",
+  "Premium", "Corporativo", "Luxuoso", "Editorial", "Tecnológico", "Futurista", "Clean",
+];
+const PALETTES = [
+  { id: "indigo", label: "Índigo & Violeta", colors: ["#4f46e5", "#7c3aed", "#0f172a"] },
+  { id: "emerald", label: "Esmeralda", colors: ["#10b981", "#065f46", "#0f172a"] },
+  { id: "sunset", label: "Sunset", colors: ["#f97316", "#ef4444", "#111827"] },
+  { id: "ocean", label: "Oceano", colors: ["#0ea5e9", "#2563eb", "#0b1220"] },
+  { id: "monochrome", label: "Monocromático", colors: ["#111827", "#4b5563", "#e5e7eb"] },
+  { id: "gold", label: "Ouro & Preto", colors: ["#f5c26b", "#111111", "#1f1f1f"] },
+];
+const TYPOGRAPHIES = ["Inter", "Manrope", "Space Grotesk", "Sora", "Instrument Serif + Work Sans"];
+const DESIGN_EXTRAS = [
+  "Ícones minimalistas", "Animações suaves", "Sombras profundas",
+  "Cards elevados", "Gráficos ricos", "Layout amplo",
+];
+const AUTOMATIONS = [
+  "E-mail", "WhatsApp", "SMS", "Push", "Webhooks", "Agendamentos", "IA",
+  "Relatórios automáticos", "Integrações externas",
+];
+const DB_FEATURES = [
+  "Tabelas", "Relacionamentos", "RLS", "Policies", "Triggers", "Storage",
+  "Logs", "Auditoria", "Escalabilidade", "Índices",
+];
+const AI_FEATURES = [
+  "Chat IA", "Assistente IA", "Relatórios IA", "Análises IA",
+  "Geração de imagens", "Geração de textos", "Automações IA", "Recomendações IA",
+];
+const INTEGRATIONS = [
+  "Stripe", "Mercado Pago", "Asaas", "WhatsApp", "Google", "Meta",
+  "OpenAI", "Supabase", "Firebase", "N8N", "Zapier", "Make",
+];
+
+// ---------------------------------------------------------------------------
+// Etapas
+// ---------------------------------------------------------------------------
+
+type StepDef = {
+  id: string;
+  title: string;
+  hint?: string;
+  render: (a: Answers, set: (patch: Partial<Answers>) => void) => JSX.Element;
+  valid: (a: Answers) => boolean;
+};
+
+const STEPS: StepDef[] = [
+  {
+    id: "identity",
+    title: "Identidade do projeto",
+    hint: "Vamos entender o que é o SaaS antes de qualquer tela.",
+    render: (a, set) => (
+      <div className="space-y-4">
+        <Field label="Nome do SaaS *">
+          <Input value={a.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ex.: Clinicare" />
+        </Field>
+        <Field label="Slogan">
+          <div className="grid grid-cols-3 gap-2">
+            <ChoiceCard active={a.sloganMode === "existing"} onClick={() => set({ sloganMode: "existing" })}>Tenho o meu</ChoiceCard>
+            <ChoiceCard active={a.sloganMode === "ai"} onClick={() => set({ sloganMode: "ai", slogan: "" })}>Deixe a IA criar</ChoiceCard>
+            <ChoiceCard active={a.sloganMode === "none"} onClick={() => set({ sloganMode: "none", slogan: "" })}>Sem slogan</ChoiceCard>
+          </div>
+          {a.sloganMode === "existing" && (
+            <Input className="mt-2" value={a.slogan} onChange={(e) => set({ slogan: e.target.value })} placeholder="Ex.: A gestão inteligente da sua clínica" />
+          )}
+        </Field>
+        <Field label="O que este SaaS faz? *">
+          <Textarea rows={2} value={a.description} onChange={(e) => set({ description: e.target.value })} placeholder="Descreva a proposta central em uma frase" />
+        </Field>
+        <Field label="Qual problema resolve? *">
+          <Textarea rows={2} value={a.problem} onChange={(e) => set({ problem: e.target.value })} />
+        </Field>
+        <Field label="Objetivo principal *">
+          <Input value={a.goal} onChange={(e) => set({ goal: e.target.value })} placeholder="Ex.: reduzir faltas em consultas em 40%" />
+        </Field>
+        <Field label="Público-alvo *">
+          <Input value={a.audience} onChange={(e) => set({ audience: e.target.value })} placeholder="Ex.: clínicas de médio porte" />
+        </Field>
+        <Field label="Países">
+          <ChipMulti values={COUNTRIES} selected={a.countries} onChange={(v) => set({ countries: v })} />
+        </Field>
+        <Field label="Idiomas">
+          <ChipMulti values={LANGUAGES} selected={a.languages} onChange={(v) => set({ languages: v })} />
+        </Field>
+        <Field label="Modelo de negócio *">
+          <div className="grid grid-cols-3 gap-2">
+            {(["gratuito", "pago", "freemium"] as const).map((v) => (
+              <ChoiceCard key={v} active={a.business === v} onClick={() => set({ business: v })}>
+                {v[0].toUpperCase() + v.slice(1)}
+              </ChoiceCard>
+            ))}
+          </div>
+        </Field>
+        <Field label="Deseja que a IA crie toda a identidade visual?">
+          <YesNo value={a.aiIdentity} onChange={(v) => set({ aiIdentity: v })} />
+        </Field>
+      </div>
+    ),
+    valid: (a) => !!(a.name && a.description && a.problem && a.goal && a.audience && a.business),
+  },
+  {
+    id: "type",
+    title: "Tipo do sistema",
+    hint: "Escolha o tipo principal (isto guia módulos e banco de dados).",
+    render: (a, set) => (
+      <div className="space-y-3">
+        <CardGrid
+          items={SYSTEM_TYPES}
+          selected={a.systemType ? [a.systemType] : []}
+          onToggle={(v) => set({ systemType: v })}
+          columns={3}
+        />
+        {a.systemType === "Outro" && (
+          <Field label="Descreva o tipo">
+            <Input value={a.systemTypeCustom} onChange={(e) => set({ systemTypeCustom: e.target.value })} />
+          </Field>
+        )}
+      </div>
+    ),
+    valid: (a) => !!a.systemType && (a.systemType !== "Outro" || !!a.systemTypeCustom.trim()),
+  },
+  {
+    id: "modules",
+    title: "Funcionalidades",
+    hint: "Marque os módulos que o sistema precisa.",
+    render: (a, set) => (
+      <div className="space-y-3">
+        <CheckGrid items={MODULES} selected={a.modules} onChange={(v) => set({ modules: v })} />
+        <Field label="Alguma funcionalidade exclusiva?">
+          <Textarea rows={2} value={a.customModules} onChange={(e) => set({ customModules: e.target.value })} placeholder="Opcional — descreva funcionalidades específicas do seu negócio" />
+        </Field>
+      </div>
+    ),
+    valid: (a) => a.modules.length > 0,
+  },
+  {
+    id: "roles",
+    title: "Tipos de usuários",
+    hint: "Cada perfil terá permissões automaticamente derivadas do que você marcar.",
+    render: (a, set) => (
+      <div className="space-y-4">
+        <CheckGrid items={ROLES} selected={a.roles} onChange={(v) => {
+          const perms = { ...a.rolePerms };
+          for (const k of Object.keys(perms)) if (!v.includes(k)) delete perms[k];
+          for (const r of v) if (!perms[r]) perms[r] = ["Visualizar"];
+          set({ roles: v, rolePerms: perms });
+        }} />
+        {a.roles.length > 0 && (
+          <div className="rounded-lg border border-border p-3 space-y-3">
+            <div className="text-xs text-muted-foreground">Permissões por perfil</div>
+            {a.roles.map((r) => (
+              <div key={r} className="space-y-1.5">
+                <div className="text-sm font-medium">{r}</div>
+                <ChipMulti
+                  values={PERMISSIONS}
+                  selected={a.rolePerms[r] ?? []}
+                  onChange={(v) => set({ rolePerms: { ...a.rolePerms, [r]: v } })}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    ),
+    valid: (a) => a.roles.length > 0,
+  },
+  {
+    id: "dashboards",
+    title: "Dashboards",
+    hint: "Escolha quais painéis existirão e os KPIs que aparecerão em cada um.",
+    render: (a, set) => (
+      <div className="space-y-4">
+        <CheckGrid items={DASHBOARDS} selected={a.dashboards} onChange={(v) => {
+          const kp = { ...a.dashboardKpis };
+          for (const k of Object.keys(kp)) if (!v.includes(k)) delete kp[k];
+          set({ dashboards: v, dashboardKpis: kp });
+        }} />
+        {a.dashboards.map((d) => (
+          <div key={d} className="rounded-lg border border-border p-3">
+            <div className="text-sm font-medium mb-2">KPIs do dashboard "{d}"</div>
+            <ChipMulti
+              values={KPI_LIBRARY}
+              selected={a.dashboardKpis[d] ?? []}
+              onChange={(v) => set({ dashboardKpis: { ...a.dashboardKpis, [d]: v } })}
+            />
+          </div>
+        ))}
+      </div>
+    ),
+    valid: (a) => a.dashboards.length > 0,
+  },
+  {
+    id: "login",
+    title: "Áreas de login",
+    hint: "Quais áreas privadas o sistema terá?",
+    render: (a, set) => (
+      <div className="space-y-4">
+        <CheckGrid items={LOGINS} selected={a.logins} onChange={(v) => set({ logins: v })} />
+        <Field label="Recursos de autenticação">
+          <CheckGrid items={LOGIN_FEATURES} selected={a.loginFeatures} onChange={(v) => set({ loginFeatures: v })} columns={2} />
+        </Field>
+      </div>
+    ),
+    valid: (a) => a.logins.length > 0,
+  },
+  {
+    id: "landing",
+    title: "Página de apresentação",
+    hint: "Deseja uma landing page pública?",
+    render: (a, set) => (
+      <div className="space-y-4">
+        <YesNo value={a.hasLanding} onChange={(v) => set({ hasLanding: v })} />
+        {a.hasLanding === true && (
+          <>
+            <Field label="Páginas da landing">
+              <CheckGrid items={LANDING_PAGES} selected={a.landingPages} onChange={(v) => set({ landingPages: v })} columns={3} />
+            </Field>
+            <Field label="Elementos extras">
+              <CheckGrid items={LANDING_EXTRAS} selected={a.landingExtras} onChange={(v) => set({ landingExtras: v })} columns={2} />
+            </Field>
+          </>
+        )}
+      </div>
+    ),
+    valid: (a) => a.hasLanding !== null,
+  },
+  {
+    id: "design",
+    title: "Design",
+    hint: "Escolha o estilo visual, paleta e tipografia.",
+    render: (a, set) => (
+      <div className="space-y-4">
+        <Field label="Estilo visual">
+          <CheckGrid items={DESIGN_STYLES} selected={a.designStyles} onChange={(v) => set({ designStyles: v })} columns={3} />
+        </Field>
+        <Field label="Paleta">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {PALETTES.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => set({ palette: p.id })}
+                className={`rounded-lg border p-3 text-left transition ${a.palette === p.id ? "border-primary ring-2 ring-primary/40" : "border-border hover:border-primary/40"}`}
+              >
+                <div className="flex gap-1 mb-2">
+                  {p.colors.map((c) => (
+                    <span key={c} className="h-6 w-6 rounded-md" style={{ backgroundColor: c }} />
+                  ))}
+                </div>
+                <div className="text-xs font-medium">{p.label}</div>
+              </button>
+            ))}
+          </div>
+        </Field>
+        <Field label="Tipografia">
+          <CardGrid items={TYPOGRAPHIES} selected={a.typography ? [a.typography] : []} onToggle={(v) => set({ typography: v })} columns={3} />
+        </Field>
+        <Field label="Detalhes extras">
+          <CheckGrid items={DESIGN_EXTRAS} selected={a.designExtras} onChange={(v) => set({ designExtras: v })} columns={2} />
+        </Field>
+      </div>
+    ),
+    valid: (a) => a.designStyles.length > 0 && !!a.palette,
+  },
+  {
+    id: "automations",
+    title: "Automações",
+    hint: "Fluxos que devem rodar sozinhos.",
+    render: (a, set) => (
+      <CheckGrid items={AUTOMATIONS} selected={a.automations} onChange={(v) => set({ automations: v })} columns={2} />
+    ),
+    valid: () => true,
+  },
+  {
+    id: "database",
+    title: "Banco de dados",
+    hint: "Deseja que a IA crie automaticamente:",
+    render: (a, set) => (
+      <CheckGrid items={DB_FEATURES} selected={a.dbFeatures} onChange={(v) => set({ dbFeatures: v })} columns={2} />
+    ),
+    valid: (a) => a.dbFeatures.length > 0,
+  },
+  {
+    id: "ai",
+    title: "Inteligência Artificial",
+    hint: "Recursos de IA embutidos no sistema.",
+    render: (a, set) => (
+      <CheckGrid items={AI_FEATURES} selected={a.aiFeatures} onChange={(v) => set({ aiFeatures: v })} columns={2} />
+    ),
+    valid: () => true,
+  },
+  {
+    id: "integrations",
+    title: "Integrações",
+    hint: "Serviços externos que o SaaS precisa conectar.",
+    render: (a, set) => (
+      <CheckGrid items={INTEGRATIONS} selected={a.integrations} onChange={(v) => set({ integrations: v })} columns={3} />
+    ),
+    valid: () => true,
+  },
+];
+
+// ---------------------------------------------------------------------------
+// Serialização em briefing (concatenado ao prompt)
+// ---------------------------------------------------------------------------
+
+export function buildDiscoveryBriefing(a: Answers): string {
+  const l = (label: string, val: string | undefined | null) =>
+    val && val.toString().trim() ? `- ${label}: ${val}` : "";
+  const list = (label: string, arr: string[]) =>
+    arr && arr.length ? `- ${label}: ${arr.join(", ")}` : "";
+  const rolePerms = a.roles
+    .map((r) => `${r} (${(a.rolePerms[r] ?? []).join(", ") || "Visualizar"})`)
+    .join("; ");
+  const dashKpis = a.dashboards
+    .map((d) => `${d}: ${(a.dashboardKpis[d] ?? []).join(", ") || "KPIs a definir"}`)
+    .join("; ");
+
+  const parts = [
+    "\n\n===== BRIEFING NEXORA — DESCOBERTA OFICIAL DO SAAS =====",
+    "IDENTIDADE",
+    l("Nome", a.name),
+    a.sloganMode === "existing" ? l("Slogan", a.slogan) : a.sloganMode === "ai" ? "- Slogan: gerar via IA" : "",
+    l("Descrição", a.description),
+    l("Problema", a.problem),
+    l("Objetivo", a.goal),
+    l("Público-alvo", a.audience),
+    list("Países", a.countries),
+    list("Idiomas", a.languages),
+    l("Modelo de negócio", a.business),
+    a.aiIdentity ? "- IA cria toda a identidade visual" : "",
+    "\nTIPO DE SISTEMA",
+    l("Tipo", a.systemType === "Outro" ? a.systemTypeCustom : a.systemType),
+    "\nFUNCIONALIDADES",
+    list("Módulos", a.modules),
+    l("Funcionalidades exclusivas", a.customModules),
+    "\nUSUÁRIOS",
+    l("Perfis e permissões", rolePerms),
+    "\nDASHBOARDS",
+    l("Painéis e KPIs", dashKpis),
+    "\nLOGIN",
+    list("Áreas", a.logins),
+    list("Recursos", a.loginFeatures),
+    "\nLANDING PAGE",
+    a.hasLanding === true
+      ? [list("Páginas", a.landingPages), list("Elementos", a.landingExtras)].filter(Boolean).join("\n")
+      : "- Landing page: NÃO criar (apenas app privado)",
+    "\nDESIGN",
+    list("Estilos", a.designStyles),
+    l("Paleta", a.palette),
+    l("Tipografia", a.typography),
+    list("Detalhes", a.designExtras),
+    "\nAUTOMAÇÕES",
+    list("Fluxos", a.automations),
+    "\nBANCO DE DADOS",
+    list("Recursos automáticos", a.dbFeatures),
+    "\nIA",
+    list("Recursos IA", a.aiFeatures),
+    "\nINTEGRAÇÕES",
+    list("Serviços", a.integrations),
+    "===== FIM DO BRIEFING =====\n",
+  ];
+  return parts.filter(Boolean).join("\n");
+}
+
+// ---------------------------------------------------------------------------
+// Componente principal
+// ---------------------------------------------------------------------------
+
+type Props = {
+  open: boolean;
+  prompt: string;
+  loading?: boolean;
+  onClose: () => void;
+  onFinish: (briefing: string) => void;
+  storageKey?: string;
+};
+
+export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, storageKey = "nexora:saas-discovery" }: Props) {
+  const [answers, setAnswers] = useState<Answers>(EMPTY);
+  const [step, setStep] = useState(0);
+  const [showSummary, setShowSummary] = useState(false);
+
+  // autosave
+  useEffect(() => {
+    if (!open) return;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.answers) setAnswers({ ...EMPTY, ...parsed.answers });
+        if (typeof parsed?.step === "number") setStep(parsed.step);
+      }
+    } catch {}
+  }, [open, storageKey]);
+
+  useEffect(() => {
+    if (!open) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ answers, step }));
+    } catch {}
+  }, [answers, step, open, storageKey]);
+
+  const visible = STEPS;
+  const total = visible.length;
+  const current = visible[step];
+  const progress = Math.round(((step + (showSummary ? 1 : 0)) / (total + 1)) * 100);
+
+  const set = (patch: Partial<Answers>) => setAnswers((a) => ({ ...a, ...patch }));
+
+  const goNext = () => {
+    if (!current.valid(answers)) return;
+    if (step < total - 1) setStep(step + 1);
+    else setShowSummary(true);
+  };
+  const goBack = () => {
+    if (showSummary) setShowSummary(false);
+    else if (step > 0) setStep(step - 1);
+  };
+
+  const confirm = () => {
+    const briefing = buildDiscoveryBriefing(answers);
+    try { localStorage.removeItem(storageKey); } catch {}
+    onFinish(briefing);
+    setAnswers(EMPTY);
+    setStep(0);
+    setShowSummary(false);
+  };
+
+  const summary = useMemo(() => buildDiscoveryBriefing(answers), [answers]);
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => { if (!o && !loading) onClose(); }}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-primary" />
+            Descoberta oficial do SaaS
+          </DialogTitle>
+          <DialogDescription>
+            Consultoria guiada em {total} etapas — nenhum SaaS é gerado sem passar por aqui.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="mt-2">
+          <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+            <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
+          </div>
+          <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
+            <span>Etapa {showSummary ? total + 1 : step + 1} de {total + 1}</span>
+            <span>{progress}% concluído</span>
+          </div>
+        </div>
+
+        {!showSummary ? (
+          <div className="mt-4 space-y-3">
+            <div>
+              <div className="text-base font-semibold">{current.title}</div>
+              {current.hint && <div className="text-xs text-muted-foreground">{current.hint}</div>}
+            </div>
+            {current.render(answers, set)}
+          </div>
+        ) : (
+          <div className="mt-4 space-y-3">
+            <div className="text-base font-semibold">Resumo antes de gerar</div>
+            <div className="text-xs text-muted-foreground">
+              Revise abaixo. Se algo estiver errado, volte à etapa correspondente.
+            </div>
+            <pre className="whitespace-pre-wrap rounded-lg border border-border bg-muted/40 p-3 text-xs leading-relaxed">
+              {summary.trim()}
+            </pre>
+          </div>
+        )}
+
+        <div className="mt-5 flex items-center justify-between gap-2">
+          <Button variant="ghost" size="sm" onClick={goBack} disabled={loading || (step === 0 && !showSummary)}>
+            <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
+          </Button>
+          {!showSummary ? (
+            <Button size="sm" onClick={goNext} disabled={!current.valid(answers) || loading}>
+              Avançar <ArrowRight className="h-4 w-4 ml-1" />
+            </Button>
+          ) : (
+            <Button size="sm" onClick={confirm} disabled={loading}>
+              {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Check className="h-4 w-4 mr-1" />}
+              Confirmar e gerar SaaS
+            </Button>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Primitivos internos
+// ---------------------------------------------------------------------------
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <div className="text-xs font-medium text-muted-foreground">{label}</div>
+      {children}
+    </div>
+  );
+}
+
+function ChoiceCard({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-lg border px-3 py-2 text-sm transition ${active ? "border-primary bg-primary/10 text-foreground" : "border-border hover:border-primary/40 text-foreground/80"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function YesNo({ value, onChange }: { value: boolean | null; onChange: (v: boolean) => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <ChoiceCard active={value === true} onClick={() => onChange(true)}>Sim</ChoiceCard>
+      <ChoiceCard active={value === false} onClick={() => onChange(false)}>Não</ChoiceCard>
+    </div>
+  );
+}
+
+function CardGrid({
+  items, selected, onToggle, columns = 3,
+}: { items: string[]; selected: string[]; onToggle: (v: string) => void; columns?: 2 | 3 | 4 }) {
+  const col = columns === 4 ? "grid-cols-2 sm:grid-cols-4" : columns === 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2";
+  return (
+    <div className={`grid ${col} gap-2`}>
+      {items.map((it) => (
+        <ChoiceCard key={it} active={selected.includes(it)} onClick={() => onToggle(it)}>
+          {it}
+        </ChoiceCard>
+      ))}
+    </div>
+  );
+}
+
+function CheckGrid({
+  items, selected, onChange, columns = 3,
+}: { items: string[]; selected: string[]; onChange: (v: string[]) => void; columns?: 2 | 3 | 4 }) {
+  const toggle = (v: string) =>
+    onChange(selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v]);
+  const col = columns === 4 ? "grid-cols-2 sm:grid-cols-4" : columns === 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2";
+  return (
+    <div className={`grid ${col} gap-2`}>
+      {items.map((it) => {
+        const active = selected.includes(it);
+        return (
+          <button
+            key={it}
+            type="button"
+            onClick={() => toggle(it)}
+            className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition text-left ${active ? "border-primary bg-primary/10" : "border-border hover:border-primary/40"}`}
+          >
+            <span className={`inline-flex h-4 w-4 items-center justify-center rounded border ${active ? "bg-primary border-primary text-primary-foreground" : "border-border"}`}>
+              {active && <Check className="h-3 w-3" />}
+            </span>
+            <span className="truncate">{it}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ChipMulti({
+  values, selected, onChange,
+}: { values: string[]; selected: string[]; onChange: (v: string[]) => void }) {
+  const toggle = (v: string) =>
+    onChange(selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v]);
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {values.map((v) => {
+        const active = selected.includes(v);
+        return (
+          <button
+            key={v}
+            type="button"
+            onClick={() => toggle(v)}
+            className={`rounded-full border px-3 py-1 text-xs transition ${active ? "border-primary bg-primary/15 text-foreground" : "border-border text-foreground/80 hover:border-primary/40"}`}
+          >
+            {v}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// silence unused prompt warning (prompt is exposed for future context injection)
+export const __unused = (_p: string) => _p;
+if (false as boolean) __unused(prompt as unknown as string);

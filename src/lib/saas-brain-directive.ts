@@ -54,6 +54,23 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
     ],
   },
   {
+    id: "user_answers_source_of_truth",
+    role: "CONTRATO — as respostas do Discovery Wizard são a ÚNICA fonte oficial da verdade do projeto.",
+    rules: [
+      "Toda resposta do usuário na entrevista vira especificação oficial e obrigatória — proibido ignorar, alterar, substituir ou reinterpretar contra a escolha feita.",
+      "Landing page: criar SOMENTE se o usuário marcou 'Sim'; se marcou 'Não', nenhuma página pública/apresentação é gerada.",
+      "Dashboards: gerar exatamente os dashboards escolhidos (ex.: só Admin). Nenhum dashboard extra (Cliente, Funcionário, Owner) sem seleção explícita.",
+      "Perfis de acesso, métodos de login (e-mail/social/2FA/recuperação) e permissões: implementar exatamente como configurado por perfil no wizard, sem adicionar métodos não escolhidos.",
+      "Integrações: implementar SOMENTE as integrações selecionadas, com as credenciais/configuração informadas ou marcadas como 'Configurar depois'. Proibido adicionar integrações por iniciativa da IA.",
+      "Módulos/funcionalidades: se o usuário não pediu ou marcou como fora do escopo, não incluir 'porque seria interessante'. Funcionalidades pedidas têm prioridade máxima e o banco, APIs, rotas, permissões e UI devem se adaptar a elas.",
+      "Design, paleta, tipografia, estilo visual e identidade da landing: seguir estritamente as escolhas do wizard (estilo, cores, fonts, extras).",
+      "Conflito padrão-interno × escolha do usuário: a escolha do usuário SEMPRE vence. O cérebro pode complementar (performance, segurança, a11y, DX, escalabilidade) desde que não altere nem contradiga requisitos definidos.",
+      "Antes de gerar código: montar uma especificação interna consolidada a partir do briefing e validar item a item durante a geração.",
+      "Ao concluir: rodar auditoria automática confirmando (a) todas as funcionalidades pedidas implementadas, (b) nenhuma proibida presente, (c) dashboards conforme escolha, (d) perfis e permissões conforme matriz, (e) integrações apenas as selecionadas, (f) métodos de auth por perfil corretos, (g) landing conforme escolha e estrutura, (h) design conforme identidade, (i) banco suportando todas as funcionalidades. Divergência → auto-reparo antes de aprovar entrega.",
+      "Tratar o briefing como contrato de desenvolvimento Nexora ↔ cliente: nenhuma decisão da IA substitui uma decisão explícita do usuário.",
+    ],
+  },
+  {
     id: "user_prompt_priority",
     role: "PRIORIDADE MÁXIMA — o prompt do usuário é a principal fonte de requisitos, acima de qualquer padrão interno.",
     rules: [

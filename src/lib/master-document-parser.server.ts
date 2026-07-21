@@ -170,7 +170,7 @@ export function parseWizardAnswers(answers: MasterAnswers): ParsedWizard {
       category: rule.category,
       label: rule.label,
       type: rule.type,
-      value: value ?? null,
+      value: (value ?? null) as StructuredField["value"],
       origin: "wizard",
       status: classifyStatus(rule.type, value),
     };

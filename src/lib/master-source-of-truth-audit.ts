@@ -26,6 +26,7 @@ const ALLOWLIST = new Set<string>([
   "src/lib/saas-landing-copywriter.server.ts",
   "src/lib/master-compliance-audit.server.ts",
   // SaaS pipeline: detectNiche/detectSaasNiche são fallback quando MD não traz nicho
+  "src/lib/saas-brain-directive.ts", // texto da diretriz cita nomes proibidos
   "src/lib/saas-pipeline.server.ts",
   // system-spec.functions.ts: applyUserBriefingLocks está gated por !masterDoc,
   // extractUserProducts é para ecommerce (não-SaaS)

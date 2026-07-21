@@ -391,7 +391,7 @@ export async function runSaasPipeline(
   const strategy = strategyAgent(mdName || prompt, knowledge.pack ?? null, md);
   reports.push({ agent: "strategy", ok: true, notes: [strategy.objective, md ? "source=master_document" : "source=prompt(legacy)"] });
 
-  const blueprint = productBlueprintAgent(knowledge);
+  const blueprint = productBlueprintAgent(knowledge, architecture);
   reports.push({
     agent: "product_blueprint",
     ok: true,

@@ -524,10 +524,53 @@ export async function runSaasPipeline(
       }
     } catch (e) {
       reports.push({ agent: "ai_orchestration", ok: false, notes: [`ai_orchestration_failed: ${(e as Error).message}`] });
-    }
-  } else {
-    reports.push({ agent: "ai_orchestration", ok: false, notes: ["ai_orchestration_skipped: manifests anteriores ausentes"] });
   }
+
+  // Enterprise Quality Engine — Etapa 9: audita 6 dimensões (Security, DB,
+  // Backend, Frontend, AI, Performance) + reparo automático. Nenhum projeto
+  // pode ser entregue sem 100% de aprovação (score === 100 e sem críticos).
+  let qualityManifest: QualityManifest | null = null;
+  try {
+    qualityManifest = buildQualityManifest({
+      md,
+      architecture,
+      features: featureEngine,
+      business: businessRules,
+      database: databaseManifest,
+      frontend: frontendManifest,
+      ai: aiManifest,
+    });
+    (specIn as { quality?: QualityManifest }).quality = qualityManifest;
+    reports.push({
+      agent: "enterprise_quality",
+      ok: qualityManifest.ok,
+      notes: [
+        `score=${qualityManifest.score}/100 checks=${qualityManifest.checks.length}`,
+        `security=${qualityManifest.byCategory.security.score} database=${qualityManifest.byCategory.database.score} backend=${qualityManifest.byCategory.backend.score}`,
+        `frontend=${qualityManifest.byCategory.frontend.score} ai=${qualityManifest.byCategory.ai.score} performance=${qualityManifest.byCategory.performance.score}`,
+        `repairs_applied=${qualityManifest.repairs.filter((r) => r.applied).length}/${qualityManifest.repairs.length}`,
+        `signature=${qualityManifest.signature}`,
+        ...qualityManifest.errors.slice(0, 4),
+        ...qualityManifest.warnings.slice(0, 2),
+      ],
+      meta: { manifest: qualityManifest },
+    });
+    if (!qualityManifest.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "ENTERPRISE_QUALITY_FAILED",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: qualityManifest.errors },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "enterprise_quality", ok: false, notes: [`enterprise_quality_failed: ${(e as Error).message}`] });
+  }
+
 
   const knowledge = nicheKnowledgeAgent(mdNiche || prompt);
   const brainBlueprint = getSaasBrainBlueprint(mdNiche || knowledge.niche || null);

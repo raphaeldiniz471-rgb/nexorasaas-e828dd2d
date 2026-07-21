@@ -165,6 +165,7 @@ export function BuilderPage() {
   const saveEditFn = useServerFn(saveVisualEdit);
   const setCategoryFn = useServerFn(setProjectCategory);
   const genSystemFn = useServerFn(generateAndPersistSystem);
+  const saveMasterFn = useServerFn(saveWizardMasterDocument);
   const proposeEditFn = useServerFn(proposeEdit);
   const confirmEditFn = useServerFn(confirmEdit);
   const discardEditFn = useServerFn(discardEdit);

@@ -28,6 +28,7 @@ export type OrchestratorState =
   | "UX_VALIDATION"
   | "AI_ORCHESTRATION"
   | "QUALITY_VALIDATION"
+  | "ZERO_FAKE_DATA_GATE"
   | "MASTER_ARCHITECTURE_AUDIT"
   | "AUTO_REPAIR"
   | "FINAL_COMPLIANCE"
@@ -46,6 +47,7 @@ const STATE_ORDER: OrchestratorState[] = [
   "UX_VALIDATION",
   "AI_ORCHESTRATION",
   "QUALITY_VALIDATION",
+  "ZERO_FAKE_DATA_GATE",
   "MASTER_ARCHITECTURE_AUDIT",
   "AUTO_REPAIR",
   "FINAL_COMPLIANCE",
@@ -65,6 +67,7 @@ const STATE_STAGE: Record<Exclude<OrchestratorState, "BLOCKED">, BrainStage> = {
   UX_VALIDATION: "ux",
   AI_ORCHESTRATION: "ai_orchestration",
   QUALITY_VALIDATION: "enterprise_quality",
+  ZERO_FAKE_DATA_GATE: "master_compliance",
   MASTER_ARCHITECTURE_AUDIT: "master_compliance",
   AUTO_REPAIR: "auto_repair",
   FINAL_COMPLIANCE: "reaudit",
@@ -101,6 +104,7 @@ const EXPECTED: Record<Exclude<OrchestratorState, "BLOCKED">, string> = {
   UX_VALIDATION: "UX audit ok",
   AI_ORCHESTRATION: "agentes + ferramentas por módulo",
   QUALITY_VALIDATION: "6 dimensões >= score alvo",
+  ZERO_FAKE_DATA_GATE: "zero dados comerciais fictícios",
   MASTER_ARCHITECTURE_AUDIT: "9 checks bloqueantes",
   AUTO_REPAIR: "patches aplicados quando necessário",
   FINAL_COMPLIANCE: "reaudit após reparo",

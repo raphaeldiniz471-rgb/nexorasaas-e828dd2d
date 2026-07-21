@@ -98,7 +98,7 @@ export async function brainBenchmark(brainName: string): Promise<BrainBenchmark 
   try {
     const db = await admin();
     const [{ data: em }, { data: ind }] = await Promise.all([
-      db.from("nexora_brain_execution_memory").select("duration_ms, quality, used_gateway").eq("brain_name", brainName).limit(200),
+      db.from("nexora_brain_execution_memory").select("duration_ms, quality, used_gateway").eq("brain_id", brainName).limit(200),
       db.from("nexora_brain_independence").select("*").eq("brain_name", brainName).maybeSingle(),
     ]);
     const rows = (em ?? []) as Array<{ duration_ms: number; quality: number; used_gateway: boolean }>;

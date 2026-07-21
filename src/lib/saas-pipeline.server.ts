@@ -487,6 +487,46 @@ export async function runSaasPipeline(
     reports.push({ agent: "frontend_engine", ok: false, notes: ["frontend_engine_skipped: MD/arch/features ausente"] });
   }
 
+  // AI Orchestration Engine — Etapa 8: projeta a camada de inteligência
+  // nativa (agentes, contexto, memória, ferramentas, segurança, QA).
+  let aiManifest: AIOrchestrationManifest | null = null;
+  if (md && architecture && featureEngine && businessRules && databaseManifest && frontendManifest) {
+    try {
+      aiManifest = buildAIOrchestrationManifest(
+        md, architecture, featureEngine, businessRules, databaseManifest, frontendManifest,
+      );
+      const aiAudit = auditAIOrchestration(aiManifest, md);
+      (specIn as { ai?: AIOrchestrationManifest }).ai = aiManifest;
+      reports.push({
+        agent: "ai_orchestration",
+        ok: aiAudit.ok && aiManifest.qualityGate.ok,
+        notes: [
+          `agents=${aiManifest.agents.length} modules=${aiManifest.coverage.modulesCovered}/${aiManifest.coverage.modulesTotal} roles=${aiManifest.coverage.rolesCovered}/${aiManifest.coverage.rolesTotal}`,
+          `signature=${aiManifest.signature}`,
+          ...aiAudit.errors.slice(0, 4),
+          ...aiAudit.warnings.slice(0, 2),
+        ],
+        meta: { audit: aiAudit, gate: aiManifest.qualityGate },
+      });
+      if (!aiAudit.ok || !aiManifest.qualityGate.ok) {
+        return {
+          status: "BLOCK_DELIVERY",
+          errorCode: "AI_ORCHESTRATION_FAILED",
+          intent: "saas",
+          strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+          blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+          spec: specIn,
+          reports,
+          gate: { ok: false, errors: [...aiAudit.errors, ...aiManifest.qualityGate.errors] },
+        };
+      }
+    } catch (e) {
+      reports.push({ agent: "ai_orchestration", ok: false, notes: [`ai_orchestration_failed: ${(e as Error).message}`] });
+    }
+  } else {
+    reports.push({ agent: "ai_orchestration", ok: false, notes: ["ai_orchestration_skipped: manifests anteriores ausentes"] });
+  }
+
   const knowledge = nicheKnowledgeAgent(mdNiche || prompt);
   const brainBlueprint = getSaasBrainBlueprint(mdNiche || knowledge.niche || null);
 

@@ -4,8 +4,8 @@ import { auditSaaSPresentationPage } from "../project-saas-presentation-page-aud
 
 type Sec = { kind: string; title?: string; props?: Record<string, unknown> };
 
-function landingSections(prompt: string): Sec[] {
-  const out = runSaasPipeline(prompt, {});
+async function landingSections(prompt: string): Promise<Sec[]> {
+  const out = await runSaasPipeline(prompt, {});
   const bp = (out.spec as { blueprint?: { pages?: Array<{ slug?: string; sections?: Sec[] }> } }).blueprint;
   const landing = bp?.pages?.find((p) => (p.slug ?? "") === "" || p.slug === "home");
   return (landing?.sections ?? []) as Sec[];
@@ -20,8 +20,8 @@ describe("SAAS_PRESENTATION_PAGE_QUALITY", () => {
   ];
 
   for (const prompt of CASES) {
-    it(`landing gerada pelo pipeline passa na auditoria :: ${prompt}`, () => {
-      const sections = landingSections(prompt);
+    it(`landing gerada pelo pipeline passa na auditoria :: ${prompt}`, async () => {
+      const sections = await landingSections(prompt);
       const audit = auditSaaSPresentationPage(sections);
       if (!audit.ok) console.log("presentation audit errors:", prompt, audit.errors);
       expect(audit.status).toBe("PASS");

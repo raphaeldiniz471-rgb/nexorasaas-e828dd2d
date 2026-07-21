@@ -6428,6 +6428,66 @@ export type Database = {
           },
         ]
       }
+      nexora_visual_references: {
+        Row: {
+          analysis: Json
+          category: string
+          created_at: string
+          device: string
+          diversity_hash: string | null
+          id: string
+          image_url: string
+          last_used_at: string | null
+          niche: string | null
+          palette: string[]
+          quality_score: number
+          source: string
+          status: string
+          storage_path: string | null
+          tags: string[]
+          updated_at: string
+          usage_count: number
+        }
+        Insert: {
+          analysis?: Json
+          category?: string
+          created_at?: string
+          device?: string
+          diversity_hash?: string | null
+          id?: string
+          image_url: string
+          last_used_at?: string | null
+          niche?: string | null
+          palette?: string[]
+          quality_score?: number
+          source?: string
+          status?: string
+          storage_path?: string | null
+          tags?: string[]
+          updated_at?: string
+          usage_count?: number
+        }
+        Update: {
+          analysis?: Json
+          category?: string
+          created_at?: string
+          device?: string
+          diversity_hash?: string | null
+          id?: string
+          image_url?: string
+          last_used_at?: string | null
+          niche?: string | null
+          palette?: string[]
+          quality_score?: number
+          source?: string
+          status?: string
+          storage_path?: string | null
+          tags?: string[]
+          updated_at?: string
+          usage_count?: number
+        }
+        Relationships: []
+      }
       nx_conversations: {
         Row: {
           ai_enabled: boolean

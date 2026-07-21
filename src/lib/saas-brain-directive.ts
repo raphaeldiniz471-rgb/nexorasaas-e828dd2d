@@ -21,6 +21,7 @@ export type SaasBrainRule = {
     | "identity"
     | "originality"
     | "images"
+    | "visual_reference_bank"
     | "sales_page_identity"
     | "dashboard"
     | "dashboard_reference"
@@ -133,6 +134,21 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
       "Aplicar a regra a hero, features, depoimentos, cards, seções, dashboards ilustrativos, criativos e qualquer superfície visual do SaaS.",
     ],
   },
+  {
+    id: "visual_reference_bank",
+    role: "Banco Inteligente de Referências Visuais — memória permanente de inspiração; NUNCA copiar.",
+    rules: [
+      "Antes de compor UI (landing, dashboard, tabelas, formulários, login, relatórios, mobile), consultar `findReferences({ niche, category, device })` do módulo visual-reference-bank e usar apenas como inspiração conceitual (layout, hierarquia, densidade, paleta, padrões UX).",
+      "Proibido reproduzir literalmente layout, componentes, copy, imagens ou paleta das referências — a saída deve ser inédita e adaptada à identidade exclusiva do projeto.",
+      "As respostas do Discovery Wizard (user_answers_source_of_truth) vencem sempre sobre a biblioteca: identidade, paleta, tipografia, estilo e escolhas do usuário são absolutas.",
+      "Priorizar diversidade: se múltiplas referências forem muito parecidas, escolher apenas uma e complementar com direção original.",
+      "Toda nova imagem/screenshot analisada passa por quality gate (score ≥ 0.75, sem 'amateur/cluttered/broken') e checagem de diversidade antes de entrar na biblioteca.",
+      "O banco cresce continuamente e de forma automática (via runLibraryTick) — nunca substitui referências existentes, apenas expande a base.",
+      "URLs das referências são de uso interno do cérebro; nunca expostas ao usuário final nem embutidas no projeto gerado.",
+      "Registrar uso de cada referência selecionada para permitir aprendizado (peso de reuso) e retroalimentar a curadoria de qualidade.",
+    ],
+  },
+
 
   {
     id: "sales_page_identity",

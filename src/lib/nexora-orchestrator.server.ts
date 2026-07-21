@@ -15,6 +15,7 @@
  *   Master Compliance → Auto Repair → Reaudit → Delivery.
  */
 import { runSaasPipeline, type SaasAgentReport, type SaasPipelineOutcome } from "./saas-pipeline.server";
+import { assertNoSyntheticRecords } from "./zero-fake-data-gate.server";
 
 export type BrainStage =
   | "interview"
@@ -57,6 +58,7 @@ export type MasterComplianceCheck = {
     | "security_ok"
     | "originality_ok"
     | "master_document_respected"
+    | "zero_fake_data"
     | "production_ready";
   label: string;
   ok: boolean;
@@ -155,7 +157,9 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const securityOk = (quality?.byCategory?.security?.score ?? 0) >= 90 && quality?.ok !== false;
   const originalityOk = !originalityMeta?.originality?.rebuildTargets?.length;
   const mdOk = !!md;
-  const productionOk = outcome.status === "APPROVED";
+  const fakeData = assertNoSyntheticRecords(outcome.spec);
+  const zeroFakeOk = fakeData.status === "PASS";
+  const productionOk = outcome.status === "APPROVED" && zeroFakeOk;
 
   return [
     { key: "modules_complete", label: "Todos módulos completos", ok: modulesOk, reason: modulesOk ? undefined : "feature_engine vazio" },
@@ -166,7 +170,8 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
     { key: "security_ok", label: "Segurança aprovada", ok: securityOk, reason: securityOk ? undefined : "quality gate reprovado" },
     { key: "originality_ok", label: "Originalidade validada", ok: originalityOk, reason: originalityOk ? undefined : "similaridade acima do limite" },
     { key: "master_document_respected", label: "Documento Mestre 100% respeitado", ok: mdOk, reason: mdOk ? undefined : "MD ausente" },
-    { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? "pipeline bloqueado") },
+    { key: "zero_fake_data", label: "Zero Fake Data Gate", ok: zeroFakeOk, reason: zeroFakeOk ? undefined : `${fakeData.message} (${fakeData.violations.slice(0, 3).map((v) => v.path).join(", ")})` },
+    { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? (!zeroFakeOk ? fakeData.message : "pipeline bloqueado")) },
   ];
 }
 

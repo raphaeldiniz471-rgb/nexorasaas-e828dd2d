@@ -471,7 +471,7 @@ export async function runSaasPipeline(
           status: "BLOCK_DELIVERY",
           errorCode: "FRONTEND_ENGINE_FAILED",
           intent: "saas",
-          strategy: { objective: "", audience: "", value: "", brand: {} } as ReturnType<typeof strategyAgent>,
+          strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
           blueprint: { publicPages: [], internalPages: [] } as unknown as ProjectBlueprint,
           spec: specIn,
           reports,
@@ -485,6 +485,7 @@ export async function runSaasPipeline(
     reports.push({ agent: "frontend_engine", ok: false, notes: ["frontend_engine_skipped: MD/arch/features ausente"] });
   }
 
+  const knowledge = nicheKnowledgeAgent(mdNiche || prompt);
   const brainBlueprint = getSaasBrainBlueprint(mdNiche || knowledge.niche || null);
 
   // Banco Inteligente de Referências Visuais — consulta como inspiração (nunca copiar).

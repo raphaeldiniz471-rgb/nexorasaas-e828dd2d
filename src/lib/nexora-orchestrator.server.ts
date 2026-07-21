@@ -15,6 +15,7 @@
  *   Master Compliance → Auto Repair → Reaudit → Delivery.
  */
 import { runSaasPipeline, type SaasAgentReport, type SaasPipelineOutcome } from "./saas-pipeline.server";
+import { assertNoSyntheticRecords } from "./zero-fake-data-gate.server";
 
 export type BrainStage =
   | "interview"

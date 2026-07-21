@@ -49,6 +49,7 @@ export type SaasAgentName =
   | "master_document_gate"
   | "architect"
   | "feature_engine"
+  | "business_rules"
   | "originality";
 
 export type SaasAgentReport = {

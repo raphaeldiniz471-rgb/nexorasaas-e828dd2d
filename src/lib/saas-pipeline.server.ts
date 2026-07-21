@@ -28,6 +28,7 @@ import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine
 import { SAAS_BRAIN_DIRECTIVE, getSaasBrainBlueprint } from "./saas-brain-directive";
 import { extractMasterDocument, getNiche as getMdNiche, getName as getMdName } from "./master-document-accessors";
 import { buildArchitectureFromMaster, auditArchitectureAgainstMaster, type ProjectArchitecture } from "./project-architect-brain.server";
+import { buildFeatureModules, auditFeatureEngine, type FeatureEngineOutput } from "./feature-engine.server";
 import { runOriginalityAudit } from "./originality-audit.server";
 
 export type SaasAgentName =

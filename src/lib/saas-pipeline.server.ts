@@ -126,15 +126,34 @@ function nicheKnowledgeAgent(prompt: string) {
 // ────────────────────────────────────────────────────────────────────────
 function productBlueprintAgent(
   knowledge: ReturnType<typeof nicheKnowledgeAgent>,
+  architecture: ProjectArchitecture | null,
 ): SaasProductBlueprint {
-  const modules = knowledge.suggestedModules.length
-    ? knowledge.suggestedModules
-    : ["Cadastros", "Operação", "Relatórios"];
-  const entities = knowledge.suggestedEntities.length
-    ? knowledge.suggestedEntities
-    : ["Usuario", "Cliente", "Registro"];
+  // Fonte primária: arquitetura derivada do MD. Knowledge (biblioteca de
+  // inspiração) só entra quando não há MD (modo legado).
+  if (architecture) {
+    const modules = architecture.modules.slice();
+    const entities = architecture.entities.map((e) => e.name);
+    const permissions = architecture.roles.length ? architecture.roles.slice() : ["admin", "user"];
+    return {
+      publicPages: architecture.landing.enabled
+        ? ["Home", ...architecture.landing.pages, "Login", "Criar conta", "Recuperar senha"]
+        : ["Login", "Criar conta", "Recuperar senha"],
+      internalPages: ["Dashboard", ...modules, "Configurações"],
+      entities,
+      modules,
+      permissions,
+      userFlows: [
+        "Visitante → Landing → Signup",
+        "Signup → Login → Dashboard",
+        ...modules.slice(0, 3).map((m) => `Dashboard → ${m} → CRUD`),
+      ],
+    };
+  }
+  // Modo legado (sem MD): usar inspiração da biblioteca sem hardcodes fortes.
+  const modules = knowledge.suggestedModules.length ? knowledge.suggestedModules : [];
+  const entities = knowledge.suggestedEntities.length ? knowledge.suggestedEntities : [];
   return {
-    publicPages: ["Home", "Planos", "Login", "Criar conta", "Recuperar senha"],
+    publicPages: ["Home", "Login", "Criar conta", "Recuperar senha"],
     internalPages: ["Dashboard", ...modules, "Configurações"],
     entities,
     modules,
@@ -142,7 +161,6 @@ function productBlueprintAgent(
     userFlows: [
       "Visitante → Landing → Signup",
       "Signup → Login → Dashboard",
-      "Dashboard → Módulos → CRUD",
     ],
   };
 }

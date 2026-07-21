@@ -45,81 +45,102 @@ function shuffled<T>(arr: readonly T[], rnd: () => number): T[] {
 
 
 /**
- * Abas obrigatórias por categoria de SaaS. Cada aba declara:
- *  - slug   : rota canônica
- *  - label  : rótulo em pt-BR
- *  - type   : tipo de página (dashboard|list|settings|report|...)
- *  - entity : padrão(ões) para casar com uma entidade real do spec
+ * Navegação e páginas essenciais NÃO são mais definidas por tabela fixa
+ * por categoria (`EXPECTED_TABS`). Elas nascem dinamicamente do
+ * FrontendManifest — que por sua vez deriva do Documento Mestre →
+ * Project Architect → Feature Engine → Business Rules. Ver
+ * `navigationFromManifest()` abaixo.
  */
-type ExpectedTab = {
-  slug: string;
-  label: string;
-  type: BlueprintPage["type"];
-  entity: RegExp;
-};
 
-const EXPECTED_TABS: Record<string, ExpectedTab[]> = {
-  // SaaS: apenas abas neutras. Assinaturas/Faturamento/Planos só entram se o
-  // spec já tiver essas entidades (ver filtro condicional em composeUI).
-  saas: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "usuarios", label: "Usuários", type: "list", entity: /user|usuario|member|conta/i },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-  crm: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "clientes", label: "Clientes", type: "list", entity: /client|contact|lead/i },
-    { slug: "kanban", label: "Kanban", type: "kanban", entity: /deal|opportun|negoci/i },
-    { slug: "atividades", label: "Atividades", type: "list", entity: /activit|task|atividade/i },
-    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-  ecommerce: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "produtos", label: "Produtos", type: "list", entity: /product|produto|item/i },
-    { slug: "pedidos", label: "Pedidos", type: "list", entity: /order|pedido/i },
-    { slug: "clientes", label: "Clientes", type: "list", entity: /customer|client|user/i },
-    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-  marketplace: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "vendedores", label: "Vendedores", type: "list", entity: /seller|vendedor|store|loja/i },
-    { slug: "produtos", label: "Produtos", type: "list", entity: /product|produto/i },
-    { slug: "pedidos", label: "Pedidos", type: "list", entity: /order|pedido|transaction/i },
-    { slug: "financeiro", label: "Financeiro", type: "report", entity: /payout|financ|invoice/i },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-  dashboard: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-  internal: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "usuarios", label: "Usuários", type: "list", entity: /user|usuario|member|conta/i },
-    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-  financial: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "lancamentos", label: "Lançamentos", type: "list", entity: /transaction|entry|lancamento|movimenta/i },
-    { slug: "categorias", label: "Categorias", type: "list", entity: /categor/i },
-    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-  erp: [
-    { slug: "dashboard", label: "Dashboard", type: "dashboard", entity: /.*/ },
-    { slug: "estoque", label: "Estoque", type: "list", entity: /inventor|stock|estoque|product/i },
-    { slug: "ordens", label: "Ordens", type: "list", entity: /order|ordem|workorder/i },
-    { slug: "relatorios", label: "Relatórios", type: "report", entity: /.*/ },
-    { slug: "configuracoes", label: "Configurações", type: "settings", entity: /.*/ },
-  ],
-};
-
-function pickEntity(pattern: RegExp, entities: string[]): string | undefined {
-  return entities.find((e) => pattern.test(e)) ?? entities[0];
+function pickEntityByPatterns(patterns: RegExp[], entities: string[]): string | undefined {
+  for (const p of patterns) {
+    const hit = entities.find((e) => p.test(e));
+    if (hit) return hit;
+  }
+  return entities[0];
 }
+
+/**
+ * Materializa navegação + páginas essenciais a partir do FrontendManifest.
+ * Cada item do sidebar (agregado entre perfis) vira uma entrada de navegação
+ * agrupada por role de origem e uma página `list` sintética, quando ainda
+ * não existir no blueprint.
+ *
+ * Retorna a lista mutada de navegação/páginas — o chamador substitui os
+ * arrays no spec. Se `manifest` é null, ninguém injeta menus fixos: cai no
+ * caminho de CRUD por entidade (mais abaixo em composeUI) que já cobre o
+ * mínimo funcional.
+ */
+function applyNavigationFromManifest(
+  manifest: FrontendManifest | null,
+  spec: SystemSpec,
+  pages: BlueprintPage[],
+  bySlug: Map<string, BlueprintPage>,
+  navSlugs: Set<string>,
+  nav: Array<{ label: string; route: string; group?: string }>,
+  entities: string[],
+  norm: (s: string) => string,
+): void {
+  if (!manifest) return;
+  const sidebar = manifest.navigation?.sidebar ?? {};
+  const roles = Object.keys(sidebar);
+  if (!roles.length) return;
+
+  // Agrupa por rota; primeiro role encontrado define o grupo humano.
+  const seen = new Map<string, { label: string; route: string; role: string; origin: string }>();
+  for (const role of roles) {
+    for (const item of sidebar[role] ?? []) {
+      const key = norm(item.route);
+      if (!key) continue;
+      if (!seen.has(key)) seen.set(key, { label: item.label, route: item.route, role, origin: item.origin });
+    }
+  }
+
+  for (const { label, route, role, origin } of seen.values()) {
+    const slugKey = norm(route);
+    if (!navSlugs.has(slugKey)) {
+      nav.push({ label, route, group: role });
+      navSlugs.add(slugKey);
+    }
+    if (!bySlug.has(slugKey)) {
+      // Escolhe entidade correspondente ao módulo de origem (fuzzy).
+      const originNorm = origin.toLowerCase().replace(/[^a-z0-9]+/g, "");
+      const entity = entities.find((e) => e.toLowerCase().replace(/[^a-z0-9]+/g, "").includes(originNorm))
+        ?? pickEntityByPatterns([new RegExp(originNorm, "i")], entities);
+      const type: BlueprintPage["type"] =
+        slugKey === "dashboard" ? "dashboard"
+        : slugKey === "configuracoes" || slugKey === "settings" ? "settings"
+        : slugKey === "relatorios" || slugKey === "reports" ? "report"
+        : "list";
+      const synth: BlueprintPage = {
+        slug: slugKey,
+        title: label,
+        type,
+        module: entity,
+        sections: [],
+      };
+      pages.push(synth);
+      bySlug.set(slugKey, synth);
+    }
+  }
+
+  // Garantia mínima: dashboard e configurações sempre presentes.
+  for (const [slug, meta] of [
+    ["dashboard", { label: "Dashboard", type: "dashboard" as const }],
+    ["configuracoes", { label: "Configurações", type: "settings" as const }],
+  ] as const) {
+    if (!navSlugs.has(slug)) { nav.push({ label: meta.label, route: `/${slug}` }); navSlugs.add(slug); }
+    if (!bySlug.has(slug)) {
+      const synth: BlueprintPage = { slug, title: meta.label, type: meta.type, module: entities[0], sections: [] };
+      pages.push(synth); bySlug.set(slug, synth);
+    }
+  }
+
+  // Referências para o compilador não reclamar de vars não usadas em specs sem entidades.
+  void spec;
+}
+
+
 
 
 /**

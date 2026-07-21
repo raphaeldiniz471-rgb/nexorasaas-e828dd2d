@@ -16,6 +16,8 @@
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { assertNoSyntheticRecords } from "./zero-fake-data-gate.server";
+
 type Loose = Record<string, any>;
 
 const asArr = (v: unknown): Loose[] => (Array.isArray(v) ? (v as Loose[]) : []);

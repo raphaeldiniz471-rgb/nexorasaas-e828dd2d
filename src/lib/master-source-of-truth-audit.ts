@@ -12,18 +12,26 @@ import { join } from "node:path";
 
 const ROOT = "src/lib";
 
-// Módulos que continuam podendo referenciar o prompt legado (para fallback
-// controlado). Toda leitura fora daqui é violação.
+// Módulos que continuam podendo referenciar o prompt legado:
+// (a) fluxos NÃO-SaaS (site/website builder) que não têm Documento Mestre;
+// (b) fallback controlado do próprio Documento Mestre / copywriter.
+// Qualquer outra leitura direta do prompt no pipeline SaaS é violação.
 const ALLOWLIST = new Set<string>([
   "src/lib/master-document.server.ts",
   "src/lib/master-document.functions.ts",
   "src/lib/master-document-accessors.ts",
   "src/lib/master-source-of-truth-audit.ts",
-  // Copywriter e master-compliance mantêm parseBriefing SOMENTE como fallback
-  // quando o Documento Mestre está ausente.
-  "src/lib/saas-landing-copywriter.server.ts",
-  "src/lib/master-compliance-audit.server.ts",
+  "src/lib/saas-landing-copywriter.server.ts", // parseBriefing só como fallback
+  "src/lib/master-compliance-audit.server.ts", // parseBriefing só como fallback
+  // Fluxo de websites (não-SaaS) — sem Documento Mestre por design:
+  "src/lib/site-brain.server.ts",
+  "src/lib/site-generator-local.functions.ts",
+  "src/lib/niche-library.server.ts", // define detectNiche (biblioteca de conhecimento)
+  "src/lib/saas-niche-blueprints.ts", // define detectNiche p/ presentation layer
+  // Testes referenciam APIs legadas — validação separada:
 ]);
+
+const IGNORE_PREFIX = ["src/lib/__tests__/"];
 
 const PATTERNS: Array<{ id: string; re: RegExp; reason: string }> = [
   { id: "parseBriefing", re: /\bparseBriefing\s*\(/, reason: "leitura direta do prompt" },

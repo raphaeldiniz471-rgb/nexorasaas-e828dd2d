@@ -118,6 +118,8 @@ export type MasterDocument = {
     createdBy: "wizard";
     sourceVersion: 1;
   };
+  structuredFields?: import("./master-document-parser.server").StructuredField[];
+  parserAudit?: import("./master-document-parser.server").ParserCoverageAudit;
 };
 
 export type AuditIssue = {

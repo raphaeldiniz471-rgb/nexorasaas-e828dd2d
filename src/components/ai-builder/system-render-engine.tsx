@@ -1238,8 +1238,9 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
           <div className="mx-auto max-w-7xl">
             <div className="mb-5 flex items-end justify-between"><div><h2 className="text-2xl font-semibold">{kind === "marketplace" ? "Vitrines em destaque" : "Produtos em destaque"}</h2><p className="mt-1 text-sm" style={{ color: textMuted }}>Catálogo, filtros, carrinho, favoritos e checkout já representados no preview.</p></div><Button variant="outline" className="hidden rounded-full border-border bg-foreground/10 text-foreground md:inline-flex">Ver tudo</Button></div>
             {demoProducts.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-border p-10 text-center text-sm" style={{ color: textMuted }}>
-                Nenhum produto cadastrado ainda. Adicione o primeiro item no painel para vê-lo aqui.
+              <div className="flex flex-col items-center gap-4 rounded-3xl border border-dashed border-border p-10 text-center text-sm" style={{ color: textMuted }}>
+                <span>Nenhum produto cadastrado ainda.</span>
+                <Button className="rounded-full px-6 text-foreground shadow-lg" style={{ background: primary, boxShadow: `0 12px 32px ${primary}66` }}>Adicionar primeiro produto</Button>
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

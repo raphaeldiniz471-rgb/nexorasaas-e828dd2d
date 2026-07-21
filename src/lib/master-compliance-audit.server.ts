@@ -15,6 +15,7 @@
  */
 
 import { parseBriefing, type Briefing } from "./saas-landing-copywriter.server";
+import { briefingFromMasterDocument, extractMasterDocument } from "./master-document-accessors";
 
 // Vocabulário mínimo por nicho — chave usada para "não é este nicho, é aquele".
 const NICHE_VOCAB: Record<string, string[]> = {
@@ -109,7 +110,13 @@ export async function runMasterComplianceAudit(
   prompt: string,
   fallbackNiche?: string | null,
 ): Promise<ComplianceReport> {
-  const briefing = parseBriefing(prompt, fallbackNiche ?? null);
+  // FONTE DA VERDADE: Documento Mestre persistido (spec.masterDocument).
+  // parseBriefing sobre o prompt é fallback histórico e só executa quando
+  // o Documento Mestre está ausente.
+  const md = extractMasterDocument(spec);
+  const briefing: Briefing | null = md
+    ? briefingFromMasterDocument(md)
+    : parseBriefing(prompt, fallbackNiche ?? null);
   if (!briefing || !(briefing.niche || briefing.goal || briefing.problem)) {
     return { ran: false, reason: "sem_briefing", violations: [], autoCorrected: 0, landingRewritten: false };
   }

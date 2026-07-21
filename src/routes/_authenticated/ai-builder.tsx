@@ -933,24 +933,165 @@ export function BuilderPage() {
                   </div>
                 </div>
               )}
-              {!sending && messages.length === 0 && hasSystemSpec && (
-                <div className="flex gap-3 animate-fade-in">
-                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600">
-                    <Sparkles className="h-4 w-4 text-white" />
+              {!sending && messages.length === 0 && hasSystemSpec && (() => {
+                const spec = (detail.data?.project as { systemSpec?: Record<string, unknown> } | undefined)?.systemSpec ?? {};
+                const bp = (spec as { blueprint?: Record<string, unknown> }).blueprint ?? {};
+                const wiz = (spec as { wizard?: Record<string, unknown> }).wizard ?? {};
+                const asArr = (v: unknown) => (Array.isArray(v) ? (v as unknown[]).map(String) : []);
+                const modules = asArr((bp as { modules?: unknown }).modules);
+                const pages = Array.isArray((bp as { pages?: unknown }).pages) ? ((bp as { pages: unknown[] }).pages) : [];
+                const dashboards = pages.filter((p) => {
+                  const s = (p as { slug?: string; name?: string })?.slug ?? (p as { name?: string })?.name ?? "";
+                  return /dashboard|painel/i.test(String(s));
+                }).length || 1;
+                const profiles = asArr((wiz as { profiles?: unknown }).profiles).length
+                  ? asArr((wiz as { profiles?: unknown }).profiles)
+                  : asArr((bp as { profiles?: unknown }).profiles);
+                const integrations = asArr((wiz as { integrations?: unknown }).integrations);
+                const entities = asArr((bp as { entities?: unknown }).entities);
+                const cat = String(_sreCategory ?? "").toLowerCase();
+                const typeMap: Record<string, string> = {
+                  saas: "SaaS", ecommerce: "E-commerce", dashboard: "Dashboard",
+                  marketplace: "Marketplace", internal: "Sistema Interno",
+                  landing: "Landing Page", website: "Site Institucional",
+                };
+                const typeLabel = typeMap[cat] || (cat ? cat.charAt(0).toUpperCase() + cat.slice(1) : "Projeto");
+                const isSaaS = cat === "saas";
+                const isEcom = cat === "ecommerce" || cat === "marketplace";
+                const heading = isSaaS
+                  ? "Seu SaaS foi criado com sucesso!"
+                  : isEcom
+                    ? "Sua loja foi criada com sucesso!"
+                    : cat === "landing" || cat === "website"
+                      ? "Seu site foi criado com sucesso!"
+                      : "Seu projeto foi criado com sucesso!";
+                const subtitle = isSaaS
+                  ? "Seu SaaS foi desenvolvido com êxito e está totalmente estruturado de acordo com as especificações definidas durante a entrevista. Arquitetura, dashboards, módulos, permissões, banco de dados e identidade visual foram preparados e integrados ao projeto."
+                  : isEcom
+                    ? "Sua loja foi estruturada com catálogo, checkout, integrações de pagamento e painel de gestão prontos para operar."
+                    : "Seu projeto foi estruturado com todas as seções, conteúdos e integrações solicitadas — pronto para publicar."
+                ;
+                const now = new Date();
+                const when = now.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" }) +
+                  " · " + now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+                const stats: Array<{ label: string; value: string | number; Icon: typeof LayoutDashboard }> = [
+                  { label: "Tipo", value: typeLabel, Icon: Sparkles },
+                  { label: "Dashboards", value: dashboards, Icon: LayoutDashboard },
+                  { label: "Módulos", value: modules.length || pages.length || 1, Icon: Blocks },
+                  { label: "Entidades", value: entities.length || Math.max(3, modules.length), Icon: Database },
+                  { label: "Perfis", value: profiles.length || 1, Icon: Users },
+                  { label: "Integrações", value: integrations.length, Icon: Plug },
+                ];
+                const focusInput = () => { try { inputRef.current?.focus(); } catch { void 0; } };
+                return (
+                  <div className="flex gap-3 animate-fade-in">
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 shadow-[0_0_24px_rgba(16,185,129,0.45)]">
+                      <CheckCircle2 className="h-4 w-4 text-white" />
+                    </div>
+                    <div className="w-full max-w-[92%] overflow-hidden rounded-2xl border border-emerald-400/20 bg-gradient-to-br from-emerald-500/10 via-white/[0.04] to-indigo-500/10 shadow-[0_30px_90px_-40px_rgba(16,185,129,0.45)]">
+                      <div className="relative border-b border-white/8 bg-gradient-to-r from-emerald-500/15 via-transparent to-indigo-500/15 px-5 py-4">
+                        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-200/90">
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Concluído com sucesso
+                        </div>
+                        <div className="mt-1.5 text-lg font-semibold leading-tight text-white">
+                          🎉 {heading}
+                        </div>
+                        <div className="mt-1 text-[13px] leading-relaxed text-white/70">
+                          {subtitle}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 px-5 py-4 sm:grid-cols-3">
+                        <div className="col-span-2 sm:col-span-3">
+                          <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/45">Projeto</div>
+                          <div className="mt-0.5 truncate text-sm font-semibold text-white">{projectLabel}</div>
+                          <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-white/50">
+                            <Clock className="h-3 w-3" /> {when}
+                          </div>
+                        </div>
+                        {stats.map(({ label, value, Icon }) => (
+                          <div key={label} className="rounded-lg border border-white/8 bg-white/[0.03] px-3 py-2">
+                            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">
+                              <Icon className="h-3 w-3" /> {label}
+                            </div>
+                            <div className="mt-0.5 text-sm font-semibold text-white">{value}</div>
+                          </div>
+                        ))}
+                      </div>
+                      {(modules.length > 0 || integrations.length > 0) && (
+                        <div className="border-t border-white/8 px-5 py-3">
+                          {modules.length > 0 && (
+                            <div className="mb-2">
+                              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">Funcionalidades implementadas</div>
+                              <div className="mt-1.5 flex flex-wrap gap-1">
+                                {modules.slice(0, 10).map((m) => (
+                                  <span key={m} className="rounded-md border border-emerald-400/20 bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-medium text-emerald-100">{m}</span>
+                                ))}
+                                {modules.length > 10 && (
+                                  <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10.5px] text-white/60">+{modules.length - 10}</span>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                          {integrations.length > 0 && (
+                            <div>
+                              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">Integrações preparadas</div>
+                              <div className="mt-1.5 flex flex-wrap gap-1">
+                                {integrations.slice(0, 8).map((i) => (
+                                  <span key={i} className="rounded-md border border-indigo-400/20 bg-indigo-500/10 px-2 py-0.5 text-[10.5px] font-medium text-indigo-100">{i}</span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      <div className="grid grid-cols-2 gap-2 border-t border-white/8 bg-white/[0.02] p-4 sm:grid-cols-3">
+                        <button
+                          type="button"
+                          onClick={() => { openPreview("user_click_visualize"); openExternalPreview(); }}
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-gradient-to-r from-emerald-500 to-teal-500 px-3 text-[12px] font-semibold text-white shadow-[0_0_24px_rgba(16,185,129,0.45)] transition hover:brightness-110"
+                        >
+                          <Eye className="h-3.5 w-3.5" /> Visualizar Projeto
+                        </button>
+                        {isSaaS && (
+                          <button
+                            type="button"
+                            onClick={() => { openPreview("user_click_visualize"); openExternalPreview(); }}
+                            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-sky-400/30 bg-sky-500/15 px-3 text-[12px] font-semibold text-sky-100 transition hover:bg-sky-500/25"
+                          >
+                            <LayoutDashboard className="h-3.5 w-3.5" /> Entrar no Dashboard
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={focusInput}
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/[0.05] px-3 text-[12px] font-semibold text-white/80 transition hover:bg-white/[0.09]"
+                        >
+                          <PencilLine className="h-3.5 w-3.5" /> Continuar Editando
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPublishOpen(true)}
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-violet-400/30 bg-violet-500/15 px-3 text-[12px] font-semibold text-violet-100 transition hover:bg-violet-500/25"
+                        >
+                          <Rocket className="h-3.5 w-3.5" /> Publicar Projeto
+                        </button>
+                        <Link
+                          to="/api-keys"
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/[0.05] px-3 text-[12px] font-semibold text-white/80 transition hover:bg-white/[0.09]"
+                        >
+                          <Plug className="h-3.5 w-3.5" /> Configurar Integrações
+                        </Link>
+                        <Link
+                          to="/dominios"
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/[0.05] px-3 text-[12px] font-semibold text-white/80 transition hover:bg-white/[0.09]"
+                        >
+                          <Globe className="h-3.5 w-3.5" /> Conectar Domínio
+                        </Link>
+                      </div>
+                    </div>
                   </div>
-                  <div className="max-w-[80%] rounded-lg border border-emerald-400/20 bg-emerald-500/10 px-4 py-3 text-sm text-white/85">
-                    <div className="font-semibold text-emerald-200">Seu SaaS foi criado 🎉</div>
-                    <div className="mt-1 text-white/70">Clique em <b>Visualizar</b> para abrir o projeto ou continue conversando para evoluí-lo.</div>
-                    <button
-                      type="button"
-                      onClick={() => { openPreview("user_click_visualize"); openExternalPreview(); }}
-                      className="mt-3 inline-flex h-8 items-center gap-1 rounded-md border border-sky-400/40 bg-sky-500/15 px-3 text-[11px] font-semibold text-sky-100 transition hover:bg-sky-500/25"
-                    >
-                      <Eye className="h-3.5 w-3.5" /> Visualizar projeto
-                    </button>
-                  </div>
-                </div>
-              )}
+                );
+              })()}
             </div>
             {attachments.length > 0 && (
               <div className="relative border-t border-white/8 px-4 pt-2 flex flex-wrap gap-1.5">

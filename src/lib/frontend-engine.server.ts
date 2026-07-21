@@ -421,7 +421,7 @@ export function buildFrontendManifest(
 ): FrontendManifest {
   const screens = features.modules.flatMap((m) => screensForModule(m, arch));
   const navigation = buildNavigation(md, arch, features);
-  const dashboards = buildDashboards(md, arch, features);
+  const dashboards = buildDashboards(md, arch, features, business);
   const designSystem = buildDesignSystem(md, arch);
   const flows = buildFlows(features, business);
 

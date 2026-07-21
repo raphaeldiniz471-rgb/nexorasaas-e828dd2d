@@ -744,6 +744,3 @@ function ChipMulti({
   );
 }
 
-// silence unused prompt warning (prompt is exposed for future context injection)
-export const __unused = (_p: string) => _p;
-if (false as boolean) __unused(prompt as unknown as string);

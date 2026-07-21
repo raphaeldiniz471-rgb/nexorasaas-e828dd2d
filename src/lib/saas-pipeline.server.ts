@@ -28,6 +28,7 @@ import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine
 import { SAAS_BRAIN_DIRECTIVE, getSaasBrainBlueprint } from "./saas-brain-directive";
 import { extractMasterDocument, getNiche as getMdNiche, getName as getMdName } from "./master-document-accessors";
 import { buildArchitectureFromMaster, auditArchitectureAgainstMaster, type ProjectArchitecture } from "./project-architect-brain.server";
+import { buildFeatureModules, auditFeatureEngine, type FeatureEngineOutput } from "./feature-engine.server";
 import { runOriginalityAudit } from "./originality-audit.server";
 
 export type SaasAgentName =
@@ -46,6 +47,7 @@ export type SaasAgentName =
   | "quality_gate"
   | "master_document_gate"
   | "architect"
+  | "feature_engine"
   | "originality";
 
 export type SaasAgentReport = {
@@ -350,6 +352,34 @@ export async function runSaasPipeline(
     }
   } else {
     reports.push({ agent: "architect", ok: false, notes: ["architect_skipped: MD ausente (modo legado)"] });
+  }
+
+  // Feature Engine — cada funcionalidade do MD vira um módulo COMPLETO
+  // (banco, backend, frontend, APIs, dashboard, KPIs, permissões, fluxos,
+  // IA, testes, logs, docs, integrações). Sem MD/arch, é pulado.
+  let featureEngine: FeatureEngineOutput | null = null;
+  if (md && architecture) {
+    try {
+      featureEngine = buildFeatureModules(md, architecture);
+      const feAudit = auditFeatureEngine(featureEngine, md, architecture);
+      (specIn as { featureModules?: FeatureEngineOutput }).featureModules = featureEngine;
+      reports.push({
+        agent: "feature_engine",
+        ok: feAudit.ok,
+        notes: [
+          `modules=${featureEngine.coverage.total} layers/module=${featureEngine.coverage.layersPerModule}`,
+          `db=${featureEngine.coverage.withDatabase} apis=${featureEngine.coverage.withApis} ai=${featureEngine.coverage.withAi}`,
+          `signature=${featureEngine.signature}`,
+          ...feAudit.errors.slice(0, 4),
+          ...feAudit.warnings.slice(0, 2),
+        ],
+        meta: { coverage: featureEngine.coverage, audit: feAudit },
+      });
+    } catch (e) {
+      reports.push({ agent: "feature_engine", ok: false, notes: [`feature_engine_failed: ${(e as Error).message}`] });
+    }
+  } else {
+    reports.push({ agent: "feature_engine", ok: false, notes: ["feature_engine_skipped: MD ou arch ausente"] });
   }
 
   const knowledge = nicheKnowledgeAgent(mdNiche || prompt);

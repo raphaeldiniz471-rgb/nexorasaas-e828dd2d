@@ -668,6 +668,23 @@ export function buildDiscoveryBriefing(a: Answers): string {
     list("Recursos IA", a.aiFeatures),
     "\nINTEGRAÇÕES",
     list("Serviços", a.integrations),
+    ...a.integrations.map((i) => {
+      const cfg = a.integrationConfigs[i];
+      if (!cfg || cfg.mode === "later" || !cfg.mode) return `- ${i}: configurar depois (pendente)`;
+      const items = Object.entries(cfg.fields)
+        .filter(([, v]) => (v ?? "").trim())
+        .map(([k, v]) => `${k}=${/secret|key|token|password/i.test(k) ? "•••" : v}`)
+        .join("; ");
+      return `- ${i}: configurado agora (${items || "sem campos"})`;
+    }),
+    "\nACESSOS (autenticação por perfil)",
+    ...a.roles.map((r) => {
+      const cfg = a.roleAuthConfigs[r];
+      if (!cfg?.method) return `- ${r}: método não definido`;
+      if (cfg.method !== "E-mail e Senha") return `- ${r}: ${cfg.method}`;
+      const senha = cfg.aiPassword ? "IA gera temporária" : "definida no briefing";
+      return `- ${r}: E-mail e Senha (email=${cfg.email || "?"}, senha=${senha}, trocar 1º acesso=${cfg.changeOnFirst ? "sim" : "não"}, recuperação=${cfg.recovery ? "sim" : "não"}, 2FA=${cfg.twofa ? "sim" : "não"})`;
+    }),
     "===== FIM DO BRIEFING =====\n",
   ];
   return parts.filter(Boolean).join("\n");

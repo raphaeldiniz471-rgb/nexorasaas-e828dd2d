@@ -105,6 +105,23 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
     ],
   },
 
+  {
+    id: "sales_page_identity",
+    role: "Identidade exclusiva obrigatória para a página de vendas — cada SaaS nasce com branding próprio; proibido template repetido.",
+    rules: [
+      "Antes de escrever qualquer copy, escolher qualquer imagem ou montar qualquer seção, criar uma IDENTIDADE EXCLUSIVA daquele projeto: posicionamento, personalidade da marca, público-alvo, diferenciais competitivos, tom de comunicação, nível de formalidade, estilo visual, proposta de valor, arquétipo (Herói, Sábio, Criador, Cuidador, Rebelde, Amante, Explorador, Mago, Governante, Inocente, Bobo da Corte, Homem-Comum), paleta de cores, tipografia, linguagem, atmosfera visual e direção criativa. Essa identidade é a fonte oficial de verdade de todo o projeto.",
+      "Sementes obrigatórias por projeto (mulberry32 + hash do prompt + timestamp/id do projeto) para garantir divergência determinística entre gerações — dois usuários pedindo o mesmo nicho (academia, odonto, pet, restaurante, salão, CRM, etc.) NUNCA podem receber projetos visualmente ou estruturalmente iguais. Cada um deve parecer criado por uma agência de branding diferente.",
+      "Abolir estrutura fixa de landing. Manter um POOL de arquiteturas alternativas (ex.: hero→benefícios→prova→features→planos→FAQ→CTA; hero→história→demonstração→diferenciais→estatísticas→depoimentos→planos→CTA; hero→problema→solução→comparação→features→prova social→planos→FAQ→CTA; hero→demo interativa→features→casos de uso→pricing→integrações→FAQ→CTA; hero→estatísticas→features→depoimentos→história→garantias→pricing→CTA) e escolher/embaralhar coerentemente conforme a estratégia da marca. A ordem e o conjunto de seções variam a cada projeto.",
+      "Copywriting NUNCA reutilizado: cada headline, subheadline, bullet, CTA, prova social e microcopy é escrito sob medida para a personalidade da marca daquele projeto. Tom de voz herda diretamente da identidade (premium, corporativo, moderno, minimalista, jovem, técnico, sofisticado, acessível, luxuoso, inovador, acolhedor, ousado, etc.). Proibido banco de frases genéricas.",
+      "Imagens NUNCA reutilizadas entre projetos do mesmo nicho: variar iluminação, enquadramento, composição, estilo fotográfico, cenário, elementos gráficos e atmosfera para refletir o conceito exclusivo (ex.: academia → alta performance vs bem-estar vs feminino vs funcional vs luxo → imagens claramente distintas). Toda imagem deve reforçar a identidade construída.",
+      "Design da interface adaptável à identidade: componentes, espaçamentos, grids, bordas, sombras, formatos de cartões, estilos de botões, animações, ícones, divisores, fundos, efeitos visuais e organização das seções variam por projeto — proibido repetição visual entre landings.",
+      "VALIDAÇÃO DE SIMILARIDADE obrigatória antes de concluir: comparar a landing gerada com as últimas produzidas para o mesmo nicho e medir similaridade em estrutura, ordem das seções, layout, textos, identidade visual, imagens, componentes e CTAs. Se similaridade acima do limite → RECONSTRUIR automaticamente (nova identidade, nova arquitetura de seções, nova copy, novas imagens, novo design) até atingir resultado claramente distinto, sempre mantendo qualidade profissional.",
+      "Execução automática e permanente: aplicar a regra a TODOS os SaaS novos, sem confirmação do usuário, sem interromper o fluxo, sem configuração manual. O resultado deve transmitir a sensação de produto feito exclusivamente para aquele cliente, jamais template reaproveitado.",
+    ],
+  },
+
+
+
 
 
   {

@@ -81,13 +81,21 @@ export type SaasPipelineOutcome = {
 // ────────────────────────────────────────────────────────────────────────
 // Agente 2 — SaaS Strategy
 // ────────────────────────────────────────────────────────────────────────
-function strategyAgent(prompt: string, niche: { name?: string } | null): SaasStrategy {
-  const nicheName = niche?.name ?? "genérico";
+function strategyAgent(
+  contextSummary: string,
+  niche: { name?: string } | null,
+  md?: ReturnType<typeof extractMasterDocument>,
+): SaasStrategy {
+  const nicheName = niche?.name ?? md?.identity?.niche ?? "genérico";
+  const problemText = md?.identity?.problem
+    || md?.identity?.description
+    || contextSummary.slice(0, 140);
+  const goalText = md?.identity?.goal || `Entregar SaaS para o nicho ${nicheName} conforme o pedido do usuário.`;
   return {
-    objective: `Entregar SaaS para o nicho ${nicheName} conforme o pedido do usuário.`,
-    users: ["administrador", "operador", "cliente final"],
-    problem: `Automatizar operação do nicho ${nicheName} descrita em: "${prompt.slice(0, 140)}"`,
-    coreFeatures: ["autenticação", "dashboard", "cadastros do domínio", "relatórios"],
+    objective: goalText,
+    users: md?.users?.profiles?.length ? md.users.profiles.slice() : ["administrador", "operador", "cliente final"],
+    problem: `Automatizar operação do nicho ${nicheName}: ${problemText}`,
+    coreFeatures: md?.features?.modules?.length ? md.features.modules.slice(0, 6) : ["autenticação", "dashboard", "cadastros do domínio", "relatórios"],
     initialScope: ["landing pública", "auth", "produto interno mínimo viável"],
   };
 }

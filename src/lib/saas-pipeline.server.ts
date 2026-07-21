@@ -524,7 +524,12 @@ export async function runSaasPipeline(
       }
     } catch (e) {
       reports.push({ agent: "ai_orchestration", ok: false, notes: [`ai_orchestration_failed: ${(e as Error).message}`] });
+    }
+  } else {
+    reports.push({ agent: "ai_orchestration", ok: false, notes: ["ai_orchestration_skipped: manifests anteriores ausentes"] });
   }
+
+
 
   // Enterprise Quality Engine — Etapa 9: audita 6 dimensões (Security, DB,
   // Backend, Frontend, AI, Performance) + reparo automático. Nenhum projeto

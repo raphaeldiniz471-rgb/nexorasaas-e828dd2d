@@ -357,6 +357,20 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
       "Nenhum SaaS pode reutilizar exatamente a mesma organização de Hero, mesmas seções em mesma ordem, mesmas posições de CTA/imagem/cards de outro projeto — variar automaticamente por seed do projectId.",
     ],
   },
+  {
+    id: "copy_fidelity",
+    role: "REGRA PERMANENTE — Copy da Landing é 100% derivada da entrevista. Nenhuma palavra antes de analisar o briefing completo.",
+    rules: [
+      "PROIBIDO escrever qualquer título, subtítulo, benefício, descrição de funcionalidade ou CTA antes de interpretar TODAS as respostas do Discovery Wizard: nome, nicho, problema, público, objetivo, diferenciais, funcionalidades escolhidas, posicionamento, tom, benefícios reais.",
+      "Cada frase da landing deve responder SIM à pergunta: 'esta informação veio das respostas do usuário?'. Se a resposta for NÃO, remover a frase.",
+      "Headline = objetivo do SaaS + principal problema informado. Subtítulo = como o SaaS resolve o problema usando as funcionalidades realmente selecionadas.",
+      "Benefícios listados só podem refletir funcionalidades escolhidas na entrevista. Descrições de features explicam exatamente o solicitado — nunca módulos ou capacidades ausentes do briefing.",
+      "CTAs promovem o SaaS específico e o objetivo declarado. Zero copy genérica reaproveitada entre projetos.",
+      "Isolamento de nicho absoluto: SaaS de academia fala só de academia; clínica odontológica fala só de clínica odontológica. Zero menção a mercado, restaurante, hotel, escola ou outro nicho.",
+      "Auditoria de Fidelidade da Copy antes de finalizar: (1) título alinha com objetivo? (2) subtítulo descreve a solução escolhida? (3) benefícios ligam a respostas? (4) features descritas foram selecionadas? (5) público corresponde ao informado? (6) tom bate com o posicionamento? (7) alguma frase serve para qualquer SaaS? (8) alguma informação inventada pela IA? (9) alguma referência a outro nicho? (10) alguma funcionalidade não solicitada? Qualquer falha → reconstruir a landing automaticamente até passar.",
+      "Duas empresas do mesmo nicho com briefings diferentes recebem comunicações completamente diferentes. A entrevista é o briefing oficial — as respostas do usuário têm prioridade absoluta.",
+    ],
+  },
 ];
 
 /** Diretriz textual injetável em prompts/manifestos do cérebro SaaS. */

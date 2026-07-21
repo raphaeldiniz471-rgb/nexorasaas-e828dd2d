@@ -1570,7 +1570,8 @@ function ChartLine({ section, entities, records, primary, accent }: { section: S
     const dayMs = 86_400_000;
     const arr = new Array<number>(N).fill(0);
     for (const r of records) {
-      const t = r.created_at ? new Date(r.created_at).getTime() : NaN;
+      const raw = (r.data?.["created_at"] ?? r.data?.["createdAt"] ?? r.data?.["date"]) as string | number | undefined;
+      const t = raw ? new Date(raw).getTime() : NaN;
       if (!Number.isFinite(t)) continue;
       const idx = N - 1 - Math.floor((now - t) / dayMs);
       if (idx >= 0 && idx < N) arr[idx] += 1;

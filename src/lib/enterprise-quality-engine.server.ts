@@ -153,7 +153,7 @@ function auditSecurity(
     "Remover 'GRANT ... TO anon' em tabelas privadas.",
   ));
 
-  const aiSec = ai?.agents.every((a) => a.security && a.security.piiRedaction !== false) ?? true;
+  const aiSec = ai?.agents.every((a) => !!a.security && Array.isArray(a.security.allowedRoles)) ?? true;
   out.push(check(
     "sec.api",
     "security",

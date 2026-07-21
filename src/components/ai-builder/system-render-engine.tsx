@@ -2390,29 +2390,31 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
   if (kind === "cta" || kind === "cta-final") {
     return (
       <section className="py-6 md:py-10">
-        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl border border-border p-8 md:p-14"
-             style={{ background: `linear-gradient(135deg, ${primary}33 0%, ${accent}1a 60%, transparent 100%)` }}>
-          {image && (
-            <>
-              <img src={image} alt="" onError={hideBrokenImage} loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-30" />
-              <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${primary}cc 0%, ${primary}55 55%, transparent 100%)` }} />
-            </>
-          )}
-          <div className="relative max-w-2xl">
-            {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-foreground/80">{eyebrow}</div>}
-            <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-5xl">{section.title || "Pronto para começar?"}</h2>
-            {subtitle && <p className="mt-4 text-base text-foreground/85 md:text-lg">{subtitle}</p>}
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition hover:brightness-110"
-                 style={{ background: accent || primary }}>
-                {primaryCtaLabel ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
-              </a>
-              {secondaryCta?.label && (
-                <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-medium text-foreground/95 hover:bg-foreground/10">
-                  {secondaryCta.label}
+        <div className="mx-auto max-w-6xl">
+          <div className={`relative overflow-hidden rounded-3xl border border-border p-8 md:p-14 ${image ? "grid gap-10 md:grid-cols-[1.1fr_1fr] md:items-center" : ""}`}
+               style={{ background: `linear-gradient(135deg, ${primary}22 0%, ${accent}12 60%, transparent 100%)` }}>
+            <div className="relative max-w-2xl">
+              {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
+              <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-5xl">{section.title || "Pronto para começar?"}</h2>
+              {subtitle && <p className="mt-4 text-base text-muted-foreground md:text-lg">{subtitle}</p>}
+              <div className="mt-6 flex flex-wrap gap-3">
+                <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition hover:brightness-110"
+                   style={{ background: accent || primary }}>
+                  {primaryCtaLabel ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
                 </a>
-              )}
+                {secondaryCta?.label && (
+                  <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-medium text-foreground hover:bg-foreground/5">
+                    {secondaryCta.label}
+                  </a>
+                )}
+              </div>
             </div>
+            {image && (
+              <div className="relative overflow-hidden rounded-2xl border border-border shadow-2xl">
+                <img src={image} alt="" onError={hideBrokenImage} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${primary}22, transparent 60%)` }} />
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -2423,43 +2425,98 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
   if (kind === "hero" || kind === "banner" || kind === "store-home" || kind === "marketplace-home") {
     const title = section.title || "Sua plataforma está pronta.";
     const sub = subtitle || "Comece cadastrando os primeiros dados ou personalize cada módulo.";
+    const stats = Array.isArray(section.props?.stats) ? (section.props!.stats as Array<{ value: string; label: string }>) : [];
+    const chips = Array.isArray(section.props?.chips) ? (section.props!.chips as string[]) : items.slice(0, 4);
+    // Variante por seed determinística — evita duas landings iguais.
+    const seed = String(section.props?.variant ?? title).split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+    const variants = ["split-left", "split-right", "centered-below"] as const;
+    const variant = image ? variants[seed % variants.length] : "centered";
+    const twoCol = variant === "split-left" || variant === "split-right";
+    const imageFirst = variant === "split-right";
+
+    const TextBlock = (
+      <div className={twoCol ? "text-center md:text-left" : "mx-auto max-w-3xl text-center"}>
+        <div className="inline-flex items-center gap-2 rounded-full border border-border bg-foreground/[0.04] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-foreground/80">
+          <span className="h-1.5 w-1.5 rounded-full" style={{ background: primary }} />
+          {eyebrow || "Nova plataforma"}
+        </div>
+        <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-foreground md:text-6xl">{title}</h1>
+        <p className={`mt-5 text-lg leading-relaxed text-muted-foreground md:text-xl ${twoCol ? "" : "mx-auto"}`}>{sub}</p>
+        <div className={`mt-8 flex flex-wrap gap-3 ${twoCol ? "justify-center md:justify-start" : "justify-center"}`}>
+          <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition hover:brightness-110"
+             style={{ background: accent || primary }}>
+            {primaryCtaLabel ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
+          </a>
+          {secondaryCta?.label && (
+            <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-medium text-foreground hover:bg-foreground/5">
+              {secondaryCta.label}
+            </a>
+          )}
+        </div>
+        {chips.length > 0 && (
+          <ul className={`mt-6 flex flex-wrap gap-2 ${twoCol ? "justify-center md:justify-start" : "justify-center"}`}>
+            {chips.slice(0, 4).map((c, i) => (
+              <li key={i} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-foreground/[0.04] px-3 py-1 text-xs text-foreground/85">
+                <Check className="h-3 w-3" style={{ color: primary }} /> {c}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+
+    const ImageBlock = image && (
+      <div className="relative">
+        <div className="relative overflow-hidden rounded-3xl border border-border shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">
+          <img src={image} alt="" onError={hideBrokenImage} loading="eager" className="aspect-[4/5] w-full object-cover object-center md:aspect-[5/6]" />
+          <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 60%, ${primary}18 100%)` }} />
+        </div>
+        {/* floating micro-cards — componentes flutuantes, não decoração de banner */}
+        <div className="pointer-events-none absolute -left-4 top-8 hidden rounded-2xl border border-border bg-background/85 px-3 py-2 text-xs shadow-xl backdrop-blur md:block">
+          <div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: primary }} /><span className="font-medium text-foreground">{stats[0]?.label ?? "Ativo agora"}</span></div>
+          <div className="mt-0.5 text-[15px] font-semibold text-foreground">{stats[0]?.value ?? "+128"}</div>
+        </div>
+        <div className="pointer-events-none absolute -right-3 bottom-10 hidden rounded-2xl border border-border bg-background/85 px-3 py-2 text-xs shadow-xl backdrop-blur md:block">
+          <div className="flex items-center gap-2"><Sparkles className="h-3 w-3" style={{ color: accent || primary }} /><span className="font-medium text-foreground">{stats[1]?.label ?? "Tempo médio"}</span></div>
+          <div className="mt-0.5 text-[15px] font-semibold text-foreground">{stats[1]?.value ?? "-42%"}</div>
+        </div>
+      </div>
+    );
+
     return (
       <section className="relative overflow-hidden py-8 md:py-16">
         <div aria-hidden className="pointer-events-none absolute -top-40 -left-20 h-[420px] w-[420px] rounded-full blur-3xl opacity-40"
              style={{ background: `radial-gradient(circle, ${primary} 0%, transparent 70%)` }} />
         <div aria-hidden className="pointer-events-none absolute -bottom-40 -right-20 h-[420px] w-[420px] rounded-full blur-3xl opacity-30"
              style={{ background: `radial-gradient(circle, ${accent || primary} 0%, transparent 70%)` }} />
-        <div className={`relative mx-auto grid max-w-6xl gap-10 ${image ? "md:grid-cols-[1.05fr_1fr] md:items-center" : "max-w-4xl text-center"}`}>
-          <div className={image ? "text-center md:text-left" : "mx-auto"}>
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-foreground/[0.04] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-foreground/80">
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: primary }} />
-              {eyebrow || "Nova plataforma"}
-            </div>
-            <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-foreground md:text-6xl">{title}</h1>
-            <p className={`mt-5 text-lg leading-relaxed text-muted-foreground md:text-xl ${image ? "mx-auto max-w-xl md:mx-0 md:max-w-none" : "mx-auto max-w-2xl"}`}>{sub}</p>
-            <div className={`mt-8 flex flex-wrap gap-3 ${image ? "justify-center md:justify-start" : "justify-center"}`}>
-              <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition hover:brightness-110"
-                 style={{ background: accent || primary }}>
-                {primaryCtaLabel ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
-              </a>
-              {secondaryCta?.label && (
-                <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-medium text-foreground hover:bg-foreground/5">
-                  {secondaryCta.label}
-                </a>
-              )}
-            </div>
-          </div>
 
-          {image && (
-            <div className="relative">
-              <div className="relative overflow-hidden rounded-3xl border border-border shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">
-                <img src={image} alt="" onError={hideBrokenImage} loading="eager" className="mx-auto aspect-[4/5] w-full object-cover object-center md:aspect-[5/6]" />
-                <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 55%, ${primary}22 100%)` }} />
+        {twoCol ? (
+          <div className={`relative mx-auto grid max-w-6xl gap-10 md:items-center ${imageFirst ? "md:grid-cols-[1fr_1.05fr]" : "md:grid-cols-[1.05fr_1fr]"}`}>
+            {imageFirst ? <>{ImageBlock}{TextBlock}</> : <>{TextBlock}{ImageBlock}</>}
+          </div>
+        ) : (
+          <div className="relative mx-auto max-w-6xl">
+            {TextBlock}
+            {image && (
+              <div className="relative mx-auto mt-10 max-w-4xl">
+                <div className="relative overflow-hidden rounded-3xl border border-border shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">
+                  <img src={image} alt="" onError={hideBrokenImage} loading="eager" className="aspect-[16/9] w-full object-cover" />
+                </div>
               </div>
-              <div aria-hidden className="absolute -bottom-6 -left-6 hidden h-28 w-28 rounded-2xl border border-border bg-foreground/[0.04] backdrop-blur md:block" />
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
+
+        {stats.length >= 3 && (
+          <div className="relative mx-auto mt-10 grid max-w-5xl grid-cols-2 gap-4 md:grid-cols-4">
+            {stats.slice(0, 4).map((s, i) => (
+              <div key={i} className="rounded-2xl border border-border bg-foreground/[0.03] p-4 text-center">
+                <div className="text-2xl font-semibold text-foreground md:text-3xl">{s.value}</div>
+                <div className="mt-1 text-[11px] uppercase tracking-widest text-muted-foreground">{s.label}</div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     );
   }

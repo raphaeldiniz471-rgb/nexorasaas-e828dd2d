@@ -31,6 +31,7 @@ import { buildArchitectureFromMaster, auditArchitectureAgainstMaster, type Proje
 import { buildFeatureModules, auditFeatureEngine, type FeatureEngineOutput } from "./feature-engine.server";
 import { buildBusinessManifests, auditBusinessRules, type BusinessRulesOutput } from "./business-rules-engine.server";
 import { buildDatabaseManifest, auditDatabaseManifest, type DatabaseManifest } from "./database-engine.server";
+import { buildFrontendManifest, auditFrontendManifest, type FrontendManifest } from "./frontend-engine.server";
 import { runOriginalityAudit } from "./originality-audit.server";
 
 export type SaasAgentName =
@@ -52,6 +53,7 @@ export type SaasAgentName =
   | "feature_engine"
   | "business_rules"
   | "database_engine"
+  | "frontend_engine"
   | "originality";
 
 export type SaasAgentReport = {
@@ -442,6 +444,46 @@ export async function runSaasPipeline(
     reports.push({ agent: "database_engine", ok: false, notes: ["database_engine_skipped: MD/arch/features ausente"] });
   }
 
+
+  // Intelligent Frontend & UX Engine — projeta interface completa (telas,
+  // navegação, dashboards por perfil, design system, fluxos, responsividade,
+  // acessibilidade, performance) derivada exclusivamente do MD + manifests.
+  let frontendManifest: FrontendManifest | null = null;
+  if (md && architecture && featureEngine) {
+    try {
+      frontendManifest = buildFrontendManifest(md, architecture, featureEngine, businessRules, databaseManifest);
+      const feAudit = auditFrontendManifest(frontendManifest, md, architecture, featureEngine);
+      (specIn as { frontend?: FrontendManifest }).frontend = frontendManifest;
+      reports.push({
+        agent: "frontend_engine",
+        ok: feAudit.ok,
+        notes: [
+          `screens=${frontendManifest.screens.length} dashboards=${frontendManifest.dashboards.length} components=${frontendManifest.coverage.componentsUsed}`,
+          `ds=${frontendManifest.designSystem.signature} radius=${frontendManifest.designSystem.radius} spacing=${frontendManifest.designSystem.spacing}`,
+          `signature=${frontendManifest.signature}`,
+          ...feAudit.errors.slice(0, 4),
+          ...feAudit.warnings.slice(0, 2),
+        ],
+        meta: { audit: feAudit, coverage: frontendManifest.coverage },
+      });
+      if (!feAudit.ok) {
+        return {
+          status: "BLOCK_DELIVERY",
+          errorCode: "FRONTEND_ENGINE_FAILED",
+          intent: "saas",
+          strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+          blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+          spec: specIn,
+          reports,
+          gate: { ok: false, errors: feAudit.errors },
+        };
+      }
+    } catch (e) {
+      reports.push({ agent: "frontend_engine", ok: false, notes: [`frontend_engine_failed: ${(e as Error).message}`] });
+    }
+  } else {
+    reports.push({ agent: "frontend_engine", ok: false, notes: ["frontend_engine_skipped: MD/arch/features ausente"] });
+  }
 
   const knowledge = nicheKnowledgeAgent(mdNiche || prompt);
   const brainBlueprint = getSaasBrainBlueprint(mdNiche || knowledge.niche || null);

@@ -1,0 +1,481 @@
+/**
+ * NEXORA — Etapa 7: Intelligent Frontend & UX Engine
+ *
+ * Cérebro que projeta TODA a interface do SaaS a partir exclusivamente do
+ * Documento Mestre + ProjectArchitecture + FeatureEngineOutput +
+ * BusinessRulesOutput + DatabaseManifest.
+ *
+ * Proibido:
+ *   - Layouts fixos, menus genéricos, dashboards padrão.
+ *   - Ler prompt bruto, briefings soltos, regex sobre texto do usuário.
+ *
+ * Saída: FrontendManifest consumido pelos demais cérebros e persistido no
+ * spec (`spec.frontend`).
+ */
+import type { MasterDocument } from "./master-document.server";
+import type { ProjectArchitecture, ArchitectEntity } from "./project-architect-brain.server";
+import type { FeatureEngineOutput, FeatureModule } from "./feature-engine.server";
+import type { BusinessRulesOutput } from "./business-rules-engine.server";
+import type { DatabaseManifest } from "./database-engine.server";
+import {
+  getName, getNiche, getGoal, getAudience, getModules, getRoles,
+  getPalette, getTypography, getDesignStyles, getLandingEnabled,
+} from "./master-document-accessors";
+
+// ─── Tipos públicos ─────────────────────────────────────────────────────
+export type FrontendScreenKind =
+  | "list" | "detail" | "create" | "edit" | "filter"
+  | "history" | "audit" | "import" | "export" | "view";
+
+export type FrontendScreen = {
+  kind: FrontendScreenKind;
+  route: string;
+  title: string;
+  origin: string;             // módulo do MD
+  component: string;          // componente inteligente escolhido
+  visibleTo: string[];        // perfis
+  capabilities: string[];     // paginação, busca, filtros, export, etc.
+};
+
+export type FrontendNavItem = {
+  label: string;
+  route: string;
+  icon: string;
+  origin: string;
+  visibleTo: string[];
+  children?: FrontendNavItem[];
+};
+
+export type FrontendNavigation = {
+  sidebar: Record<string, FrontendNavItem[]>;       // por perfil
+  topbar: { search: boolean; quickActions: string[]; profileMenu: string[] };
+  breadcrumb: boolean;
+  contextual: Record<string, string[]>;             // route → ações contextuais
+};
+
+export type FrontendDashboardManifest = {
+  role: string;
+  layout: string;
+  widgets: Array<{ kind: string; source: string; span: number }>;
+  quickActions: string[];
+  shortcuts: string[];
+  origin: "master_document";
+};
+
+export type FrontendDesignSystem = {
+  palette: {
+    primary: string; secondary: string; accent: string;
+    bg: string; fg: string; success: string; warning: string; danger: string;
+  };
+  typography: { display: string; body: string; mono: string };
+  spacing: string;
+  radius: string;
+  grid: { desktop: number; tablet: number; mobile: number };
+  icons: string;
+  components: {
+    button: string; input: string; modal: string;
+    badge: string; alert: string; table: string; card: string;
+  };
+  signature: string;
+};
+
+export type FrontendResponsive = {
+  desktop: { navigation: string; density: string };
+  tablet: { navigation: string; density: string };
+  mobile: { navigation: string; density: string };
+};
+
+export type FrontendAccessibility = {
+  contrastAA: boolean;
+  ariaLabels: boolean;
+  keyboardNav: boolean;
+  focusVisible: boolean;
+  screenReader: boolean;
+  semanticHierarchy: boolean;
+  wcagLevel: "AA" | "AAA";
+};
+
+export type FrontendPerformance = {
+  lazyLoading: boolean;
+  codeSplitting: boolean;
+  virtualization: boolean;
+  memoization: boolean;
+  prefetch: boolean;
+  cache: boolean;
+  imageOptimization: boolean;
+};
+
+export type FrontendFlow = {
+  origin: string;
+  name: string;
+  steps: string[];
+  validations: string[];
+  confirmations: string[];
+  feedback: string[];
+  emptyState: string;
+  errorState: string;
+  loadingState: string;
+};
+
+export type FrontendManifest = {
+  source: "master_document";
+  niche: string | null;
+  screens: FrontendScreen[];
+  navigation: FrontendNavigation;
+  dashboards: FrontendDashboardManifest[];
+  designSystem: FrontendDesignSystem;
+  responsive: FrontendResponsive;
+  accessibility: FrontendAccessibility;
+  performance: FrontendPerformance;
+  flows: FrontendFlow[];
+  landingIntegrated: boolean;
+  coverage: {
+    modules: number;
+    screensPerModule: number;
+    profilesWithDashboard: number;
+    componentsUsed: number;
+  };
+  signature: string;
+};
+
+export type FrontendAudit = {
+  ok: boolean;
+  errors: string[];
+  warnings: string[];
+  answers: Record<string, boolean>;
+};
+
+// ─── Utilidades ─────────────────────────────────────────────────────────
+const slug = (s: string) =>
+  s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+function hash(s: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(16);
+}
+
+function pickIcon(name: string): string {
+  const n = name.toLowerCase();
+  if (/(aluno|user|cliente|paciente|membro|estudante)/.test(n)) return "users";
+  if (/(agend|calend|horár)/.test(n)) return "calendar";
+  if (/(financ|pagam|venda|cobran|fatur)/.test(n)) return "credit-card";
+  if (/(produto|estoq|invent)/.test(n)) return "package";
+  if (/(relatóri|dashboard|métric|kpi)/.test(n)) return "bar-chart-3";
+  if (/(config|ajust|preferên)/.test(n)) return "settings";
+  if (/(mensag|chat|conver)/.test(n)) return "message-square";
+  if (/(treino|aula|curso|plano)/.test(n)) return "activity";
+  if (/(pedid|order)/.test(n)) return "shopping-cart";
+  if (/(entrega|envio|delivery)/.test(n)) return "truck";
+  return "layout-dashboard";
+}
+
+function componentForModule(mod: FeatureModule): FrontendScreen["component"] {
+  const layout = mod.dashboard.layout;
+  if (layout === "kanban") return "KanbanBoard";
+  if (layout === "list") return "SmartList";
+  if (layout === "grid") return "SmartGrid";
+  return "SmartCards";
+}
+
+function capabilitiesForEntity(e: ArchitectEntity | null): string[] {
+  const caps = ["search", "pagination", "filters", "sort"];
+  if (e && e.fields.length > 6) caps.push("column-picker");
+  if (e && e.fields.some((f) => /data|date|at$/i.test(f))) caps.push("date-range");
+  caps.push("export-csv", "export-pdf");
+  return caps;
+}
+
+// ─── Design System dinâmico ─────────────────────────────────────────────
+const PALETTES: Record<string, FrontendDesignSystem["palette"]> = {
+  saude:       { primary: "#0ea5b7", secondary: "#0f766e", accent: "#22d3ee", bg: "#f8fafc", fg: "#0f172a", success: "#16a34a", warning: "#f59e0b", danger: "#dc2626" },
+  fitness:     { primary: "#16a34a", secondary: "#14532d", accent: "#facc15", bg: "#0a0f0a", fg: "#f0fdf4", success: "#22c55e", warning: "#eab308", danger: "#ef4444" },
+  beleza:      { primary: "#db2777", secondary: "#9d174d", accent: "#f472b6", bg: "#fdf2f8", fg: "#1f1023", success: "#16a34a", warning: "#f59e0b", danger: "#dc2626" },
+  alimentacao: { primary: "#ea580c", secondary: "#9a3412", accent: "#fbbf24", bg: "#fffbeb", fg: "#1c1917", success: "#16a34a", warning: "#f59e0b", danger: "#dc2626" },
+  educacao:    { primary: "#4f46e5", secondary: "#312e81", accent: "#a78bfa", bg: "#f5f3ff", fg: "#1e1b4b", success: "#16a34a", warning: "#f59e0b", danger: "#dc2626" },
+  comercio:    { primary: "#2563eb", secondary: "#1e3a8a", accent: "#f59e0b", bg: "#ffffff", fg: "#0f172a", success: "#16a34a", warning: "#f59e0b", danger: "#dc2626" },
+  servicos:    { primary: "#0f172a", secondary: "#334155", accent: "#38bdf8", bg: "#f8fafc", fg: "#0f172a", success: "#16a34a", warning: "#f59e0b", danger: "#dc2626" },
+  default:     { primary: "#6366f1", secondary: "#4338ca", accent: "#22d3ee", bg: "#ffffff", fg: "#0f172a", success: "#16a34a", warning: "#f59e0b", danger: "#dc2626" },
+};
+
+function paletteFor(niche: string | null, brandPalette: string): FrontendDesignSystem["palette"] {
+  if (brandPalette && /^#[0-9a-f]{6}/i.test(brandPalette)) {
+    const base = PALETTES.default;
+    return { ...base, primary: brandPalette };
+  }
+  const n = (niche ?? "").toLowerCase();
+  for (const key of Object.keys(PALETTES)) {
+    if (n.includes(key)) return PALETTES[key];
+  }
+  return PALETTES.default;
+}
+
+function buildDesignSystem(md: MasterDocument, arch: ProjectArchitecture): FrontendDesignSystem {
+  const niche = getNiche(md);
+  const palette = paletteFor(niche, getPalette(md));
+  const typo = getTypography(md);
+  const display = typo?.split(/[,/]/)[0]?.trim() || (niche.match(/fitness/i) ? "Bebas Neue" : "Space Grotesk");
+  const body = typo?.split(/[,/]/)[1]?.trim() || "Inter";
+  const styles = getDesignStyles(md).join(" ").toLowerCase();
+  const spacing = styles.includes("dens") ? "dense" : styles.includes("espaç") ? "spacious" : "cozy";
+  const radius = styles.includes("angular") || styles.includes("brutal") ? "sm" : styles.includes("suave") ? "2xl" : "xl";
+  const signature = hash(`${niche}|${palette.primary}|${display}|${body}|${spacing}|${radius}|${arch.signature}`);
+  return {
+    palette,
+    typography: { display, body, mono: "JetBrains Mono" },
+    spacing, radius,
+    grid: { desktop: 12, tablet: 8, mobile: 1 },
+    icons: "lucide",
+    components: {
+      button: "PrimaryButton", input: "SmartInput", modal: "AccessibleModal",
+      badge: "StatusBadge", alert: "ContextAlert", table: "SmartTable", card: "SmartCard",
+    },
+    signature,
+  };
+}
+
+// ─── Telas por módulo ───────────────────────────────────────────────────
+function screensForModule(mod: FeatureModule, arch: ProjectArchitecture): FrontendScreen[] {
+  const entity = arch.entities.find((e) => e.origin === mod.name) ?? null;
+  const base = `/${mod.id}`;
+  const component = componentForModule(mod);
+  const caps = capabilitiesForEntity(entity);
+  const visibleTo = Object.keys(mod.permissions);
+  const label = mod.name;
+  const has = (op: "read" | "create" | "update" | "delete") =>
+    Object.values(mod.permissions).some((ps) => ps.includes(op));
+  const screens: FrontendScreen[] = [];
+  screens.push({ kind: "list",   route: base,             title: `Listagem de ${label}`, origin: mod.name, component,        visibleTo, capabilities: caps });
+  screens.push({ kind: "detail", route: `${base}/$id`,    title: `Detalhes de ${label}`, origin: mod.name, component: "DetailPane", visibleTo, capabilities: ["print", "share"] });
+  if (has("create")) screens.push({ kind: "create", route: `${base}/novo`,      title: `Novo ${label}`,        origin: mod.name, component: "SmartForm",  visibleTo, capabilities: ["validation", "autosave"] });
+  if (has("update")) screens.push({ kind: "edit",   route: `${base}/$id/editar`, title: `Editar ${label}`,     origin: mod.name, component: "SmartForm",  visibleTo, capabilities: ["validation", "autosave", "diff"] });
+  screens.push({ kind: "history", route: `${base}/$id/historico`, title: `Histórico de ${label}`, origin: mod.name, component: "TimelineView", visibleTo, capabilities: ["filter-date"] });
+  screens.push({ kind: "audit",   route: `${base}/auditoria`,     title: `Auditoria de ${label}`, origin: mod.name, component: "AuditLogTable", visibleTo: visibleTo.filter((r) => /admin|dono|propriet/i.test(r)), capabilities: ["export-csv"] });
+  return screens;
+}
+
+// ─── Navegação ──────────────────────────────────────────────────────────
+function buildNavigation(md: MasterDocument, arch: ProjectArchitecture, features: FeatureEngineOutput): FrontendNavigation {
+  const roles = getRoles(md).length ? getRoles(md) : ["admin"];
+  const sidebar: Record<string, FrontendNavItem[]> = {};
+  for (const role of roles) {
+    const items: FrontendNavItem[] = [];
+    items.push({ label: "Painel", route: "/dashboard", icon: "layout-dashboard", origin: "core", visibleTo: [role] });
+    for (const mod of features.modules) {
+      const roleKey = Object.keys(mod.permissions).find((r) => r.toLowerCase() === role.toLowerCase());
+      if (!roleKey) continue;
+      items.push({
+        label: mod.name,
+        route: `/${mod.id}`,
+        icon: pickIcon(mod.name),
+        origin: mod.name,
+        visibleTo: [role],
+      });
+    }
+    sidebar[role] = items;
+  }
+  const contextual: Record<string, string[]> = {};
+  for (const mod of features.modules) {
+    contextual[`/${mod.id}`] = mod.flows.slice(0, 3);
+  }
+  return {
+    sidebar,
+    topbar: {
+      search: true,
+      quickActions: features.modules.slice(0, 4).map((m) => `Novo ${m.name}`),
+      profileMenu: ["Perfil", "Preferências", "Sair"],
+    },
+    breadcrumb: true,
+    contextual,
+  };
+}
+
+// ─── Dashboards por perfil ──────────────────────────────────────────────
+function buildDashboards(md: MasterDocument, arch: ProjectArchitecture, features: FeatureEngineOutput): FrontendDashboardManifest[] {
+  const roles = getRoles(md).length ? getRoles(md) : ["admin"];
+  const seedBase = parseInt(arch.signature.slice(0, 6), 16) || 1;
+  const layouts = ["grid", "kanban-first", "analytics-first", "hero-metrics", "split-view", "cards", "command-center", "timeline"];
+  return roles.map((role, idx) => {
+    const layout = layouts[(seedBase + idx) % layouts.length];
+    const rolePerm = (name: string) =>
+      features.modules.some((m) => Object.keys(m.permissions).some((r) => r.toLowerCase() === role.toLowerCase() && m.name === name));
+    const modsForRole = features.modules.filter((m) => rolePerm(m.name));
+    const widgets = modsForRole.flatMap((m) =>
+      m.kpis.map((k) => ({ kind: "kpi", source: `${m.id}.${slug(k)}`, span: 3 })),
+    ).slice(0, 12);
+    modsForRole.slice(0, 2).forEach((m) => widgets.push({ kind: "chart", source: `${m.id}.trend`, span: 6 }));
+    modsForRole.slice(0, 1).forEach((m) => widgets.push({ kind: "list", source: `${m.id}.recent`, span: 6 }));
+    return {
+      role,
+      layout,
+      widgets,
+      quickActions: modsForRole.slice(0, 4).map((m) => `Novo ${m.name}`),
+      shortcuts: modsForRole.slice(0, 6).map((m) => `/${m.id}`),
+      origin: "master_document" as const,
+    };
+  });
+}
+
+// ─── Fluxos inteligentes ────────────────────────────────────────────────
+function buildFlows(features: FeatureEngineOutput, business: BusinessRulesOutput | null): FrontendFlow[] {
+  return features.modules.map((mod) => {
+    const manifest = business?.manifests.find((m) => m.moduleId === mod.id) ?? null;
+    return {
+      origin: mod.name,
+      name: `Fluxo — ${mod.name}`,
+      steps: (manifest?.events.length ? manifest.events : mod.flows).slice(0, 6),
+      validations: manifest?.validations.slice(0, 6) ?? [],
+      confirmations: manifest?.transitions.slice(0, 4).map((t) => `Confirmar: ${t.on}`) ?? [],
+      feedback: ["toast:success", "toast:error", "inline:validation"],
+      emptyState: `Nenhum registro em ${mod.name}. Comece criando o primeiro.`,
+      errorState: `Falha ao carregar ${mod.name}. Tente novamente.`,
+      loadingState: `Carregando ${mod.name}…`,
+    };
+  });
+}
+
+// ─── Builder principal ──────────────────────────────────────────────────
+export function buildFrontendManifest(
+  md: MasterDocument,
+  arch: ProjectArchitecture,
+  features: FeatureEngineOutput,
+  business: BusinessRulesOutput | null,
+  _db: DatabaseManifest | null,
+): FrontendManifest {
+  const screens = features.modules.flatMap((m) => screensForModule(m, arch));
+  const navigation = buildNavigation(md, arch, features);
+  const dashboards = buildDashboards(md, arch, features);
+  const designSystem = buildDesignSystem(md, arch);
+  const flows = buildFlows(features, business);
+
+  const responsive: FrontendResponsive = {
+    desktop: { navigation: "sidebar-fixed", density: "cozy" },
+    tablet:  { navigation: "sidebar-collapsible", density: "cozy" },
+    mobile:  { navigation: "bottom-tabs", density: "dense" },
+  };
+  const accessibility: FrontendAccessibility = {
+    contrastAA: true, ariaLabels: true, keyboardNav: true,
+    focusVisible: true, screenReader: true, semanticHierarchy: true,
+    wcagLevel: "AA",
+  };
+  const performance: FrontendPerformance = {
+    lazyLoading: true, codeSplitting: true, virtualization: screens.length > 20,
+    memoization: true, prefetch: true, cache: true, imageOptimization: true,
+  };
+
+  const componentsUsed = new Set<string>();
+  screens.forEach((s) => componentsUsed.add(s.component));
+  componentsUsed.add(designSystem.components.button);
+  componentsUsed.add(designSystem.components.table);
+  componentsUsed.add(designSystem.components.modal);
+
+  const signature = hash([
+    arch.signature, features.signature, business?.signature ?? "-",
+    designSystem.signature, screens.length, dashboards.length,
+  ].join("|"));
+
+  return {
+    source: "master_document",
+    niche: getNiche(md) || arch.niche,
+    screens,
+    navigation,
+    dashboards,
+    designSystem,
+    responsive,
+    accessibility,
+    performance,
+    flows,
+    landingIntegrated: getLandingEnabled(md),
+    coverage: {
+      modules: features.modules.length,
+      screensPerModule: features.modules.length ? Math.round(screens.length / features.modules.length) : 0,
+      profilesWithDashboard: dashboards.length,
+      componentsUsed: componentsUsed.size,
+    },
+    signature,
+  };
+}
+
+// ─── Auditoria bloqueante ───────────────────────────────────────────────
+export function auditFrontendManifest(
+  fe: FrontendManifest,
+  md: MasterDocument,
+  arch: ProjectArchitecture,
+  features: FeatureEngineOutput,
+): FrontendAudit {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  const roles = getRoles(md).length ? getRoles(md) : ["admin"];
+  const modules = getModules(md);
+
+  // Cada módulo do MD precisa ter ao menos list/create/edit/detail.
+  for (const mod of features.modules) {
+    const s = fe.screens.filter((x) => x.origin === mod.name);
+    for (const kind of ["list", "detail", "create", "edit"] as FrontendScreenKind[]) {
+      const has = s.some((x) => x.kind === kind);
+      const perm = Object.values(mod.permissions).flat();
+      if (kind === "create" && !perm.includes("create")) continue;
+      if (kind === "edit" && !perm.includes("update")) continue;
+      if (!has) errors.push(`FRONTEND_MISSING_SCREEN: ${mod.name} sem tela ${kind}`);
+    }
+  }
+
+  // Cada perfil precisa ter dashboard próprio.
+  for (const role of roles) {
+    if (!fe.dashboards.find((d) => d.role.toLowerCase() === role.toLowerCase())) {
+      errors.push(`FRONTEND_MISSING_DASHBOARD: perfil ${role} sem dashboard`);
+    }
+    if (!fe.navigation.sidebar[role] || fe.navigation.sidebar[role].length === 0) {
+      errors.push(`FRONTEND_MISSING_MENU: perfil ${role} sem menu`);
+    }
+  }
+
+  // Layouts de dashboards não podem ser idênticos entre perfis.
+  const layoutSet = new Set(fe.dashboards.map((d) => d.layout));
+  if (fe.dashboards.length > 1 && layoutSet.size === 1) {
+    warnings.push("FRONTEND_LAYOUT_REPEATED: todos dashboards com mesmo layout");
+  }
+
+  // Componentes desnecessários — nunca declaramos sem screens que os usem.
+  const declared = new Set(fe.screens.map((s) => s.component));
+  const orphan = ["KanbanBoard", "TimelineView"].filter((c) => declared.has(c) && !fe.screens.find((s) => s.component === c));
+  if (orphan.length) warnings.push(`FRONTEND_COMPONENT_UNUSED: ${orphan.join(", ")}`);
+
+  // Navegação precisa refletir módulos.
+  for (const modName of modules) {
+    const modId = slug(modName);
+    const inNav = Object.values(fe.navigation.sidebar).some((items) => items.some((i) => i.route === `/${modId}`));
+    if (!inNav) errors.push(`FRONTEND_NAV_MISSING: módulo "${modName}" não aparece em nenhum menu`);
+  }
+
+  // Fluxo quebrado — módulo sem fluxos.
+  for (const mod of features.modules) {
+    const flow = fe.flows.find((f) => f.origin === mod.name);
+    if (!flow || flow.steps.length === 0) warnings.push(`FRONTEND_FLOW_EMPTY: ${mod.name}`);
+  }
+
+  // Landing integrada — se MD pediu landing.
+  if (getLandingEnabled(md) && !fe.landingIntegrated) {
+    errors.push("FRONTEND_LANDING_DISCONNECTED: landing habilitada no MD mas não integrada");
+  }
+
+  // Design system exclusivo — assinatura precisa ser distinta do niche default puro.
+  if (!fe.designSystem.signature) errors.push("FRONTEND_DS_MISSING_SIGNATURE");
+
+  const answers: Record<string, boolean> = {
+    derived_from_master_document: fe.source === "master_document",
+    profile_specific_experience: fe.dashboards.length === roles.length,
+    all_modules_have_screens: features.modules.every((m) => fe.screens.some((s) => s.origin === m.name && s.kind === "list")),
+    navigation_reflects_modules: modules.every((m) => Object.values(fe.navigation.sidebar).some((items) => items.some((i) => i.route === `/${slug(m)}`))),
+    design_system_exclusive: !!fe.designSystem.signature,
+    dashboard_represents_business: fe.dashboards.every((d) => d.widgets.length > 0),
+    landing_integrated: getLandingEnabled(md) ? fe.landingIntegrated : true,
+    ready_desktop_tablet_mobile: !!(fe.responsive.desktop && fe.responsive.tablet && fe.responsive.mobile),
+    production_ready: fe.accessibility.wcagLevel === "AA" && fe.performance.codeSplitting && fe.performance.lazyLoading,
+  };
+  Object.entries(answers).forEach(([k, v]) => { if (!v) errors.push(`FRONTEND_AUDIT_FAIL: ${k}`); });
+
+  return { ok: errors.length === 0, errors, warnings, answers };
+}

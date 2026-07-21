@@ -57,6 +57,7 @@ export type MasterComplianceCheck = {
     | "security_ok"
     | "originality_ok"
     | "master_document_respected"
+    | "zero_fake_data"
     | "production_ready";
   label: string;
   ok: boolean;

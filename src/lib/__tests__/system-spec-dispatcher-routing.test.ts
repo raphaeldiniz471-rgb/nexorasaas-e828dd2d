@@ -36,7 +36,7 @@ describe("system-spec.functions → dispatcher routing", () => {
 
   it("runSaasPipeline real gera Landing + Auth + Dashboard", async () => {
     const { runSaasPipeline } = await import("../saas-pipeline.server");
-    const out = runSaasPipeline("Crie um SaaS de academia profissional", {});
+    const out = await runSaasPipeline("Crie um SaaS de academia profissional", {});
     const slugs = ((out.spec as { blueprint?: { pages?: Array<{ slug?: string }> } }).blueprint?.pages ?? [])
       .map((p) => p.slug ?? "");
     expect(slugs).toContain("");         // Landing

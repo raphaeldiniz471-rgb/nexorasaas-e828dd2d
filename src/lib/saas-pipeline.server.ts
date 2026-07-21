@@ -363,6 +363,29 @@ export async function runSaasPipeline(
     console.warn("[saas-pipeline] copywriter falhou:", (e as Error).message);
   }
 
+  // Auditoria Mestre de Conformidade — Documento Mestre do briefing vs. spec.
+  try {
+    const { runMasterComplianceAudit } = await import("./master-compliance-audit.server");
+    const audit = await runMasterComplianceAudit(spec, prompt, saasNiche?.slug ?? knowledge.niche ?? null);
+    if (audit.ran) {
+      reports.push({
+        agent: "quality_gate",
+        ok: audit.violations.length === 0,
+        notes: audit.violations.length === 0
+          ? [`MASTER_COMPLIANCE=PASS (nicho=${audit.master?.niche || "?"})`]
+          : [
+              `MASTER_COMPLIANCE=AUTO_CORRECTED (${audit.autoCorrected} correções${audit.landingRewritten ? ", landing reescrita" : ""})`,
+              ...audit.violations.slice(0, 8).map((v) => `${v.area}:${v.path} → ${v.reason}${v.offendingTerm ? ` (${v.offendingTerm})` : ""} [${v.action}]`),
+            ],
+        meta: { audit },
+      });
+    } else {
+      reports.push({ agent: "quality_gate", ok: true, notes: [`MASTER_COMPLIANCE=SKIP (${audit.reason})`] });
+    }
+  } catch (e) {
+    console.warn("[saas-pipeline] master-compliance falhou:", (e as Error).message);
+  }
+
   const feCheck = frontendValidationAgent(spec);
   reports.push(feCheck);
   if (!feCheck.ok) {

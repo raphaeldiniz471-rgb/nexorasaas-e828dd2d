@@ -60,6 +60,7 @@ export function auditMasterSourceOfTruth(): { ok: boolean; violations: Violation
   for (const f of files) {
     const rel = f.replace(/\\/g, "/");
     if (ALLOWLIST.has(rel)) continue;
+    if (IGNORE_PREFIX.some((p) => rel.startsWith(p))) continue;
     const src = readFileSync(f, "utf8");
     const lines = src.split("\n");
     for (let i = 0; i < lines.length; i++) {

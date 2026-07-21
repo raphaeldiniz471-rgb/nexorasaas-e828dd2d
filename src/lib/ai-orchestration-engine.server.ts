@@ -202,7 +202,7 @@ export function buildAIOrchestrationManifest(
     const audience = roles.length ? roles : ["Administrador"];
     const rulesRefs = rules.manifests
       .filter((r) => targetModules.some((m) => m.id === r.moduleId))
-      .flatMap((r) => r.rules.map((rr) => `${r.moduleId}:${rr.id}`));
+      .flatMap((r) => r.rules.map((rr, i) => `${r.moduleId}:${i}:${String(rr).slice(0, 40)}`));
 
     agents.push({
       id: agentId,

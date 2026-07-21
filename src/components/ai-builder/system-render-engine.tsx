@@ -1228,7 +1228,9 @@ function StorefrontExperience({ kind, projectName, niche, goal, entities, pages,
                 <Button variant="outline" className="rounded-full border-border bg-foreground/5 px-6 text-foreground hover:bg-foreground/10">Ver catálogo</Button>
               </div>
             </div>
-            <div className="grid gap-3">{categories.slice(0, 3).map((c, i) => <div key={c} className="rounded-3xl border border-border bg-foreground/[0.06] p-5 backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-foreground/[0.09]"><div className="text-3xl font-semibold" style={{ color: i === 1 ? accent : primary }}>0{i + 1}</div><div className="mt-8 font-medium">{c}</div></div>)}</div>
+            {categories.length > 0 && (
+              <div className="grid gap-3">{categories.slice(0, 3).map((c, i) => <div key={c} className="rounded-3xl border border-border bg-foreground/[0.06] p-5 backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-foreground/[0.09]"><div className="text-3xl font-semibold" style={{ color: i === 1 ? accent : primary }}>0{i + 1}</div><div className="mt-8 font-medium">{c}</div></div>)}</div>
+            )}
           </div>
         </section>
 

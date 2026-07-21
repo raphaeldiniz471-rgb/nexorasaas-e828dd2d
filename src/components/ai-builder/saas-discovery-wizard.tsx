@@ -197,6 +197,7 @@ const AI_FEATURES = [
 const INTEGRATIONS = [
   "Stripe", "Mercado Pago", "Asaas", "WhatsApp", "Google", "Meta",
   "OpenAI", "Supabase", "Firebase", "N8N", "Zapier", "Make",
+];
 const INTEGRATION_FIELDS: Record<string, string[]> = {
   Stripe: ["Publishable Key", "Secret Key", "Webhook Secret", "Ambiente (Teste/Produção)"],
   "Mercado Pago": ["Access Token", "Public Key", "Webhook URL", "Ambiente (Teste/Produção)"],

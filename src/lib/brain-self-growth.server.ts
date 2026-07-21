@@ -59,11 +59,11 @@ export async function brainTrainerTick(brainName: string, count = 5): Promise<nu
     const db = await admin();
     const { data } = await db
       .from("nexora_brain_execution_memory")
-      .select("task, output, quality")
-      .eq("brain_name", brainName)
+      .select("task_ref, decisions, quality")
+      .eq("brain_id", brainName)
       .order("created_at", { ascending: false })
       .limit(20);
-    const rows = (data ?? []) as Array<{ task: string; output: string; quality: number }>;
+    const rows = (data ?? []) as Array<{ task_ref: string | null; decisions: unknown; quality: number }>;
     if (!rows.length) return 0;
     // Gera N variantes sintéticas mutando o task e reindexa como treino.
     let n = 0;
@@ -71,15 +71,14 @@ export async function brainTrainerTick(brainName: string, count = 5): Promise<nu
       const r = rows[i];
       await safe(
         db.from("nexora_brain_execution_memory").insert({
-          brain_name: brainName,
-          task: `[synthetic] ${r.task}`,
-          output: r.output,
+          brain_id: brainName,
+          task_ref: `[synthetic] ${r.task_ref ?? "generic"}`,
           quality: r.quality,
           used_gateway: false,
           confidence: 0.6,
           duration_ms: 0,
-          decisions: { source: "trainer" },
-          improvements: null,
+          decisions: { source: "trainer", parent: r.decisions ?? null },
+          improvements: [],
         }),
         null,
       );

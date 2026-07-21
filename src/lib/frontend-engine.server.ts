@@ -21,6 +21,7 @@ import {
   getName, getNiche, getGoal, getAudience, getModules, getRoles,
   getPalette, getTypography, getDesignStyles, getLandingEnabled,
 } from "./master-document-accessors";
+import { deriveDashboardIntelligence, intelligenceByModule } from "./dashboard-intelligence.server";
 
 // ─── Tipos públicos ─────────────────────────────────────────────────────
 export type FrontendScreenKind =

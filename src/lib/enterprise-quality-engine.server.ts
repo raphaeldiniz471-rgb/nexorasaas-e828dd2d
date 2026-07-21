@@ -486,6 +486,7 @@ export function buildQualityManifest(input: {
     errors,
     warnings,
     signature,
+    premiumLanding,
   };
 }
 

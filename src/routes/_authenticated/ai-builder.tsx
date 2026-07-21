@@ -1593,18 +1593,33 @@ export function BuilderPage() {
           </button>
         </div>
       )}
-      <BriefingWizard
-        open={wizardOpen}
-        prompt={wizardPrompt}
-        loading={sending}
-        onClose={() => { tracePreview("BriefingWizard:close", { projectId: activeId, mobilePane }); setWizardOpen(false); }}
-        onFinish={async (briefing) => {
-          tracePreview("BriefingWizard:finish", { projectId: activeId, mobilePane });
-          setWizardOpen(false);
-          await runSend(`${wizardPrompt}${briefing}`, inferPipelineCategory(wizardPrompt));
-          setWizardPrompt("");
-        }}
-      />
+      {inferPipelineCategory(wizardPrompt) === "saas" ? (
+        <SaasDiscoveryWizard
+          open={wizardOpen}
+          prompt={wizardPrompt}
+          loading={sending}
+          onClose={() => { tracePreview("SaasDiscoveryWizard:close", { projectId: activeId, mobilePane }); setWizardOpen(false); }}
+          onFinish={async (briefing) => {
+            tracePreview("SaasDiscoveryWizard:finish", { projectId: activeId, mobilePane });
+            setWizardOpen(false);
+            await runSend(`${wizardPrompt}${briefing}`, "saas");
+            setWizardPrompt("");
+          }}
+        />
+      ) : (
+        <BriefingWizard
+          open={wizardOpen}
+          prompt={wizardPrompt}
+          loading={sending}
+          onClose={() => { tracePreview("BriefingWizard:close", { projectId: activeId, mobilePane }); setWizardOpen(false); }}
+          onFinish={async (briefing) => {
+            tracePreview("BriefingWizard:finish", { projectId: activeId, mobilePane });
+            setWizardOpen(false);
+            await runSend(`${wizardPrompt}${briefing}`, inferPipelineCategory(wizardPrompt));
+            setWizardPrompt("");
+          }}
+        />
+      )}
       {categoryGate.open && (
         <div className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm grid place-items-center p-4">
           <div className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[#0a0b1c] p-6 space-y-4">

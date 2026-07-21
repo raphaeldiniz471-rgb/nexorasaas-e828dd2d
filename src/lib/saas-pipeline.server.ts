@@ -281,8 +281,15 @@ export async function runSaasPipeline(
   reports.push({ agent: "orchestrator", ok: true, notes: ["prompt recebido"] });
   reports.push({ agent: "classifier", ok: true, notes: ["intent=saas"] });
 
-  const knowledge = nicheKnowledgeAgent(prompt);
-  const brainBlueprint = getSaasBrainBlueprint(knowledge.niche ?? null);
+  // FONTE DA VERDADE: Documento Mestre já persistido e injetado em spec.masterDocument.
+  // A partir daqui, nicho/nome vêm do MD quando disponível; prompt é apenas registro.
+  const specIn = (initialSpec ?? {}) as Record<string, unknown>;
+  const md = extractMasterDocument(specIn);
+  const mdNiche = md ? getMdNiche(md) : "";
+  const mdName = md ? getMdName(md) : "";
+
+  const knowledge = nicheKnowledgeAgent(mdNiche || prompt);
+  const brainBlueprint = getSaasBrainBlueprint(mdNiche || knowledge.niche || null);
 
   // Banco Inteligente de Referências Visuais — consulta como inspiração (nunca copiar).
   let visualReferences: unknown[] = [];
@@ -290,8 +297,8 @@ export async function runSaasPipeline(
   try {
     const mod = await import("./visual-reference-bank.server");
     const [dash, landing] = await Promise.all([
-      mod.findReferences({ niche: knowledge.niche ?? null, category: "dashboard", limit: 4 }),
-      mod.findReferences({ niche: knowledge.niche ?? null, category: "landing", limit: 3 }),
+      mod.findReferences({ niche: mdNiche || knowledge.niche || null, category: "dashboard", limit: 4 }),
+      mod.findReferences({ niche: mdNiche || knowledge.niche || null, category: "landing", limit: 3 }),
     ]);
     visualReferences = [...dash, ...landing];
     referenceBriefing = mod.buildReferenceBriefing([...dash, ...landing]);

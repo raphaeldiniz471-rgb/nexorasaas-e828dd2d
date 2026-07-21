@@ -120,6 +120,8 @@ const EMPTY: Answers = {
   dbFeatures: [],
   aiFeatures: [],
   integrations: [],
+  integrationConfigs: {},
+  roleAuthConfigs: {},
 };
 
 // ---------------------------------------------------------------------------

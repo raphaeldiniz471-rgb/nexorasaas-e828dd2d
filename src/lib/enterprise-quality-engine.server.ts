@@ -86,7 +86,7 @@ function auditSecurity(
 ): QualityCheck[] {
   const out: QualityCheck[] = [];
   const authRequired = !!md;
-  const authMethods = (md?.access?.authMethods || []) as string[];
+  const authMethods = (md?.users?.logins || []) as string[];
 
   out.push(check(
     "sec.auth",
@@ -98,7 +98,7 @@ function auditSecurity(
     "Definir pelo menos 1 método de autenticação no Documento Mestre.",
   ));
 
-  const roles = (md?.access?.roles || []) as unknown[];
+  const roles = (md?.users?.profiles || []) as unknown[];
   out.push(check(
     "sec.authz",
     "security",

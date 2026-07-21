@@ -1355,7 +1355,7 @@ function SectionRenderer(p: RendererProps) {
     return <KpiGrid section={section} entities={p.entities} records={p.records} primary={p.primary} accent={p.accent} />;
 
   if (/^chart-(line|area)/.test(kind))
-    return <ChartLine section={section} primary={p.primary} accent={p.accent} />;
+    return <ChartLine section={section} entities={p.entities} records={p.records} primary={p.primary} accent={p.accent} />;
   if (/^chart-(bar|column|hist)/.test(kind))
     return <ChartBar section={section} entities={p.entities} records={p.records} primary={p.primary} />;
   if (/^chart-(donut|pie)/.test(kind))

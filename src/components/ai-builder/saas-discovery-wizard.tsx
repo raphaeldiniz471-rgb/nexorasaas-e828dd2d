@@ -197,10 +197,31 @@ const AI_FEATURES = [
 const INTEGRATIONS = [
   "Stripe", "Mercado Pago", "Asaas", "WhatsApp", "Google", "Meta",
   "OpenAI", "Supabase", "Firebase", "N8N", "Zapier", "Make",
+const INTEGRATION_FIELDS: Record<string, string[]> = {
+  Stripe: ["Publishable Key", "Secret Key", "Webhook Secret", "Ambiente (Teste/Produção)"],
+  "Mercado Pago": ["Access Token", "Public Key", "Webhook URL", "Ambiente (Teste/Produção)"],
+  Asaas: ["API Key", "Webhook URL", "Ambiente (Teste/Produção)"],
+  WhatsApp: ["Phone Number ID", "Access Token", "Verify Token", "Webhook URL"],
+  Google: ["Client ID", "Client Secret", "Redirect URI"],
+  Meta: ["App ID", "App Secret", "Access Token"],
+  OpenAI: ["API Key", "Organization ID (opcional)"],
+  Supabase: ["Project URL", "Anon Key", "Service Role Key"],
+  Firebase: ["API Key", "Project ID", "App ID"],
+  N8N: ["Base URL", "API Key", "Webhook URL"],
+  Zapier: ["Webhook URL", "API Key"],
+  Make: ["Webhook URL", "API Key"],
+};
+
+const LOGIN_METHODS = [
+  "E-mail e Senha",
+  "Usuário e Senha",
+  "CPF e Senha",
+  "CNPJ e Senha",
+  "Telefone e Código",
+  "Login Social",
+  "Outro",
 ];
 
-// ---------------------------------------------------------------------------
-// Etapas
 // ---------------------------------------------------------------------------
 
 type StepDef = {

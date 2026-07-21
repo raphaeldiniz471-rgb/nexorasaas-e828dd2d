@@ -245,13 +245,11 @@ export async function findReferences(params: {
   // Marcar uso (fire-and-forget)
   const ids = diverse.slice(0, limit).map((r) => r.id);
   if (ids.length) {
-    void supabaseAdmin.rpc("noop_touch_vref").then(() => {}).catch(() => {});
     void supabaseAdmin
       .from("nexora_visual_references")
-      .update({ usage_count: (undefined as unknown as number), last_used_at: new Date().toISOString() })
+      .update({ last_used_at: new Date().toISOString() })
       .in("id", ids)
-      // usage_count incrementado via SQL (não conseguimos +1 direto no client-js sem rpc)
-      .then(() => {}, () => {});
+      .then(() => undefined, () => undefined);
   }
   return diverse.slice(0, limit);
 }

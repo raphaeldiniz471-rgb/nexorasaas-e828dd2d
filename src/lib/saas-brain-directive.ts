@@ -341,6 +341,21 @@ export const SAAS_BRAIN_RULES: SaasBrainRule[] = [
       "Sistemas escaláveis, organizados, modernos e profissionais — comparáveis aos melhores SaaS comerciais do mercado.",
     ],
   },
+  {
+    id: "landing_composition",
+    role: "REGRA PERMANENTE — Landing Page é UI real, nunca banner. Componentes reais organizados em grids modernos.",
+    rules: [
+      "PROIBIDO montar Landing/Hero como banner: fotografia ocupando todo o fundo com texto sobreposto. Imagem NUNCA é background do Hero.",
+      "Hero é uma ARQUITETURA de layout composta por componentes reais: logo, menu, badge, headline, subheadline, CTA primário e secundário, benefícios rápidos, estatísticas, cards informativos, mockup do sistema, imagens do nicho, elementos flutuantes.",
+      "A imagem tem seu PRÓPRIO espaço no grid (coluna própria, card próprio, mockup próprio) — nunca é véu do texto. Overlays escuros sobre a imagem apenas dentro do seu card, jamais cobrindo o texto principal.",
+      "Mockup do sistema COMPLEMENTA elementos do nicho — nunca os substitui. Ex.: academia = pessoas treinando + telas do sistema; clínica = consultório + telas; mercado = corredores/produtos + PDV; pet shop = animais + agenda.",
+      "Layouts variáveis por seed determinística do projeto: split-left (texto esq/imagem dir), split-right, centered com mockup abaixo, editorial com stats em faixa, split assimétrico 60/40, minimalista com mockup flutuante, stack com cards ao redor do mockup. Duas landings jamais devem ter a mesma disposição.",
+      "Profundidade obrigatória: white space generoso, gradientes suaves, sombras, blur, bordas 2xl/3xl, glassmorphism onde faz sentido, cards elevados, floating chips com stats/badges/logos, divisores modernos.",
+      "Auditoria visual bloqueante antes de aprovar o Hero: 1) texto integrado à página? 2) parece site real? 3) componentes organizados em grid? 4) imagem em espaço próprio? 5) hierarquia visual clara? 6) equilíbrio texto/imagem? 7) leitura confortável? 8) nicho reconhecível de imediato? 9) qualidade de agência? 10) parece INTERFACE, não banner? Qualquer NÃO → reconstruir.",
+      "Referências de qualidade: Apple, Stripe, Linear, Framer, OpenAI, Notion. Nunca sites de baixo padrão com imagem cheia + texto por cima.",
+      "Nenhum SaaS pode reutilizar exatamente a mesma organização de Hero, mesmas seções em mesma ordem, mesmas posições de CTA/imagem/cards de outro projeto — variar automaticamente por seed do projectId.",
+    ],
+  },
 ];
 
 /** Diretriz textual injetável em prompts/manifestos do cérebro SaaS. */

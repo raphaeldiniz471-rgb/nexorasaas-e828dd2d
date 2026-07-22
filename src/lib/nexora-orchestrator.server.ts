@@ -33,6 +33,7 @@ export type BrainStage =
   | "ai_orchestration"
   | "enterprise_quality"
   | "originality"
+  | "role_experience"
   | "master_compliance"
   | "auto_repair"
   | "reaudit"
@@ -59,6 +60,7 @@ export type MasterComplianceCheck = {
     | "originality_ok"
     | "master_document_respected"
     | "zero_fake_data"
+    | "role_experience_ok"
     | "production_ready";
   label: string;
   ok: boolean;
@@ -96,6 +98,7 @@ const AGENT_TO_STAGE: Record<string, BrainStage> = {
   database: "database",
   integration: "backend",
   dashboard: "ux",
+  role_experience: "role_experience",
   runtime_testing: "reaudit",
 };
 
@@ -115,7 +118,8 @@ const STAGE_DEPS: Record<BrainStage, BrainStage[]> = {
   ai_orchestration: ["copywriter"],
   enterprise_quality: ["ai_orchestration"],
   originality: ["enterprise_quality"],
-  master_compliance: ["originality"],
+  role_experience: ["originality"],
+  master_compliance: ["role_experience"],
   auto_repair: ["master_compliance"],
   reaudit: ["auto_repair"],
   delivery: ["reaudit"],
@@ -159,7 +163,10 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const mdOk = !!md;
   const fakeData = assertNoSyntheticRecords(outcome.spec);
   const zeroFakeOk = fakeData.status === "PASS";
-  const productionOk = outcome.status === "APPROVED" && zeroFakeOk;
+  const roleExpReport = outcome.reports.find((r) => r.agent === "role_experience");
+  const roleExpAuditMeta = roleExpReport?.meta as { audit?: { ok?: boolean; findings?: unknown[] } } | undefined;
+  const roleExpOk = roleExpReport ? roleExpReport.ok && roleExpAuditMeta?.audit?.ok !== false : false;
+  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk;
 
   return [
     { key: "modules_complete", label: "Todos módulos completos", ok: modulesOk, reason: modulesOk ? undefined : "feature_engine vazio" },
@@ -171,7 +178,8 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
     { key: "originality_ok", label: "Originalidade validada", ok: originalityOk, reason: originalityOk ? undefined : "similaridade acima do limite" },
     { key: "master_document_respected", label: "Documento Mestre 100% respeitado", ok: mdOk, reason: mdOk ? undefined : "MD ausente" },
     { key: "zero_fake_data", label: "Zero Fake Data Gate", ok: zeroFakeOk, reason: zeroFakeOk ? undefined : `${fakeData.message} (${fakeData.violations.slice(0, 3).map((v) => v.path).join(", ")})` },
-    { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? (!zeroFakeOk ? fakeData.message : "pipeline bloqueado")) },
+    { key: "role_experience_ok", label: "Experiência por perfil (RoleExperienceManifest)", ok: roleExpOk, reason: roleExpOk ? undefined : "RoleExperienceManifest ausente ou reprovado" },
+    { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? (!zeroFakeOk ? fakeData.message : !roleExpOk ? "role_experience reprovado" : "pipeline bloqueado")) },
   ];
 }
 

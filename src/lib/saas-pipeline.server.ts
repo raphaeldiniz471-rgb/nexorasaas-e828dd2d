@@ -687,6 +687,37 @@ export async function runSaasPipeline(
   spec = frontendAgent(spec, knowledge);
   reports.push({ agent: "frontend", ok: true, notes: ["composeUI aplicado (M→A→P)"] });
 
+  // Role Experience — Render/Materialization Audit (bloqueante).
+  try {
+    const { auditRoleExperienceRender } = await import("./role-experience-render-audit.server");
+    const rr = auditRoleExperienceRender(spec as never);
+    reports.push({
+      agent: "role_experience",
+      ok: rr.ok,
+      notes: [
+        `render_audit=${rr.ok ? "PASS" : "FAIL"} legacy=${rr.legacy} roles=${rr.roles.length}`,
+        ...rr.findings.slice(0, 6).map((f) => `${f.severity}:${f.id} ${f.message}`),
+      ],
+      meta: { renderAudit: rr },
+    });
+    // Bloqueia entrega quando existem manifests mas não foram materializados.
+    if (!rr.ok && !rr.legacy) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "ROLE_EXPERIENCE_RENDER_FAILED",
+        intent: "saas",
+        strategy,
+        blueprint,
+        spec,
+        reports,
+        gate: { ok: false, errors: rr.findings.map((f) => `${f.id}:${f.message}`) },
+      };
+    }
+  } catch (e) {
+    console.warn("[saas-pipeline] role-experience-render-audit falhou:", (e as Error).message);
+  }
+
+
   // Copywriter Inteligente da Landing — reescreve copy usando o briefing do Wizard.
   try {
     const { rewriteLandingWithCopywriter } = await import("./saas-landing-copywriter.server");

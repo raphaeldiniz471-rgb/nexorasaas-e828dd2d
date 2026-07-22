@@ -11,6 +11,7 @@ import type { SystemSpec } from "./system-spec.server";
 import type { Blueprint, BlueprintPage } from "./system-blueprint.server";
 import type { NichePack } from "./niche-library.server";
 import type { FrontendDashboardManifest, FrontendManifest } from "./frontend-engine.server";
+import type { RoleExperienceManifest } from "./role-experience-engine.server";
 import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-blueprints";
 import { pickNicheImages } from "./site-image-search.server";
 import { generateNicheTestimonials } from "./testimonials-generator";
@@ -139,6 +140,120 @@ function applyNavigationFromManifest(
   // Referências para o compilador não reclamar de vars não usadas em specs sem entidades.
   void spec;
 }
+
+/**
+ * ROLE EXPERIENCE MATERIALIZATION — quando `spec.roleExperiences` existe,
+ * ele é a FONTE OFICIAL da experiência por perfil. Materializa em blueprint
+ * pages/navigation namespaced por role (`/${roleSlug}/...`) com meta
+ * rastreável (role, sourceRoleExperience, sourceModule, sourceFeature,
+ * sourceRule). O FrontendManifest passa a ser fonte intermediária.
+ *
+ * Idempotente: só cria pages/nav ainda inexistentes. Nunca sobrescreve
+ * páginas já materializadas pela IA.
+ */
+function applyRoleExperiences(
+  manifests: RoleExperienceManifest[] | undefined,
+  pages: BlueprintPage[],
+  bySlug: Map<string, BlueprintPage>,
+  nav: Array<{ label: string; route: string; group?: string }>,
+  navSlugs: Set<string>,
+  entities: string[],
+  norm: (s: string) => string,
+): { rolesMaterialized: string[]; pagesAdded: number; navAdded: number } {
+  if (!manifests || !manifests.length) return { rolesMaterialized: [], pagesAdded: 0, navAdded: 0 };
+  let pagesAdded = 0;
+  let navAdded = 0;
+  const materialized: string[] = [];
+
+  const humanize = (s: string) =>
+    (s || "").replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
+
+  for (const m of manifests) {
+    const roleSlug = m.slug || "role";
+    materialized.push(m.role);
+
+    // 1) Dashboard exclusivo do perfil (nunca compartilhado).
+    const dashSlug = `${roleSlug}/dashboard`;
+    if (!bySlug.has(norm(dashSlug))) {
+      const dashSections = m.dashboard && (m.dashboard.widgets?.length ?? 0) > 0
+        ? dashboardFromManifest(m.dashboard, null, entities)
+        : [];
+      const dashPage: BlueprintPage = {
+        slug: dashSlug,
+        title: `Painel · ${humanize(m.role)}`,
+        type: "dashboard",
+        module: entities[0],
+        sections: dashSections as BlueprintPage["sections"],
+        meta: {
+          role: m.role,
+          roleSlug,
+          sourceRoleExperience: m.role,
+          origin: m.dashboard?.origin ?? "role_experience_engine",
+          justification: m.dashboard?.justification,
+          signature: m.signature,
+        },
+      };
+      pages.push(dashPage);
+      bySlug.set(norm(dashSlug), dashPage);
+      pagesAdded++;
+    }
+    if (!navSlugs.has(norm(dashSlug))) {
+      nav.push({ label: `Painel · ${humanize(m.role)}`, route: `/${dashSlug}`, group: m.role });
+      navSlugs.add(norm(dashSlug));
+      navAdded++;
+    }
+
+    // 2) Páginas exclusivas do perfil.
+    for (const p of m.pages) {
+      const slug = norm(p.route);
+      if (!slug) continue;
+      if (!bySlug.has(slug)) {
+        const kind = (p.kind || "").toLowerCase();
+        const type: BlueprintPage["type"] =
+          kind === "dashboard" ? "dashboard"
+          : kind === "form" || kind === "wizard" ? "form"
+          : kind === "detail" ? "detail"
+          : kind === "settings" ? "settings"
+          : kind === "report" ? "report"
+          : "list";
+        const modId = (p.sourceModule ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+        const entity = entities.find((e) => e.toLowerCase().replace(/[^a-z0-9]+/g, "").includes(modId)) ?? entities[0];
+        const synth: BlueprintPage = {
+          slug: p.route.replace(/^\/+/, ""),
+          title: p.title,
+          type,
+          module: entity,
+          sections: [],
+          meta: {
+            role: m.role,
+            roleSlug,
+            sourceRoleExperience: m.role,
+            sourceModule: p.sourceModule,
+            sourceFeature: p.sourceFeature,
+            sourceRule: p.sourceRule,
+            origin: p.origin,
+            justification: p.justification,
+          },
+        };
+        pages.push(synth);
+        bySlug.set(slug, synth);
+        pagesAdded++;
+      }
+    }
+
+    // 3) Navegação exclusiva do perfil (agrupada por role).
+    for (const n of m.navigation) {
+      const slug = norm(n.route);
+      if (!slug || navSlugs.has(slug)) continue;
+      nav.push({ label: n.label, route: n.route, group: m.role });
+      navSlugs.add(slug);
+      navAdded++;
+    }
+  }
+
+  return { rolesMaterialized: materialized, pagesAdded, navAdded };
+}
+
 
 
 
@@ -436,6 +551,29 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   const navSlugs = new Set(nav.map((n) => norm((n as { route?: string }).route || (n as { label?: string }).label || "")));
 
   applyNavigationFromManifest(frontend, spec, pages, bySlug, navSlugs, nav, entities, norm);
+
+  // ROLE EXPERIENCE — quando existir, é a FONTE OFICIAL da experiência por
+  // perfil (namespaced `/${roleSlug}/...`). FrontendManifest fica como fonte
+  // intermediária. Sem RoleExperienceManifest, mantém-se o fallback legado.
+  const roleExperiences = (spec as unknown as { roleExperiences?: RoleExperienceManifest[] }).roleExperiences;
+  const roleReport = applyRoleExperiences(roleExperiences, pages, bySlug, nav, navSlugs, entities, norm);
+  if (roleReport.rolesMaterialized.length) {
+    console.log(`[role-experience] composeUI :: roles=[${roleReport.rolesMaterialized.join(",")}] pagesAdded=${roleReport.pagesAdded} navAdded=${roleReport.navAdded}`);
+    (spec as unknown as { roleExperienceMaterialization?: unknown }).roleExperienceMaterialization = {
+      status: "MATERIALIZED",
+      roles: roleReport.rolesMaterialized,
+      pagesAdded: roleReport.pagesAdded,
+      navAdded: roleReport.navAdded,
+    };
+  } else {
+    (spec as unknown as { roleExperienceMaterialization?: unknown }).roleExperienceMaterialization = {
+      status: "FALLBACK_FRONTEND_MANIFEST",
+      roles: [],
+      pagesAdded: 0,
+      navAdded: 0,
+    };
+  }
+
   spec.navigation = nav;
 
 

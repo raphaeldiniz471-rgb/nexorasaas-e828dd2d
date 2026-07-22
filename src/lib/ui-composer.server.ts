@@ -344,11 +344,13 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     ];
   if (t === "dashboard" || slug === "dashboard" || slug === "painel") {
     // FrontendManifest é a ÚNICA fonte de verdade quando disponível.
-    // Sem manifest (pipelines legados/não-SaaS), usa fallback por categoria.
+    // Sem manifest, fallback é derivado do contexto real (módulos + entidades),
+    // nunca de templates fixos por categoria ou de niche.dashboardMetrics.
     if (frontendDashboard && (frontendDashboard.widgets?.length ?? 0) > 0) {
       return dashboardFromManifest(frontendDashboard, niche ?? null, entities);
     }
-    return dashboardByCategory(category, entities, niche);
+    void category;
+    return dashboardFromContext(entities, modules, niche);
   }
 
   if (t === "list" || slug === "notifications" || slug === "notificacoes")

@@ -33,6 +33,7 @@ import { buildBusinessManifests, auditBusinessRules, type BusinessRulesOutput } 
 import { buildDatabaseManifest, auditDatabaseManifest, type DatabaseManifest } from "./database-engine.server";
 import { buildFrontendManifest, auditFrontendManifest, type FrontendManifest } from "./frontend-engine.server";
 import { buildAIOrchestrationManifest, auditAIOrchestration, type AIOrchestrationManifest } from "./ai-orchestration-engine.server";
+import { buildRoleExperienceManifests, auditRoleExperienceManifests, type RoleExperienceManifest } from "./role-experience-engine.server";
 import { buildQualityManifest, type QualityManifest } from "./enterprise-quality-engine.server";
 import { runOriginalityAudit } from "./originality-audit.server";
 

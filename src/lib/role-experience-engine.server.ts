@@ -1,0 +1,569 @@
+/**
+ * NEXORA — ROLE EXPERIENCE MANIFEST ENGINE.
+ *
+ * Transforma cada perfil descoberto no Documento Mestre em uma
+ * experiência INDEPENDENTE (dashboard, navegação, menus, páginas, KPIs,
+ * widgets, ações, atalhos, fluxos, onboarding, empty states, notificações,
+ * ajuda contextual, jornada e layout). Nenhuma decisão é compartilhada
+ * entre perfis: cada `RoleExperienceManifest` é construído do zero, com
+ * rastreabilidade completa (`origin`, `justification`, `sourceModule`,
+ * `sourceRule`, `sourceFeature`, `traceability`).
+ *
+ * Entradas: MasterDocument + FeatureEngineOutput + BusinessRulesOutput
+ *           + DashboardIntelligence + FrontendManifest.
+ * Saída:    RoleExperienceManifest[] (1 por perfil descoberto no MD).
+ *
+ * Regras obrigatórias:
+ *   - Nunca assumir perfis fixos (Admin/User/Owner). Sempre derivar do MD.
+ *   - Nunca depender do nicho, templates ou listas hardcoded.
+ *   - Cada item precisa apontar para sua origem (regra, feature, módulo).
+ *   - Auditoria bloqueia entregas com manifests duplicados/compartilhados.
+ */
+import type { MasterDocument } from "./master-document.server";
+import type { FeatureEngineOutput, FeatureModule } from "./feature-engine.server";
+import type { BusinessRulesOutput, BusinessManifest } from "./business-rules-engine.server";
+import type { FrontendManifest, FrontendDashboardManifest, FrontendNavItem, FrontendScreen } from "./frontend-engine.server";
+import {
+  deriveDashboardIntelligence,
+  intelligenceByModule,
+  type DashboardIntelligence,
+} from "./dashboard-intelligence.server";
+import { getRoles, getName, getNiche } from "./master-document-accessors";
+
+// ─── Tipos ──────────────────────────────────────────────────────────────
+export type RoleExperienceTrace = {
+  origin: string;
+  justification: string;
+  sourceModule?: string;
+  sourceRule?: string;
+  sourceFeature?: string;
+  traceability: string[];
+};
+
+export type RoleExperienceItem<T extends Record<string, unknown> = Record<string, unknown>> =
+  T & RoleExperienceTrace;
+
+export type RoleExperienceManifest = {
+  role: string;
+  slug: string;
+  signature: string;
+  dashboard: FrontendDashboardManifest & RoleExperienceTrace;
+  navigation: RoleExperienceItem<{ label: string; route: string; icon: string }>[];
+  menus: RoleExperienceItem<{ group: string; items: string[] }>[];
+  pages: RoleExperienceItem<{ route: string; title: string; kind: FrontendScreen["kind"]; component: string }>[];
+  kpis: RoleExperienceItem<{ label: string; source: string; severity?: string }>[];
+  widgets: RoleExperienceItem<{ kind: string; source: string; label?: string; span: number }>[];
+  quickActions: RoleExperienceItem<{ label: string }>[];
+  shortcuts: RoleExperienceItem<{ route: string }>[];
+  flows: RoleExperienceItem<{ name: string; steps: string[] }>[];
+  onboarding: RoleExperienceItem<{ steps: string[] }>;
+  emptyStates: RoleExperienceItem<{ scope: string; message: string }>[];
+  notifications: RoleExperienceItem<{ event: string; channel: string }>[];
+  contextualHelp: RoleExperienceItem<{ scope: string; hint: string }>[];
+  journey: RoleExperienceItem<{ step: string }>[];
+  layout: RoleExperienceItem<{ shell: string; density: string }>;
+};
+
+export type RoleExperienceAudit = {
+  ok: boolean;
+  score: number;
+  findings: Array<{
+    role?: string;
+    id: string;
+    severity: "critical" | "high" | "medium" | "low";
+    message: string;
+  }>;
+  recommendations: string[];
+};
+
+// ─── Utils ──────────────────────────────────────────────────────────────
+const slug = (s: string) =>
+  s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+function hash(s: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(16);
+}
+
+function trace(input: Partial<RoleExperienceTrace> & { origin: string; justification: string }): RoleExperienceTrace {
+  return {
+    origin: input.origin,
+    justification: input.justification,
+    sourceModule: input.sourceModule,
+    sourceRule: input.sourceRule,
+    sourceFeature: input.sourceFeature,
+    traceability: input.traceability ?? [],
+  };
+}
+
+function roleHasModule(mod: FeatureModule, role: string): boolean {
+  return Object.keys(mod.permissions).some((r) => r.toLowerCase() === role.toLowerCase());
+}
+
+// ─── Builder individual por perfil ──────────────────────────────────────
+function buildForRole(
+  role: string,
+  md: MasterDocument,
+  features: FeatureEngineOutput,
+  business: BusinessRulesOutput | null,
+  intelById: Record<string, DashboardIntelligence>,
+  fe: FrontendManifest,
+  seed: number,
+): RoleExperienceManifest {
+  const roleSlug = slug(role) || "role";
+  const modsForRole = features.modules.filter((m) => roleHasModule(m, role));
+
+  const layoutPool = ["sidebar-fixed", "sidebar-collapsible", "command-center", "split-view", "hero-metrics", "kanban-first", "analytics-first", "timeline"];
+  const densityPool = ["cozy", "dense", "spacious"];
+  const layoutIdx = (seed + roleSlug.length) % layoutPool.length;
+  const densityIdx = (seed + roleSlug.charCodeAt(0)) % densityPool.length;
+
+  // Dashboard próprio (nunca reaproveitado do FrontendManifest).
+  const widgets: RoleExperienceManifest["widgets"] = [];
+  const kpis: RoleExperienceManifest["kpis"] = [];
+  const quickActions: RoleExperienceManifest["quickActions"] = [];
+  const shortcuts: RoleExperienceManifest["shortcuts"] = [];
+  const flows: RoleExperienceManifest["flows"] = [];
+  const emptyStates: RoleExperienceManifest["emptyStates"] = [];
+  const notifications: RoleExperienceManifest["notifications"] = [];
+  const contextualHelp: RoleExperienceManifest["contextualHelp"] = [];
+  const menus: RoleExperienceManifest["menus"] = [];
+  const navigation: RoleExperienceManifest["navigation"] = [];
+  const pages: RoleExperienceManifest["pages"] = [];
+  const dashboardAlerts: FrontendDashboardManifest["alerts"] = [];
+  const dashboardIndicators: FrontendDashboardManifest["indicators"] = [];
+  const dashboardQuickActions = new Set<string>();
+
+  navigation.push({
+    label: "Painel",
+    route: `/${roleSlug}/dashboard`,
+    icon: "layout-dashboard",
+    ...trace({
+      origin: "role_experience_engine",
+      justification: `Ponto de entrada exclusivo do perfil ${role}.`,
+      traceability: ["master_document.users.profiles", `role=${role}`],
+    }),
+  });
+
+  for (const mod of modsForRole) {
+    const perms = mod.permissions[role] || mod.permissions[Object.keys(mod.permissions).find((k) => k.toLowerCase() === role.toLowerCase()) ?? ""] || [];
+    const di = intelById[mod.id];
+    const manifest: BusinessManifest | undefined = business?.manifests.find((m) => m.moduleId === mod.id);
+    const modTrace: RoleExperienceTrace = trace({
+      origin: "feature_engine",
+      justification: `Módulo "${mod.name}" declarado para o perfil ${role}.`,
+      sourceModule: mod.id,
+      sourceFeature: mod.name,
+      traceability: [`master_document.features.modules[${mod.name}]`, `permissions.${role}=${perms.join("|")}`],
+    });
+
+    // Navegação exclusiva por perfil (rota namespaced).
+    navigation.push({
+      label: mod.name,
+      route: `/${roleSlug}/${mod.id}`,
+      icon: "circle-dot",
+      ...modTrace,
+    });
+
+    // Menus agrupam telas do módulo para o perfil.
+    const scopedScreens = fe.screens
+      .filter((s) => s.origin === mod.name && s.visibleTo.some((v) => v.toLowerCase() === role.toLowerCase()));
+    menus.push({
+      group: mod.name,
+      items: scopedScreens.map((s) => s.title),
+      ...trace({
+        ...modTrace,
+        justification: `Menu do módulo "${mod.name}" para ${role} (${scopedScreens.length} tela(s) visível(is)).`,
+      }),
+    });
+
+    // Páginas próprias (não reaproveitar screens de outro role).
+    for (const s of scopedScreens) {
+      pages.push({
+        route: s.route.replace(/^\//, `/${roleSlug}/`),
+        title: s.title,
+        kind: s.kind,
+        component: s.component,
+        ...trace({
+          ...modTrace,
+          justification: `Tela "${s.title}" (${s.kind}) do módulo ${mod.name} para ${role}.`,
+        }),
+      });
+    }
+
+    // KPIs — apenas os do módulo permitido ao perfil.
+    if (di) {
+      for (const k of di.kpis) {
+        kpis.push({
+          label: k.label,
+          source: k.source,
+          ...trace({
+            origin: k.businessRule ? "business_rules" : "feature_engine",
+            justification: k.justification,
+            sourceModule: mod.id,
+            sourceRule: k.businessRule,
+            sourceFeature: mod.name,
+            traceability: [`module=${mod.id}`, `kpi=${k.source}`],
+          }),
+        });
+        widgets.push({
+          kind: "kpi",
+          source: k.source,
+          label: k.label,
+          span: 3,
+          ...trace({
+            origin: k.businessRule ? "business_rules" : "feature_engine",
+            justification: k.justification,
+            sourceModule: mod.id,
+            sourceRule: k.businessRule,
+            sourceFeature: mod.name,
+            traceability: [`role=${role}`, `module=${mod.id}`, `widget=kpi`],
+          }),
+        });
+      }
+
+      const trend = di.charts.find((c) => c.kind === "trend");
+      if (trend) {
+        widgets.push({
+          kind: "chart",
+          source: trend.source,
+          label: trend.label,
+          span: 6,
+          ...trace({
+            origin: "business_rules",
+            justification: trend.justification,
+            sourceModule: mod.id,
+            sourceFeature: mod.name,
+            traceability: [`role=${role}`, `module=${mod.id}`, `widget=trend`],
+          }),
+        });
+      }
+      const funnel = di.charts.find((c) => c.kind === "funnel");
+      if (funnel) {
+        widgets.push({
+          kind: "chart",
+          source: funnel.source,
+          label: funnel.label,
+          span: 6,
+          ...trace({
+            origin: "business_rules",
+            justification: funnel.justification,
+            sourceModule: mod.id,
+            sourceFeature: mod.name,
+            traceability: [`role=${role}`, `module=${mod.id}`, `widget=funnel`],
+          }),
+        });
+      }
+
+      for (const a of di.alerts) {
+        dashboardAlerts.push({ label: a.label, severity: a.severity, source: a.source, justification: a.justification });
+      }
+      for (const ind of di.indicators) {
+        dashboardIndicators.push({ label: ind.label, source: ind.source, justification: ind.justification });
+      }
+      for (const qa of di.quickActions) {
+        dashboardQuickActions.add(qa.label);
+        quickActions.push({
+          label: qa.label,
+          ...trace({
+            origin: "business_rules",
+            justification: qa.justification,
+            sourceModule: mod.id,
+            sourceFeature: mod.name,
+            traceability: [`role=${role}`, `module=${mod.id}`, `quickAction=${qa.source}`],
+          }),
+        });
+      }
+    }
+
+    // Atalhos — apenas para módulos com leitura.
+    if (perms.includes("read")) {
+      shortcuts.push({
+        route: `/${roleSlug}/${mod.id}`,
+        ...trace({
+          ...modTrace,
+          justification: `Atalho para ${mod.name} — perfil ${role} possui leitura.`,
+        }),
+      });
+    }
+
+    // Fluxos derivados de events/flows do módulo.
+    const steps = (manifest?.events.length ? manifest.events : mod.flows).slice(0, 6);
+    if (steps.length) {
+      flows.push({
+        name: `Fluxo ${mod.name} — ${role}`,
+        steps,
+        ...trace({
+          origin: manifest ? "business_rules" : "feature_engine",
+          justification: manifest
+            ? `Eventos declarados nas regras de negócio de ${mod.name}.`
+            : `Fluxo operacional declarado no Feature Engine de ${mod.name}.`,
+          sourceModule: mod.id,
+          sourceFeature: mod.name,
+          traceability: [`role=${role}`, `module=${mod.id}`, `flow`],
+        }),
+      });
+    }
+
+    // Empty state, contextual help, notifications — sempre justificados.
+    emptyStates.push({
+      scope: `/${roleSlug}/${mod.id}`,
+      message: `Nenhum registro de ${mod.name} disponível para ${role}. Comece criando o primeiro.`,
+      ...trace({
+        ...modTrace,
+        justification: `Empty state derivado da permissão de ${role} em ${mod.name}.`,
+      }),
+    });
+    contextualHelp.push({
+      scope: `/${roleSlug}/${mod.id}`,
+      hint: `Este módulo cuida de ${mod.name}. Permissões: ${perms.join(", ") || "leitura"}.`,
+      ...trace({
+        ...modTrace,
+        justification: `Ajuda contextual gerada a partir das permissões declaradas de ${role}.`,
+      }),
+    });
+    if (manifest?.events.length) {
+      for (const ev of manifest.events.slice(0, 2)) {
+        notifications.push({
+          event: ev,
+          channel: "in-app",
+          ...trace({
+            origin: "business_rules",
+            justification: `Notificar ${role} quando "${ev}" ocorrer em ${mod.name}.`,
+            sourceModule: mod.id,
+            sourceFeature: mod.name,
+            sourceRule: ev,
+            traceability: [`role=${role}`, `module=${mod.id}`, `event=${ev}`],
+          }),
+        });
+      }
+    }
+  }
+
+  // Onboarding — jornada mínima do perfil (derivada dos módulos permitidos).
+  const onboardingSteps = [
+    `Entenda o painel de ${role}`,
+    ...modsForRole.slice(0, 3).map((m) => `Explore ${m.name}`),
+    "Configure preferências e notificações",
+  ];
+  const onboarding: RoleExperienceManifest["onboarding"] = {
+    steps: onboardingSteps,
+    ...trace({
+      origin: "role_experience_engine",
+      justification: `Onboarding exclusivo do perfil ${role} baseado nos módulos que ele acessa.`,
+      traceability: [`role=${role}`, ...modsForRole.map((m) => `module=${m.id}`)],
+    }),
+  };
+
+  const journey: RoleExperienceManifest["journey"] = [
+    { step: `Login como ${role}`, ...trace({ origin: "master_document", justification: `Perfil ${role} declarado em users.profiles.`, traceability: [`role=${role}`] }) },
+    { step: `Abertura do painel de ${role}`, ...trace({ origin: "role_experience_engine", justification: `Cada perfil tem dashboard próprio.`, traceability: [`role=${role}`] }) },
+    ...modsForRole.slice(0, 3).map((m) => ({
+      step: `Operar ${m.name}`,
+      ...trace({
+        origin: "feature_engine",
+        justification: `Módulo ${m.name} permitido a ${role}.`,
+        sourceModule: m.id,
+        sourceFeature: m.name,
+        traceability: [`role=${role}`, `module=${m.id}`],
+      }),
+    })),
+  ];
+
+  const layout: RoleExperienceManifest["layout"] = {
+    shell: layoutPool[layoutIdx],
+    density: densityPool[densityIdx],
+    ...trace({
+      origin: "role_experience_engine",
+      justification: `Layout escolhido deterministicamente para o perfil ${role} (nenhum outro perfil reutiliza a mesma combinação sem justificativa).`,
+      traceability: [`role=${role}`, `layoutSeed=${seed}`],
+    }),
+  };
+
+  const dashboard: RoleExperienceManifest["dashboard"] = {
+    role,
+    layout: layout.shell,
+    widgets: widgets.map((w) => ({ kind: w.kind, source: w.source, span: w.span, label: w.label, justification: w.justification })),
+    alerts: dashboardAlerts.slice(0, 8),
+    indicators: dashboardIndicators.slice(0, 8),
+    quickActions: Array.from(dashboardQuickActions).slice(0, 6),
+    shortcuts: shortcuts.slice(0, 6).map((s) => s.route),
+    origin: "master_document",
+    justification: `Dashboard construído do zero para o perfil ${role} a partir de ${modsForRole.length} módulo(s) permitido(s).`,
+    traceability: [`role=${role}`, `modules=${modsForRole.map((m) => m.id).join(",")}`],
+    sourceModule: undefined,
+    sourceRule: undefined,
+    sourceFeature: undefined,
+  };
+
+  const signature = hash([
+    role,
+    modsForRole.map((m) => m.id).join(","),
+    layout.shell,
+    widgets.length,
+    kpis.length,
+    flows.length,
+    getName(md),
+  ].join("|"));
+
+  return {
+    role,
+    slug: roleSlug,
+    signature,
+    dashboard,
+    navigation,
+    menus,
+    pages,
+    kpis,
+    widgets,
+    quickActions,
+    shortcuts,
+    flows,
+    onboarding,
+    emptyStates,
+    notifications,
+    contextualHelp,
+    journey,
+    layout,
+  };
+}
+
+// ─── API pública ────────────────────────────────────────────────────────
+export function buildRoleExperienceManifests(
+  md: MasterDocument,
+  features: FeatureEngineOutput,
+  business: BusinessRulesOutput | null,
+  fe: FrontendManifest,
+): RoleExperienceManifest[] {
+  const roles = getRoles(md).filter((r) => r && r.trim().length > 0);
+  if (!roles.length) return [];
+  const intel = deriveDashboardIntelligence(features, business);
+  const intelById = intelligenceByModule(intel);
+  const seedBase = parseInt(hash(getName(md) + "|" + getNiche(md)).slice(0, 6), 16) || 1;
+  return roles.map((role, idx) => buildForRole(role, md, features, business, intelById, fe, seedBase + idx));
+}
+
+// ─── Auditoria bloqueante ───────────────────────────────────────────────
+export function auditRoleExperienceManifests(
+  manifests: RoleExperienceManifest[],
+  md: MasterDocument,
+): RoleExperienceAudit {
+  const findings: RoleExperienceAudit["findings"] = [];
+  const recommendations: string[] = [];
+  const declaredRoles = getRoles(md).filter((r) => r && r.trim().length > 0);
+
+  // 1 — todos os perfis materializados
+  for (const role of declaredRoles) {
+    if (!manifests.find((m) => m.role.toLowerCase() === role.toLowerCase())) {
+      findings.push({
+        role,
+        id: "ROLE_EXPERIENCE_MISSING",
+        severity: "critical",
+        message: `Perfil "${role}" declarado no MD sem RoleExperienceManifest.`,
+      });
+    }
+  }
+
+  // 2 — signatures únicas (nenhum manifesto duplicado)
+  const bySig = new Map<string, string[]>();
+  for (const m of manifests) {
+    const arr = bySig.get(m.signature) ?? [];
+    arr.push(m.role);
+    bySig.set(m.signature, arr);
+  }
+  for (const [sig, roles] of bySig) {
+    if (roles.length > 1) {
+      findings.push({
+        id: "ROLE_EXPERIENCE_DUPLICATE_SIGNATURE",
+        severity: "critical",
+        message: `Perfis ${roles.join(", ")} compartilham a mesma assinatura (${sig}). Cada experiência precisa ser exclusiva.`,
+      });
+      recommendations.push(`Reconstruir dashboards/navegação de ${roles.join(", ")} a partir dos módulos e regras próprias.`);
+    }
+  }
+
+  // 3 — nenhum manifesto pode reutilizar navegação/dashboard de outro
+  for (let i = 0; i < manifests.length; i++) {
+    for (let j = i + 1; j < manifests.length; j++) {
+      const a = manifests[i];
+      const b = manifests[j];
+      const aRoutes = new Set(a.navigation.map((n) => n.route));
+      const bRoutes = new Set(b.navigation.map((n) => n.route));
+      if (aRoutes.size && bRoutes.size && [...aRoutes].every((r) => bRoutes.has(r)) && aRoutes.size === bRoutes.size) {
+        findings.push({
+          id: "ROLE_EXPERIENCE_SHARED_NAVIGATION",
+          severity: "high",
+          message: `Perfis ${a.role} e ${b.role} possuem navegação idêntica.`,
+        });
+      }
+    }
+  }
+
+  // 4 — rastreabilidade obrigatória em cada item
+  for (const m of manifests) {
+    const groups: Array<[string, RoleExperienceTrace[]]> = [
+      ["navigation", m.navigation],
+      ["menus", m.menus],
+      ["pages", m.pages],
+      ["kpis", m.kpis],
+      ["widgets", m.widgets],
+      ["quickActions", m.quickActions],
+      ["shortcuts", m.shortcuts],
+      ["flows", m.flows],
+      ["emptyStates", m.emptyStates],
+      ["notifications", m.notifications],
+      ["contextualHelp", m.contextualHelp],
+      ["journey", m.journey],
+    ];
+    for (const [group, items] of groups) {
+      for (const it of items) {
+        if (!it.origin || !it.justification) {
+          findings.push({
+            role: m.role,
+            id: "ROLE_EXPERIENCE_MISSING_TRACE",
+            severity: "high",
+            message: `Item em ${group} do perfil ${m.role} sem origin/justification.`,
+          });
+          break;
+        }
+      }
+    }
+    if (!m.dashboard.justification || !m.dashboard.origin) {
+      findings.push({
+        role: m.role,
+        id: "ROLE_EXPERIENCE_DASHBOARD_NO_TRACE",
+        severity: "critical",
+        message: `Dashboard do perfil ${m.role} sem rastreabilidade.`,
+      });
+    }
+    if (!m.onboarding.justification) {
+      findings.push({
+        role: m.role,
+        id: "ROLE_EXPERIENCE_ONBOARDING_NO_TRACE",
+        severity: "medium",
+        message: `Onboarding do perfil ${m.role} sem justificativa.`,
+      });
+    }
+  }
+
+  // 5 — scoring
+  const totalChecks = Math.max(1, declaredRoles.length * 5);
+  const critical = findings.filter((f) => f.severity === "critical").length;
+  const high = findings.filter((f) => f.severity === "high").length;
+  const penalty = critical * 25 + high * 12 + findings.filter((f) => f.severity === "medium").length * 5;
+  const score = Math.max(0, Math.min(100, 100 - Math.round((penalty / totalChecks) * 5)));
+  const ok = critical === 0 && high === 0 && manifests.length === declaredRoles.length;
+
+  if (!ok && !recommendations.length) {
+    recommendations.push("Rebuildar RoleExperienceManifest para cada perfil crítico apontado.");
+  }
+
+  return { ok, score, findings, recommendations };
+}
+
+export const RoleExperienceEngine = {
+  build: buildRoleExperienceManifests,
+  audit: auditRoleExperienceManifests,
+};

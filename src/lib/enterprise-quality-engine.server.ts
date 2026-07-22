@@ -18,6 +18,11 @@ import type { DatabaseManifest } from "./database-engine.server";
 import type { FrontendManifest } from "./frontend-engine.server";
 import type { AIOrchestrationManifest } from "./ai-orchestration-engine.server";
 import { buildPremiumLandingAudit, type LandingSection, type PremiumLandingAuditReport } from "./premium-landing-audit.server";
+import {
+  runDashboardOriginalityAudit,
+  type DashboardOriginalityPeer,
+  type DashboardOriginalityReport,
+} from "./dashboard-originality-audit.server";
 
 export type QualityCheck = {
   id: string;
@@ -57,6 +62,7 @@ export type QualityManifest = {
   warnings: string[];
   signature: string;
   premiumLanding?: PremiumLandingAuditReport;
+  dashboardOriginality?: DashboardOriginalityReport;
 };
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -393,6 +399,8 @@ export function buildQualityManifest(input: {
   frontend: FrontendManifest | null;
   ai: AIOrchestrationManifest | null;
   landingSections?: LandingSection[];
+  projectId?: string;
+  dashboardPeers?: DashboardOriginalityPeer[];
 }): QualityManifest {
   const { md, features, business, database, frontend, ai } = input;
 
@@ -428,6 +436,38 @@ export function buildQualityManifest(input: {
   if (premiumLanding.status === "PREMIUM") {
     initial.push(check("PREMIUM_LANDING_OK", "frontend", "Landing PREMIUM aprovada", true, "low"));
   }
+
+  // Dashboard Originality Audit — impede dashboards clonados entre SaaS.
+  const nicheForOrig = (md?.identity?.niche as string | null) || null;
+  const dashboardOriginality = runDashboardOriginalityAudit({
+    projectId: input.projectId ?? "current",
+    niche: nicheForOrig,
+    frontend,
+    business,
+    peers: input.dashboardPeers ?? [],
+  });
+  for (const f of dashboardOriginality.findings) {
+    initial.push(check(
+      `DASHBOARD_ORIGINALITY:${f.id}:${f.peerProjectId}`,
+      "frontend",
+      f.message,
+      false,
+      f.severity,
+      `peer=${f.peerProjectId} niche=${f.peerNiche ?? "?"} sim=${f.similarity} dims=${JSON.stringify(f.perDimension)}`,
+      "Reconstruir dashboard a partir do Documento Mestre + Business Rules + Features + FrontendManifest do próprio nicho.",
+    ));
+  }
+  if (dashboardOriginality.ran && dashboardOriginality.ok && dashboardOriginality.comparedWith > 0) {
+    initial.push(check(
+      "DASHBOARD_ORIGINALITY_OK",
+      "frontend",
+      "Dashboard original (sem clones entre SaaS)",
+      true,
+      "low",
+      `peers=${dashboardOriginality.comparedWith} max=${dashboardOriginality.maxSimilarity}`,
+    ));
+  }
+
 
   // Executa reparo automático (patches determinísticos nos manifests em memória)
   const { checks: afterRepair, repairs } = autoRepair(initial, { db: database, fe: frontend, ai });
@@ -487,6 +527,7 @@ export function buildQualityManifest(input: {
     warnings,
     signature,
     premiumLanding,
+    dashboardOriginality,
   };
 }
 

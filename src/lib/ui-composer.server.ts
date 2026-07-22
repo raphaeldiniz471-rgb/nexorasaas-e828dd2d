@@ -199,68 +199,52 @@ function dashboardFromManifest(
 }
 
 
-function dashboardByCategory(category: string, entities: string[], niche?: NicheBlueprint | null): Section[] {
-  const e0 = entities[0];
-  // R27: com blueprint de nicho, dashboard começa com KPIs REAIS do segmento
-  // (nunca "Evolução/Distribuição" genéricos).
-  const kpiItems = niche?.dashboardMetrics?.length ? niche.dashboardMetrics : undefined;
-  const base: Section[] = [{
-    kind: "kpi-grid",
-    title: niche ? `Indicadores · ${niche.label}` : "Indicadores principais",
-    ...(kpiItems ? { props: { items: kpiItems } } : {}),
-  } as Section];
-  switch (category) {
-    case "crm":
-      return [
-        ...base,
-        { kind: "crm-pipeline", title: "Pipeline de vendas", data: e0 },
-        { kind: "chart-line", title: "Vendas no período" },
-        { kind: "chart-donut", title: "Origem dos leads" },
-        { kind: "activity-feed", title: "Atividade recente" },
-      ];
-    case "ecommerce":
-      return [
-        ...base,
-        { kind: "chart-bar", title: "Pedidos por dia" },
-        { kind: "chart-donut", title: "Top categorias" },
-        { kind: "orders", title: "Últimos pedidos", data: e0 },
-        { kind: "activity-feed", title: "Atividade" },
-      ];
-    case "marketplace":
-      return [
-        ...base,
-        { kind: "chart-line", title: "GMV" },
-        { kind: "chart-bar", title: "Top vendedores" },
-        { kind: "table", title: "Transações", data: e0 },
-        { kind: "activity-feed", title: "Atividade" },
-      ];
-    case "erp":
-      return [
-        ...base,
-        { kind: "chart-bar", title: "Operações por setor" },
-        { kind: "inventory", title: "Estoque crítico" },
-        { kind: "table", title: "Ordens em aberto", data: e0 },
-        { kind: "activity-feed", title: "Atividade" },
-      ];
-    case "financial":
-      return [
-        ...base,
-        { kind: "chart-line", title: "Fluxo de caixa" },
-        { kind: "chart-donut", title: "Categorias de despesa" },
-        { kind: "finance", title: "Lançamentos recentes", data: e0 },
-        { kind: "activity-feed", title: "Atividade" },
-      ];
-    default:
-      return [
-        ...base,
-        { kind: "chart-line", title: niche ? `${niche.label} — evolução` : "Evolução" },
-        { kind: "chart-bar", title: niche ? "Operação do dia" : "Distribuição" },
-        { kind: "activity-feed", title: "Atividade recente" },
-      ];
+/**
+ * Fallback do dashboard quando o FrontendManifest não foi materializado
+ * (pipelines legados/não-SaaS). NÃO consome `niche.dashboardMetrics` nem
+ * templates fixos por categoria — deriva widgets do CONTEXTO REAL do spec:
+ * módulos declarados + entidades. Nicho entra apenas como vocabulário
+ * (rótulo humano). Nichos fora do catálogo produzem dashboards ancorados
+ * no que o próprio projeto declarou, nunca em métricas universais.
+ */
+function dashboardFromContext(
+  entities: string[],
+  modules: Array<{ name: string; label?: string; entities?: string[] }> | undefined,
+  niche?: NicheBlueprint | null,
+): Section[] {
+  const humanize = (s: string) =>
+    (s || "").replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
+
+  const modNames = (modules ?? []).map((m) => (m.label || m.name || "").trim()).filter(Boolean);
+  const entityNames = entities.map((e) => humanize(e));
+
+  const rawKpis = (modNames.length ? modNames : entityNames).slice(0, 6);
+  const kpiItems = rawKpis.map((n) => `${n} — total`);
+
+  const sections: Section[] = [
+    {
+      kind: "kpi-grid",
+      title: niche ? `Indicadores · ${niche.label}` : "Indicadores principais",
+      ...(kpiItems.length ? { props: { items: kpiItems } } : {}),
+    } as Section,
+  ];
+
+  const primary = entities[0];
+  const secondary = entities[1] ?? entities[0];
+  if (primary) {
+    sections.push({ kind: "chart-line", title: `${humanize(primary)} — evolução`, data: primary } as Section);
   }
+  if (secondary && secondary !== primary) {
+    sections.push({ kind: "chart-bar", title: `${humanize(secondary)} — distribuição`, data: secondary } as Section);
+  }
+  if (primary) {
+    sections.push({ kind: "table", title: `${humanize(primary)} recentes`, data: primary } as Section);
+  }
+  sections.push({ kind: "activity-feed", title: "Atividade recente" } as Section);
+  return sections;
 }
 
-function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null, seed = "", frontendDashboard?: FrontendDashboardManifest | null): Section[] {
+function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null, seed = "", frontendDashboard?: FrontendDashboardManifest | null, modules?: Array<{ name: string; label?: string; entities?: string[] }>): Section[] {
 
   const t = (page.type || "").toLowerCase();
   const slug = (page.slug || "").toLowerCase().replace(/^\/+|\/+$/g, "");
@@ -360,11 +344,13 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     ];
   if (t === "dashboard" || slug === "dashboard" || slug === "painel") {
     // FrontendManifest é a ÚNICA fonte de verdade quando disponível.
-    // Sem manifest (pipelines legados/não-SaaS), usa fallback por categoria.
+    // Sem manifest, fallback é derivado do contexto real (módulos + entidades),
+    // nunca de templates fixos por categoria ou de niche.dashboardMetrics.
     if (frontendDashboard && (frontendDashboard.widgets?.length ?? 0) > 0) {
       return dashboardFromManifest(frontendDashboard, niche ?? null, entities);
     }
-    return dashboardByCategory(category, entities, niche);
+    void category;
+    return dashboardFromContext(entities, modules, niche);
   }
 
   if (t === "list" || slug === "notifications" || slug === "notificacoes")
@@ -572,7 +558,7 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   const socialProofSeed = `${niche?.slug ?? cat}|${(spec.intention?.goal ?? "").slice(0, 80)}|${(spec.intention?.summary ?? "").slice(0, 80)}|${entities.slice(0, 3).join(",")}|${variantNonce}`;
   const enriched = pages.map((p) =>
-    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed, frontendDashboard) },
+    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed, frontendDashboard, spec.modules) },
   );
 
 

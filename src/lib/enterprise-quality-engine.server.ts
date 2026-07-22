@@ -18,6 +18,11 @@ import type { DatabaseManifest } from "./database-engine.server";
 import type { FrontendManifest } from "./frontend-engine.server";
 import type { AIOrchestrationManifest } from "./ai-orchestration-engine.server";
 import { buildPremiumLandingAudit, type LandingSection, type PremiumLandingAuditReport } from "./premium-landing-audit.server";
+import {
+  runDashboardOriginalityAudit,
+  type DashboardOriginalityPeer,
+  type DashboardOriginalityReport,
+} from "./dashboard-originality-audit.server";
 
 export type QualityCheck = {
   id: string;
@@ -57,6 +62,7 @@ export type QualityManifest = {
   warnings: string[];
   signature: string;
   premiumLanding?: PremiumLandingAuditReport;
+  dashboardOriginality?: DashboardOriginalityReport;
 };
 
 // ─────────────────────────────────────────────────────────────────────────

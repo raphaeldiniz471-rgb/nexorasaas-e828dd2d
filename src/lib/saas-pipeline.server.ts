@@ -33,6 +33,7 @@ import { buildBusinessManifests, auditBusinessRules, type BusinessRulesOutput } 
 import { buildDatabaseManifest, auditDatabaseManifest, type DatabaseManifest } from "./database-engine.server";
 import { buildFrontendManifest, auditFrontendManifest, type FrontendManifest } from "./frontend-engine.server";
 import { buildAIOrchestrationManifest, auditAIOrchestration, type AIOrchestrationManifest } from "./ai-orchestration-engine.server";
+import { buildRoleExperienceManifests, auditRoleExperienceManifests, type RoleExperienceManifest } from "./role-experience-engine.server";
 import { buildQualityManifest, type QualityManifest } from "./enterprise-quality-engine.server";
 import { runOriginalityAudit } from "./originality-audit.server";
 
@@ -58,6 +59,7 @@ export type SaasAgentName =
   | "frontend_engine"
   | "ai_orchestration"
   | "enterprise_quality"
+  | "role_experience"
   | "originality";
 
 export type SaasAgentReport = {
@@ -487,6 +489,44 @@ export async function runSaasPipeline(
     }
   } else {
     reports.push({ agent: "frontend_engine", ok: false, notes: ["frontend_engine_skipped: MD/arch/features ausente"] });
+  }
+
+  // Role Experience Manifest Engine — cada perfil ganha experiência própria
+  // (dashboard, navegação, páginas, KPIs, widgets, jornada) 100% derivada
+  // do MD + Features + Business Rules + Dashboard Intelligence + FrontendManifest.
+  let roleExperiences: RoleExperienceManifest[] = [];
+  if (md && featureEngine && frontendManifest) {
+    try {
+      roleExperiences = buildRoleExperienceManifests(md, featureEngine, businessRules, frontendManifest);
+      const reAudit = auditRoleExperienceManifests(roleExperiences, md);
+      (specIn as { roleExperiences?: RoleExperienceManifest[] }).roleExperiences = roleExperiences;
+      reports.push({
+        agent: "role_experience",
+        ok: reAudit.ok,
+        notes: [
+          `roles=${roleExperiences.length} score=${reAudit.score}/100`,
+          ...reAudit.findings.slice(0, 4).map((f) => `${f.severity}:${f.id} ${f.message}`),
+          ...reAudit.recommendations.slice(0, 2),
+        ],
+        meta: { audit: reAudit, signatures: roleExperiences.map((r) => ({ role: r.role, signature: r.signature })) },
+      });
+      if (!reAudit.ok) {
+        return {
+          status: "BLOCK_DELIVERY",
+          errorCode: "ROLE_EXPERIENCE_FAILED",
+          intent: "saas",
+          strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+          blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+          spec: specIn,
+          reports,
+          gate: { ok: false, errors: reAudit.findings.map((f) => `${f.id}:${f.message}`) },
+        };
+      }
+    } catch (e) {
+      reports.push({ agent: "role_experience", ok: false, notes: [`role_experience_failed: ${(e as Error).message}`] });
+    }
+  } else {
+    reports.push({ agent: "role_experience", ok: false, notes: ["role_experience_skipped: MD/features/frontend ausente"] });
   }
 
   // AI Orchestration Engine — Etapa 8: projeta a camada de inteligência

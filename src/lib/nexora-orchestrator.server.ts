@@ -163,10 +163,15 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const mdOk = !!md;
   const fakeData = assertNoSyntheticRecords(outcome.spec);
   const zeroFakeOk = fakeData.status === "PASS";
-  const roleExpReport = outcome.reports.find((r) => r.agent === "role_experience");
-  const roleExpAuditMeta = roleExpReport?.meta as { audit?: { ok?: boolean; findings?: unknown[] } } | undefined;
-  const roleExpOk = roleExpReport ? roleExpReport.ok && roleExpAuditMeta?.audit?.ok !== false : false;
+  const roleExpReports = outcome.reports.filter((r) => r.agent === "role_experience");
+  const roleExpBuild = roleExpReports.find((r) => (r.meta as { audit?: unknown } | undefined)?.audit);
+  const roleExpRender = roleExpReports.find((r) => (r.meta as { renderAudit?: unknown } | undefined)?.renderAudit);
+  const roleExpBuildOk = roleExpBuild ? roleExpBuild.ok && (roleExpBuild.meta as { audit?: { ok?: boolean } } | undefined)?.audit?.ok !== false : false;
+  const renderMeta = roleExpRender?.meta as { renderAudit?: { ok?: boolean; legacy?: boolean } } | undefined;
+  const roleExpRenderOk = roleExpRender ? roleExpRender.ok && renderMeta?.renderAudit?.ok !== false : false;
+  const roleExpOk = roleExpBuildOk && roleExpRenderOk;
   const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk;
+
 
   return [
     { key: "modules_complete", label: "Todos módulos completos", ok: modulesOk, reason: modulesOk ? undefined : "feature_engine vazio" },

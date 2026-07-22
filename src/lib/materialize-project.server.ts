@@ -17,6 +17,8 @@ type ManifestPage = {
   type?: string;
   module?: string;
   sections?: Array<Record<string, unknown>>;
+  /** meta livre — propaga role/trace do RoleExperienceManifest */
+  meta?: Record<string, unknown>;
 };
 
 export async function materializeProjectPages(

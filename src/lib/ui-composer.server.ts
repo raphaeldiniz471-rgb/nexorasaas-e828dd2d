@@ -551,6 +551,29 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   const navSlugs = new Set(nav.map((n) => norm((n as { route?: string }).route || (n as { label?: string }).label || "")));
 
   applyNavigationFromManifest(frontend, spec, pages, bySlug, navSlugs, nav, entities, norm);
+
+  // ROLE EXPERIENCE — quando existir, é a FONTE OFICIAL da experiência por
+  // perfil (namespaced `/${roleSlug}/...`). FrontendManifest fica como fonte
+  // intermediária. Sem RoleExperienceManifest, mantém-se o fallback legado.
+  const roleExperiences = (spec as unknown as { roleExperiences?: RoleExperienceManifest[] }).roleExperiences;
+  const roleReport = applyRoleExperiences(roleExperiences, pages, bySlug, nav, navSlugs, entities, norm);
+  if (roleReport.rolesMaterialized.length) {
+    console.log(`[role-experience] composeUI :: roles=[${roleReport.rolesMaterialized.join(",")}] pagesAdded=${roleReport.pagesAdded} navAdded=${roleReport.navAdded}`);
+    (spec as unknown as { roleExperienceMaterialization?: unknown }).roleExperienceMaterialization = {
+      status: "MATERIALIZED",
+      roles: roleReport.rolesMaterialized,
+      pagesAdded: roleReport.pagesAdded,
+      navAdded: roleReport.navAdded,
+    };
+  } else {
+    (spec as unknown as { roleExperienceMaterialization?: unknown }).roleExperienceMaterialization = {
+      status: "FALLBACK_FRONTEND_MANIFEST",
+      roles: [],
+      pagesAdded: 0,
+      navAdded: 0,
+    };
+  }
+
   spec.navigation = nav;
 
 

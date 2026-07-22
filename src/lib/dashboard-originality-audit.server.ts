@@ -106,7 +106,7 @@ export function buildDashboardFingerprint(input: {
       for (const it of items) menus.push(it.label ?? (it as { route?: string }).route ?? "");
     }
   }
-  const pages = (fe?.screens ?? []).map((s) => s.name ?? (s as { route?: string }).route ?? "");
+  const pages = (fe?.screens ?? []).map((s) => s.title || s.route || "");
   const flows: string[] = [];
   for (const f of fe?.flows ?? []) flows.push(f.name);
   for (const m of input.business?.manifests ?? []) {

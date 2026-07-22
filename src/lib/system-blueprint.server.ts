@@ -39,6 +39,8 @@ export type BlueprintPage = {
   module?: string;
   /** seções/widgets reais que devem aparecer naquela tela */
   sections?: Array<{ kind: string; title?: string; data?: string }>;
+  /** meta livre — usada por materializer para propagar role/trace do RoleExperienceManifest */
+  meta?: Record<string, unknown>;
 };
 
 export type Blueprint = {

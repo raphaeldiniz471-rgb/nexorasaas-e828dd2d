@@ -88,7 +88,8 @@ export async function materializeProjectPages(
     const p = pages[i] ?? {};
     const slug = String(p.slug ?? `page-${i}`).slice(0, 120) || "home";
     const title = String(p.title ?? p.slug ?? `Página ${i + 1}`).slice(0, 200);
-    const meta = { type: p.type ?? null, module: p.module ?? null };
+    const extraMeta = (p.meta && typeof p.meta === "object") ? p.meta : {};
+    const meta = { type: p.type ?? null, module: p.module ?? null, ...extraMeta };
 
 
     const { data: pageRow, error: pageErr } = await supabase

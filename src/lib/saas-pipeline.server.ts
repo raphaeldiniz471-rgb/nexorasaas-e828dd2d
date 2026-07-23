@@ -475,8 +475,12 @@ export async function runSaasPipeline(
   }
 
   // Gate obrigatório — EXECUTABLE_RULE_SINGLE_SOURCE_GATE.
+  const {
+    auditExecutableRuleSingleSource,
+    assertExecutableSingleSource,
+    ExecutableSingleSourceViolation,
+  } = await import("./executable-rule-single-source-gate.server");
   try {
-    const { auditExecutableRuleSingleSource } = await import("./executable-rule-single-source-gate.server");
     const gateReport = auditExecutableRuleSingleSource(specIn as Parameters<typeof auditExecutableRuleSingleSource>[0]);
     (specIn as { executableRuleGate?: unknown }).executableRuleGate = gateReport;
     reports.push({
@@ -500,6 +504,24 @@ export async function runSaasPipeline(
   } catch (e) {
     reports.push({ agent: "executable_rule_single_source_gate", ok: false, notes: [`gate_failed: ${(e as Error).message}`] });
   }
+
+  // Enforcement por-agente. Cada downstream valida a fonte antes de executar.
+  const stageGuard = (stage: string): boolean => {
+    try {
+      assertExecutableSingleSource(specIn as Parameters<typeof auditExecutableRuleSingleSource>[0], stage);
+      return true;
+    } catch (e) {
+      const err = e as InstanceType<typeof ExecutableSingleSourceViolation>;
+      reports.push({
+        agent: stage,
+        ok: false,
+        notes: [`single_source_violation: ${err.report.errors.join(" | ")}`],
+        meta: { stage, report: err.report },
+      });
+      return false;
+    }
+  };
+
 
   // Intelligent Database Engine — projeta o banco COMPLETO (tabelas,
   // relacionamentos, índices, RLS, policies, grants, triggers, histórico,

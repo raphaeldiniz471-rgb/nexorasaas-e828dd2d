@@ -111,8 +111,8 @@ type StateRow = { entity_name: string; name: string; is_initial: boolean | null;
 type Permission = { role_name: string; entity_name: string; can_view: boolean; can_create: boolean; can_update: boolean; can_delete: boolean; can_transition: boolean };
 
 type Section = { kind: string; title?: string; data?: string; props?: Record<string, unknown> };
-type Page = { slug: string; title: string; type?: string; module?: string; entity?: string; sections?: Section[]; icon?: string };
-type NavItem = { label: string; route: string; group?: string; icon?: string };
+type Page = { slug: string; title: string; type?: string; module?: string; entity?: string; sections?: Section[]; icon?: string; role?: string; roleSlug?: string; meta?: Record<string, unknown> };
+type NavItem = { label: string; route: string; group?: string; icon?: string; role?: string };
 type Design = {
   primary?: string; accent?: string; surface?: string; surfaceMuted?: string;
   text?: string; textMuted?: string; font?: string; layout?: string;

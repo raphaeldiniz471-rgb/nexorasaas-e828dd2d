@@ -28,6 +28,23 @@ export type FrontendScreenKind =
   | "list" | "detail" | "create" | "edit" | "filter"
   | "history" | "audit" | "import" | "export" | "view";
 
+/**
+ * Rastreabilidade Bloco 2: cada item nascido do FrontendManifest carrega
+ * um trace com origem oficial. `origin` = 'master_document' para tudo que
+ * o Frontend Engine produz; 'executable_rules' quando derivado de uma
+ * regra executável específica; 'legacy' apenas para caminhos pré-migração.
+ */
+export type FrontendTrace = {
+  origin: "master_document" | "executable_rules" | "role_experience" | "legacy";
+  sourceModule?: string;
+  sourceFeature?: string;
+  sourceBusinessRule?: string;
+  sourceExecutableRule?: string;
+  justification?: string;
+  signature?: string;
+};
+
+
 export type FrontendScreen = {
   kind: FrontendScreenKind;
   route: string;
@@ -36,10 +53,12 @@ export type FrontendScreen = {
   component: string;          // componente inteligente escolhido
   visibleTo: string[];        // perfis
   capabilities: string[];     // paginação, busca, filtros, export, etc.
+  trace?: FrontendTrace;
 };
 
 export type FrontendNavItem = {
   label: string;
+
   route: string;
   icon: string;
   origin: string;

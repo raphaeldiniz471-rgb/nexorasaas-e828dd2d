@@ -687,17 +687,30 @@ useEffect(() => {
   // o que a spec descreve (regra absoluta de geração da interface). Os
   // templates Landing/Storefront só são usados como fallback quando a spec
   // não trouxe seções — isso impede que projetos diferentes pareçam iguais.
-  const specHasSections = pages.some((p) => (p.sections ?? []).length > 0);
+  //
+  // ROLE-AWARE (1.1.1): quando existir RoleExperienceManifest, TODA decisão
+  // e passagem de pages abaixo consome APENAS `visiblePages`. Em modo legado
+  // (`hasRoleManifest=false`) `visiblePages === pages`, preservando
+  // compatibilidade sem exigir dois caminhos separados.
+  const renderPages = hasRoleManifest ? visiblePages : pages;
+  if (typeof window !== "undefined") {
+    if (hasRoleManifest) {
+      console.log(`[role-render] ROLE_RENDER_VISIBLE_SOURCE count=${renderPages.length} role=${activeRole}`);
+    } else {
+      console.log(`[role-render] ROLE_RENDER_LEGACY_SOURCE count=${renderPages.length}`);
+    }
+  }
+  const specHasSections = renderPages.some((p) => (p.sections ?? []).length > 0);
 
-  const landingPage = findSaasLandingPage(pages);
-  const isSaasLike = isSaasPreviewExperience(experienceType) || hasSaasPageArchitecture(pages);
+  const landingPage = findSaasLandingPage(renderPages);
+  const isSaasLike = isSaasPreviewExperience(experienceType) || hasSaasPageArchitecture(renderPages);
 
   if (!isSaasLike && ["landing", "institutional"].includes(experienceType) && !specHasSections) {
-    return <LandingExperience projectName={projectName} niche={niche} goal={goal} pages={pages} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
+    return <LandingExperience projectName={projectName} niche={niche} goal={goal} pages={renderPages} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
   }
 
   if (["ecommerce", "marketplace"].includes(experienceType) && !specHasSections) {
-    return <StorefrontExperience kind={experienceType as "ecommerce" | "marketplace"} projectName={projectName} niche={niche} goal={goal} entities={entities} pages={pages} records={records} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
+    return <StorefrontExperience kind={experienceType as "ecommerce" | "marketplace"} projectName={projectName} niche={niche} goal={goal} entities={entities} pages={renderPages} records={records} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
   }
 
   if (!isSaasLike && ["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType) && specHasSections) {
@@ -705,7 +718,7 @@ useEffect(() => {
       <SpecDrivenPublicShell
         projectName={projectName}
         niche={niche}
-        pages={pages}
+        pages={renderPages}
         currentPage={currentPage}
         setView={(s) => { setView(s); setPage(1); setQuery(""); }}
         style={themeStyle}

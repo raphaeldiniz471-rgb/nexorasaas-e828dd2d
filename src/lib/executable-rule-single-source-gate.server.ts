@@ -1,10 +1,15 @@
 /**
- * NEXORA — EXECUTABLE RULE SINGLE SOURCE GATE (Etapa 3.2).
+ * NEXORA — EXECUTABLE RULE SINGLE SOURCE GATE (Etapa 3.2 · Bloco 1 fechado).
  *
- * Bloqueia entrega quando `spec.executableRules` existe mas a spec ainda
- * indica que algum engine consumiu o BusinessManifest bruto como fonte
- * oficial de comportamento. Em modo LEGACY (sem executableRules) o gate
- * apenas registra e libera.
+ * Bloqueia entrega/regeneração quando `spec.executableRules` existe mas a
+ * spec ainda indica que algum engine consumiu o BusinessManifest bruto como
+ * fonte oficial de comportamento. Em modo LEGACY (sem executableRules) o
+ * gate apenas registra e libera.
+ *
+ * Além do audit final, expõe `assertExecutableSingleSource(spec, stage)` —
+ * usado no início de cada agente downstream (Database, Frontend, Role, AI,
+ * Enterprise Quality) e do Living Project Engine. Falha lança
+ * `ExecutableSingleSourceViolation` para abortar o estágio.
  */
 import type { BusinessRuleExecutionOutput } from "./business-rule-execution-engine.server";
 import type { BusinessRulesOutput } from "./business-rules-engine.server";
@@ -18,11 +23,15 @@ export type ExecutableRuleSingleSourceReport = {
   signature: string | null;
 };
 
-export function auditExecutableRuleSingleSource(spec: {
+export type SingleSourceInput = {
   executableRules?: BusinessRuleExecutionOutput | null;
   businessRules?: BusinessRulesOutput | ProjectedBusinessRulesOutput | null;
   businessRulesSource?: "executable_rules" | "legacy";
-}): ExecutableRuleSingleSourceReport {
+};
+
+export function auditExecutableRuleSingleSource(
+  spec: SingleSourceInput,
+): ExecutableRuleSingleSourceReport {
   const errors: string[] = [];
   const warnings: string[] = [];
 
@@ -58,4 +67,28 @@ export function auditExecutableRuleSingleSource(spec: {
     warnings,
     signature: spec.executableRules.signature,
   };
+}
+
+export class ExecutableSingleSourceViolation extends Error {
+  readonly code = "EXECUTABLE_SINGLE_SOURCE_VIOLATION";
+  readonly stage: string;
+  readonly report: ExecutableRuleSingleSourceReport;
+  constructor(stage: string, report: ExecutableRuleSingleSourceReport) {
+    super(`[${stage}] single-source violation: ${report.errors.join(" | ")}`);
+    this.stage = stage;
+    this.report = report;
+  }
+}
+
+/**
+ * Enforcement por-agente. Lança se `executableRules` existe mas a spec não
+ * está usando a projeção como fonte oficial. LEGACY/ABSENT liberam.
+ */
+export function assertExecutableSingleSource(
+  spec: SingleSourceInput,
+  stage: string,
+): ExecutableRuleSingleSourceReport {
+  const report = auditExecutableRuleSingleSource(spec);
+  if (!report.ok) throw new ExecutableSingleSourceViolation(stage, report);
+  return report;
 }

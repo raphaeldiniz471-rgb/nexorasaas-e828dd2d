@@ -32,6 +32,9 @@ import { buildDatabaseManifest, type DatabaseManifest } from "./database-engine.
 import { buildFrontendManifest, type FrontendManifest } from "./frontend-engine.server";
 import { buildAIOrchestrationManifest, type AIOrchestrationManifest } from "./ai-orchestration-engine.server";
 import { buildQualityManifest, type QualityManifest } from "./enterprise-quality-engine.server";
+import { buildExecutableRules } from "./business-rule-execution-engine.server";
+import { projectBusinessRulesFromExecutable } from "./executable-rule-projections.server";
+
 
 // ---------------------------------------------------------------------------
 // Tipos
@@ -84,11 +87,15 @@ export type LivingSnapshot = {
   architecture?: ProjectArchitecture;
   features?: FeatureEngineOutput;
   business?: BusinessRulesOutput;
+  businessRulesRaw?: BusinessRulesOutput;
+  executableRules?: import("./business-rule-execution-engine.server").BusinessRuleExecutionOutput;
+  businessRulesSource?: "executable_rules" | "legacy";
   database?: DatabaseManifest;
   frontend?: FrontendManifest;
   ai?: AIOrchestrationManifest;
   quality?: QualityManifest;
 };
+
 
 export type LivingUpdateResult = {
   applied: boolean;
@@ -357,8 +364,20 @@ export function regenerateLayers(
     out.features = buildFeatureModules(md, out.architecture);
   }
   if (layers.includes("business") && out.architecture && out.features) {
-    out.business = buildBusinessManifests(md, out.architecture, out.features);
+    const rawBusiness = buildBusinessManifests(md, out.architecture, out.features);
+    out.businessRulesRaw = rawBusiness;
+    try {
+      const exec = buildExecutableRules(rawBusiness);
+      out.executableRules = exec;
+      out.business = projectBusinessRulesFromExecutable(exec, rawBusiness);
+      out.businessRulesSource = "executable_rules";
+    } catch {
+      out.business = rawBusiness;
+      out.businessRulesSource = "legacy";
+    }
   }
+
+
   if (layers.includes("database") && out.architecture && out.features && out.business) {
     out.database = buildDatabaseManifest(md, out.architecture, out.features, out.business);
   }
@@ -397,12 +416,16 @@ export function mergeSpecPreservingExisting(
   if (snapshot.architecture) out.architecture = snapshot.architecture;
   if (snapshot.features)     out.features = snapshot.features;
   if (snapshot.business)     out.business = snapshot.business;
+  if (snapshot.businessRulesRaw) out.businessRulesRaw = snapshot.businessRulesRaw;
+  if (snapshot.executableRules)  out.executableRules = snapshot.executableRules;
+  if (snapshot.businessRulesSource) out.businessRulesSource = snapshot.businessRulesSource;
   if (snapshot.database)     out.database = snapshot.database;
   if (snapshot.frontend)     out.frontend = snapshot.frontend;
   if (snapshot.ai)           out.ai = snapshot.ai;
   if (snapshot.quality)      out.quality = snapshot.quality;
   return out;
 }
+
 
 // ---------------------------------------------------------------------------
 // Snapshot / versionamento
@@ -506,11 +529,15 @@ export async function applyLivingUpdate(
     architecture: (spec.architecture as ProjectArchitecture | undefined),
     features:     (spec.features as FeatureEngineOutput | undefined),
     business:     (spec.business as BusinessRulesOutput | undefined),
+    businessRulesRaw: (spec.businessRulesRaw as BusinessRulesOutput | undefined),
+    executableRules:  (spec.executableRules as import("./business-rule-execution-engine.server").BusinessRuleExecutionOutput | undefined),
+    businessRulesSource: (spec.businessRulesSource as "executable_rules" | "legacy" | undefined),
     database:     (spec.database as DatabaseManifest | undefined),
     frontend:     (spec.frontend as FrontendManifest | undefined),
     ai:           (spec.ai as AIOrchestrationManifest | undefined),
     quality:      (spec.quality as QualityManifest | undefined),
   };
+
   const impact = analyzeImpact(diff, baseSnapshot.architecture ?? null);
   const regenerated = regenerateLayers(nextDoc, impact.layers, baseSnapshot);
 

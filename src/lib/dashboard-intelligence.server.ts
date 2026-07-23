@@ -12,6 +12,8 @@
  * Saída:    DashboardIntelligence[] (uma entrada por módulo)
  */
 import type { BusinessManifest, BusinessRulesOutput } from "./business-rules-engine.server";
+import type { ProjectedBusinessRulesOutput, ManifestTraceIndex, RuleTraceEntry } from "./executable-rule-projections.server";
+
 import type { FeatureModule, FeatureEngineOutput } from "./feature-engine.server";
 
 const RISK_STATES =
@@ -76,20 +78,36 @@ function findRuleFor(manifest: BusinessManifest, needle: string): string | undef
   return manifest.rules.find((r) => rx.test(r)) ?? manifest.validations.find((v) => rx.test(v));
 }
 
+function traceOf(entry: RuleTraceEntry | undefined, mid: string): WidgetTrace {
+  if (!entry) return { origin: "master_document", sourceModule: mid };
+  return {
+    executionId: entry.executionId,
+    sourceExecutableRule: entry.ruleId,
+    sourceBusinessRule: entry.sourceBusinessRule,
+    justification: entry.justification,
+    origin: "executable_rules",
+    sourceModule: mid,
+  };
+}
+
 export function deriveDashboardIntelligenceForModule(
   mod: FeatureModule,
   manifest: BusinessManifest | null,
+  trace?: ManifestTraceIndex | null,
 ): DashboardIntelligence {
   // KPIs — a partir dos KPIs oficiais do módulo, justificados por regra/objetivo.
   const kpis: DashboardKpi[] = mod.kpis.map((k) => {
     const rule = manifest ? findRuleFor(manifest, k) : undefined;
+    const t = rule && trace?.policies[rule] ? traceOf(trace.policies[rule], mod.id) : { origin: "master_document" as const, sourceModule: mod.id };
     return {
       label: k,
       source: `${mod.id}.${slug(k)}`,
-      justification: rule
+      justification: t.justification ?? (rule
         ? `Regra de negócio: "${rule}"`
-        : manifest?.objective ?? `KPI declarado pelo módulo ${mod.name}.`,
+        : manifest?.objective ?? `KPI declarado pelo módulo ${mod.name}.`),
       ...(rule ? { businessRule: rule } : {}),
+      ...t,
+      sourceFeature: mod.id,
     };
   });
 
@@ -104,20 +122,26 @@ export function deriveDashboardIntelligenceForModule(
         : /(vencendo|pendente|falto|atrasad)/.test(s)
           ? "warning"
           : "info";
+      const t = traceOf(trace?.states[state], mod.id);
       alerts.push({
         label: `${mod.name} · ${humanize(state)}`,
         severity,
         source: `${mod.id}.state.${state}`,
-        justification: `Estado "${state}" definido na máquina de estados de ${mod.name}.`,
+        justification: t.justification ?? `Estado "${state}" definido na máquina de estados de ${mod.name}.`,
+        ...t,
+        sourceFeature: mod.id,
       });
     }
     for (const rule of manifest.rules) {
       if (!/(vencer|vencid|bloqu|impedir|limit|n[ãa]o permitir|exigir)/i.test(rule)) continue;
+      const t = traceOf(trace?.policies[rule], mod.id);
       alerts.push({
         label: rule.replace(/\.$/, ""),
         severity: "warning",
         source: `${mod.id}.rule.${slug(rule).slice(0, 40)}`,
-        justification: `Regra: "${rule}"`,
+        justification: t.justification ?? `Regra: "${rule}"`,
+        ...t,
+        sourceFeature: mod.id,
       });
     }
   }
@@ -130,8 +154,13 @@ export function deriveDashboardIntelligenceForModule(
       source: `${mod.id}.funnel`,
       kind: "funnel",
       justification: `Máquina de estados (${manifest.states.length}): ${manifest.states.join(" → ")}`,
+      origin: trace ? "executable_rules" : "master_document",
+      sourceModule: mod.id,
+      sourceFeature: mod.id,
     });
   }
+  const firstEvt = manifest?.events?.[0];
+  const evtTrace = firstEvt ? traceOf(trace?.events[firstEvt], mod.id) : { origin: "master_document" as const, sourceModule: mod.id };
   charts.push({
     label: `${mod.name} — evolução`,
     source: `${mod.id}.trend`,
@@ -139,6 +168,8 @@ export function deriveDashboardIntelligenceForModule(
     justification: manifest?.events.length
       ? `Eventos monitorados: ${manifest.events.slice(0, 3).join(", ")}`
       : `Evolução operacional do módulo ${mod.name}.`,
+    ...evtTrace,
+    sourceFeature: mod.id,
   });
 
   // Ações rápidas — permissões + transições reais.
@@ -149,25 +180,37 @@ export function deriveDashboardIntelligenceForModule(
       label: `Novo ${mod.name}`,
       source: `${mod.id}.create`,
       justification: `Permissão de criação declarada em ${mod.name}.`,
+      origin: trace ? "executable_rules" : "master_document",
+      sourceModule: mod.id,
+      sourceFeature: mod.id,
     });
   }
   if (manifest) {
     for (const t of manifest.transitions.slice(0, 2)) {
+      const key = `${t.from}->${t.to}@${t.on}`;
+      const tt = traceOf(trace?.transitions[key], mod.id);
       quickActions.push({
         label: humanize(t.on),
         source: `${mod.id}.transition.${t.on}`,
-        justification: `Transição ${t.from} → ${t.to} definida pelas regras de negócio.`,
+        justification: tt.justification ?? `Transição ${t.from} → ${t.to} definida pelas regras de negócio.`,
+        ...tt,
+        sourceFeature: mod.id,
       });
     }
   }
 
   // Indicadores operacionais — automações declaradas.
   const indicators: DashboardKpi[] = manifest
-    ? manifest.automations.slice(0, 4).map((a) => ({
-        label: a,
-        source: `${mod.id}.automation.${slug(a).slice(0, 40)}`,
-        justification: `Automação declarada nas regras de negócio de ${mod.name}.`,
-      }))
+    ? manifest.automations.slice(0, 4).map((a) => {
+        const t = traceOf(trace?.automations[a], mod.id);
+        return {
+          label: a,
+          source: `${mod.id}.automation.${slug(a).slice(0, 40)}`,
+          justification: t.justification ?? `Automação declarada nas regras de negócio de ${mod.name}.`,
+          ...t,
+          sourceFeature: mod.id,
+        };
+      })
     : [];
 
   return {
@@ -183,11 +226,14 @@ export function deriveDashboardIntelligenceForModule(
 
 export function deriveDashboardIntelligence(
   features: FeatureEngineOutput,
-  business: BusinessRulesOutput | null,
+  business: BusinessRulesOutput | ProjectedBusinessRulesOutput | null,
 ): DashboardIntelligence[] {
+  const projected = business as ProjectedBusinessRulesOutput | null;
+  const traceIndex = projected?.__traceIndex ?? null;
   return features.modules.map((mod) => {
     const manifest = business?.manifests.find((m) => m.moduleId === mod.id) ?? null;
-    return deriveDashboardIntelligenceForModule(mod, manifest);
+    const trace = traceIndex?.get(mod.id) ?? null;
+    return deriveDashboardIntelligenceForModule(mod, manifest, trace);
   });
 }
 
@@ -198,3 +244,4 @@ export function intelligenceByModule(
   for (const i of intel) out[i.moduleId] = i;
   return out;
 }
+

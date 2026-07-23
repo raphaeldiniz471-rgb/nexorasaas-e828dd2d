@@ -475,8 +475,12 @@ export async function runSaasPipeline(
   }
 
   // Gate obrigatório — EXECUTABLE_RULE_SINGLE_SOURCE_GATE.
+  const {
+    auditExecutableRuleSingleSource,
+    assertExecutableSingleSource,
+    ExecutableSingleSourceViolation,
+  } = await import("./executable-rule-single-source-gate.server");
   try {
-    const { auditExecutableRuleSingleSource } = await import("./executable-rule-single-source-gate.server");
     const gateReport = auditExecutableRuleSingleSource(specIn as Parameters<typeof auditExecutableRuleSingleSource>[0]);
     (specIn as { executableRuleGate?: unknown }).executableRuleGate = gateReport;
     reports.push({
@@ -501,12 +505,33 @@ export async function runSaasPipeline(
     reports.push({ agent: "executable_rule_single_source_gate", ok: false, notes: [`gate_failed: ${(e as Error).message}`] });
   }
 
+  // Enforcement por-agente. Cada downstream valida a fonte antes de executar.
+  const stageGuard = (stage: string): boolean => {
+    try {
+      assertExecutableSingleSource(specIn as Parameters<typeof auditExecutableRuleSingleSource>[0], stage);
+      return true;
+    } catch (e) {
+      const err = e as InstanceType<typeof ExecutableSingleSourceViolation>;
+      reports.push({
+        agent: stage as SaasAgentName,
+        ok: false,
+        notes: [`single_source_violation: ${err.report.errors.join(" | ")}`],
+        meta: { stage, report: err.report },
+      });
+      return false;
+    }
+
+  };
+
+
   // Intelligent Database Engine — projeta o banco COMPLETO (tabelas,
   // relacionamentos, índices, RLS, policies, grants, triggers, histórico,
   // integrações, migrações e plano de escalabilidade) 100% derivado do MD.
   let databaseManifest: DatabaseManifest | null = null;
   if (md && architecture && featureEngine) {
+    if (!stageGuard("database_engine")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["database_engine.single_source"] } };
     try {
+
       databaseManifest = buildDatabaseManifest(md, architecture, featureEngine, businessRules);
       const dbAudit = auditDatabaseManifest(databaseManifest, md, architecture, featureEngine);
       (specIn as { database?: DatabaseManifest }).database = databaseManifest;
@@ -535,7 +560,9 @@ export async function runSaasPipeline(
   // acessibilidade, performance) derivada exclusivamente do MD + manifests.
   let frontendManifest: FrontendManifest | null = null;
   if (md && architecture && featureEngine) {
+    if (!stageGuard("frontend_engine")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["frontend_engine.single_source"] } };
     try {
+
       frontendManifest = buildFrontendManifest(md, architecture, featureEngine, businessRules, databaseManifest);
       const feAudit = auditFrontendManifest(frontendManifest, md, architecture, featureEngine);
       (specIn as { frontend?: FrontendManifest }).frontend = frontendManifest;
@@ -575,7 +602,9 @@ export async function runSaasPipeline(
   // do MD + Features + Business Rules + Dashboard Intelligence + FrontendManifest.
   let roleExperiences: RoleExperienceManifest[] = [];
   if (md && featureEngine && frontendManifest) {
+    if (!stageGuard("role_experience")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["role_experience.single_source"] } };
     try {
+
       roleExperiences = buildRoleExperienceManifests(md, featureEngine, businessRules, frontendManifest);
       const reAudit = auditRoleExperienceManifests(roleExperiences, md);
       const { auditRoleExperienceContentIsolation } = await import("./role-experience-content-isolation-audit.server");
@@ -625,7 +654,9 @@ export async function runSaasPipeline(
   // nativa (agentes, contexto, memória, ferramentas, segurança, QA).
   let aiManifest: AIOrchestrationManifest | null = null;
   if (md && architecture && featureEngine && businessRules && databaseManifest && frontendManifest) {
+    if (!stageGuard("ai_orchestration")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["ai_orchestration.single_source"] } };
     try {
+
       aiManifest = buildAIOrchestrationManifest(
         md, architecture, featureEngine, businessRules, databaseManifest, frontendManifest,
       );
@@ -667,7 +698,9 @@ export async function runSaasPipeline(
   // Backend, Frontend, AI, Performance) + reparo automático. Nenhum projeto
   // pode ser entregue sem 100% de aprovação (score === 100 e sem críticos).
   let qualityManifest: QualityManifest | null = null;
+  if (!stageGuard("enterprise_quality")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["enterprise_quality.single_source"] } };
   try {
+
     const bpQ = (specIn as { blueprint?: { pages?: Array<{ slug?: string; sections?: unknown[] }> } }).blueprint;
     const landingQ = bpQ?.pages?.find((p) => (p.slug ?? "") === "" || p.slug === "home");
     const landingSectionsQ = (landingQ?.sections ?? []) as Array<{ kind: string; title?: string; props?: Record<string, unknown> }>;

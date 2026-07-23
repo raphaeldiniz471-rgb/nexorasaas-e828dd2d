@@ -1,48 +1,95 @@
+# Bloco 2 — Frontend Single Source Architecture
 
-# Fase 1 · Bloco 1 — Executable Rules como Fonte Única
+## Meta
+`FrontendManifest` passa a ser a **única** origem de páginas, menus, layouts, dashboards, navegação e widgets. UI Composer materializa. Renderer interpreta. Nenhum outro caminho aceito quando existe manifest válido.
 
-Fechamento do primeiro pilar. Nenhum outro bloco será tocado até este estar 100% verde. A auditoria anterior já mapeou as lacunas — este plano ataca exatamente as 4 causas raízes.
-
-## Meta arquitetural
-
+Fluxo oficial (imutável):
 ```text
-Master Document → BusinessManifest (doc) → ExecutableRule[] → Projection → TODAS as engines
+Master Doc → Feature Engine → Executable Rules → Frontend Engine → FrontendManifest → UI Composer (materializa) → Renderer (interpreta)
 ```
 
-Nenhuma engine pode consumir `BusinessManifest` bruto para comportamento em projetos novos. Gate bloqueia bypass.
+## Etapa 1 — Auditoria READ-ONLY
+Novo arquivo `src/lib/frontend-source-audit.server.ts`:
+- Varre ocorrências de `pages.push`, `sections.push`, `widgets.push`, `switch(category|niche)`, `EXPECTED_TABS`, `DEFAULT_MENU`, sidebars/menus hardcoded.
+- Classifica: OFICIAL (frontend-engine, role-experience) | LEGACY (system-spec-local) | PARALELA (ui-composer inventando) | TEMPLATE | HARDCODE.
+- Emite relatório inicial no console do pipeline (uma vez, dev-only).
 
-## Lacunas identificadas na auditoria READ-ONLY
+## Etapa 2 — Rastreabilidade no FrontendManifest
+`frontend-engine.server.ts`:
+- Cada `page`/`widget`/`nav item` recebe `trace`: `{ executionId?, sourceExecutableRule?, sourceBusinessRule?, sourceModule?, sourceFeature?, origin: 'executable_rules'|'master_document'|'legacy', justification?, signature? }`.
+- Reutiliza `WidgetTrace` e `ManifestTraceIndex` já criados no Bloco 1.
+- Assina o manifest inteiro: `manifest.__signature`.
 
-1. Assinaturas das engines aceitam `BusinessRulesOutput` genérico — não exigem `ProjectedBusinessRulesOutput`. Nada impede uma engine de ler `spec.businessRulesRaw` ou receber manifesto bruto.
-2. `projectManifest()` não injeta `executionId`/`sourceExecutableRule` nos campos consumíveis (states/transitions/events viram strings puras) → rastreabilidade quebra na saída da projeção.
-3. `Living Project Engine` (`living-project-engine.server.ts:360`) chama `buildBusinessManifests` na regeneração e **não** roda `buildExecutableRules` + projeção + gate. Regenerações produzem specs com `businessRulesSource != "executable_rules"`.
-4. `EXECUTABLE_RULE_SINGLE_SOURCE_GATE` é invocado apenas no fim do pipeline SaaS. Não é chamado antes/depois de cada engine downstream nem no Living Project.
+## Etapa 3 — UI Composer degradado a materializador
+`src/lib/ui-composer.server.ts` reescrito em modo "manifest-first":
+- Se `spec.frontend?.manifest` presente e válido → **apenas** copia `pages/nav/dashboards` do manifest para `spec.blueprint.pages`/`spec.navigation`/`spec.modules`, preservando trace.
+- **Zero `pages.push` / `sections.push` / `widgets.push` inventados** neste modo.
+- Modo LEGACY (sem manifest) preserva comportamento atual, marcado `origin='legacy'` e um warning único.
+- Auth pages, dashboard, marketing 3-layers passam a ser produzidos pelo Frontend Engine — não pelo composer.
 
-## Mudanças
+## Etapa 4 — Frontend Engine assume 3-Layers (Marketing + Auth + Product)
+`frontend-engine.server.ts`:
+- Materializa MARKETING (`/`, `/planos`), AUTH (`/login`, `/signup`, `/recuperar-senha`), PRODUCT (`/dashboard`, módulos) diretamente no manifest.
+- Consome `dashboardIntelligence` e `roleExperience` já existentes para gerar widgets.
+- Testes atuais (`ui-composer-*`) continuam válidos porque o composer apenas espelha.
 
-### 1. Tipar Projection como contrato oficial
-- Em `dashboard-intelligence.server.ts`, `frontend-engine.server.ts`, `database-engine.server.ts`, `ai-orchestration-engine.server.ts`, `role-experience-engine.server.ts` e `enterprise-quality-engine.server.ts`: trocar a assinatura de `BusinessRulesOutput` para `ProjectedBusinessRulesOutput | BusinessRulesOutput` e adicionar uma checagem no topo — se `__source !== "executable_rules"` e existir `executableRules` na spec, lançar `EXECUTABLE_SINGLE_SOURCE_VIOLATION`. Em projetos legados (`executableRules` ausente) aceita fallback silencioso.
+## Etapa 5 — Renderer estrito
+`src/components/ai-builder/system-render-engine.tsx`:
+- Auditoria READ-ONLY para remover qualquer `switch(category)`/`switch(niche)`/fallback template.
+- Toda inferência visual removida; renderer apenas mapeia `section.kind → componente`.
+- Se manifest ausente, exibe `EmptyManifestState` (não inventa UI).
 
-### 2. Rastreabilidade na projeção
-- Em `executable-rule-projections.server.ts`, enriquecer `projectManifest()` para expor um índice paralelo `__ruleByField` (state → executionId, transition.on → executionId, event → executionId, validation → executionId) e propagar `__executionSignature` no manifesto projetado. Dashboard/Frontend/AI passam a preencher `WidgetTrace` a partir deste índice em vez de campos vazios.
+## Etapa 6 — Menus e Navegação
+Toda `sidebar/topbar/breadcrumb` deriva de `manifest.navigation`. Remover `applyNavigationFromManifest` fallback que hoje ainda enxerta itens quando manifest incompleto — passa a falhar via gate.
 
-### 3. Fechar Living Project
-- Em `living-project-engine.server.ts`: após `buildBusinessManifests`, chamar `buildExecutableRules`, `projectBusinessRulesFromExecutable`, gravar `out.executableRules`, `out.businessRulesRaw`, marcar `out.businessRulesSource = "executable_rules"` e executar `auditExecutableRuleSingleSource` antes de retornar. Se falhar → throw com código `LIVING_PROJECT_SINGLE_SOURCE_VIOLATION`.
+## Etapa 7 — Gate obrigatório
+Novo `src/lib/frontend-single-source-gate.server.ts` com:
+- `auditFrontendSingleSource(spec)` → detecta:
+  - páginas sem `trace` quando `manifest` existe;
+  - páginas em `spec.blueprint.pages` sem correspondente no `manifest.pages`;
+  - widgets/dashboards sem `sourceExecutableRule`;
+  - `spec.navigation` divergente de `manifest.navigation`;
+  - módulos com widgets fora do manifest.
+- `assertFrontendSingleSource(spec, stage)` lança `FrontendSingleSourceViolation` (mesmo padrão do Bloco 1).
+- Integração:
+  - `saas-pipeline.server.ts`: chama antes de `enterprise_quality` e no final.
+  - `living-project-engine.server.ts`: chama após regeneração parcial.
+  - `enterprise-quality-engine.server.ts`: incorpora no relatório de qualidade (severidade `BLOCK_DELIVERY`).
 
-### 4. Gate por engine (não só no fim)
-- Adicionar helper `assertExecutableSingleSource(spec, stage)` em `executable-rule-single-source-gate.server.ts`. Chamar no início de cada agente downstream em `saas-pipeline.server.ts` (database, frontend, role, ai_orchestration, enterprise_quality). Falha → agente registra `ok:false` e pipeline aborta com `BLOCK_DELIVERY`.
+## Etapa 8 — Auditoria automática final
+Rotina `runFrontendSingleSourceAudit(spec)` executada ao final do pipeline retornando lista `{file, symbol, cause, impact, severity}`. Persistida em `pipeline-monitor` para dashboard admin.
 
-### 5. Memória permanente
-- Atualizar `mem/features/executable-rules-single-source.md` acrescentando: (a) exigência de tipar `ProjectedBusinessRulesOutput`, (b) obrigatoriedade de rodar projeção + gate no Living Project, (c) checagem por-agente.
+## Etapa 9 — Compatibilidade LEGACY
+- Flag `spec.frontendSource = 'manifest' | 'legacy'`.
+- Projetos sem `executableRules` continuam em `legacy` (composer atual, sem gate).
+- Projetos novos: sempre `manifest`; gate ativo.
 
-## Critérios de "verde" para Bloco 1
+## Detalhes técnicos
 
-- Nenhum consumidor comportamental (Dashboard, Frontend, Database, AI, Role, Living) lê `spec.businessRulesRaw` ou aceita manifesto sem `__source === "executable_rules"` quando `executableRules` existe.
-- `spec.businessRulesSource === "executable_rules"` em todo output do pipeline SaaS **e** do Living Project.
-- Gate roda no início de cada agente downstream + no final + em cada regeneração.
-- Widgets/screens carregam `executionId` e `sourceExecutableRule` reais, não `undefined`.
-- `bunx tsgo` limpo.
+Arquivos novos:
+- `src/lib/frontend-source-audit.server.ts` (varredura estática de padrões proibidos, ~120 linhas).
+- `src/lib/frontend-single-source-gate.server.ts` (gate + violation error, ~140 linhas).
 
-## Fora deste bloco (intocado)
+Arquivos alterados:
+- `src/lib/frontend-engine.server.ts` — adiciona trace + assume 3-layers/auth/dashboard.
+- `src/lib/ui-composer.server.ts` — refator para materializador (branch manifest-first no topo, LEGACY preservado).
+- `src/lib/saas-pipeline.server.ts` — gate por-agente antes do enterprise_quality.
+- `src/lib/living-project-engine.server.ts` — gate na regeneração.
+- `src/lib/enterprise-quality-engine.server.ts` — incorpora gate no report.
+- `src/components/ai-builder/system-render-engine.tsx` — remove switches/fallbacks visuais; interpreta manifest.
+- `mem/features/frontend-single-source.md` — regra permanente.
 
-Blocos 2–8 (Frontend, Dashboards, Role, Navegação, Database, IA, Living paralelo) permanecem como estão. Só avançam após Bloco 1 aprovado.
+Testes:
+- Ajustar `ui-composer-*` para validar que páginas vêm com `trace` e assinatura do manifest.
+- Novo `frontend-single-source-gate.test.ts` cobrindo cada violação.
+
+## Risco e escopo
+Refator grande (5 arquivos-chave, ~5k linhas, +2 novos). Alto risco de regressão visual. Testes existentes rodam ao final. Modo LEGACY protege projetos antigos.
+
+## Fora de escopo
+- Redesign visual.
+- Migração de dados.
+- Blocos 3+ (Database/Runtime/etc).
+
+---
+**Aprovar para eu executar o Bloco 2 completo em uma sequência de edits?**

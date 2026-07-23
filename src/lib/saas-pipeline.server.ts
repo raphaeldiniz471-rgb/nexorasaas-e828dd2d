@@ -812,6 +812,37 @@ export async function runSaasPipeline(
   spec = frontendAgent(spec, knowledge);
   reports.push({ agent: "frontend", ok: true, notes: ["composeUI aplicado (M→A→P)"] });
 
+  // BLOCO 2 — FRONTEND_SINGLE_SOURCE_GATE. FrontendManifest é a única fonte
+  // oficial de páginas/menus/widgets quando presente. Bloqueia se composer
+  // divergir do manifest ou não marcar `spec.frontendSource='manifest'`.
+  try {
+    const { auditFrontendSingleSource } = await import("./frontend-single-source-gate.server");
+    const feGate = auditFrontendSingleSource(spec as never);
+    (spec as { frontendSingleSourceGate?: unknown }).frontendSingleSourceGate = feGate;
+    reports.push({
+      agent: "frontend_single_source_gate" as SaasAgentName,
+      ok: feGate.ok,
+      notes: [`mode=${feGate.mode} manifestScreens=${feGate.coverage.manifestScreens} pages=${feGate.coverage.materializedPages}`,
+        ...feGate.errors, ...feGate.warnings.slice(0, 3)],
+      meta: feGate,
+    });
+    if (!feGate.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "FRONTEND_SINGLE_SOURCE_VIOLATION",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec,
+        reports,
+        gate: { ok: false, errors: feGate.errors },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "frontend_single_source_gate" as SaasAgentName, ok: false, notes: [`frontend_gate_failed: ${(e as Error).message}`] });
+  }
+
+
   // Role Experience — Render/Materialization Audit (bloqueante).
   try {
     const { auditRoleExperienceRender } = await import("./role-experience-render-audit.server");

@@ -28,6 +28,23 @@ export type FrontendScreenKind =
   | "list" | "detail" | "create" | "edit" | "filter"
   | "history" | "audit" | "import" | "export" | "view";
 
+/**
+ * Rastreabilidade Bloco 2: cada item nascido do FrontendManifest carrega
+ * um trace com origem oficial. `origin` = 'master_document' para tudo que
+ * o Frontend Engine produz; 'executable_rules' quando derivado de uma
+ * regra executável específica; 'legacy' apenas para caminhos pré-migração.
+ */
+export type FrontendTrace = {
+  origin: "master_document" | "executable_rules" | "role_experience" | "legacy";
+  sourceModule?: string;
+  sourceFeature?: string;
+  sourceBusinessRule?: string;
+  sourceExecutableRule?: string;
+  justification?: string;
+  signature?: string;
+};
+
+
 export type FrontendScreen = {
   kind: FrontendScreenKind;
   route: string;
@@ -36,6 +53,7 @@ export type FrontendScreen = {
   component: string;          // componente inteligente escolhido
   visibleTo: string[];        // perfis
   capabilities: string[];     // paginação, busca, filtros, export, etc.
+  trace?: FrontendTrace;
 };
 
 export type FrontendNavItem = {
@@ -45,7 +63,9 @@ export type FrontendNavItem = {
   origin: string;
   visibleTo: string[];
   children?: FrontendNavItem[];
+  trace?: FrontendTrace;
 };
+
 
 export type FrontendNavigation = {
   sidebar: Record<string, FrontendNavItem[]>;       // por perfil
@@ -66,7 +86,9 @@ export type FrontendDashboardWidget = {
   businessRule?: string;
   /** Severidade (usada por widgets do tipo "alert"). */
   severity?: "info" | "warning" | "critical";
+  trace?: FrontendTrace;
 };
+
 
 export type FrontendDashboardAlert = {
   label: string;
@@ -275,15 +297,17 @@ function screensForModule(mod: FeatureModule, arch: ProjectArchitecture): Fronte
   const label = mod.name;
   const has = (op: "read" | "create" | "update" | "delete") =>
     Object.values(mod.permissions).some((ps) => ps.includes(op));
+  const trace: FrontendTrace = { origin: "master_document", sourceModule: mod.id, sourceFeature: mod.id };
   const screens: FrontendScreen[] = [];
-  screens.push({ kind: "list",   route: base,             title: `Listagem de ${label}`, origin: mod.name, component,        visibleTo, capabilities: caps });
-  screens.push({ kind: "detail", route: `${base}/$id`,    title: `Detalhes de ${label}`, origin: mod.name, component: "DetailPane", visibleTo, capabilities: ["print", "share"] });
-  if (has("create")) screens.push({ kind: "create", route: `${base}/novo`,      title: `Novo ${label}`,        origin: mod.name, component: "SmartForm",  visibleTo, capabilities: ["validation", "autosave"] });
-  if (has("update")) screens.push({ kind: "edit",   route: `${base}/$id/editar`, title: `Editar ${label}`,     origin: mod.name, component: "SmartForm",  visibleTo, capabilities: ["validation", "autosave", "diff"] });
-  screens.push({ kind: "history", route: `${base}/$id/historico`, title: `Histórico de ${label}`, origin: mod.name, component: "TimelineView", visibleTo, capabilities: ["filter-date"] });
-  screens.push({ kind: "audit",   route: `${base}/auditoria`,     title: `Auditoria de ${label}`, origin: mod.name, component: "AuditLogTable", visibleTo: visibleTo.filter((r) => /admin|dono|propriet/i.test(r)), capabilities: ["export-csv"] });
+  screens.push({ kind: "list",   route: base,             title: `Listagem de ${label}`, origin: mod.name, component,        visibleTo, capabilities: caps, trace });
+  screens.push({ kind: "detail", route: `${base}/$id`,    title: `Detalhes de ${label}`, origin: mod.name, component: "DetailPane", visibleTo, capabilities: ["print", "share"], trace });
+  if (has("create")) screens.push({ kind: "create", route: `${base}/novo`,      title: `Novo ${label}`,        origin: mod.name, component: "SmartForm",  visibleTo, capabilities: ["validation", "autosave"], trace });
+  if (has("update")) screens.push({ kind: "edit",   route: `${base}/$id/editar`, title: `Editar ${label}`,     origin: mod.name, component: "SmartForm",  visibleTo, capabilities: ["validation", "autosave", "diff"], trace });
+  screens.push({ kind: "history", route: `${base}/$id/historico`, title: `Histórico de ${label}`, origin: mod.name, component: "TimelineView", visibleTo, capabilities: ["filter-date"], trace });
+  screens.push({ kind: "audit",   route: `${base}/auditoria`,     title: `Auditoria de ${label}`, origin: mod.name, component: "AuditLogTable", visibleTo: visibleTo.filter((r) => /admin|dono|propriet/i.test(r)), capabilities: ["export-csv"], trace });
   return screens;
 }
+
 
 // ─── Navegação ──────────────────────────────────────────────────────────
 function buildNavigation(md: MasterDocument, arch: ProjectArchitecture, features: FeatureEngineOutput): FrontendNavigation {
@@ -291,7 +315,7 @@ function buildNavigation(md: MasterDocument, arch: ProjectArchitecture, features
   const sidebar: Record<string, FrontendNavItem[]> = {};
   for (const role of roles) {
     const items: FrontendNavItem[] = [];
-    items.push({ label: "Painel", route: "/dashboard", icon: "layout-dashboard", origin: "core", visibleTo: [role] });
+    items.push({ label: "Painel", route: "/dashboard", icon: "layout-dashboard", origin: "core", visibleTo: [role], trace: { origin: "master_document", sourceModule: "core" } });
     for (const mod of features.modules) {
       const roleKey = Object.keys(mod.permissions).find((r) => r.toLowerCase() === role.toLowerCase());
       if (!roleKey) continue;
@@ -301,10 +325,12 @@ function buildNavigation(md: MasterDocument, arch: ProjectArchitecture, features
         icon: pickIcon(mod.name),
         origin: mod.name,
         visibleTo: [role],
+        trace: { origin: "master_document", sourceModule: mod.id, sourceFeature: mod.id },
       });
     }
     sidebar[role] = items;
   }
+
   const contextual: Record<string, string[]> = {};
   for (const mod of features.modules) {
     contextual[`/${mod.id}`] = mod.flows.slice(0, 3);
@@ -353,6 +379,13 @@ function buildDashboards(
           kind: "kpi", source: k.source, span: 3, label: k.label,
           justification: k.justification,
           ...(k.businessRule ? { businessRule: k.businessRule } : {}),
+          trace: {
+            origin: k.origin ?? "master_document",
+            sourceModule: m.id, sourceFeature: m.id,
+            ...(k.sourceExecutableRule ? { sourceExecutableRule: k.sourceExecutableRule } : {}),
+            ...(k.sourceBusinessRule ? { sourceBusinessRule: k.sourceBusinessRule } : {}),
+            ...(k.justification ? { justification: k.justification } : {}),
+          },
         });
       }
       for (const a of di.alerts) {
@@ -368,17 +401,19 @@ function buildDashboards(
     for (const m of modsForRole.slice(0, 2)) {
       const di = intelById[m.id];
       const trend = di?.charts.find((c) => c.kind === "trend");
-      if (trend) widgets.push({ kind: "chart", source: trend.source, span: 6, label: trend.label, justification: trend.justification });
+      if (trend) widgets.push({ kind: "chart", source: trend.source, span: 6, label: trend.label, justification: trend.justification, trace: { origin: "master_document", sourceModule: m.id, sourceFeature: m.id } });
     }
     for (const m of modsForRole.slice(0, 1)) {
       const di = intelById[m.id];
       const funnel = di?.charts.find((c) => c.kind === "funnel");
-      if (funnel) widgets.push({ kind: "chart", source: funnel.source, span: 6, label: funnel.label, justification: funnel.justification });
+      if (funnel) widgets.push({ kind: "chart", source: funnel.source, span: 6, label: funnel.label, justification: funnel.justification, trace: { origin: "master_document", sourceModule: m.id, sourceFeature: m.id } });
       widgets.push({
         kind: "list", source: `${m.id}.recent`, span: 6, label: m.name,
         justification: `Registros recentes do módulo ${m.name} (fonte de operação diária).`,
+        trace: { origin: "master_document", sourceModule: m.id, sourceFeature: m.id },
       });
     }
+
 
     return {
       role,

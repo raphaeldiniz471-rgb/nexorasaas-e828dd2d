@@ -147,9 +147,14 @@ export function projectBusinessRulesFromExecutable(
     byModule.set(r.sourceModule, arr);
   }
 
-  const manifests: BusinessManifest[] = originalBusiness.manifests.map((m) =>
-    projectManifest(m, byModule.get(m.moduleId) ?? []),
+  const manifests: ProjectedBusinessManifest[] = originalBusiness.manifests.map((m) =>
+    projectManifest(m, byModule.get(m.moduleId) ?? [], executable.signature),
   );
+
+  const traceIndex = new Map<string, ManifestTraceIndex>();
+  for (const m of manifests) {
+    if (m.__trace) traceIndex.set(m.moduleId, m.__trace);
+  }
 
   const coverage = {
     total: manifests.length,
@@ -167,8 +172,10 @@ export function projectBusinessRulesFromExecutable(
     __source: "executable_rules",
     __executionSignature: executable.signature,
     __ruleIndex: byModule,
+    __traceIndex: traceIndex,
   };
 }
+
 
 /** Fonte oficial de comportamento — Executable quando existe, LEGACY caso contrário. */
 export function resolveBehaviorSource(spec: {

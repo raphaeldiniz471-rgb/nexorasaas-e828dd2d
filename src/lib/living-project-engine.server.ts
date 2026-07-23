@@ -416,12 +416,16 @@ export function mergeSpecPreservingExisting(
   if (snapshot.architecture) out.architecture = snapshot.architecture;
   if (snapshot.features)     out.features = snapshot.features;
   if (snapshot.business)     out.business = snapshot.business;
+  if (snapshot.businessRulesRaw) out.businessRulesRaw = snapshot.businessRulesRaw;
+  if (snapshot.executableRules)  out.executableRules = snapshot.executableRules;
+  if (snapshot.businessRulesSource) out.businessRulesSource = snapshot.businessRulesSource;
   if (snapshot.database)     out.database = snapshot.database;
   if (snapshot.frontend)     out.frontend = snapshot.frontend;
   if (snapshot.ai)           out.ai = snapshot.ai;
   if (snapshot.quality)      out.quality = snapshot.quality;
   return out;
 }
+
 
 // ---------------------------------------------------------------------------
 // Snapshot / versionamento

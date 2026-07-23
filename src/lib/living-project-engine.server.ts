@@ -529,11 +529,15 @@ export async function applyLivingUpdate(
     architecture: (spec.architecture as ProjectArchitecture | undefined),
     features:     (spec.features as FeatureEngineOutput | undefined),
     business:     (spec.business as BusinessRulesOutput | undefined),
+    businessRulesRaw: (spec.businessRulesRaw as BusinessRulesOutput | undefined),
+    executableRules:  (spec.executableRules as import("./business-rule-execution-engine.server").BusinessRuleExecutionOutput | undefined),
+    businessRulesSource: (spec.businessRulesSource as "executable_rules" | "legacy" | undefined),
     database:     (spec.database as DatabaseManifest | undefined),
     frontend:     (spec.frontend as FrontendManifest | undefined),
     ai:           (spec.ai as AIOrchestrationManifest | undefined),
     quality:      (spec.quality as QualityManifest | undefined),
   };
+
   const impact = analyzeImpact(diff, baseSnapshot.architecture ?? null);
   const regenerated = regenerateLayers(nextDoc, impact.layers, baseSnapshot);
 

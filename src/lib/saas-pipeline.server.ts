@@ -529,7 +529,9 @@ export async function runSaasPipeline(
   // integrações, migrações e plano de escalabilidade) 100% derivado do MD.
   let databaseManifest: DatabaseManifest | null = null;
   if (md && architecture && featureEngine) {
+    if (!stageGuard("database_engine")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["database_engine.single_source"] } };
     try {
+
       databaseManifest = buildDatabaseManifest(md, architecture, featureEngine, businessRules);
       const dbAudit = auditDatabaseManifest(databaseManifest, md, architecture, featureEngine);
       (specIn as { database?: DatabaseManifest }).database = databaseManifest;

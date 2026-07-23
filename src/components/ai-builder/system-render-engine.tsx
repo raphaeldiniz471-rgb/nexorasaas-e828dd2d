@@ -914,6 +914,19 @@ useEffect(() => {
 
           </div>
           <div className="flex items-center gap-2">
+            {hasRoleManifest && availableRoles.length > 1 && (
+              <select
+                aria-label="Perfil do preview"
+                value={activeRole ?? ""}
+                onChange={(e) => setPreviewRole(e.target.value)}
+                className="h-9 rounded-full border border-border bg-foreground/[0.04] px-3 text-xs text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                style={{ color: text }}
+              >
+                {availableRoles.map((r) => (
+                  <option key={r} value={r}>{`Perfil: ${r}`}</option>
+                ))}
+              </select>
+            )}
             <div className="relative hidden md:block">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Buscar registros…" className="h-9 w-64 rounded-full border-border bg-foreground/[0.04] pl-8 text-xs text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring" />

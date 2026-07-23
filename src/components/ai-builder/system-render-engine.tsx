@@ -983,7 +983,7 @@ useEffect(() => {
                   <div className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.16em]" style={{ color: textMuted }}>{currentPage.module}</div>
                 )}
                 <h1 className="text-3xl font-semibold leading-tight tracking-tight md:text-[34px]" style={{ letterSpacing: "-0.02em" }}>{currentPage.title}</h1>
-                {currentPage === pages[0] && goal && (
+                {currentPage === (hasRoleManifest ? visiblePages[0] : pages[0]) && goal && (
                   <p className="mt-2 max-w-3xl text-[14px] leading-relaxed" style={{ color: textMuted }}>{goal}</p>
                 )}
               </div>

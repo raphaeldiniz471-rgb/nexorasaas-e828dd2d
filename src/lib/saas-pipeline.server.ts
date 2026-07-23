@@ -62,6 +62,8 @@ export type SaasAgentName =
   | "ai_orchestration"
   | "enterprise_quality"
   | "role_experience"
+  | "business_rules_projection"
+  | "executable_rule_single_source_gate"
   | "originality";
 
 export type SaasAgentReport = {

@@ -654,7 +654,9 @@ export async function runSaasPipeline(
   // nativa (agentes, contexto, memória, ferramentas, segurança, QA).
   let aiManifest: AIOrchestrationManifest | null = null;
   if (md && architecture && featureEngine && businessRules && databaseManifest && frontendManifest) {
+    if (!stageGuard("ai_orchestration")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["ai_orchestration.single_source"] } };
     try {
+
       aiManifest = buildAIOrchestrationManifest(
         md, architecture, featureEngine, businessRules, databaseManifest, frontendManifest,
       );

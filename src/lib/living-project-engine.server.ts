@@ -368,7 +368,7 @@ export function regenerateLayers(
     try {
       const { buildExecutableRules } = require("./business-rule-execution-engine.server") as typeof import("./business-rule-execution-engine.server");
       const { projectBusinessRulesFromExecutable } = require("./executable-rule-projections.server") as typeof import("./executable-rule-projections.server");
-      const exec = buildExecutableRules(rawBusiness, out.features);
+      const exec = buildExecutableRules(rawBusiness);
       out.executableRules = exec;
       out.business = projectBusinessRulesFromExecutable(exec, rawBusiness);
       out.businessRulesSource = "executable_rules";

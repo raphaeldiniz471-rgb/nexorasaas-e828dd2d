@@ -24,6 +24,7 @@ export type BrainStage =
   | "architect"
   | "smart_module"
   | "business_rules"
+  | "business_rules_execution"
   | "database"
   | "backend"
   | "frontend"

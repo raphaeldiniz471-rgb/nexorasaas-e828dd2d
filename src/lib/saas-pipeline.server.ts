@@ -424,6 +424,33 @@ export async function runSaasPipeline(
     reports.push({ agent: "business_rules", ok: false, notes: ["business_rules_skipped: MD/arch/features ausente"] });
   }
 
+  // Business Rule Execution Engine — converte manifestos em regras
+  // executáveis (evento + condição + ação + resultado + rollback +
+  // rastreabilidade). Sem hardcode por nicho.
+  let executableRules: BusinessRuleExecutionOutput | null = null;
+  if (businessRules) {
+    try {
+      executableRules = buildExecutableRules(businessRules);
+      const exAudit = auditBusinessRuleExecution(executableRules, businessRules);
+      (specIn as { executableRules?: BusinessRuleExecutionOutput }).executableRules = executableRules;
+      reports.push({
+        agent: "business_rules_execution",
+        ok: exAudit.ok,
+        notes: [
+          `rules=${executableRules.coverage.total} transitions=${executableRules.coverage.transitions} validations=${executableRules.coverage.validations}`,
+          `policies=${executableRules.coverage.policies} events=${executableRules.coverage.events} automations=${executableRules.coverage.automations} permissions=${executableRules.coverage.permissions}`,
+          `rollback=${executableRules.coverage.withRollback} signature=${executableRules.signature}`,
+          ...exAudit.findings.slice(0, 4).map((f) => `${f.code}${f.ruleId ? `[${f.ruleId}]` : ""}: ${f.detail}`),
+        ],
+        meta: { coverage: executableRules.coverage, audit: exAudit, signature: executableRules.signature },
+      });
+    } catch (e) {
+      reports.push({ agent: "business_rules_execution", ok: false, notes: [`business_rules_execution_failed: ${(e as Error).message}`] });
+    }
+  } else {
+    reports.push({ agent: "business_rules_execution", ok: false, notes: ["business_rules_execution_skipped: businessRules ausente"] });
+  }
+
   // Intelligent Database Engine — projeta o banco COMPLETO (tabelas,
   // relacionamentos, índices, RLS, policies, grants, triggers, histórico,
   // integrações, migrações e plano de escalabilidade) 100% derivado do MD.

@@ -1,0 +1,153 @@
+/**
+ * NEXORA — EXECUTABLE RULE PROJECTIONS (Etapa 3.2).
+ *
+ * Reconstitui uma view compatível com `BusinessRulesOutput` a partir de
+ * `ExecutableRule[]`. Após esta etapa, TODOS os engines (Dashboard,
+ * Frontend, Role Experience, AI Orchestration, Database, Living, UI
+ * Composer, Renderer) leem apenas a projeção — o `BusinessManifest`
+ * bruto passa a ser apenas documento de origem.
+ *
+ * Metadados que não descrevem comportamento (moduleName, objective,
+ * kpis, dependencies, integrations) são preservados do documento
+ * original — são artefatos de origem, não regras executáveis.
+ */
+import type {
+  BusinessManifest,
+  BusinessRulesOutput,
+} from "./business-rules-engine.server";
+import type {
+  BusinessRuleExecutionOutput,
+  ExecutableRule,
+} from "./business-rule-execution-engine.server";
+
+export type ProjectedBusinessRulesOutput = BusinessRulesOutput & {
+  __source: "executable_rules" | "legacy";
+  __executionSignature?: string;
+  __ruleIndex?: Map<string, ExecutableRule[]>; // moduleId → rules
+};
+
+function shortEvent(mid: string, evt: string): string {
+  const prefix = `${mid}.`;
+  return evt.startsWith(prefix) ? evt.slice(prefix.length) : evt;
+}
+
+function projectManifest(
+  base: BusinessManifest,
+  rules: ExecutableRule[],
+): BusinessManifest {
+  const mid = base.moduleId;
+  const states = new Set<string>();
+  const transitions: BusinessManifest["transitions"] = [];
+  const events = new Set<string>();
+  const policies: string[] = [];
+  const validations: string[] = [];
+  const automations: string[] = [];
+  const permissions: Record<string, Array<"read" | "create" | "update" | "delete">> = {};
+
+  for (const r of rules) {
+    if (r.kind === "transition" && r.action.kind === "set_state") {
+      const from = r.condition.replace(/^state==/, "");
+      const to = r.action.to;
+      if (from) states.add(from);
+      if (to) states.add(to);
+      transitions.push({ from, to, on: shortEvent(mid, r.event) });
+    } else if (r.kind === "event") {
+      events.add(shortEvent(mid, r.event));
+    } else if (r.kind === "policy") {
+      policies.push(r.sourceBusinessRule);
+    } else if (r.kind === "validation") {
+      validations.push(r.sourceBusinessRule);
+    } else if (r.kind === "automation") {
+      automations.push(r.sourceBusinessRule);
+    } else if (r.kind === "permission" && r.action.kind === "allow") {
+      const m = /^role==(.+)$/.exec(r.condition);
+      if (!m) continue;
+      const role = m[1];
+      const act = shortEvent(mid, r.event) as "read" | "create" | "update" | "delete";
+      const bucket = permissions[role] ?? [];
+      if (!bucket.includes(act) && ["read", "create", "update", "delete"].includes(act)) {
+        bucket.push(act);
+      }
+      permissions[role] = bucket;
+    }
+  }
+
+  return {
+    moduleId: base.moduleId,
+    moduleName: base.moduleName,
+    objective: base.objective,
+    states: Array.from(states),
+    transitions,
+    events: Array.from(events),
+    rules: policies,
+    validations,
+    dependencies: base.dependencies,
+    automations,
+    permissions: Object.keys(permissions).length ? permissions : base.permissions,
+    integrations: base.integrations,
+    kpis: base.kpis,
+    origin: "master_document",
+  };
+}
+
+export function projectBusinessRulesFromExecutable(
+  executable: BusinessRuleExecutionOutput,
+  originalBusiness: BusinessRulesOutput,
+): ProjectedBusinessRulesOutput {
+  const byModule = new Map<string, ExecutableRule[]>();
+  for (const r of executable.rules) {
+    const arr = byModule.get(r.sourceModule) ?? [];
+    arr.push(r);
+    byModule.set(r.sourceModule, arr);
+  }
+
+  const manifests: BusinessManifest[] = originalBusiness.manifests.map((m) =>
+    projectManifest(m, byModule.get(m.moduleId) ?? []),
+  );
+
+  const coverage = {
+    total: manifests.length,
+    withStates: manifests.filter((m) => m.states.length > 0).length,
+    withEvents: manifests.filter((m) => m.events.length > 0).length,
+    withValidations: manifests.filter((m) => m.validations.length > 0).length,
+    withAutomations: manifests.filter((m) => m.automations.length > 0).length,
+    withDependencies: manifests.filter((m) => m.dependencies.length > 0).length,
+  };
+
+  return {
+    manifests,
+    coverage,
+    signature: `proj_${executable.signature}`,
+    __source: "executable_rules",
+    __executionSignature: executable.signature,
+    __ruleIndex: byModule,
+  };
+}
+
+/** Fonte oficial de comportamento — Executable quando existe, LEGACY caso contrário. */
+export function resolveBehaviorSource(spec: {
+  executableRules?: BusinessRuleExecutionOutput | null;
+  businessRules?: BusinessRulesOutput | null;
+}): ProjectedBusinessRulesOutput | null {
+  if (spec.executableRules && spec.businessRules) {
+    return projectBusinessRulesFromExecutable(spec.executableRules, spec.businessRules);
+  }
+  if (spec.businessRules) {
+    return { ...spec.businessRules, __source: "legacy" };
+  }
+  return null;
+}
+
+/** Índice moduleId → ExecutableRule[] para rastreabilidade em widgets/screens. */
+export function executableRuleIndex(
+  executable: BusinessRuleExecutionOutput | null | undefined,
+): Map<string, ExecutableRule[]> {
+  const out = new Map<string, ExecutableRule[]>();
+  if (!executable) return out;
+  for (const r of executable.rules) {
+    const arr = out.get(r.sourceModule) ?? [];
+    arr.push(r);
+    out.set(r.sourceModule, arr);
+  }
+  return out;
+}

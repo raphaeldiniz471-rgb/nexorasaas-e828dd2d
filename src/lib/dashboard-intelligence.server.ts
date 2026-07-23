@@ -17,29 +17,39 @@ import type { FeatureModule, FeatureEngineOutput } from "./feature-engine.server
 const RISK_STATES =
   /(inadimpl|vencid|vencendo|atrasad|bloquead|cancel|falto|pendente|em[_ -]?atraso|reservad|manuten)/i;
 
+export type WidgetTrace = {
+  executionId?: string;
+  sourceExecutableRule?: string;
+  origin?: "master_document" | "executable_rules";
+  justification?: string;
+  sourceBusinessRule?: string;
+  sourceModule?: string;
+  sourceFeature?: string;
+};
+
 export type DashboardKpi = {
   label: string;
   source: string;
   justification: string;
   businessRule?: string;
-};
+} & WidgetTrace;
 export type DashboardAlert = {
   label: string;
   severity: "info" | "warning" | "critical";
   source: string;
   justification: string;
-};
+} & WidgetTrace;
 export type DashboardChart = {
   label: string;
   source: string;
   kind: "trend" | "distribution" | "funnel";
   justification: string;
-};
+} & WidgetTrace;
 export type DashboardAction = {
   label: string;
   source: string;
   justification: string;
-};
+} & WidgetTrace;
 
 export type DashboardIntelligence = {
   moduleId: string;

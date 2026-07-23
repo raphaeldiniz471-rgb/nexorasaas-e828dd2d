@@ -513,13 +513,14 @@ export async function runSaasPipeline(
     } catch (e) {
       const err = e as InstanceType<typeof ExecutableSingleSourceViolation>;
       reports.push({
-        agent: stage,
+        agent: stage as SaasAgentName,
         ok: false,
         notes: [`single_source_violation: ${err.report.errors.join(" | ")}`],
         meta: { stage, report: err.report },
       });
       return false;
     }
+
   };
 
 

@@ -366,11 +366,7 @@ export function regenerateLayers(
   if (layers.includes("business") && out.architecture && out.features) {
     const rawBusiness = buildBusinessManifests(md, out.architecture, out.features);
     out.businessRulesRaw = rawBusiness;
-    // Etapa 3.2 — Executable Rules como fonte oficial de comportamento.
-    // buildExecutableRules + projeção substituem `out.business`.
     try {
-      const { buildExecutableRules } = require("./business-rule-execution-engine.server") as typeof import("./business-rule-execution-engine.server");
-      const { projectBusinessRulesFromExecutable } = require("./executable-rule-projections.server") as typeof import("./executable-rule-projections.server");
       const exec = buildExecutableRules(rawBusiness);
       out.executableRules = exec;
       out.business = projectBusinessRulesFromExecutable(exec, rawBusiness);
@@ -380,6 +376,7 @@ export function regenerateLayers(
       out.businessRulesSource = "legacy";
     }
   }
+
 
   if (layers.includes("database") && out.architecture && out.features && out.business) {
     out.database = buildDatabaseManifest(md, out.architecture, out.features, out.business);

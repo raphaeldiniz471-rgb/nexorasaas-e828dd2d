@@ -565,26 +565,104 @@ useEffect(() => {
   }, [dbPages, manifest.blueprint?.pages, manifest.pages, manifest.blueprint?.navigation, manifest.navigation, entities]);
 
 
+  // ============================================================
+  // ROLE-AWARE RENDER — FONTE OFICIAL: RoleExperienceManifest
+  // Filtra pages/nav/seções por page.meta.role vs. previewRole.
+  // - `page.role == '*'` → visível para todos (público/compartilhado).
+  // - Legado (nenhuma page com role) → sem filtro (compatibilidade).
+  // - Widget-level: sections com props.role restringem por perfil.
+  // ============================================================
+  const availableRoles = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of pages) if (p.role && p.role !== "*") set.add(p.role);
+    return Array.from(set);
+  }, [pages]);
+  const hasRoleManifest = availableRoles.length > 0;
+  const activeRole = hasRoleManifest ? (previewRole ?? availableRoles[0]) : null;
 
-  // Sidebar/navigation: usa manifest.navigation se disponível; senão deriva de pages.
+  useEffect(() => {
+    if (!hasRoleManifest) return;
+    if (!previewRole || !availableRoles.includes(previewRole)) {
+      setPreviewRole(availableRoles[0]);
+    }
+  }, [hasRoleManifest, availableRoles, previewRole]);
+
+  useEffect(() => {
+    if (!hasRoleManifest) return;
+    console.log(`[role-render] ROLE_RENDER_START role=${activeRole ?? "-"} availableRoles=[${availableRoles.join(",")}] projectId=${projectId}`);
+  }, [hasRoleManifest, activeRole, availableRoles, projectId]);
+
+  const roleMatches = (r?: string) => {
+    if (!hasRoleManifest) return true;
+    if (!r || r === "*") return true;
+    return activeRole != null && r.toLowerCase() === activeRole.toLowerCase();
+  };
+
+  const visiblePages: Page[] = useMemo(() => {
+    if (!hasRoleManifest) return pages;
+    const kept: Page[] = [];
+    for (const p of pages) {
+      if (!roleMatches(p.role)) {
+        console.log(`[role-render] ROLE_RENDER_PAGE_BLOCKED slug=${p.slug} pageRole=${p.role ?? "-"} active=${activeRole}`);
+        continue;
+      }
+      const rawSecs = p.sections ?? [];
+      const secs = rawSecs.filter((s) => {
+        const wRole = (s.props as { role?: string; meta?: { role?: string } } | undefined)?.role
+          ?? (s.props as { meta?: { role?: string } } | undefined)?.meta?.role;
+        const ok = roleMatches(wRole);
+        if (!ok) console.log(`[role-render] ROLE_RENDER_WIDGET_BLOCKED page=${p.slug} kind=${s.kind} widgetRole=${wRole}`);
+        else if (wRole) console.log(`[role-render] ROLE_RENDER_WIDGET_ALLOWED page=${p.slug} kind=${s.kind} widgetRole=${wRole}`);
+        return ok;
+      });
+      console.log(`[role-render] ROLE_RENDER_PAGE_ALLOWED slug=${p.slug} role=${p.role ?? "*"} sections=${secs.length}/${rawSecs.length}`);
+      kept.push(secs.length !== rawSecs.length ? { ...p, sections: secs } : p);
+    }
+    console.log(`[role-render] ROLE_RENDER_FILTER kept=${kept.length}/${pages.length} role=${activeRole}`);
+    console.log(`[role-render] ROLE_RENDER_FINISHED role=${activeRole}`);
+    return kept;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pages, hasRoleManifest, activeRole]);
+
+  // Sidebar/navigation: quando há RoleExperienceManifest, a nav SEMPRE nasce
+  // das visiblePages (evita menus contendo páginas de outros perfis).
+  // Sem manifest → mantém navegação vinda do manifest legado.
   const navItems: NavItem[] = useMemo(() => {
+    if (hasRoleManifest) {
+      return visiblePages.map((p) => ({
+        label: p.title,
+        route: `/${p.slug.replace(/^\/+/, "")}`,
+        group: p.role || p.module,
+        role: p.role,
+      }));
+    }
     const nav = manifest.blueprint?.navigation?.length
       ? manifest.blueprint.navigation
       : (manifest.navigation ?? []);
     if (nav.length) {
       return nav.map((n) => ({ ...n, route: n.route.startsWith("/") ? n.route : `/${n.route}` }));
     }
-    return pages.map((p) => ({ label: p.title, route: `/${p.slug.replace(/^\/+/, "")}`, group: p.module }));
-  }, [manifest.blueprint?.navigation, manifest.navigation, pages]);
+    return visiblePages.map((p) => ({ label: p.title, route: `/${p.slug.replace(/^\/+/, "")}`, group: p.module }));
+  }, [hasRoleManifest, visiblePages, manifest.blueprint?.navigation, manifest.navigation]);
 
-  // Resolve a página atual a partir do `view` (slug ou rota).
+  // Resolve a página atual APÓS o filtro por role — nunca antes.
   const currentPage = useMemo(() => {
     const norm = (s: string) => s.replace(/^\/+/, "");
     const target = norm(view);
-    return pages.find((p) => norm(p.slug) === target)
-      ?? pages.find((p) => norm(p.slug) === target.split("/")[0])
-      ?? pages[0];
-  }, [pages, view]);
+    return visiblePages.find((p) => norm(p.slug) === target)
+      ?? visiblePages.find((p) => norm(p.slug) === target.split("/")[0])
+      ?? visiblePages[0];
+  }, [visiblePages, view]);
+
+  // Se o view apontar para página bloqueada, redireciona para a primeira permitida.
+  useEffect(() => {
+    if (!hasRoleManifest || !visiblePages.length) return;
+    const norm = (s: string) => s.replace(/^\/+/, "");
+    const t = norm(view);
+    const found = visiblePages.find((p) => norm(p.slug) === t);
+    if (!found) setView(visiblePages[0].slug);
+  }, [hasRoleManifest, visiblePages, view]);
+
 
   if (loading) {
     return (

@@ -420,6 +420,8 @@ useEffect(() => {
       const rawSlug = String(p.slug || "home").toLowerCase();
       const isLandingSlug = ["", "home", "index", "inicio", "landing", "landing-page"].includes(rawSlug);
       const rawType = typeof meta.type === "string" ? (meta.type as string) : undefined;
+      const metaRole = typeof meta.role === "string" ? (meta.role as string) : undefined;
+      const metaRoleSlug = typeof meta.roleSlug === "string" ? (meta.roleSlug as string) : undefined;
       return {
         slug: isLandingSlug ? "home" : String(p.slug || "home"),
         title: String(p.title || meta.title || p.slug || "Página"),
@@ -430,6 +432,9 @@ useEffect(() => {
         type: rawType ?? (isLandingSlug ? "landing" : undefined),
         icon: typeof meta.icon === "string" ? (meta.icon as string) : undefined,
         sections: byPage.get(p.id as string) ?? [],
+        role: metaRole,
+        roleSlug: metaRoleSlug,
+        meta,
       };
     });
   };

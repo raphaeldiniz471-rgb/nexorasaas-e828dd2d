@@ -111,8 +111,8 @@ type StateRow = { entity_name: string; name: string; is_initial: boolean | null;
 type Permission = { role_name: string; entity_name: string; can_view: boolean; can_create: boolean; can_update: boolean; can_delete: boolean; can_transition: boolean };
 
 type Section = { kind: string; title?: string; data?: string; props?: Record<string, unknown> };
-type Page = { slug: string; title: string; type?: string; module?: string; entity?: string; sections?: Section[]; icon?: string };
-type NavItem = { label: string; route: string; group?: string; icon?: string };
+type Page = { slug: string; title: string; type?: string; module?: string; entity?: string; sections?: Section[]; icon?: string; role?: string; roleSlug?: string; meta?: Record<string, unknown> };
+type NavItem = { label: string; route: string; group?: string; icon?: string; role?: string };
 type Design = {
   primary?: string; accent?: string; surface?: string; surfaceMuted?: string;
   text?: string; textMuted?: string; font?: string; layout?: string;
@@ -369,6 +369,10 @@ function SystemRenderEngineInner({
 
   const [entered, setEntered] = useState(false);
   const [authMode, setAuthMode] = useState<null | "login" | "signup">(null);
+  // ROLE-AWARE RENDER — perfil ativo do preview. Filtra páginas/nav/seções
+  // conforme page.meta.role. Projetos legados (sem role em nenhuma page)
+  // ignoram o filtro (backwards-compatible).
+  const [previewRole, setPreviewRole] = useState<string | null>(null);
 
   const reload = async () => {
     if (readOnly) { setLoading(false); return; }
@@ -420,6 +424,8 @@ useEffect(() => {
       const rawSlug = String(p.slug || "home").toLowerCase();
       const isLandingSlug = ["", "home", "index", "inicio", "landing", "landing-page"].includes(rawSlug);
       const rawType = typeof meta.type === "string" ? (meta.type as string) : undefined;
+      const metaRole = typeof meta.role === "string" ? (meta.role as string) : undefined;
+      const metaRoleSlug = typeof meta.roleSlug === "string" ? (meta.roleSlug as string) : undefined;
       return {
         slug: isLandingSlug ? "home" : String(p.slug || "home"),
         title: String(p.title || meta.title || p.slug || "Página"),
@@ -430,6 +436,9 @@ useEffect(() => {
         type: rawType ?? (isLandingSlug ? "landing" : undefined),
         icon: typeof meta.icon === "string" ? (meta.icon as string) : undefined,
         sections: byPage.get(p.id as string) ?? [],
+        role: metaRole,
+        roleSlug: metaRoleSlug,
+        meta,
       };
     });
   };
@@ -556,26 +565,104 @@ useEffect(() => {
   }, [dbPages, manifest.blueprint?.pages, manifest.pages, manifest.blueprint?.navigation, manifest.navigation, entities]);
 
 
+  // ============================================================
+  // ROLE-AWARE RENDER — FONTE OFICIAL: RoleExperienceManifest
+  // Filtra pages/nav/seções por page.meta.role vs. previewRole.
+  // - `page.role == '*'` → visível para todos (público/compartilhado).
+  // - Legado (nenhuma page com role) → sem filtro (compatibilidade).
+  // - Widget-level: sections com props.role restringem por perfil.
+  // ============================================================
+  const availableRoles = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of pages) if (p.role && p.role !== "*") set.add(p.role);
+    return Array.from(set);
+  }, [pages]);
+  const hasRoleManifest = availableRoles.length > 0;
+  const activeRole = hasRoleManifest ? (previewRole ?? availableRoles[0]) : null;
 
-  // Sidebar/navigation: usa manifest.navigation se disponível; senão deriva de pages.
+  useEffect(() => {
+    if (!hasRoleManifest) return;
+    if (!previewRole || !availableRoles.includes(previewRole)) {
+      setPreviewRole(availableRoles[0]);
+    }
+  }, [hasRoleManifest, availableRoles, previewRole]);
+
+  useEffect(() => {
+    if (!hasRoleManifest) return;
+    console.log(`[role-render] ROLE_RENDER_START role=${activeRole ?? "-"} availableRoles=[${availableRoles.join(",")}] projectId=${projectId}`);
+  }, [hasRoleManifest, activeRole, availableRoles, projectId]);
+
+  const roleMatches = (r?: string) => {
+    if (!hasRoleManifest) return true;
+    if (!r || r === "*") return true;
+    return activeRole != null && r.toLowerCase() === activeRole.toLowerCase();
+  };
+
+  const visiblePages: Page[] = useMemo(() => {
+    if (!hasRoleManifest) return pages;
+    const kept: Page[] = [];
+    for (const p of pages) {
+      if (!roleMatches(p.role)) {
+        console.log(`[role-render] ROLE_RENDER_PAGE_BLOCKED slug=${p.slug} pageRole=${p.role ?? "-"} active=${activeRole}`);
+        continue;
+      }
+      const rawSecs = p.sections ?? [];
+      const secs = rawSecs.filter((s) => {
+        const wRole = (s.props as { role?: string; meta?: { role?: string } } | undefined)?.role
+          ?? (s.props as { meta?: { role?: string } } | undefined)?.meta?.role;
+        const ok = roleMatches(wRole);
+        if (!ok) console.log(`[role-render] ROLE_RENDER_WIDGET_BLOCKED page=${p.slug} kind=${s.kind} widgetRole=${wRole}`);
+        else if (wRole) console.log(`[role-render] ROLE_RENDER_WIDGET_ALLOWED page=${p.slug} kind=${s.kind} widgetRole=${wRole}`);
+        return ok;
+      });
+      console.log(`[role-render] ROLE_RENDER_PAGE_ALLOWED slug=${p.slug} role=${p.role ?? "*"} sections=${secs.length}/${rawSecs.length}`);
+      kept.push(secs.length !== rawSecs.length ? { ...p, sections: secs } : p);
+    }
+    console.log(`[role-render] ROLE_RENDER_FILTER kept=${kept.length}/${pages.length} role=${activeRole}`);
+    console.log(`[role-render] ROLE_RENDER_FINISHED role=${activeRole}`);
+    return kept;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pages, hasRoleManifest, activeRole]);
+
+  // Sidebar/navigation: quando há RoleExperienceManifest, a nav SEMPRE nasce
+  // das visiblePages (evita menus contendo páginas de outros perfis).
+  // Sem manifest → mantém navegação vinda do manifest legado.
   const navItems: NavItem[] = useMemo(() => {
+    if (hasRoleManifest) {
+      return visiblePages.map((p) => ({
+        label: p.title,
+        route: `/${p.slug.replace(/^\/+/, "")}`,
+        group: p.role || p.module,
+        role: p.role,
+      }));
+    }
     const nav = manifest.blueprint?.navigation?.length
       ? manifest.blueprint.navigation
       : (manifest.navigation ?? []);
     if (nav.length) {
       return nav.map((n) => ({ ...n, route: n.route.startsWith("/") ? n.route : `/${n.route}` }));
     }
-    return pages.map((p) => ({ label: p.title, route: `/${p.slug.replace(/^\/+/, "")}`, group: p.module }));
-  }, [manifest.blueprint?.navigation, manifest.navigation, pages]);
+    return visiblePages.map((p) => ({ label: p.title, route: `/${p.slug.replace(/^\/+/, "")}`, group: p.module }));
+  }, [hasRoleManifest, visiblePages, manifest.blueprint?.navigation, manifest.navigation]);
 
-  // Resolve a página atual a partir do `view` (slug ou rota).
+  // Resolve a página atual APÓS o filtro por role — nunca antes.
   const currentPage = useMemo(() => {
     const norm = (s: string) => s.replace(/^\/+/, "");
     const target = norm(view);
-    return pages.find((p) => norm(p.slug) === target)
-      ?? pages.find((p) => norm(p.slug) === target.split("/")[0])
-      ?? pages[0];
-  }, [pages, view]);
+    return visiblePages.find((p) => norm(p.slug) === target)
+      ?? visiblePages.find((p) => norm(p.slug) === target.split("/")[0])
+      ?? visiblePages[0];
+  }, [visiblePages, view]);
+
+  // Se o view apontar para página bloqueada, redireciona para a primeira permitida.
+  useEffect(() => {
+    if (!hasRoleManifest || !visiblePages.length) return;
+    const norm = (s: string) => s.replace(/^\/+/, "");
+    const t = norm(view);
+    const found = visiblePages.find((p) => norm(p.slug) === t);
+    if (!found) setView(visiblePages[0].slug);
+  }, [hasRoleManifest, visiblePages, view]);
+
 
   if (loading) {
     return (
@@ -827,6 +914,19 @@ useEffect(() => {
 
           </div>
           <div className="flex items-center gap-2">
+            {hasRoleManifest && availableRoles.length > 1 && (
+              <select
+                aria-label="Perfil do preview"
+                value={activeRole ?? ""}
+                onChange={(e) => setPreviewRole(e.target.value)}
+                className="h-9 rounded-full border border-border bg-foreground/[0.04] px-3 text-xs text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                style={{ color: text }}
+              >
+                {availableRoles.map((r) => (
+                  <option key={r} value={r}>{`Perfil: ${r}`}</option>
+                ))}
+              </select>
+            )}
             <div className="relative hidden md:block">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Buscar registros…" className="h-9 w-64 rounded-full border-border bg-foreground/[0.04] pl-8 text-xs text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring" />

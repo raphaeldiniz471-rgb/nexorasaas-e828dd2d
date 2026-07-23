@@ -20,11 +20,35 @@ import type {
   ExecutableRule,
 } from "./business-rule-execution-engine.server";
 
+export type RuleTraceEntry = {
+  executionId: string;
+  ruleId: string;
+  sourceBusinessRule: string;
+  justification: string;
+};
+
+export type ManifestTraceIndex = {
+  states: Record<string, RuleTraceEntry>;
+  transitions: Record<string, RuleTraceEntry>; // key: `${from}->${to}@${on}`
+  events: Record<string, RuleTraceEntry>;
+  validations: Record<string, RuleTraceEntry>;
+  policies: Record<string, RuleTraceEntry>;
+  automations: Record<string, RuleTraceEntry>;
+  permissions: Record<string, RuleTraceEntry>; // key: `${role}:${action}`
+};
+
+export type ProjectedBusinessManifest = import("./business-rules-engine.server").BusinessManifest & {
+  __trace?: ManifestTraceIndex;
+  __executionSignature?: string;
+};
+
 export type ProjectedBusinessRulesOutput = BusinessRulesOutput & {
   __source: "executable_rules" | "legacy";
   __executionSignature?: string;
   __ruleIndex?: Map<string, ExecutableRule[]>; // moduleId → rules
+  __traceIndex?: Map<string, ManifestTraceIndex>; // moduleId → índice de traços
 };
+
 
 function shortEvent(mid: string, evt: string): string {
   const prefix = `${mid}.`;
@@ -34,7 +58,8 @@ function shortEvent(mid: string, evt: string): string {
 function projectManifest(
   base: BusinessManifest,
   rules: ExecutableRule[],
-): BusinessManifest {
+  executionSignature: string,
+): ProjectedBusinessManifest {
   const mid = base.moduleId;
   const states = new Set<string>();
   const transitions: BusinessManifest["transitions"] = [];
@@ -43,22 +68,38 @@ function projectManifest(
   const validations: string[] = [];
   const automations: string[] = [];
   const permissions: Record<string, Array<"read" | "create" | "update" | "delete">> = {};
+  const trace: ManifestTraceIndex = {
+    states: {}, transitions: {}, events: {}, validations: {}, policies: {}, automations: {}, permissions: {},
+  };
+  const traceEntry = (r: ExecutableRule): RuleTraceEntry => ({
+    executionId: r.executionId,
+    ruleId: r.id,
+    sourceBusinessRule: r.sourceBusinessRule,
+    justification: r.justification,
+  });
 
   for (const r of rules) {
     if (r.kind === "transition" && r.action.kind === "set_state") {
       const from = r.condition.replace(/^state==/, "");
       const to = r.action.to;
-      if (from) states.add(from);
-      if (to) states.add(to);
-      transitions.push({ from, to, on: shortEvent(mid, r.event) });
+      const on = shortEvent(mid, r.event);
+      if (from) { states.add(from); trace.states[from] ??= traceEntry(r); }
+      if (to) { states.add(to); trace.states[to] ??= traceEntry(r); }
+      transitions.push({ from, to, on });
+      trace.transitions[`${from}->${to}@${on}`] = traceEntry(r);
     } else if (r.kind === "event") {
-      events.add(shortEvent(mid, r.event));
+      const evt = shortEvent(mid, r.event);
+      events.add(evt);
+      trace.events[evt] = traceEntry(r);
     } else if (r.kind === "policy") {
       policies.push(r.sourceBusinessRule);
+      trace.policies[r.sourceBusinessRule] = traceEntry(r);
     } else if (r.kind === "validation") {
       validations.push(r.sourceBusinessRule);
+      trace.validations[r.sourceBusinessRule] = traceEntry(r);
     } else if (r.kind === "automation") {
       automations.push(r.sourceBusinessRule);
+      trace.automations[r.sourceBusinessRule] = traceEntry(r);
     } else if (r.kind === "permission" && r.action.kind === "allow") {
       const m = /^role==(.+)$/.exec(r.condition);
       if (!m) continue;
@@ -69,10 +110,11 @@ function projectManifest(
         bucket.push(act);
       }
       permissions[role] = bucket;
+      trace.permissions[`${role}:${act}`] = traceEntry(r);
     }
   }
 
-  return {
+  const manifest: ProjectedBusinessManifest = {
     moduleId: base.moduleId,
     moduleName: base.moduleName,
     objective: base.objective,
@@ -88,7 +130,11 @@ function projectManifest(
     kpis: base.kpis,
     origin: "master_document",
   };
+  manifest.__trace = trace;
+  manifest.__executionSignature = executionSignature;
+  return manifest;
 }
+
 
 export function projectBusinessRulesFromExecutable(
   executable: BusinessRuleExecutionOutput,

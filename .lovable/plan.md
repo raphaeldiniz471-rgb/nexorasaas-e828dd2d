@@ -1,75 +1,48 @@
-# Documento Mestre = Única Fonte da Verdade
 
-## Objetivo
-Eliminar dependência do prompt bruto no pipeline SaaS. Toda decisão passa a ler exclusivamente o `MasterDocument` persistido.
+# Fase 1 · Bloco 1 — Executable Rules como Fonte Única
 
-## Etapas
+Fechamento do primeiro pilar. Nenhum outro bloco será tocado até este estar 100% verde. A auditoria anterior já mapeou as lacunas — este plano ataca exatamente as 4 causas raízes.
 
-### 1. Reordenar o pipeline (`src/lib/saas-pipeline.server.ts`)
-Fluxo novo:
+## Meta arquitetural
+
 ```text
-Wizard → saveWizardMasterDocument → validate → lockMasterDocument
-       → loadMasterDocument (spec.masterDocument disponível ANTES dos agentes)
-       → orchestrator → classifier(md) → niche(md) → strategy(md)
-       → product_blueprint(md) → frontend(md) → backend(md)
-       → database(md) → integration(md) → dashboard(md)
-       → copywriter(md) → master_compliance(md) → quality_gate(md)
-       → unlock(ready)
+Master Document → BusinessManifest (doc) → ExecutableRule[] → Projection → TODAS as engines
 ```
-`masterDocument` injetado no `ctx` de todos os agentes. Sem MD → abort com `MASTER_DOCUMENT_MISSING`.
 
-### 2. Novo módulo `src/lib/master-document-accessors.ts`
-Helpers puros que os cérebros consomem no lugar de regex/parseBriefing:
-- `getNiche(md)`, `getName(md)`, `getSlogan(md)`
-- `getModules(md)`, `getRoles(md)`, `getPermissions(md, role)`
-- `getDashboards(md)`, `getKpis(md, dashboard)`
-- `getIntegrations(md)`, `getAuth(md, role)`
-- `getLandingPages(md)`, `getLandingElements(md)`
-- `getBrand(md)` (paleta, tipografia, estilos)
-- `getAudience(md)`, `getGoal(md)`, `getProblem(md)`, `getDescription(md)`
-- `getLanguages(md)`, `getCountries(md)`, `getBusiness(md)`
+Nenhuma engine pode consumir `BusinessManifest` bruto para comportamento em projetos novos. Gate bloqueia bypass.
 
-### 3. Migrar leitores de prompt
-Substituir em cada arquivo por acessors do MD. Alvos:
-- `saas-landing-copywriter.server.ts` — remover `parseBriefing`, receber `md` e derivar copy dele.
-- `master-compliance-audit.server.ts` — parar de reconstruir MD do prompt; ler o persistido.
-- `spec-niche-validator.server.ts` — `detectNiche` do prompt → `md.identity.niche`.
-- `saas-brain-directive.ts` (regras que leem prompt).
-- `visual-reference-bank.server.ts` — briefings visuais a partir do MD.
-- `ui-composer.server.ts` — landing/auth/product materializados via MD.
-- `entity-seed-generator.ts` — nicho/marca via MD.
-- `saas-pipeline.server.ts` agents internos (strategy/product/frontend/backend/dashboard/integration).
-- Qualquer uso de `extractLockedName`, `extractUserProducts`, `applyUserBriefingLocks`, `detectSaasNiche`.
+## Lacunas identificadas na auditoria READ-ONLY
 
-Funções antigas viram deprecated/no-op ou são removidas quando não houver mais chamador.
+1. Assinaturas das engines aceitam `BusinessRulesOutput` genérico — não exigem `ProjectedBusinessRulesOutput`. Nada impede uma engine de ler `spec.businessRulesRaw` ou receber manifesto bruto.
+2. `projectManifest()` não injeta `executionId`/`sourceExecutableRule` nos campos consumíveis (states/transitions/events viram strings puras) → rastreabilidade quebra na saída da projeção.
+3. `Living Project Engine` (`living-project-engine.server.ts:360`) chama `buildBusinessManifests` na regeneração e **não** roda `buildExecutableRules` + projeção + gate. Regenerações produzem specs com `businessRulesSource != "executable_rules"`.
+4. `EXECUTABLE_RULE_SINGLE_SOURCE_GATE` é invocado apenas no fim do pipeline SaaS. Não é chamado antes/depois de cada engine downstream nem no Living Project.
 
-### 4. Guard-rail
-`assertMasterDocument(md)` no topo de cada agente. Sem MD → `throw new Error('MASTER_DOCUMENT_REQUIRED:<agent>')`.
+## Mudanças
 
-### 5. Auditoria pós-refactor
-Script `src/lib/__audits__/master-source-of-truth-audit.ts` (invocável via server-fn admin) que:
-- greps por `parseBriefing|extractLockedName|extractUserProducts|applyUserBriefingLocks|detectNiche\(prompt|regex sobre prompt` dentro de `src/lib`.
-- reporta arquivo, função, motivo, impacto, correção.
-- roda `runSaasPipeline` com prompt sintético e valida que nenhum agente recebeu prompt bruto (spy).
+### 1. Tipar Projection como contrato oficial
+- Em `dashboard-intelligence.server.ts`, `frontend-engine.server.ts`, `database-engine.server.ts`, `ai-orchestration-engine.server.ts`, `role-experience-engine.server.ts` e `enterprise-quality-engine.server.ts`: trocar a assinatura de `BusinessRulesOutput` para `ProjectedBusinessRulesOutput | BusinessRulesOutput` e adicionar uma checagem no topo — se `__source !== "executable_rules"` e existir `executableRules` na spec, lançar `EXECUTABLE_SINGLE_SOURCE_VIOLATION`. Em projetos legados (`executableRules` ausente) aceita fallback silencioso.
 
-### 6. Testes
-Adicionar em `src/lib/__tests__/master-document-source-of-truth.test.ts`:
-- Pipeline aborta sem MD.
-- MD manda em conflito com prompt (prompt fala "clínica", MD diz "academia" → resultado = academia).
-- Copywriter usa somente campos do MD.
+### 2. Rastreabilidade na projeção
+- Em `executable-rule-projections.server.ts`, enriquecer `projectManifest()` para expor um índice paralelo `__ruleByField` (state → executionId, transition.on → executionId, event → executionId, validation → executionId) e propagar `__executionSignature` no manifesto projetado. Dashboard/Frontend/AI passam a preencher `WidgetTrace` a partir deste índice em vez de campos vazios.
 
-## Detalhes técnicos
-- `masterDocument` já é anexado em `system-spec.functions.ts`; mover essa injeção para ANTES de `generateSystemSpec` e propagar no `ctx` dos agentes SaaS.
-- Manter `prompt` no `spec.originalPrompt` só para auditoria/histórico — nunca lido por agentes.
-- `parseBriefing` marcado `@deprecated` + `throw` se `process.env.NEXORA_STRICT_MD === '1'` (ligado por padrão em prod).
+### 3. Fechar Living Project
+- Em `living-project-engine.server.ts`: após `buildBusinessManifests`, chamar `buildExecutableRules`, `projectBusinessRulesFromExecutable`, gravar `out.executableRules`, `out.businessRulesRaw`, marcar `out.businessRulesSource = "executable_rules"` e executar `auditExecutableRuleSingleSource` antes de retornar. Se falhar → throw com código `LIVING_PROJECT_SINGLE_SOURCE_VIOLATION`.
 
-## Fora de escopo
-- Parser Universal (próximo passo).
-- Alterações no Wizard UI.
-- Mudanças em pipelines não-SaaS.
+### 4. Gate por engine (não só no fim)
+- Adicionar helper `assertExecutableSingleSource(spec, stage)` em `executable-rule-single-source-gate.server.ts`. Chamar no início de cada agente downstream em `saas-pipeline.server.ts` (database, frontend, role, ai_orchestration, enterprise_quality). Falha → agente registra `ok:false` e pipeline aborta com `BLOCK_DELIVERY`.
 
-## Critério de aceite
-- Grep por `parseBriefing(` em código de geração SaaS = 0 hits.
-- Todos os agentes recebem `md` como parâmetro tipado.
-- Auditoria automática reporta 0 violações.
-- Testes verdes.
+### 5. Memória permanente
+- Atualizar `mem/features/executable-rules-single-source.md` acrescentando: (a) exigência de tipar `ProjectedBusinessRulesOutput`, (b) obrigatoriedade de rodar projeção + gate no Living Project, (c) checagem por-agente.
+
+## Critérios de "verde" para Bloco 1
+
+- Nenhum consumidor comportamental (Dashboard, Frontend, Database, AI, Role, Living) lê `spec.businessRulesRaw` ou aceita manifesto sem `__source === "executable_rules"` quando `executableRules` existe.
+- `spec.businessRulesSource === "executable_rules"` em todo output do pipeline SaaS **e** do Living Project.
+- Gate roda no início de cada agente downstream + no final + em cada regeneração.
+- Widgets/screens carregam `executionId` e `sourceExecutableRule` reais, não `undefined`.
+- `bunx tsgo` limpo.
+
+## Fora deste bloco (intocado)
+
+Blocos 2–8 (Frontend, Dashboards, Role, Navegação, Database, IA, Living paralelo) permanecem como estão. Só avançam após Bloco 1 aprovado.

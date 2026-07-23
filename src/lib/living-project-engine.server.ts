@@ -544,6 +544,17 @@ export async function applyLivingUpdate(
   const mergedSpec = mergeSpecPreservingExisting(spec, regenerated);
   (mergedSpec as { masterDocument?: MasterDocument }).masterDocument = nextDoc;
 
+  // BLOCO 2 — Após regeneração, FrontendManifest volta a ser fonte oficial.
+  if (regenerated.frontend) {
+    (mergedSpec as { frontendSource?: "manifest" | "legacy" }).frontendSource = "manifest";
+    try {
+      const { auditFrontendSingleSource } = await import("./frontend-single-source-gate.server");
+      const feGate = auditFrontendSingleSource(mergedSpec as never);
+      (mergedSpec as { frontendSingleSourceGate?: unknown }).frontendSingleSourceGate = feGate;
+    } catch { /* audit best-effort */ }
+  }
+
+
   await admin
     .from("ai_builder_projects")
     .update({ spec: mergedSpec as never, updated_at: new Date().toISOString() as unknown as never })

@@ -542,9 +542,12 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   const dashboards = frontend?.dashboards ?? [];
   const frontendDashboard: FrontendDashboardManifest | null =
     dashboards.find((d) => /admin|dono|owner|propriet/i.test(d.role)) ?? dashboards[0] ?? null;
+  // BLOCO 2 — FrontendManifest é a única fonte oficial quando presente.
+  (spec as unknown as { frontendSource?: "manifest" | "legacy" }).frontendSource = frontend ? "manifest" : "legacy";
   if (frontendDashboard) {
     console.log(`[niche-trace] composeUI :: dashboard source=frontend_manifest role=${frontendDashboard.role} widgets=${frontendDashboard.widgets?.length ?? 0}`);
   }
+
 
 
   const pages: BlueprintPage[] = [...(blueprint.pages ?? [])];

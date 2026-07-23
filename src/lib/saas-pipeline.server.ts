@@ -602,7 +602,9 @@ export async function runSaasPipeline(
   // do MD + Features + Business Rules + Dashboard Intelligence + FrontendManifest.
   let roleExperiences: RoleExperienceManifest[] = [];
   if (md && featureEngine && frontendManifest) {
+    if (!stageGuard("role_experience")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["role_experience.single_source"] } };
     try {
+
       roleExperiences = buildRoleExperienceManifests(md, featureEngine, businessRules, frontendManifest);
       const reAudit = auditRoleExperienceManifests(roleExperiences, md);
       const { auditRoleExperienceContentIsolation } = await import("./role-experience-content-isolation-audit.server");

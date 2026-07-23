@@ -297,15 +297,17 @@ function screensForModule(mod: FeatureModule, arch: ProjectArchitecture): Fronte
   const label = mod.name;
   const has = (op: "read" | "create" | "update" | "delete") =>
     Object.values(mod.permissions).some((ps) => ps.includes(op));
+  const trace: FrontendTrace = { origin: "master_document", sourceModule: mod.id, sourceFeature: mod.id };
   const screens: FrontendScreen[] = [];
-  screens.push({ kind: "list",   route: base,             title: `Listagem de ${label}`, origin: mod.name, component,        visibleTo, capabilities: caps });
-  screens.push({ kind: "detail", route: `${base}/$id`,    title: `Detalhes de ${label}`, origin: mod.name, component: "DetailPane", visibleTo, capabilities: ["print", "share"] });
-  if (has("create")) screens.push({ kind: "create", route: `${base}/novo`,      title: `Novo ${label}`,        origin: mod.name, component: "SmartForm",  visibleTo, capabilities: ["validation", "autosave"] });
-  if (has("update")) screens.push({ kind: "edit",   route: `${base}/$id/editar`, title: `Editar ${label}`,     origin: mod.name, component: "SmartForm",  visibleTo, capabilities: ["validation", "autosave", "diff"] });
-  screens.push({ kind: "history", route: `${base}/$id/historico`, title: `Histórico de ${label}`, origin: mod.name, component: "TimelineView", visibleTo, capabilities: ["filter-date"] });
-  screens.push({ kind: "audit",   route: `${base}/auditoria`,     title: `Auditoria de ${label}`, origin: mod.name, component: "AuditLogTable", visibleTo: visibleTo.filter((r) => /admin|dono|propriet/i.test(r)), capabilities: ["export-csv"] });
+  screens.push({ kind: "list",   route: base,             title: `Listagem de ${label}`, origin: mod.name, component,        visibleTo, capabilities: caps, trace });
+  screens.push({ kind: "detail", route: `${base}/$id`,    title: `Detalhes de ${label}`, origin: mod.name, component: "DetailPane", visibleTo, capabilities: ["print", "share"], trace });
+  if (has("create")) screens.push({ kind: "create", route: `${base}/novo`,      title: `Novo ${label}`,        origin: mod.name, component: "SmartForm",  visibleTo, capabilities: ["validation", "autosave"], trace });
+  if (has("update")) screens.push({ kind: "edit",   route: `${base}/$id/editar`, title: `Editar ${label}`,     origin: mod.name, component: "SmartForm",  visibleTo, capabilities: ["validation", "autosave", "diff"], trace });
+  screens.push({ kind: "history", route: `${base}/$id/historico`, title: `Histórico de ${label}`, origin: mod.name, component: "TimelineView", visibleTo, capabilities: ["filter-date"], trace });
+  screens.push({ kind: "audit",   route: `${base}/auditoria`,     title: `Auditoria de ${label}`, origin: mod.name, component: "AuditLogTable", visibleTo: visibleTo.filter((r) => /admin|dono|propriet/i.test(r)), capabilities: ["export-csv"], trace });
   return screens;
 }
+
 
 // ─── Navegação ──────────────────────────────────────────────────────────
 function buildNavigation(md: MasterDocument, arch: ProjectArchitecture, features: FeatureEngineOutput): FrontendNavigation {
@@ -313,7 +315,7 @@ function buildNavigation(md: MasterDocument, arch: ProjectArchitecture, features
   const sidebar: Record<string, FrontendNavItem[]> = {};
   for (const role of roles) {
     const items: FrontendNavItem[] = [];
-    items.push({ label: "Painel", route: "/dashboard", icon: "layout-dashboard", origin: "core", visibleTo: [role] });
+    items.push({ label: "Painel", route: "/dashboard", icon: "layout-dashboard", origin: "core", visibleTo: [role], trace: { origin: "master_document", sourceModule: "core" } });
     for (const mod of features.modules) {
       const roleKey = Object.keys(mod.permissions).find((r) => r.toLowerCase() === role.toLowerCase());
       if (!roleKey) continue;
@@ -323,10 +325,12 @@ function buildNavigation(md: MasterDocument, arch: ProjectArchitecture, features
         icon: pickIcon(mod.name),
         origin: mod.name,
         visibleTo: [role],
+        trace: { origin: "master_document", sourceModule: mod.id, sourceFeature: mod.id },
       });
     }
     sidebar[role] = items;
   }
+
   const contextual: Record<string, string[]> = {};
   for (const mod of features.modules) {
     contextual[`/${mod.id}`] = mod.flows.slice(0, 3);

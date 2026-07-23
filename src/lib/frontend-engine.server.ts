@@ -379,6 +379,13 @@ function buildDashboards(
           kind: "kpi", source: k.source, span: 3, label: k.label,
           justification: k.justification,
           ...(k.businessRule ? { businessRule: k.businessRule } : {}),
+          trace: {
+            origin: k.origin ?? "master_document",
+            sourceModule: m.id, sourceFeature: m.id,
+            ...(k.sourceExecutableRule ? { sourceExecutableRule: k.sourceExecutableRule } : {}),
+            ...(k.sourceBusinessRule ? { sourceBusinessRule: k.sourceBusinessRule } : {}),
+            ...(k.justification ? { justification: k.justification } : {}),
+          },
         });
       }
       for (const a of di.alerts) {
@@ -394,17 +401,19 @@ function buildDashboards(
     for (const m of modsForRole.slice(0, 2)) {
       const di = intelById[m.id];
       const trend = di?.charts.find((c) => c.kind === "trend");
-      if (trend) widgets.push({ kind: "chart", source: trend.source, span: 6, label: trend.label, justification: trend.justification });
+      if (trend) widgets.push({ kind: "chart", source: trend.source, span: 6, label: trend.label, justification: trend.justification, trace: { origin: "master_document", sourceModule: m.id, sourceFeature: m.id } });
     }
     for (const m of modsForRole.slice(0, 1)) {
       const di = intelById[m.id];
       const funnel = di?.charts.find((c) => c.kind === "funnel");
-      if (funnel) widgets.push({ kind: "chart", source: funnel.source, span: 6, label: funnel.label, justification: funnel.justification });
+      if (funnel) widgets.push({ kind: "chart", source: funnel.source, span: 6, label: funnel.label, justification: funnel.justification, trace: { origin: "master_document", sourceModule: m.id, sourceFeature: m.id } });
       widgets.push({
         kind: "list", source: `${m.id}.recent`, span: 6, label: m.name,
         justification: `Registros recentes do módulo ${m.name} (fonte de operação diária).`,
+        trace: { origin: "master_document", sourceModule: m.id, sourceFeature: m.id },
       });
     }
+
 
     return {
       role,

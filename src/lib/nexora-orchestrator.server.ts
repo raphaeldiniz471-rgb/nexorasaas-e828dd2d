@@ -24,6 +24,7 @@ export type BrainStage =
   | "architect"
   | "smart_module"
   | "business_rules"
+  | "business_rules_execution"
   | "database"
   | "backend"
   | "frontend"
@@ -83,6 +84,7 @@ const AGENT_TO_STAGE: Record<string, BrainStage> = {
   architect: "architect",
   feature_engine: "smart_module",
   business_rules: "business_rules",
+  business_rules_execution: "business_rules_execution",
   database_engine: "database",
   backend: "backend",
   frontend_engine: "frontend",
@@ -109,7 +111,8 @@ const STAGE_DEPS: Record<BrainStage, BrainStage[]> = {
   architect: ["parser"],
   smart_module: ["architect"],
   business_rules: ["smart_module"],
-  database: ["business_rules"],
+  business_rules_execution: ["business_rules"],
+  database: ["business_rules_execution"],
   backend: ["database"],
   frontend: ["backend"],
   ux: ["frontend"],

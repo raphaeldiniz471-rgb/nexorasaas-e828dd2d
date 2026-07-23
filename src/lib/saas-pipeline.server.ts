@@ -698,7 +698,9 @@ export async function runSaasPipeline(
   // Backend, Frontend, AI, Performance) + reparo automático. Nenhum projeto
   // pode ser entregue sem 100% de aprovação (score === 100 e sem críticos).
   let qualityManifest: QualityManifest | null = null;
+  if (!stageGuard("enterprise_quality")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["enterprise_quality.single_source"] } };
   try {
+
     const bpQ = (specIn as { blueprint?: { pages?: Array<{ slug?: string; sections?: unknown[] }> } }).blueprint;
     const landingQ = bpQ?.pages?.find((p) => (p.slug ?? "") === "" || p.slug === "home");
     const landingSectionsQ = (landingQ?.sections ?? []) as Array<{ kind: string; title?: string; props?: Record<string, unknown> }>;

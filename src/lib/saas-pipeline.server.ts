@@ -499,27 +499,40 @@ export async function runSaasPipeline(
     try {
       roleExperiences = buildRoleExperienceManifests(md, featureEngine, businessRules, frontendManifest);
       const reAudit = auditRoleExperienceManifests(roleExperiences, md);
+      const { auditRoleExperienceContentIsolation } = await import("./role-experience-content-isolation-audit.server");
+      const isoAudit = auditRoleExperienceContentIsolation(roleExperiences);
       (specIn as { roleExperiences?: RoleExperienceManifest[] }).roleExperiences = roleExperiences;
+      (specIn as { roleExperienceIsolation?: unknown }).roleExperienceIsolation = isoAudit;
+      const combinedOk = reAudit.ok && isoAudit.ok;
       reports.push({
         agent: "role_experience",
-        ok: reAudit.ok,
+        ok: combinedOk,
         notes: [
-          `roles=${roleExperiences.length} score=${reAudit.score}/100`,
-          ...reAudit.findings.slice(0, 4).map((f) => `${f.severity}:${f.id} ${f.message}`),
+          `roles=${roleExperiences.length} score=${reAudit.score}/100 isolation=${isoAudit.score}/100 maxSim=${(isoAudit.maxSimilarity * 100).toFixed(0)}%`,
+          ...reAudit.findings.slice(0, 3).map((f) => `${f.severity}:${f.id} ${f.message}`),
+          ...isoAudit.findings.slice(0, 3).map((f) => `${f.severity}:${f.id} ${f.message}`),
           ...reAudit.recommendations.slice(0, 2),
         ],
-        meta: { audit: reAudit, signatures: roleExperiences.map((r) => ({ role: r.role, signature: r.signature })) },
+        meta: {
+          audit: reAudit,
+          isolation: isoAudit,
+          signatures: roleExperiences.map((r) => ({ role: r.role, signature: r.signature })),
+        },
       });
-      if (!reAudit.ok) {
+      if (!combinedOk) {
+        const errors = [
+          ...reAudit.findings.map((f) => `${f.id}:${f.message}`),
+          ...isoAudit.findings.map((f) => `${f.id}:${f.message}`),
+        ];
         return {
           status: "BLOCK_DELIVERY",
-          errorCode: "ROLE_EXPERIENCE_FAILED",
+          errorCode: !reAudit.ok ? "ROLE_EXPERIENCE_FAILED" : "ROLE_EXPERIENCE_CONTENT_DUPLICATED",
           intent: "saas",
           strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
           blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
           spec: specIn,
           reports,
-          gate: { ok: false, errors: reAudit.findings.map((f) => `${f.id}:${f.message}`) },
+          gate: { ok: false, errors },
         };
       }
     } catch (e) {

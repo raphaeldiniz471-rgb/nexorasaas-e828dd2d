@@ -369,6 +369,10 @@ function SystemRenderEngineInner({
 
   const [entered, setEntered] = useState(false);
   const [authMode, setAuthMode] = useState<null | "login" | "signup">(null);
+  // ROLE-AWARE RENDER — perfil ativo do preview. Filtra páginas/nav/seções
+  // conforme page.meta.role. Projetos legados (sem role em nenhuma page)
+  // ignoram o filtro (backwards-compatible).
+  const [previewRole, setPreviewRole] = useState<string | null>(null);
 
   const reload = async () => {
     if (readOnly) { setLoading(false); return; }

@@ -24,6 +24,7 @@ import {
 import { buildPreviewThemeStyle } from "@/lib/preview-theme-bridge";
 import { findSaasLandingPage, hasSaasPageArchitecture, isExplicitPublicLandingPage, isSaasPreviewExperience, normalizePreviewIdentifier, resolvePreviewExperienceType } from "@/lib/saas-preview-routing";
 import { PreviewPortalProvider } from "@/components/ui/portal-container";
+import { authorizeRoute } from "@/lib/role-route-guard";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";

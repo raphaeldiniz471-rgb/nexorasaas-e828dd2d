@@ -560,7 +560,9 @@ export async function runSaasPipeline(
   // acessibilidade, performance) derivada exclusivamente do MD + manifests.
   let frontendManifest: FrontendManifest | null = null;
   if (md && architecture && featureEngine) {
+    if (!stageGuard("frontend_engine")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["frontend_engine.single_source"] } };
     try {
+
       frontendManifest = buildFrontendManifest(md, architecture, featureEngine, businessRules, databaseManifest);
       const feAudit = auditFrontendManifest(frontendManifest, md, architecture, featureEngine);
       (specIn as { frontend?: FrontendManifest }).frontend = frontendManifest;

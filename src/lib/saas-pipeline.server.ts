@@ -451,6 +451,54 @@ export async function runSaasPipeline(
     reports.push({ agent: "business_rules_execution", ok: false, notes: ["business_rules_execution_skipped: businessRules ausente"] });
   }
 
+  // ── ETAPA 3.2 — Consumer Migration: ExecutableRule = fonte única ──
+  // A partir daqui, `businessRules` deixa de ser o BusinessManifest bruto e
+  // passa a ser a PROJEÇÃO derivada de ExecutableRule[]. Todos os engines
+  // downstream (Database, Frontend, Role, AI, Living, Dashboard) consomem
+  // a projeção com rastreabilidade preservada. Raw manifest fica em
+  // `spec.businessRulesRaw` apenas como documento de origem.
+  if (executableRules && businessRules) {
+    try {
+      const { projectBusinessRulesFromExecutable } = await import("./executable-rule-projections.server");
+      const projection = projectBusinessRulesFromExecutable(executableRules, businessRules);
+      (specIn as { businessRulesRaw?: BusinessRulesOutput }).businessRulesRaw = businessRules;
+      businessRules = projection as unknown as BusinessRulesOutput;
+      (specIn as { businessRules?: BusinessRulesOutput }).businessRules = businessRules;
+      (specIn as { businessRulesSource?: "executable_rules" | "legacy" }).businessRulesSource = "executable_rules";
+    } catch (e) {
+      reports.push({ agent: "business_rules_projection", ok: false, notes: [`projection_failed: ${(e as Error).message}`] });
+    }
+  } else if (businessRules) {
+    (specIn as { businessRulesSource?: "executable_rules" | "legacy" }).businessRulesSource = "legacy";
+  }
+
+  // Gate obrigatório — EXECUTABLE_RULE_SINGLE_SOURCE_GATE.
+  try {
+    const { auditExecutableRuleSingleSource } = await import("./executable-rule-single-source-gate.server");
+    const gateReport = auditExecutableRuleSingleSource(specIn as Parameters<typeof auditExecutableRuleSingleSource>[0]);
+    (specIn as { executableRuleGate?: unknown }).executableRuleGate = gateReport;
+    reports.push({
+      agent: "executable_rule_single_source_gate",
+      ok: gateReport.ok,
+      notes: [`mode=${gateReport.mode}`, ...gateReport.errors, ...gateReport.warnings],
+      meta: gateReport,
+    });
+    if (!gateReport.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: gateReport.errors },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "executable_rule_single_source_gate", ok: false, notes: [`gate_failed: ${(e as Error).message}`] });
+  }
+
   // Intelligent Database Engine — projeta o banco COMPLETO (tabelas,
   // relacionamentos, índices, RLS, policies, grants, triggers, histórico,
   // integrações, migrações e plano de escalabilidade) 100% derivado do MD.

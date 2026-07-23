@@ -119,11 +119,18 @@ function applyNavigationFromManifest(
         type,
         module: entity,
         sections: [],
+        meta: {
+          origin: "master_document",
+          sourceModule: origin,
+          role,
+          trace: { origin: "master_document", sourceModule: origin },
+        },
       };
       pages.push(synth);
       bySlug.set(slugKey, synth);
     }
   }
+
 
   // Garantia mínima: dashboard e configurações sempre presentes.
   for (const [slug, meta] of [

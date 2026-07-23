@@ -645,23 +645,30 @@ useEffect(() => {
     return visiblePages.map((p) => ({ label: p.title, route: `/${p.slug.replace(/^\/+/, "")}`, group: p.module }));
   }, [hasRoleManifest, visiblePages, manifest.blueprint?.navigation, manifest.navigation]);
 
-  // Resolve a página atual APÓS o filtro por role — nunca antes.
+  // ROUTE GUARD OFICIAL — autoriza a rota ANTES da resolução de currentPage.
+  // Consome exclusivamente RoleExperienceManifest (page.meta.role). Sem
+  // hardcodes, sem enums, sem switches — decisão derivada só do manifesto.
+  const guardDecision = useMemo(
+    () => authorizeRoute({ pages, activeRole, targetSlug: view, projectId }),
+    [pages, activeRole, view, projectId],
+  );
+
+  // Página atual = a página autorizada pelo guard. Nunca resolvida a partir
+  // de `pages` cru; sempre validada contra visiblePages.
   const currentPage = useMemo(() => {
     const norm = (s: string) => s.replace(/^\/+/, "");
-    const target = norm(view);
-    return visiblePages.find((p) => norm(p.slug) === target)
-      ?? visiblePages.find((p) => norm(p.slug) === target.split("/")[0])
+    const slug = guardDecision.allowed ? norm(view) : norm(guardDecision.redirectTo ?? visiblePages[0]?.slug ?? "");
+    return visiblePages.find((p) => norm(p.slug) === slug)
+      ?? visiblePages.find((p) => norm(p.slug) === slug.split("/")[0])
       ?? visiblePages[0];
-  }, [visiblePages, view]);
+  }, [visiblePages, view, guardDecision]);
 
-  // Se o view apontar para página bloqueada, redireciona para a primeira permitida.
+  // Redirect síncrono quando o guard negar acesso.
   useEffect(() => {
-    if (!hasRoleManifest || !visiblePages.length) return;
-    const norm = (s: string) => s.replace(/^\/+/, "");
-    const t = norm(view);
-    const found = visiblePages.find((p) => norm(p.slug) === t);
-    if (!found) setView(visiblePages[0].slug);
-  }, [hasRoleManifest, visiblePages, view]);
+    if (guardDecision.allowed) return;
+    const target = guardDecision.redirectTo ?? visiblePages[0]?.slug;
+    if (target && target !== view) setView(target);
+  }, [guardDecision, visiblePages, view]);
 
 
   if (loading) {

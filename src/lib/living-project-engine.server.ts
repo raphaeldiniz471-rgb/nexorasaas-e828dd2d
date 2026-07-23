@@ -32,6 +32,9 @@ import { buildDatabaseManifest, type DatabaseManifest } from "./database-engine.
 import { buildFrontendManifest, type FrontendManifest } from "./frontend-engine.server";
 import { buildAIOrchestrationManifest, type AIOrchestrationManifest } from "./ai-orchestration-engine.server";
 import { buildQualityManifest, type QualityManifest } from "./enterprise-quality-engine.server";
+import { buildExecutableRules } from "./business-rule-execution-engine.server";
+import { projectBusinessRulesFromExecutable } from "./executable-rule-projections.server";
+
 
 // ---------------------------------------------------------------------------
 // Tipos

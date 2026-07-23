@@ -84,6 +84,7 @@ const AGENT_TO_STAGE: Record<string, BrainStage> = {
   architect: "architect",
   feature_engine: "smart_module",
   business_rules: "business_rules",
+  business_rules_execution: "business_rules_execution",
   database_engine: "database",
   backend: "backend",
   frontend_engine: "frontend",

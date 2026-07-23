@@ -84,11 +84,15 @@ export type LivingSnapshot = {
   architecture?: ProjectArchitecture;
   features?: FeatureEngineOutput;
   business?: BusinessRulesOutput;
+  businessRulesRaw?: BusinessRulesOutput;
+  executableRules?: import("./business-rule-execution-engine.server").BusinessRuleExecutionOutput;
+  businessRulesSource?: "executable_rules" | "legacy";
   database?: DatabaseManifest;
   frontend?: FrontendManifest;
   ai?: AIOrchestrationManifest;
   quality?: QualityManifest;
 };
+
 
 export type LivingUpdateResult = {
   applied: boolean;

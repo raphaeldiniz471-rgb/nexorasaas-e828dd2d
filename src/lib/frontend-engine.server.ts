@@ -58,13 +58,14 @@ export type FrontendScreen = {
 
 export type FrontendNavItem = {
   label: string;
-
   route: string;
   icon: string;
   origin: string;
   visibleTo: string[];
   children?: FrontendNavItem[];
+  trace?: FrontendTrace;
 };
+
 
 export type FrontendNavigation = {
   sidebar: Record<string, FrontendNavItem[]>;       // por perfil
@@ -85,7 +86,9 @@ export type FrontendDashboardWidget = {
   businessRule?: string;
   /** Severidade (usada por widgets do tipo "alert"). */
   severity?: "info" | "warning" | "critical";
+  trace?: FrontendTrace;
 };
+
 
 export type FrontendDashboardAlert = {
   label: string;

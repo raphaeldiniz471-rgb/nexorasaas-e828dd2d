@@ -56,6 +56,7 @@ export type SaasAgentName =
   | "architect"
   | "feature_engine"
   | "business_rules"
+  | "business_rules_execution"
   | "database_engine"
   | "frontend_engine"
   | "ai_orchestration"

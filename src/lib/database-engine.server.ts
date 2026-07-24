@@ -131,6 +131,9 @@ export type DatabaseManifest = {
     notes: string[];
   };
   signature: string;
+  builtFrom: "executable_rules" | "legacy";
+  executionSignature?: string;
+  projectionSignature?: string;
 };
 
 export type DatabaseEngineAudit = {

@@ -196,7 +196,9 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const consumersOk = consumers ? consumers.ok !== false : false;
   const trace = (spec as { businessRuntimeTrace?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).businessRuntimeTrace;
   const traceOk = trace ? trace.ok !== false : false;
-  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk;
+  const cacheInv = (spec as { runtimeCacheInvalidation?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).runtimeCacheInvalidation;
+  const cacheInvOk = cacheInv ? cacheInv.ok !== false : false;
+  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk;
 
 
   return [

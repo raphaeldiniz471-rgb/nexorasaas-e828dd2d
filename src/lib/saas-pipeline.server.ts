@@ -68,6 +68,7 @@ export type SaasAgentName =
   | "frontend_single_source_gate"
   | "business_runtime_authority"
   | "business_runtime_factory"
+  | "business_runtime_consumers"
   | "originality";
 
 export type SaasAgentReport = {

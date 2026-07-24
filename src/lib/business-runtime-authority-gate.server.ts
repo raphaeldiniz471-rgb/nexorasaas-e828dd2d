@@ -81,6 +81,21 @@ const ADAPTER_CALLER_WHITELIST = new Set<string>([
   "src/lib/business-runtime-authority-gate.server.ts",
 ]);
 
+// Infraestrutura da própria plataforma Nexora (billing próprio, filas
+// internas de criativos, orquestrador de arquitetura do cérebro). NÃO
+// executam regras de SaaS do usuário — logo estão fora do escopo do
+// Business Runtime Engine (que governa APENAS o SaaS gerado).
+const PLATFORM_INFRA_WHITELIST = new Set<string>([
+  "src/routes/api/public/webhooks/mp.ts",
+  "src/routes/api/public/hooks/creative-jobs-reaper.ts",
+  "src/routes/api/public/hooks/brain-architecture-manager.ts",
+  "src/components/ai-builder/system-render-engine.tsx",
+  "src/lib/adaptive-prompt-engine.server.ts",
+  "src/lib/brain-reasoning.server.ts",
+]);
+
+
+
 
 function loadSources(): Record<string, string> {
   // Vite embute os fontes como strings — funciona em Worker/Edge.
@@ -102,6 +117,7 @@ function scanFile(file: string, src: string): AuthorityFinding[] {
   const findings: AuthorityFinding[] = [];
   const rawAllowed = RAW_WHITELIST.has(file);
   const infraEmitAllowed = INFRA_EMIT_WHITELIST.has(file);
+  const platformInfra = PLATFORM_INFRA_WHITELIST.has(file);
 
   const push = (code: AuthorityFindingCode, evidence: string) =>
     findings.push({ code, file, evidence: evidence.slice(0, 200) });
@@ -118,13 +134,17 @@ function scanFile(file: string, src: string): AuthorityFinding[] {
     }
   }
 
-  // 2) Mutação direta de estado (setState('active'), status = 'paid') fora
-  //    do runtime — apenas quando o alvo é claramente negócio.
-  if (!rawAllowed) {
-    if (/\bstatus\s*=\s*["'](active|paid|approved|rejected|pending|cancell?ed|completed|failed)["']/i.test(src)) {
+  // 2) Mutação direta de estado de negócio no runtime do SaaS gerado.
+  //    A gate governa APENAS o SaaS do usuário — infra da plataforma
+  //    Nexora (pipeline, render queue, billing próprio) fica fora.
+  if (!rawAllowed && !platformInfra) {
+    const STATE_MUT = /\bstatus\s*=\s*["'](active|paid|approved|rejected|pending|cancell?ed|completed|failed|processing)["']/i;
+    if (STATE_MUT.test(src)) {
       push("DIRECT_STATE_MUTATION", "atribuição direta a status de negócio");
     }
   }
+
+
 
   // 3) Emissão direta de eventos
   if (!infraEmitRuntime(file) && !rawAllowed && !infraEmitAllowed) {
@@ -141,7 +161,8 @@ function scanFile(file: string, src: string): AuthorityFinding[] {
   }
 
   // 5) Permissão fora do runtime — enums de role hardcoded para autorizar
-  if (!rawAllowed && /\bauthorize|\bcanAccess|\bcanPerform/.test(src)) {
+  if (!rawAllowed && !platformInfra && /\bauthorize|\bcanAccess|\bcanPerform/.test(src)) {
+
     if (
       /(role|user\.role|profile\.role)\s*===?\s*["'](admin|owner|manager|customer|student|member|operator)["']/i.test(src) &&
       !/createBusinessRuntime|businessRuntime\./.test(src)

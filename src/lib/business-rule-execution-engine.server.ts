@@ -46,7 +46,10 @@ export type RuntimeSideEffect =
   | { id: string; kind: "refresh_kpi"; entityKey: string; kpi: string }
   | { id: string; kind: "notify"; entityKey: string; channel: string; template?: string }
   | { id: string; kind: "webhook"; entityKey: string; url?: string }
-  | { id: string; kind: "queue"; entityKey: string; job: string };
+  | { id: string; kind: "queue"; entityKey: string; job: string }
+  // B6.2 — declarações de operação de plataforma autorizadas pelo Runtime.
+  // Executores puros só podem materializar quando o Runtime declara.
+  | { id: string; kind: "platform_op"; entityKey: string; op: "sync_entity_defs" | "snapshot_kpis" | "set_record_field"; target?: string; field?: string };
 
 export type ExecutableRule = {
   id: string;

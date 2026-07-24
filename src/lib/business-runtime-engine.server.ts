@@ -255,10 +255,28 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
           message = r.action.message;
           permissions.push({ action: "deny", message: r.action.message, ruleId: r.id, executionId: r.executionId });
           break;
-        case "set_state":
-          transitions.push({ to: r.action.to });
-          stateChanges.push({ to: r.action.to, ruleId: r.id, executionId: r.executionId });
+        case "set_state": {
+          const payload = (ctx?.payload ?? {}) as Record<string, unknown>;
+          const prev = payload.previousStatus != null ? String(payload.previousStatus) : (ctx?.state ?? undefined);
+          const rid = (payload.recordId as string | undefined) ?? null;
+          transitions.push({ to: r.action.to, from: prev });
+          stateChanges.push({
+            to: r.action.to,
+            from: prev,
+            entity: ctx?.entity ?? r.sourceModule,
+            recordId: rid,
+            field: "status",
+            previousValue: prev,
+            nextValue: r.action.to,
+            ruleId: r.id,
+            executionId: r.executionId,
+            sourceExecutableRule: r.id,
+            justification: r.justification,
+            origin: r.origin,
+            timestamp: new Date().toISOString(),
+          });
           break;
+        }
         case "emit_event":
           emitted.push(r.action.name);
           break;

@@ -193,7 +193,8 @@ export const deleteRecord = createServerFn({ method: "POST" })
     let effects: Array<Record<string, unknown>> = [];
     let kpisToRefresh: string[] = [];
     if (prev?.entity_key) {
-      const r = await dispatchBusinessEvent({
+      const runtime = createBusinessRuntime({});
+      const r = await runtimeExecuteEntityLifecycle(runtime, {
         supabase: context.supabase,
         projectId: data.projectId,
         ownerId: context.userId,

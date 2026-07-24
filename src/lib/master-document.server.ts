@@ -383,7 +383,21 @@ export async function persistMasterDocument(
     diff: { initial: true } as never,
     changed_by: input.userId,
   });
+  await invalidateRuntimeCacheSafe(input.projectId);
   return { id: insertRes.data.id, version: 1, audit, checksum };
+}
+
+// B6.1 — Runtime Cache Invalidation Authority.
+// Toda persistência de MasterDocument (nova versão ou primeira gravação)
+// invalida imediatamente o Business Runtime cacheado do projeto. Nunca
+// depender do TTL: regeneração/atualização estrutural exige runtime fresco.
+async function invalidateRuntimeCacheSafe(projectId: string): Promise<void> {
+  try {
+    const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
+    invalidateBusinessRuntimeCache(projectId);
+  } catch (e) {
+    console.warn("[master-document] invalidateBusinessRuntimeCache falhou:", (e as Error).message);
+  }
 }
 
 export async function loadMasterDocument(

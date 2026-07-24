@@ -427,6 +427,7 @@ export function mergeSpecPreservingExisting(
   if (snapshot.executableRules)  out.executableRules = snapshot.executableRules;
   if (snapshot.businessRulesSource) out.businessRulesSource = snapshot.businessRulesSource;
   if (snapshot.database)     out.database = snapshot.database;
+  if (snapshot.databaseSource) out.databaseSource = snapshot.databaseSource;
   if (snapshot.frontend)     out.frontend = snapshot.frontend;
   if (snapshot.ai)           out.ai = snapshot.ai;
   if (snapshot.quality)      out.quality = snapshot.quality;

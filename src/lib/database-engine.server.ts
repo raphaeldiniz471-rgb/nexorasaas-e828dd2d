@@ -582,20 +582,52 @@ export function buildDatabaseManifest(
   const manifestsByModule = new Map<string, BusinessManifest>();
   for (const b of business?.manifests ?? []) manifestsByModule.set(b.moduleId, b);
 
+  const projected = business as ProjectedBusinessRulesOutput | null;
+  const isProjection = projected?.__source === "executable_rules";
+  const traceIndex: Map<string, ManifestTraceIndex> = projected?.__traceIndex ?? new Map();
+  const pickTrace = (mid: string, feat?: string): DbTrace | undefined => {
+    const idx = traceIndex.get(mid);
+    const entry: RuleTraceEntry | undefined =
+      Object.values(idx?.states ?? {})[0] ??
+      Object.values(idx?.events ?? {})[0] ??
+      Object.values(idx?.validations ?? {})[0] ??
+      Object.values(idx?.policies ?? {})[0];
+    if (!isProjection) return { origin: "master_document", sourceModule: mid, sourceFeature: feat };
+    return {
+      origin: "executable_rules",
+      sourceModule: mid,
+      sourceFeature: feat,
+      executionId: entry?.executionId,
+      sourceExecutableRule: entry?.ruleId,
+      sourceBusinessRule: entry?.sourceBusinessRule,
+      justification: entry?.justification,
+    };
+  };
+
   // 1) Tabelas de domínio (uma por módulo funcional).
   const domainTables: DbTable[] = features.modules.map((m: FeatureModule) => {
     const { entity } = moduleFor(md, arch, m.name);
-    return buildTable(m.name, entity, manifestsByModule.get(m.id), roles);
+    return buildTable(m.name, entity, manifestsByModule.get(m.id), roles, pickTrace(m.id, m.name));
   });
 
   // 2) Relacionamentos + junções N:N.
   const { relations, junctions } = inferRelations(domainTables);
+  for (const j of junctions) j.trace = { origin: "junction", sourceModule: j.origin };
+  for (const r of relations) {
+    const src = domainTables.find((t) => t.name === r.from);
+    if (src?.trace) r.trace = { ...src.trace, origin: r.kind === "N:N" ? "junction" : src.trace.origin };
+  }
 
   // 3) Tabelas de integração.
   const integrationTables = buildIntegrationTables(integrations);
+  for (const t of integrationTables) t.trace = { origin: "integration", sourceModule: t.origin };
 
   // 4) Histórico versionado (para tabelas auditadas).
   const historyTables = domainTables.filter((t) => t.audited).map(buildHistoryTable);
+  for (const t of historyTables) {
+    const parent = domainTables.find((d) => d.historyTable === t.name);
+    t.trace = { origin: "history", sourceModule: parent?.origin ?? t.origin };
+  }
 
   const allTables = [...domainTables, ...junctions, ...integrationTables, ...historyTables];
 
@@ -632,6 +664,9 @@ export function buildDatabaseManifest(
     migrations,
     scalability: { partitionCandidates, heavyReadTables, heavyWriteTables, notes: scalabilityNotes },
     signature: h.toString(16),
+    builtFrom: isProjection ? "executable_rules" : "legacy",
+    executionSignature: isProjection ? projected?.__executionSignature : undefined,
+    projectionSignature: isProjection ? projected?.signature : undefined,
   };
 }
 

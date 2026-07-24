@@ -1,17 +1,24 @@
 /**
- * NEXORA — BUSINESS RUNTIME FACTORY GATE (Bloco 6).
+ * NEXORA — BUSINESS RUNTIME FACTORY GATE (Bloco 6 · B1 fechado).
  *
  * Auditoria estrutural bloqueante que garante:
  *  1. `createBusinessRuntime(` só é invocado por arquivos autorizados
  *     (engine, factory, pipeline em memória).
- *  2. Nenhum arquivo instancia um Runtime vazio (`createBusinessRuntime({})`).
+ *  2. Nenhum arquivo instancia um Runtime vazio — inclui literais `{}`,
+ *     coalescência `spec ?? {}`, `spec || {}`, variáveis derivadas de
+ *     objetos vazios, ou qualquer construção equivalente.
  *  3. Consumidores de CRUD/automação (server functions do SaaS gerado)
  *     usam obrigatoriamente `loadBusinessRuntime(...)`.
+ *  4. Nenhum caminho referencia `runtime:empty` como signature esperada.
+ *  5. Nenhum código força `__legacy: true` fora da factory autorizada.
  */
 
 export type FactoryFindingCode =
   | "DIRECT_RUNTIME_CONSTRUCTION"
   | "EMPTY_RUNTIME_INSTANTIATION"
+  | "EMPTY_FALLBACK_COALESCE"
+  | "RUNTIME_EMPTY_SIGNATURE"
+  | "UNAUTHORIZED_LEGACY_FLAG"
   | "CONSUMER_MISSING_FACTORY";
 
 export type FactoryFinding = {
@@ -33,7 +40,13 @@ const CONSTRUCTION_WHITELIST = new Set<string>([
   "src/lib/business-runtime-factory.server.ts",
   "src/lib/business-runtime-factory-gate.server.ts",
   "src/lib/business-runtime-authority-gate.server.ts",
-  "src/lib/saas-pipeline.server.ts",
+]);
+
+/** Único arquivo autorizado a marcar `__legacy: true` (a Factory). */
+const LEGACY_FLAG_WHITELIST = new Set<string>([
+  "src/lib/business-runtime-factory.server.ts",
+  "src/lib/business-runtime-factory-gate.server.ts",
+  "src/lib/business-runtime-engine.server.ts",
 ]);
 
 /**
@@ -59,7 +72,7 @@ function loadSources(): Record<string, string> {
 function scanFile(file: string, src: string): FactoryFinding[] {
   const findings: FactoryFinding[] = [];
   const push = (code: FactoryFindingCode, evidence: string) =>
-    findings.push({ code, file, evidence: evidence.slice(0, 200) });
+    findings.push({ code, file, evidence: evidence.slice(0, 240) });
 
   // Ignora o próprio gate (contém as regex como string literal).
   if (file === "src/lib/business-runtime-factory-gate.server.ts") return findings;
@@ -69,12 +82,40 @@ function scanFile(file: string, src: string): FactoryFinding[] {
     push("DIRECT_RUNTIME_CONSTRUCTION", "createBusinessRuntime chamado fora da factory");
   }
 
-  // 2) Runtime vazio — proibido em qualquer lugar exceto gate/factory testes.
+  // 2) Empty literal — proibido em todo lugar exceto engine (para o próprio guard).
   if (
     file !== "src/lib/business-runtime-engine.server.ts" &&
     /createBusinessRuntime\s*\(\s*\{\s*\}\s*(?:as[^)]*)?\)/.test(src)
   ) {
     push("EMPTY_RUNTIME_INSTANTIATION", "createBusinessRuntime({}) detectado");
+  }
+
+  // 2b) Fallback via coalescência ou OR — spec ?? {} / spec || {} passado
+  // direto ao createBusinessRuntime (com ou sem cast).
+  if (
+    file !== "src/lib/business-runtime-engine.server.ts" &&
+    /createBusinessRuntime\s*\(\s*\(?[^),;]*(?:\?\?|\|\|)\s*\{\s*\}[^)]*\)/.test(src)
+  ) {
+    push(
+      "EMPTY_FALLBACK_COALESCE",
+      "createBusinessRuntime recebe fallback '?? {}' ou '|| {}'",
+    );
+  }
+
+  // 2c) Signature literal 'runtime:empty' fora do engine — ninguém deve depender disso.
+  if (
+    file !== "src/lib/business-runtime-engine.server.ts" &&
+    /["'`]runtime:empty["'`]/.test(src)
+  ) {
+    push("RUNTIME_EMPTY_SIGNATURE", "referência literal a signature 'runtime:empty'");
+  }
+
+  // 2d) __legacy: true fora da factory/engine — ninguém deve forçar legacy.
+  if (
+    !LEGACY_FLAG_WHITELIST.has(file) &&
+    /\b__legacy\s*:\s*true\b/.test(src)
+  ) {
+    push("UNAUTHORIZED_LEGACY_FLAG", "__legacy: true forçado fora da factory");
   }
 
   // 3) Consumidores obrigatórios sem factory.

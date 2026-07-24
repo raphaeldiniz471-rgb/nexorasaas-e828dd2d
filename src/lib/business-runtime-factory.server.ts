@@ -285,6 +285,13 @@ async function loadEntityDefs(
 export async function loadBusinessRuntime(input: {
   projectId: string;
   supabase: SupabaseClient;
+  /**
+   * Bootstrap: para operações de plataforma (sync de entity_defs,
+   * recomputo de KPIs, geração de imagem de registro) que precisam do
+   * Runtime como porta de entrada mas podem rodar antes das
+   * ExecutableRule[] existirem. Nunca use para CRUD de negócio.
+   */
+  bootstrap?: boolean;
 }): Promise<LoadedBusinessRuntime> {
   const { projectId, supabase } = input;
   if (!projectId) throw new Error("business_runtime_factory: projectId required");
@@ -295,32 +302,57 @@ export async function loadBusinessRuntime(input: {
     return { ...cached.loaded, loadedFrom: "cache" };
   }
 
-  const { data, error } = await supabase
-    .from("ai_builder_projects")
-    .select("spec, legacy_runtime")
-    .eq("id", projectId)
-    .maybeSingle();
-  if (error) throw new Error(`business_runtime_factory: ${error.message}`);
-  if (!data) throw new BusinessRuntimeFactoryError("PROJECT_NOT_FOUND", projectId);
+  try {
+    const { data, error } = await supabase
+      .from("ai_builder_projects")
+      .select("spec, legacy_runtime")
+      .eq("id", projectId)
+      .maybeSingle();
+    if (error) throw new Error(`business_runtime_factory: ${error.message}`);
+    if (!data) throw new BusinessRuntimeFactoryError("PROJECT_NOT_FOUND", projectId);
 
-  const spec = (data.spec as SpecShape | null) ?? null;
-  const legacyAuthorized =
-    (data as { legacy_runtime?: boolean }).legacy_runtime === true;
+    const spec = (data.spec as SpecShape | null) ?? null;
+    const legacyAuthorized =
+      (data as { legacy_runtime?: boolean }).legacy_runtime === true;
 
-  const { mode, legacy } = validateSpecOrThrow(spec, legacyAuthorized);
-  const defs = await loadEntityDefs(supabase, projectId);
-  const entityRules = synthesizeEntityLifecycleRules(defs);
-  const sig = signatureOf(spec!);
-  const defsSig = defsSignatureOf(defs);
+    const { mode, legacy } = validateSpecOrThrow(spec, legacyAuthorized);
+    const defs = await loadEntityDefs(supabase, projectId);
+    const entityRules = synthesizeEntityLifecycleRules(defs);
+    const sig = signatureOf(spec!);
+    const defsSig = defsSignatureOf(defs);
 
-  if (cached && cached.specSignature === sig && cached.defsSignature === defsSig) {
-    cached.loaded.createdAt = nowIso();
-    return { ...cached.loaded, loadedFrom: "cache" };
+    if (cached && cached.specSignature === sig && cached.defsSignature === defsSig) {
+      cached.loaded.createdAt = nowIso();
+      return { ...cached.loaded, loadedFrom: "cache" };
+    }
+
+    const loaded = buildLoaded(projectId, spec!, mode, legacy, entityRules);
+    CACHE.set(projectId, { loaded, specSignature: sig, defsSignature: defsSig });
+    return loaded;
+  } catch (e) {
+    if (
+      input.bootstrap &&
+      e instanceof BusinessRuntimeFactoryError &&
+      (["SPEC_MISSING", "EXECUTABLE_RULES_MISSING", "EXECUTABLE_RULES_EMPTY", "PROJECTION_MISSING", "SIGNATURE_MISMATCH", "SOURCE_INVALID", "LEGACY_NOT_AUTHORIZED"] as ReadonlyArray<string>).includes(e.code)
+    ) {
+      // Bootstrap runtime: __legacy: true internamente (autorizado pela
+      // própria Factory). Retorna decisões `noop` — a porta de entrada
+      // Runtime existe, mas nenhuma regra aplica.
+      const runtime = createBusinessRuntime({ __legacy: true });
+      return {
+        runtime,
+        projectId,
+        runtimeId: `${projectId}:bootstrap`,
+        ruleCount: 0,
+        executionSignature: runtime.signature,
+        projectionSignature: runtime.signature,
+        runtimeSource: "legacy",
+        loadedFrom: "spec",
+        createdAt: nowIso(),
+      };
+    }
+    throw e;
   }
-
-  const loaded = buildLoaded(projectId, spec!, mode, legacy, entityRules);
-  CACHE.set(projectId, { loaded, specSignature: sig, defsSignature: defsSig });
-  return loaded;
 }
 
 /**

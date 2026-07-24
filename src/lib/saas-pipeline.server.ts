@@ -605,7 +605,7 @@ export async function runSaasPipeline(
       ok: consumers.ok,
       notes: [
         `scanned=${consumers.scannedFiles}`,
-        `consumers=${consumers.consumers.length}`,
+        `handlers=${consumers.scannedHandlers}`,
         `findings=${consumers.findings.length}`,
         ...consumers.findings.slice(0, 6).map((f) => `${f.code} @ ${f.file}: ${f.evidence}`),
         ...consumers.errors,

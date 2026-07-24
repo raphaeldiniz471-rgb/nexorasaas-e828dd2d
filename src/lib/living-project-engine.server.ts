@@ -34,6 +34,7 @@ import { buildAIOrchestrationManifest, type AIOrchestrationManifest } from "./ai
 import { buildQualityManifest, type QualityManifest } from "./enterprise-quality-engine.server";
 import { buildExecutableRules } from "./business-rule-execution-engine.server";
 import { projectBusinessRulesFromExecutable } from "./executable-rule-projections.server";
+import { assertDatabaseSingleSource } from "./database-single-source-gate.server";
 
 
 // ---------------------------------------------------------------------------
@@ -91,6 +92,7 @@ export type LivingSnapshot = {
   executableRules?: import("./business-rule-execution-engine.server").BusinessRuleExecutionOutput;
   businessRulesSource?: "executable_rules" | "legacy";
   database?: DatabaseManifest;
+  databaseSource?: "executable_rules" | "legacy";
   frontend?: FrontendManifest;
   ai?: AIOrchestrationManifest;
   quality?: QualityManifest;
@@ -380,6 +382,11 @@ export function regenerateLayers(
 
   if (layers.includes("database") && out.architecture && out.features && out.business) {
     out.database = buildDatabaseManifest(md, out.architecture, out.features, out.business);
+    out.databaseSource = out.database.builtFrom;
+    assertDatabaseSingleSource(
+      { database: out.database, executableRules: out.executableRules ?? null, businessRules: out.business as never, databaseSource: out.databaseSource },
+      "living_project.database",
+    );
   }
   if (layers.includes("frontend") && out.architecture && out.features) {
     out.frontend = buildFrontendManifest(md, out.architecture, out.features, out.business ?? null, out.database ?? null);
@@ -420,6 +427,7 @@ export function mergeSpecPreservingExisting(
   if (snapshot.executableRules)  out.executableRules = snapshot.executableRules;
   if (snapshot.businessRulesSource) out.businessRulesSource = snapshot.businessRulesSource;
   if (snapshot.database)     out.database = snapshot.database;
+  if (snapshot.databaseSource) out.databaseSource = snapshot.databaseSource;
   if (snapshot.frontend)     out.frontend = snapshot.frontend;
   if (snapshot.ai)           out.ai = snapshot.ai;
   if (snapshot.quality)      out.quality = snapshot.quality;

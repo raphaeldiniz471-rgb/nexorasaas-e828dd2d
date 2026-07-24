@@ -64,6 +64,8 @@ export type SaasAgentName =
   | "role_experience"
   | "business_rules_projection"
   | "executable_rule_single_source_gate"
+  | "database_single_source_gate"
+  | "frontend_single_source_gate"
   | "originality";
 
 export type SaasAgentReport = {

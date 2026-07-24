@@ -157,10 +157,23 @@ function scanFile(file: string, src: string): AuthorityFinding[] {
   // 2) Mutação direta de estado de negócio no runtime do SaaS gerado.
   //    A gate governa APENAS o SaaS do usuário — infra da plataforma
   //    Nexora (pipeline, render queue, billing próprio) fica fora.
-  if (!rawAllowed && !platformInfra) {
-    const STATE_MUT = /\bstatus\s*=\s*["'](active|paid|approved|rejected|pending|cancell?ed|completed|failed|processing)["']/i;
+  //    O único aplicador legítimo é o Adapter (event-engine.ts) via
+  //    RuntimeDecision.stateChanges.
+  const isAdapter = file === ADAPTER_FILE;
+  if (!rawAllowed && !platformInfra && !isAdapter) {
+    const STATE_MUT = /\bstatus\s*=\s*["'](active|paid|approved|rejected|pending|cancell?ed|completed|failed|processing|inactive|confirmed|draft|published|archived)["']/i;
     if (STATE_MUT.test(src)) {
       push("DIRECT_STATE_MUTATION", "atribuição direta a status de negócio");
+    }
+    // Object-literal: { status: "active" } em INSERT/UPDATE fora do Runtime.
+    const OBJ_MUT = /\bstatus\s*:\s*["'](active|paid|approved|rejected|pending|cancell?ed|completed|failed|processing|inactive|confirmed|draft|published|archived)["']/i;
+    if (OBJ_MUT.test(src)) {
+      push("OBJECT_LITERAL_STATE_MUTATION", "status em object-literal (INSERT/UPDATE) fora do Runtime");
+    }
+    // Verbos de transição chamados diretamente (ex.: .approve(), .cancel()).
+    const TRANS_CALLS = /\.(setStatus|setState|approve|reject|cancel|confirm|activate|deactivate|publish|unpublish|finish|complete|fail)\s*\(/;
+    if (TRANS_CALLS.test(src) && !/businessRuntime\./.test(src)) {
+      push("STATE_TRANSITION_OUTSIDE_RUNTIME", "transição de estado chamada fora do Runtime");
     }
   }
 

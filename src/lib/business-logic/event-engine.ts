@@ -209,6 +209,24 @@ export async function runtimeExecuteEntityLifecycle(
     }
   }
 
+  // 2b) Aplica EXATAMENTE as mudanças de estado que a RuntimeDecision
+  //     determinou. O Adapter jamais decide `status`: apenas materializa
+  //     `decision.stateChanges` originadas de ExecutableRule[].
+  for (const ch of decision.stateChanges) {
+    try {
+      const targetId = ch.recordId ?? recordId ?? null;
+      if (!targetId || ch.field !== "status") continue;
+      await supabase
+        .from("saas_records")
+        .update({ status: ch.nextValue } as never)
+        .eq("id", targetId)
+        .eq("project_id", projectId);
+    } catch (e) {
+      console.warn("[runtime-adapter] state-change failed", (e as Error).message);
+    }
+  }
+
+
   // 3) Persiste trilha COMPLETA de execução (rastreabilidade total).
   await supabase.from("saas_events").insert({
     project_id: projectId,

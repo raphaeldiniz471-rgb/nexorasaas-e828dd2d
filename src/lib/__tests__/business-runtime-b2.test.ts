@@ -103,6 +103,7 @@ test("Factory in-memory produz runtime com sideEffects agregados", () => {
 
 test("Authority gate: 0 findings estruturais", () => {
   const audit = auditBusinessRuntimeAuthority();
+  if (!audit.ok) console.log("FINDINGS", audit.findings);
   expect(audit.findings.length).toBe(0);
   expect(audit.ok).toBe(true);
 });

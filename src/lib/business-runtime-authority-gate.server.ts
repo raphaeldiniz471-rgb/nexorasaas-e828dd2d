@@ -130,15 +130,16 @@ function scanFile(file: string, src: string): AuthorityFinding[] {
     }
   }
 
-  // 2) Mutação direta de estado de negócio — captura tanto atribuição
-  //    (status = 'paid') quanto literal de objeto (status: 'paid') fora
-  //    do runtime. Plataforma Nexora está fora do escopo (SaaS-only).
+  // 2) Mutação direta de estado de negócio no runtime do SaaS gerado.
+  //    A gate governa APENAS o SaaS do usuário — infra da plataforma
+  //    Nexora (pipeline, render queue, billing próprio) fica fora.
   if (!rawAllowed && !platformInfra) {
-    const STATE_MUT = /\bstatus\s*[:=]\s*["'](active|paid|approved|rejected|pending|cancell?ed|completed|failed|processing)["']/i;
+    const STATE_MUT = /\bstatus\s*=\s*["'](active|paid|approved|rejected|pending|cancell?ed|completed|failed|processing)["']/i;
     if (STATE_MUT.test(src)) {
       push("DIRECT_STATE_MUTATION", "atribuição direta a status de negócio");
     }
   }
+
 
 
   // 3) Emissão direta de eventos

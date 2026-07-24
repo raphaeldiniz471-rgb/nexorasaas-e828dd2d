@@ -66,6 +66,7 @@ export type SaasAgentName =
   | "executable_rule_single_source_gate"
   | "database_single_source_gate"
   | "frontend_single_source_gate"
+  | "business_runtime_authority"
   | "originality";
 
 export type SaasAgentReport = {
@@ -505,6 +506,44 @@ export async function runSaasPipeline(
     }
   } catch (e) {
     reports.push({ agent: "executable_rule_single_source_gate", ok: false, notes: [`gate_failed: ${(e as Error).message}`] });
+  }
+
+  // Business Runtime materializado + gate de autoridade absoluta.
+  try {
+    const { createBusinessRuntime } = await import("./business-runtime-engine.server");
+    const { auditBusinessRuntimeAuthority } = await import("./business-runtime-authority-gate.server");
+    const runtime = createBusinessRuntime(specIn as Parameters<typeof createBusinessRuntime>[0]);
+    (specIn as { businessRuntime?: unknown }).businessRuntime = {
+      signature: runtime.signature,
+      ruleCount: runtime.ruleCount,
+    };
+    const authority = auditBusinessRuntimeAuthority();
+    (specIn as { businessRuntimeAuthority?: unknown }).businessRuntimeAuthority = authority;
+    reports.push({
+      agent: "business_runtime_authority",
+      ok: authority.ok,
+      notes: [
+        `scanned=${authority.scannedFiles}`,
+        `findings=${authority.findings.length}`,
+        ...authority.findings.slice(0, 6).map((f) => `${f.code} @ ${f.file}: ${f.evidence}`),
+        ...authority.errors,
+      ],
+      meta: authority,
+    });
+    if (!authority.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "BUSINESS_RUNTIME_AUTHORITY_VIOLATION",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: authority.findings.map((f) => `${f.code}:${f.file}`) },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "business_runtime_authority", ok: false, notes: [`authority_gate_failed: ${(e as Error).message}`] });
   }
 
   // Enforcement por-agente. Cada downstream valida a fonte antes de executar.

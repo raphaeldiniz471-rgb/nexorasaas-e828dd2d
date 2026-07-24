@@ -33,6 +33,7 @@ import { buildFrontendManifest, type FrontendManifest } from "./frontend-engine.
 import { buildAIOrchestrationManifest, type AIOrchestrationManifest } from "./ai-orchestration-engine.server";
 import { buildQualityManifest, type QualityManifest } from "./enterprise-quality-engine.server";
 import { buildExecutableRules } from "./business-rule-execution-engine.server";
+import { assertBusinessRuntimeAuthority } from "./business-runtime-authority-gate.server";
 import { projectBusinessRulesFromExecutable } from "./executable-rule-projections.server";
 import { assertDatabaseSingleSource } from "./database-single-source-gate.server";
 
@@ -407,6 +408,13 @@ export function regenerateLayers(
       frontend: out.frontend ?? null,
       ai: out.ai ?? null,
     });
+  }
+  // Business Runtime Authority — bloqueia regeneração se qualquer arquivo
+  // do sistema executar comportamento de negócio fora do Runtime.
+  try {
+    assertBusinessRuntimeAuthority();
+  } catch (e) {
+    throw new Error(`business_runtime_authority_violation: ${(e as Error).message}`);
   }
   return out;
 }

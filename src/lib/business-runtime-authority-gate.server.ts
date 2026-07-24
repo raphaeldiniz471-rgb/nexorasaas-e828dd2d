@@ -113,6 +113,7 @@ function scanFile(file: string, src: string): AuthorityFinding[] {
   const findings: AuthorityFinding[] = [];
   const rawAllowed = RAW_WHITELIST.has(file);
   const infraEmitAllowed = INFRA_EMIT_WHITELIST.has(file);
+  const platformInfra = PLATFORM_INFRA_WHITELIST.has(file);
 
   const push = (code: AuthorityFindingCode, evidence: string) =>
     findings.push({ code, file, evidence: evidence.slice(0, 200) });
@@ -129,13 +130,16 @@ function scanFile(file: string, src: string): AuthorityFinding[] {
     }
   }
 
-  // 2) Mutação direta de estado (setState('active'), status = 'paid') fora
-  //    do runtime — apenas quando o alvo é claramente negócio.
-  if (!rawAllowed) {
-    if (/\bstatus\s*=\s*["'](active|paid|approved|rejected|pending|cancell?ed|completed|failed)["']/i.test(src)) {
+  // 2) Mutação direta de estado de negócio — captura tanto atribuição
+  //    (status = 'paid') quanto literal de objeto (status: 'paid') fora
+  //    do runtime. Plataforma Nexora está fora do escopo (SaaS-only).
+  if (!rawAllowed && !platformInfra) {
+    const STATE_MUT = /\bstatus\s*[:=]\s*["'](active|paid|approved|rejected|pending|cancell?ed|completed|failed|processing)["']/i;
+    if (STATE_MUT.test(src)) {
       push("DIRECT_STATE_MUTATION", "atribuição direta a status de negócio");
     }
   }
+
 
   // 3) Emissão direta de eventos
   if (!infraEmitRuntime(file) && !rawAllowed && !infraEmitAllowed) {

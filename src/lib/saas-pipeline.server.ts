@@ -69,6 +69,7 @@ export type SaasAgentName =
   | "business_runtime_authority"
   | "business_runtime_factory"
   | "business_runtime_consumers"
+  | "business_runtime_trace"
   | "originality";
 
 export type SaasAgentReport = {

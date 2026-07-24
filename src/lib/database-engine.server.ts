@@ -103,6 +103,7 @@ export type DbRelation = {
   to: string;
   kind: "1:1" | "1:N" | "N:N";
   junction?: string; // criada quando N:N
+  trace?: DbTrace;
 };
 
 export type DbMigration = {

@@ -14,7 +14,7 @@ const rule: ExecutableRule = {
   effects: ["automation:notify_admin"],
   sideEffects: [
     { id: "sfx-fin-1", kind: "record_finance", entityKey: "orders", direction: "in", amountField: "amount" },
-    { id: "sfx-kpi-1", kind: "refresh_kpi", kpi: "revenue" },
+    { id: "sfx-kpi-1", kind: "refresh_kpi", entityKey: "orders", kpi: "revenue" },
   ],
   origin: "master_document",
   justification: "Pedido criado gera receita e KPI",

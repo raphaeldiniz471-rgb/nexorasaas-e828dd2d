@@ -70,6 +70,7 @@ export type SaasAgentName =
   | "business_runtime_factory"
   | "business_runtime_consumers"
   | "business_runtime_trace"
+  | "runtime_cache_invalidation"
   | "originality";
 
 export type SaasAgentReport = {
@@ -661,6 +662,40 @@ export async function runSaasPipeline(
   } catch (e) {
     reports.push({ agent: "business_runtime_trace", ok: false, notes: [`trace_gate_failed: ${(e as Error).message}`] });
   }
+
+  // B6.1 — Runtime Cache Invalidation Authority.
+  try {
+    const { auditRuntimeCacheInvalidation } = await import("./runtime-cache-invalidation-gate.server");
+    const cacheAudit = auditRuntimeCacheInvalidation();
+    (specIn as { runtimeCacheInvalidation?: unknown }).runtimeCacheInvalidation = cacheAudit;
+    reports.push({
+      agent: "runtime_cache_invalidation",
+      ok: cacheAudit.ok,
+      notes: [
+        `scanned=${cacheAudit.scannedFiles}`,
+        `findings=${cacheAudit.findings.length}`,
+        ...cacheAudit.findings.slice(0, 6).map((f) => `${f.code} @ ${f.file}: ${f.evidence}`),
+        ...cacheAudit.errors,
+      ],
+      meta: cacheAudit,
+    });
+    if (!cacheAudit.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "RUNTIME_CACHE_INVALIDATION_VIOLATION",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: cacheAudit.findings.map((f) => `${f.code}:${f.file}`) },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "runtime_cache_invalidation", ok: false, notes: [`cache_gate_failed: ${(e as Error).message}`] });
+  }
+
+
 
 
 

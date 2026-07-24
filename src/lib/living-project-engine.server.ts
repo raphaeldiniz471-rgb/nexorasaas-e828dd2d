@@ -576,6 +576,15 @@ export async function applyLivingUpdate(
     .update({ spec: mergedSpec as never, updated_at: new Date().toISOString() as unknown as never })
     .eq("id", input.projectId);
 
+  // B6.1 — Runtime Cache Invalidation Authority.
+  // Spec mudou → o Runtime cacheado é IMEDIATAMENTE inválido. Nunca depender do TTL.
+  try {
+    const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
+    invalidateBusinessRuntimeCache(input.projectId);
+  } catch (e) {
+    console.warn("[living-project] invalidateBusinessRuntimeCache falhou:", (e as Error).message);
+  }
+
   // Snapshot de versão viva
   const hashes = snapshotHashes(regenerated);
   const versionInsert = (await (admin as unknown as {

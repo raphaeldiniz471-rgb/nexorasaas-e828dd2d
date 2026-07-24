@@ -1,23 +1,21 @@
 /**
- * Nexora — Runtime Entity Lifecycle Adapter (Bloco 5).
+ * Nexora — Runtime Entity Lifecycle Adapter (Bloco B2 · autoridade absoluta).
  *
- * ATENÇÃO: Este arquivo NÃO decide comportamento. É um adaptador do
- * Business Runtime Engine (`createBusinessRuntime`) para o ciclo de vida
- * das entidades universais (`saas_records` + `saas_entity_defs`).
+ * ⚠️ EXECUTOR PURO. O Adapter NÃO decide comportamento, NÃO lê regras do
+ * banco, NÃO cria automações, NÃO cria eventos, NÃO cria mudanças de
+ * estado, NÃO cria rollback e NÃO complementa RuntimeDecision.
  *
  * Fluxo obrigatório:
- *   Runtime.emit(event) → RuntimeDecision (trace + automations)
- *   → adapter aplica side-effects DECLARADOS em `saas_entity_defs.automations`
- *     (projeção materializada de ExecutableRules para CRUD)
- *   → persiste trace em `saas_events` com `executionId` do runtime.
- *
- * Consumidores NUNCA devem chamar diretamente as funções internas de
- * side-effect — apenas `runtimeExecuteEntityLifecycle(runtime, input)`.
+ *   Runtime.emit(event) → RuntimeDecision (autoridade única)
+ *   → Adapter materializa exclusivamente `decision.sideEffects`
+ *   → persiste `saas_events` com trace + rastreabilidade completa.
  */
-
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { EntityDef } from "./engine";
-import type { BusinessRuntime, RuntimeTrace } from "../business-runtime-engine.server";
+import type {
+  BusinessRuntime,
+  RuntimeTrace,
+  RuntimeSideEffectExecution,
+} from "../business-runtime-engine.server";
 
 export type EntityLifecycleEvent =
   | "EntityCreated"
@@ -52,9 +50,18 @@ export type EntityLifecycleInput = {
   previousData?: Record<string, unknown> | null;
 };
 
+export type EntityLifecycleEffectRecord = {
+  ruleId: string;
+  executionId: string;
+  sourceExecutableRule: string;
+  justification: string;
+  kind: RuntimeSideEffectExecution["kind"];
+  detail: Record<string, unknown>;
+};
+
 export type EntityLifecycleResult = {
   event: EntityLifecycleEvent;
-  effects: Array<Record<string, unknown>>;
+  effects: EntityLifecycleEffectRecord[];
   kpisToRefresh: string[];
   trace: RuntimeTrace[];
   executionSignature: string;
@@ -62,9 +69,9 @@ export type EntityLifecycleResult = {
 };
 
 /**
- * Único ponto de entrada permitido para materializar efeitos declarados
- * em `saas_entity_defs.automations`. Toda invocação é mediada pelo
- * Business Runtime Engine (autoridade única).
+ * Único ponto de entrada permitido para materializar side-effects
+ * declarados pelo Runtime. Toda invocação é mediada pelo Business
+ * Runtime Engine (autoridade única de comportamento).
  */
 export async function runtimeExecuteEntityLifecycle(
   runtime: BusinessRuntime,
@@ -73,12 +80,14 @@ export async function runtimeExecuteEntityLifecycle(
   const { supabase, projectId, ownerId, entityKey, recordId, data, previousData } = input;
   const { canonical, op } = normalizeEvent(input.event);
 
-  // 1) Runtime autoriza + emite trace. Runtime vazio devolve `allow/noop`.
+  // 1) Runtime é a ÚNICA autoridade. Decision carrega side-effects,
+  //    stateChanges, validations, permissions, compensationChain.
   const decision = runtime.emit(canonical, {
     moduleId: entityKey,
     entity: entityKey,
-    payload: { op, recordId, data },
+    payload: { op, recordId, data, previousData },
   });
+
   if (decision.effect === "deny") {
     return {
       event: canonical,
@@ -90,82 +99,105 @@ export async function runtimeExecuteEntityLifecycle(
     };
   }
 
-  // 2) Materializa side-effects declarados na projeção persistida.
-  const { data: def } = await supabase
-    .from("saas_entity_defs")
-    .select("automations")
-    .eq("project_id", projectId)
-    .eq("entity_key", entityKey)
-    .maybeSingle();
-
-  const automations = ((def?.automations ?? []) as EntityDef["automations"]) || [];
-  const effects: Array<Record<string, unknown>> = [];
+  const effects: EntityLifecycleEffectRecord[] = [];
   const kpisToRefresh = new Set<string>();
+  const sideSource: Record<string, unknown> = (op === "delete" ? (previousData ?? data) : data) ?? {};
 
-  for (const auto of automations) {
-    if (auto.on !== op) continue;
-    for (const eff of auto.effects) {
-      try {
-        if (eff.kind === "refresh_kpi") {
-          kpisToRefresh.add(eff.kpi);
-          effects.push({ kind: "refresh_kpi", kpi: eff.kpi });
-        } else if (eff.kind === "record_finance") {
-          const amount = Number(data[eff.amountField] ?? 0);
-          if (amount > 0) {
-            await supabase.from("saas_records").insert({
-              project_id: projectId,
-              owner_id: ownerId,
-              entity_key: "movimento_financeiro",
-              status: "confirmed",
-              data: {
-                direcao: eff.direction,
-                valor: op === "delete" ? -amount : amount,
-                descricao: String(data[eff.descField ?? "nome"] ?? entityKey),
-                origem_entidade: entityKey,
-                origem_id: recordId,
-                origem_evento: canonical,
-              },
-              search_text: `financeiro ${entityKey} ${amount}`,
-            } as never);
-            effects.push({ kind: "record_finance", amount, op });
-          }
-        } else if (eff.kind === "adjust_stock") {
-          const itens = ((op === "delete" ? previousData?.[eff.sourceField] : data[eff.sourceField]) ?? []) as Array<{
-            ref?: string;
-            qty?: number;
-          }>;
-          for (const it of Array.isArray(itens) ? itens : []) {
-            if (!it.ref) continue;
-            const { data: target } = await supabase
-              .from("saas_records")
-              .select("id, data")
-              .eq("project_id", projectId)
-              .eq("entity_key", eff.entity)
-              .eq("id", it.ref)
-              .maybeSingle();
-            if (target) {
-              const current = Number((target.data as Record<string, unknown>)?.estoque ?? 0);
-              const q = Number(it.qty ?? 1);
-              const next = eff.delta === "decrement" ? current - q : current + q;
-              await supabase
-                .from("saas_records")
-                .update({ data: { ...(target.data as object), estoque: next } as never })
-                .eq("id", target.id);
-            }
-          }
-          effects.push({ kind: "adjust_stock", entity: eff.entity, delta: eff.delta });
-        } else if (eff.kind === "append_history") {
-          effects.push({ kind: "append_history", entity: eff.entity });
-        } else if (eff.kind === "generate_image") {
-          effects.push({ kind: "generate_image", targetField: eff.targetField });
-        }
-      } catch (e) {
-        console.warn("[runtime-adapter] effect failed", (e as Error).message);
+  const record = (eff: RuntimeSideEffectExecution, detail: Record<string, unknown>) => {
+    effects.push({
+      ruleId: eff.ruleId,
+      executionId: eff.executionId,
+      sourceExecutableRule: eff.ruleId,
+      justification: eff.justification,
+      kind: eff.kind,
+      detail,
+    });
+  };
+
+  // 2) Materializa EXATAMENTE o que a RuntimeDecision determinou.
+  for (const eff of decision.sideEffects) {
+    try {
+      if (eff.kind === "refresh_kpi") {
+        kpisToRefresh.add(eff.kpi);
+        record(eff, { kpi: eff.kpi });
+        continue;
       }
+
+      if (eff.kind === "record_finance") {
+        const amount = Number(sideSource?.[eff.amountField] ?? 0);
+        if (amount > 0) {
+          await supabase.from("saas_records").insert({
+            project_id: projectId,
+            owner_id: ownerId,
+            entity_key: "movimento_financeiro",
+            status: "confirmed",
+            data: {
+              direcao: eff.direction,
+              valor: op === "delete" ? -amount : amount,
+              descricao: String(sideSource?.[eff.descField ?? "nome"] ?? entityKey),
+              origem_entidade: entityKey,
+              origem_id: recordId,
+              origem_evento: canonical,
+              __runtime: {
+                ruleId: eff.ruleId,
+                executionId: eff.executionId,
+                sourceExecutableRule: eff.ruleId,
+                justification: eff.justification,
+                projectionSignature: eff.projectionSignature,
+              },
+            },
+            search_text: `financeiro ${entityKey} ${amount}`,
+          } as never);
+          record(eff, { amount, direction: eff.direction, op });
+        }
+        continue;
+      }
+
+      if (eff.kind === "adjust_stock") {
+        const itens = ((sideSource?.[eff.sourceField] ?? []) as Array<{ ref?: string; qty?: number }>);
+        for (const it of Array.isArray(itens) ? itens : []) {
+          if (!it.ref) continue;
+          const { data: target } = await supabase
+            .from("saas_records")
+            .select("id, data")
+            .eq("project_id", projectId)
+            .eq("entity_key", eff.targetEntity)
+            .eq("id", it.ref)
+            .maybeSingle();
+          if (target) {
+            const current = Number((target.data as Record<string, unknown>)?.estoque ?? 0);
+            const q = Number(it.qty ?? 1);
+            const next = eff.delta === "decrement" ? current - q : current + q;
+            await supabase
+              .from("saas_records")
+              .update({ data: { ...(target.data as object), estoque: next } as never })
+              .eq("id", target.id);
+          }
+        }
+        record(eff, { entity: eff.targetEntity, delta: eff.delta });
+        continue;
+      }
+
+      if (eff.kind === "append_history") {
+        record(eff, { entity: eff.targetEntity, refField: eff.refField });
+        continue;
+      }
+
+      if (eff.kind === "generate_image") {
+        record(eff, { targetField: eff.targetField });
+        continue;
+      }
+
+      // notify / webhook / queue: apenas registram o intent (execução
+      // física fica a cargo de adaptadores externos — cada um recebe
+      // a RuntimeDecision, nunca decide por si).
+      record(eff, { intent: eff.kind });
+    } catch (e) {
+      console.warn("[runtime-adapter] side-effect failed", (e as Error).message);
     }
   }
 
-  // 3) Persiste trilha de execução com rastreabilidade do Runtime.
+  // 3) Persiste trilha COMPLETA de execução (rastreabilidade total).
   await supabase.from("saas_events").insert({
     project_id: projectId,
     owner_id: ownerId,
@@ -178,6 +210,10 @@ export async function runtimeExecuteEntityLifecycle(
         signature: runtime.signature,
         effect: decision.effect,
         trace: decision.trace,
+        stateChanges: decision.stateChanges,
+        validations: decision.validations,
+        permissions: decision.permissions,
+        compensationChain: decision.compensationChain,
       },
     } as never,
     effects: effects as never,

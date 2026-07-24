@@ -24,7 +24,10 @@ export type AuthorityFindingCode =
   | "CONTROLLER_WITH_BUSINESS_LOGIC"
   | "RUNTIME_BYPASS_DETECTED"
   | "LEGACY_DISPATCH_BUSINESS_EVENT"
-  | "ADAPTER_INVOKED_OUTSIDE_RUNTIME";
+  | "ADAPTER_INVOKED_OUTSIDE_RUNTIME"
+  | "ADAPTER_READS_MANIFEST"
+  | "ADAPTER_DECISION_LOGIC"
+  | "SIDE_EFFECT_OUTSIDE_RUNTIME";
 
 export type AuthorityFinding = {
   code: AuthorityFindingCode;
@@ -79,6 +82,21 @@ const ADAPTER_CALLER_WHITELIST = new Set<string>([
   "src/lib/business-logic/event-engine.ts",
   "src/lib/business-logic.functions.ts",
   "src/lib/business-runtime-authority-gate.server.ts",
+]);
+
+// Arquivo do adapter em si — deve ser executor puro.
+const ADAPTER_FILE = "src/lib/business-logic/event-engine.ts";
+
+// Arquivos autorizados a definir/materializar side-effect kinds
+// (record_finance, adjust_stock, refresh_kpi, etc). Toda a criação
+// de side-effects nasce aqui — em nenhum outro lugar.
+const SIDE_EFFECT_WHITELIST = new Set<string>([
+  "src/lib/business-rule-execution-engine.server.ts", // tipos
+  "src/lib/business-runtime-engine.server.ts",         // agregação em decision
+  "src/lib/business-runtime-factory.server.ts",        // sintetiza a partir de entity_defs
+  "src/lib/business-logic/engine.ts",                  // projeção persistida
+  "src/lib/business-logic/event-engine.ts",            // executor puro
+  "src/lib/business-runtime-authority-gate.server.ts", // este próprio gate
 ]);
 
 // Infraestrutura da própria plataforma Nexora (billing próprio, filas
@@ -186,6 +204,25 @@ function scanFile(file: string, src: string): AuthorityFinding[] {
     push("ADAPTER_INVOKED_OUTSIDE_RUNTIME", "runtimeExecuteEntityLifecycle chamado fora do host autorizado");
   }
 
+  // 9) Adapter (event-engine.ts) NÃO pode ler saas_entity_defs — o banco
+  //    deixou de ser fonte de decisão de comportamento (Bloco B2).
+  if (file === ADAPTER_FILE && /\bfrom\s*\(\s*["']saas_entity_defs["']\s*\)/.test(src)) {
+    push("ADAPTER_READS_MANIFEST", "adapter lê saas_entity_defs para decidir comportamento");
+  }
+
+  // 10) Adapter não pode iterar `.automations` para decidir side-effects.
+  if (file === ADAPTER_FILE && /\bdef(?:\?|\.)?\.?automations\b|\bautomations\s*\)\s*\|\|/.test(src)) {
+    push("ADAPTER_DECISION_LOGIC", "adapter interpreta automations do banco");
+  }
+
+  // 11) Side-effect kinds só podem ser materializados na whitelist.
+  //     Toda fábrica de side-effect nasce do Runtime.
+  if (!SIDE_EFFECT_WHITELIST.has(file)) {
+    const SIDE_KINDS = /\bkind\s*[:=]\s*["'](record_finance|adjust_stock|append_history|refresh_kpi|generate_image)["']/;
+    if (SIDE_KINDS.test(src)) {
+      push("SIDE_EFFECT_OUTSIDE_RUNTIME", "side-effect kind materializado fora do Runtime");
+    }
+  }
 
   return findings;
 }
@@ -208,6 +245,7 @@ export function auditBusinessRuntimeAuthority(): AuthorityAudit {
     if (!/\.(ts|tsx)$/.test(f)) continue;
     // Ignora arquivos gerados
     if (f.includes("routeTree.gen") || f.includes("integrations/supabase/types")) continue;
+    if (f.includes("/__tests__/") || f.endsWith(".test.ts") || f.endsWith(".test.tsx")) continue;
     findings.push(...scanFile(f, sources[f]));
   }
   return {

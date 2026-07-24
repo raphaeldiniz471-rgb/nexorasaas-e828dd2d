@@ -274,15 +274,75 @@ export async function runtimeExecuteEntityLifecycle(
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Executores de plataforma (Bloco B4.1). São EXECUTORES PUROS: solicitam
-// autorização ao Runtime via `runtime.emit(...)` e materializam a
-// operação com trilha `__runtime` completa. Nenhum handler pode tocar
-// diretamente em `saas_*` — todos os caminhos passam por aqui.
+// Executores de plataforma (Bloco B4.1 · B6.2 Adapter Authority).
+//
+// ⚠️ EXECUTORES PUROS. Cada executor:
+//   1) Emite evento via `runtime.emit(...)`;
+//   2) Busca em `decision.sideEffects` a declaração `platform_op` com
+//      `op` correspondente à sua operação;
+//   3) Só materializa quando a declaração existe (senão NOOP);
+//   4) Marca `eff.persisted = true` após materialização;
+//   5) Persiste `saas_events` com trilha `__runtime` completa (B5).
+//
+// Nenhum executor decide comportamento: apenas materializa o que o
+// Business Runtime autorizou via ExecutableRule[].
 // ─────────────────────────────────────────────────────────────────────────
 
 function assertNotDenied(decision: ReturnType<BusinessRuntime["emit"]>, op: string) {
   if (decision.effect === "deny") {
     throw new Error(`RUNTIME_DENIED:${op}: ${decision.message ?? "no reason"}`);
+  }
+}
+
+function findPlatformOp(
+  decision: ReturnType<BusinessRuntime["emit"]>,
+  op: "sync_entity_defs" | "snapshot_kpis" | "set_record_field",
+): RuntimeSideEffectExecution | null {
+  for (const eff of decision.sideEffects) {
+    if (eff.kind === "platform_op" && (eff as unknown as { op: string }).op === op) {
+      return eff;
+    }
+  }
+  return null;
+}
+
+async function persistPlatformTrace(
+  supabase: SupabaseClient,
+  input: { projectId: string; ownerId: string; entityKey: string; recordId?: string | null },
+  eventName: string,
+  runtime: BusinessRuntime,
+  decision: ReturnType<BusinessRuntime["emit"]>,
+  extraPayload: Record<string, unknown>,
+): Promise<void> {
+  try {
+    await supabase.from("saas_events").insert({
+      project_id: input.projectId,
+      owner_id: input.ownerId,
+      source_entity: input.entityKey,
+      source_record_id: input.recordId ?? null,
+      event_type: eventName,
+      payload: {
+        ...extraPayload,
+        __runtime: {
+          runtimeId: decision.runtimeId,
+          runtimeSignature: decision.runtimeSignature,
+          signature: runtime.signature,
+          timestamp: decision.timestamp,
+          effect: decision.effect,
+          trace: decision.trace,
+          stateChanges: decision.stateChanges,
+          sideEffects: decision.sideEffects,
+          emittedEvents: decision.emittedEvents,
+          automationRuns: decision.automationRuns,
+          validations: decision.validations,
+          permissions: decision.permissions,
+          compensationChain: decision.compensationChain,
+        },
+      } as never,
+      effects: decision.sideEffects as never,
+    } as never);
+  } catch (e) {
+    console.warn("[runtime-adapter] saas_events persist failed:", (e as Error).message);
   }
 }
 
@@ -315,18 +375,32 @@ export async function runtimeSyncEntityDefs(
     payload: { projectId: input.projectId, count: input.rows.length },
   });
   assertNotDenied(decision, "EntityDefsSync");
+  // B6.2 — Adapter só pode agir se o Runtime declarou o side-effect.
+  const eff = findPlatformOp(decision, "sync_entity_defs");
+  if (!eff) {
+    console.warn("[runtime-adapter] EntityDefsSync sem platform_op declarado → NOOP");
+    return { ok: true, count: 0, runtimeSignature: runtime.signature, trace: decision.trace };
+  }
   const { error } = await input.supabase
     .from("saas_entity_defs")
     .upsert(input.rows as never, { onConflict: "project_id,entity_key" });
   if (error) throw new Error(error.message);
-  // B6.1 — entity_defs.automations viram ExecutableRule[] sintetizadas na
-  // próxima carga; cache atual referencia defsSignature antigo → invalidar.
+  eff.persisted = true;
+  // B6.1 — defs mudaram → cache do runtime invalidado imediatamente.
   try {
     const { invalidateBusinessRuntimeCache } = await import("../business-runtime-factory.server");
     invalidateBusinessRuntimeCache(input.projectId);
   } catch (e) {
     console.warn("[runtime-adapter] invalidateBusinessRuntimeCache falhou:", (e as Error).message);
   }
+  await persistPlatformTrace(
+    input.supabase,
+    { projectId: input.projectId, ownerId: input.ownerId, entityKey: "saas_entity_defs" },
+    "EntityDefsSyncRequested",
+    runtime,
+    decision,
+    { count: input.rows.length },
+  );
   return { ok: true, count: input.rows.length, runtimeSignature: runtime.signature, trace: decision.trace };
 }
 
@@ -346,6 +420,11 @@ export async function runtimeComputeKpis(
     payload: { projectId: input.projectId },
   });
   assertNotDenied(decision, "KpisRecompute");
+  const eff = findPlatformOp(decision, "snapshot_kpis");
+  if (!eff) {
+    console.warn("[runtime-adapter] KpisRecompute sem platform_op declarado → NOOP");
+    return { kpis: [], runtimeSignature: runtime.signature, trace: decision.trace };
+  }
 
   const { supabase, projectId, ownerId } = input;
   const { data: defs } = await supabase
@@ -386,6 +465,8 @@ export async function runtimeComputeKpis(
               signature: runtime.signature,
               trace: decision.trace,
               executionId: decision.trace[0]?.executionId ?? null,
+              sideEffectId: eff.sideEffectId,
+              ruleId: eff.ruleId,
             },
           } as never,
           computed_at: new Date().toISOString(),
@@ -394,6 +475,15 @@ export async function runtimeComputeKpis(
       );
     }
   }
+  eff.persisted = true;
+  await persistPlatformTrace(
+    input.supabase,
+    { projectId, ownerId, entityKey: "saas_kpi_snapshots" },
+    "KpisRecomputeRequested",
+    runtime,
+    decision,
+    { snapshots: out.length },
+  );
   return { kpis: out, runtimeSignature: runtime.signature, trace: decision.trace };
 }
 
@@ -402,6 +492,7 @@ export async function runtimeGenerateRecordImage(
   input: {
     supabase: SupabaseClient;
     projectId: string;
+    ownerId?: string;
     recordId: string;
     dataUrl: string;
     previousData: Record<string, unknown>;
@@ -413,13 +504,21 @@ export async function runtimeGenerateRecordImage(
     payload: { recordId: input.recordId, projectId: input.projectId },
   });
   assertNotDenied(decision, "RecordImageGenerated");
+  const eff = findPlatformOp(decision, "set_record_field");
+  if (!eff) {
+    console.warn("[runtime-adapter] RecordImageGenerated sem platform_op declarado → NOOP");
+    return { ok: true, runtimeSignature: runtime.signature, trace: decision.trace };
+  }
+  const targetField = (eff as unknown as { field?: string }).field ?? "imagem";
   const nextData = {
     ...input.previousData,
-    imagem: input.dataUrl,
+    [targetField]: input.dataUrl,
     __runtime: {
       signature: runtime.signature,
       trace: decision.trace,
-      op: "generate_image",
+      op: "set_record_field",
+      sideEffectId: eff.sideEffectId,
+      ruleId: eff.ruleId,
     },
   };
   const { error } = await input.supabase
@@ -428,5 +527,14 @@ export async function runtimeGenerateRecordImage(
     .eq("id", input.recordId)
     .eq("project_id", input.projectId);
   if (error) throw new Error(error.message);
+  eff.persisted = true;
+  await persistPlatformTrace(
+    input.supabase,
+    { projectId: input.projectId, ownerId: input.ownerId ?? "system", entityKey: "saas_records", recordId: input.recordId },
+    "RecordImageGenerated",
+    runtime,
+    decision,
+    { field: targetField },
+  );
   return { ok: true, runtimeSignature: runtime.signature, trace: decision.trace };
 }

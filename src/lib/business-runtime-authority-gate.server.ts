@@ -16,6 +16,8 @@
 export type AuthorityFindingCode =
   | "RAW_BUSINESS_MANIFEST_USAGE"
   | "DIRECT_STATE_MUTATION"
+  | "OBJECT_LITERAL_STATE_MUTATION"
+  | "STATE_TRANSITION_OUTSIDE_RUNTIME"
   | "DIRECT_EVENT_EMISSION"
   | "AUTOMATION_OUTSIDE_RUNTIME"
   | "PERMISSION_OUTSIDE_RUNTIME"
@@ -152,13 +154,25 @@ function scanFile(file: string, src: string): AuthorityFinding[] {
     }
   }
 
-  // 2) Mutação direta de estado de negócio no runtime do SaaS gerado.
-  //    A gate governa APENAS o SaaS do usuário — infra da plataforma
-  //    Nexora (pipeline, render queue, billing próprio) fica fora.
-  if (!rawAllowed && !platformInfra) {
+  // 2) Mutação direta de estado do SaaS gerado. Escopo restrito:
+  //    arquivos que efetivamente escrevem em `saas_records` (CRUD do
+  //    SaaS do usuário). Infra da plataforma Nexora (auditores, brain,
+  //    pipeline, seeds) NÃO grava em saas_records — está fora do escopo.
+  //    O único aplicador legítimo é o Adapter via RuntimeDecision.stateChanges.
+  const isAdapter = file === ADAPTER_FILE;
+  const touchesSaasRecords = /["']saas_records["']/.test(src);
+  if (!rawAllowed && !platformInfra && !isAdapter && touchesSaasRecords) {
     const STATE_MUT = /\bstatus\s*=\s*["'](active|paid|approved|rejected|pending|cancell?ed|completed|failed|processing)["']/i;
     if (STATE_MUT.test(src)) {
-      push("DIRECT_STATE_MUTATION", "atribuição direta a status de negócio");
+      push("DIRECT_STATE_MUTATION", "atribuição direta a status em saas_records");
+    }
+    const OBJ_MUT = /\bstatus\s*:\s*["'](active|paid|approved|rejected|pending|cancell?ed|completed|failed|processing|inactive|confirmed|draft|published|archived)["']/i;
+    if (OBJ_MUT.test(src)) {
+      push("OBJECT_LITERAL_STATE_MUTATION", "status literal em payload de saas_records fora do Runtime");
+    }
+    const TRANS_CALLS = /\.(setStatus|setState|approve|reject|cancel|confirm|activate|deactivate|publish|unpublish|finish|complete|fail)\s*\(/;
+    if (TRANS_CALLS.test(src) && !/businessRuntime\./.test(src)) {
+      push("STATE_TRANSITION_OUTSIDE_RUNTIME", "transição de estado chamada fora do Runtime em contexto de saas_records");
     }
   }
 

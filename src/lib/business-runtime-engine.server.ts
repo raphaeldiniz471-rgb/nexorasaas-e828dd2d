@@ -52,8 +52,17 @@ export type RuntimeSideEffectExecution = RuntimeSideEffect & {
 export type RuntimeStateChange = {
   to: string;
   from?: string;
+  entity?: string;
+  recordId?: string | null;
+  field: string;
+  previousValue?: string;
+  nextValue: string;
   ruleId: string;
   executionId: string;
+  sourceExecutableRule: string;
+  justification: string;
+  origin: string;
+  timestamp: string;
 };
 
 export type RuntimeValidation = {
@@ -211,6 +220,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
   const decide = (
     matched: ExecutableRule[],
     fallbackEffect: "allow" | "noop" = "noop",
+    ctx?: RuntimeContext,
   ): RuntimeDecision => {
     if (!matched.length) return { ...empty(), effect: fallbackEffect };
     const actions: ExecutableAction[] = [];
@@ -245,10 +255,28 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
           message = r.action.message;
           permissions.push({ action: "deny", message: r.action.message, ruleId: r.id, executionId: r.executionId });
           break;
-        case "set_state":
-          transitions.push({ to: r.action.to });
-          stateChanges.push({ to: r.action.to, ruleId: r.id, executionId: r.executionId });
+        case "set_state": {
+          const payload = (ctx?.payload ?? {}) as Record<string, unknown>;
+          const prev = payload.previousStatus != null ? String(payload.previousStatus) : (ctx?.state ?? undefined);
+          const rid = (payload.recordId as string | undefined) ?? null;
+          transitions.push({ to: r.action.to, from: prev });
+          stateChanges.push({
+            to: r.action.to,
+            from: prev,
+            entity: ctx?.entity ?? r.sourceModule,
+            recordId: rid,
+            field: "status",
+            previousValue: prev,
+            nextValue: r.action.to,
+            ruleId: r.id,
+            executionId: r.executionId,
+            sourceExecutableRule: r.id,
+            justification: r.justification,
+            origin: r.origin,
+            timestamp: new Date().toISOString(),
+          });
           break;
+        }
         case "emit_event":
           emitted.push(r.action.name);
           break;
@@ -296,7 +324,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
             r.sourceEvent === event ||
             (event && r.event?.endsWith(`.${event}`))),
       );
-      return decide(matched);
+      return decide(matched, "noop", ctx);
     },
     canPerform(action, ctx) {
       const matched = rules.filter((r) => {
@@ -313,7 +341,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
           ? { ...empty(), ok: false, effect: "deny", message: "not permitted" }
           : { ...empty(), effect: "allow", ok: true };
       }
-      return decide(matched, "allow");
+      return decide(matched, "allow", ctx);
     },
     transitionState(from, to, ctx) {
       const matched = rules.filter(
@@ -331,7 +359,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
           message: `transition ${from}->${to} não declarada`,
         };
       }
-      return decide(matched);
+      return decide(matched, "noop", ctx);
     },
     emit(event, ctx) {
       const matched = rules.filter(
@@ -340,7 +368,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
           (r.kind === "event" || r.kind === "automation") &&
           (r.event === event || r.sourceEvent === event),
       );
-      return decide(matched);
+      return decide(matched, "noop", ctx);
     },
     runAutomation(label, ctx) {
       const matched = rules.filter(
@@ -350,7 +378,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
           r.action.kind === "run_automation" &&
           r.action.label === label,
       );
-      return decide(matched);
+      return decide(matched, "noop", ctx);
     },
     rulesForModule(moduleId) {
       return byModule.get(moduleId) ?? [];

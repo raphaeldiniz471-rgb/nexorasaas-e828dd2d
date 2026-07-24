@@ -101,7 +101,6 @@ export const saveRecord = createServerFn({ method: "POST" })
         entityKey: z.string(),
         recordId: z.string().uuid().optional(),
         data: z.record(z.string(), z.unknown()),
-        status: z.string().optional(),
       })
       .parse(data),
   )
@@ -112,11 +111,14 @@ export const saveRecord = createServerFn({ method: "POST" })
       .join(" ")
       .slice(0, 500);
 
+    // Payload SEM `status`: a autoridade de estado é exclusiva do
+    // Business Runtime. No INSERT, o default do banco assume; no
+    // UPDATE não tocamos em status — o Adapter aplicará
+    // `RuntimeDecision.stateChanges` na sequência.
     const payload = {
       project_id: data.projectId,
       owner_id: context.userId,
       entity_key: data.entityKey,
-      status: data.status ?? "active",
       data: data.data,
       search_text: searchText,
     };
@@ -147,6 +149,7 @@ export const saveRecord = createServerFn({ method: "POST" })
       if (error) throw new Error(error.message);
       saved = row;
     }
+
 
     // Business Runtime Engine — carregado com ExecutableRule[] reais.
     const loaded = await loadBusinessRuntime({ projectId: data.projectId, supabase: context.supabase });

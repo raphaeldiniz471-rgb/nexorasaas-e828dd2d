@@ -65,6 +65,7 @@ export type MasterComplianceCheck = {
     | "role_experience_ok"
     | "business_runtime_authority"
     | "business_runtime_factory"
+    | "business_runtime_consumers"
     | "production_ready";
   label: string;
   ok: boolean;
@@ -93,6 +94,7 @@ const AGENT_TO_STAGE: Record<string, BrainStage> = {
   frontend_single_source_gate: "frontend",
   business_runtime_authority: "master_compliance",
   business_runtime_factory: "master_compliance",
+  business_runtime_consumers: "master_compliance",
   backend: "backend",
   frontend_engine: "frontend",
   frontend: "ux",
@@ -186,7 +188,9 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const authorityOk = authority ? authority.ok !== false : false;
   const factory = (spec as { businessRuntimeFactory?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).businessRuntimeFactory;
   const factoryOk = factory ? factory.ok !== false : false;
-  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk;
+  const consumers = (spec as { businessRuntimeConsumers?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).businessRuntimeConsumers;
+  const consumersOk = consumers ? consumers.ok !== false : false;
+  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk;
 
 
   return [
@@ -203,7 +207,8 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
     { key: "role_experience_ok", label: "Experiência por perfil (RoleExperienceManifest)", ok: roleExpOk, reason: roleExpOk ? undefined : "RoleExperienceManifest ausente ou reprovado" },
     { key: "business_runtime_authority", label: "Business Runtime Engine = autoridade única", ok: authorityOk, reason: authorityOk ? undefined : (authority?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "business_runtime_authority_gate reprovado") },
     { key: "business_runtime_factory", label: "Runtime carregado por Factory com ExecutableRule[] reais", ok: factoryOk, reason: factoryOk ? undefined : (factory?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "business_runtime_factory_gate reprovado") },
-    { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? (!zeroFakeOk ? fakeData.message : !dbSingleOk ? "database_single_source violado" : !authorityOk ? "business_runtime_authority violado" : !factoryOk ? "business_runtime_factory violado" : !roleExpOk ? "role_experience reprovado" : "pipeline bloqueado")) },
+    { key: "business_runtime_consumers", label: "Consumidores 100% via Business Runtime", ok: consumersOk, reason: consumersOk ? undefined : (consumers?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "business_runtime_consumers_gate reprovado") },
+    { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? (!zeroFakeOk ? fakeData.message : !dbSingleOk ? "database_single_source violado" : !authorityOk ? "business_runtime_authority violado" : !factoryOk ? "business_runtime_factory violado" : !consumersOk ? "business_runtime_consumers violado" : !roleExpOk ? "role_experience reprovado" : "pipeline bloqueado")) },
   ];
 }
 

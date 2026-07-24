@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import { createBusinessRuntime } from "../business-runtime-engine.server";
 import type { ExecutableRule } from "../business-rule-execution-engine.server";
 import { auditBusinessRuntimeAuthority } from "../business-runtime-authority-gate.server";

@@ -68,6 +68,7 @@ export type SaasAgentName =
   | "frontend_single_source_gate"
   | "business_runtime_authority"
   | "business_runtime_factory"
+  | "business_runtime_consumers"
   | "originality";
 
 export type SaasAgentReport = {
@@ -592,6 +593,39 @@ export async function runSaasPipeline(
     }
   } catch (e) {
     reports.push({ agent: "business_runtime_factory", ok: false, notes: [`factory_gate_failed: ${(e as Error).message}`] });
+  }
+
+  // Business Runtime Consumers — B4: prova que TODO consumidor passa pelo Runtime.
+  try {
+    const { auditBusinessRuntimeConsumers } = await import("./business-runtime-consumer-audit.server");
+    const consumers = auditBusinessRuntimeConsumers();
+    (specIn as { businessRuntimeConsumers?: unknown }).businessRuntimeConsumers = consumers;
+    reports.push({
+      agent: "business_runtime_consumers",
+      ok: consumers.ok,
+      notes: [
+        `scanned=${consumers.scannedFiles}`,
+        `consumers=${consumers.consumers.length}`,
+        `findings=${consumers.findings.length}`,
+        ...consumers.findings.slice(0, 6).map((f) => `${f.code} @ ${f.file}: ${f.evidence}`),
+        ...consumers.errors,
+      ],
+      meta: consumers,
+    });
+    if (!consumers.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "BUSINESS_RUNTIME_CONSUMER_VIOLATION",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: consumers.findings.map((f) => `${f.code}:${f.file}`) },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "business_runtime_consumers", ok: false, notes: [`consumer_gate_failed: ${(e as Error).message}`] });
   }
 
 

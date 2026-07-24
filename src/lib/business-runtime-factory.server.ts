@@ -268,28 +268,30 @@ function buildLoaded(
   legacy: boolean,
   entityRules: ExecutableRule[],
 ): LoadedBusinessRuntime {
-  // Mescla ExecutableRule[] originais + rules sintetizadas de entity_defs.
+  // Mescla ExecutableRule[] originais + rules sintetizadas (entity_defs + platform).
   // Preserva a `signature` original (projection check permanece válido).
+  const platformRules = synthesizePlatformLifecycleRules();
+  const synth = [...entityRules, ...platformRules];
   const mergedExec: BusinessRuleExecutionOutput | null = spec.executableRules
-    ? { ...spec.executableRules, rules: [...spec.executableRules.rules, ...entityRules] }
-    : entityRules.length
+    ? { ...spec.executableRules, rules: [...spec.executableRules.rules, ...synth] }
+    : synth.length
       ? {
-          rules: entityRules,
-          byModule: entityRules.reduce<Record<string, number>>((acc, r) => {
+          rules: synth,
+          byModule: synth.reduce<Record<string, number>>((acc, r) => {
             acc[r.sourceModule] = (acc[r.sourceModule] ?? 0) + 1;
             return acc;
           }, {}),
           coverage: {
-            total: entityRules.length,
+            total: synth.length,
             transitions: 0,
             validations: 0,
             policies: 0,
             events: 0,
-            automations: entityRules.length,
+            automations: synth.length,
             permissions: 0,
             withRollback: 0,
           },
-          signature: `runtime:legacy_entity_auto_${entityRules.length}`,
+          signature: `runtime:legacy_synth_${synth.length}`,
         }
       : null;
 

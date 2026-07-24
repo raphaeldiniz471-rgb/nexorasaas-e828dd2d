@@ -188,7 +188,9 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const authorityOk = authority ? authority.ok !== false : false;
   const factory = (spec as { businessRuntimeFactory?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).businessRuntimeFactory;
   const factoryOk = factory ? factory.ok !== false : false;
-  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk;
+  const consumers = (spec as { businessRuntimeConsumers?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).businessRuntimeConsumers;
+  const consumersOk = consumers ? consumers.ok !== false : false;
+  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk;
 
 
   return [

@@ -174,7 +174,9 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const renderMeta = roleExpRender?.meta as { renderAudit?: { ok?: boolean; legacy?: boolean } } | undefined;
   const roleExpRenderOk = roleExpRender ? roleExpRender.ok && renderMeta?.renderAudit?.ok !== false : false;
   const roleExpOk = roleExpBuildOk && roleExpRenderOk;
-  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk;
+  const dbGate = (spec as { databaseSingleSourceGate?: { ok?: boolean; mode?: string; errors?: string[] } }).databaseSingleSourceGate;
+  const dbSingleOk = dbGate ? dbGate.ok !== false : true;
+  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk;
 
 
   return [

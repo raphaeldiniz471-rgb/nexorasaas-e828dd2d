@@ -204,6 +204,52 @@ function synthesizeEntityLifecycleRules(defs: EntityDefRow[]): ExecutableRule[] 
   return rules;
 }
 
+/**
+ * B6.2 — Regras de plataforma sintetizadas. Cada operação de infraestrutura
+ * (sync entity_defs, snapshot de KPIs, geração de imagem) recebe uma
+ * ExecutableRule declarando o side-effect `platform_op` autorizado. O
+ * Adapter é EXECUTOR PURO: não age sem a declaração do Runtime.
+ */
+function synthesizePlatformLifecycleRules(): ExecutableRule[] {
+  const mk = (
+    event: string,
+    op: "sync_entity_defs" | "snapshot_kpis" | "set_record_field",
+    target?: string,
+    field?: string,
+  ): ExecutableRule => ({
+    id: `br_platform_${op}`,
+    executionId: `exec_platform_${op}`,
+    kind: "automation",
+    event,
+    condition: `moduleId==platform:${op === "snapshot_kpis" ? "kpis" : op === "sync_entity_defs" ? "entity_defs" : "image_gen"}`,
+    action: { kind: "allow" },
+    result: `authorize(${op})`,
+    rollback: null,
+    effects: [],
+    sideEffects: [
+      {
+        id: `sfx_platform_${op}`,
+        kind: "platform_op",
+        entityKey: `platform:${op}`,
+        op,
+        target,
+        field,
+      },
+    ],
+    origin: "platform_synth",
+    justification: `Autorização de plataforma para ${op} (executor puro).`,
+    sourceModule: `platform:${op}`,
+    sourceFeature: "platform",
+    sourceBusinessRule: `platform:${op}`,
+    sourceEvent: event,
+  });
+  return [
+    mk("EntityDefsSyncRequested", "sync_entity_defs", "saas_entity_defs"),
+    mk("KpisRecomputeRequested", "snapshot_kpis", "saas_kpi_snapshots"),
+    mk("RecordImageGenerated", "set_record_field", "saas_records", "imagem"),
+  ];
+}
+
 function defsSignatureOf(defs: EntityDefRow[]): string {
   if (!defs.length) return "defs:0";
   const key = defs
@@ -222,28 +268,30 @@ function buildLoaded(
   legacy: boolean,
   entityRules: ExecutableRule[],
 ): LoadedBusinessRuntime {
-  // Mescla ExecutableRule[] originais + rules sintetizadas de entity_defs.
+  // Mescla ExecutableRule[] originais + rules sintetizadas (entity_defs + platform).
   // Preserva a `signature` original (projection check permanece válido).
+  const platformRules = synthesizePlatformLifecycleRules();
+  const synth = [...entityRules, ...platformRules];
   const mergedExec: BusinessRuleExecutionOutput | null = spec.executableRules
-    ? { ...spec.executableRules, rules: [...spec.executableRules.rules, ...entityRules] }
-    : entityRules.length
+    ? { ...spec.executableRules, rules: [...spec.executableRules.rules, ...synth] }
+    : synth.length
       ? {
-          rules: entityRules,
-          byModule: entityRules.reduce<Record<string, number>>((acc, r) => {
+          rules: synth,
+          byModule: synth.reduce<Record<string, number>>((acc, r) => {
             acc[r.sourceModule] = (acc[r.sourceModule] ?? 0) + 1;
             return acc;
           }, {}),
           coverage: {
-            total: entityRules.length,
+            total: synth.length,
             transitions: 0,
             validations: 0,
             policies: 0,
             events: 0,
-            automations: entityRules.length,
+            automations: synth.length,
             permissions: 0,
             withRollback: 0,
           },
-          signature: `runtime:legacy_entity_auto_${entityRules.length}`,
+          signature: `runtime:legacy_synth_${synth.length}`,
         }
       : null;
 

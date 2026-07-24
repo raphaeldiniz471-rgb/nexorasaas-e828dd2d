@@ -71,6 +71,7 @@ export type SaasAgentName =
   | "business_runtime_consumers"
   | "business_runtime_trace"
   | "runtime_cache_invalidation"
+  | "adapter_authority"
   | "originality";
 
 export type SaasAgentReport = {
@@ -694,6 +695,40 @@ export async function runSaasPipeline(
   } catch (e) {
     reports.push({ agent: "runtime_cache_invalidation", ok: false, notes: [`cache_gate_failed: ${(e as Error).message}`] });
   }
+
+  // B6.2 — Adapter Authority Enforcement.
+  try {
+    const { auditAdapterAuthorityEnforcement } = await import("./adapter-authority-enforcement-gate.server");
+    const aae = auditAdapterAuthorityEnforcement();
+    (specIn as { adapterAuthority?: unknown }).adapterAuthority = aae;
+    reports.push({
+      agent: "adapter_authority",
+      ok: aae.ok,
+      notes: [
+        `scanned=${aae.scannedFiles}`,
+        `findings=${aae.findings.length}`,
+        ...aae.findings.slice(0, 6).map((f) => `${f.code} @ ${f.file}: ${f.evidence}`),
+        ...aae.errors,
+      ],
+      meta: aae,
+    });
+    if (!aae.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "ADAPTER_AUTHORITY_VIOLATION",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: aae.findings.map((f) => `${f.code}:${f.file}`) },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "adapter_authority", ok: false, notes: [`adapter_authority_gate_failed: ${(e as Error).message}`] });
+  }
+
+
 
 
 

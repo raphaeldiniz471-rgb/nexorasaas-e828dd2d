@@ -89,7 +89,11 @@ const PLATFORM_INFRA_WHITELIST = new Set<string>([
   "src/routes/api/public/webhooks/mp.ts",
   "src/routes/api/public/hooks/creative-jobs-reaper.ts",
   "src/routes/api/public/hooks/brain-architecture-manager.ts",
+  "src/components/ai-builder/system-render-engine.tsx",
+  "src/lib/adaptive-prompt-engine.server.ts",
+  "src/lib/brain-reasoning.server.ts",
 ]);
+
 
 
 

@@ -319,6 +319,14 @@ export async function runtimeSyncEntityDefs(
     .from("saas_entity_defs")
     .upsert(input.rows as never, { onConflict: "project_id,entity_key" });
   if (error) throw new Error(error.message);
+  // B6.1 — entity_defs.automations viram ExecutableRule[] sintetizadas na
+  // próxima carga; cache atual referencia defsSignature antigo → invalidar.
+  try {
+    const { invalidateBusinessRuntimeCache } = await import("../business-runtime-factory.server");
+    invalidateBusinessRuntimeCache(input.projectId);
+  } catch (e) {
+    console.warn("[runtime-adapter] invalidateBusinessRuntimeCache falhou:", (e as Error).message);
+  }
   return { ok: true, count: input.rows.length, runtimeSignature: runtime.signature, trace: decision.trace };
 }
 

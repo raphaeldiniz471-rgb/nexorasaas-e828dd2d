@@ -161,7 +161,8 @@ function scanFile(file: string, src: string): AuthorityFinding[] {
   }
 
   // 5) Permissão fora do runtime — enums de role hardcoded para autorizar
-  if (!rawAllowed && /\bauthorize|\bcanAccess|\bcanPerform/.test(src)) {
+  if (!rawAllowed && !platformInfra && /\bauthorize|\bcanAccess|\bcanPerform/.test(src)) {
+
     if (
       /(role|user\.role|profile\.role)\s*===?\s*["'](admin|owner|manager|customer|student|member|operator)["']/i.test(src) &&
       !/createBusinessRuntime|businessRuntime\./.test(src)

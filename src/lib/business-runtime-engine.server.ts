@@ -220,6 +220,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
   const decide = (
     matched: ExecutableRule[],
     fallbackEffect: "allow" | "noop" = "noop",
+    ctx?: RuntimeContext,
   ): RuntimeDecision => {
     if (!matched.length) return { ...empty(), effect: fallbackEffect };
     const actions: ExecutableAction[] = [];

@@ -52,8 +52,17 @@ export type RuntimeSideEffectExecution = RuntimeSideEffect & {
 export type RuntimeStateChange = {
   to: string;
   from?: string;
+  entity?: string;
+  recordId?: string | null;
+  field: string;
+  previousValue?: string;
+  nextValue: string;
   ruleId: string;
   executionId: string;
+  sourceExecutableRule: string;
+  justification: string;
+  origin: string;
+  timestamp: string;
 };
 
 export type RuntimeValidation = {

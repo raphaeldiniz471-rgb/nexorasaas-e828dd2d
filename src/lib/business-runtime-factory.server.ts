@@ -333,7 +333,7 @@ export async function loadBusinessRuntime(input: {
     if (
       input.bootstrap &&
       e instanceof BusinessRuntimeFactoryError &&
-      (["SPEC_MISSING", "EXECUTABLE_RULES_MISSING", "EXECUTABLE_RULES_EMPTY", "PROJECTION_MISSING", "SIGNATURE_MISMATCH", "SOURCE_INVALID", "LEGACY_NOT_AUTHORIZED"] as const).includes(e.code)
+      (["SPEC_MISSING", "EXECUTABLE_RULES_MISSING", "EXECUTABLE_RULES_EMPTY", "PROJECTION_MISSING", "SIGNATURE_MISMATCH", "SOURCE_INVALID", "LEGACY_NOT_AUTHORIZED"] as ReadonlyArray<string>).includes(e.code)
     ) {
       // Bootstrap runtime: __legacy: true internamente (autorizado pela
       // própria Factory). Retorna decisões `noop` — a porta de entrada

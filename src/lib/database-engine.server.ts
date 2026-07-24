@@ -21,7 +21,18 @@ import type { MasterDocument } from "./master-document.server";
 import type { ProjectArchitecture, ArchitectEntity } from "./project-architect-brain.server";
 import type { FeatureEngineOutput, FeatureModule } from "./feature-engine.server";
 import type { BusinessRulesOutput, BusinessManifest } from "./business-rules-engine.server";
+import type { ProjectedBusinessRulesOutput, ManifestTraceIndex, RuleTraceEntry } from "./executable-rule-projections.server";
 import { getIntegrations, getAutomations, getRoles } from "./master-document-accessors";
+
+export type DbTrace = {
+  origin: "executable_rules" | "master_document" | "integration" | "history" | "junction";
+  sourceModule?: string;
+  sourceFeature?: string;
+  sourceBusinessRule?: string;
+  executionId?: string;
+  sourceExecutableRule?: string;
+  justification?: string;
+};
 
 // ─────────────────────────────────────────────────────────────────────────
 // Tipos

@@ -65,6 +65,7 @@ export type MasterComplianceCheck = {
     | "role_experience_ok"
     | "business_runtime_authority"
     | "business_runtime_factory"
+    | "business_runtime_consumers"
     | "production_ready";
   label: string;
   ok: boolean;

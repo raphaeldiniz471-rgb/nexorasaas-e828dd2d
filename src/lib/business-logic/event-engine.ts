@@ -132,6 +132,7 @@ export async function runtimeExecuteEntityLifecycle(
       if (eff.kind === "refresh_kpi") {
         kpisToRefresh.add(eff.kpi);
         record(eff, { kpi: eff.kpi });
+        eff.persisted = true;
         continue;
       }
 
@@ -151,16 +152,19 @@ export async function runtimeExecuteEntityLifecycle(
               origem_id: recordId,
               origem_evento: canonical,
               __runtime: {
+                sideEffectId: eff.sideEffectId,
                 ruleId: eff.ruleId,
                 executionId: eff.executionId,
                 sourceExecutableRule: eff.ruleId,
                 justification: eff.justification,
                 projectionSignature: eff.projectionSignature,
+                adapter: eff.adapter,
               },
             },
             search_text: `financeiro ${entityKey} ${amount}`,
           } as never);
           record(eff, { amount, direction: eff.direction, op });
+          eff.persisted = true;
         }
         continue;
       }
@@ -187,16 +191,19 @@ export async function runtimeExecuteEntityLifecycle(
           }
         }
         record(eff, { entity: eff.targetEntity, delta: eff.delta });
+        eff.persisted = true;
         continue;
       }
 
       if (eff.kind === "append_history") {
         record(eff, { entity: eff.targetEntity, refField: eff.refField });
+        eff.persisted = true;
         continue;
       }
 
       if (eff.kind === "generate_image") {
         record(eff, { targetField: eff.targetField });
+        eff.persisted = true;
         continue;
       }
 
@@ -204,6 +211,7 @@ export async function runtimeExecuteEntityLifecycle(
       // física fica a cargo de adaptadores externos — cada um recebe
       // a RuntimeDecision, nunca decide por si).
       record(eff, { intent: eff.kind });
+      eff.persisted = true;
     } catch (e) {
       console.warn("[runtime-adapter] side-effect failed", (e as Error).message);
     }
@@ -227,7 +235,7 @@ export async function runtimeExecuteEntityLifecycle(
   }
 
 
-  // 3) Persiste trilha COMPLETA de execução (rastreabilidade total).
+  // 3) Persiste trilha COMPLETA de execução (Bloco B5 — rastreabilidade total).
   await supabase.from("saas_events").insert({
     project_id: projectId,
     owner_id: ownerId,
@@ -237,10 +245,16 @@ export async function runtimeExecuteEntityLifecycle(
     payload: {
       ...(data as object),
       __runtime: {
+        runtimeId: decision.runtimeId,
+        runtimeSignature: decision.runtimeSignature,
         signature: runtime.signature,
+        timestamp: decision.timestamp,
         effect: decision.effect,
         trace: decision.trace,
         stateChanges: decision.stateChanges,
+        sideEffects: decision.sideEffects,
+        emittedEvents: decision.emittedEvents,
+        automationRuns: decision.automationRuns,
         validations: decision.validations,
         permissions: decision.permissions,
         compensationChain: decision.compensationChain,

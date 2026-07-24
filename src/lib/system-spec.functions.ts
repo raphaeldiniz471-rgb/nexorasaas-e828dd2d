@@ -592,6 +592,13 @@ export const revalidateProjectDesign = createServerFn({ method: "POST" })
     const composed = composeUI(manifest as never, category);
     await context.supabase.from("system_specs").update({ manifest: composed as never }).eq("id", (spec as { id: string }).id);
     await context.supabase.from("ai_builder_projects").update({ needs_revalidation: false }).eq("id", data.projectId);
+    // B6.1 — manifest alterado → Runtime cacheado invalidado imediatamente.
+    try {
+      const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
+      invalidateBusinessRuntimeCache(data.projectId);
+    } catch (e) {
+      console.warn("[system-spec] invalidateBusinessRuntimeCache falhou:", (e as Error).message);
+    }
     // APRENDIZADO — revalidação = sinal de que o design anterior precisou ser refeito.
     // R31 — isolamento por nicho.
     try {

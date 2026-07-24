@@ -511,12 +511,27 @@ export async function runSaasPipeline(
 
   // Business Runtime materializado + gate de autoridade absoluta.
   try {
-    const { createBusinessRuntime } = await import("./business-runtime-engine.server");
+    const { buildRuntimeFromSpecInMemory } = await import("./business-runtime-factory.server");
     const { auditBusinessRuntimeAuthority } = await import("./business-runtime-authority-gate.server");
-    const runtime = createBusinessRuntime(specIn as Parameters<typeof createBusinessRuntime>[0]);
-    (specIn as { businessRuntime?: unknown }).businessRuntime = {
-      signature: runtime.signature,
-      ruleCount: runtime.ruleCount,
+    const source = (specIn as { businessRulesSource?: string }).businessRulesSource;
+    const hasRules = Array.isArray(
+      (specIn as { executableRules?: { rules?: unknown[] } }).executableRules?.rules,
+    ) && ((specIn as { executableRules?: { rules?: unknown[] } }).executableRules!.rules!.length > 0);
+    const isLegacyBuild = source === "legacy";
+    if (isLegacyBuild) (specIn as { __legacy?: boolean }).__legacy = true;
+    // Modo LEGADO sem MD/regras: não materializa Runtime (nada a executar).
+    // Somente materializa quando há executableRules OU legacy explícito.
+    const loaded = (hasRules || isLegacyBuild)
+      ? buildRuntimeFromSpecInMemory(
+          (specIn as { projectId?: string }).projectId ?? "pipeline",
+          specIn as Parameters<typeof buildRuntimeFromSpecInMemory>[1],
+          { legacyAuthorized: isLegacyBuild },
+        )
+      : null;
+    if (loaded) (specIn as { businessRuntime?: unknown }).businessRuntime = {
+      signature: loaded.runtime.signature,
+      ruleCount: loaded.runtime.ruleCount,
+      runtimeSource: loaded.runtimeSource,
     };
     const authority = auditBusinessRuntimeAuthority();
     (specIn as { businessRuntimeAuthority?: unknown }).businessRuntimeAuthority = authority;

@@ -1,23 +1,28 @@
 ---
 name: Business Runtime Factory
-description: Bloco 6 — Runtime SEMPRE nasce da Factory carregado com ExecutableRule[] reais; createBusinessRuntime({}) é bloqueado
+description: Bloco 6 (B1 fechado) — Runtime SEMPRE nasce da Factory carregado com ExecutableRule[] reais; runtime vazio é impossível
 type: feature
 ---
-Autoridade de criação: `loadBusinessRuntime({ projectId, supabase })` em `src/lib/business-runtime-factory.server.ts` é a única superfície permitida para consumidores de CRUD/automação. Lê `ai_builder_projects.spec` (executableRules + businessRules), cacheia por projectId com invalidação por assinatura.
+Autoridade única: `loadBusinessRuntime({ projectId, supabase })` / `buildRuntimeFromSpecInMemory(projectId, spec, { legacyAuthorized })` em `src/lib/business-runtime-factory.server.ts`.
+
+Validações estruturais (lançam `BusinessRuntimeFactoryError`):
+- PROJECT_NOT_FOUND, SPEC_MISSING, EXECUTABLE_RULES_MISSING, EXECUTABLE_RULES_EMPTY, PROJECTION_MISSING, SIGNATURE_MISMATCH, SOURCE_INVALID, LEGACY_NOT_AUTHORIZED.
 
 Modos:
-- `runtimeSource: "executable_rules"` — spec materializado, `ruleCount > 0`.
-- `runtimeSource: "legacy"` — projeto sem spec ainda; permitido apenas em runtime, bloqueado no pipeline via gate.
+- `executable_rules` — projeto moderno: exige `executableRules.rules.length > 0`, `executionSignature`, `projectionSignature`, `projection.__executionSignature === executableRules.signature`, `businessRulesSource === "executable_rules"`.
+- `legacy` — só quando `ai_builder_projects.legacy_runtime = true` E `spec.businessRulesSource === "legacy"` E `spec.__legacy === true`. Nunca inferido a partir de spec nulo.
 
-Pipeline em memória usa `buildRuntimeFromSpecInMemory(projectId, spec)` durante o build (spec não persistido) — também exposto pela factory.
+Engine (`createBusinessRuntime`) lança `EmptyRuntimeForbidden` quando não há regras e `__legacy !== true`. Signature `runtime:empty` foi eliminada (agora `runtime:legacy` no modo autorizado).
 
-`createBusinessRuntime(...)` do engine é restrito à whitelist: `business-runtime-engine`, `business-runtime-factory`, gates, `saas-pipeline`. Qualquer outro chamador é BLOCK_DELIVERY.
+Gate `business-runtime-factory-gate.server.ts` bloqueia:
+- DIRECT_RUNTIME_CONSTRUCTION — createBusinessRuntime fora da whitelist.
+- EMPTY_RUNTIME_INSTANTIATION — literal `createBusinessRuntime({})`.
+- EMPTY_FALLBACK_COALESCE — `createBusinessRuntime(spec ?? {})` / `|| {}`.
+- RUNTIME_EMPTY_SIGNATURE — referência literal a `"runtime:empty"`.
+- UNAUTHORIZED_LEGACY_FLAG — `__legacy: true` fora da factory/engine.
+- CONSUMER_MISSING_FACTORY — consumidor CRUD sem `loadBusinessRuntime()`.
 
-Gate: `src/lib/business-runtime-factory-gate.server.ts` com códigos:
-- `DIRECT_RUNTIME_CONSTRUCTION` — createBusinessRuntime fora da whitelist.
-- `EMPTY_RUNTIME_INSTANTIATION` — `createBusinessRuntime({})` em qualquer lugar.
-- `CONSUMER_MISSING_FACTORY` — consumidor obrigatório (ex.: `business-logic.functions.ts`) sem `loadBusinessRuntime()`.
+Pipeline (`saas-pipeline.server.ts`) usa `buildRuntimeFromSpecInMemory` — nunca `createBusinessRuntime` direto. Só materializa quando há rules OU legacy explícito.
 
-Integrado ao pipeline (`business_runtime_factory` agent, BLOCK_DELIVERY em falhas) e ao Master Compliance (`nexora-orchestrator.server.ts`, check `business_runtime_factory`, bloqueia `production_ready`).
+Regressão coberta por `src/lib/__tests__/business-runtime-factory-b1.test.ts` (7 testes bloqueantes).
 
-Consumidores migrados: `saveRecord` e `deleteRecord` em `src/lib/business-logic.functions.ts`.

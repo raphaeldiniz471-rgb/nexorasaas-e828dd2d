@@ -76,7 +76,16 @@ export type BusinessRuntime = {
 type SpecLike = {
   executableRules?: BusinessRuleExecutionOutput | null;
   businessRules?: ProjectedBusinessRulesOutput | null;
+  /** Marca explícita — permite Runtime sem ExecutableRule[] APENAS em projetos legacy. */
+  __legacy?: boolean;
 };
+
+export class EmptyRuntimeForbidden extends Error {
+  readonly code = "EMPTY_RUNTIME_FORBIDDEN";
+  constructor(reason: string) {
+    super(`EMPTY_RUNTIME_FORBIDDEN: ${reason}`);
+  }
+}
 
 // ─────────────────────────────────────────────────────────────────────────
 // Fábrica
@@ -85,10 +94,16 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
   const exec = spec.executableRules;
   const projection = spec.businessRules;
   const rules: ExecutableRule[] = exec?.rules ?? [];
+  const isLegacy = spec.__legacy === true;
+  if (rules.length === 0 && !isLegacy) {
+    throw new EmptyRuntimeForbidden(
+      "spec sem executableRules e projeto não marcado como legacy",
+    );
+  }
   const signature =
     exec?.signature ??
     projection?.__executionSignature ??
-    "runtime:empty";
+    (isLegacy ? "runtime:legacy" : "runtime:empty");
 
   const byModule = new Map<string, ExecutableRule[]>();
   for (const r of rules) {

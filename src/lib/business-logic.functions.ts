@@ -148,8 +148,9 @@ export const saveRecord = createServerFn({ method: "POST" })
       saved = row;
     }
 
-    // Universal Event Engine — propaga automaticamente todas as alterações.
-    const result = await dispatchBusinessEvent({
+    // Business Runtime Engine — autoridade única para decidir/rastrear.
+    const runtime = createBusinessRuntime({});
+    const result = await runtimeExecuteEntityLifecycle(runtime, {
       supabase: context.supabase,
       projectId: data.projectId,
       ownerId: context.userId,

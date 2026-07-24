@@ -1,25 +1,30 @@
 /**
- * Nexora — Universal Event Engine.
+ * Nexora — Runtime Entity Lifecycle Adapter (Bloco 5).
  *
- * Recebe um evento de negócio (EntityCreated / EntityUpdated / EntityDeleted
- * e sinônimos como OrderCreated, PaymentCreated, StudentCreated...), lê o
- * EntityDef inferido pela Niche Library e propaga TODOS os efeitos derivados:
- * estoque, financeiro, KPIs, histórico, dashboards, gráficos.
+ * ATENÇÃO: Este arquivo NÃO decide comportamento. É um adaptador do
+ * Business Runtime Engine (`createBusinessRuntime`) para o ciclo de vida
+ * das entidades universais (`saas_records` + `saas_entity_defs`).
  *
- * Não há regra hardcoded por nicho — o comportamento sai do EntityDef.
- * Se o nicho mudar, o motor muda junto.
+ * Fluxo obrigatório:
+ *   Runtime.emit(event) → RuntimeDecision (trace + automations)
+ *   → adapter aplica side-effects DECLARADOS em `saas_entity_defs.automations`
+ *     (projeção materializada de ExecutableRules para CRUD)
+ *   → persiste trace em `saas_events` com `executionId` do runtime.
+ *
+ * Consumidores NUNCA devem chamar diretamente as funções internas de
+ * side-effect — apenas `runtimeExecuteEntityLifecycle(runtime, input)`.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EntityDef } from "./engine";
+import type { BusinessRuntime, RuntimeTrace } from "../business-runtime-engine.server";
 
-export type BusinessEventType =
+export type EntityLifecycleEvent =
   | "EntityCreated"
   | "EntityUpdated"
   | "EntityDeleted";
 
-/** Sinônimos aceitos → normalizados para o tipo canônico + op. */
-const EVENT_ALIASES: Record<string, { canonical: BusinessEventType; op: "create" | "update" | "delete" }> = {
+const EVENT_ALIASES: Record<string, { canonical: EntityLifecycleEvent; op: "create" | "update" | "delete" }> = {
   entitycreated: { canonical: "EntityCreated", op: "create" },
   entityupdated: { canonical: "EntityUpdated", op: "update" },
   entitydeleted: { canonical: "EntityDeleted", op: "delete" },
@@ -31,36 +36,61 @@ const EVENT_ALIASES: Record<string, { canonical: BusinessEventType; op: "create"
   invoicecreated: { canonical: "EntityCreated", op: "create" },
 };
 
-export function normalizeEvent(name: string): { canonical: BusinessEventType; op: "create" | "update" | "delete" } {
+function normalizeEvent(name: string): { canonical: EntityLifecycleEvent; op: "create" | "update" | "delete" } {
   const k = name.toLowerCase().replace(/[^a-z]/g, "");
   return EVENT_ALIASES[k] ?? { canonical: "EntityUpdated", op: "update" };
 }
 
-export type DispatchInput = {
+export type EntityLifecycleInput = {
   supabase: SupabaseClient;
   projectId: string;
   ownerId: string;
   entityKey: string;
-  event: string; // alias ou canônico
+  event: string;
   recordId?: string | null;
   data: Record<string, unknown>;
   previousData?: Record<string, unknown> | null;
 };
 
-export type DispatchResult = {
-  event: BusinessEventType;
+export type EntityLifecycleResult = {
+  event: EntityLifecycleEvent;
   effects: Array<Record<string, unknown>>;
   kpisToRefresh: string[];
+  trace: RuntimeTrace[];
+  executionSignature: string;
+  runtimeEffect: "allow" | "deny" | "noop";
 };
 
 /**
- * Executa todas as automações declaradas para (entityKey, op) e devolve
- * a lista de efeitos aplicados + KPIs marcados para recomputar.
+ * Único ponto de entrada permitido para materializar efeitos declarados
+ * em `saas_entity_defs.automations`. Toda invocação é mediada pelo
+ * Business Runtime Engine (autoridade única).
  */
-export async function dispatchBusinessEvent(input: DispatchInput): Promise<DispatchResult> {
+export async function runtimeExecuteEntityLifecycle(
+  runtime: BusinessRuntime,
+  input: EntityLifecycleInput,
+): Promise<EntityLifecycleResult> {
   const { supabase, projectId, ownerId, entityKey, recordId, data, previousData } = input;
   const { canonical, op } = normalizeEvent(input.event);
 
+  // 1) Runtime autoriza + emite trace. Runtime vazio devolve `allow/noop`.
+  const decision = runtime.emit(canonical, {
+    moduleId: entityKey,
+    entity: entityKey,
+    payload: { op, recordId, data },
+  });
+  if (decision.effect === "deny") {
+    return {
+      event: canonical,
+      effects: [],
+      kpisToRefresh: [],
+      trace: decision.trace,
+      executionSignature: runtime.signature,
+      runtimeEffect: "deny",
+    };
+  }
+
+  // 2) Materializa side-effects declarados na projeção persistida.
   const { data: def } = await supabase
     .from("saas_entity_defs")
     .select("automations")
@@ -130,21 +160,35 @@ export async function dispatchBusinessEvent(input: DispatchInput): Promise<Dispa
           effects.push({ kind: "generate_image", targetField: eff.targetField });
         }
       } catch (e) {
-        console.warn("[event-engine] effect failed", (e as Error).message);
+        console.warn("[runtime-adapter] effect failed", (e as Error).message);
       }
     }
   }
 
-  // Registra o evento na trilha (auditoria + realtime para dashboards)
+  // 3) Persiste trilha de execução com rastreabilidade do Runtime.
   await supabase.from("saas_events").insert({
     project_id: projectId,
     owner_id: ownerId,
     source_entity: entityKey,
     source_record_id: recordId ?? null,
     event_type: canonical,
-    payload: data as never,
+    payload: {
+      ...(data as object),
+      __runtime: {
+        signature: runtime.signature,
+        effect: decision.effect,
+        trace: decision.trace,
+      },
+    } as never,
     effects: effects as never,
   } as never);
 
-  return { event: canonical, effects, kpisToRefresh: [...kpisToRefresh] };
+  return {
+    event: canonical,
+    effects,
+    kpisToRefresh: [...kpisToRefresh],
+    trace: decision.trace,
+    executionSignature: runtime.signature,
+    runtimeEffect: decision.effect,
+  };
 }

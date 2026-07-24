@@ -8,7 +8,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine";
-import { dispatchBusinessEvent } from "./business-logic/event-engine";
+import { runtimeExecuteEntityLifecycle } from "./business-logic/event-engine";
+import { createBusinessRuntime } from "./business-runtime-engine.server";
 
 // ────────────────────────────────────────────────────────────────
 // Sync entity defs for a project from a NichePack
@@ -147,8 +148,9 @@ export const saveRecord = createServerFn({ method: "POST" })
       saved = row;
     }
 
-    // Universal Event Engine — propaga automaticamente todas as alterações.
-    const result = await dispatchBusinessEvent({
+    // Business Runtime Engine — autoridade única para decidir/rastrear.
+    const runtime = createBusinessRuntime({});
+    const result = await runtimeExecuteEntityLifecycle(runtime, {
       supabase: context.supabase,
       projectId: data.projectId,
       ownerId: context.userId,
@@ -191,7 +193,8 @@ export const deleteRecord = createServerFn({ method: "POST" })
     let effects: Array<Record<string, unknown>> = [];
     let kpisToRefresh: string[] = [];
     if (prev?.entity_key) {
-      const r = await dispatchBusinessEvent({
+      const runtime = createBusinessRuntime({});
+      const r = await runtimeExecuteEntityLifecycle(runtime, {
         supabase: context.supabase,
         projectId: data.projectId,
         ownerId: context.userId,

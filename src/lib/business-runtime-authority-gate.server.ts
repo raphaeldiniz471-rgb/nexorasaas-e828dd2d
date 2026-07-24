@@ -22,7 +22,9 @@ export type AuthorityFindingCode =
   | "VALIDATION_OUTSIDE_RUNTIME"
   | "BUSINESS_LOGIC_OUTSIDE_RUNTIME"
   | "CONTROLLER_WITH_BUSINESS_LOGIC"
-  | "RUNTIME_BYPASS_DETECTED";
+  | "RUNTIME_BYPASS_DETECTED"
+  | "LEGACY_DISPATCH_BUSINESS_EVENT"
+  | "ADAPTER_INVOKED_OUTSIDE_RUNTIME";
 
 export type AuthorityFinding = {
   code: AuthorityFindingCode;
@@ -69,7 +71,16 @@ const RAW_WHITELIST = new Set<string>([
 const INFRA_EMIT_WHITELIST = new Set<string>([
   "src/lib/business-runtime-engine.server.ts",
   "src/lib/business-rule-execution-engine.server.ts",
+  "src/lib/business-logic/event-engine.ts",
 ]);
+
+// Único chamador autorizado do adaptador de ciclo de vida de entidades.
+const ADAPTER_CALLER_WHITELIST = new Set<string>([
+  "src/lib/business-logic/event-engine.ts",
+  "src/lib/business-logic.functions.ts",
+  "src/lib/business-runtime-authority-gate.server.ts",
+]);
+
 
 function loadSources(): Record<string, string> {
   // Vite embute os fontes como strings — funciona em Worker/Edge.
@@ -143,6 +154,17 @@ function scanFile(file: string, src: string): AuthorityFinding[] {
   if (/BUSINESS_RUNTIME_BYPASS/.test(src) && file !== "src/lib/business-runtime-authority-gate.server.ts") {
     push("RUNTIME_BYPASS_DETECTED", "marcador BUSINESS_RUNTIME_BYPASS presente");
   }
+
+  // 7) API legada `dispatchBusinessEvent` — removida em Bloco 5.
+  if (/\bdispatchBusinessEvent\b/.test(src) && file !== "src/lib/business-runtime-authority-gate.server.ts") {
+    push("LEGACY_DISPATCH_BUSINESS_EVENT", "dispatchBusinessEvent foi substituído por runtimeExecuteEntityLifecycle");
+  }
+
+  // 8) Adapter de ciclo de vida só pode ser invocado pelo runtime/host.
+  if (/\bruntimeExecuteEntityLifecycle\s*\(/.test(src) && !ADAPTER_CALLER_WHITELIST.has(file)) {
+    push("ADAPTER_INVOKED_OUTSIDE_RUNTIME", "runtimeExecuteEntityLifecycle chamado fora do host autorizado");
+  }
+
 
   return findings;
 }

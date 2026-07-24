@@ -534,18 +534,19 @@ export async function runSaasPipeline(
 
       databaseManifest = buildDatabaseManifest(md, architecture, featureEngine, businessRules);
       const dbAudit = auditDatabaseManifest(databaseManifest, md, architecture, featureEngine);
-      (specIn as { database?: DatabaseManifest }).database = databaseManifest;
+      (specIn as { database?: DatabaseManifest; databaseSource?: "executable_rules" | "legacy" }).database = databaseManifest;
+      (specIn as { databaseSource?: "executable_rules" | "legacy" }).databaseSource = databaseManifest.builtFrom;
       reports.push({
         agent: "database_engine",
         ok: dbAudit.ok,
         notes: [
           `tables=${databaseManifest.tables.length} relations=${databaseManifest.relations.length} policies=${databaseManifest.policies} indexes=${databaseManifest.indexes}`,
           `history=${databaseManifest.historyTables.length} integrations=${databaseManifest.integrationTables.length} migrations=${databaseManifest.migrations.length}`,
-          `signature=${databaseManifest.signature}`,
+          `signature=${databaseManifest.signature} builtFrom=${databaseManifest.builtFrom}`,
           ...dbAudit.errors.slice(0, 4),
           ...dbAudit.warnings.slice(0, 2),
         ],
-        meta: { audit: dbAudit, scalability: databaseManifest.scalability },
+        meta: { audit: dbAudit, scalability: databaseManifest.scalability, builtFrom: databaseManifest.builtFrom },
       });
     } catch (e) {
       reports.push({ agent: "database_engine", ok: false, notes: [`database_engine_failed: ${(e as Error).message}`] });
@@ -553,6 +554,36 @@ export async function runSaasPipeline(
   } else {
     reports.push({ agent: "database_engine", ok: false, notes: ["database_engine_skipped: MD/arch/features ausente"] });
   }
+
+  // BLOCO 3 — DATABASE_SINGLE_SOURCE_GATE. Database Manifest só é válido
+  // quando projetado a partir de ExecutableRule[]. LEGACY libera com warning.
+  try {
+    const { auditDatabaseSingleSource } = await import("./database-single-source-gate.server");
+    const dbGate = auditDatabaseSingleSource(specIn as never);
+    (specIn as { databaseSingleSourceGate?: unknown }).databaseSingleSourceGate = dbGate;
+    reports.push({
+      agent: "database_single_source_gate" as SaasAgentName,
+      ok: dbGate.ok,
+      notes: [`mode=${dbGate.mode} signature=${dbGate.signature ?? "—"} untraced=${dbGate.untracedTables.length}`,
+        ...dbGate.errors, ...dbGate.warnings.slice(0, 3)],
+      meta: dbGate,
+    });
+    if (!dbGate.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "DATABASE_SINGLE_SOURCE_VIOLATION",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: dbGate.errors },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "database_single_source_gate" as SaasAgentName, ok: false, notes: [`database_gate_failed: ${(e as Error).message}`] });
+  }
+
 
 
   // Intelligent Frontend & UX Engine — projeta interface completa (telas,

@@ -326,6 +326,7 @@ function buildTable(
     audited,
     historyTable: audited ? `${tableName}_history` : undefined,
     cardinality: [],
+    trace,
   };
 }
 

@@ -411,7 +411,6 @@ export function regenerateLayers(
   // Business Runtime Authority — bloqueia regeneração se qualquer arquivo
   // do sistema executar comportamento de negócio fora do Runtime.
   try {
-    const { assertBusinessRuntimeAuthority } = await import("./business-runtime-authority-gate.server");
     assertBusinessRuntimeAuthority();
   } catch (e) {
     throw new Error(`business_runtime_authority_violation: ${(e as Error).message}`);

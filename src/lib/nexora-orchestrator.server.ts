@@ -61,6 +61,7 @@ export type MasterComplianceCheck = {
     | "originality_ok"
     | "master_document_respected"
     | "zero_fake_data"
+    | "database_single_source"
     | "role_experience_ok"
     | "production_ready";
   label: string;

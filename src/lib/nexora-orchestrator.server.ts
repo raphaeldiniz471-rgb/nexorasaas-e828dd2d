@@ -67,6 +67,7 @@ export type MasterComplianceCheck = {
     | "business_runtime_factory"
     | "business_runtime_consumers"
     | "business_runtime_trace"
+    | "runtime_cache_invalidation"
     | "production_ready";
   label: string;
   ok: boolean;

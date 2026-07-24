@@ -258,3 +258,153 @@ export async function runtimeExecuteEntityLifecycle(
     runtimeEffect: decision.effect,
   };
 }
+
+// ─────────────────────────────────────────────────────────────────────────
+// Executores de plataforma (Bloco B4.1). São EXECUTORES PUROS: solicitam
+// autorização ao Runtime via `runtime.emit(...)` e materializam a
+// operação com trilha `__runtime` completa. Nenhum handler pode tocar
+// diretamente em `saas_*` — todos os caminhos passam por aqui.
+// ─────────────────────────────────────────────────────────────────────────
+
+function assertNotDenied(decision: ReturnType<BusinessRuntime["emit"]>, op: string) {
+  if (decision.effect === "deny") {
+    throw new Error(`RUNTIME_DENIED:${op}: ${decision.message ?? "no reason"}`);
+  }
+}
+
+export type SyncEntityDefsRow = {
+  project_id: string;
+  owner_id: string;
+  entity_key: string;
+  display_name: string;
+  icon: string | null;
+  module: string;
+  fields: unknown;
+  relations: unknown;
+  automations: unknown;
+  kpis: unknown;
+  image_gen: unknown;
+};
+
+export async function runtimeSyncEntityDefs(
+  runtime: BusinessRuntime,
+  input: {
+    supabase: SupabaseClient;
+    projectId: string;
+    ownerId: string;
+    rows: SyncEntityDefsRow[];
+  },
+): Promise<{ ok: true; count: number; runtimeSignature: string; trace: RuntimeTrace[] }> {
+  const decision = runtime.emit("EntityDefsSyncRequested", {
+    moduleId: "platform:entity_defs",
+    entity: "saas_entity_defs",
+    payload: { projectId: input.projectId, count: input.rows.length },
+  });
+  assertNotDenied(decision, "EntityDefsSync");
+  const { error } = await input.supabase
+    .from("saas_entity_defs")
+    .upsert(input.rows as never, { onConflict: "project_id,entity_key" });
+  if (error) throw new Error(error.message);
+  return { ok: true, count: input.rows.length, runtimeSignature: runtime.signature, trace: decision.trace };
+}
+
+export type ComputeKpisResult = {
+  kpis: Array<{ key: string; label: string; value: number }>;
+  runtimeSignature: string;
+  trace: RuntimeTrace[];
+};
+
+export async function runtimeComputeKpis(
+  runtime: BusinessRuntime,
+  input: { supabase: SupabaseClient; projectId: string; ownerId: string },
+): Promise<ComputeKpisResult> {
+  const decision = runtime.emit("KpisRecomputeRequested", {
+    moduleId: "platform:kpis",
+    entity: "saas_kpi_snapshots",
+    payload: { projectId: input.projectId },
+  });
+  assertNotDenied(decision, "KpisRecompute");
+
+  const { supabase, projectId, ownerId } = input;
+  const { data: defs } = await supabase
+    .from("saas_entity_defs")
+    .select("entity_key, kpis")
+    .eq("project_id", projectId);
+  const out: ComputeKpisResult["kpis"] = [];
+  for (const d of defs ?? []) {
+    for (const k of (d.kpis ?? []) as Array<{ key: string; label: string; source: string; agg: string; field?: string }>) {
+      const q = supabase
+        .from("saas_records")
+        .select("data, status", { count: "exact", head: k.agg === "count" || k.agg === "count_active" })
+        .eq("project_id", projectId)
+        .eq("entity_key", k.source);
+      if (k.agg === "count_active") q.eq("status", "active");
+      const { data: rows, count, error } = await q;
+      if (error) continue;
+      let value = 0;
+      if (k.agg === "count" || k.agg === "count_active") value = count ?? 0;
+      else if (k.agg === "sum" && k.field) {
+        for (const r of rows ?? []) value += Number((r.data as Record<string, unknown>)?.[k.field] ?? 0);
+      } else if (k.agg === "avg" && k.field && rows?.length) {
+        for (const r of rows) value += Number((r.data as Record<string, unknown>)?.[k.field] ?? 0);
+        value = value / rows.length;
+      }
+      out.push({ key: k.key, label: k.label, value });
+      await supabase.from("saas_kpi_snapshots").upsert(
+        {
+          project_id: projectId,
+          owner_id: ownerId,
+          kpi_key: k.key,
+          value,
+          meta: {
+            label: k.label,
+            source: k.source,
+            agg: k.agg,
+            __runtime: {
+              signature: runtime.signature,
+              trace: decision.trace,
+              executionId: decision.trace[0]?.executionId ?? null,
+            },
+          } as never,
+          computed_at: new Date().toISOString(),
+        },
+        { onConflict: "project_id,kpi_key" },
+      );
+    }
+  }
+  return { kpis: out, runtimeSignature: runtime.signature, trace: decision.trace };
+}
+
+export async function runtimeGenerateRecordImage(
+  runtime: BusinessRuntime,
+  input: {
+    supabase: SupabaseClient;
+    projectId: string;
+    recordId: string;
+    dataUrl: string;
+    previousData: Record<string, unknown>;
+  },
+): Promise<{ ok: true; runtimeSignature: string; trace: RuntimeTrace[] }> {
+  const decision = runtime.emit("RecordImageGenerated", {
+    moduleId: "platform:image_gen",
+    entity: "saas_records",
+    payload: { recordId: input.recordId, projectId: input.projectId },
+  });
+  assertNotDenied(decision, "RecordImageGenerated");
+  const nextData = {
+    ...input.previousData,
+    imagem: input.dataUrl,
+    __runtime: {
+      signature: runtime.signature,
+      trace: decision.trace,
+      op: "generate_image",
+    },
+  };
+  const { error } = await input.supabase
+    .from("saas_records")
+    .update({ data: nextData as never })
+    .eq("id", input.recordId)
+    .eq("project_id", input.projectId);
+  if (error) throw new Error(error.message);
+  return { ok: true, runtimeSignature: runtime.signature, trace: decision.trace };
+}

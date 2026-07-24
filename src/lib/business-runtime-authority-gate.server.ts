@@ -71,7 +71,16 @@ const RAW_WHITELIST = new Set<string>([
 const INFRA_EMIT_WHITELIST = new Set<string>([
   "src/lib/business-runtime-engine.server.ts",
   "src/lib/business-rule-execution-engine.server.ts",
+  "src/lib/business-logic/event-engine.ts",
 ]);
+
+// Único chamador autorizado do adaptador de ciclo de vida de entidades.
+const ADAPTER_CALLER_WHITELIST = new Set<string>([
+  "src/lib/business-logic/event-engine.ts",
+  "src/lib/business-logic.functions.ts",
+  "src/lib/business-runtime-authority-gate.server.ts",
+]);
+
 
 function loadSources(): Record<string, string> {
   // Vite embute os fontes como strings — funciona em Worker/Edge.

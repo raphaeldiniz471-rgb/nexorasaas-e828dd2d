@@ -8,11 +8,17 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine";
-import { runtimeExecuteEntityLifecycle } from "./business-logic/event-engine";
+import {
+  runtimeExecuteEntityLifecycle,
+  runtimeSyncEntityDefs,
+  runtimeComputeKpis,
+  runtimeGenerateRecordImage,
+  type SyncEntityDefsRow,
+} from "./business-logic/event-engine";
 import { loadBusinessRuntime } from "./business-runtime-factory.server";
 
 // ────────────────────────────────────────────────────────────────
-// Sync entity defs for a project from a NichePack
+// Sync entity defs — via Business Runtime (Bloco B4.1).
 // ────────────────────────────────────────────────────────────────
 export const syncEntityDefs = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -32,7 +38,7 @@ export const syncEntityDefs = createServerFn({ method: "POST" })
     const defs = inferEntityDefs(data.pack);
     if (!defs.length) return { ok: true, defs: [] as Array<Record<string, string | number | boolean | null>>, summary: summarizeBusinessLogic([]) };
 
-    const rows = defs.map((d) => ({
+    const rows: SyncEntityDefsRow[] = defs.map((d) => ({
       project_id: data.projectId,
       owner_id: context.userId,
       entity_key: d.entityKey,
@@ -46,10 +52,13 @@ export const syncEntityDefs = createServerFn({ method: "POST" })
       image_gen: d.imageGen,
     }));
 
-    const { error } = await context.supabase
-      .from("saas_entity_defs")
-      .upsert(rows as never, { onConflict: "project_id,entity_key" });
-    if (error) throw new Error(error.message);
+    const loaded = await loadBusinessRuntime({ projectId: data.projectId, supabase: context.supabase, bootstrap: true });
+    await runtimeSyncEntityDefs(loaded.runtime, {
+      supabase: context.supabase,
+      projectId: data.projectId,
+      ownerId: context.userId,
+      rows,
+    });
 
     return JSON.parse(JSON.stringify({ ok: true, defs, summary: summarizeBusinessLogic(defs) })) as { ok: true; defs: Array<Record<string, string | number | boolean | null>>; summary: { entityCount: number; automationCount: number; kpiCount: number; hasImageGen: boolean; modules: string[] } };
   });

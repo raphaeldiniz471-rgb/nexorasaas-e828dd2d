@@ -200,7 +200,9 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const traceOk = trace ? trace.ok !== false : false;
   const cacheInv = (spec as { runtimeCacheInvalidation?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).runtimeCacheInvalidation;
   const cacheInvOk = cacheInv ? cacheInv.ok !== false : false;
-  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk;
+  const adapterAuth = (spec as { adapterAuthority?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).adapterAuthority;
+  const adapterAuthOk = adapterAuth ? adapterAuth.ok !== false : true; // gate opcional em execução out-of-Vite
+  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && adapterAuthOk;
 
 
   return [

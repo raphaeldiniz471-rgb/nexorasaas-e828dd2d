@@ -80,12 +80,24 @@ export async function runtimeExecuteEntityLifecycle(
   const { supabase, projectId, ownerId, entityKey, recordId, data, previousData } = input;
   const { canonical, op } = normalizeEvent(input.event);
 
+  // Estado atual (autoridade única para `previousValue` de RuntimeStateChange).
+  let previousStatus: string | undefined;
+  if (recordId) {
+    const { data: cur } = await supabase
+      .from("saas_records")
+      .select("status")
+      .eq("id", recordId)
+      .maybeSingle();
+    previousStatus = (cur as { status?: string } | null)?.status ?? undefined;
+  }
+
   // 1) Runtime é a ÚNICA autoridade. Decision carrega side-effects,
   //    stateChanges, validations, permissions, compensationChain.
   const decision = runtime.emit(canonical, {
     moduleId: entityKey,
     entity: entityKey,
-    payload: { op, recordId, data, previousData },
+    state: previousStatus,
+    payload: { op, recordId, data, previousData, previousStatus },
   });
 
   if (decision.effect === "deny") {

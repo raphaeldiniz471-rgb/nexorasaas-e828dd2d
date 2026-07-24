@@ -189,8 +189,9 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
     { key: "originality_ok", label: "Originalidade validada", ok: originalityOk, reason: originalityOk ? undefined : "similaridade acima do limite" },
     { key: "master_document_respected", label: "Documento Mestre 100% respeitado", ok: mdOk, reason: mdOk ? undefined : "MD ausente" },
     { key: "zero_fake_data", label: "Zero Fake Data Gate", ok: zeroFakeOk, reason: zeroFakeOk ? undefined : `${fakeData.message} (${fakeData.violations.slice(0, 3).map((v) => v.path).join(", ")})` },
+    { key: "database_single_source", label: "Database projetado a partir de ExecutableRule[]", ok: dbSingleOk, reason: dbSingleOk ? undefined : (dbGate?.errors?.slice(0, 2).join(" | ") ?? "database_single_source_gate reprovado") },
     { key: "role_experience_ok", label: "Experiência por perfil (RoleExperienceManifest)", ok: roleExpOk, reason: roleExpOk ? undefined : "RoleExperienceManifest ausente ou reprovado" },
-    { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? (!zeroFakeOk ? fakeData.message : !roleExpOk ? "role_experience reprovado" : "pipeline bloqueado")) },
+    { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? (!zeroFakeOk ? fakeData.message : !dbSingleOk ? "database_single_source violado" : !roleExpOk ? "role_experience reprovado" : "pipeline bloqueado")) },
   ];
 }
 

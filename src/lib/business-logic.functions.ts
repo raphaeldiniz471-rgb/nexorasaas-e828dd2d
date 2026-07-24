@@ -8,7 +8,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine";
-import { dispatchBusinessEvent } from "./business-logic/event-engine";
+import { runtimeExecuteEntityLifecycle } from "./business-logic/event-engine";
+import { createBusinessRuntime } from "./business-runtime-engine.server";
 
 // ────────────────────────────────────────────────────────────────
 // Sync entity defs for a project from a NichePack

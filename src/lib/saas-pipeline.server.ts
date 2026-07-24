@@ -629,6 +629,40 @@ export async function runSaasPipeline(
     reports.push({ agent: "business_runtime_consumers", ok: false, notes: [`consumer_gate_failed: ${(e as Error).message}`] });
   }
 
+  // Business Runtime Trace — B5: prova rastreabilidade completa (adapter
+  // persiste runtimeId + trace + emittedEvents + automationRuns + sideEffects).
+  try {
+    const { auditBusinessRuntimeTrace } = await import("./business-runtime-trace-gate.server");
+    const traceAudit = auditBusinessRuntimeTrace();
+    (specIn as { businessRuntimeTrace?: unknown }).businessRuntimeTrace = traceAudit;
+    reports.push({
+      agent: "business_runtime_trace",
+      ok: traceAudit.ok,
+      notes: [
+        `scanned=${traceAudit.scannedFiles}`,
+        `findings=${traceAudit.findings.length}`,
+        ...traceAudit.findings.slice(0, 6).map((f) => `${f.code} @ ${f.file}: ${f.evidence}`),
+        ...traceAudit.errors,
+      ],
+      meta: traceAudit,
+    });
+    if (!traceAudit.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "BUSINESS_RUNTIME_TRACE_VIOLATION",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: traceAudit.findings.map((f) => `${f.code}:${f.file}`) },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "business_runtime_trace", ok: false, notes: [`trace_gate_failed: ${(e as Error).message}`] });
+  }
+
+
 
   // Enforcement por-agente. Cada downstream valida a fonte antes de executar.
   const stageGuard = (stage: string): boolean => {

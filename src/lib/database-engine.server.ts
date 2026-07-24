@@ -93,6 +93,9 @@ export type DbTable = {
   audited: boolean;
   historyTable?: string;
   cardinality: Array<{ to: string; kind: "1:1" | "1:N" | "N:N" }>;
+  trace?: DbTrace;
+  policyTraces?: Record<string, DbTrace>;
+  triggerTraces?: Record<string, DbTrace>;
 };
 
 export type DbRelation = {

@@ -511,12 +511,21 @@ export async function runSaasPipeline(
 
   // Business Runtime materializado + gate de autoridade absoluta.
   try {
-    const { createBusinessRuntime } = await import("./business-runtime-engine.server");
+    const { buildRuntimeFromSpecInMemory } = await import("./business-runtime-factory.server");
     const { auditBusinessRuntimeAuthority } = await import("./business-runtime-authority-gate.server");
-    const runtime = createBusinessRuntime(specIn as Parameters<typeof createBusinessRuntime>[0]);
+    const isLegacyBuild =
+      (specIn as { businessRulesSource?: string }).businessRulesSource === "legacy";
+    // Marca legacy só quando a projeção declara explicitamente.
+    if (isLegacyBuild) (specIn as { __legacy?: boolean }).__legacy = true;
+    const loaded = buildRuntimeFromSpecInMemory(
+      (specIn as { projectId?: string }).projectId ?? "pipeline",
+      specIn as Parameters<typeof buildRuntimeFromSpecInMemory>[1],
+      { legacyAuthorized: isLegacyBuild },
+    );
     (specIn as { businessRuntime?: unknown }).businessRuntime = {
-      signature: runtime.signature,
-      ruleCount: runtime.ruleCount,
+      signature: loaded.runtime.signature,
+      ruleCount: loaded.runtime.ruleCount,
+      runtimeSource: loaded.runtimeSource,
     };
     const authority = auditBusinessRuntimeAuthority();
     (specIn as { businessRuntimeAuthority?: unknown }).businessRuntimeAuthority = authority;

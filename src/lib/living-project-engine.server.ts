@@ -34,6 +34,7 @@ import { buildAIOrchestrationManifest, type AIOrchestrationManifest } from "./ai
 import { buildQualityManifest, type QualityManifest } from "./enterprise-quality-engine.server";
 import { buildExecutableRules } from "./business-rule-execution-engine.server";
 import { projectBusinessRulesFromExecutable } from "./executable-rule-projections.server";
+import { assertDatabaseSingleSource } from "./database-single-source-gate.server";
 
 
 // ---------------------------------------------------------------------------

@@ -81,6 +81,17 @@ const ADAPTER_CALLER_WHITELIST = new Set<string>([
   "src/lib/business-runtime-authority-gate.server.ts",
 ]);
 
+// Infraestrutura da própria plataforma Nexora (billing próprio, filas
+// internas de criativos, orquestrador de arquitetura do cérebro). NÃO
+// executam regras de SaaS do usuário — logo estão fora do escopo do
+// Business Runtime Engine (que governa APENAS o SaaS gerado).
+const PLATFORM_INFRA_WHITELIST = new Set<string>([
+  "src/routes/api/public/webhooks/mp.ts",
+  "src/routes/api/public/hooks/creative-jobs-reaper.ts",
+  "src/routes/api/public/hooks/brain-architecture-manager.ts",
+]);
+
+
 
 function loadSources(): Record<string, string> {
   // Vite embute os fontes como strings — funciona em Worker/Edge.

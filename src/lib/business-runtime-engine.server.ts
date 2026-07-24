@@ -29,24 +29,40 @@ import type {
 // ─────────────────────────────────────────────────────────────────────────
 export type RuntimeTrace = {
   executionId: string;
+  runtimeId: string;
+  ruleId: string;
   sourceExecutableRule: string;
   sourceBusinessRule: string;
+  sourceModule: string;
+  sourceFeature: string;
+  sourceEvent: string;
+  origin: string;
   justification: string;
   projectionSignature: string;
+  executionSignature: string;
+  timestamp: string;
+  action: ExecutableAction;
+  decision: "allow" | "deny" | "noop";
+  executionResult: string;
 };
 
 /**
- * Side-effect enriquecido com rastreabilidade completa. É o único tipo
- * que o Adapter tem permissão de materializar. Toda a informação de
- * origem viaja junto — impossível perder rastreabilidade em execução.
+ * Side-effect enriquecido com rastreabilidade completa (Bloco B5).
+ * `persisted` é preenchido pelo Adapter após materialização física.
  */
 export type RuntimeSideEffectExecution = RuntimeSideEffect & {
+  sideEffectId: string;
   ruleId: string;
+  originatingRuleId: string;
   executionId: string;
   justification: string;
   sourceModule: string;
   sourceFeature: string;
   projectionSignature: string;
+  effectType: string;
+  adapter: string;
+  persisted: boolean;
+  timestamp: string;
 };
 
 export type RuntimeStateChange = {
@@ -60,6 +76,7 @@ export type RuntimeStateChange = {
   ruleId: string;
   executionId: string;
   sourceExecutableRule: string;
+  originatingRule: string;
   justification: string;
   origin: string;
   timestamp: string;
@@ -69,6 +86,7 @@ export type RuntimeValidation = {
   check: string;
   ruleId: string;
   executionId: string;
+  timestamp: string;
 };
 
 export type RuntimePermission = {
@@ -76,16 +94,43 @@ export type RuntimePermission = {
   message?: string;
   ruleId: string;
   executionId: string;
+  timestamp: string;
+};
+
+export type RuntimeEmittedEvent = {
+  executionId: string;
+  eventId: string;
+  eventName: string;
+  originatingRule: string;
+  ruleId: string;
+  timestamp: string;
+};
+
+export type RuntimeAutomationRun = {
+  executionId: string;
+  automationId: string;
+  label: string;
+  originatingRule: string;
+  ruleId: string;
+  startedAt: string;
+  finishedAt?: string;
+  result: "pending" | "ok" | "failed";
+  timestamp: string;
 };
 
 export type RuntimeDecision = {
   ok: boolean;
   effect: "allow" | "deny" | "noop";
   message?: string;
+  runtimeId: string;
+  runtimeSignature: string;
+  timestamp: string;
   actions: ExecutableAction[];
   transitions: Array<{ to: string; from?: string }>;
   emitted: string[];
+  emittedEvents: RuntimeEmittedEvent[];
   automations: string[];
+  automationRuns: RuntimeAutomationRun[];
   rollbackChain: ExecutableAction[];
   trace: RuntimeTrace[];
   // ── Bloco B2: superfície completa de execução ──

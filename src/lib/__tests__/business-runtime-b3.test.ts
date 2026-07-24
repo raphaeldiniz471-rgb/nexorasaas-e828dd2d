@@ -26,7 +26,7 @@ describe("B3 — state changes carregam rastreabilidade completa", () => {
     const rt = createBusinessRuntime({
       executableRules: { rules: [rule], byModule: { orders: 1 }, coverage: {} as never, signature: "sig-b3" },
     });
-    const dec = rt.emit("order.approve", {
+    const dec = rt.evaluate("order.approve", {
       entity: "orders",
       state: "pending",
       payload: { recordId: "rec-1", previousStatus: "pending" },

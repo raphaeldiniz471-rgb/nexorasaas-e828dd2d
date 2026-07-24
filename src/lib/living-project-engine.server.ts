@@ -91,6 +91,7 @@ export type LivingSnapshot = {
   executableRules?: import("./business-rule-execution-engine.server").BusinessRuleExecutionOutput;
   businessRulesSource?: "executable_rules" | "legacy";
   database?: DatabaseManifest;
+  databaseSource?: "executable_rules" | "legacy";
   frontend?: FrontendManifest;
   ai?: AIOrchestrationManifest;
   quality?: QualityManifest;

@@ -87,6 +87,8 @@ const AGENT_TO_STAGE: Record<string, BrainStage> = {
   business_rules: "business_rules",
   business_rules_execution: "business_rules_execution",
   database_engine: "database",
+  database_single_source_gate: "database",
+  frontend_single_source_gate: "frontend",
   backend: "backend",
   frontend_engine: "frontend",
   frontend: "ux",

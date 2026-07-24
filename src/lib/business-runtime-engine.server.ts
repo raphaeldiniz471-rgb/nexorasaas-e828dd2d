@@ -29,24 +29,40 @@ import type {
 // ─────────────────────────────────────────────────────────────────────────
 export type RuntimeTrace = {
   executionId: string;
+  runtimeId: string;
+  ruleId: string;
   sourceExecutableRule: string;
   sourceBusinessRule: string;
+  sourceModule: string;
+  sourceFeature: string;
+  sourceEvent: string;
+  origin: string;
   justification: string;
   projectionSignature: string;
+  executionSignature: string;
+  timestamp: string;
+  action: ExecutableAction;
+  decision: "allow" | "deny" | "noop";
+  executionResult: string;
 };
 
 /**
- * Side-effect enriquecido com rastreabilidade completa. É o único tipo
- * que o Adapter tem permissão de materializar. Toda a informação de
- * origem viaja junto — impossível perder rastreabilidade em execução.
+ * Side-effect enriquecido com rastreabilidade completa (Bloco B5).
+ * `persisted` é preenchido pelo Adapter após materialização física.
  */
 export type RuntimeSideEffectExecution = RuntimeSideEffect & {
+  sideEffectId: string;
   ruleId: string;
+  originatingRuleId: string;
   executionId: string;
   justification: string;
   sourceModule: string;
   sourceFeature: string;
   projectionSignature: string;
+  effectType: string;
+  adapter: string;
+  persisted: boolean;
+  timestamp: string;
 };
 
 export type RuntimeStateChange = {
@@ -60,6 +76,7 @@ export type RuntimeStateChange = {
   ruleId: string;
   executionId: string;
   sourceExecutableRule: string;
+  originatingRule: string;
   justification: string;
   origin: string;
   timestamp: string;
@@ -69,6 +86,7 @@ export type RuntimeValidation = {
   check: string;
   ruleId: string;
   executionId: string;
+  timestamp: string;
 };
 
 export type RuntimePermission = {
@@ -76,16 +94,43 @@ export type RuntimePermission = {
   message?: string;
   ruleId: string;
   executionId: string;
+  timestamp: string;
+};
+
+export type RuntimeEmittedEvent = {
+  executionId: string;
+  eventId: string;
+  eventName: string;
+  originatingRule: string;
+  ruleId: string;
+  timestamp: string;
+};
+
+export type RuntimeAutomationRun = {
+  executionId: string;
+  automationId: string;
+  label: string;
+  originatingRule: string;
+  ruleId: string;
+  startedAt: string;
+  finishedAt?: string;
+  result: "pending" | "ok" | "failed";
+  timestamp: string;
 };
 
 export type RuntimeDecision = {
   ok: boolean;
   effect: "allow" | "deny" | "noop";
   message?: string;
+  runtimeId: string;
+  runtimeSignature: string;
+  timestamp: string;
   actions: ExecutableAction[];
   transitions: Array<{ to: string; from?: string }>;
   emitted: string[];
+  emittedEvents: RuntimeEmittedEvent[];
   automations: string[];
+  automationRuns: RuntimeAutomationRun[];
   rollbackChain: ExecutableAction[];
   trace: RuntimeTrace[];
   // ── Bloco B2: superfície completa de execução ──
@@ -163,22 +208,49 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
     byModule.set(r.sourceModule, arr);
   }
   const traceIdx = projection?.__traceIndex ?? new Map<string, ManifestTraceIndex>();
+  const runtimeId = `rt_${signature}`;
+  const executionSignature = exec?.signature ?? signature;
 
-  const traceOf = (r: ExecutableRule): RuntimeTrace => ({
+  const nowIso = () => new Date().toISOString();
+  let sfxCounter = 0;
+  let evtCounter = 0;
+  let autoCounter = 0;
+
+  const traceOf = (
+    r: ExecutableRule,
+    decision: "allow" | "deny" | "noop",
+    executionResult: string,
+  ): RuntimeTrace => ({
     executionId: r.executionId,
+    runtimeId,
+    ruleId: r.id,
     sourceExecutableRule: r.id,
     sourceBusinessRule: r.sourceBusinessRule,
+    sourceModule: r.sourceModule,
+    sourceFeature: r.sourceFeature,
+    sourceEvent: r.sourceEvent ?? r.event,
+    origin: r.origin,
     justification: r.justification,
     projectionSignature: signature,
+    executionSignature,
+    timestamp: nowIso(),
+    action: r.action,
+    decision,
+    executionResult,
   });
 
   const empty = (): RuntimeDecision => ({
     ok: true,
     effect: "noop",
+    runtimeId,
+    runtimeSignature: signature,
+    timestamp: nowIso(),
     actions: [],
     transitions: [],
     emitted: [],
+    emittedEvents: [],
     automations: [],
+    automationRuns: [],
     rollbackChain: [],
     trace: [],
     sideEffects: [],
@@ -207,15 +279,24 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
   const enrichSideEffect = (
     r: ExecutableRule,
     e: RuntimeSideEffect,
-  ): RuntimeSideEffectExecution => ({
-    ...e,
-    ruleId: r.id,
-    executionId: r.executionId,
-    justification: r.justification,
-    sourceModule: r.sourceModule,
-    sourceFeature: r.sourceFeature,
-    projectionSignature: signature,
-  });
+  ): RuntimeSideEffectExecution => {
+    sfxCounter += 1;
+    return {
+      ...e,
+      sideEffectId: `sfx_${r.executionId}_${sfxCounter}`,
+      ruleId: r.id,
+      originatingRuleId: r.id,
+      executionId: r.executionId,
+      justification: r.justification,
+      sourceModule: r.sourceModule,
+      sourceFeature: r.sourceFeature,
+      projectionSignature: signature,
+      effectType: e.kind,
+      adapter: "runtime-entity-lifecycle-adapter",
+      persisted: false,
+      timestamp: nowIso(),
+    };
+  };
 
   const decide = (
     matched: ExecutableRule[],
@@ -226,7 +307,9 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
     const actions: ExecutableAction[] = [];
     const transitions: RuntimeDecision["transitions"] = [];
     const emitted: string[] = [];
+    const emittedEvents: RuntimeEmittedEvent[] = [];
     const automations: string[] = [];
+    const automationRuns: RuntimeAutomationRun[] = [];
     const rollbackChain: ExecutableAction[] = [];
     const trace: RuntimeTrace[] = [];
     const sideEffects: RuntimeSideEffectExecution[] = [];
@@ -237,9 +320,38 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
     let effect: RuntimeDecision["effect"] = fallbackEffect;
     let message: string | undefined;
 
+    const pushEvent = (r: ExecutableRule, name: string) => {
+      evtCounter += 1;
+      emitted.push(name);
+      emittedEvents.push({
+        executionId: r.executionId,
+        eventId: `evt_${r.executionId}_${evtCounter}`,
+        eventName: name,
+        originatingRule: r.sourceBusinessRule,
+        ruleId: r.id,
+        timestamp: nowIso(),
+      });
+    };
+    const pushAutomation = (r: ExecutableRule, label: string) => {
+      autoCounter += 1;
+      automations.push(label);
+      automationRuns.push({
+        executionId: r.executionId,
+        automationId: `auto_${r.executionId}_${autoCounter}`,
+        label,
+        originatingRule: r.sourceBusinessRule,
+        ruleId: r.id,
+        startedAt: nowIso(),
+        result: "pending",
+        timestamp: nowIso(),
+      });
+    };
+
     for (const r of matched) {
       actions.push(r.action);
-      trace.push(traceOf(r));
+      const decisionKind: "allow" | "deny" | "noop" =
+        r.action.kind === "deny" ? "deny" : r.action.kind === "allow" ? "allow" : "noop";
+      trace.push(traceOf(r, decisionKind, r.result ?? r.justification ?? "executed"));
       if (r.rollback) {
         rollbackChain.push(r.rollback.action);
         for (const e of r.rollback.sideEffects ?? []) compensationChain.push(enrichSideEffect(r, e));
@@ -248,12 +360,23 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
       switch (r.action.kind) {
         case "allow":
           if (effect !== "deny") effect = "allow";
-          permissions.push({ action: "allow", ruleId: r.id, executionId: r.executionId });
+          permissions.push({
+            action: "allow",
+            ruleId: r.id,
+            executionId: r.executionId,
+            timestamp: nowIso(),
+          });
           break;
         case "deny":
           effect = "deny";
           message = r.action.message;
-          permissions.push({ action: "deny", message: r.action.message, ruleId: r.id, executionId: r.executionId });
+          permissions.push({
+            action: "deny",
+            message: r.action.message,
+            ruleId: r.id,
+            executionId: r.executionId,
+            timestamp: nowIso(),
+          });
           break;
         case "set_state": {
           const payload = (ctx?.payload ?? {}) as Record<string, unknown>;
@@ -271,37 +394,48 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
             ruleId: r.id,
             executionId: r.executionId,
             sourceExecutableRule: r.id,
+            originatingRule: r.sourceBusinessRule,
             justification: r.justification,
             origin: r.origin,
-            timestamp: new Date().toISOString(),
+            timestamp: nowIso(),
           });
           break;
         }
         case "emit_event":
-          emitted.push(r.action.name);
+          pushEvent(r, r.action.name);
           break;
         case "run_automation":
-          automations.push(r.action.label);
+          pushAutomation(r, r.action.label);
           break;
         case "validate":
-          validations.push({ check: r.action.check, ruleId: r.id, executionId: r.executionId });
+          validations.push({
+            check: r.action.check,
+            ruleId: r.id,
+            executionId: r.executionId,
+            timestamp: nowIso(),
+          });
           break;
         default:
           break;
       }
       for (const eff of r.effects ?? []) {
-        if (eff.startsWith("automation:")) automations.push(eff.slice(11));
-        else emitted.push(eff);
+        if (eff.startsWith("automation:")) pushAutomation(r, eff.slice(11));
+        else pushEvent(r, eff);
       }
     }
     return {
       ok: effect !== "deny",
       effect,
       message,
+      runtimeId,
+      runtimeSignature: signature,
+      timestamp: nowIso(),
       actions,
       transitions,
       emitted,
+      emittedEvents,
       automations,
+      automationRuns,
       rollbackChain,
       trace,
       sideEffects,
@@ -396,9 +530,20 @@ export function traceEntryToRuntimeTrace(
 ): RuntimeTrace {
   return {
     executionId: entry.executionId,
+    runtimeId: `rt_${signature}`,
+    ruleId: entry.ruleId,
     sourceExecutableRule: entry.ruleId,
     sourceBusinessRule: entry.sourceBusinessRule,
+    sourceModule: "",
+    sourceFeature: "",
+    sourceEvent: "",
+    origin: "master_document",
     justification: entry.justification,
     projectionSignature: signature,
+    executionSignature: signature,
+    timestamp: new Date().toISOString(),
+    action: { kind: "allow" },
+    decision: "noop",
+    executionResult: entry.justification,
   };
 }

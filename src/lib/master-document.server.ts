@@ -356,8 +356,10 @@ export async function persistMasterDocument(
       diff: {} as never,
       changed_by: input.userId,
     });
+    await invalidateRuntimeCacheSafe(input.projectId);
     return { id: existing.data.id, version: nextVersion, audit, checksum };
   }
+
 
   // insert
   const insertRes = (await (admin as unknown as {

@@ -9,7 +9,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine";
 import { runtimeExecuteEntityLifecycle } from "./business-logic/event-engine";
-import { createBusinessRuntime } from "./business-runtime-engine.server";
+import { loadBusinessRuntime } from "./business-runtime-factory.server";
 
 // ────────────────────────────────────────────────────────────────
 // Sync entity defs for a project from a NichePack
@@ -148,9 +148,9 @@ export const saveRecord = createServerFn({ method: "POST" })
       saved = row;
     }
 
-    // Business Runtime Engine — autoridade única para decidir/rastrear.
-    const runtime = createBusinessRuntime({});
-    const result = await runtimeExecuteEntityLifecycle(runtime, {
+    // Business Runtime Engine — carregado com ExecutableRule[] reais.
+    const loaded = await loadBusinessRuntime({ projectId: data.projectId, supabase: context.supabase });
+    const result = await runtimeExecuteEntityLifecycle(loaded.runtime, {
       supabase: context.supabase,
       projectId: data.projectId,
       ownerId: context.userId,
@@ -193,8 +193,8 @@ export const deleteRecord = createServerFn({ method: "POST" })
     let effects: Array<Record<string, unknown>> = [];
     let kpisToRefresh: string[] = [];
     if (prev?.entity_key) {
-      const runtime = createBusinessRuntime({});
-      const r = await runtimeExecuteEntityLifecycle(runtime, {
+      const loaded = await loadBusinessRuntime({ projectId: data.projectId, supabase: context.supabase });
+      const r = await runtimeExecuteEntityLifecycle(loaded.runtime, {
         supabase: context.supabase,
         projectId: data.projectId,
         ownerId: context.userId,

@@ -227,50 +227,82 @@ export const deleteRecord = createServerFn({ method: "POST" })
   });
 
 // ────────────────────────────────────────────────────────────────
-// Compute KPIs from real records
+// Compute KPIs — via Business Runtime (Bloco B4.1).
 // ────────────────────────────────────────────────────────────────
 export const computeKpis = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ projectId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
-    const { data: defs } = await context.supabase
+    const loaded = await loadBusinessRuntime({ projectId: data.projectId, supabase: context.supabase, bootstrap: true });
+    const r = await runtimeComputeKpis(loaded.runtime, {
+      supabase: context.supabase,
+      projectId: data.projectId,
+      ownerId: context.userId,
+    });
+    return { kpis: r.kpis };
+  });
+
+// ────────────────────────────────────────────────────────────────
+// Generate record image — via Business Runtime (Bloco B4.1).
+// ────────────────────────────────────────────────────────────────
+export const generateRecordImage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        projectId: z.string().uuid(),
+        recordId: z.string().uuid(),
+        promptOverride: z.string().optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: rec } = await context.supabase
+      .from("saas_records")
+      .select("id, entity_key, data")
+      .eq("id", data.recordId)
+      .maybeSingle();
+    if (!rec) throw new Error("Record not found");
+    const { data: def } = await context.supabase
       .from("saas_entity_defs")
-      .select("entity_key, kpis")
-      .eq("project_id", data.projectId);
-    const out: Array<{ key: string; label: string; value: number }> = [];
-    for (const d of defs ?? []) {
-      for (const k of (d.kpis ?? []) as Array<{ key: string; label: string; source: string; agg: string; field?: string }>) {
-        const q = context.supabase
-          .from("saas_records")
-          .select("data, status", { count: "exact", head: k.agg === "count" || k.agg === "count_active" })
-          .eq("project_id", data.projectId)
-          .eq("entity_key", k.source);
-        if (k.agg === "count_active") q.eq("status", "active");
-        const { data: rows, count, error } = await q;
-        if (error) continue;
-        let value = 0;
-        if (k.agg === "count" || k.agg === "count_active") value = count ?? 0;
-        else if (k.agg === "sum" && k.field) {
-          for (const r of rows ?? []) value += Number((r.data as Record<string, unknown>)?.[k.field] ?? 0);
-        } else if (k.agg === "avg" && k.field && rows?.length) {
-          for (const r of rows) value += Number((r.data as Record<string, unknown>)?.[k.field] ?? 0);
-          value = value / rows.length;
-        }
-        out.push({ key: k.key, label: k.label, value });
-        await context.supabase.from("saas_kpi_snapshots").upsert(
-          {
-            project_id: data.projectId,
-            owner_id: context.userId,
-            kpi_key: k.key,
-            value,
-            meta: { label: k.label, source: k.source, agg: k.agg } as never,
-            computed_at: new Date().toISOString(),
-          },
-          { onConflict: "project_id,kpi_key" },
-        );
-      }
-    }
-    return { kpis: out };
+      .select("image_gen, display_name")
+      .eq("project_id", data.projectId)
+      .eq("entity_key", rec.entity_key)
+      .maybeSingle();
+
+    const template =
+      data.promptOverride ??
+      (def?.image_gen as { promptTemplate?: string } | null)?.promptTemplate ??
+      `${def?.display_name ?? rec.entity_key} profissional: {nome}. {descricao}`;
+
+    const recData = (rec.data as Record<string, unknown>) ?? {};
+    const prompt = template
+      .replace(/\{nome\}/g, String(recData.nome ?? ""))
+      .replace(/\{descricao\}/g, String(recData.descricao ?? ""))
+      .replace(/\{categoria\}/g, String(recData.categoria ?? ""));
+
+    const key = process.env.OPENAI_API_KEY;
+    if (!key) throw new Error("OPENAI_API_KEY ausente (Nexora AI Gateway)");
+    const res = await fetch("https://api.openai.com/v1/images/generations", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "gpt-image-1", prompt, size: "1024x1024", quality: "low" }),
+    });
+    if (!res.ok) throw new Error(`Nexora image gateway ${res.status}`);
+    const json = (await res.json()) as { data?: Array<{ b64_json?: string }> };
+    const b64 = json.data?.[0]?.b64_json;
+    if (!b64) throw new Error("Sem imagem retornada");
+    const dataUrl = `data:image/png;base64,${b64}`;
+
+    const loaded = await loadBusinessRuntime({ projectId: data.projectId, supabase: context.supabase, bootstrap: true });
+    await runtimeGenerateRecordImage(loaded.runtime, {
+      supabase: context.supabase,
+      projectId: data.projectId,
+      recordId: data.recordId,
+      dataUrl,
+      previousData: recData,
+    });
+    return { ok: true, dataUrl };
   });
 
 // ────────────────────────────────────────────────────────────────

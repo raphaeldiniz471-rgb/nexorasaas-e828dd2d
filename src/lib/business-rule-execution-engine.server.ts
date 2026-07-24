@@ -32,6 +32,22 @@ export type ExecutableAction =
   | { kind: "validate"; check: string }
   | { kind: "enforce"; policy: string };
 
+/**
+ * Side-effect declarativo emitido pelo Business Runtime. O Adapter apenas
+ * materializa — nunca decide. Todos os side-effects nascem exclusivamente
+ * de ExecutableRule[] (Master Document ou projeção materializada em
+ * `saas_entity_defs`, tratada como projeção persistida de regras).
+ */
+export type RuntimeSideEffect =
+  | { id: string; kind: "record_finance"; entityKey: string; direction: "in" | "out"; amountField: string; descField?: string }
+  | { id: string; kind: "adjust_stock"; entityKey: string; targetEntity: string; delta: "increment" | "decrement"; sourceField: string; qtyField?: string }
+  | { id: string; kind: "append_history"; entityKey: string; targetEntity: string; refField: string }
+  | { id: string; kind: "generate_image"; entityKey: string; targetField: string }
+  | { id: string; kind: "refresh_kpi"; entityKey: string; kpi: string }
+  | { id: string; kind: "notify"; entityKey: string; channel: string; template?: string }
+  | { id: string; kind: "webhook"; entityKey: string; url?: string }
+  | { id: string; kind: "queue"; entityKey: string; job: string };
+
 export type ExecutableRule = {
   id: string;
   executionId: string;
@@ -40,10 +56,12 @@ export type ExecutableRule = {
   condition: string;                    // expressão semântica: "state==active", "role==admin"
   action: ExecutableAction;
   result: string;                       // resumo do efeito
-  rollback?: { action: ExecutableAction; when: string } | null;
+  rollback?: { action: ExecutableAction; when: string; sideEffects?: RuntimeSideEffect[] } | null;
   effects: string[];                    // eventos/automações disparadas em cascata
+  /** Side-effects declarativos (materializados pelo Adapter, decididos pelo Runtime). */
+  sideEffects?: RuntimeSideEffect[];
   // ── rastreabilidade obrigatória ──
-  origin: "master_document";
+  origin: "master_document" | "entity_automation";
   justification: string;
   sourceModule: string;
   sourceFeature: string;
@@ -333,7 +351,7 @@ export function auditBusinessRuleExecution(
     if (!r.event) { findings.push({ code: "MISSING_EVENT", ruleId: r.id, detail: "regra sem evento" }); errors.push(r.id); }
     if (!r.condition) { findings.push({ code: "MISSING_CONDITION", ruleId: r.id, detail: "regra sem condição" }); errors.push(r.id); }
     if (!r.action || !r.action.kind) { findings.push({ code: "MISSING_ACTION", ruleId: r.id, detail: "regra sem ação" }); errors.push(r.id); }
-    if (r.origin !== "master_document" || !r.sourceModule || !r.sourceBusinessRule) {
+    if ((r.origin !== "master_document" && r.origin !== "entity_automation") || !r.sourceModule || !r.sourceBusinessRule) {
       findings.push({ code: "MISSING_ORIGIN", ruleId: r.id, detail: "rastreabilidade incompleta" });
       errors.push(r.id);
     }

@@ -20,8 +20,13 @@ import {
   createBusinessRuntime,
   type BusinessRuntime,
 } from "./business-runtime-engine.server";
-import type { BusinessRuleExecutionOutput } from "./business-rule-execution-engine.server";
+import type {
+  BusinessRuleExecutionOutput,
+  ExecutableRule,
+  RuntimeSideEffect,
+} from "./business-rule-execution-engine.server";
 import type { ProjectedBusinessRulesOutput } from "./executable-rule-projections.server";
+import type { AutomationDef } from "./business-logic/engine";
 
 export type RuntimeSource = "executable_rules" | "legacy";
 
@@ -44,7 +49,13 @@ type SpecShape = {
   __legacy?: boolean;
 };
 
-type CacheEntry = { loaded: LoadedBusinessRuntime; specSignature: string };
+type EntityDefRow = {
+  entity_key: string;
+  module?: string | null;
+  automations: AutomationDef[] | null;
+};
+
+type CacheEntry = { loaded: LoadedBusinessRuntime; specSignature: string; defsSignature: string };
 
 const CACHE = new Map<string, CacheEntry>();
 const TTL_MS = 60_000;
@@ -139,14 +150,105 @@ function validateSpecOrThrow(
   return { mode: "legacy", legacy: true };
 }
 
+/**
+ * Sintetiza ExecutableRule[] a partir das automações persistidas em
+ * `saas_entity_defs`. Esta é a projeção materializada de regras de
+ * ciclo-de-vida de entidades (create/update/delete). O banco é apenas
+ * fonte de persistência — as regras vivem no Runtime.
+ */
+function synthesizeEntityLifecycleRules(defs: EntityDefRow[]): ExecutableRule[] {
+  const rules: ExecutableRule[] = [];
+  for (const d of defs) {
+    const entityKey = d.entity_key;
+    const module = d.module ?? entityKey;
+    const automations = (d.automations ?? []) as AutomationDef[];
+    for (const auto of automations) {
+      const evt = auto.on === "create" ? "EntityCreated" : auto.on === "update" ? "EntityUpdated" : "EntityDeleted";
+      const sideEffects: RuntimeSideEffect[] = [];
+      auto.effects.forEach((eff, i) => {
+        const id = `sfx_${entityKey}_${auto.on}_${eff.kind}_${i}`;
+        if (eff.kind === "record_finance") {
+          sideEffects.push({ id, kind: "record_finance", entityKey, direction: eff.direction, amountField: eff.amountField, descField: eff.descField });
+        } else if (eff.kind === "adjust_stock") {
+          sideEffects.push({ id, kind: "adjust_stock", entityKey, targetEntity: eff.entity, delta: eff.delta, sourceField: eff.sourceField, qtyField: eff.qtyField });
+        } else if (eff.kind === "refresh_kpi") {
+          sideEffects.push({ id, kind: "refresh_kpi", entityKey, kpi: eff.kpi });
+        } else if (eff.kind === "generate_image") {
+          sideEffects.push({ id, kind: "generate_image", entityKey, targetField: eff.targetField });
+        } else if (eff.kind === "append_history") {
+          sideEffects.push({ id, kind: "append_history", entityKey, targetEntity: eff.entity, refField: eff.refField });
+        }
+      });
+      if (!sideEffects.length) continue;
+      const ruleId = `br_entauto_${entityKey}_${auto.on}`;
+      rules.push({
+        id: ruleId,
+        executionId: `exec_entauto_${entityKey}_${auto.on}`,
+        kind: "automation",
+        event: evt,
+        condition: `entity==${entityKey}`,
+        action: { kind: "run_automation", label: `${entityKey}.${auto.on}` },
+        result: `run(${entityKey}.${auto.on})`,
+        rollback: null,
+        effects: [],
+        sideEffects,
+        origin: "entity_automation",
+        justification: `Automação materializada de saas_entity_defs.${entityKey}.${auto.on}`,
+        sourceModule: entityKey,
+        sourceFeature: module,
+        sourceBusinessRule: `entity_automation:${entityKey}:${auto.on}`,
+        sourceEvent: evt,
+      });
+    }
+  }
+  return rules;
+}
+
+function defsSignatureOf(defs: EntityDefRow[]): string {
+  if (!defs.length) return "defs:0";
+  const key = defs
+    .map((d) => `${d.entity_key}:${(d.automations ?? []).length}`)
+    .sort()
+    .join("|");
+  let h = 7;
+  for (let i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+  return `defs:${defs.length}:${h.toString(16)}`;
+}
+
 function buildLoaded(
   projectId: string,
   spec: SpecShape,
   mode: RuntimeSource,
   legacy: boolean,
+  entityRules: ExecutableRule[],
 ): LoadedBusinessRuntime {
+  // Mescla ExecutableRule[] originais + rules sintetizadas de entity_defs.
+  // Preserva a `signature` original (projection check permanece válido).
+  const mergedExec: BusinessRuleExecutionOutput | null = spec.executableRules
+    ? { ...spec.executableRules, rules: [...spec.executableRules.rules, ...entityRules] }
+    : entityRules.length
+      ? {
+          rules: entityRules,
+          byModule: entityRules.reduce<Record<string, number>>((acc, r) => {
+            acc[r.sourceModule] = (acc[r.sourceModule] ?? 0) + 1;
+            return acc;
+          }, {}),
+          coverage: {
+            total: entityRules.length,
+            transitions: 0,
+            validations: 0,
+            policies: 0,
+            events: 0,
+            automations: entityRules.length,
+            permissions: 0,
+            withRollback: 0,
+          },
+          signature: `runtime:legacy_entity_auto_${entityRules.length}`,
+        }
+      : null;
+
   const runtime = createBusinessRuntime({
-    executableRules: spec.executableRules ?? null,
+    executableRules: mergedExec,
     businessRules: spec.businessRules ?? null,
     __legacy: legacy,
   });
@@ -164,8 +266,21 @@ function buildLoaded(
   };
 }
 
+async function loadEntityDefs(
+  supabase: SupabaseClient,
+  projectId: string,
+): Promise<EntityDefRow[]> {
+  const { data, error } = await supabase
+    .from("saas_entity_defs")
+    .select("entity_key, module, automations")
+    .eq("project_id", projectId);
+  if (error) return [];
+  return ((data ?? []) as unknown) as EntityDefRow[];
+}
+
 /**
- * Carrega o Runtime autoritativo para um projeto.
+ * Carrega o Runtime autoritativo para um projeto — inclui projeção de
+ * `saas_entity_defs.automations` como ExecutableRule[] adicionais.
  */
 export async function loadBusinessRuntime(input: {
   projectId: string;
@@ -193,22 +308,26 @@ export async function loadBusinessRuntime(input: {
     (data as { legacy_runtime?: boolean }).legacy_runtime === true;
 
   const { mode, legacy } = validateSpecOrThrow(spec, legacyAuthorized);
+  const defs = await loadEntityDefs(supabase, projectId);
+  const entityRules = synthesizeEntityLifecycleRules(defs);
   const sig = signatureOf(spec!);
+  const defsSig = defsSignatureOf(defs);
 
-  if (cached && cached.specSignature === sig) {
+  if (cached && cached.specSignature === sig && cached.defsSignature === defsSig) {
     cached.loaded.createdAt = nowIso();
     return { ...cached.loaded, loadedFrom: "cache" };
   }
 
-  const loaded = buildLoaded(projectId, spec!, mode, legacy);
-  CACHE.set(projectId, { loaded, specSignature: sig });
+  const loaded = buildLoaded(projectId, spec!, mode, legacy, entityRules);
+  CACHE.set(projectId, { loaded, specSignature: sig, defsSignature: defsSig });
   return loaded;
 }
 
 /**
  * Uso interno da pipeline: constrói Runtime a partir de um spec em memória.
  * Mesmas validações da `loadBusinessRuntime`. Requer `legacyAuthorized`
- * explícito quando o spec for legacy.
+ * explícito quando o spec for legacy. Entity automations NÃO são
+ * injetadas aqui (pipeline não executa ciclo de vida).
  */
 export function buildRuntimeFromSpecInMemory(
   projectId: string,
@@ -216,7 +335,7 @@ export function buildRuntimeFromSpecInMemory(
   opts: { legacyAuthorized?: boolean } = {},
 ): LoadedBusinessRuntime {
   const { mode, legacy } = validateSpecOrThrow(spec, opts.legacyAuthorized === true);
-  return buildLoaded(projectId || "in-memory", spec, mode, legacy);
+  return buildLoaded(projectId || "in-memory", spec, mode, legacy, []);
 }
 
 export function invalidateBusinessRuntimeCache(projectId?: string) {

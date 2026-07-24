@@ -16,6 +16,7 @@ import type {
   ExecutableRule,
   ExecutableAction,
   BusinessRuleExecutionOutput,
+  RuntimeSideEffect,
 } from "./business-rule-execution-engine.server";
 import type {
   ProjectedBusinessRulesOutput,
@@ -34,6 +35,40 @@ export type RuntimeTrace = {
   projectionSignature: string;
 };
 
+/**
+ * Side-effect enriquecido com rastreabilidade completa. É o único tipo
+ * que o Adapter tem permissão de materializar. Toda a informação de
+ * origem viaja junto — impossível perder rastreabilidade em execução.
+ */
+export type RuntimeSideEffectExecution = RuntimeSideEffect & {
+  ruleId: string;
+  executionId: string;
+  justification: string;
+  sourceModule: string;
+  sourceFeature: string;
+  projectionSignature: string;
+};
+
+export type RuntimeStateChange = {
+  to: string;
+  from?: string;
+  ruleId: string;
+  executionId: string;
+};
+
+export type RuntimeValidation = {
+  check: string;
+  ruleId: string;
+  executionId: string;
+};
+
+export type RuntimePermission = {
+  action: "allow" | "deny";
+  message?: string;
+  ruleId: string;
+  executionId: string;
+};
+
 export type RuntimeDecision = {
   ok: boolean;
   effect: "allow" | "deny" | "noop";
@@ -44,6 +79,13 @@ export type RuntimeDecision = {
   automations: string[];
   rollbackChain: ExecutableAction[];
   trace: RuntimeTrace[];
+  // ── Bloco B2: superfície completa de execução ──
+  sideEffects: RuntimeSideEffectExecution[];
+  compensationChain: RuntimeSideEffectExecution[];
+  stateChanges: RuntimeStateChange[];
+  validations: RuntimeValidation[];
+  permissions: RuntimePermission[];
+  executionTrace: RuntimeTrace[];
 };
 
 export type RuntimeContext = {
@@ -130,6 +172,12 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
     automations: [],
     rollbackChain: [],
     trace: [],
+    sideEffects: [],
+    compensationChain: [],
+    stateChanges: [],
+    validations: [],
+    permissions: [],
+    executionTrace: [],
   });
 
   const matchesCtx = (r: ExecutableRule, ctx?: RuntimeContext): boolean => {
@@ -147,6 +195,19 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
     return true;
   };
 
+  const enrichSideEffect = (
+    r: ExecutableRule,
+    e: RuntimeSideEffect,
+  ): RuntimeSideEffectExecution => ({
+    ...e,
+    ruleId: r.id,
+    executionId: r.executionId,
+    justification: r.justification,
+    sourceModule: r.sourceModule,
+    sourceFeature: r.sourceFeature,
+    projectionSignature: signature,
+  });
+
   const decide = (
     matched: ExecutableRule[],
     fallbackEffect: "allow" | "noop" = "noop",
@@ -158,29 +219,44 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
     const automations: string[] = [];
     const rollbackChain: ExecutableAction[] = [];
     const trace: RuntimeTrace[] = [];
+    const sideEffects: RuntimeSideEffectExecution[] = [];
+    const compensationChain: RuntimeSideEffectExecution[] = [];
+    const stateChanges: RuntimeStateChange[] = [];
+    const validations: RuntimeValidation[] = [];
+    const permissions: RuntimePermission[] = [];
     let effect: RuntimeDecision["effect"] = fallbackEffect;
     let message: string | undefined;
 
     for (const r of matched) {
       actions.push(r.action);
       trace.push(traceOf(r));
-      if (r.rollback) rollbackChain.push(r.rollback.action);
+      if (r.rollback) {
+        rollbackChain.push(r.rollback.action);
+        for (const e of r.rollback.sideEffects ?? []) compensationChain.push(enrichSideEffect(r, e));
+      }
+      for (const e of r.sideEffects ?? []) sideEffects.push(enrichSideEffect(r, e));
       switch (r.action.kind) {
         case "allow":
           if (effect !== "deny") effect = "allow";
+          permissions.push({ action: "allow", ruleId: r.id, executionId: r.executionId });
           break;
         case "deny":
           effect = "deny";
           message = r.action.message;
+          permissions.push({ action: "deny", message: r.action.message, ruleId: r.id, executionId: r.executionId });
           break;
         case "set_state":
           transitions.push({ to: r.action.to });
+          stateChanges.push({ to: r.action.to, ruleId: r.id, executionId: r.executionId });
           break;
         case "emit_event":
           emitted.push(r.action.name);
           break;
         case "run_automation":
           automations.push(r.action.label);
+          break;
+        case "validate":
+          validations.push({ check: r.action.check, ruleId: r.id, executionId: r.executionId });
           break;
         default:
           break;
@@ -200,6 +276,12 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
       automations,
       rollbackChain,
       trace,
+      sideEffects,
+      compensationChain,
+      stateChanges,
+      validations,
+      permissions,
+      executionTrace: trace,
     };
   };
 

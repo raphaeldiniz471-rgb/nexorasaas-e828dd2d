@@ -381,6 +381,12 @@ export function regenerateLayers(
 
   if (layers.includes("database") && out.architecture && out.features && out.business) {
     out.database = buildDatabaseManifest(md, out.architecture, out.features, out.business);
+    out.databaseSource = out.database.builtFrom;
+    const { assertDatabaseSingleSource } = await import("./database-single-source-gate.server");
+    assertDatabaseSingleSource(
+      { database: out.database, executableRules: out.executableRules ?? null, businessRules: out.business as never, databaseSource: out.databaseSource },
+      "living_project.database",
+    );
   }
   if (layers.includes("frontend") && out.architecture && out.features) {
     out.frontend = buildFrontendManifest(md, out.architecture, out.features, out.business ?? null, out.database ?? null);

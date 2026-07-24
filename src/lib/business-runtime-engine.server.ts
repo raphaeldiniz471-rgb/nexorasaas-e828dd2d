@@ -530,9 +530,20 @@ export function traceEntryToRuntimeTrace(
 ): RuntimeTrace {
   return {
     executionId: entry.executionId,
+    runtimeId: `rt_${signature}`,
+    ruleId: entry.ruleId,
     sourceExecutableRule: entry.ruleId,
     sourceBusinessRule: entry.sourceBusinessRule,
+    sourceModule: "",
+    sourceFeature: "",
+    sourceEvent: "",
+    origin: "master_document",
     justification: entry.justification,
     projectionSignature: signature,
+    executionSignature: signature,
+    timestamp: new Date().toISOString(),
+    action: { kind: "allow" },
+    decision: "noop",
+    executionResult: entry.justification,
   };
 }

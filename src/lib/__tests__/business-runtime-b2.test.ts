@@ -64,7 +64,7 @@ test("RuntimeDecision inclui stateChanges/validations/permissions", () => {
     },
     businessRules: null,
   });
-  const d = rt.emit("EntityCreated", { moduleId: "pedido" });
+  const d = rt.evaluate("EntityCreated", { moduleId: "pedido" });
   expect(d.stateChanges.length).toBe(1);
   expect(d.stateChanges[0].to).toBe("paid");
   expect(d.validations.length).toBe(1);

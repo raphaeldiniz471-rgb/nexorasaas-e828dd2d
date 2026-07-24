@@ -155,6 +155,17 @@ function scanFile(file: string, src: string): AuthorityFinding[] {
     push("RUNTIME_BYPASS_DETECTED", "marcador BUSINESS_RUNTIME_BYPASS presente");
   }
 
+  // 7) API legada `dispatchBusinessEvent` — removida em Bloco 5.
+  if (/\bdispatchBusinessEvent\b/.test(src) && file !== "src/lib/business-runtime-authority-gate.server.ts") {
+    push("LEGACY_DISPATCH_BUSINESS_EVENT", "dispatchBusinessEvent foi substituído por runtimeExecuteEntityLifecycle");
+  }
+
+  // 8) Adapter de ciclo de vida só pode ser invocado pelo runtime/host.
+  if (/\bruntimeExecuteEntityLifecycle\s*\(/.test(src) && !ADAPTER_CALLER_WHITELIST.has(file)) {
+    push("ADAPTER_INVOKED_OUTSIDE_RUNTIME", "runtimeExecuteEntityLifecycle chamado fora do host autorizado");
+  }
+
+
   return findings;
 }
 

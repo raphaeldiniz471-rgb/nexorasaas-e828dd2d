@@ -245,6 +245,7 @@ export function auditBusinessRuntimeAuthority(): AuthorityAudit {
     if (!/\.(ts|tsx)$/.test(f)) continue;
     // Ignora arquivos gerados
     if (f.includes("routeTree.gen") || f.includes("integrations/supabase/types")) continue;
+    if (f.includes("/__tests__/") || f.endsWith(".test.ts") || f.endsWith(".test.tsx")) continue;
     findings.push(...scanFile(f, sources[f]));
   }
   return {

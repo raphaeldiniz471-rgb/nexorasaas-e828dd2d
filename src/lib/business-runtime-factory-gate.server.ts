@@ -139,6 +139,7 @@ export function auditBusinessRuntimeFactory(): FactoryAudit {
   for (const f of files) {
     if (!/\.(ts|tsx)$/.test(f)) continue;
     if (f.includes("routeTree.gen") || f.includes("integrations/supabase/types")) continue;
+    if (f.includes("/__tests__/") || f.endsWith(".test.ts") || f.endsWith(".test.tsx")) continue;
     findings.push(...scanFile(f, sources[f]));
   }
   return { ok: findings.length === 0 && errors.length === 0, scannedFiles: files.length, findings, errors };

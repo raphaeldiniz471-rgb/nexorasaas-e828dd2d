@@ -67,6 +67,7 @@ export type SaasAgentName =
   | "database_single_source_gate"
   | "frontend_single_source_gate"
   | "business_runtime_authority"
+  | "business_runtime_factory"
   | "originality";
 
 export type SaasAgentReport = {
@@ -545,6 +546,39 @@ export async function runSaasPipeline(
   } catch (e) {
     reports.push({ agent: "business_runtime_authority", ok: false, notes: [`authority_gate_failed: ${(e as Error).message}`] });
   }
+
+  // Business Runtime Factory — bloqueia construção direta e Runtime vazio.
+  try {
+    const { auditBusinessRuntimeFactory } = await import("./business-runtime-factory-gate.server");
+    const factory = auditBusinessRuntimeFactory();
+    (specIn as { businessRuntimeFactory?: unknown }).businessRuntimeFactory = factory;
+    reports.push({
+      agent: "business_runtime_factory",
+      ok: factory.ok,
+      notes: [
+        `scanned=${factory.scannedFiles}`,
+        `findings=${factory.findings.length}`,
+        ...factory.findings.slice(0, 6).map((f) => `${f.code} @ ${f.file}: ${f.evidence}`),
+        ...factory.errors,
+      ],
+      meta: factory,
+    });
+    if (!factory.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "BUSINESS_RUNTIME_FACTORY_VIOLATION",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: factory.findings.map((f) => `${f.code}:${f.file}`) },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "business_runtime_factory", ok: false, notes: [`factory_gate_failed: ${(e as Error).message}`] });
+  }
+
 
   // Enforcement por-agente. Cada downstream valida a fonte antes de executar.
   const stageGuard = (stage: string): boolean => {

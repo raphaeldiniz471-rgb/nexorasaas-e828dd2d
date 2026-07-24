@@ -150,6 +150,7 @@ export type Database = {
           current_version_id: string | null
           id: string
           is_archived: boolean
+          legacy_runtime: boolean
           name: string
           needs_revalidation: boolean
           preview_token: string
@@ -163,6 +164,7 @@ export type Database = {
           current_version_id?: string | null
           id?: string
           is_archived?: boolean
+          legacy_runtime?: boolean
           name?: string
           needs_revalidation?: boolean
           preview_token?: string
@@ -176,6 +178,7 @@ export type Database = {
           current_version_id?: string | null
           id?: string
           is_archived?: boolean
+          legacy_runtime?: boolean
           name?: string
           needs_revalidation?: boolean
           preview_token?: string

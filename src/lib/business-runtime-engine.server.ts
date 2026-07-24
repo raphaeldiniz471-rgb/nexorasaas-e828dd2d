@@ -324,7 +324,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
             r.sourceEvent === event ||
             (event && r.event?.endsWith(`.${event}`))),
       );
-      return decide(matched);
+      return decide(matched, "noop", ctx);
     },
     canPerform(action, ctx) {
       const matched = rules.filter((r) => {
@@ -341,7 +341,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
           ? { ...empty(), ok: false, effect: "deny", message: "not permitted" }
           : { ...empty(), effect: "allow", ok: true };
       }
-      return decide(matched, "allow");
+      return decide(matched, "allow", ctx);
     },
     transitionState(from, to, ctx) {
       const matched = rules.filter(
@@ -359,7 +359,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
           message: `transition ${from}->${to} não declarada`,
         };
       }
-      return decide(matched);
+      return decide(matched, "noop", ctx);
     },
     emit(event, ctx) {
       const matched = rules.filter(
@@ -368,7 +368,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
           (r.kind === "event" || r.kind === "automation") &&
           (r.event === event || r.sourceEvent === event),
       );
-      return decide(matched);
+      return decide(matched, "noop", ctx);
     },
     runAutomation(label, ctx) {
       const matched = rules.filter(
@@ -378,7 +378,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
           r.action.kind === "run_automation" &&
           r.action.label === label,
       );
-      return decide(matched);
+      return decide(matched, "noop", ctx);
     },
     rulesForModule(moduleId) {
       return byModule.get(moduleId) ?? [];

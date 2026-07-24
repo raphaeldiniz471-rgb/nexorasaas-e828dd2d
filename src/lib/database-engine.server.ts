@@ -198,6 +198,7 @@ function buildTable(
   entity: ArchitectEntity | null,
   manifest: BusinessManifest | undefined,
   roles: string[],
+  trace?: DbTrace,
 ): DbTable {
   const tableName = slug(singular(moduleName));
   const primaryRole = roles[0] ?? "admin";

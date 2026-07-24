@@ -64,7 +64,7 @@ export type ExecutableRule = {
   /** Side-effects declarativos (materializados pelo Adapter, decididos pelo Runtime). */
   sideEffects?: RuntimeSideEffect[];
   // ── rastreabilidade obrigatória ──
-  origin: "master_document" | "entity_automation";
+  origin: "master_document" | "entity_automation" | "platform_synth";
   justification: string;
   sourceModule: string;
   sourceFeature: string;

@@ -42,7 +42,10 @@ export type AuthorityAudit = {
   scannedFiles: number;
   findings: AuthorityFinding[];
   errors: string[];
+  /** true quando a análise estática não pôde rodar (runtime sem Vite glob). */
+  unavailable?: boolean;
 };
+
 
 // Arquivos que PODEM tocar o manifesto bruto ou compor regras — não
 // executam decisões, apenas transformam artefatos.

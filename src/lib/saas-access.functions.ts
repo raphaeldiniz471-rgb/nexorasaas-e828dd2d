@@ -25,7 +25,11 @@ import {
 
 /** Decisão de permissão SEMPRE pelo avaliador do Runtime. */
 function assertPermission(access: SaasAccess, action: string, moduleId?: string) {
-  const decision = evaluatePermissionMap(access.permissions, moduleId, action);
+  const decision = evaluatePermissionMap(
+    access.permissions as unknown as Record<string, { read?: boolean; write?: boolean; delete?: boolean }>,
+    moduleId,
+    action,
+  );
   if (!decision.allowed) throw new SaasAccessError("PERMISSION_DENIED", decision.reason ?? action);
 }
 
@@ -92,7 +96,7 @@ export const inviteSaasMember = createServerFn({ method: "POST" })
       role: data.role,
       invitedBy: access.saasUserId,
     });
-    return { ok: true as const, invitation, token };
+    return { ok: true as const, invitation: invitation as { id: string; email: string; role: string; status: string; expires_at: string; created_at: string }, token };
   });
 
 export const resendSaasInvite = createServerFn({ method: "POST" })

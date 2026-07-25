@@ -207,7 +207,10 @@ export async function createInvitation(args: {
     .select("id, email, role, status, expires_at, created_at, tenant_id")
     .maybeSingle();
   if (error || !data) throw new SaasAccessError("INVITE_FAILED", error?.message ?? "insert vazio");
-  return { invitation: data as Record<string, unknown>, token };
+  return {
+    invitation: data as { id: string; email: string; role: string; status: string; expires_at: string; created_at: string; tenant_id: string },
+    token,
+  };
 }
 
 export async function refreshInvitation(args: { supabase: Supa; tenantId: string; invitationId: string }) {

@@ -16,6 +16,13 @@ import type {
   RuntimeTrace,
   RuntimeSideEffectExecution,
 } from "../business-runtime-engine.server";
+import {
+  executeRuntimeDecision,
+  buildCompensation,
+  type MaterializeResult,
+  type RollbackReport,
+  type RuntimeCompensation,
+} from "../business-runtime-rollback-engine.server";
 
 export type EntityLifecycleEvent =
   | "EntityCreated"
@@ -71,12 +78,14 @@ export type EntityLifecycleResult = {
 /**
  * Único ponto de entrada permitido para materializar side-effects
  * declarados pelo Runtime. Toda invocação é mediada pelo Business
- * Runtime Engine (autoridade única de comportamento).
+ * Runtime Engine (autoridade única de comportamento) e canalizada pelo
+ * Rollback & Compensation Engine (B6.3) — falhas parciais são revertidas
+ * automaticamente via cadeia LIFO de compensações.
  */
 export async function runtimeExecuteEntityLifecycle(
   runtime: BusinessRuntime,
   input: EntityLifecycleInput,
-): Promise<EntityLifecycleResult> {
+): Promise<EntityLifecycleResult & { rollback: RollbackReport }> {
   const { supabase, projectId, ownerId, entityKey, recordId, data, previousData } = input;
   const { canonical, op } = normalizeEvent(input.event);
 
@@ -91,8 +100,7 @@ export async function runtimeExecuteEntityLifecycle(
     previousStatus = (cur as { status?: string } | null)?.status ?? undefined;
   }
 
-  // 1) Runtime é a ÚNICA autoridade. Decision carrega side-effects,
-  //    stateChanges, validations, permissions, compensationChain.
+  // 1) Runtime é a ÚNICA autoridade.
   const decision = runtime.emit(canonical, {
     moduleId: entityKey,
     entity: entityKey,
@@ -108,12 +116,21 @@ export async function runtimeExecuteEntityLifecycle(
       trace: decision.trace,
       executionSignature: runtime.signature,
       runtimeEffect: "deny",
+      rollback: {
+        ok: true,
+        materializedEffectIds: [],
+        materializedStateChangeIds: [],
+        compensationsExecuted: [],
+        compensationsFailed: [],
+        timestamp: new Date().toISOString(),
+      },
     };
   }
 
   const effects: EntityLifecycleEffectRecord[] = [];
   const kpisToRefresh = new Set<string>();
-  const sideSource: Record<string, unknown> = (op === "delete" ? (previousData ?? data) : data) ?? {};
+  const sideSource: Record<string, unknown> =
+    (op === "delete" ? (previousData ?? data) : data) ?? {};
 
   const record = (eff: RuntimeSideEffectExecution, detail: Record<string, unknown>) => {
     effects.push({
@@ -126,51 +143,80 @@ export async function runtimeExecuteEntityLifecycle(
     });
   };
 
-  // 2) Materializa EXATAMENTE o que a RuntimeDecision determinou.
-  for (const eff of decision.sideEffects) {
-    try {
+  const runtimeMeta = (eff: RuntimeSideEffectExecution) => ({
+    sideEffectId: eff.sideEffectId,
+    ruleId: eff.ruleId,
+    executionId: eff.executionId,
+    sourceExecutableRule: eff.ruleId,
+    justification: eff.justification,
+    projectionSignature: eff.projectionSignature,
+    adapter: eff.adapter,
+  });
+
+  // 2) Materializa via Rollback Engine — cada side-effect devolve compensação.
+  const rollback = await executeRuntimeDecision({
+    decision,
+    materializeSideEffect: async (eff): Promise<MaterializeResult> => {
       if (eff.kind === "refresh_kpi") {
         kpisToRefresh.add(eff.kpi);
         record(eff, { kpi: eff.kpi });
-        eff.persisted = true;
-        continue;
+        return { applied: true, compensation: null };
       }
 
       if (eff.kind === "record_finance") {
         const amount = Number(sideSource?.[eff.amountField] ?? 0);
-        if (amount > 0) {
-          await supabase.from("saas_records").insert({
-            project_id: projectId,
-            owner_id: ownerId,
-            entity_key: "movimento_financeiro",
-            status: "confirmed",
-            data: {
-              direcao: eff.direction,
-              valor: op === "delete" ? -amount : amount,
-              descricao: String(sideSource?.[eff.descField ?? "nome"] ?? entityKey),
-              origem_entidade: entityKey,
-              origem_id: recordId,
-              origem_evento: canonical,
-              __runtime: {
-                sideEffectId: eff.sideEffectId,
-                ruleId: eff.ruleId,
-                executionId: eff.executionId,
-                sourceExecutableRule: eff.ruleId,
-                justification: eff.justification,
-                projectionSignature: eff.projectionSignature,
-                adapter: eff.adapter,
+        if (!(amount > 0)) return { applied: false, compensation: null };
+        const insertRow = {
+          project_id: projectId,
+          owner_id: ownerId,
+          entity_key: "movimento_financeiro",
+          status: "confirmed",
+          data: {
+            direcao: eff.direction,
+            valor: op === "delete" ? -amount : amount,
+            descricao: String(sideSource?.[eff.descField ?? "nome"] ?? entityKey),
+            origem_entidade: entityKey,
+            origem_id: recordId,
+            origem_evento: canonical,
+            __runtime: runtimeMeta(eff),
+          },
+          search_text: `financeiro ${entityKey} ${amount}`,
+        };
+        const { data: inserted, error } = await supabase
+          .from("saas_records")
+          .insert(insertRow as never)
+          .select("id")
+          .single();
+        if (error) throw new Error(error.message);
+        const insertedId = (inserted as { id?: string } | null)?.id;
+        record(eff, { amount, direction: eff.direction, op, insertedId });
+        const comp: RuntimeCompensation | null = insertedId
+          ? buildCompensation({
+              originalEffectId: eff.sideEffectId,
+              ruleId: eff.ruleId,
+              executionId: eff.executionId,
+              justification: `revert record_finance insert ${insertedId}`,
+              rollbackAction: "delete_inserted_row",
+              rollbackPayload: { table: "saas_records", id: insertedId },
+              scope: "side_effect",
+              execute: async () => {
+                const { error: e2 } = await supabase
+                  .from("saas_records")
+                  .delete()
+                  .eq("id", insertedId);
+                if (e2) throw new Error(e2.message);
               },
-            },
-            search_text: `financeiro ${entityKey} ${amount}`,
-          } as never);
-          record(eff, { amount, direction: eff.direction, op });
-          eff.persisted = true;
-        }
-        continue;
+            })
+          : null;
+        return { applied: true, compensation: comp };
       }
 
       if (eff.kind === "adjust_stock") {
-        const itens = ((sideSource?.[eff.sourceField] ?? []) as Array<{ ref?: string; qty?: number }>);
+        const itens = (sideSource?.[eff.sourceField] ?? []) as Array<{
+          ref?: string;
+          qty?: number;
+        }>;
+        const reverts: Array<{ id: string; prev: number }> = [];
         for (const it of Array.isArray(itens) ? itens : []) {
           if (!it.ref) continue;
           const { data: target } = await supabase
@@ -180,62 +226,99 @@ export async function runtimeExecuteEntityLifecycle(
             .eq("entity_key", eff.targetEntity)
             .eq("id", it.ref)
             .maybeSingle();
-          if (target) {
-            const current = Number((target.data as Record<string, unknown>)?.estoque ?? 0);
-            const q = Number(it.qty ?? 1);
-            const next = eff.delta === "decrement" ? current - q : current + q;
-            await supabase
-              .from("saas_records")
-              .update({ data: { ...(target.data as object), estoque: next } as never })
-              .eq("id", target.id);
-          }
+          if (!target) continue;
+          const current = Number((target.data as Record<string, unknown>)?.estoque ?? 0);
+          const q = Number(it.qty ?? 1);
+          const next = eff.delta === "decrement" ? current - q : current + q;
+          const { error: e3 } = await supabase
+            .from("saas_records")
+            .update({ data: { ...(target.data as object), estoque: next } as never })
+            .eq("id", target.id);
+          if (e3) throw new Error(e3.message);
+          reverts.push({ id: target.id as string, prev: current });
         }
-        record(eff, { entity: eff.targetEntity, delta: eff.delta });
-        eff.persisted = true;
-        continue;
+        record(eff, { entity: eff.targetEntity, delta: eff.delta, count: reverts.length });
+        const comp = reverts.length
+          ? buildCompensation({
+              originalEffectId: eff.sideEffectId,
+              ruleId: eff.ruleId,
+              executionId: eff.executionId,
+              justification: `revert adjust_stock ${reverts.length}`,
+              rollbackAction: "revert_stock",
+              rollbackPayload: { reverts },
+              scope: "side_effect",
+              execute: async () => {
+                for (const r of reverts) {
+                  const { data: cur } = await supabase
+                    .from("saas_records")
+                    .select("data")
+                    .eq("id", r.id)
+                    .maybeSingle();
+                  if (!cur) continue;
+                  await supabase
+                    .from("saas_records")
+                    .update({
+                      data: { ...(cur.data as object), estoque: r.prev } as never,
+                    })
+                    .eq("id", r.id);
+                }
+              },
+            })
+          : null;
+        return { applied: true, compensation: comp };
       }
 
       if (eff.kind === "append_history") {
         record(eff, { entity: eff.targetEntity, refField: eff.refField });
-        eff.persisted = true;
-        continue;
+        return { applied: true, compensation: null };
       }
 
       if (eff.kind === "generate_image") {
         record(eff, { targetField: eff.targetField });
-        eff.persisted = true;
-        continue;
+        return { applied: true, compensation: null };
       }
 
-      // notify / webhook / queue: apenas registram o intent (execução
-      // física fica a cargo de adaptadores externos — cada um recebe
-      // a RuntimeDecision, nunca decide por si).
+      // notify / webhook / queue / platform_op: apenas registram intent.
       record(eff, { intent: eff.kind });
-      eff.persisted = true;
-    } catch (e) {
-      console.warn("[runtime-adapter] side-effect failed", (e as Error).message);
-    }
-  }
-
-  // 2b) Aplica EXATAMENTE as mudanças de estado que a RuntimeDecision
-  //     determinou. O Adapter jamais decide `status`: apenas materializa
-  //     `decision.stateChanges` originadas de ExecutableRule[].
-  for (const ch of decision.stateChanges) {
-    try {
+      return { applied: true, compensation: null };
+    },
+    materializeStateChange: async (ch) => {
       const targetId = ch.recordId ?? recordId ?? null;
-      if (!targetId || ch.field !== "status") continue;
-      await supabase
+      if (!targetId || ch.field !== "status") return null;
+      // Captura valor atual real antes de mudar (compensação precisa).
+      const { data: cur } = await supabase
+        .from("saas_records")
+        .select("status")
+        .eq("id", targetId)
+        .maybeSingle();
+      const prev = (cur as { status?: string } | null)?.status ?? ch.previousValue ?? null;
+      const { error } = await supabase
         .from("saas_records")
         .update({ status: ch.nextValue } as never)
         .eq("id", targetId)
         .eq("project_id", projectId);
-    } catch (e) {
-      console.warn("[runtime-adapter] state-change failed", (e as Error).message);
-    }
-  }
+      if (error) throw new Error(error.message);
+      return buildCompensation({
+        originalEffectId: `${ch.ruleId}:${targetId}:${ch.field}`,
+        ruleId: ch.ruleId,
+        executionId: ch.executionId,
+        justification: `revert state ${ch.nextValue}→${prev ?? "null"}`,
+        rollbackAction: "revert_state",
+        rollbackPayload: { table: "saas_records", id: targetId, field: ch.field, prev },
+        scope: "state_change",
+        execute: async () => {
+          const { error: e2 } = await supabase
+            .from("saas_records")
+            .update({ status: prev } as never)
+            .eq("id", targetId)
+            .eq("project_id", projectId);
+          if (e2) throw new Error(e2.message);
+        },
+      });
+    },
+  });
 
-
-  // 3) Persiste trilha COMPLETA de execução (Bloco B5 — rastreabilidade total).
+  // 3) Persiste trilha COMPLETA de execução (B5) + rollback report (B6.3).
   await supabase.from("saas_events").insert({
     project_id: projectId,
     owner_id: ownerId,
@@ -258,10 +341,20 @@ export async function runtimeExecuteEntityLifecycle(
         validations: decision.validations,
         permissions: decision.permissions,
         compensationChain: decision.compensationChain,
+        rollback,
       },
     } as never,
     effects: effects as never,
   } as never);
+
+  // Se o rollback não foi bem-sucedido, propaga a falha — nenhuma execução
+  // parcial silenciosa (mesmo com compensações aplicadas, o consumidor
+  // precisa saber que a operação lógica falhou).
+  if (!rollback.ok) {
+    throw new Error(
+      `RUNTIME_EXECUTION_FAILED:${rollback.failedStage}:${rollback.failedEffectId}: ${rollback.failureMessage}`,
+    );
+  }
 
   return {
     event: canonical,
@@ -270,6 +363,7 @@ export async function runtimeExecuteEntityLifecycle(
     trace: decision.trace,
     executionSignature: runtime.signature,
     runtimeEffect: decision.effect,
+    rollback,
   };
 }
 

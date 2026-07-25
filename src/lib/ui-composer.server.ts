@@ -626,7 +626,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     // REALOCADA para a próxima seção livre (nunca descartada, para manter as
     // 3 zonas visuais: hero / meio / final).
     const hasImg = (s?: Section) => Boolean((s as { props?: { image?: unknown } } | undefined)?.props?.image);
-    const full = [hero, ...body];
+    const full = [hero, ...body, ctaSec];
     for (let i = 1; i < full.length; i++) {
       if (!hasImg(full[i]) || !hasImg(full[i - 1])) continue;
       const p = { ...(full[i] as { props?: Record<string, unknown> }).props };
@@ -641,7 +641,8 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
         } as Section;
       }
     }
-    const bodyRhythm = full.slice(1);
+    const bodyRhythm = full.slice(1, -1);
+    const ctaFinal = full[full.length - 1];
 
 
     const withArch = (s: Section, i: number): Section => ({
@@ -654,7 +655,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     }) as Section;
 
     const footer = { kind: "footer", title: "", props: { variant: arch.footer } } as Section;
-    return [hero, ...bodyRhythm, ctaSec, footer].map(withArch);
+    return [full[0], ...bodyRhythm, ctaFinal, footer].map(withArch);
   }
   if (t === "auth" || /^(signup|login|cadastro|entrar|recuperar-senha|reset)$/.test(slug))
     return [

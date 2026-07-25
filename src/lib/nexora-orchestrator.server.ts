@@ -72,6 +72,7 @@ export type MasterComplianceCheck = {
     | "adapter_authority"
     | "rollback_authority"
     | "api_route_runtime_authority"
+    | "tenant_isolation"
     | "production_ready";
   label: string;
   ok: boolean;

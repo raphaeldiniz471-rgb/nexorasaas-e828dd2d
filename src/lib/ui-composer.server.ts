@@ -183,7 +183,7 @@ function applyRoleExperiences(
     const dashSlug = `${roleSlug}/dashboard`;
     if (!bySlug.has(norm(dashSlug))) {
       const dashSections = m.dashboard && (m.dashboard.widgets?.length ?? 0) > 0
-        ? dashboardFromManifest(m.dashboard, null, entities)
+        ? dashboardFromManifest(m.dashboard, null, entities, `role:${roleSlug}`)
         : [];
       const dashPage: BlueprintPage = {
         slug: dashSlug,
@@ -553,10 +553,10 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     // Sem manifest, fallback é derivado do contexto real (módulos + entidades),
     // nunca de templates fixos por categoria ou de niche.dashboardMetrics.
     if (frontendDashboard && (frontendDashboard.widgets?.length ?? 0) > 0) {
-      return dashboardFromManifest(frontendDashboard, niche ?? null, entities);
+      return dashboardFromManifest(frontendDashboard, niche ?? null, entities, seed);
     }
     void category;
-    return dashboardFromContext(entities, modules, niche);
+    return dashboardFromContext(entities, modules, niche, seed);
   }
 
   if (t === "list" || slug === "notifications" || slug === "notificacoes")

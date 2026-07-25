@@ -32,6 +32,8 @@ import { buildFeatureModules, auditFeatureEngine, type FeatureEngineOutput } fro
 import { buildBusinessManifests, auditBusinessRules, type BusinessRulesOutput } from "./business-rules-engine.server";
 import { buildExecutableRules, auditBusinessRuleExecution, type BusinessRuleExecutionOutput } from "./business-rule-execution-engine.server";
 import { buildDatabaseManifest, auditDatabaseManifest, type DatabaseManifest } from "./database-engine.server";
+import { buildMaterializationPlan } from "./saas-migration-engine.server";
+import { auditMaterializationPlan, type MaterializationFinding } from "./artifact-materialization-gate.server";
 import { buildFrontendManifest, auditFrontendManifest, type FrontendManifest } from "./frontend-engine.server";
 import { buildAIOrchestrationManifest, auditAIOrchestration, type AIOrchestrationManifest } from "./ai-orchestration-engine.server";
 import { buildRoleExperienceManifests, auditRoleExperienceManifests, type RoleExperienceManifest } from "./role-experience-engine.server";
@@ -995,6 +997,30 @@ export async function runSaasPipeline(
           ...dbAudit.warnings.slice(0, 2),
         ],
         meta: { audit: dbAudit, scalability: databaseManifest.scalability, builtFrom: databaseManifest.builtFrom },
+      });
+
+      // C4 — Execution Safety Gate: valida o plano físico ANTES de qualquer
+      // materialização real (a execução em si é disparada na publicação).
+      const materializationPlan = buildMaterializationPlan({
+        projectId: (specIn as { projectId?: string }).projectId ?? "00000000-0000-0000-0000-000000000000",
+        manifest: databaseManifest,
+      });
+      const materializationGate = auditMaterializationPlan({ plan: materializationPlan, manifest: databaseManifest });
+      (specIn as { materialization?: unknown }).materialization = {
+        tablePrefix: materializationPlan.tablePrefix,
+        migrationHash: materializationPlan.migrationHash,
+        tableMap: materializationPlan.tableMap,
+        statements: materializationPlan.statements.length,
+        gate: materializationGate,
+      };
+      reports.push({
+        agent: "artifact_materialization_gate" as SaasAgentName,
+        ok: materializationGate.ok,
+        notes: [
+          `hash=${materializationPlan.migrationHash} tabelas=${Object.keys(materializationPlan.tableMap).length}`,
+          ...materializationGate.findings.slice(0, 5).map((f: MaterializationFinding) => `${f.code}${f.table ? `(${f.table})` : ""}: ${f.detail}`),
+        ],
+        meta: { answers: materializationGate.answers },
       });
     } catch (e) {
       reports.push({ agent: "database_engine", ok: false, notes: [`database_engine_failed: ${(e as Error).message}`] });

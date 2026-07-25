@@ -61,6 +61,7 @@ export type MasterComplianceCheck = {
     | "originality_ok"
     | "master_document_respected"
     | "zero_fake_data"
+    | "artifact_materialization"
     | "database_single_source"
     | "role_experience_ok"
     | "business_runtime_authority"
@@ -230,7 +231,10 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const saasIdentityOk = saasIdentity ? saasIdentity.ok !== false : false;
   const prodReadiness = (spec as { productionReadiness?: { ok?: boolean; findings?: Array<{ code: string; file: string; evidence: string }> } }).productionReadiness;
   const prodReadinessOk = prodReadiness ? prodReadiness.ok !== false : false;
-  const productionOk = outcome.status === "APPROVED" && saasIdentityOk && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && cacheConsOk && adapterAuthOk && rollbackAuthOk && apiRouteAuthOk && tenantIsoOk && tenantProvOk && saasIdentityOk && prodReadinessOk;
+  // C4 — Artifact Materialization Gate
+  const materialization = (spec as { materialization?: { gate?: { ok?: boolean; findings?: Array<{ code: string; table?: string; detail: string }> } } }).materialization;
+  const materializationOk = materialization?.gate ? materialization.gate.ok !== false : true;
+  const productionOk = outcome.status === "APPROVED" && saasIdentityOk && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && cacheConsOk && adapterAuthOk && rollbackAuthOk && apiRouteAuthOk && tenantIsoOk && tenantProvOk && saasIdentityOk && prodReadinessOk && materializationOk;
 
 
 
@@ -258,6 +262,7 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
     { key: "tenant_isolation", label: "Multi-Tenant Isolation (C1)", ok: tenantIsoOk, reason: tenantIsoOk ? undefined : (tenantIso?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "tenant_isolation_gate reprovado") },
     { key: "tenant_provisioning", label: "Tenant provisionado (C1.1)", ok: tenantProvOk, reason: tenantProvOk ? undefined : (tenantProv?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "tenant_provisioning_gate reprovado: organização/owner/membership ausentes") },
     { key: "saas_user_identity", label: "SaaS User Identity Isolation (C1.3)", ok: saasIdentityOk, reason: saasIdentityOk ? undefined : (saasIdentity?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "saas_user_identity_gate reprovado") },
+    { key: "artifact_materialization", label: "Materialização física do SaaS (C4)", ok: materializationOk, reason: materializationOk ? undefined : (materialization?.gate?.findings?.slice(0, 3).map((f) => `${f.code}${f.table ? `@${f.table}` : ""}`).join(" | ") ?? "artifact_materialization_gate reprovado") },
     { key: "saas_production_readiness", label: "SaaS Production Operations (C2)", ok: prodReadinessOk, reason: prodReadinessOk ? undefined : (prodReadiness?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "saas_production_readiness_gate reprovado") },
     { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? (!zeroFakeOk ? fakeData.message : !dbSingleOk ? "database_single_source violado" : !authorityOk ? "business_runtime_authority violado" : !factoryOk ? "business_runtime_factory violado" : !consumersOk ? "business_runtime_consumers violado" : !traceOk ? "business_runtime_trace violado" : !cacheInvOk ? "runtime_cache_invalidation violado" : !cacheConsOk ? "runtime_cache_consistency violado" : !adapterAuthOk ? "adapter_authority violado" : !rollbackAuthOk ? "rollback_authority violado" : !apiRouteAuthOk ? "api_route_runtime_authority violado" : !tenantIsoOk ? "tenant_isolation violado" : !tenantProvOk ? "tenant_provisioning violado" : !saasIdentityOk ? "saas_user_identity violado" : !prodReadinessOk ? "saas_production_readiness violado" : !roleExpOk ? "role_experience reprovado" : "pipeline bloqueado")) },
   ];

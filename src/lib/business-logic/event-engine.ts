@@ -16,6 +16,13 @@ import type {
   RuntimeTrace,
   RuntimeSideEffectExecution,
 } from "../business-runtime-engine.server";
+import {
+  executeRuntimeDecision,
+  buildCompensation,
+  type MaterializeResult,
+  type RollbackReport,
+  type RuntimeCompensation,
+} from "../business-runtime-rollback-engine.server";
 
 export type EntityLifecycleEvent =
   | "EntityCreated"

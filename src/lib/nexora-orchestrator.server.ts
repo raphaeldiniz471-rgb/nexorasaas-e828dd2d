@@ -103,6 +103,7 @@ const AGENT_TO_STAGE: Record<string, BrainStage> = {
   business_runtime_consumers: "master_compliance",
   business_runtime_trace: "master_compliance",
   runtime_cache_invalidation: "master_compliance",
+  runtime_cache_consistency: "master_compliance",
   adapter_authority: "master_compliance",
   rollback_authority: "master_compliance",
   api_route_runtime_authority: "master_compliance",

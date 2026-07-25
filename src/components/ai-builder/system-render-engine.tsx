@@ -2292,17 +2292,17 @@ function KanbanBoard({ entity, records, flows: _flows, states, onEdit, section }
           const items = records.filter((r) => r.entity_name === entity.name && (r.state ?? "") === col.name);
           return (
             <Card key={col.name} className="border-border bg-muted p-3">
-              <div className="mb-2 flex items-center justify-between text-[11px] uppercase tracking-widest text-muted-foreground">
-                <span>{prettyName(col.name)}</span>
-                <span>{items.length}</span>
+              <div className="mb-2 flex items-center justify-between gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
+                <span className="min-w-0 truncate">{prettyName(col.name)}</span>
+                <span className="shrink-0 rounded-full bg-foreground/10 px-2 py-0.5 tabular-nums text-foreground">{items.length}</span>
               </div>
               <div className="space-y-2">
                 {items.map((r) => (
-                  <button key={r.id} onClick={() => onEdit(r)} className="block w-full rounded-md border border-border bg-background/30 px-3 py-2 text-left text-sm hover:border-border">
+                  <button key={r.id} onClick={() => onEdit(r)} className="block w-full rounded-md border border-border bg-background/30 px-3 py-2 text-left text-sm transition-colors hover:border-primary/40 hover:bg-foreground/[0.06]">
                     {pickTitle(r.data, entity.schema?.fields ?? [])}
                   </button>
                 ))}
-                {!items.length && <div className="rounded-md border border-dashed border-border py-4 text-center text-xs text-muted-foreground">vazio</div>}
+                {!items.length && <div className="rounded-md border border-dashed border-border py-5 text-center text-xs text-muted-foreground">Nenhum item em {prettyName(col.name).toLowerCase()}</div>}
               </div>
             </Card>
           );

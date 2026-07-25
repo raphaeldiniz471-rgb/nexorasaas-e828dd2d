@@ -228,9 +228,11 @@ function frontendAgent(
 // Agente 6 — Validação Front-end (páginas + CTAs + navegação mínima)
 // ────────────────────────────────────────────────────────────────────────
 function frontendValidationAgent(spec: Record<string, unknown>): SaasAgentReport {
-  const bp = (spec as { blueprint?: { pages?: Array<{ name?: string; slug?: string }> } }).blueprint;
+  const bp = (spec as { blueprint?: { pages?: Array<{ name?: string; title?: string; slug?: string }> } }).blueprint;
   const pages = bp?.pages ?? [];
-  const names = pages.map((p) => (p.name ?? "").toLowerCase());
+  // composeUI materializa páginas com `title`/`slug`; `name` é formato legado.
+  const names = pages.map((p) => `${p.name ?? ""} ${p.title ?? ""} ${p.slug ?? ""}`.toLowerCase());
+
   const missing: string[] = [];
   const need = ["home", "login", "criar conta", "dashboard"];
   for (const n of need) if (!names.some((x) => x.includes(n))) missing.push(n);

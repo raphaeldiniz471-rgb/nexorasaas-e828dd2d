@@ -127,5 +127,28 @@ export function auditSaasProductionReadiness(): ProductionReadinessAudit {
     });
   }
 
+  // 3) AUTH — gate de integridade presente e nenhum redirect de auth para rota protegida.
+  const authGate = sources["src/lib/auth-integrity-gate.server.ts"];
+  if (!authGate || !/export async function auditAuthIdentity/.test(authGate)) {
+    findings.push({
+      code: "MISSING_AUTH_INTEGRITY_GATE",
+      file: "src/lib/auth-integrity-gate.server.ts",
+      evidence: "auditAuthIdentity() ausente",
+    });
+  }
+  for (const file of files) {
+    if (!/^src\/routes\/.*auth.*\.tsx$/.test(file)) continue;
+    const src = sources[file] ?? "";
+    src.split("\n").forEach((line, i) => {
+      if (/emailRedirectTo[^\n]*\/(dashboard|owner-core|perfil|_authenticated)/.test(line)) {
+        findings.push({
+          code: "AUTH_REDIRECT_TO_PROTECTED_ROUTE",
+          file,
+          evidence: `L${i + 1}: ${line.trim().slice(0, 140)}`,
+        });
+      }
+    });
+  }
+
   return { ok: findings.length === 0, scannedFiles: files.length, findings, errors };
 }

@@ -684,30 +684,34 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       cta: { kind: "cta", title: midCtaTitle, props: { zone: "solution", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: secondaryLabel, href: "/login" } } } as Section,
     };
 
-    // Contrato SaaS 3 camadas: os papéis-base sempre existem na landing.
-    // A ARQUITETURA define a ORDEM narrativa, os papéis extras e o
-    // COMPONENTE que materializa cada papel.
-    const BASE_ROLES = ["benefits", "features", "how-it-works", "testimonials", "pricing", "faq"];
+    // VOCABULÁRIO DE SEÇÕES VARIÁVEL — a causa raiz da "cara de template" era
+    // toda landing conter o MESMO conjunto de 6 papéis-base. Aqui o projeto
+    // escolhe um ÂNCORA DE VALOR, um ÂNCORA COMERCIAL e apenas parte dos
+    // papéis restantes; o resto do corpo vem de um pool ampliado de blocos.
+    const CORE_ROLES = ["benefits", "features", "how-it-works", "testimonials", "pricing", "faq"];
+    const valueAnchor = pick(["features", "benefits"], rnd);
+    const commercialAnchor = pick(["pricing", "faq", "testimonials"], rnd);
+    const optionalCore = CORE_ROLES.filter((k) => k !== valueAnchor && k !== commercialAnchor);
+    const coreBudget = 1 + Math.floor(rnd() * 3); // 1..3 dos 4 restantes
+    const keptCore = new Set([valueAnchor, commercialAnchor, ...shuffled(optionalCore, rnd).slice(0, coreBudget)]);
+
+    const EXTRA_POOL = ["metrics", "gallery", "integrations", "timeline", "cta"];
+    const extraBudget = 2 + Math.floor(rnd() * 3); // 2..4 blocos extras
+    const keptExtras = new Set(shuffled(EXTRA_POOL, rnd).slice(0, extraBudget));
+
     const narrative: string[] = [...arch.narrative];
-    const extras = narrative.filter((k) => !BASE_ROLES.includes(k));
-    const narrativeOrder = [...narrative, ...BASE_ROLES.filter((k) => !narrative.includes(k))];
-    // Ritmo da arquitetura decide quantos blocos extras entram na página.
-    const extraBudget = arch.rhythm === "airy" ? 1 : arch.rhythm === "balanced" ? 2 : 3;
-    const keptExtras = new Set(shuffled(extras, rnd).slice(0, extraBudget));
-    const ordered = narrativeOrder.filter((k) => BASE_ROLES.includes(k) || keptExtras.has(k));
+    const narrativeOrder = [
+      ...narrative,
+      ...CORE_ROLES.filter((k) => !narrative.includes(k)),
+      ...EXTRA_POOL.filter((k) => !narrative.includes(k)),
+    ];
+    const ordered = narrativeOrder.filter((k) => keptCore.has(k) || keptExtras.has(k));
     if (ordered.length > 3 && rnd() < 0.6) {
       const i = 1 + Math.floor(rnd() * (ordered.length - 2));
       [ordered[i], ordered[i + 1]] = [ordered[i + 1], ordered[i]];
     }
     const body = ordered.map((k) => byKey[k]).filter(Boolean);
 
-    // ANTI-CLONE: bloco-assinatura sorteado pelo PROJETO (não pela
-    // arquitetura). Garante que dois projetos com a mesma arquitetura ainda
-    // tenham estruturas distintas.
-    const signatureRole = pick(["metrics", "gallery", "integrations", "timeline", "cta", "none", "none"], rnd);
-    if (signatureRole !== "none" && byKey[signatureRole] && !ordered.includes(signatureRole)) {
-      body.splice(1 + Math.floor(rnd() * Math.max(1, body.length - 1)), 0, byKey[signatureRole]);
-    }
 
     // Ritmo visual das 3 zonas: hero (topo), UMA imagem no miolo e a imagem
     // final no CTA. Atribuída DEPOIS da ordenação, para nunca empilhar duas

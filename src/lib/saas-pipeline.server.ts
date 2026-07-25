@@ -32,6 +32,8 @@ import { buildFeatureModules, auditFeatureEngine, type FeatureEngineOutput } fro
 import { buildBusinessManifests, auditBusinessRules, type BusinessRulesOutput } from "./business-rules-engine.server";
 import { buildExecutableRules, auditBusinessRuleExecution, type BusinessRuleExecutionOutput } from "./business-rule-execution-engine.server";
 import { buildDatabaseManifest, auditDatabaseManifest, type DatabaseManifest } from "./database-engine.server";
+import { buildMaterializationPlan } from "./saas-migration-engine.server";
+import { auditMaterializationPlan, type MaterializationFinding } from "./artifact-materialization-gate.server";
 import { buildFrontendManifest, auditFrontendManifest, type FrontendManifest } from "./frontend-engine.server";
 import { buildAIOrchestrationManifest, auditAIOrchestration, type AIOrchestrationManifest } from "./ai-orchestration-engine.server";
 import { buildRoleExperienceManifests, auditRoleExperienceManifests, type RoleExperienceManifest } from "./role-experience-engine.server";
@@ -1012,11 +1014,11 @@ export async function runSaasPipeline(
         gate: materializationGate,
       };
       reports.push({
-        agent: "artifact_materialization_gate",
+        agent: "artifact_materialization_gate" as SaasAgentName,
         ok: materializationGate.ok,
         notes: [
           `hash=${materializationPlan.migrationHash} tabelas=${Object.keys(materializationPlan.tableMap).length}`,
-          ...materializationGate.findings.slice(0, 5).map((f) => `${f.code}${f.table ? `(${f.table})` : ""}: ${f.detail}`),
+          ...materializationGate.findings.slice(0, 5).map((f: MaterializationFinding) => `${f.code}${f.table ? `(${f.table})` : ""}: ${f.detail}`),
         ],
         meta: { answers: materializationGate.answers },
       });

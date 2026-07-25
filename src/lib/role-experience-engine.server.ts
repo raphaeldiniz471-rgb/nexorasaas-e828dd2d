@@ -437,8 +437,15 @@ export function buildRoleExperienceManifests(
   business: BusinessRulesOutput | null,
   fe: FrontendManifest,
 ): RoleExperienceManifest[] {
-  const roles = getRoles(md).filter((r) => r && r.trim().length > 0);
-  if (!roles.length) return [];
+  const declared = getRoles(md).filter((r) => r && r.trim().length > 0);
+  if (!declared.length) return [];
+  // C1.3 — perfis-base de identidade SaaS sempre materializados (owner/admin).
+  const SAAS_BASE_ROLES = ["owner", "admin"];
+  const roles = [
+    ...declared,
+    ...SAAS_BASE_ROLES.filter((b) => !declared.some((r) => r.trim().toLowerCase() === b)),
+  ];
+
   const intel = deriveDashboardIntelligence(features, business);
   const intelById = intelligenceByModule(intel);
   const seedBase = parseInt(hash(getName(md) + "|" + getNiche(md)).slice(0, 6), 16) || 1;

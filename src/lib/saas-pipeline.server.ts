@@ -74,6 +74,7 @@ export type SaasAgentName =
   | "runtime_cache_consistency"
   | "tenant_isolation"
   | "tenant_provisioning"
+  | "saas_user_identity"
   | "adapter_authority"
   | "rollback_authority"
   | "api_route_runtime_authority"
@@ -786,6 +787,37 @@ export async function runSaasPipeline(
 
 
 
+
+  // C1.3 — SaaS User Identity Gate (identidade do usuário final isolada).
+  try {
+    const { auditSaasUserIdentity } = await import("./saas-user-identity-gate.server");
+    const si = auditSaasUserIdentity();
+    (specIn as { saasUserIdentityAudit?: unknown }).saasUserIdentityAudit = si;
+    reports.push({
+      agent: "saas_user_identity",
+      ok: si.ok,
+      notes: [
+        `scanned=${si.scannedFiles}`,
+        `findings=${si.findings.length}`,
+        ...si.findings.slice(0, 6).map((f) => `${f.code} @ ${f.file}: ${f.evidence}`),
+      ],
+      meta: si,
+    });
+    if (!si.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "SAAS_USER_IDENTITY_VIOLATION",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: si.findings.map((f) => `${f.code}:${f.file}`) },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "saas_user_identity", ok: false, notes: [`saas_user_identity_gate_failed: ${(e as Error).message}`] });
+  }
 
   // B6.2 — Adapter Authority Enforcement.
   try {

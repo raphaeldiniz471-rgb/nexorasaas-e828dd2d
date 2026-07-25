@@ -18,10 +18,21 @@ import {
 import { loadBusinessRuntime } from "./business-runtime-factory.server";
 import { getDefaultTenantContext } from "./tenant-context.server";
 
-/** C1.2 — identidade real do tenant. Sem tenant não há operação SaaS. */
-async function resolveTenantId(supabase: Parameters<typeof getDefaultTenantContext>[0]["supabase"], projectId: string, userId: string): Promise<string> {
+/** C1.2/C1.3 — tenant real + identidade do ator. Sem ambos não há operação SaaS. */
+async function resolveActingContext(
+  supabase: Parameters<typeof getDefaultTenantContext>[0]["supabase"],
+  projectId: string,
+  userId: string,
+) {
   const ctx = await getDefaultTenantContext({ supabase, projectId, userId });
-  return ctx.tenantId;
+  return {
+    tenantId: ctx.tenantId,
+    actor: {
+      actorId: ctx.actorId,
+      actorType: ctx.actorType,
+      permissions: ctx.actorPermissions,
+    } as const,
+  };
 }
 
 // ────────────────────────────────────────────────────────────────
@@ -45,7 +56,7 @@ export const syncEntityDefs = createServerFn({ method: "POST" })
     const defs = inferEntityDefs(data.pack);
     if (!defs.length) return { ok: true, defs: [] as Array<Record<string, string | number | boolean | null>>, summary: summarizeBusinessLogic([]) };
 
-    const tenantId = await resolveTenantId(context.supabase, data.projectId, context.userId);
+    const { tenantId, actor } = await resolveActingContext(context.supabase, data.projectId, context.userId);
     const rows: SyncEntityDefsRow[] = defs.map((d) => ({
       project_id: data.projectId,
       tenant_id: tenantId,
@@ -67,6 +78,7 @@ export const syncEntityDefs = createServerFn({ method: "POST" })
       supabase: context.supabase,
       projectId: data.projectId,
       tenantId,
+      actor,
       ownerId: context.userId,
       rows,
     });
@@ -94,7 +106,7 @@ export const listRecords = createServerFn({ method: "GET" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
-    const tenantId = await resolveTenantId(context.supabase, data.projectId, context.userId);
+    const { tenantId, actor } = await resolveActingContext(context.supabase, data.projectId, context.userId);
     const from = (data.page - 1) * data.pageSize;
     const to = from + data.pageSize - 1;
     let q = context.supabase
@@ -137,7 +149,7 @@ export const saveRecord = createServerFn({ method: "POST" })
     // Business Runtime. No INSERT, o default do banco assume; no
     // UPDATE não tocamos em status — o Adapter aplicará
     // `RuntimeDecision.stateChanges` na sequência.
-    const tenantId = await resolveTenantId(context.supabase, data.projectId, context.userId);
+    const { tenantId, actor } = await resolveActingContext(context.supabase, data.projectId, context.userId);
     const payload = {
       project_id: data.projectId,
       tenant_id: tenantId,
@@ -184,6 +196,7 @@ export const saveRecord = createServerFn({ method: "POST" })
       supabase: context.supabase,
       projectId: data.projectId,
       tenantId,
+      actor,
       ownerId: context.userId,
       entityKey: data.entityKey,
       event: data.recordId ? "EntityUpdated" : "EntityCreated",
@@ -209,7 +222,7 @@ export const deleteRecord = createServerFn({ method: "POST" })
     z.object({ projectId: z.string().uuid(), recordId: z.string().uuid() }).parse(data),
   )
   .handler(async ({ data, context }) => {
-    const tenantId = await resolveTenantId(context.supabase, data.projectId, context.userId);
+    const { tenantId, actor } = await resolveActingContext(context.supabase, data.projectId, context.userId);
     const { data: prev } = await context.supabase
       .from("saas_records")
       .select("entity_key, data")
@@ -232,6 +245,7 @@ export const deleteRecord = createServerFn({ method: "POST" })
         supabase: context.supabase,
         projectId: data.projectId,
         tenantId,
+        actor,
         ownerId: context.userId,
         entityKey: prev.entity_key as string,
         event: "EntityDeleted",
@@ -256,12 +270,13 @@ export const computeKpis = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ projectId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
-    const tenantId = await resolveTenantId(context.supabase, data.projectId, context.userId);
+    const { tenantId, actor } = await resolveActingContext(context.supabase, data.projectId, context.userId);
     const loaded = await loadBusinessRuntime({ projectId: data.projectId, supabase: context.supabase, bootstrap: true });
     const r = await runtimeComputeKpis(loaded.runtime, {
       supabase: context.supabase,
       projectId: data.projectId,
       tenantId,
+      actor,
       ownerId: context.userId,
     });
     return { kpis: r.kpis };
@@ -282,7 +297,7 @@ export const generateRecordImage = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
-    const tenantId = await resolveTenantId(context.supabase, data.projectId, context.userId);
+    const { tenantId, actor } = await resolveActingContext(context.supabase, data.projectId, context.userId);
     const { data: rec } = await context.supabase
       .from("saas_records")
       .select("id, entity_key, data")
@@ -327,6 +342,7 @@ export const generateRecordImage = createServerFn({ method: "POST" })
       supabase: context.supabase,
       projectId: data.projectId,
       tenantId,
+      actor,
       recordId: data.recordId,
       dataUrl,
       previousData: recData,

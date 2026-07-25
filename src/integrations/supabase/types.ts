@@ -6639,6 +6639,7 @@ export type Database = {
           organization_id: string
           permissions: Json
           role: string
+          saas_user_id: string | null
           user_id: string
         }
         Insert: {
@@ -6647,6 +6648,7 @@ export type Database = {
           organization_id: string
           permissions?: Json
           role?: string
+          saas_user_id?: string | null
           user_id: string
         }
         Update: {
@@ -6655,6 +6657,7 @@ export type Database = {
           organization_id?: string
           permissions?: Json
           role?: string
+          saas_user_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -6663,6 +6666,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_members_saas_user_id_fkey"
+            columns: ["saas_user_id"]
+            isOneToOne: false
+            referencedRelation: "saas_users"
             referencedColumns: ["id"]
           },
         ]
@@ -7658,6 +7668,145 @@ export type Database = {
           },
         ]
       }
+      saas_user_invites: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          organization_id: string
+          permissions: Json
+          role: string
+          status: string
+          token: string
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          organization_id: string
+          permissions?: Json
+          role?: string
+          status?: string
+          token: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          organization_id?: string
+          permissions?: Json
+          role?: string
+          status?: string
+          token?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saas_user_invites_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saas_user_sessions: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          organization_id: string
+          revoked_at: string | null
+          token_reference: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          organization_id: string
+          revoked_at?: string | null
+          token_reference: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          organization_id?: string
+          revoked_at?: string | null
+          token_reference?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saas_user_sessions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saas_user_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "saas_users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saas_users: {
+        Row: {
+          auth_reference: string | null
+          created_at: string
+          email: string
+          id: string
+          metadata: Json
+          name: string | null
+          organization_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          auth_reference?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          metadata?: Json
+          name?: string | null
+          organization_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          auth_reference?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          metadata?: Json
+          name?: string | null
+          organization_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saas_users_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       security_events: {
         Row: {
           actor_id: string | null
@@ -8607,6 +8756,10 @@ export type Database = {
         Returns: boolean
       }
       is_owner: { Args: { _user_id: string }; Returns: boolean }
+      is_saas_user_member: {
+        Args: { _org_id: string; _saas_user_id: string }
+        Returns: boolean
+      }
       is_team_member: {
         Args: { _team_id: string; _user_id: string }
         Returns: boolean

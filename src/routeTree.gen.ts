@@ -24,6 +24,7 @@ import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
+import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
 import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
@@ -167,6 +168,11 @@ const ObrigadoQueueIdRoute = ObrigadoQueueIdRouteImport.update({
 const AuthConfirmRoute = AuthConfirmRouteImport.update({
   id: '/auth_/confirm',
   path: '/auth/confirm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth_/callback',
+  path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAssistantChatRoute = ApiAssistantChatRouteImport.update({
@@ -598,6 +604,7 @@ export interface FileRoutesByFullPath {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
@@ -683,6 +690,7 @@ export interface FileRoutesByTo {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
@@ -771,6 +779,7 @@ export interface FileRoutesById {
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/_authenticated/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
+  '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
@@ -859,6 +868,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/saude-nexora'
     | '/api/assistant-chat'
+    | '/auth/callback'
     | '/auth/confirm'
     | '/obrigado/$queueId'
     | '/s/$slug'
@@ -944,6 +954,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/saude-nexora'
     | '/api/assistant-chat'
+    | '/auth/callback'
     | '/auth/confirm'
     | '/obrigado/$queueId'
     | '/s/$slug'
@@ -1031,6 +1042,7 @@ export interface FileRouteTypes {
     | '/_authenticated/relatorios'
     | '/_authenticated/saude-nexora'
     | '/api/assistant-chat'
+    | '/auth_/callback'
     | '/auth_/confirm'
     | '/obrigado/$queueId'
     | '/s/$slug'
@@ -1090,6 +1102,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAssistantChatRoute: typeof ApiAssistantChatRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
   ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
   SSlugRoute: typeof SSlugRoute
@@ -1233,6 +1246,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/confirm'
       fullPath: '/auth/confirm'
       preLoaderRoute: typeof AuthConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth_/callback': {
+      id: '/auth_/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/assistant-chat': {
@@ -1857,6 +1877,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAssistantChatRoute: ApiAssistantChatRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,
   ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,
   SSlugRoute: SSlugRoute,

@@ -7400,6 +7400,105 @@ export type Database = {
         }
         Relationships: []
       }
+      saas_alert_rules: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          id: string
+          kind: string
+          last_triggered_at: string | null
+          metadata: Json
+          name: string
+          organization_id: string
+          project_id: string | null
+          severity: string
+          threshold: number
+          updated_at: string
+          window_minutes: number
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          kind?: string
+          last_triggered_at?: string | null
+          metadata?: Json
+          name: string
+          organization_id: string
+          project_id?: string | null
+          severity?: string
+          threshold?: number
+          updated_at?: string
+          window_minutes?: number
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          kind?: string
+          last_triggered_at?: string | null
+          metadata?: Json
+          name?: string
+          organization_id?: string
+          project_id?: string | null
+          severity?: string
+          threshold?: number
+          updated_at?: string
+          window_minutes?: number
+        }
+        Relationships: []
+      }
+      saas_deployments: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          gates: Json
+          id: string
+          organization_id: string
+          project_id: string
+          published_at: string | null
+          release_id: string
+          rollback_reason: string | null
+          rollback_version: number | null
+          spec_snapshot: Json | null
+          status: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          gates?: Json
+          id?: string
+          organization_id: string
+          project_id: string
+          published_at?: string | null
+          release_id: string
+          rollback_reason?: string | null
+          rollback_version?: number | null
+          spec_snapshot?: Json | null
+          status?: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          gates?: Json
+          id?: string
+          organization_id?: string
+          project_id?: string
+          published_at?: string | null
+          release_id?: string
+          rollback_reason?: string | null
+          rollback_version?: number | null
+          spec_snapshot?: Json | null
+          status?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
       saas_entity_defs: {
         Row: {
           automations: Json
@@ -7479,6 +7578,48 @@ export type Database = {
           },
         ]
       }
+      saas_error_logs: {
+        Row: {
+          component: string | null
+          created_at: string
+          error_code: string
+          id: string
+          metadata: Json
+          organization_id: string
+          project_id: string
+          route: string | null
+          runtime_trace_id: string | null
+          stack: string | null
+          tenant_id: string
+        }
+        Insert: {
+          component?: string | null
+          created_at?: string
+          error_code?: string
+          id?: string
+          metadata?: Json
+          organization_id: string
+          project_id: string
+          route?: string | null
+          runtime_trace_id?: string | null
+          stack?: string | null
+          tenant_id: string
+        }
+        Update: {
+          component?: string | null
+          created_at?: string
+          error_code?: string
+          id?: string
+          metadata?: Json
+          organization_id?: string
+          project_id?: string
+          route?: string | null
+          runtime_trace_id?: string | null
+          stack?: string | null
+          tenant_id?: string
+        }
+        Relationships: []
+      }
       saas_events: {
         Row: {
           created_at: string
@@ -7543,6 +7684,48 @@ export type Database = {
           },
         ]
       }
+      saas_health_checks: {
+        Row: {
+          created_at: string
+          database_status: string
+          details: Json
+          frontend_status: string
+          id: string
+          last_check: string
+          latency: number
+          organization_id: string
+          project_id: string
+          runtime_status: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          database_status?: string
+          details?: Json
+          frontend_status?: string
+          id?: string
+          last_check?: string
+          latency?: number
+          organization_id: string
+          project_id: string
+          runtime_status?: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          database_status?: string
+          details?: Json
+          frontend_status?: string
+          id?: string
+          last_check?: string
+          latency?: number
+          organization_id?: string
+          project_id?: string
+          runtime_status?: string
+          status?: string
+        }
+        Relationships: []
+      }
       saas_kpi_snapshots: {
         Row: {
           computed_at: string
@@ -7600,6 +7783,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      saas_observability_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          event_type: string
+          id: string
+          message: string
+          metadata: Json
+          organization_id: string
+          project_id: string
+          runtime_trace_id: string | null
+          severity: string
+          source: string
+          tenant_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          event_type?: string
+          id?: string
+          message?: string
+          metadata?: Json
+          organization_id: string
+          project_id: string
+          runtime_trace_id?: string | null
+          severity?: string
+          source?: string
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          event_type?: string
+          id?: string
+          message?: string
+          metadata?: Json
+          organization_id?: string
+          project_id?: string
+          runtime_trace_id?: string | null
+          severity?: string
+          source?: string
+          tenant_id?: string
+        }
+        Relationships: []
       }
       saas_records: {
         Row: {

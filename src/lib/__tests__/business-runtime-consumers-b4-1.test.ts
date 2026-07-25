@@ -8,7 +8,7 @@ import { auditBusinessRuntimeConsumers } from "../business-runtime-consumer-audi
 
 describe("B4.1 — Auditoria por handler (regressão)", () => {
   const audit = auditBusinessRuntimeConsumers();
-  const skip = audit.errors.some((e) => e.includes("glob_failed"));
+  const skip = audit.errors.some((e) => e.includes("static_scan_unavailable"));
 
   it("cada handler crítico foi migrado (loadBusinessRuntime + Decision + Adapter)", () => {
     if (skip) return;

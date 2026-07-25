@@ -15,7 +15,7 @@ import type { RoleExperienceManifest } from "./role-experience-engine.server";
 import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-blueprints";
 import { pickNicheImages } from "./site-image-search.server";
 import { generateNicheTestimonials } from "./testimonials-generator";
-import { decideArchitecture, architectureTokens, architectureKind } from "./design-architecture-engine";
+import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture } from "./design-architecture-engine";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
@@ -318,17 +318,46 @@ function composeDashboard(
   seed: string,
 ): Section[] {
   const rnd = mulberry32(hashSeed(`dashboard::${seed}::${vocab}`));
-  const { arch } = decideArchitecture({ niche: vocab, entities, seed });
+  const arch = personalizeArchitecture(decideArchitecture({ niche: vocab, entities, seed }).arch, `${seed}::${vocab}`);
   const tokens = architectureTokens(arch);
+
   const ops = operationalWidgets(vocab, entities, rnd);
   const maxOps = arch.dashboard.density === "rich" ? 3 : arch.dashboard.density === "standard" ? 2 : 1;
   const maxCharts = arch.chart === "sparkline" ? 1 : arch.dashboard.density === "focused" ? 1 : 2;
+
+  // WIDGET-ASSINATURA: além dos widgets derivados do domínio, cada projeto
+  // recebe 1–2 blocos exclusivos sorteados de um pool amplo. Sem isto, dois
+  // projetos de domínios diferentes convergiam para o mesmo quarteto
+  // (kpi-grid + chart + cards + feed) — a origem do dashboard "template".
+  const SIGNATURE_POOL: Array<[string, string]> = [
+    ["heatmap", "Mapa de intensidade"], ["map", "Distribuição geográfica"],
+    ["timeline", "Linha do tempo operacional"], ["gallery", "Visão em mosaico"],
+    ["profile", "Ficha em destaque"], ["metrics", "Indicadores secundários"],
+    ["calendar", "Programação"], ["kanban", "Quadro de execução"],
+    ["chat", "Conversas em aberto"], ["tabs", "Visões alternativas"],
+    ["cards", "Resumo por área"], ["chart-donut", "Composição"],
+    ["wizard", "Próximos passos"], ["notifications", "Alertas operacionais"],
+  ];
+  const sigCount = 1 + Math.floor(rnd() * 3);
+  const signature = shuffled(SIGNATURE_POOL, rnd).slice(0, sigCount)
+    .map(([kind, title]) => ({ kind, title }) as Section);
+
   const blocks: Section[] = [
     ...charts.slice(0, maxCharts),
     ...lists.slice(0, arch.dashboard.density === "focused" ? 1 : 2),
     ...shuffled(ops, rnd).slice(0, maxOps),
+    ...signature,
   ];
-  const body = shuffled(blocks, rnd);
+
+
+  const seen = new Set<string>();
+  const body = shuffled(blocks, rnd).filter((s) => {
+    const k = (s as { kind: string }).kind;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+
 
   // Bloco-líder definido pela arquitetura (board, agenda, tabela, feed...).
   const leadRe: Record<string, RegExp> = {
@@ -405,7 +434,9 @@ function dashboardFromManifest(
       const modId = (w.source.split(".")[0] ?? "").toLowerCase();
       const entity = entities.find((e) => e.toLowerCase().replace(/[^a-z0-9]+/g, "-").includes(modId)) ?? entities[0];
       const title = label ? `${label} recentes` : "Registros recentes";
-      listSections.push({ kind: "table", title, ...(entity ? { data: entity } : {}) } as Section);
+      const listKind = pick(["table", "advanced-table", "list", "cards"], rnd);
+      listSections.push({ kind: listKind, title, ...(entity ? { data: entity } : {}) } as Section);
+
     }
   }
 
@@ -657,8 +688,9 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       positioning: brief ? `${brief.goal} ${brief.problem} ${brief.audience}`.trim() : (L?.promise ?? L?.transformation ?? ""),
       seed: `${seed || (niche?.slug ?? category)}|${brief ? `${brief.name}|${brief.modules.join(",")}` : ""}`,
     });
-    const arch = decision.arch;
+    const arch = personalizeArchitecture(decision.arch, `${seed}|${brief?.name ?? ""}|${nicheLabel ?? ""}`);
     const tokens = architectureTokens(arch);
+
     heroProps.variant = `${arch.hero}|${arch.id}|${heroHeadline}|${seed}`;
     heroProps.arch = tokens;
 
@@ -680,32 +712,36 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       timeline: { kind: "timeline", title: timelineTitle, props: { zone: "solution" } } as Section,
       metrics: { kind: "metrics", title: metricsTitle, props: { zone: "transformation" } } as Section,
       cta: { kind: "cta", title: midCtaTitle, props: { zone: "solution", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: secondaryLabel, href: "/login" } } } as Section,
+      stats: { kind: "stats", title: metricsTitle, props: { zone: "transformation" } } as Section,
+      cards: { kind: "cards", title: galleryTitle, props: { zone: "solution" } } as Section,
+      media: { kind: "media", title: timelineTitle, props: { zone: "solution" } } as Section,
+      map: { kind: "map", title: "Onde a plataforma atua", props: { zone: "solution" } } as Section,
     };
 
-    // Contrato SaaS 3 camadas: os papéis-base sempre existem na landing.
-    // A ARQUITETURA define a ORDEM narrativa, os papéis extras e o
-    // COMPONENTE que materializa cada papel.
-    const BASE_ROLES = ["benefits", "features", "how-it-works", "testimonials", "pricing", "faq"];
+
+    // VOCABULÁRIO DE SEÇÕES VARIÁVEL — os papéis-base seguem sendo contrato
+    // de qualidade da landing SaaS; a diversidade vem de um pool AMPLIADO de
+    // blocos extras (2 a 5 por projeto) e da ordem narrativa personalizada.
+    const CORE_ROLES = ["benefits", "features", "how-it-works", "testimonials", "pricing", "faq"];
+    const keptCore = new Set(CORE_ROLES);
+
+    const EXTRA_POOL = ["metrics", "gallery", "integrations", "timeline", "cta", "stats", "cards", "media", "map"];
+    const extraBudget = 2 + Math.floor(rnd() * 4); // 2..5 blocos extras
+    const keptExtras = new Set(shuffled(EXTRA_POOL, rnd).slice(0, extraBudget));
+
     const narrative: string[] = [...arch.narrative];
-    const extras = narrative.filter((k) => !BASE_ROLES.includes(k));
-    const narrativeOrder = [...narrative, ...BASE_ROLES.filter((k) => !narrative.includes(k))];
-    // Ritmo da arquitetura decide quantos blocos extras entram na página.
-    const extraBudget = arch.rhythm === "airy" ? 1 : arch.rhythm === "balanced" ? 2 : 3;
-    const keptExtras = new Set(shuffled(extras, rnd).slice(0, extraBudget));
-    const ordered = narrativeOrder.filter((k) => BASE_ROLES.includes(k) || keptExtras.has(k));
+    const narrativeOrder = [
+      ...narrative,
+      ...CORE_ROLES.filter((k) => !narrative.includes(k)),
+      ...EXTRA_POOL.filter((k) => !narrative.includes(k)),
+    ];
+    const ordered = narrativeOrder.filter((k) => keptCore.has(k) || keptExtras.has(k));
     if (ordered.length > 3 && rnd() < 0.6) {
       const i = 1 + Math.floor(rnd() * (ordered.length - 2));
       [ordered[i], ordered[i + 1]] = [ordered[i + 1], ordered[i]];
     }
     const body = ordered.map((k) => byKey[k]).filter(Boolean);
 
-    // ANTI-CLONE: bloco-assinatura sorteado pelo PROJETO (não pela
-    // arquitetura). Garante que dois projetos com a mesma arquitetura ainda
-    // tenham estruturas distintas.
-    const signatureRole = pick(["metrics", "gallery", "integrations", "timeline", "cta", "none", "none"], rnd);
-    if (signatureRole !== "none" && byKey[signatureRole] && !ordered.includes(signatureRole)) {
-      body.splice(1 + Math.floor(rnd() * Math.max(1, body.length - 1)), 0, byKey[signatureRole]);
-    }
 
     // Ritmo visual das 3 zonas: hero (topo), UMA imagem no miolo e a imagem
     // final no CTA. Atribuída DEPOIS da ordenação, para nunca empilhar duas

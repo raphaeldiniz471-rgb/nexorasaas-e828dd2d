@@ -338,7 +338,7 @@ function composeDashboard(
     ["cards", "Resumo por área"], ["chart-donut", "Composição"],
     ["wizard", "Próximos passos"], ["notifications", "Alertas operacionais"],
   ];
-  const sigCount = 2 + Math.floor(rnd() * 2);
+  const sigCount = 1 + Math.floor(rnd() * 3);
   const signature = shuffled(SIGNATURE_POOL, rnd).slice(0, sigCount)
     .map(([kind, title]) => ({ kind, title }) as Section);
 

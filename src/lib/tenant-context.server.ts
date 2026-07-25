@@ -54,7 +54,7 @@ export async function loadTenantContext(args: {
     if (!org) throw new MissingTenantContextError("organização não pertence ao projeto");
     const isOwner = (org as { owner_id: string }).owner_id === userId;
     if (isOwner) {
-      return { projectId, organizationId: org.id as string, userId, role: "owner", permissions: ["*"] };
+      return ctx({ projectId, organizationId: org.id as string, userId, role: "owner", permissions: ["*"] });
     }
     const { data: mem } = await supabase
       .from("organization_members")

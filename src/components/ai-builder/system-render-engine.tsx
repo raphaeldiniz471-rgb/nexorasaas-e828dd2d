@@ -675,9 +675,28 @@ useEffect(() => {
 
 
   if (loading) {
+    // Skeleton estrutural (shell + KPIs + conteúdo) em vez de spinner único:
+    // o usuário já enxerga o layout final enquanto os dados chegam.
     return (
-      <div className="grid h-full place-items-center bg-[var(--nx-surface,theme(colors.background))] text-muted-foreground" style={themeStyle}>
-        <div className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Carregando aplicação…</div>
+      <div className="flex h-full w-full bg-[var(--nx-surface,theme(colors.background))]" style={themeStyle} aria-busy="true" aria-label="Carregando aplicação">
+        <div className="hidden w-60 shrink-0 flex-col gap-3 border-r border-border p-4 md:flex">
+          <Skeleton className="h-8 w-32 rounded-lg" />
+          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-8 w-full rounded-lg" />)}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-6 p-6">
+          <div className="flex items-center justify-between gap-4">
+            <Skeleton className="h-7 w-52 rounded-lg" />
+            <Skeleton className="h-9 w-28 rounded-full" />
+          </div>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+          </div>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Skeleton className="h-64 rounded-xl lg:col-span-2" />
+            <Skeleton className="h-64 rounded-xl" />
+          </div>
+          <Skeleton className="h-48 rounded-xl" />
+        </div>
       </div>
     );
   }
@@ -1770,7 +1789,7 @@ function ChartBar({ section, entities, records, primary }: { section: Section; e
 }
 
 function ChartDonut({ section, entities, records }: { section: Section; entities: Entity[]; records: Rec[] }) {
-  const palette = ["#6366f1", "#22d3ee", "#a78bfa", "#f472b6", "#34d399", "#fbbf24"];
+  const palette = CSS_CHART_PALETTE;
   const data = entities.map((e, i) => ({
     name: prettyName(e.label ?? e.name),
     value: records.filter((r) => r.entity_name === e.name).length,
@@ -2138,7 +2157,7 @@ function TableBlock({
             placeholder={`Pesquisar...`}
             className="border-border bg-background/30 pl-8 text-sm text-foreground placeholder:text-muted-foreground" />
         </div>
-        <Button size="sm" style={{ background: primary, color: "#fff" }} onClick={onCreate}>
+        <Button size="sm" className={INTERACTIVE} style={{ background: primary, color: onColor(primary) }} onClick={onCreate}>
           <Plus className="mr-1 h-4 w-4" /> Novo
         </Button>
       </div>

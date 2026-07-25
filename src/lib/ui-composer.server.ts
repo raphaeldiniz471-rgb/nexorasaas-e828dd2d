@@ -15,6 +15,7 @@ import type { RoleExperienceManifest } from "./role-experience-engine.server";
 import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-blueprints";
 import { pickNicheImages } from "./site-image-search.server";
 import { generateNicheTestimonials } from "./testimonials-generator";
+import { decideArchitecture, architectureTokens, architectureKind } from "./design-architecture-engine";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
@@ -304,7 +305,9 @@ function operationalWidgets(vocab: string, entities: string[], rnd: () => number
 
 /**
  * Monta o dashboard final combinando KPIs, gráficos, listas e widgets
- * operacionais do domínio, com ordem e composição variáveis por seed.
+ * operacionais do domínio. A ORGANIZAÇÃO vem da ARQUITETURA decidida para o
+ * projeto (posição dos KPIs, bloco-líder, densidade, estilo de gráfico) —
+ * nunca de um layout padrão.
  */
 function composeDashboard(
   kpi: Section,
@@ -315,17 +318,49 @@ function composeDashboard(
   seed: string,
 ): Section[] {
   const rnd = mulberry32(hashSeed(`dashboard::${seed}::${vocab}`));
+  const { arch } = decideArchitecture({ niche: vocab, entities, seed });
+  const tokens = architectureTokens(arch);
   const ops = operationalWidgets(vocab, entities, rnd);
-  const blocks: Section[] = [...charts.slice(0, 2), ...lists.slice(0, 2), ...shuffled(ops, rnd).slice(0, 2)];
+  const maxOps = arch.dashboard.density === "rich" ? 3 : arch.dashboard.density === "standard" ? 2 : 1;
+  const maxCharts = arch.chart === "sparkline" ? 1 : arch.dashboard.density === "focused" ? 1 : 2;
+  const blocks: Section[] = [
+    ...charts.slice(0, maxCharts),
+    ...lists.slice(0, arch.dashboard.density === "focused" ? 1 : 2),
+    ...shuffled(ops, rnd).slice(0, maxOps),
+  ];
   const body = shuffled(blocks, rnd);
+
+  // Bloco-líder definido pela arquitetura (board, agenda, tabela, feed...).
+  const leadRe: Record<string, RegExp> = {
+    chart: /^chart-/, table: /^(table|list)$/, board: /^(kanban|crm-pipeline)$/,
+    calendar: /^(calendar|agenda)$/, feed: /^(activity-feed|notifications|logs|audit)$/, cards: /^(cards|gallery|profile)$/,
+  };
+  const leadIdx = body.findIndex((s) => leadRe[arch.dashboard.lead]?.test((s as { kind: string }).kind));
+  if (leadIdx > 0) body.unshift(...body.splice(leadIdx, 1));
+
   const feedKind = pick(["activity-feed", "notifications", "audit", "logs"], rnd);
   const feedTitle = pick(["Atividade recente", "Últimos eventos", "Movimentações do dia", "Registro operacional"], rnd);
-  // O feed nem sempre encerra a página — em algumas composições abre o corpo.
   const feed = { kind: feedKind, title: feedTitle } as Section;
-  const feedFirst = rnd() < 0.35;
-  const kpiFirst = rnd() < 0.8;
-  const out = feedFirst ? [feed, ...body] : [...body, feed];
-  return kpiFirst ? [kpi, ...out] : [out[0], kpi, ...out.slice(1)];
+  const hasFeed = body.some((s) => /^(activity-feed|notifications|logs|audit)$/.test((s as { kind: string }).kind));
+  const out = hasFeed ? body : (arch.dashboard.lead === "feed" ? [feed, ...body] : [...body, feed]);
+
+  const composed =
+    arch.dashboard.kpi === "hidden" ? out :
+    arch.dashboard.kpi === "top" ? [kpi, ...out] :
+    arch.dashboard.kpi === "sidebar" ? [out[0], kpi, ...out.slice(1)] :
+    [...out.slice(0, 2), kpi, ...out.slice(2)];
+
+  // O `kind` permanece canônico (contratos/gates dependem dele); a variação
+  // de COMPONENTE da arquitetura viaja em `props.component` e é resolvida
+  // pelo renderizador.
+  return composed.filter(Boolean).map((s, i) => ({
+    ...s,
+    props: {
+      ...(s as { props?: Record<string, unknown> }).props,
+      arch: tokens,
+      component: architectureKind(arch, (s as { kind: string }).kind, i, seed),
+    },
+  })) as Section[];
 }
 
 
@@ -521,7 +556,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const benefitsSec = { kind: "benefits", title: benefitsTitle,
       props: { zone: "problem", ...(benefits.length ? { items: benefits } : {}) } } as Section;
     const featuresSec = { kind: "features", title: featuresTitle,
-      props: { zone: "solution", ...(features.length ? { items: features } : {}), ...(midImage ? { image: midImage } : {}) } } as Section;
+      props: { zone: "solution", ...(features.length ? { items: features } : {}) } } as Section;
     const howSec = { kind: "how-it-works", title: howTitle, props: { zone: "solution" } } as Section;
     const testimonialsSec = { kind: "testimonials", title: testimonialsTitle,
       props: { zone: "transformation", testimonials: testimonialCards, ...(testimonials?.length ? { items: testimonials } : {}) } } as Section;
@@ -530,54 +565,95 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       props: { zone: "transformation", ...(L?.faq?.length ? { items: L.faq } : {}) } } as Section;
     const ctaSec = { kind: "cta", title: ctaTitle, props: { zone: "final", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: secondaryLabel, href: "/login" }, ...(finalImage ? { image: finalImage } : {}) } } as Section;
 
-    // Arranjos narrativos válidos (todos mantêm hero primeiro e CTA+footer ao final).
-    const arrangements: Section[][] = [
-      [benefitsSec, featuresSec, howSec, testimonialsSec, pricingSec, faqSec],   // clássico
-      [featuresSec, benefitsSec, testimonialsSec, howSec, pricingSec, faqSec],   // produto primeiro
-      [benefitsSec, testimonialsSec, featuresSec, pricingSec, howSec, faqSec],   // prova social cedo
-      [howSec, featuresSec, benefitsSec, pricingSec, testimonialsSec, faqSec],   // onboarding primeiro
-      [featuresSec, howSec, testimonialsSec, benefitsSec, faqSec, pricingSec],   // preço no fim
-    ];
-    const body = pick(arrangements, rnd).slice();
+    // ARCHITECTURE DECISION ENGINE — a narrativa, o conjunto de seções, o
+    // hero, a navegação e o estilo dos componentes nascem da ARQUITETURA
+    // decidida para este projeto (nunca de um layout padrão).
+    const decision = decideArchitecture({
+      niche: niche?.slug, label: nicheLabel || niche?.label, entities,
+      positioning: L?.promise ?? L?.transformation ?? "", seed: seed || `${niche?.slug ?? category}`,
+    });
+    const arch = decision.arch;
+    const tokens = architectureTokens(arch);
+    heroProps.variant = `${arch.hero}|${arch.id}|${heroHeadline}|${seed}`;
+    heroProps.arch = tokens;
 
-    // SEÇÕES-ASSINATURA DO DOMÍNIO — mudam o CONJUNTO de blocos (não só a
-    // ordem), que era a causa de todas as landings terem os mesmos 9 kinds.
-    const vocabLanding = `${niche?.slug ?? ""} ${nicheLabel} ${entities.join(" ")}`.toLowerCase();
-    const signature: Section[] = [];
-    if (/restaurante|hotel|im[óo]ve|barbearia|academia|beleza|est[ée]tica|turismo|even/.test(vocabLanding)) {
-      signature.push({ kind: "gallery", title: pick(["Veja de perto", "Ambiente e experiência", "Nosso espaço em imagens"], rnd),
-        props: { zone: "solution", ...(midImage ? { image: midImage } : {}) } } as Section);
+    const galleryTitle = pick(["Veja de perto", "Ambiente e experiência", "Nosso espaço em imagens", "Uma amostra do resultado"], rnd);
+    const integrationsTitle = pick(["Conecte com o que você já usa", "Integrações nativas", "Seu ecossistema conectado"], rnd);
+    const timelineTitle = pick(["Como acompanhamos cada caso", "Da entrada ao desfecho", "Cada etapa registrada"], rnd);
+    const metricsTitle = pick(["Resultados que aparecem no caixa", "Números de quem já usa", "O impacto em poucos meses"], rnd);
+    const midCtaTitle = pick(["Comece hoje mesmo", "Experimente sem compromisso", "Dê o primeiro passo agora"], rnd);
+
+    const byKey: Record<string, Section> = {
+      benefits: benefitsSec,
+      features: featuresSec,
+      "how-it-works": howSec,
+      testimonials: testimonialsSec,
+      pricing: pricingSec,
+      faq: faqSec,
+      gallery: { kind: "gallery", title: galleryTitle, props: { zone: "solution" } } as Section,
+      integrations: { kind: "integrations", title: integrationsTitle, props: { zone: "solution" } } as Section,
+      timeline: { kind: "timeline", title: timelineTitle, props: { zone: "solution" } } as Section,
+      metrics: { kind: "metrics", title: metricsTitle, props: { zone: "transformation" } } as Section,
+      cta: { kind: "cta", title: midCtaTitle, props: { zone: "solution", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: secondaryLabel, href: "/login" } } } as Section,
+    };
+
+    // Contrato SaaS 3 camadas: os papéis-base sempre existem na landing.
+    // A ARQUITETURA define a ORDEM narrativa, os papéis extras e o
+    // COMPONENTE que materializa cada papel.
+    const BASE_ROLES = ["benefits", "features", "how-it-works", "testimonials", "pricing", "faq"];
+    const narrative: string[] = [...arch.narrative];
+    const extras = narrative.filter((k) => !BASE_ROLES.includes(k));
+    const narrativeOrder = [...narrative, ...BASE_ROLES.filter((k) => !narrative.includes(k))];
+    // Ritmo da arquitetura decide quantos blocos extras entram na página.
+    const extraBudget = arch.rhythm === "airy" ? 1 : arch.rhythm === "balanced" ? 2 : 3;
+    const keptExtras = new Set(shuffled(extras, rnd).slice(0, extraBudget));
+    const ordered = narrativeOrder.filter((k) => BASE_ROLES.includes(k) || keptExtras.has(k));
+    if (ordered.length > 3 && rnd() < 0.6) {
+      const i = 1 + Math.floor(rnd() * (ordered.length - 2));
+      [ordered[i], ordered[i + 1]] = [ordered[i + 1], ordered[i]];
     }
-    if (/crm|erp|financ|marketplace|ia\b|dados|integra|log[íi]stic/.test(vocabLanding)) {
-      signature.push({ kind: "integrations", title: pick(["Conecte com o que você já usa", "Integrações nativas", "Seu ecossistema conectado"], rnd),
-        props: { zone: "solution" } } as Section);
-    }
-    if (/cl[íi]nica|m[ée]dic|veterin|escola|advocacia|jur[íi]dic|sa[úu]de/.test(vocabLanding)) {
-      signature.push({ kind: "timeline", title: pick(["Como acompanhamos cada caso", "Da entrada ao desfecho", "Cada etapa registrada"], rnd),
-        props: { zone: "solution" } } as Section);
-    }
-    if (rnd() < 0.5) {
-      signature.push({ kind: "metrics", title: pick(["Resultados que aparecem no caixa", "Números de quem já usa", "O impacto em poucos meses"], rnd),
-        props: { zone: "transformation" } } as Section);
-    }
-    for (const sec of shuffled(signature, rnd).slice(0, 2)) {
-      body.splice(1 + Math.floor(rnd() * Math.max(1, body.length - 1)), 0, sec);
+    const body = ordered.map((k) => byKey[k]).filter(Boolean);
+
+    // ANTI-CLONE: bloco-assinatura sorteado pelo PROJETO (não pela
+    // arquitetura). Garante que dois projetos com a mesma arquitetura ainda
+    // tenham estruturas distintas.
+    const signatureRole = pick(["metrics", "gallery", "integrations", "timeline", "cta", "none", "none"], rnd);
+    if (signatureRole !== "none" && byKey[signatureRole] && !ordered.includes(signatureRole)) {
+      body.splice(1 + Math.floor(rnd() * Math.max(1, body.length - 1)), 0, byKey[signatureRole]);
     }
 
-    // Blocos opcionais podem sair da narrativa — landings enxutas existem.
-    if (rnd() < 0.4) {
-      const dropKind = pick(["faq", "how-it-works"], rnd);
-      const idx = body.findIndex((s) => (s as { kind: string }).kind === dropKind);
-      if (idx >= 0) body.splice(idx, 1);
+    // Ritmo visual das 3 zonas: hero (topo), UMA imagem no miolo e a imagem
+    // final no CTA. Atribuída DEPOIS da ordenação, para nunca empilhar duas
+    // imagens em seções vizinhas, seja qual for a narrativa da arquitetura.
+    const full = [hero, ...body, ctaSec];
+    if (midImage && full.length >= 5) {
+      const MIDDLE = ["features", "how-it-works", "benefits"];
+      const cand = full
+        .map((sec, i) => ({ i, k: (sec as { kind: string }).kind }))
+        .filter((x) => x.i >= 2 && x.i <= full.length - 3 && MIDDLE.includes(x.k));
+      const chosen = cand.length ? cand[Math.floor(rnd() * cand.length)].i : -1;
+      if (chosen >= 0) {
+        full[chosen] = {
+          ...full[chosen],
+          props: { ...(full[chosen] as { props?: Record<string, unknown> }).props, image: midImage },
+        } as Section;
+      }
     }
+    const bodyRhythm = full.slice(1, -1);
+    const ctaFinal = full[full.length - 1];
 
-    // CTA intermediário opcional — quebra o ritmo previsível de blocos iguais.
-    if (rnd() > 0.45) {
-      const at = 2 + Math.floor(rnd() * Math.max(1, body.length - 3));
-      body.splice(at, 0, { kind: "cta", title: pick(["Comece hoje mesmo", "Experimente sem compromisso", "Dê o primeiro passo agora"], rnd),
-        props: { zone: "solution", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" } } } as Section);
-    }
-    return [hero, ...body, ctaSec, { kind: "footer", title: "" } as Section];
+
+    const withArch = (s: Section, i: number): Section => ({
+      ...s,
+      props: {
+        ...(s as { props?: Record<string, unknown> }).props,
+        arch: tokens,
+        component: architectureKind(arch, (s as { kind: string }).kind, i, seed),
+      },
+    }) as Section;
+
+    const footer = { kind: "footer", title: "", props: { variant: arch.footer } } as Section;
+    return [full[0], ...bodyRhythm, ctaFinal, footer].map(withArch);
   }
   if (t === "auth" || /^(signup|login|cadastro|entrar|recuperar-senha|reset)$/.test(slug))
     return [

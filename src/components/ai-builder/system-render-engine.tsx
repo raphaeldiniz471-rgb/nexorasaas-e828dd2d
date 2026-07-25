@@ -1484,7 +1484,11 @@ type RendererProps = {
 
 function SectionRenderer(p: RendererProps) {
   const { section } = p;
-  const kind = (section.kind || "").toLowerCase().trim();
+  // ARCHITECTURE DECISION ENGINE — `props.component` é o componente escolhido
+  // pela arquitetura visual do projeto para este papel (o `kind` continua
+  // canônico para contratos e gates de qualidade).
+  const archComponent = String((section.props as Record<string, unknown> | undefined)?.component ?? "").toLowerCase().trim();
+  const kind = (KNOWN_KINDS_SET.has(archComponent) ? archComponent : (section.kind || "").toLowerCase().trim());
   const linkedEntity = section.data ? p.entities.find((e) => e.name === section.data) : undefined;
 
   // Chrome de página CRUD — DEVE vir antes do guard `linkedEntity || TABLE_KIND_RE`,

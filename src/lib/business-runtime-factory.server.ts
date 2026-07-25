@@ -455,4 +455,9 @@ export function buildRuntimeFromSpecInMemory(
 export function invalidateBusinessRuntimeCache(projectId?: string) {
   if (projectId) CACHE.delete(projectId);
   else CACHE.clear();
+  // Bump obrigatório do registry de versão — garante que qualquer instância
+  // que ainda segure um cache local (worker, closure) recuse-o na próxima
+  // leitura via `getRuntimeCacheVersion`.
+  incrementRuntimeCacheVersion(projectId ?? null);
 }
+

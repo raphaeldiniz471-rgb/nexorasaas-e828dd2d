@@ -69,6 +69,7 @@ export type MasterComplianceCheck = {
     | "business_runtime_trace"
     | "runtime_cache_invalidation"
     | "adapter_authority"
+    | "rollback_authority"
     | "production_ready";
   label: string;
   ok: boolean;
@@ -101,6 +102,7 @@ const AGENT_TO_STAGE: Record<string, BrainStage> = {
   business_runtime_trace: "master_compliance",
   runtime_cache_invalidation: "master_compliance",
   adapter_authority: "master_compliance",
+  rollback_authority: "master_compliance",
   backend: "backend",
   frontend_engine: "frontend",
   frontend: "ux",

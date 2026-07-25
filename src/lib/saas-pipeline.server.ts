@@ -72,6 +72,7 @@ export type SaasAgentName =
   | "business_runtime_trace"
   | "runtime_cache_invalidation"
   | "adapter_authority"
+  | "rollback_authority"
   | "originality";
 
 export type SaasAgentReport = {
@@ -726,6 +727,38 @@ export async function runSaasPipeline(
     }
   } catch (e) {
     reports.push({ agent: "adapter_authority", ok: false, notes: [`adapter_authority_gate_failed: ${(e as Error).message}`] });
+  }
+
+  // B6.3 — Rollback & Compensation Authority.
+  try {
+    const { auditBusinessRuntimeRollback } = await import("./business-runtime-rollback-gate.server");
+    const rb = auditBusinessRuntimeRollback();
+    (specIn as { rollbackAuthority?: unknown }).rollbackAuthority = rb;
+    reports.push({
+      agent: "rollback_authority",
+      ok: rb.ok,
+      notes: [
+        `scanned=${rb.scannedFiles}`,
+        `findings=${rb.findings.length}`,
+        ...rb.findings.slice(0, 6).map((f) => `${f.code} @ ${f.file}: ${f.evidence}`),
+        ...rb.errors,
+      ],
+      meta: rb,
+    });
+    if (!rb.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "ROLLBACK_AUTHORITY_VIOLATION",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: rb.findings.map((f) => `${f.code}:${f.file}`) },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "rollback_authority", ok: false, notes: [`rollback_gate_failed: ${(e as Error).message}`] });
   }
 
 

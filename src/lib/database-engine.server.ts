@@ -219,7 +219,7 @@ function buildTable(
   // Colunas específicas derivadas da entidade do Architect.
   const baseFields = entity?.fields ?? ["payload"];
   for (const f of baseFields) {
-    if (["id", "created_at", "updated_at", "owner_id"].includes(f)) continue;
+    if (["id", "created_at", "updated_at", "owner_id", "tenant_id"].includes(f)) continue;
     const type = inferColumnType(f);
     columns.push({
       name: f,

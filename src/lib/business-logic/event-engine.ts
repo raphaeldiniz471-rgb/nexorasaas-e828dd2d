@@ -105,6 +105,10 @@ export async function runtimeExecuteEntityLifecycle(
 
   // 1) Runtime é a ÚNICA autoridade.
   const decision = runtime.emit(canonical, {
+    tenantId,
+    organizationId: tenantId,
+    projectId,
+    userId: ownerId,
     moduleId: entityKey,
     entity: entityKey,
     state: previousStatus,
@@ -480,6 +484,10 @@ export async function runtimeSyncEntityDefs(
   },
 ): Promise<{ ok: true; count: number; runtimeSignature: string; trace: RuntimeTrace[] }> {
   const decision = runtime.emit("EntityDefsSyncRequested", {
+    tenantId: input.tenantId,
+    organizationId: input.tenantId,
+    projectId: input.projectId,
+    userId: input.ownerId,
     moduleId: "platform:entity_defs",
     entity: "saas_entity_defs",
     payload: { projectId: input.projectId, count: input.rows.length },
@@ -525,6 +533,10 @@ export async function runtimeComputeKpis(
   input: { supabase: SupabaseClient; projectId: string; tenantId: string; ownerId: string },
 ): Promise<ComputeKpisResult> {
   const decision = runtime.emit("KpisRecomputeRequested", {
+    tenantId: input.tenantId,
+    organizationId: input.tenantId,
+    projectId: input.projectId,
+    userId: input.ownerId,
     moduleId: "platform:kpis",
     entity: "saas_kpi_snapshots",
     payload: { projectId: input.projectId },
@@ -614,6 +626,10 @@ export async function runtimeGenerateRecordImage(
   },
 ): Promise<{ ok: true; runtimeSignature: string; trace: RuntimeTrace[] }> {
   const decision = runtime.emit("RecordImageGenerated", {
+    tenantId: input.tenantId,
+    organizationId: input.tenantId,
+    projectId: input.projectId,
+    userId: input.ownerId,
     moduleId: "platform:image_gen",
     entity: "saas_records",
     payload: { recordId: input.recordId, projectId: input.projectId },

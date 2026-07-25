@@ -68,6 +68,7 @@ export type MasterComplianceCheck = {
     | "business_runtime_consumers"
     | "business_runtime_trace"
     | "runtime_cache_invalidation"
+    | "runtime_cache_consistency"
     | "adapter_authority"
     | "rollback_authority"
     | "api_route_runtime_authority"

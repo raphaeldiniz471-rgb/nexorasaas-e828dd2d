@@ -2159,13 +2159,43 @@ function TableBlock({
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const pageData = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
+  const searching = query.trim().length > 0;
+  const rowActions = (r: Rec) => {
+    const allowed = flows.filter((f) => f.from_state === (r.state ?? ""));
+    return (
+      <div className="flex flex-wrap items-center justify-end gap-1">
+        {allowed.map((f) => (
+          <Button key={f.id} size="sm" variant="ghost" disabled={busyId === r.id}
+            className="h-7 border border-border px-2 text-[11px] text-[var(--nx-primary)] hover:bg-primary/10"
+            onClick={() => onTransition(r, f.trigger)}>
+            {prettyName(f.trigger)}
+          </Button>
+        ))}
+        <Button size="icon" variant="ghost" aria-label="Editar registro" title="Editar" className="h-8 w-8 text-muted-foreground hover:bg-foreground/5" onClick={() => onEdit(r)} disabled={busyId === r.id}>
+          <Pencil className="h-3.5 w-3.5" />
+        </Button>
+        <Button size="icon" variant="ghost" aria-label="Excluir registro" title="Excluir" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={() => onDelete(r)} disabled={busyId === r.id}>
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+    );
+  };
+
   return (
     <Card className="border-border bg-muted p-0">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
-        <div className="text-sm font-medium">{section.title || prettyName(entity.label ?? entity.name)}</div>
-        <div className="relative ml-auto w-full max-w-xs">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-4 py-3 sm:flex sm:flex-wrap">
+        <div className="min-w-0">
+          <div className="truncate text-sm font-medium">{section.title || prettyName(entity.label ?? entity.name)}</div>
+          {filtered.length > 0 ? (
+            <div className="text-[11px] text-muted-foreground">
+              {filtered.length} {filtered.length === 1 ? "registro" : "registros"}{searching ? " encontrados" : ""}
+            </div>
+          ) : null}
+        </div>
+        <div className="relative order-last col-span-2 w-full sm:order-none sm:ml-auto sm:w-auto sm:max-w-xs sm:flex-1">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }}
+            aria-label="Pesquisar registros"
             placeholder={`Pesquisar...`}
             className="border-border bg-background/30 pl-8 text-sm text-foreground placeholder:text-muted-foreground" />
         </div>
@@ -2174,57 +2204,76 @@ function TableBlock({
         </Button>
       </div>
       {pageData.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-14 text-center text-muted-foreground">
-          <Inbox className="h-8 w-8 opacity-50" />
-          <div className="text-sm">Nenhum registro</div>
-          <div className="text-xs text-muted-foreground">Clique em “Novo” para começar.</div>
+        <div className="flex flex-col items-center gap-2 px-6 py-14 text-center text-muted-foreground">
+          <div className="mb-1 grid h-12 w-12 place-items-center rounded-2xl border border-border bg-background/40">
+            {searching ? <Search className="h-5 w-5 opacity-60" /> : <Inbox className="h-5 w-5 opacity-60" />}
+          </div>
+          <div className="text-sm font-medium text-foreground">
+            {searching ? "Nenhum resultado para sua busca" : `Nenhum ${prettyName(entity.label ?? entity.name).toLowerCase()} ainda`}
+          </div>
+          <div className="max-w-sm text-xs text-muted-foreground">
+            {searching ? "Ajuste os termos ou limpe a busca para ver todos os registros." : "Crie o primeiro registro para começar a operar este módulo."}
+          </div>
+          <div className="mt-3">
+            {searching ? (
+              <Button size="sm" variant="outline" className="h-9" onClick={() => { setQuery(""); setPage(1); }}>Limpar busca</Button>
+            ) : (
+              <Button size="sm" className="h-9" style={{ background: primary, color: onColor(primary) }} onClick={onCreate}>
+                <Plus className="mr-1.5 h-4 w-4" /> Criar agora
+              </Button>
+            )}
+          </div>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-background/30 text-[11px] uppercase tracking-wider text-muted-foreground">
-              <tr>
-                {cols.map((c) => <th key={c.name} className="px-4 py-3 text-left font-medium">{c.label ?? c.name}</th>)}
-                <th className="px-4 py-3 text-right font-medium">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {pageData.map((r) => {
-                const allowed = flows.filter((f) => f.from_state === (r.state ?? ""));
-                return (
-                  <tr key={r.id} className="hover:bg-foreground/[0.03]">
-                    {cols.map((c) => (
-                      <td key={c.name} className="max-w-[220px] truncate px-4 py-3 text-foreground">{formatValue(r.data?.[c.name], c.type)}</td>
-                    ))}
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap justify-end gap-1">
-                        {allowed.map((f) => (
-                          <Button key={f.id} size="sm" variant="ghost" disabled={busyId === r.id}
-                            className="h-7 border border-border px-2 text-[11px] text-[var(--nx-primary)] hover:bg-primary/10"
-                            onClick={() => onTransition(r, f.trigger)}>
-                            {prettyName(f.trigger)}
-                          </Button>
-                        ))}
-                        <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:bg-foreground/5" onClick={() => onEdit(r)} disabled={busyId === r.id}>
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button size="icon" variant="ghost" className="h-7 w-7 text-red-300 hover:bg-red-500/10" onClick={() => onDelete(r)} disabled={busyId === r.id}>
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
+        <>
+          {/* Mobile: lista em cards — evita scroll horizontal e mantém ações acessíveis */}
+          <ul className="divide-y divide-border md:hidden">
+            {pageData.map((r) => (
+              <li key={r.id} className="flex flex-col gap-2 px-4 py-3">
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-medium text-foreground">{formatValue(r.data?.[cols[0]?.name ?? ""], cols[0]?.type) || "—"}</div>
+                  <dl className="mt-1 grid gap-0.5">
+                    {cols.slice(1).map((c) => (
+                      <div key={c.name} className="flex min-w-0 items-baseline gap-2 text-xs">
+                        <dt className="shrink-0 text-muted-foreground">{c.label ?? c.name}</dt>
+                        <dd className="min-w-0 flex-1 truncate text-right text-foreground">{formatValue(r.data?.[c.name], c.type)}</dd>
                       </div>
-                    </td>
+                    ))}
+                  </dl>
+                </div>
+                {rowActions(r)}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 z-10 bg-background/80 text-[11px] uppercase tracking-wider text-muted-foreground backdrop-blur">
+                <tr>
+                  {cols.map((c) => <th key={c.name} scope="col" className="px-4 py-3 text-left font-medium">{c.label ?? c.name}</th>)}
+                  <th scope="col" className="px-4 py-3 text-right font-medium">Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {pageData.map((r) => (
+                  <tr key={r.id} className="transition-colors hover:bg-foreground/[0.03]">
+                    {cols.map((c) => (
+                      <td key={c.name} className="max-w-[220px] truncate px-4 py-3 text-foreground tabular-nums">{formatValue(r.data?.[c.name], c.type)}</td>
+                    ))}
+                    <td className="px-4 py-3">{rowActions(r)}</td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
       {totalPages > 1 && (
-        <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-2 text-xs text-muted-foreground">
-          <Button size="sm" variant="ghost" className="h-7" onClick={() => setPage(Math.max(1, page - 1))} disabled={page === 1}>Anterior</Button>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2 text-xs text-muted-foreground">
           <span>Página {page} de {totalPages}</span>
-          <Button size="sm" variant="ghost" className="h-7" onClick={() => setPage(Math.min(totalPages, page + 1))} disabled={page === totalPages}>Próxima</Button>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="ghost" className="h-8" onClick={() => setPage(Math.max(1, page - 1))} disabled={page === 1}>Anterior</Button>
+            <Button size="sm" variant="ghost" className="h-8" onClick={() => setPage(Math.min(totalPages, page + 1))} disabled={page === totalPages}>Próxima</Button>
+          </div>
         </div>
       )}
     </Card>
@@ -2243,17 +2292,17 @@ function KanbanBoard({ entity, records, flows: _flows, states, onEdit, section }
           const items = records.filter((r) => r.entity_name === entity.name && (r.state ?? "") === col.name);
           return (
             <Card key={col.name} className="border-border bg-muted p-3">
-              <div className="mb-2 flex items-center justify-between text-[11px] uppercase tracking-widest text-muted-foreground">
-                <span>{prettyName(col.name)}</span>
-                <span>{items.length}</span>
+              <div className="mb-2 flex items-center justify-between gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
+                <span className="min-w-0 truncate">{prettyName(col.name)}</span>
+                <span className="shrink-0 rounded-full bg-foreground/10 px-2 py-0.5 tabular-nums text-foreground">{items.length}</span>
               </div>
               <div className="space-y-2">
                 {items.map((r) => (
-                  <button key={r.id} onClick={() => onEdit(r)} className="block w-full rounded-md border border-border bg-background/30 px-3 py-2 text-left text-sm hover:border-border">
+                  <button key={r.id} onClick={() => onEdit(r)} className="block w-full rounded-md border border-border bg-background/30 px-3 py-2 text-left text-sm transition-colors hover:border-primary/40 hover:bg-foreground/[0.06]">
                     {pickTitle(r.data, entity.schema?.fields ?? [])}
                   </button>
                 ))}
-                {!items.length && <div className="rounded-md border border-dashed border-border py-4 text-center text-xs text-muted-foreground">vazio</div>}
+                {!items.length && <div className="rounded-md border border-dashed border-border py-5 text-center text-xs text-muted-foreground">Nenhum item em {prettyName(col.name).toLowerCase()}</div>}
               </div>
             </Card>
           );

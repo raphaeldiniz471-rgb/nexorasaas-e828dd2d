@@ -181,6 +181,20 @@ export async function applyMaterializationPlan(plan: MaterializationPlan): Promi
   if (plan.errors.length) return { ...base, error: plan.errors.join("; ") };
   if (!plan.statements.length) return { ...base, error: "plano vazio: nenhuma tabela materializável" };
 
+  // C6.4 — MIGRATION_WITHOUT_BACKUP: snapshot obrigatório antes do DDL.
+  const { createMigrationBackup, markBackupStatus } = await import("./saas-migration-backup.server");
+  try {
+    await createMigrationBackup({
+      projectId: plan.projectId,
+      tenantId: plan.organizationId,
+      version: plan.version,
+      migrationHash: plan.migrationHash,
+      tablePrefix: plan.tablePrefix,
+    });
+  } catch (e) {
+    return { ...base, error: `MIGRATION_WITHOUT_BACKUP: ${(e as Error).message}` };
+  }
+
   const sb = await admin();
   const { data, error } = await sb.rpc("nx_exec_saas_migration", {
     _project_id: plan.projectId,
@@ -192,9 +206,12 @@ export async function applyMaterializationPlan(plan: MaterializationPlan): Promi
   });
 
   if (error) {
-    const rolled = await rollbackVersion(plan.projectId, plan.version).catch(() => false);
-    return { ...base, error: error.message, rolledBack: rolled };
+    await markBackupStatus({ projectId: plan.projectId, version: plan.version, status: "failed", error: error.message });
+    const { restoreSnapshot } = await import("./saas-migration-backup.server");
+    const restored = await restoreSnapshot({ projectId: plan.projectId, version: plan.version, reason: error.message }).catch(() => null);
+    return { ...base, error: error.message, rolledBack: Boolean(restored?.ok) };
   }
+  await markBackupStatus({ projectId: plan.projectId, version: plan.version, status: "success" });
   const payload = (data ?? {}) as { created_tables?: string[] };
   return { ...base, ok: true, createdTables: payload.created_tables ?? [] };
 }

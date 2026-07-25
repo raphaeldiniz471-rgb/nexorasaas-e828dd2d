@@ -7355,6 +7355,45 @@ export type Database = {
           },
         ]
       }
+      release_approval_logs: {
+        Row: {
+          action: string
+          approver_id: string | null
+          approver_role: string | null
+          created_at: string
+          id: string
+          metadata: Json
+          project_id: string
+          reason: string | null
+          release_id: string | null
+          tenant_id: string
+        }
+        Insert: {
+          action: string
+          approver_id?: string | null
+          approver_role?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json
+          project_id: string
+          reason?: string | null
+          release_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          approver_id?: string | null
+          approver_role?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json
+          project_id?: string
+          reason?: string | null
+          release_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: []
+      }
       resource_items: {
         Row: {
           category: string | null
@@ -7499,6 +7538,45 @@ export type Database = {
         }
         Relationships: []
       }
+      saas_domain_routes: {
+        Row: {
+          active_release_id: string | null
+          created_at: string
+          domain: string
+          environment_id: string
+          id: string
+          project_id: string
+          ssl_status: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          active_release_id?: string | null
+          created_at?: string
+          domain: string
+          environment_id?: string
+          id?: string
+          project_id: string
+          ssl_status?: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          active_release_id?: string | null
+          created_at?: string
+          domain?: string
+          environment_id?: string
+          id?: string
+          project_id?: string
+          ssl_status?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       saas_domains: {
         Row: {
           created_at: string
@@ -7628,6 +7706,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      saas_environments: {
+        Row: {
+          created_at: string
+          environment_key: string
+          id: string
+          is_sandbox: boolean
+          kind: string
+          metadata: Json
+          project_id: string
+          source_environment_id: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          environment_key: string
+          id?: string
+          is_sandbox?: boolean
+          kind?: string
+          metadata?: Json
+          project_id: string
+          source_environment_id?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          environment_key?: string
+          id?: string
+          is_sandbox?: boolean
+          kind?: string
+          metadata?: Json
+          project_id?: string
+          source_environment_id?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       saas_error_logs: {
         Row: {
@@ -7907,6 +8024,51 @@ export type Database = {
           },
         ]
       }
+      saas_migration_backups: {
+        Row: {
+          created_at: string
+          error: string | null
+          id: string
+          migration_hash: string | null
+          project_id: string
+          restored_at: string | null
+          snapshot: Json
+          status: string
+          table_prefix: string | null
+          tenant_id: string | null
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          id?: string
+          migration_hash?: string | null
+          project_id: string
+          restored_at?: string | null
+          snapshot?: Json
+          status?: string
+          table_prefix?: string | null
+          tenant_id?: string | null
+          updated_at?: string
+          version: number
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          id?: string
+          migration_hash?: string | null
+          project_id?: string
+          restored_at?: string | null
+          snapshot?: Json
+          status?: string
+          table_prefix?: string | null
+          tenant_id?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
       saas_observability_events: {
         Row: {
           actor_id: string | null
@@ -7996,6 +8158,7 @@ export type Database = {
           created_at: string
           data: Json
           entity_key: string
+          environment_id: string
           id: string
           organization_id: string
           owner_id: string
@@ -8010,6 +8173,7 @@ export type Database = {
           created_at?: string
           data?: Json
           entity_key: string
+          environment_id?: string
           id?: string
           organization_id: string
           owner_id: string
@@ -8024,6 +8188,7 @@ export type Database = {
           created_at?: string
           data?: Json
           entity_key?: string
+          environment_id?: string
           id?: string
           organization_id?: string
           owner_id?: string
@@ -8321,6 +8486,7 @@ export type Database = {
           auth_user_id: string | null
           created_at: string
           email: string
+          environment_id: string
           id: string
           metadata: Json
           name: string | null
@@ -8336,6 +8502,7 @@ export type Database = {
           auth_user_id?: string | null
           created_at?: string
           email: string
+          environment_id?: string
           id?: string
           metadata?: Json
           name?: string | null
@@ -8351,6 +8518,7 @@ export type Database = {
           auth_user_id?: string | null
           created_at?: string
           email?: string
+          environment_id?: string
           id?: string
           metadata?: Json
           name?: string | null

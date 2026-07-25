@@ -9,10 +9,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export type TenantContext = {
   projectId: string;
   organizationId: string;
+  /** alias oficial de organizationId (C1.1) */
+  tenantId: string;
   userId: string;
   role: string;
   permissions: string[];
 };
+
+/** Normaliza tenantId a partir de organizationId. */
+function ctx(input: Omit<TenantContext, "tenantId">): TenantContext {
+  return { ...input, tenantId: input.organizationId };
+}
 
 export class MissingTenantContextError extends Error {
   readonly code = "MISSING_TENANT_CONTEXT";

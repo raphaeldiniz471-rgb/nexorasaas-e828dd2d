@@ -216,7 +216,9 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const rollbackAuthOk = rollbackAuth ? rollbackAuth.ok !== false : true;
   const apiRouteAuth = (spec as { apiRouteRuntimeAuthority?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).apiRouteRuntimeAuthority;
   const apiRouteAuthOk = apiRouteAuth ? apiRouteAuth.ok !== false : true;
-  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && cacheConsOk && adapterAuthOk && rollbackAuthOk && apiRouteAuthOk;
+  const tenantIso = (spec as { tenantIsolation?: { ok?: boolean; findings?: Array<{ code: string; file: string; evidence: string }> } }).tenantIsolation;
+  const tenantIsoOk = tenantIso ? tenantIso.ok !== false : true;
+  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && cacheConsOk && adapterAuthOk && rollbackAuthOk && apiRouteAuthOk && tenantIsoOk;
 
 
 

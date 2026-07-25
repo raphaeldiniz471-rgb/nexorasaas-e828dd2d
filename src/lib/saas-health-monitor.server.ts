@@ -43,13 +43,23 @@ export async function monitorRelease(args: {
       ? applied == null || applied.status === "applied"
       : applied != null && applied.status === "applied" && applied.version >= args.releaseSchemaVersion;
 
+  // C6.6 — domain check: todo domínio ativo precisa apontar para uma release.
+  const { data: routes } = await args.supabase
+    .from("saas_domain_routes")
+    .select("domain, active_release_id, status")
+    .eq("project_id", args.projectId);
+  const routeList = (routes ?? []) as Array<{ domain: string; active_release_id: string | null; status: string }>;
+  const orphanDomains = routeList.filter((r) => r.status !== "disabled" && !r.active_release_id);
+  const domainOk = orphanDomains.length === 0;
+
   const checks = [
     ...base.checks,
     { area: "migrations_compatible", ok: migrationsCompatible, detail: migrationsCompatible ? undefined : `schema aplicado v${applied?.version ?? 0} × release v${args.releaseSchemaVersion ?? 0}` },
+    { area: "domain", ok: domainOk, detail: domainOk ? `${routeList.length} domínio(s) roteado(s)` : `sem release: ${orphanDomains.map((d) => d.domain).join(", ")}` },
   ];
   const errors = checks.filter((c) => !c.ok).map((c) => ({ area: c.area, detail: c.detail ?? "falha" }));
   const latency = Date.now() - startedAt;
-  const ok = base.ok && migrationsCompatible;
+  const ok = base.ok && migrationsCompatible && domainOk;
   const status = ok ? base.status : base.status === "down" ? "down" : "degraded";
 
   await args.supabase.from("saas_health_checks").insert({

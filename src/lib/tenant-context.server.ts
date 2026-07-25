@@ -82,7 +82,7 @@ export async function loadTenantContext(args: {
     .eq("owner_id", userId)
     .limit(1);
   if (ownedOrgs && ownedOrgs.length > 0) {
-    return { projectId, organizationId: (ownedOrgs[0] as { id: string }).id, userId, role: "owner", permissions: ["*"] };
+    return ctx({ projectId, organizationId: (ownedOrgs[0] as { id: string }).id, userId, role: "owner", permissions: ["*"] });
   }
   const { data: memberships } = await supabase
     .from("organization_members")

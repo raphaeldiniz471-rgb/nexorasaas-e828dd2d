@@ -27,6 +27,10 @@ import type {
 } from "./business-rule-execution-engine.server";
 import type { ProjectedBusinessRulesOutput } from "./executable-rule-projections.server";
 import type { AutomationDef } from "./business-logic/engine";
+import {
+  getRuntimeCacheVersion,
+  incrementRuntimeCacheVersion,
+} from "./business-runtime-cache-version.server";
 
 export type RuntimeSource = "executable_rules" | "legacy";
 
@@ -55,10 +59,18 @@ type EntityDefRow = {
   automations: AutomationDef[] | null;
 };
 
-type CacheEntry = { loaded: LoadedBusinessRuntime; specSignature: string; defsSignature: string };
+type CacheEntry = {
+  loaded: LoadedBusinessRuntime;
+  specSignature: string;
+  defsSignature: string;
+  cacheVersion: number;
+};
 
 const CACHE = new Map<string, CacheEntry>();
+// TTL apenas como GC de memória. NUNCA como autoridade de consistência —
+// consistência é garantida por specSignature + defsSignature + cacheVersion.
 const TTL_MS = 60_000;
+
 
 export class BusinessRuntimeFactoryError extends Error {
   readonly code:
@@ -346,8 +358,19 @@ export async function loadBusinessRuntime(input: {
 
   const cached = CACHE.get(projectId);
   const nowMs = Date.now();
-  if (cached && nowMs - Date.parse(cached.loaded.createdAt) < TTL_MS) {
+  const currentVersion = getRuntimeCacheVersion(projectId);
+  // Fast-path: só devolve cache quando (a) TTL vivo, (b) cacheVersion bate
+  // com o registry (nenhuma mutação de fonte-de-runtime desde a criação).
+  // TTL isolado NUNCA autoriza — divergência de versão força reconstrução.
+  if (
+    cached &&
+    cached.cacheVersion === currentVersion &&
+    nowMs - Date.parse(cached.loaded.createdAt) < TTL_MS
+  ) {
     return { ...cached.loaded, loadedFrom: "cache" };
+  }
+  if (cached && cached.cacheVersion !== currentVersion) {
+    CACHE.delete(projectId);
   }
 
   try {
@@ -369,14 +392,25 @@ export async function loadBusinessRuntime(input: {
     const sig = signatureOf(spec!);
     const defsSig = defsSignatureOf(defs);
 
-    if (cached && cached.specSignature === sig && cached.defsSignature === defsSig) {
+    if (
+      cached &&
+      cached.specSignature === sig &&
+      cached.defsSignature === defsSig &&
+      cached.cacheVersion === currentVersion
+    ) {
       cached.loaded.createdAt = nowIso();
       return { ...cached.loaded, loadedFrom: "cache" };
     }
 
     const loaded = buildLoaded(projectId, spec!, mode, legacy, entityRules);
-    CACHE.set(projectId, { loaded, specSignature: sig, defsSignature: defsSig });
+    CACHE.set(projectId, {
+      loaded,
+      specSignature: sig,
+      defsSignature: defsSig,
+      cacheVersion: currentVersion,
+    });
     return loaded;
+
   } catch (e) {
     if (
       input.bootstrap &&
@@ -421,4 +455,9 @@ export function buildRuntimeFromSpecInMemory(
 export function invalidateBusinessRuntimeCache(projectId?: string) {
   if (projectId) CACHE.delete(projectId);
   else CACHE.clear();
+  // Bump obrigatório do registry de versão — garante que qualquer instância
+  // que ainda segure um cache local (worker, closure) recuse-o na próxima
+  // leitura via `getRuntimeCacheVersion`.
+  incrementRuntimeCacheVersion(projectId ?? null);
 }
+

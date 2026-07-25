@@ -243,6 +243,31 @@ export function evaluatePermissionMap(
       ? { allowed: true }
       : { allowed: false, reason: `permission_denied: ${moduleId}:${action}` };
   }
+  // C3 — mapa de capacidades plano (create/read/update/delete/approve/
+  // manage_users/financial_access) vindo de saas_roles.permissions.
+  const flat = permissions as Record<string, unknown>;
+  const isFlat = Object.values(flat).some((v) => typeof v === "boolean");
+  if (isFlat) {
+    const cap =
+      action === "read" || action === "list" || action === "view"
+        ? "read"
+        : action === "delete"
+          ? "delete"
+          : action === "approve"
+            ? "approve"
+            : action === "create"
+              ? "create"
+              : action === "manage_users" || action === "financial_access"
+                ? action
+                : "update";
+    if (flat["*"] === true) return { allowed: true };
+    if (moduleId && /financ|billing|pagamento|faturamento/i.test(moduleId) && flat.financial_access !== true) {
+      return { allowed: false, reason: `permission_denied: ${moduleId}:financial_access` };
+    }
+    return flat[cap] === true
+      ? { allowed: true }
+      : { allowed: false, reason: `permission_denied: ${moduleId ?? "*"}:${cap}` };
+  }
   if (!moduleId) return { allowed: true };
   const entry = permissions[moduleId] ?? permissions[moduleId.toLowerCase()];
   if (!entry) return { allowed: false, reason: `permission_denied: ${moduleId}` };
@@ -250,6 +275,7 @@ export function evaluatePermissionMap(
   const ok = write ? entry.write === true || entry.delete === true : entry.read === true;
   return ok ? { allowed: true } : { allowed: false, reason: `permission_denied: ${moduleId}:${action}` };
 }
+
 
 
 

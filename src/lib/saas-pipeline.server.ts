@@ -78,6 +78,7 @@ export type SaasAgentName =
   | "tenant_provisioning"
   | "saas_user_identity"
   | "saas_production_readiness"
+  | "saas_deployment_readiness"
   | "adapter_authority"
   | "rollback_authority"
   | "api_route_runtime_authority"
@@ -1517,6 +1518,21 @@ export async function runSaasPipeline(
     }
   }
 
+
+  // C5.8 — Deployment Readiness Gate (estático: schema, RLS, runtime, dashboard, fluxo).
+  try {
+    const { auditDeploymentReadinessStatic } = await import("./saas-deployment-readiness-gate.server");
+    const dep = auditDeploymentReadinessStatic(specIn);
+    (specIn as { deploymentReadiness?: unknown }).deploymentReadiness = dep;
+    reports.push({
+      agent: "saas_deployment_readiness" as SaasAgentName,
+      ok: dep.ok,
+      notes: [`answers=${JSON.stringify(dep.answers)}`, ...dep.findings.slice(0, 5).map((f) => `${f.code}: ${f.detail}`)],
+      meta: dep,
+    });
+  } catch (e) {
+    reports.push({ agent: "saas_deployment_readiness" as SaasAgentName, ok: false, notes: [`saas_deployment_readiness_failed: ${(e as Error).message}`] });
+  }
 
   return {
     status: gate.ok ? "APPROVED" : "BLOCK_DELIVERY",

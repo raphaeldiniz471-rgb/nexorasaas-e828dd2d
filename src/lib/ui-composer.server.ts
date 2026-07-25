@@ -261,7 +261,72 @@ function applyRoleExperiences(
   return { rolesMaterialized: materialized, pagesAdded, navAdded };
 }
 
+/**
+ * DASHBOARD DIVERSITY ENGINE — impede que todo SaaS gerado tenha o mesmo
+ * dashboard (kpi-grid → chart-line → chart-bar → table → activity-feed).
+ * A composição nasce do VOCABULÁRIO REAL do projeto (entidades/módulos) +
+ * seed determinístico: widgets operacionais nativos do domínio (agenda,
+ * pipeline, mapa, galeria, heatmap...), variantes de gráfico e ordem.
+ */
+const CHART_TREND = ["chart-line", "chart-area"] as const;
+const CHART_DIST = ["chart-bar", "chart-donut", "chart-column", "chart-pie"] as const;
 
+function operationalWidgets(vocab: string, entities: string[], rnd: () => number): Section[] {
+  const v = vocab.toLowerCase();
+  const ent = (re: RegExp) => entities.find((e) => re.test(e.toLowerCase()));
+  const out: Section[] = [];
+  const push = (kind: string, title: string, data?: string) =>
+    out.push({ kind, title, ...(data ? { data } : {}) } as Section);
+
+  if (/agenda|consulta|atendimento|reserva|sess|aula|visita|prazo|audi[eê]ncia|agendamento/.test(v)) {
+    push(pick(["calendar", "agenda"], rnd), "Agenda operacional", ent(/consulta|reserva|agend|visita|aula|atend/));
+  }
+  if (/lead|negocio|neg[óo]cio|proposta|pipeline|oportunidade|processo|pedido/.test(v)) {
+    push(pick(["crm-pipeline", "kanban"], rnd), "Fluxo em andamento", ent(/lead|neg[óo]cio|proposta|processo|pedido/));
+  }
+  if (/im[óo]vel|imovei|quarto|mesa|sala|unidade|local/.test(v)) {
+    push(pick(["map", "gallery", "cards"], rnd), "Ocupação e disponibilidade", ent(/im[óo]ve|quarto|mesa|sala|unidade/));
+  }
+  if (/fatura|lan[çc]amento|conta|pagamento|financ|receita|cobran/.test(v)) {
+    push("metrics", "Saúde financeira", ent(/fatura|conta|lan[çc]|pagamento/));
+  }
+  if (/estoque|produto|insumo|invent|cardapio|card[áa]pio/.test(v)) {
+    push(pick(["heatmap", "cards"], rnd), "Cobertura de estoque", ent(/estoque|produto|insumo|card/));
+  }
+  if (/modelo|execu|dataset|treino|prompt|ia\b/.test(v)) {
+    push(pick(["logs", "timeline"], rnd), "Execuções recentes", ent(/execu|modelo|treino/));
+  }
+  if (/aluno|turma|nota|matr[íi]cula|pet|tutor|paciente|h[óo]spede|cliente/.test(v)) {
+    push(pick(["profile", "cards", "timeline"], rnd), "Panorama de pessoas", ent(/aluno|pet|paciente|h[óo]spede|cliente|tutor/));
+  }
+  return out;
+}
+
+/**
+ * Monta o dashboard final combinando KPIs, gráficos, listas e widgets
+ * operacionais do domínio, com ordem e composição variáveis por seed.
+ */
+function composeDashboard(
+  kpi: Section,
+  charts: Section[],
+  lists: Section[],
+  vocab: string,
+  entities: string[],
+  seed: string,
+): Section[] {
+  const rnd = mulberry32(hashSeed(`dashboard::${seed}::${vocab}`));
+  const ops = operationalWidgets(vocab, entities, rnd);
+  const blocks: Section[] = [...charts.slice(0, 2), ...lists.slice(0, 2), ...shuffled(ops, rnd).slice(0, 2)];
+  const body = shuffled(blocks, rnd);
+  const feedKind = pick(["activity-feed", "notifications", "audit", "logs"], rnd);
+  const feedTitle = pick(["Atividade recente", "Últimos eventos", "Movimentações do dia", "Registro operacional"], rnd);
+  // O feed nem sempre encerra a página — em algumas composições abre o corpo.
+  const feed = { kind: feedKind, title: feedTitle } as Section;
+  const feedFirst = rnd() < 0.35;
+  const kpiFirst = rnd() < 0.8;
+  const out = feedFirst ? [feed, ...body] : [...body, feed];
+  return kpiFirst ? [kpi, ...out] : [out[0], kpi, ...out.slice(1)];
+}
 
 
 

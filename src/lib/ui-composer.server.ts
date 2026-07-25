@@ -726,7 +726,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const keptCore = new Set(CORE_ROLES);
 
     const EXTRA_POOL = ["metrics", "gallery", "integrations", "timeline", "cta", "stats", "cards", "media", "map"];
-    const extraBudget = 3 + Math.floor(rnd() * 4); // 3..6 blocos extras
+    const extraBudget = 2 + Math.floor(rnd() * 4); // 2..5 blocos extras
     const keptExtras = new Set(shuffled(EXTRA_POOL, rnd).slice(0, extraBudget));
 
     const narrative: string[] = [...arch.narrative];

@@ -779,7 +779,8 @@ useEffect(() => {
           onTransition: async (rec: Rec, trigger: string) => {
             if (readOnly) return;
             setBusyId(rec.id);
-            try { await fireTransition({ data: { recordId: rec.id, trigger } }); await reload(); }
+            try { await fireTransition({ data: { recordId: rec.id, trigger } }); await reload(); toast.success("Status atualizado"); }
+            catch (e) { toast.error("Falha na transição", { description: (e as Error).message }); }
             finally { setBusyId(null); }
           },
         }}
@@ -1048,7 +1049,8 @@ useEffect(() => {
                 onTransition={async (rec, trigger) => {
                   if (readOnly) return;
                   setBusyId(rec.id);
-                  try { await fireTransition({ data: { recordId: rec.id, trigger } }); await reload(); }
+                  try { await fireTransition({ data: { recordId: rec.id, trigger } }); await reload(); toast.success("Status atualizado"); }
+                  catch (e) { toast.error("Falha na transição", { description: (e as Error).message }); }
                   finally { setBusyId(null); }
                 }}
               />

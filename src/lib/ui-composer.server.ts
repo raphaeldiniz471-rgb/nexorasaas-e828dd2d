@@ -658,8 +658,9 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       positioning: brief ? `${brief.goal} ${brief.problem} ${brief.audience}`.trim() : (L?.promise ?? L?.transformation ?? ""),
       seed: `${seed || (niche?.slug ?? category)}|${brief ? `${brief.name}|${brief.modules.join(",")}` : ""}`,
     });
-    const arch = decision.arch;
+    const arch = personalizeArchitecture(decision.arch, `${seed}|${brief?.name ?? ""}|${nicheLabel ?? ""}`);
     const tokens = architectureTokens(arch);
+
     heroProps.variant = `${arch.hero}|${arch.id}|${heroHeadline}|${seed}`;
     heroProps.arch = tokens;
 

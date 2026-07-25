@@ -348,8 +348,10 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
     tenantId: ctx?.tenantId ?? ctx?.organizationId ?? null,
     organizationId: ctx?.organizationId ?? ctx?.tenantId ?? null,
     permissions: ctx?.permissions ?? [],
+    saasUserId: ctx?.saasUserId ?? (ctx?.actorType === "saas_user" || ctx?.actorType === "SAAS_USER" ? ctx?.actorId ?? null : null),
     timestamp: nowIso(),
   });
+
 
   const empty = (ctx?: RuntimeContext): RuntimeDecision => ({
     identity: identityOf(ctx),

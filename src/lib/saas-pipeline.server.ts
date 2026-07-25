@@ -316,10 +316,12 @@ function qualityGateSaas(
   spec: Record<string, unknown>,
   bp: SaasProductBlueprint,
 ): { ok: boolean; errors: string[] } {
-  const blueprint = (spec as { blueprint?: { pages?: Array<{ name?: string; slug?: string }> } })
+  const blueprint = (spec as { blueprint?: { pages?: Array<{ name?: string; title?: string; slug?: string }> } })
     .blueprint;
   const pages = blueprint?.pages ?? [];
-  const pageNames = pages.map((p) => p.name ?? "");
+  // composeUI materializa `title`/`slug`; `name` é o formato legado.
+  const pageNames = pages.map((p) => p.name ?? p.title ?? p.slug ?? "");
+
   const bpSpec: Pick<ProjectBlueprint, "categoria" | "layers"> = {
     categoria: "saas",
     layers: ["marketing", "auth", "product"],

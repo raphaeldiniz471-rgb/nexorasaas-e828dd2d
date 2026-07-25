@@ -124,7 +124,7 @@ export function buildMaterializationPlan(input: {
 
     statements.push(renderCreateTable(prefix, t, map));
     statements.push(`grant select, insert, update, delete on public.${phys} to authenticated`);
-    statements.push(`grant all on public.${phys} to service_role`);
+    statements.push(`grant select, insert, update, delete on public.${phys} to service_role`);
     statements.push(`alter table public.${phys} enable row level security`);
     for (const p of t.policies) statements.push(renderPolicy(phys, p));
     for (const ix of t.indexes) statements.push(renderIndex(phys, ix, prefix));

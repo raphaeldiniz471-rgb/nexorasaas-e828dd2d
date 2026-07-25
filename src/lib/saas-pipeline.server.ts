@@ -73,6 +73,7 @@ export type SaasAgentName =
   | "runtime_cache_invalidation"
   | "runtime_cache_consistency"
   | "tenant_isolation"
+  | "tenant_provisioning"
   | "adapter_authority"
   | "rollback_authority"
   | "api_route_runtime_authority"
@@ -762,6 +763,25 @@ export async function runSaasPipeline(
     }
   } catch (e) {
     reports.push({ agent: "tenant_isolation", ok: false, notes: [`tenant_isolation_gate_failed: ${(e as Error).message}`] });
+  }
+
+  // C1.1 — Tenant Provisioning Gate (tenant principal obrigatório).
+  try {
+    const { auditTenantProvisioningSpec } = await import("./tenant-provisioning-gate.server");
+    const tp = auditTenantProvisioningSpec(specIn);
+    (specIn as { tenantProvisioningAudit?: unknown }).tenantProvisioningAudit = tp;
+    reports.push({
+      agent: "tenant_provisioning",
+      ok: tp.ok,
+      notes: [
+        `organizationId=${tp.organizationId ?? "-"}`,
+        `findings=${tp.findings.length}`,
+        ...tp.findings.slice(0, 6).map((f) => `${f.code} @ ${f.file}: ${f.evidence}`),
+      ],
+      meta: tp,
+    });
+  } catch (e) {
+    reports.push({ agent: "tenant_provisioning", ok: false, notes: [`tenant_provisioning_gate_failed: ${(e as Error).message}`] });
   }
 
 

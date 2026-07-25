@@ -678,6 +678,21 @@ export const createProject = createServerFn({ method: "POST" })
       .select("id,name,category")
       .single();
     if (error) throw new Error(error.message);
+
+    // C1.1 — Tenant Auto Provisioning: todo projeto nasce com organização
+    // principal + membership do owner (idempotente).
+    try {
+      const { provisionSaaSTenant } = await import("./saas-tenant-provisioning.server");
+      await provisionSaaSTenant({
+        supabase: supabaseAdmin as never,
+        projectId: (row as { id: string }).id,
+        ownerId: context.userId,
+        projectName: (row as { name?: string }).name,
+      });
+    } catch (e) {
+      console.warn("[tenant-provisioning] falhou na criação do projeto:", (e as Error).message);
+    }
+
     return row;
   });
 

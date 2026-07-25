@@ -153,6 +153,7 @@ export type Database = {
           legacy_runtime: boolean
           name: string
           needs_revalidation: boolean
+          organization_id: string | null
           preview_token: string
           updated_at: string
           user_id: string
@@ -167,6 +168,7 @@ export type Database = {
           legacy_runtime?: boolean
           name?: string
           needs_revalidation?: boolean
+          organization_id?: string | null
           preview_token?: string
           updated_at?: string
           user_id: string
@@ -181,6 +183,7 @@ export type Database = {
           legacy_runtime?: boolean
           name?: string
           needs_revalidation?: boolean
+          organization_id?: string | null
           preview_token?: string
           updated_at?: string
           user_id?: string
@@ -192,6 +195,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "ai_builder_versions"
             referencedColumns: ["id", "project_id"]
+          },
+          {
+            foreignKeyName: "ai_builder_projects_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6661,6 +6671,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          is_primary: boolean
           name: string
           owner_id: string
           project_id: string
@@ -6672,6 +6683,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          is_primary?: boolean
           name: string
           owner_id: string
           project_id: string
@@ -6683,6 +6695,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          is_primary?: boolean
           name?: string
           owner_id?: string
           project_id?: string

@@ -27,6 +27,10 @@ import type {
 } from "./business-rule-execution-engine.server";
 import type { ProjectedBusinessRulesOutput } from "./executable-rule-projections.server";
 import type { AutomationDef } from "./business-logic/engine";
+import {
+  getRuntimeCacheVersion,
+  incrementRuntimeCacheVersion,
+} from "./business-runtime-cache-version.server";
 
 export type RuntimeSource = "executable_rules" | "legacy";
 
@@ -55,10 +59,18 @@ type EntityDefRow = {
   automations: AutomationDef[] | null;
 };
 
-type CacheEntry = { loaded: LoadedBusinessRuntime; specSignature: string; defsSignature: string };
+type CacheEntry = {
+  loaded: LoadedBusinessRuntime;
+  specSignature: string;
+  defsSignature: string;
+  cacheVersion: number;
+};
 
 const CACHE = new Map<string, CacheEntry>();
+// TTL apenas como GC de memória. NUNCA como autoridade de consistência —
+// consistência é garantida por specSignature + defsSignature + cacheVersion.
 const TTL_MS = 60_000;
+
 
 export class BusinessRuntimeFactoryError extends Error {
   readonly code:

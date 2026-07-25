@@ -15,7 +15,7 @@ import type { RoleExperienceManifest } from "./role-experience-engine.server";
 import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-blueprints";
 import { pickNicheImages } from "./site-image-search.server";
 import { generateNicheTestimonials } from "./testimonials-generator";
-import { decideArchitecture, architectureTokens, architectureKind } from "./design-architecture-engine";
+import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture } from "./design-architecture-engine";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 

@@ -49,6 +49,8 @@ function normalizeEvent(name: string): { canonical: EntityLifecycleEvent; op: "c
 export type EntityLifecycleInput = {
   supabase: SupabaseClient;
   projectId: string;
+  /** C1.2 — identidade obrigatória do tenant (organizations.id). */
+  tenantId: string;
   ownerId: string;
   entityKey: string;
   event: string;

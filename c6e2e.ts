@@ -5,7 +5,7 @@ const out:any = {};
 const { data: owner } = await sb.auth.admin.listUsers({ page:1, perPage:1 });
 const ownerId = owner?.users?.[0]?.id ?? null;
 
-const { data: proj, error: pe } = await sb.from("projects").insert({ title: "Clínica Veterinária E2E", user_id: ownerId } as any).select("id").single();
+const { data: proj, error: pe } = await sb.from("ai_builder_projects").insert({ title: "Clínica Veterinária E2E", user_id: ownerId } as any).select("id").single();
 if (pe) { console.error("project", pe); process.exit(1); }
 const projectId = (proj as any).id;
 const { data: org, error: oe } = await sb.from("organizations").insert({ project_id: projectId, owner_id: ownerId, name:"Clínica E2E", slug:`e2e-${Date.now().toString(36)}`, is_primary:true } as any).select("id").single();
@@ -85,5 +85,5 @@ await sb.from("saas_users").delete().eq("organization_id", sandbox.sandboxTenant
 await sb.from("saas_roles").delete().eq("organization_id", sandbox.sandboxTenantId);
 await sb.from("organizations").delete().eq("id", sandbox.sandboxTenantId);
 await sb.from("organizations").delete().eq("id", tenantId);
-await sb.from("projects").delete().eq("id", projectId);
+await sb.from("ai_builder_projects").delete().eq("id", projectId);
 log("cleanup ok");

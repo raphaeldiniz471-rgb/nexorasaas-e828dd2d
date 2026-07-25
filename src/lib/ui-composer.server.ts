@@ -343,10 +343,12 @@ function dashboardFromManifest(
   fd: FrontendDashboardManifest,
   niche: NicheBlueprint | null,
   entities: string[],
+  seed = "",
 ): Section[] {
   const kpiItems: string[] = [];
   const chartSections: Section[] = [];
   const listSections: Section[] = [];
+  const rnd = mulberry32(hashSeed(`dash-widgets::${seed}::${niche?.slug ?? ""}`));
 
   const humanize = (s: string) =>
     s.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
@@ -358,7 +360,7 @@ function dashboardFromManifest(
     } else if (w.kind === "chart") {
       const modId = (w.source.split(".")[0] ?? "").toLowerCase();
       const isTrend = /trend|evolu/.test(w.source);
-      const kind = isTrend ? "chart-line" : "chart-bar";
+      const kind = isTrend ? pick(CHART_TREND, rnd) : pick(CHART_DIST, rnd);
       const title = label
         ? `${label} — ${isTrend ? "evolução" : "distribuição"}`
         : isTrend ? "Evolução" : "Distribuição";
@@ -372,17 +374,14 @@ function dashboardFromManifest(
     }
   }
 
-  const sections: Section[] = [];
   const kpiTitle = niche ? `Indicadores · ${niche.label}` : "Indicadores principais";
-  sections.push({
+  const kpi = {
     kind: "kpi-grid",
     title: kpiTitle,
     ...(kpiItems.length ? { props: { items: kpiItems.slice(0, 8) } } : {}),
-  } as Section);
-  sections.push(...chartSections.slice(0, 2));
-  sections.push(...listSections.slice(0, 2));
-  sections.push({ kind: "activity-feed", title: "Atividade recente" } as Section);
-  return sections;
+  } as Section;
+  const vocab = [niche?.slug ?? "", ...entities, ...kpiItems].join(" ");
+  return composeDashboard(kpi, chartSections, listSections, vocab, entities, seed || (niche?.slug ?? ""));
 }
 
 

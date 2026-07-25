@@ -385,6 +385,7 @@ function makeJunction(name: string, a: string, b: string): DbTable {
     columns: [
       { name: `${a}_id`, type: "uuid", nullable: false, references: { table: a, column: "id", onDelete: "cascade" } },
       { name: `${b}_id`, type: "uuid", nullable: false, references: { table: b, column: "id", onDelete: "cascade" } },
+      { name: "tenant_id", type: "uuid", nullable: false, references: { table: "organizations", column: "id", onDelete: "cascade" } },
       { name: "owner_id", type: "uuid", nullable: false, references: { table: "auth.users", column: "id", onDelete: "cascade" } },
       { name: "created_at", type: "timestamptz", nullable: false, default: "now()" },
     ],
@@ -396,14 +397,16 @@ function makeJunction(name: string, a: string, b: string): DbTable {
     indexes: [
       { name: `${name}_${a}_idx`, columns: [`${a}_id`] },
       { name: `${name}_${b}_idx`, columns: [`${b}_id`] },
+      { name: `${name}_tenant_idx`, columns: ["tenant_id"] },
     ],
     checks: [],
     uniques: [[`${a}_id`, `${b}_id`]],
     rlsEnabled: true,
     policies: [
       {
-        name: `${name}_owner_all`, command: "ALL", role: "authenticated",
-        using: "owner_id = auth.uid()", withCheck: "owner_id = auth.uid()",
+        name: `${name}_tenant_all`, command: "ALL", role: "authenticated",
+        using: "tenant_id in (select id from public.organizations where owner_id = auth.uid()) or tenant_id in (select organization_id from public.organization_members where user_id = auth.uid())",
+        withCheck: "(tenant_id in (select id from public.organizations where owner_id = auth.uid()) or tenant_id in (select organization_id from public.organization_members where user_id = auth.uid())) and owner_id = auth.uid()",
       },
     ],
     grants: [
@@ -429,6 +432,7 @@ function buildIntegrationTables(integrations: string[]): DbTable[] {
       purpose: `Configuração e histórico da integração ${i}`,
       columns: [
         { name: "id", type: "uuid", nullable: false, default: "gen_random_uuid()" },
+        { name: "tenant_id", type: "uuid", nullable: false, references: { table: "organizations", column: "id", onDelete: "cascade" } },
         { name: "owner_id", type: "uuid", nullable: false, references: { table: "auth.users", column: "id", onDelete: "cascade" } },
         { name: "token", type: "text", nullable: true },
         { name: "config", type: "jsonb", nullable: false, default: "'{}'::jsonb" },
@@ -442,16 +446,18 @@ function buildIntegrationTables(integrations: string[]): DbTable[] {
       primaryKey: ["id"],
       foreignKeys: [{ column: "owner_id", ref: "auth.users(id)", onDelete: "cascade" }],
       indexes: [
+        { name: `${name}_tenant_idx`, columns: ["tenant_id"] },
         { name: `${name}_owner_idx`, columns: ["owner_id"] },
-        { name: `${name}_status_idx`, columns: ["owner_id", "status"] },
+        { name: `${name}_status_idx`, columns: ["tenant_id", "status"] },
       ],
       checks: [],
-      uniques: [["owner_id"]],
+      uniques: [["tenant_id", "owner_id"]],
       rlsEnabled: true,
       policies: [
         {
-          name: `${name}_owner_all`, command: "ALL", role: "authenticated",
-          using: "owner_id = auth.uid()", withCheck: "owner_id = auth.uid()",
+          name: `${name}_tenant_all`, command: "ALL", role: "authenticated",
+          using: "tenant_id in (select id from public.organizations where owner_id = auth.uid()) or tenant_id in (select organization_id from public.organization_members where user_id = auth.uid())",
+          withCheck: "(tenant_id in (select id from public.organizations where owner_id = auth.uid()) or tenant_id in (select organization_id from public.organization_members where user_id = auth.uid())) and owner_id = auth.uid()",
         },
       ],
       grants: [
@@ -478,6 +484,7 @@ function buildHistoryTable(t: DbTable): DbTable {
     columns: [
       { name: "id", type: "uuid", nullable: false, default: "gen_random_uuid()" },
       { name: "row_id", type: "uuid", nullable: false, references: { table: t.name, column: "id", onDelete: "cascade" } },
+      { name: "tenant_id", type: "uuid", nullable: false, references: { table: "organizations", column: "id", onDelete: "cascade" } },
       { name: "owner_id", type: "uuid", nullable: false, references: { table: "auth.users", column: "id", onDelete: "cascade" } },
       { name: "op", type: "text", nullable: false, check: "op in ('insert','update','delete')" },
       { name: "before", type: "jsonb", nullable: true },
@@ -492,13 +499,17 @@ function buildHistoryTable(t: DbTable): DbTable {
     ],
     indexes: [
       { name: `${name}_row_idx`, columns: ["row_id"] },
+      { name: `${name}_tenant_idx`, columns: ["tenant_id", "changed_at"] },
       { name: `${name}_owner_idx`, columns: ["owner_id", "changed_at"] },
     ],
     checks: [],
     uniques: [],
     rlsEnabled: true,
     policies: [
-      { name: `${name}_owner_read`, command: "SELECT", role: "authenticated", using: "owner_id = auth.uid()" },
+      {
+        name: `${name}_tenant_read`, command: "SELECT", role: "authenticated",
+        using: "tenant_id in (select id from public.organizations where owner_id = auth.uid()) or tenant_id in (select organization_id from public.organization_members where user_id = auth.uid())",
+      },
     ],
     grants: [
       `GRANT SELECT ON public.${name} TO authenticated;`,
@@ -664,7 +675,7 @@ export function buildDatabaseManifest(
   return {
     origin: "master_document",
     multiTenant: true,
-    tenantColumn: "owner_id",
+    tenantColumn: "tenant_id",
     tables: allTables,
     relations,
     indexes: allTables.reduce((n, t) => n + t.indexes.length, 0),

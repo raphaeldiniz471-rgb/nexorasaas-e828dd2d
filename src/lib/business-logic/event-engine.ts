@@ -49,6 +49,8 @@ function normalizeEvent(name: string): { canonical: EntityLifecycleEvent; op: "c
 export type EntityLifecycleInput = {
   supabase: SupabaseClient;
   projectId: string;
+  /** C1.2 — identidade obrigatória do tenant (organizations.id). */
+  tenantId: string;
   ownerId: string;
   entityKey: string;
   event: string;
@@ -86,7 +88,7 @@ export async function runtimeExecuteEntityLifecycle(
   runtime: BusinessRuntime,
   input: EntityLifecycleInput,
 ): Promise<EntityLifecycleResult & { rollback: RollbackReport }> {
-  const { supabase, projectId, ownerId, entityKey, recordId, data, previousData } = input;
+  const { supabase, projectId, tenantId, ownerId, entityKey, recordId, data, previousData } = input;
   const { canonical, op } = normalizeEvent(input.event);
 
   // Estado atual (autoridade única para `previousValue` de RuntimeStateChange).
@@ -96,12 +98,17 @@ export async function runtimeExecuteEntityLifecycle(
       .from("saas_records")
       .select("status")
       .eq("id", recordId)
+      .eq("tenant_id", tenantId)
       .maybeSingle();
     previousStatus = (cur as { status?: string } | null)?.status ?? undefined;
   }
 
   // 1) Runtime é a ÚNICA autoridade.
   const decision = runtime.emit(canonical, {
+    tenantId,
+    organizationId: tenantId,
+    projectId,
+    userId: ownerId,
     moduleId: entityKey,
     entity: entityKey,
     state: previousStatus,
@@ -168,6 +175,8 @@ export async function runtimeExecuteEntityLifecycle(
         if (!(amount > 0)) return { applied: false, compensation: null };
         const insertRow = {
           project_id: projectId,
+          tenant_id: tenantId,
+          organization_id: tenantId,
           owner_id: ownerId,
           entity_key: "movimento_financeiro",
           status: "confirmed",
@@ -223,6 +232,7 @@ export async function runtimeExecuteEntityLifecycle(
             .from("saas_records")
             .select("id, data")
             .eq("project_id", projectId)
+            .eq("tenant_id", tenantId)
             .eq("entity_key", eff.targetEntity)
             .eq("id", it.ref)
             .maybeSingle();
@@ -290,12 +300,14 @@ export async function runtimeExecuteEntityLifecycle(
         .from("saas_records")
         .select("status")
         .eq("id", targetId)
+        .eq("tenant_id", tenantId)
         .maybeSingle();
       const prev = (cur as { status?: string } | null)?.status ?? ch.previousValue ?? null;
       const { error } = await supabase
         .from("saas_records")
         .update({ status: ch.nextValue } as never)
         .eq("id", targetId)
+        .eq("tenant_id", tenantId)
         .eq("project_id", projectId);
       if (error) throw new Error(error.message);
       return buildCompensation({
@@ -311,6 +323,7 @@ export async function runtimeExecuteEntityLifecycle(
             .from("saas_records")
             .update({ status: prev } as never)
             .eq("id", targetId)
+            .eq("tenant_id", tenantId)
             .eq("project_id", projectId);
           if (e2) throw new Error(e2.message);
         },
@@ -321,6 +334,8 @@ export async function runtimeExecuteEntityLifecycle(
   // 3) Persiste trilha COMPLETA de execução (B5) + rollback report (B6.3).
   await supabase.from("saas_events").insert({
     project_id: projectId,
+    tenant_id: tenantId,
+    organization_id: tenantId,
     owner_id: ownerId,
     source_entity: entityKey,
     source_record_id: recordId ?? null,
@@ -402,7 +417,7 @@ function findPlatformOp(
 
 async function persistPlatformTrace(
   supabase: SupabaseClient,
-  input: { projectId: string; ownerId: string; entityKey: string; recordId?: string | null },
+  input: { projectId: string; tenantId: string; ownerId: string; entityKey: string; recordId?: string | null },
   eventName: string,
   runtime: BusinessRuntime,
   decision: ReturnType<BusinessRuntime["emit"]>,
@@ -411,6 +426,8 @@ async function persistPlatformTrace(
   try {
     await supabase.from("saas_events").insert({
       project_id: input.projectId,
+      tenant_id: input.tenantId,
+      organization_id: input.tenantId,
       owner_id: input.ownerId,
       source_entity: input.entityKey,
       source_record_id: input.recordId ?? null,
@@ -442,6 +459,8 @@ async function persistPlatformTrace(
 
 export type SyncEntityDefsRow = {
   project_id: string;
+  tenant_id: string;
+  organization_id: string;
   owner_id: string;
   entity_key: string;
   display_name: string;
@@ -459,11 +478,16 @@ export async function runtimeSyncEntityDefs(
   input: {
     supabase: SupabaseClient;
     projectId: string;
+    tenantId: string;
     ownerId: string;
     rows: SyncEntityDefsRow[];
   },
 ): Promise<{ ok: true; count: number; runtimeSignature: string; trace: RuntimeTrace[] }> {
   const decision = runtime.emit("EntityDefsSyncRequested", {
+    tenantId: input.tenantId,
+    organizationId: input.tenantId,
+    projectId: input.projectId,
+    userId: input.ownerId,
     moduleId: "platform:entity_defs",
     entity: "saas_entity_defs",
     payload: { projectId: input.projectId, count: input.rows.length },
@@ -489,7 +513,7 @@ export async function runtimeSyncEntityDefs(
   }
   await persistPlatformTrace(
     input.supabase,
-    { projectId: input.projectId, ownerId: input.ownerId, entityKey: "saas_entity_defs" },
+    { projectId: input.projectId, tenantId: input.tenantId, ownerId: input.ownerId, entityKey: "saas_entity_defs" },
     "EntityDefsSyncRequested",
     runtime,
     decision,
@@ -506,9 +530,13 @@ export type ComputeKpisResult = {
 
 export async function runtimeComputeKpis(
   runtime: BusinessRuntime,
-  input: { supabase: SupabaseClient; projectId: string; ownerId: string },
+  input: { supabase: SupabaseClient; projectId: string; tenantId: string; ownerId: string },
 ): Promise<ComputeKpisResult> {
   const decision = runtime.emit("KpisRecomputeRequested", {
+    tenantId: input.tenantId,
+    organizationId: input.tenantId,
+    projectId: input.projectId,
+    userId: input.ownerId,
     moduleId: "platform:kpis",
     entity: "saas_kpi_snapshots",
     payload: { projectId: input.projectId },
@@ -520,11 +548,12 @@ export async function runtimeComputeKpis(
     return { kpis: [], runtimeSignature: runtime.signature, trace: decision.trace };
   }
 
-  const { supabase, projectId, ownerId } = input;
+  const { supabase, projectId, tenantId, ownerId } = input;
   const { data: defs } = await supabase
     .from("saas_entity_defs")
     .select("entity_key, kpis")
-    .eq("project_id", projectId);
+    .eq("project_id", projectId)
+    .eq("tenant_id", tenantId);
   const out: ComputeKpisResult["kpis"] = [];
   for (const d of defs ?? []) {
     for (const k of (d.kpis ?? []) as Array<{ key: string; label: string; source: string; agg: string; field?: string }>) {
@@ -532,6 +561,7 @@ export async function runtimeComputeKpis(
         .from("saas_records")
         .select("data, status", { count: "exact", head: k.agg === "count" || k.agg === "count_active" })
         .eq("project_id", projectId)
+        .eq("tenant_id", tenantId)
         .eq("entity_key", k.source);
       if (k.agg === "count_active") q.eq("status", "active");
       const { data: rows, count, error } = await q;
@@ -548,6 +578,8 @@ export async function runtimeComputeKpis(
       await supabase.from("saas_kpi_snapshots").upsert(
         {
           project_id: projectId,
+          tenant_id: tenantId,
+          organization_id: tenantId,
           owner_id: ownerId,
           kpi_key: k.key,
           value,
@@ -572,7 +604,7 @@ export async function runtimeComputeKpis(
   eff.persisted = true;
   await persistPlatformTrace(
     input.supabase,
-    { projectId, ownerId, entityKey: "saas_kpi_snapshots" },
+    { projectId, tenantId, ownerId, entityKey: "saas_kpi_snapshots" },
     "KpisRecomputeRequested",
     runtime,
     decision,
@@ -586,6 +618,7 @@ export async function runtimeGenerateRecordImage(
   input: {
     supabase: SupabaseClient;
     projectId: string;
+    tenantId: string;
     ownerId?: string;
     recordId: string;
     dataUrl: string;
@@ -593,6 +626,10 @@ export async function runtimeGenerateRecordImage(
   },
 ): Promise<{ ok: true; runtimeSignature: string; trace: RuntimeTrace[] }> {
   const decision = runtime.emit("RecordImageGenerated", {
+    tenantId: input.tenantId,
+    organizationId: input.tenantId,
+    projectId: input.projectId,
+    userId: input.ownerId,
     moduleId: "platform:image_gen",
     entity: "saas_records",
     payload: { recordId: input.recordId, projectId: input.projectId },
@@ -619,12 +656,13 @@ export async function runtimeGenerateRecordImage(
     .from("saas_records")
     .update({ data: nextData as never })
     .eq("id", input.recordId)
+    .eq("tenant_id", input.tenantId)
     .eq("project_id", input.projectId);
   if (error) throw new Error(error.message);
   eff.persisted = true;
   await persistPlatformTrace(
     input.supabase,
-    { projectId: input.projectId, ownerId: input.ownerId ?? "system", entityKey: "saas_records", recordId: input.recordId },
+    { projectId: input.projectId, tenantId: input.tenantId, ownerId: input.ownerId ?? "system", entityKey: "saas_records", recordId: input.recordId },
     "RecordImageGenerated",
     runtime,
     decision,

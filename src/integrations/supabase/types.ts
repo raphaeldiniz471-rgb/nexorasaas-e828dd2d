@@ -7402,9 +7402,11 @@ export type Database = {
           image_gen: Json
           kpis: Json
           module: string | null
+          organization_id: string
           owner_id: string
           project_id: string
           relations: Json
+          tenant_id: string
           updated_at: string
         }
         Insert: {
@@ -7418,9 +7420,11 @@ export type Database = {
           image_gen?: Json
           kpis?: Json
           module?: string | null
+          organization_id: string
           owner_id: string
           project_id: string
           relations?: Json
+          tenant_id: string
           updated_at?: string
         }
         Update: {
@@ -7434,17 +7438,33 @@ export type Database = {
           image_gen?: Json
           kpis?: Json
           module?: string | null
+          organization_id?: string
           owner_id?: string
           project_id?: string
           relations?: Json
+          tenant_id?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "saas_entity_defs_org_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "saas_entity_defs_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saas_entity_defs_tenant_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -7455,40 +7475,60 @@ export type Database = {
           effects: Json
           event_type: string
           id: string
+          organization_id: string
           owner_id: string
           payload: Json
           project_id: string
           source_entity: string
           source_record_id: string | null
+          tenant_id: string
         }
         Insert: {
           created_at?: string
           effects?: Json
           event_type: string
           id?: string
+          organization_id: string
           owner_id: string
           payload?: Json
           project_id: string
           source_entity: string
           source_record_id?: string | null
+          tenant_id: string
         }
         Update: {
           created_at?: string
           effects?: Json
           event_type?: string
           id?: string
+          organization_id?: string
           owner_id?: string
           payload?: Json
           project_id?: string
           source_entity?: string
           source_record_id?: string | null
+          tenant_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "saas_events_org_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "saas_events_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saas_events_tenant_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -7499,8 +7539,10 @@ export type Database = {
           id: string
           kpi_key: string
           meta: Json
+          organization_id: string
           owner_id: string
           project_id: string
+          tenant_id: string
           value: number
         }
         Insert: {
@@ -7508,8 +7550,10 @@ export type Database = {
           id?: string
           kpi_key: string
           meta?: Json
+          organization_id: string
           owner_id: string
           project_id: string
+          tenant_id: string
           value?: number
         }
         Update: {
@@ -7517,16 +7561,32 @@ export type Database = {
           id?: string
           kpi_key?: string
           meta?: Json
+          organization_id?: string
           owner_id?: string
           project_id?: string
+          tenant_id?: string
           value?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "saas_kpi_org_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "saas_kpi_snapshots_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saas_kpi_tenant_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -7537,11 +7597,13 @@ export type Database = {
           data: Json
           entity_key: string
           id: string
+          organization_id: string
           owner_id: string
           project_id: string
           search_text: string | null
           status: string
           tags: string[]
+          tenant_id: string
           updated_at: string
         }
         Insert: {
@@ -7549,11 +7611,13 @@ export type Database = {
           data?: Json
           entity_key: string
           id?: string
+          organization_id: string
           owner_id: string
           project_id: string
           search_text?: string | null
           status?: string
           tags?: string[]
+          tenant_id: string
           updated_at?: string
         }
         Update: {
@@ -7561,19 +7625,35 @@ export type Database = {
           data?: Json
           entity_key?: string
           id?: string
+          organization_id?: string
           owner_id?: string
           project_id?: string
           search_text?: string | null
           status?: string
           tags?: string[]
+          tenant_id?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "saas_records_org_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "saas_records_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saas_records_tenant_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -8529,6 +8609,10 @@ export type Database = {
       is_owner: { Args: { _user_id: string }; Returns: boolean }
       is_team_member: {
         Args: { _team_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_tenant_member: {
+        Args: { _org_id: string; _user_id: string }
         Returns: boolean
       }
       log_security_event: {

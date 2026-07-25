@@ -6,7 +6,7 @@ import { ensureAccountIdentity } from "@/lib/auth-identity.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sparkles, ArrowRight, Loader2, Eye, EyeOff } from "lucide-react";
+import { Boxes, ArrowRight, Loader2, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
@@ -245,7 +245,7 @@ function AuthPage() {
                 </div>
               </div>
             )}
-            <Button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-violet-500 to-sky-400 text-black hover:opacity-90 glow-sm">
+            <Button type="submit" disabled={loading} className="w-full">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <>{mode === "login" ? "Entrar" : mode === "signup" ? "Criar conta" : "Enviar link"} <ArrowRight className="h-4 w-4" /></>}
             </Button>
           </form>

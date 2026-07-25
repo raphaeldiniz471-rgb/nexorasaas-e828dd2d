@@ -556,7 +556,8 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const baseHeadline = briefHeadline || L?.hero?.headline || L?.heroTitle || L?.promise
       || (nicheLabelRaw ? `Gestão profissional para sua ${nicheLabelRaw} — sem planilhas e sem retrabalho.` : "Uma plataforma feita sob medida para o seu negócio.");
     // Prefixo estilístico rotativo — mantém keyword do nicho, muda tom.
-    const heroPrefix = pick(["", "", "Descubra: ", "Conheça o jeito novo — ", "Chegou a hora: ", "Feito para você — "], rnd);
+    // Com briefing real a headline já é única: prefixo genérico só polui.
+    const heroPrefix = briefHeadline ? "" : pick(["", "", "Descubra: ", "Conheça o jeito novo — ", "Chegou a hora: ", "Feito para você — "], rnd);
     const heroHeadline = heroPrefix + baseHeadline;
     const briefSub = brief
       ? [

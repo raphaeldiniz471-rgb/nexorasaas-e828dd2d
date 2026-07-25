@@ -765,7 +765,7 @@ useEffect(() => {
           />
         }
         rendererProps={{
-          entities, records, flows, states, permissions,
+          entities, records, flows, states, permissions, projectName,
           primary, accent, query, setQuery, page, setPage, busyId,
           onEdit: (rec: Rec, ent: string) => { if (!readOnly) setEditing({ rec, entity: ent }); },
           onCreate: (ent: string) => { if (!readOnly) setEditing({ entity: ent }); },
@@ -834,7 +834,7 @@ useEffect(() => {
             </div>
           }
           rendererProps={{
-            entities, records, flows, states, permissions,
+            entities, records, flows, states, permissions, projectName,
             primary, accent, query, setQuery, page, setPage, busyId,
             onEdit: () => {}, onCreate: () => setAuthMode("signup"),
             onDelete: async () => {}, onTransition: async () => {},
@@ -1025,6 +1025,7 @@ useEffect(() => {
               <SectionRenderer
                 key={`${currentPage?.slug}-${i}`}
                 section={sec}
+                projectName={projectName}
                 entities={entities}
                 records={records}
                 flows={flows}
@@ -1462,6 +1463,135 @@ export function validateManifestSections(sections: Array<{ kind?: string }>): st
   return bad;
 }
 
+/* ============================================================
+ * AuthScreen — tela real de Login / Cadastro / Recuperação.
+ * Substitui o antigo fallback (HeroBlock + FormBlock stub), que fazia a
+ * página de login parecer um banner de landing com um card solto.
+ * ==========================================================*/
+function AuthScreen({ section, primary, projectName }: { section: Section; primary: string; projectName: string }) {
+  const props = (section.props ?? {}) as { variant?: string; slug?: string; subtitle?: string };
+  const raw = `${props.variant ?? props.slug ?? section.title ?? ""}`.toLowerCase();
+  const variant: "login" | "signup" | "reset" =
+    /recuper|reset|senha|forgot/.test(raw) ? "reset" : /cadast|signup|criar|registr/.test(raw) ? "signup" : "login";
+
+  const copy = {
+    login: { title: "Entrar na sua conta", sub: `Acesse o painel do ${projectName}.`, cta: "Entrar" },
+    signup: { title: "Criar sua conta", sub: `Comece a usar o ${projectName} em poucos minutos.`, cta: "Criar conta" },
+    reset: { title: "Recuperar senha", sub: "Enviaremos um link de redefinição para o seu e-mail.", cta: "Enviar link" },
+  }[variant];
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [touched, setTouched] = useState(false);
+  const [sent, setSent] = useState(false);
+  const emailError = touched && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Informe um e-mail válido." : "";
+  const passError = touched && variant !== "reset" && password.length < 6 ? "Mínimo de 6 caracteres." : "";
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setTouched(true);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+    if (variant !== "reset" && password.length < 6) return;
+    setSent(true);
+    toast.success(variant === "reset" ? "Link de recuperação enviado" : variant === "signup" ? "Conta criada" : "Login realizado");
+  };
+
+  return (
+    <div className="grid min-h-[70vh] w-full overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-2">
+      {/* Painel de marca — prova social e contexto, não banner decorativo */}
+      <aside className="relative hidden flex-col justify-between p-10 lg:flex" style={{ background: `linear-gradient(160deg, ${primary}22, transparent 70%)` }}>
+        <div className="flex items-center gap-2">
+          <div className="grid h-9 w-9 place-items-center rounded-xl text-sm font-bold" style={{ background: primary, color: onColor(primary) }}>
+            {projectName.slice(0, 1).toUpperCase()}
+          </div>
+          <span className="text-sm font-semibold text-foreground">{projectName}</span>
+        </div>
+        <div className="max-w-sm">
+          <p className="text-2xl font-semibold leading-snug tracking-tight text-foreground">
+            Tudo o que sua operação precisa em um único painel.
+          </p>
+          <ul className="mt-6 space-y-3 text-sm text-muted-foreground">
+            {["Dados centralizados e seguros", "Fluxos operacionais automatizados", "Relatórios em tempo real"].map((t) => (
+              <li key={t} className="flex items-center gap-2">
+                <Check className="h-4 w-4" style={{ color: primary }} />
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <ShieldCheck className="h-4 w-4" /> Conexão protegida
+        </div>
+      </aside>
+
+      <div className="flex items-center justify-center p-6 sm:p-10">
+        <div className="w-full max-w-sm">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{copy.title}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">{props.subtitle || copy.sub}</p>
+
+          {sent ? (
+            <div className="mt-6 rounded-xl border border-border bg-muted/40 p-4 text-sm text-foreground" role="status">
+              {variant === "reset" ? "Verifique seu e-mail para redefinir a senha." : "Redirecionando para o painel..."}
+            </div>
+          ) : null}
+
+          <form className="mt-6 space-y-4" onSubmit={submit} noValidate>
+            {variant === "signup" ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="auth-name">Nome completo</Label>
+                <Input id="auth-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Como devemos te chamar" />
+              </div>
+            ) : null}
+
+            <div className="space-y-1.5">
+              <Label htmlFor="auth-email">E-mail</Label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="auth-email" type="email" inputMode="email" autoComplete="email" className="pl-9"
+                  value={email} onChange={(e) => setEmail(e.target.value)}
+                  aria-invalid={!!emailError} aria-describedby={emailError ? "auth-email-err" : undefined}
+                  placeholder="voce@empresa.com"
+                />
+              </div>
+              {emailError ? <p id="auth-email-err" className="text-xs text-destructive">{emailError}</p> : null}
+            </div>
+
+            {variant !== "reset" ? (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="auth-pass">Senha</Label>
+                  {variant === "login" ? <a href="/recuperar-senha" className="text-xs text-muted-foreground underline-offset-4 hover:underline">Esqueci minha senha</a> : null}
+                </div>
+                <div className="relative">
+                  <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="auth-pass" type="password" autoComplete={variant === "signup" ? "new-password" : "current-password"} className="pl-9"
+                    value={password} onChange={(e) => setPassword(e.target.value)}
+                    aria-invalid={!!passError} aria-describedby={passError ? "auth-pass-err" : undefined}
+                    placeholder="••••••••"
+                  />
+                </div>
+                {passError ? <p id="auth-pass-err" className="text-xs text-destructive">{passError}</p> : null}
+              </div>
+            ) : null}
+
+            <Button type="submit" className={`h-11 w-full ${INTERACTIVE}`} style={{ background: primary, color: onColor(primary) }}>
+              {copy.cta}
+            </Button>
+          </form>
+
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            {variant === "login" ? (<>Ainda não tem conta? <a href="/signup" className="font-medium text-foreground underline-offset-4 hover:underline">Criar conta</a></>) : (<>Já tem conta? <a href="/login" className="font-medium text-foreground underline-offset-4 hover:underline">Entrar</a></>)}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
 type RendererProps = {
   section: Section;
   entities: Entity[];
@@ -1480,6 +1610,7 @@ type RendererProps = {
   onCreate: (entity: string) => void;
   onDelete: (rec: Rec) => void;
   onTransition: (rec: Rec, trigger: string) => void;
+  projectName?: string;
 };
 
 function SectionRenderer(p: RendererProps) {
@@ -1499,7 +1630,7 @@ function SectionRenderer(p: RendererProps) {
     return <PageHeader section={section} entity={linkedEntity} onCreate={p.onCreate} primary={p.primary} />;
   if (kind === "pagination") return null;
   if (kind === "auth-split")
-    return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
+    return <AuthScreen section={section} primary={p.primary} projectName={p.projectName || "sua conta"} />;
   // `filters` NUNCA é banner de landing — sempre controles de dados CRUD.
   if (kind === "filters")
     return <FiltersBlock section={section} entity={linkedEntity ?? p.entities[0]} records={p.records} query={p.query} setQuery={p.setQuery} primary={p.primary} />;
@@ -2156,8 +2287,39 @@ function TableBlock({
     if (!q) return records;
     return records.filter((r) => JSON.stringify(r.data).toLowerCase().includes(q));
   }, [records, query]);
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageData = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" } | null>(null);
+  const sorted = useMemo(() => {
+    if (!sort) return filtered;
+    const col = fields.find((f) => f.name === sort.key);
+    const numeric = ["number", "int", "float", "currency"].includes(String(col?.type ?? "").toLowerCase());
+    return [...filtered].sort((a, b) => {
+      const av = a.data?.[sort.key], bv = b.data?.[sort.key];
+      if (av == null && bv == null) return 0;
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      const cmp = numeric ? Number(av) - Number(bv) : String(av).localeCompare(String(bv), "pt-BR", { numeric: true });
+      return sort.dir === "asc" ? cmp : -cmp;
+    });
+  }, [filtered, sort, fields]);
+  const toggleSort = (key: string) =>
+    setSort((prev) => (prev?.key === key ? (prev.dir === "asc" ? { key, dir: "desc" as const } : null) : { key, dir: "asc" as const }));
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const pageData = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const [selected, setSelected] = useState<Record<string, boolean>>({});
+  const selectedIds = pageData.filter((r) => selected[r.id]).map((r) => r.id);
+  const allOnPage = pageData.length > 0 && selectedIds.length === pageData.length;
+  const toggleAll = () =>
+    setSelected((prev) => {
+      const next = { ...prev };
+      for (const r of pageData) { if (allOnPage) delete next[r.id]; else next[r.id] = true; }
+      return next;
+    });
+  const bulkDelete = async () => {
+    for (const r of pageData.filter((r) => selected[r.id])) await onDelete(r);
+    setSelected({});
+  };
 
   const searching = query.trim().length > 0;
   const rowActions = (r: Rec) => {
@@ -2186,9 +2348,9 @@ function TableBlock({
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-4 py-3 sm:flex sm:flex-wrap">
         <div className="min-w-0">
           <div className="truncate text-sm font-medium">{section.title || prettyName(entity.label ?? entity.name)}</div>
-          {filtered.length > 0 ? (
+          {sorted.length > 0 ? (
             <div className="text-[11px] text-muted-foreground">
-              {filtered.length} {filtered.length === 1 ? "registro" : "registros"}{searching ? " encontrados" : ""}
+              {sorted.length} {sorted.length === 1 ? "registro" : "registros"}{searching ? " encontrados" : ""}
             </div>
           ) : null}
         </div>
@@ -2203,6 +2365,17 @@ function TableBlock({
           <Plus className="mr-1 h-4 w-4" /> Novo
         </Button>
       </div>
+      {selectedIds.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-primary/5 px-4 py-2 text-xs" role="status">
+          <span className="text-foreground">{selectedIds.length} selecionado{selectedIds.length > 1 ? "s" : ""}</span>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="ghost" className="h-8" onClick={() => setSelected({})}>Limpar seleção</Button>
+            <Button size="sm" variant="ghost" className="h-8 text-destructive hover:bg-destructive/10" onClick={bulkDelete}>
+              <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Excluir selecionados
+            </Button>
+          </div>
+        </div>
+      ) : null}
       {pageData.length === 0 ? (
         <div className="flex flex-col items-center gap-2 px-6 py-14 text-center text-muted-foreground">
           <div className="mb-1 grid h-12 w-12 place-items-center rounded-2xl border border-border bg-background/40">
@@ -2249,13 +2422,26 @@ function TableBlock({
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-10 bg-background/80 text-[11px] uppercase tracking-wider text-muted-foreground backdrop-blur">
                 <tr>
-                  {cols.map((c) => <th key={c.name} scope="col" className="px-4 py-3 text-left font-medium">{c.label ?? c.name}</th>)}
+                  <th scope="col" className="w-10 px-4 py-3">
+                    <input type="checkbox" aria-label="Selecionar todos os registros da página" checked={allOnPage} onChange={toggleAll} className="h-4 w-4 accent-[var(--nx-primary)]" />
+                  </th>
+                  {cols.map((c) => (
+                    <th key={c.name} scope="col" aria-sort={sort?.key === c.name ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} className="px-4 py-3 text-left font-medium">
+                      <button type="button" onClick={() => toggleSort(c.name)} className="inline-flex items-center gap-1 transition-colors hover:text-foreground">
+                        {c.label ?? c.name}
+                        <ChevronDown className={`h-3 w-3 transition-transform ${sort?.key === c.name ? "opacity-100" : "opacity-30"} ${sort?.key === c.name && sort.dir === "asc" ? "rotate-180" : ""}`} />
+                      </button>
+                    </th>
+                  ))}
                   <th scope="col" className="px-4 py-3 text-right font-medium">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {pageData.map((r) => (
-                  <tr key={r.id} className="transition-colors hover:bg-foreground/[0.03]">
+                  <tr key={r.id} className={`transition-colors hover:bg-foreground/[0.03] ${selected[r.id] ? "bg-primary/5" : ""}`}>
+                    <td className="px-4 py-3">
+                      <input type="checkbox" aria-label="Selecionar registro" checked={!!selected[r.id]} onChange={() => setSelected((prev) => ({ ...prev, [r.id]: !prev[r.id] }))} className="h-4 w-4 accent-[var(--nx-primary)]" />
+                    </td>
                     {cols.map((c) => (
                       <td key={c.name} className="max-w-[220px] truncate px-4 py-3 text-foreground tabular-nums">{formatValue(r.data?.[c.name], c.type)}</td>
                     ))}
@@ -2393,15 +2579,62 @@ function Gallery({ entity, records, section }: { entity?: Entity; records: Rec[]
 }
 
 function FormBlock({ entity, onCreate, section, primary }: { entity?: Entity; onCreate: () => void; section: Section; primary: string }) {
+  // Formulário REAL derivado do schema da entidade — não um card com um botão.
+  const fields = (entity?.schema?.fields ?? []).slice(0, 10);
+  const label = entity ? prettyName(entity.label ?? entity.name) : "";
+
+  if (!entity || fields.length === 0) {
+    return (
+      <Card className="border-border bg-muted p-6">
+        <div className="text-sm font-medium">{section.title || "Cadastro"}</div>
+        <p className="mt-1 text-xs text-muted-foreground">{entity ? `Crie um novo registro em ${label}.` : "Selecione uma entidade para começar."}</p>
+        {entity && (
+          <Button className="mt-4" style={{ background: primary, color: onColor(primary) }} onClick={onCreate}>
+            <Plus className="mr-1.5 h-4 w-4" /> Novo {label}
+          </Button>
+        )}
+      </Card>
+    );
+  }
+
+  const inputFor = (f: { name: string; type?: string; label?: string }) => {
+    const t = (f.type || "string").toLowerCase();
+    const id = `form-${entity.name}-${f.name}`;
+    if (t === "text" || t === "textarea" || /descri|observ|obs|nota/i.test(f.name))
+      return <Textarea id={id} rows={3} placeholder={`Informe ${(f.label ?? prettyName(f.name)).toLowerCase()}`} />;
+    const type = t === "number" || t === "int" || t === "float" || t === "currency" ? "number" : t === "date" ? "date" : t === "datetime" ? "datetime-local" : /email/i.test(f.name) ? "email" : /tel|fone|phone|whats/i.test(f.name) ? "tel" : "text";
+    return <Input id={id} type={type} placeholder={`Informe ${(f.label ?? prettyName(f.name)).toLowerCase()}`} />;
+  };
+
   return (
-    <Card className="border-border bg-muted p-6">
-      <div className="text-sm font-medium">{section.title || "Cadastro rápido"}</div>
-      <p className="mt-1 text-xs text-muted-foreground">{entity ? `Crie um novo registro em ${prettyName(entity.label ?? entity.name)}.` : "Selecione uma entidade para começar."}</p>
-      {entity && (
-        <Button className="mt-3 text-foreground" style={{ background: primary }} onClick={onCreate}>
-          <Plus className="mr-1 h-4 w-4" /> Novo {prettyName(entity.label ?? entity.name)}
-        </Button>
-      )}
+    <Card className="border-border bg-muted p-0">
+      <div className="border-b border-border px-5 py-4">
+        <div className="text-sm font-semibold text-foreground">{section.title || `Novo ${label}`}</div>
+        <p className="mt-0.5 text-xs text-muted-foreground">Preencha os campos obrigatórios para registrar em {label}.</p>
+      </div>
+      <form
+        className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2"
+        onSubmit={(e) => { e.preventDefault(); onCreate(); }}
+      >
+        {fields.map((f, i) => {
+          const isWide = /descri|observ|obs|endere|nota/i.test(f.name) || (f.type || "").toLowerCase() === "text";
+          return (
+            <div key={f.name} className={`space-y-1.5 ${isWide ? "sm:col-span-2" : ""}`}>
+              <Label htmlFor={`form-${entity.name}-${f.name}`}>
+                {f.label ?? prettyName(f.name)}
+                {i === 0 ? <span className="ml-0.5 text-destructive">*</span> : null}
+              </Label>
+              {inputFor(f)}
+            </div>
+          );
+        })}
+        <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-2">
+          <Button type="reset" variant="ghost" className="h-10">Limpar</Button>
+          <Button type="submit" className={`h-10 ${INTERACTIVE}`} style={{ background: primary, color: onColor(primary) }}>
+            Salvar {label}
+          </Button>
+        </div>
+      </form>
     </Card>
   );
 }

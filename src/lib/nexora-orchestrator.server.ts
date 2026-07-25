@@ -204,7 +204,9 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const cacheInvOk = cacheInv ? cacheInv.ok !== false : false;
   const adapterAuth = (spec as { adapterAuthority?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).adapterAuthority;
   const adapterAuthOk = adapterAuth ? adapterAuth.ok !== false : true; // gate opcional em execução out-of-Vite
-  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && adapterAuthOk;
+  const rollbackAuth = (spec as { rollbackAuthority?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).rollbackAuthority;
+  const rollbackAuthOk = rollbackAuth ? rollbackAuth.ok !== false : true;
+  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && adapterAuthOk && rollbackAuthOk;
 
 
   return [

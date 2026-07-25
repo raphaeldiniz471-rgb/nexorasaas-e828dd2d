@@ -70,6 +70,7 @@ export type MasterComplianceCheck = {
     | "runtime_cache_invalidation"
     | "adapter_authority"
     | "rollback_authority"
+    | "api_route_runtime_authority"
     | "production_ready";
   label: string;
   ok: boolean;
@@ -103,6 +104,7 @@ const AGENT_TO_STAGE: Record<string, BrainStage> = {
   runtime_cache_invalidation: "master_compliance",
   adapter_authority: "master_compliance",
   rollback_authority: "master_compliance",
+  api_route_runtime_authority: "master_compliance",
   backend: "backend",
   frontend_engine: "frontend",
   frontend: "ux",
@@ -206,7 +208,9 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const adapterAuthOk = adapterAuth ? adapterAuth.ok !== false : true; // gate opcional em execução out-of-Vite
   const rollbackAuth = (spec as { rollbackAuthority?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).rollbackAuthority;
   const rollbackAuthOk = rollbackAuth ? rollbackAuth.ok !== false : true;
-  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && adapterAuthOk && rollbackAuthOk;
+  const apiRouteAuth = (spec as { apiRouteRuntimeAuthority?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).apiRouteRuntimeAuthority;
+  const apiRouteAuthOk = apiRouteAuth ? apiRouteAuth.ok !== false : true;
+  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && adapterAuthOk && rollbackAuthOk && apiRouteAuthOk;
 
 
   return [
@@ -228,7 +232,8 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
     { key: "runtime_cache_invalidation", label: "Runtime Cache Invalidation Authority", ok: cacheInvOk, reason: cacheInvOk ? undefined : (cacheInv?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "runtime_cache_invalidation_gate reprovado") },
     { key: "adapter_authority", label: "Adapter Authority Enforcement (B6.2)", ok: adapterAuthOk, reason: adapterAuthOk ? undefined : (adapterAuth?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "adapter_authority_gate reprovado") },
     { key: "rollback_authority", label: "Rollback & Compensation Authority (B6.3)", ok: rollbackAuthOk, reason: rollbackAuthOk ? undefined : (rollbackAuth?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "rollback_authority_gate reprovado") },
-    { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? (!zeroFakeOk ? fakeData.message : !dbSingleOk ? "database_single_source violado" : !authorityOk ? "business_runtime_authority violado" : !factoryOk ? "business_runtime_factory violado" : !consumersOk ? "business_runtime_consumers violado" : !traceOk ? "business_runtime_trace violado" : !cacheInvOk ? "runtime_cache_invalidation violado" : !adapterAuthOk ? "adapter_authority violado" : !rollbackAuthOk ? "rollback_authority violado" : !roleExpOk ? "role_experience reprovado" : "pipeline bloqueado")) },
+    { key: "api_route_runtime_authority", label: "API Route / Worker Runtime Authority (B6.4)", ok: apiRouteAuthOk, reason: apiRouteAuthOk ? undefined : (apiRouteAuth?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "api_route_runtime_authority_gate reprovado") },
+    { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? (!zeroFakeOk ? fakeData.message : !dbSingleOk ? "database_single_source violado" : !authorityOk ? "business_runtime_authority violado" : !factoryOk ? "business_runtime_factory violado" : !consumersOk ? "business_runtime_consumers violado" : !traceOk ? "business_runtime_trace violado" : !cacheInvOk ? "runtime_cache_invalidation violado" : !adapterAuthOk ? "adapter_authority violado" : !rollbackAuthOk ? "rollback_authority violado" : !apiRouteAuthOk ? "api_route_runtime_authority violado" : !roleExpOk ? "role_experience reprovado" : "pipeline bloqueado")) },
   ];
 }
 

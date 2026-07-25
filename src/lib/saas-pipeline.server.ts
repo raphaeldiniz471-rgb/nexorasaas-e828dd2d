@@ -73,6 +73,7 @@ export type SaasAgentName =
   | "runtime_cache_invalidation"
   | "adapter_authority"
   | "rollback_authority"
+  | "api_route_runtime_authority"
   | "originality";
 
 export type SaasAgentReport = {
@@ -759,6 +760,38 @@ export async function runSaasPipeline(
     }
   } catch (e) {
     reports.push({ agent: "rollback_authority", ok: false, notes: [`rollback_gate_failed: ${(e as Error).message}`] });
+  }
+
+  // B6.4 — API Route / Worker Runtime Authority.
+  try {
+    const { auditApiRouteRuntimeAuthority } = await import("./api-route-runtime-authority-gate.server");
+    const ar = auditApiRouteRuntimeAuthority();
+    (specIn as { apiRouteRuntimeAuthority?: unknown }).apiRouteRuntimeAuthority = ar;
+    reports.push({
+      agent: "api_route_runtime_authority",
+      ok: ar.ok,
+      notes: [
+        `scanned=${ar.scannedFiles}`,
+        `findings=${ar.findings.length}`,
+        ...ar.findings.slice(0, 6).map((f) => `${f.code} @ ${f.file}: ${f.evidence}`),
+        ...ar.errors,
+      ],
+      meta: ar,
+    });
+    if (!ar.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "API_ROUTE_RUNTIME_AUTHORITY_VIOLATION",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: ar.findings.map((f) => `${f.code}:${f.file}`) },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "api_route_runtime_authority", ok: false, notes: [`api_route_gate_failed: ${(e as Error).message}`] });
   }
 
 

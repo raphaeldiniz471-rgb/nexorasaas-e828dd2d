@@ -622,14 +622,23 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       body.splice(1 + Math.floor(rnd() * Math.max(1, body.length - 1)), 0, byKey[signatureRole]);
     }
 
-    // Ritmo visual: nunca duas seções com imagem lado a lado.
+    // Ritmo visual: nunca duas seções com imagem lado a lado — a imagem é
+    // REALOCADA para a próxima seção livre (nunca descartada, para manter as
+    // 3 zonas visuais: hero / meio / final).
     const hasImg = (s?: Section) => Boolean((s as { props?: { image?: unknown } } | undefined)?.props?.image);
     const full = [hero, ...body];
     for (let i = 1; i < full.length; i++) {
-      if (hasImg(full[i]) && hasImg(full[i - 1])) {
-        const p = { ...(full[i] as { props?: Record<string, unknown> }).props };
-        delete p.image;
-        full[i] = { ...full[i], props: p } as Section;
+      if (!hasImg(full[i]) || !hasImg(full[i - 1])) continue;
+      const p = { ...(full[i] as { props?: Record<string, unknown> }).props };
+      const img = p.image;
+      delete p.image;
+      full[i] = { ...full[i], props: p } as Section;
+      const target = full.findIndex((s, j) => j > i + 1 && !hasImg(s) && !hasImg(full[j - 1]));
+      if (target > 0) {
+        full[target] = {
+          ...full[target],
+          props: { ...(full[target] as { props?: Record<string, unknown> }).props, image: img },
+        } as Section;
       }
     }
     const bodyRhythm = full.slice(1);

@@ -366,25 +366,25 @@ const CHART_BY_STYLE: Record<Architecture["chart"], readonly string[]> = {
 };
 
 /** Componente concreto que ESTA arquitetura usa para um papel narrativo. */
-export function roleKind(arch: Architecture, role: string, index = 0): string {
+export function roleKind(arch: Architecture, role: string, index = 0, seed = ""): string {
   // Vitrine só faz sentido em arquiteturas de comércio.
   const key = role === "hero" && arch.designLanguage === "commerce" ? "hero-commerce" : role;
   const opts = ROLE_OPTIONS[key];
   if (!opts?.length) return role;
-  const i = (h32(`${arch.id}::${role}::${index}`) >>> 0) % opts.length;
+  const i = (h32(`${arch.id}::${seed}::${role}::${index}`) >>> 0) % opts.length;
   return opts[i];
 }
 
 /** Remapeia um kind já composto para o vocabulário visual da arquitetura. */
-export function architectureKind(arch: Architecture, kind: string, index = 0): string {
+export function architectureKind(arch: Architecture, kind: string, index = 0, seed = ""): string {
   if (/^chart-/.test(kind)) {
     const opts = CHART_BY_STYLE[arch.chart];
-    return opts[(h32(`${arch.id}::${kind}::${index}`) >>> 0) % opts.length];
+    return opts[(h32(`${arch.id}::${seed}::${kind}::${index}`) >>> 0) % opts.length];
   }
   const role =
     /^(kpi-grid|kpis|kpi|stats)$/.test(kind) ? "kpi" :
     /^(table|advanced-table|list)$/.test(kind) ? "table" :
     /^(activity-feed|notifications|logs|audit)$/.test(kind) ? "feed" :
     ROLE_OPTIONS[kind] ? kind : null;
-  return role ? roleKind(arch, role, index) : kind;
+  return role ? roleKind(arch, role, index, seed) : kind;
 }

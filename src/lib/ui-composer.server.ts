@@ -358,7 +358,7 @@ function composeDashboard(
     props: {
       ...(s as { props?: Record<string, unknown> }).props,
       arch: tokens,
-      component: architectureKind(arch, (s as { kind: string }).kind, i),
+      component: architectureKind(arch, (s as { kind: string }).kind, i, seed),
     },
   })) as Section[];
 }
@@ -648,7 +648,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       props: {
         ...(s as { props?: Record<string, unknown> }).props,
         arch: tokens,
-        component: architectureKind(arch, (s as { kind: string }).kind, i),
+        component: architectureKind(arch, (s as { kind: string }).kind, i, seed),
       },
     }) as Section;
 

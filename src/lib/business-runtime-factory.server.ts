@@ -316,7 +316,11 @@ function buildLoaded(
     runtime,
     projectId,
     runtimeId: `${projectId}:${runtime.signature}`,
-    ruleCount: runtime.ruleCount,
+    // ruleCount = regras declaradas pelo projeto (fonte de verdade do
+    // manifesto). Regras sintetizadas (platform/entity lifecycle) são
+    // infraestrutura e não inflam a contagem autoritativa.
+    ruleCount: spec.executableRules?.rules.length ?? runtime.ruleCount,
+
     executionSignature: spec.executableRules?.signature ?? runtime.signature,
     projectionSignature:
       spec.businessRules?.__executionSignature ?? runtime.signature,

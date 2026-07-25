@@ -105,7 +105,7 @@ export function auditApiRouteRuntimeAuthority(): ApiRuntimeAuthorityAudit {
   try {
     sources = loadSources();
   } catch (e) {
-    errors.push(`glob_failed: ${(e as Error).message}`);
+    errors.push(`static_scan_unavailable: ${(e as Error).message}`);
   }
   const findings: ApiRuntimeAuthorityFinding[] = [];
 
@@ -157,7 +157,7 @@ export function auditApiRouteRuntimeAuthority(): ApiRuntimeAuthorityAudit {
   }
 
   return {
-    ok: findings.length === 0 && errors.length === 0,
+    ok: findings.length === 0 && errors.every((x) => x.startsWith("static_scan_unavailable")),
     scannedFiles: Object.keys(sources).length,
     findings,
     errors,

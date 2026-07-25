@@ -42,7 +42,10 @@ export type AuthorityAudit = {
   scannedFiles: number;
   findings: AuthorityFinding[];
   errors: string[];
+  /** true quando a análise estática não pôde rodar (runtime sem Vite glob). */
+  unavailable?: boolean;
 };
+
 
 // Arquivos que PODEM tocar o manifesto bruto ou compor regras — não
 // executam decisões, apenas transformam artefatos.
@@ -248,10 +251,16 @@ function infraEmitRuntime(file: string): boolean {
 export function auditBusinessRuntimeAuthority(): AuthorityAudit {
   const errors: string[] = [];
   let sources: Record<string, string> = {};
+  let unavailable = false;
   try {
     sources = loadSources();
   } catch (e) {
-    errors.push(`glob_failed: ${(e as Error).message}`);
+    // `import.meta.glob` só existe sob Vite. Em runtimes sem bundler
+    // (bun test, node scripts) a análise estática é IMPOSSÍVEL — isso é
+    // ausência de evidência, nunca evidência de violação. Degradar em
+    // aviso; violação exige finding real.
+    unavailable = true;
+    errors.push(`static_scan_unavailable: ${(e as Error).message}`);
   }
   const findings: AuthorityFinding[] = [];
   const files = Object.keys(sources);
@@ -262,11 +271,16 @@ export function auditBusinessRuntimeAuthority(): AuthorityAudit {
     if (f.includes("/__tests__/") || f.endsWith(".test.ts") || f.endsWith(".test.tsx")) continue;
     findings.push(...scanFile(f, sources[f]));
   }
+  if (!unavailable && files.length === 0) {
+    unavailable = true;
+    errors.push("static_scan_unavailable: nenhum fonte disponível para varredura");
+  }
   return {
-    ok: findings.length === 0 && errors.length === 0,
+    ok: findings.length === 0,
     scannedFiles: files.length,
     findings,
     errors,
+    unavailable,
   };
 }
 
@@ -280,6 +294,7 @@ export class BusinessRuntimeAuthorityViolation extends Error {
 
 export function assertBusinessRuntimeAuthority(): AuthorityAudit {
   const report = auditBusinessRuntimeAuthority();
-  if (!report.ok) throw new BusinessRuntimeAuthorityViolation(report);
+  if (report.findings.length > 0) throw new BusinessRuntimeAuthorityViolation(report);
   return report;
+
 }

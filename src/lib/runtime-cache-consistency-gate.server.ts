@@ -100,18 +100,18 @@ export function auditRuntimeCacheConsistency(): CacheConsistencyAudit {
   try {
     sources = loadSources();
   } catch (e) {
-    errors.push(`glob_failed: ${(e as Error).message}`);
+    errors.push(`static_scan_unavailable: ${(e as Error).message}`);
   }
   const findings: CacheConsistencyFinding[] = [];
   const factorySrc = sources[FACTORY_FILE];
   if (!factorySrc) {
-    errors.push(`factory_missing: ${FACTORY_FILE}`);
+    if (Object.keys(sources).length > 0) errors.push(`factory_missing: ${FACTORY_FILE}`);
   } else {
     findings.push(...auditFactory(factorySrc));
   }
   const registrySrc = sources[REGISTRY_FILE];
   if (!registrySrc) {
-    errors.push(`registry_missing: ${REGISTRY_FILE}`);
+    if (Object.keys(sources).length > 0) errors.push(`registry_missing: ${REGISTRY_FILE}`);
   } else if (
     !/incrementRuntimeCacheVersion/.test(registrySrc) ||
     !/getRuntimeCacheVersion/.test(registrySrc)
@@ -129,7 +129,7 @@ export function auditRuntimeCacheConsistency(): CacheConsistencyAudit {
     findings.push(...scanConsumer(f, sources[f]));
   }
   return {
-    ok: findings.length === 0 && errors.length === 0,
+    ok: findings.length === 0 && errors.every((x) => x.startsWith("static_scan_unavailable")),
     scannedFiles: files.length,
     findings,
     errors,

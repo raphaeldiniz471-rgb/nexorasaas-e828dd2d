@@ -3,7 +3,7 @@ import { auditBusinessRuntimeConsumers } from "../business-runtime-consumer-audi
 
 test("consumer audit — B4/B4.1 (só valida quando o glob de Vite está disponível)", () => {
   const r = auditBusinessRuntimeConsumers();
-  const globUnavailable = r.errors.some((e) => e.includes("glob_failed"));
+  const globUnavailable = r.errors.some((e) => e.includes("static_scan_unavailable"));
   if (globUnavailable) {
     expect(r.errors.length).toBeGreaterThan(0);
     return;

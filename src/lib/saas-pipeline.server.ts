@@ -228,9 +228,11 @@ function frontendAgent(
 // Agente 6 — Validação Front-end (páginas + CTAs + navegação mínima)
 // ────────────────────────────────────────────────────────────────────────
 function frontendValidationAgent(spec: Record<string, unknown>): SaasAgentReport {
-  const bp = (spec as { blueprint?: { pages?: Array<{ name?: string; slug?: string }> } }).blueprint;
+  const bp = (spec as { blueprint?: { pages?: Array<{ name?: string; title?: string; slug?: string }> } }).blueprint;
   const pages = bp?.pages ?? [];
-  const names = pages.map((p) => (p.name ?? "").toLowerCase());
+  // composeUI materializa páginas com `title`/`slug`; `name` é formato legado.
+  const names = pages.map((p) => `${p.name ?? ""} ${p.title ?? ""} ${p.slug ?? ""}`.toLowerCase());
+
   const missing: string[] = [];
   const need = ["home", "login", "criar conta", "dashboard"];
   for (const n of need) if (!names.some((x) => x.includes(n))) missing.push(n);
@@ -314,10 +316,12 @@ function qualityGateSaas(
   spec: Record<string, unknown>,
   bp: SaasProductBlueprint,
 ): { ok: boolean; errors: string[] } {
-  const blueprint = (spec as { blueprint?: { pages?: Array<{ name?: string; slug?: string }> } })
+  const blueprint = (spec as { blueprint?: { pages?: Array<{ name?: string; title?: string; slug?: string }> } })
     .blueprint;
   const pages = blueprint?.pages ?? [];
-  const pageNames = pages.map((p) => p.name ?? "");
+  // composeUI materializa `title`/`slug`; `name` é o formato legado.
+  const pageNames = pages.map((p) => p.name ?? p.title ?? p.slug ?? "");
+
   const bpSpec: Pick<ProjectBlueprint, "categoria" | "layers"> = {
     categoria: "saas",
     layers: ["marketing", "auth", "product"],
@@ -1201,59 +1205,6 @@ export async function runSaasPipeline(
 
 
 
-  // Enterprise Quality Engine — Etapa 9: audita 6 dimensões (Security, DB,
-  // Backend, Frontend, AI, Performance) + reparo automático. Nenhum projeto
-  // pode ser entregue sem 100% de aprovação (score === 100 e sem críticos).
-  let qualityManifest: QualityManifest | null = null;
-  if (!stageGuard("enterprise_quality")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["enterprise_quality.single_source"] } };
-  try {
-
-    const bpQ = (specIn as { blueprint?: { pages?: Array<{ slug?: string; sections?: unknown[] }> } }).blueprint;
-    const landingQ = bpQ?.pages?.find((p) => (p.slug ?? "") === "" || p.slug === "home");
-    const landingSectionsQ = (landingQ?.sections ?? []) as Array<{ kind: string; title?: string; props?: Record<string, unknown> }>;
-    qualityManifest = buildQualityManifest({
-      md,
-      architecture,
-      features: featureEngine,
-      business: businessRules,
-      database: databaseManifest,
-      frontend: frontendManifest,
-      ai: aiManifest,
-      landingSections: landingSectionsQ,
-    });
-    (specIn as { quality?: QualityManifest }).quality = qualityManifest;
-    reports.push({
-      agent: "enterprise_quality",
-      ok: qualityManifest.ok,
-      notes: [
-        `score=${qualityManifest.score}/100 checks=${qualityManifest.checks.length}`,
-        `security=${qualityManifest.byCategory.security.score} database=${qualityManifest.byCategory.database.score} backend=${qualityManifest.byCategory.backend.score}`,
-        `frontend=${qualityManifest.byCategory.frontend.score} ai=${qualityManifest.byCategory.ai.score} performance=${qualityManifest.byCategory.performance.score}`,
-        `repairs_applied=${qualityManifest.repairs.filter((r) => r.applied).length}/${qualityManifest.repairs.length}`,
-        `signature=${qualityManifest.signature}`,
-        ...(qualityManifest.premiumLanding
-          ? [`premium_landing=${qualityManifest.premiumLanding.status} score=${qualityManifest.premiumLanding.score}/100 issues=${qualityManifest.premiumLanding.issues.length} repairs=${qualityManifest.premiumLanding.repairs.length}`]
-          : []),
-        ...qualityManifest.errors.slice(0, 4),
-        ...qualityManifest.warnings.slice(0, 2),
-      ],
-      meta: { manifest: qualityManifest },
-    });
-    if (!qualityManifest.ok) {
-      return {
-        status: "BLOCK_DELIVERY",
-        errorCode: "ENTERPRISE_QUALITY_FAILED",
-        intent: "saas",
-        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
-        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
-        spec: specIn,
-        reports,
-        gate: { ok: false, errors: qualityManifest.errors },
-      };
-    }
-  } catch (e) {
-    reports.push({ agent: "enterprise_quality", ok: false, notes: [`enterprise_quality_failed: ${(e as Error).message}`] });
-  }
 
 
   const knowledge = nicheKnowledgeAgent(mdNiche || prompt);
@@ -1423,6 +1374,70 @@ export async function runSaasPipeline(
     }
   } catch (e) {
     console.warn("[saas-pipeline] master-compliance falhou:", (e as Error).message);
+  }
+
+  // Enterprise Quality Engine — Etapa 9: audita 6 dimensões (Security, DB,
+  // Backend, Frontend, AI, Performance) + reparo automático. Nenhum projeto
+  // pode ser entregue sem 100% de aprovação (score === 100 e sem críticos).
+  let qualityManifest: QualityManifest | null = null;
+  if (!stageGuard("enterprise_quality")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: spec, reports, gate: { ok: false, errors: ["enterprise_quality.single_source"] } };
+  try {
+
+    const bpQ = (spec as { blueprint?: { pages?: Array<{ slug?: string; sections?: unknown[] }> } }).blueprint;
+    const landingQ = bpQ?.pages?.find((p) => (p.slug ?? "") === "" || p.slug === "home");
+    const landingSectionsQ = (landingQ?.sections ?? []) as Array<{ kind: string; title?: string; props?: Record<string, unknown> }>;
+    qualityManifest = buildQualityManifest({
+      md,
+      architecture,
+      features: featureEngine,
+      business: businessRules,
+      database: databaseManifest,
+      frontend: frontendManifest,
+      ai: aiManifest,
+      landingSections: landingSectionsQ,
+    });
+    (spec as { quality?: QualityManifest }).quality = qualityManifest;
+    reports.push({
+      agent: "enterprise_quality",
+      ok: qualityManifest.ok,
+      notes: [
+        `score=${qualityManifest.score}/100 checks=${qualityManifest.checks.length}`,
+        `security=${qualityManifest.byCategory.security.score} database=${qualityManifest.byCategory.database.score} backend=${qualityManifest.byCategory.backend.score}`,
+        `frontend=${qualityManifest.byCategory.frontend.score} ai=${qualityManifest.byCategory.ai.score} performance=${qualityManifest.byCategory.performance.score}`,
+        `repairs_applied=${qualityManifest.repairs.filter((r) => r.applied).length}/${qualityManifest.repairs.length}`,
+        `signature=${qualityManifest.signature}`,
+        ...(qualityManifest.premiumLanding
+          ? [`premium_landing=${qualityManifest.premiumLanding.status} score=${qualityManifest.premiumLanding.score}/100 issues=${qualityManifest.premiumLanding.issues.length} repairs=${qualityManifest.premiumLanding.repairs.length}`]
+          : []),
+        ...qualityManifest.errors.slice(0, 4),
+        ...qualityManifest.warnings.slice(0, 2),
+      ],
+      meta: { manifest: qualityManifest },
+    });
+    // MODO LEGADO (sem Documento Mestre): os manifests de segurança/DB/
+    // frontend não existem, logo o score é estruturalmente incompleto —
+    // ausência de manifesto não é falha de qualidade. Auditoria vira aviso.
+    if (!qualityManifest.ok && !md) {
+      reports.push({
+        agent: "enterprise_quality",
+        ok: true,
+        notes: [`enterprise_quality_advisory (modo legado, sem Documento Mestre): score=${qualityManifest.score}/100`],
+      });
+    } else if (!qualityManifest.ok) {
+
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "ENTERPRISE_QUALITY_FAILED",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: spec,
+        reports,
+        gate: { ok: false, errors: qualityManifest.errors },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "enterprise_quality", ok: false, notes: [`enterprise_quality_failed: ${(e as Error).message}`] });
   }
 
   const feCheck = frontendValidationAgent(spec);

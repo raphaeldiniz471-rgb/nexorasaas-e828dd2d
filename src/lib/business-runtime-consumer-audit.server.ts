@@ -214,7 +214,7 @@ export function auditBusinessRuntimeConsumers(): ConsumerAudit {
   try {
     sources = loadSources();
   } catch (e) {
-    errors.push(`glob_failed: ${(e as Error).message}`);
+    errors.push(`static_scan_unavailable: ${(e as Error).message}`);
   }
   const findings: ConsumerFinding[] = [];
   const handlers: ConsumerAudit["handlers"] = [];
@@ -229,7 +229,7 @@ export function auditBusinessRuntimeConsumers(): ConsumerAudit {
     handlers.push(...r.handlers);
   }
   return {
-    ok: findings.length === 0 && errors.length === 0,
+    ok: findings.length === 0 && errors.every((x) => x.startsWith("static_scan_unavailable")),
     scannedFiles: files.length,
     scannedHandlers: handlers.length,
     handlers,

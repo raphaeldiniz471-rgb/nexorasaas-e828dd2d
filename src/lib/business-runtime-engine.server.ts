@@ -142,6 +142,17 @@ export type RuntimeDecision = {
   executionTrace: RuntimeTrace[];
   // ── C1.3: identidade do ator (SaaS User ≠ Nexora User) ──
   identity: RuntimeIdentity;
+  // ── C2: métricas de execução (observabilidade) ──
+  executionMetrics: RuntimeExecutionMetrics;
+};
+
+/** C2 — métricas de execução de cada decisão do Runtime. */
+export type RuntimeExecutionMetrics = {
+  duration: number;
+  rulesEvaluated: number;
+  sideEffectsExecuted: number;
+  rollbackTriggered: boolean;
+  success: boolean;
 };
 
 /** C1.3 — tipos de identidade suportados. */
@@ -330,6 +341,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
 
   const empty = (ctx?: RuntimeContext): RuntimeDecision => ({
     identity: identityOf(ctx),
+    executionMetrics: { duration: 0, rulesEvaluated: 0, sideEffectsExecuted: 0, rollbackTriggered: false, success: true },
     ok: true,
     effect: "noop",
     runtimeId,
@@ -393,7 +405,11 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
     fallbackEffect: "allow" | "noop" = "noop",
     ctx?: RuntimeContext,
   ): RuntimeDecision => {
-    if (!matched.length) return { ...empty(ctx), effect: fallbackEffect };
+    const __startedAt = Date.now();
+    if (!matched.length) {
+      const e = empty(ctx);
+      return { ...e, effect: fallbackEffect, executionMetrics: { ...e.executionMetrics, success: fallbackEffect !== "deny" } };
+    }
     const actions: ExecutableAction[] = [];
     const transitions: RuntimeDecision["transitions"] = [];
     const emitted: string[] = [];
@@ -515,6 +531,13 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
     }
     return {
       identity: identityOf(ctx),
+      executionMetrics: {
+        duration: Date.now() - __startedAt,
+        rulesEvaluated: matched.length,
+        sideEffectsExecuted: sideEffects.length,
+        rollbackTriggered: compensationChain.length > 0,
+        success: effect !== "deny",
+      },
       ok: effect !== "deny",
       effect,
       message,

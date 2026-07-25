@@ -397,6 +397,7 @@ function dashboardFromContext(
   entities: string[],
   modules: Array<{ name: string; label?: string; entities?: string[] }> | undefined,
   niche?: NicheBlueprint | null,
+  seed = "",
 ): Section[] {
   const humanize = (s: string) =>
     (s || "").replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
@@ -405,29 +406,31 @@ function dashboardFromContext(
   const entityNames = entities.map((e) => humanize(e));
 
   const rawKpis = (modNames.length ? modNames : entityNames).slice(0, 6);
-  const kpiItems = rawKpis.map((n) => `${n} — total`);
+  const vocab = [niche?.slug ?? "", ...entities, ...modNames].join(" ");
+  const rnd = mulberry32(hashSeed(`dash-ctx::${seed}::${vocab}`));
+  const kpiSuffix = pick(["total", "no período", "ativos", "acumulado"], rnd);
+  const kpiItems = rawKpis.map((n) => `${n} — ${kpiSuffix}`);
 
-  const sections: Section[] = [
-    {
-      kind: "kpi-grid",
-      title: niche ? `Indicadores · ${niche.label}` : "Indicadores principais",
-      ...(kpiItems.length ? { props: { items: kpiItems } } : {}),
-    } as Section,
-  ];
+  const kpi = {
+    kind: "kpi-grid",
+    title: niche ? `Indicadores · ${niche.label}` : "Indicadores principais",
+    ...(kpiItems.length ? { props: { items: kpiItems } } : {}),
+  } as Section;
 
   const primary = entities[0];
   const secondary = entities[1] ?? entities[0];
+  const charts: Section[] = [];
+  const lists: Section[] = [];
   if (primary) {
-    sections.push({ kind: "chart-line", title: `${humanize(primary)} — evolução`, data: primary } as Section);
+    charts.push({ kind: pick(CHART_TREND, rnd), title: `${humanize(primary)} — evolução`, data: primary } as Section);
   }
   if (secondary && secondary !== primary) {
-    sections.push({ kind: "chart-bar", title: `${humanize(secondary)} — distribuição`, data: secondary } as Section);
+    charts.push({ kind: pick(CHART_DIST, rnd), title: `${humanize(secondary)} — distribuição`, data: secondary } as Section);
   }
   if (primary) {
-    sections.push({ kind: "table", title: `${humanize(primary)} recentes`, data: primary } as Section);
+    lists.push({ kind: "table", title: `${humanize(primary)} recentes`, data: primary } as Section);
   }
-  sections.push({ kind: "activity-feed", title: "Atividade recente" } as Section);
-  return sections;
+  return composeDashboard(kpi, charts, lists, vocab, entities, seed || (niche?.slug ?? ""));
 }
 
 function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null, seed = "", frontendDashboard?: FrontendDashboardManifest | null, modules?: Array<{ name: string; label?: string; entities?: string[] }>): Section[] {

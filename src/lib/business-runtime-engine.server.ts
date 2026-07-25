@@ -155,8 +155,15 @@ export type RuntimeExecutionMetrics = {
   success: boolean;
 };
 
-/** C1.3 — tipos de identidade suportados. */
-export type RuntimeActorType = "nexora_user" | "saas_user" | "system";
+/** C1.3 / C3 — tipos de identidade suportados. */
+export type RuntimeActorType =
+  | "nexora_user"
+  | "saas_user"
+  | "system"
+  // C3 — aliases explícitos do ator (mesma semântica, granularidade maior).
+  | "NEXORA_ADMIN"
+  | "NEXORA_OWNER"
+  | "SAAS_USER";
 
 export type RuntimePermissionMap = Record<string, { read?: boolean; write?: boolean; delete?: boolean }>;
 
@@ -166,6 +173,8 @@ export type RuntimeIdentity = {
   tenantId: string | null;
   organizationId: string | null;
   permissions: string[] | RuntimePermissionMap;
+  /** C3 — usuário final do SaaS (saas_users.id) quando o ator é do SaaS. */
+  saasUserId?: string | null;
   timestamp: string;
 };
 
@@ -185,7 +194,10 @@ export type RuntimeContext = {
   // C1.3 — identidade do usuário final do SaaS.
   actorId?: string;
   actorType?: RuntimeActorType;
+  /** C3 — identidade do usuário final do SaaS. */
+  saasUserId?: string;
 };
+
 
 export class MissingRuntimeTenantContextError extends Error {
   readonly code = "MISSING_RUNTIME_TENANT_CONTEXT";

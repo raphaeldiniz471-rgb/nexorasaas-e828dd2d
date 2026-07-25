@@ -432,7 +432,9 @@ function dashboardFromManifest(
       const modId = (w.source.split(".")[0] ?? "").toLowerCase();
       const entity = entities.find((e) => e.toLowerCase().replace(/[^a-z0-9]+/g, "-").includes(modId)) ?? entities[0];
       const title = label ? `${label} recentes` : "Registros recentes";
-      listSections.push({ kind: "table", title, ...(entity ? { data: entity } : {}) } as Section);
+      const listKind = pick(["table", "advanced-table", "list", "cards"], rnd);
+      listSections.push({ kind: listKind, title, ...(entity ? { data: entity } : {}) } as Section);
+
     }
   }
 

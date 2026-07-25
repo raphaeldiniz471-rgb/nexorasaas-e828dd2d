@@ -293,7 +293,7 @@ function operationalWidgets(vocab: string, entities: string[], rnd: () => number
   if (/estoque|produto|insumo|invent|cardapio|card[áa]pio/.test(v)) {
     push(pick(["heatmap", "cards"], rnd), "Cobertura de estoque", ent(/estoque|produto|insumo|card/));
   }
-  if (/modelo|execu|dataset|treino|prompt|ia\b/.test(v)) {
+  if (/modelo|infer[êe]nc|dataset|prompt|llm|agente/.test(v)) {
     push(pick(["logs", "timeline"], rnd), "Execuções recentes", ent(/execu|modelo|treino/));
   }
   if (/aluno|turma|nota|matr[íi]cula|pet|tutor|paciente|h[óo]spede|cliente/.test(v)) {

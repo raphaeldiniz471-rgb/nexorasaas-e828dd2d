@@ -1534,6 +1534,23 @@ export async function runSaasPipeline(
     reports.push({ agent: "saas_deployment_readiness" as SaasAgentName, ok: false, notes: [`saas_deployment_readiness_failed: ${(e as Error).message}`] });
   }
 
+  // C6.7 — Production Runtime Authority Gate (release imutável, domínio, sandbox, backup).
+  try {
+    const { auditProductionRuntimeAuthorityStatic } = await import("./production-runtime-authority-gate.server");
+    const pra = auditProductionRuntimeAuthorityStatic();
+    (specIn as { productionRuntimeAuthority?: unknown }).productionRuntimeAuthority = pra;
+    reports.push({
+      agent: "production_runtime_authority" as SaasAgentName,
+      ok: pra.ok,
+      notes: [`answers=${JSON.stringify(pra.answers)}`, ...pra.findings.slice(0, 6).map((f) => `${f.code}: ${f.detail}`)],
+      meta: pra,
+    });
+  } catch (e) {
+    reports.push({ agent: "production_runtime_authority" as SaasAgentName, ok: false, notes: [`production_runtime_authority_failed: ${(e as Error).message}`] });
+  }
+
+
+
   return {
     status: gate.ok ? "APPROVED" : "BLOCK_DELIVERY",
     errorCode: gate.ok ? undefined : gate.errors[0],

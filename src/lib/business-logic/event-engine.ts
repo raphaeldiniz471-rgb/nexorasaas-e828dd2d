@@ -493,6 +493,7 @@ async function persistPlatformTrace(
           validations: decision.validations,
           permissions: decision.permissions,
           compensationChain: decision.compensationChain,
+          executionMetrics: decision.executionMetrics,
         },
       } as never,
       effects: decision.sideEffects as never,

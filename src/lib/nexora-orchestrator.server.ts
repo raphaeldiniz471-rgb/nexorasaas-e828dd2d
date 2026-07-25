@@ -75,6 +75,7 @@ export type MasterComplianceCheck = {
     | "tenant_isolation"
     | "tenant_provisioning"
     | "saas_user_identity"
+    | "saas_production_readiness"
     | "production_ready";
   label: string;
   ok: boolean;
@@ -113,6 +114,7 @@ const AGENT_TO_STAGE: Record<string, BrainStage> = {
   tenant_isolation: "master_compliance",
   tenant_provisioning: "master_compliance",
   saas_user_identity: "master_compliance",
+  saas_production_readiness: "master_compliance",
   backend: "backend",
   frontend_engine: "frontend",
   frontend: "ux",

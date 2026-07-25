@@ -656,9 +656,11 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     return [full[0], ...bodyRhythm, ctaFinal, footer].map(withArch);
   }
   if (t === "auth" || /^(signup|login|cadastro|entrar|recuperar-senha|reset)$/.test(slug))
+    // Tela de auth REAL (formulário + painel de marca) — uma única section.
+    // O antigo par `auth-split` (banner) + `form` (stub) fazia o login parecer
+    // uma landing com um card solto por cima.
     return [
-      { kind: "auth-split", title: page.title },
-      { kind: "form", title: page.title, data: entity },
+      { kind: "auth-split", title: page.title, props: { variant: slug || page.title } },
     ];
   if (t === "dashboard" || slug === "dashboard" || slug === "painel") {
     // FrontendManifest é a ÚNICA fonte de verdade quando disponível.

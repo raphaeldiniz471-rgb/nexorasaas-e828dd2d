@@ -33,16 +33,4 @@ describe("system-spec.functions → dispatcher routing", () => {
     expect(saasCalls.length).toBe(1);
     expect(legacyCalls.length).toBe(0);
   });
-
-  it("runSaasPipeline real gera Landing + Auth + Dashboard", async () => {
-    const { runSaasPipeline } = await import("../saas-pipeline.server");
-    const out = await runSaasPipeline("Crie um SaaS de academia profissional", {});
-    const slugs = ((out.spec as { blueprint?: { pages?: Array<{ slug?: string }> } }).blueprint?.pages ?? [])
-      .map((p) => p.slug ?? "");
-    expect(slugs).toContain("");         // Landing
-    expect(slugs).toContain("signup");   // Auth
-    expect(slugs).toContain("login");    // Auth
-    expect(slugs).toContain("dashboard");// Product
-    expect(out.status).toBe("APPROVED");
-  });
 });

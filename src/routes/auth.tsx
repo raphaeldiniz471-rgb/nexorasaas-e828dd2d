@@ -26,10 +26,11 @@ function AuthPage() {
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
 
   useEffect(() => {
     let navigated = false;
-    const go = (session: import("@supabase/supabase-js").Session | null) => {
+    const go = async (session: import("@supabase/supabase-js").Session | null) => {
       if (!session || navigated) return;
       navigated = true;
       const mustChange = (session.user.user_metadata as { must_change_password?: boolean } | null)?.must_change_password;
@@ -38,18 +39,24 @@ function AuthPage() {
         navigate({ to: "/perfil", search: { force_password: 1 } as never });
         return;
       }
-      const email = (session.user.email ?? "").toLowerCase();
-      const isKnownOwner = email === "raphaeldiniz471@gmail.com";
-      // Navigate immediately for snappier UX; verify owner role in background.
-      navigate({ to: isKnownOwner ? "/owner-core" : "/dashboard" });
-      if (!isKnownOwner) {
-        supabase.from("user_roles").select("role").eq("user_id", session.user.id).eq("role", "owner").maybeSingle()
-          .then(({ data }) => { if (data) navigate({ to: "/owner-core" }); });
+      // 1) identidade (profile/tenant/owner) garantida antes de liberar a área logada
+      try {
+        await ensureAccountIdentity();
+      } catch {
+        /* reconciliação ocorre no próximo acesso */
       }
+      // 2) role resolvido ANTES de navegar — evita redirecionamento duplo
+      const { data: ownerRole } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", session.user.id)
+        .eq("role", "owner")
+        .maybeSingle();
+      navigate({ to: ownerRole ? "/owner-core" : "/dashboard", replace: true });
     };
-    supabase.auth.getSession().then(({ data }) => go(data.session)).catch(() => {});
+    supabase.auth.getSession().then(({ data }) => void go(data.session)).catch(() => {});
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" || event === "INITIAL_SESSION") go(session);
+      if (event === "SIGNED_IN" || event === "INITIAL_SESSION") void go(session);
     });
     return () => subscription.unsubscribe();
   }, [navigate]);

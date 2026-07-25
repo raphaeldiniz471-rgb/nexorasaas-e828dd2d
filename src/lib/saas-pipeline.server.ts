@@ -79,6 +79,7 @@ export type SaasAgentName =
   | "saas_user_identity"
   | "saas_production_readiness"
   | "saas_deployment_readiness"
+  | "production_runtime_authority"
   | "adapter_authority"
   | "rollback_authority"
   | "api_route_runtime_authority"

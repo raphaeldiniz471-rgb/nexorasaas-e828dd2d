@@ -324,12 +324,38 @@ function composeDashboard(
   const ops = operationalWidgets(vocab, entities, rnd);
   const maxOps = arch.dashboard.density === "rich" ? 3 : arch.dashboard.density === "standard" ? 2 : 1;
   const maxCharts = arch.chart === "sparkline" ? 1 : arch.dashboard.density === "focused" ? 1 : 2;
+
+  // WIDGET-ASSINATURA: além dos widgets derivados do domínio, cada projeto
+  // recebe 1–2 blocos exclusivos sorteados de um pool amplo. Sem isto, dois
+  // projetos de domínios diferentes convergiam para o mesmo quarteto
+  // (kpi-grid + chart + cards + feed) — a origem do dashboard "template".
+  const SIGNATURE_POOL: Array<[string, string]> = [
+    ["heatmap", "Mapa de intensidade"], ["map", "Distribuição geográfica"],
+    ["timeline", "Linha do tempo operacional"], ["gallery", "Visão em mosaico"],
+    ["profile", "Ficha em destaque"], ["metrics", "Indicadores secundários"],
+    ["calendar", "Programação"], ["kanban", "Quadro de execução"],
+    ["chat", "Conversas em aberto"], ["tabs", "Visões alternativas"],
+    ["cards", "Resumo por área"], ["chart-donut", "Composição"],
+    ["wizard", "Próximos passos"], ["notifications", "Alertas operacionais"],
+  ];
+  const sigCount = 1 + (rnd() < 0.5 ? 1 : 0);
+  const signature = shuffled(SIGNATURE_POOL, rnd).slice(0, sigCount)
+    .map(([kind, title]) => ({ kind, title }) as Section);
+
   const blocks: Section[] = [
     ...charts.slice(0, maxCharts),
     ...lists.slice(0, arch.dashboard.density === "focused" ? 1 : 2),
     ...shuffled(ops, rnd).slice(0, maxOps),
+    ...signature,
   ];
-  const body = shuffled(blocks, rnd);
+  const seen = new Set<string>();
+  const body = shuffled(blocks, rnd).filter((s) => {
+    const k = (s as { kind: string }).kind;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+
 
   // Bloco-líder definido pela arquitetura (board, agenda, tabela, feed...).
   const leadRe: Record<string, RegExp> = {

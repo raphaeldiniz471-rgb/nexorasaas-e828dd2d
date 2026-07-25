@@ -96,3 +96,17 @@ export const MOTION = {
 
 /** Classe combinada para CTAs e elementos clicáveis customizados. */
 export const INTERACTIVE = `${MOTION.hoverGlow} ${MOTION.focusRing}`;
+
+/**
+ * Paleta de gráficos em CSS puro, derivada dos tokens do preview
+ * (--nx-primary/--nx-accent). Usada onde o componente não recebe o objeto
+ * `design` por props — continua sendo tema do projeto, nunca hex fixo.
+ */
+export const CSS_CHART_PALETTE = [
+  "var(--nx-primary)",
+  "var(--nx-accent)",
+  "color-mix(in oklch, var(--nx-primary) 55%, white)",
+  "color-mix(in oklch, var(--nx-accent) 55%, black)",
+  "color-mix(in oklch, var(--nx-primary) 45%, var(--nx-accent))",
+  "color-mix(in oklch, var(--nx-accent) 70%, white)",
+] as const;

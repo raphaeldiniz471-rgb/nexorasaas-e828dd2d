@@ -443,21 +443,38 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const finalImage = rot[2] ?? rot[1] ?? rot[0];
     if (heroImg) heroProps.image = heroImg;
 
-    return [
-      { kind: "hero", title: heroHeadline, props: { ...heroProps, zone: "hero" } } as Section,
-      { kind: "benefits", title: benefitsTitle,
-        props: { zone: "problem", ...(benefits.length ? { items: benefits } : {}) } } as Section,
-      { kind: "features", title: featuresTitle,
-        props: { zone: "solution", ...(features.length ? { items: features } : {}), ...(midImage ? { image: midImage } : {}) } } as Section,
-      { kind: "how-it-works", title: howTitle, props: { zone: "solution" } } as Section,
-      { kind: "testimonials", title: testimonialsTitle,
-        props: { zone: "transformation", testimonials: testimonialCards, ...(testimonials?.length ? { items: testimonials } : {}) } } as Section,
-      { kind: "pricing", title: pricingTitle, props: { zone: "transformation" } } as Section,
-      { kind: "faq", title: faqTitle,
-        props: { zone: "transformation", ...(L?.faq?.length ? { items: L.faq } : {}) } } as Section,
-      { kind: "cta", title: ctaTitle, props: { zone: "final", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: secondaryLabel, href: "/login" }, ...(finalImage ? { image: finalImage } : {}) } } as Section,
-      { kind: "footer", title: "" } as Section,
+    // VARIAÇÃO ESTRUTURAL (não só de copy): a narrativa da landing muda por
+    // seed. Antes, TODA landing gerada tinha exatamente a mesma ordem de 9
+    // seções — principal causa da "cara de template preenchido por prompt".
+    const hero = { kind: "hero", title: heroHeadline, props: { ...heroProps, zone: "hero", variant: `${heroHeadline}|${seed}` } } as Section;
+    const benefitsSec = { kind: "benefits", title: benefitsTitle,
+      props: { zone: "problem", ...(benefits.length ? { items: benefits } : {}) } } as Section;
+    const featuresSec = { kind: "features", title: featuresTitle,
+      props: { zone: "solution", ...(features.length ? { items: features } : {}), ...(midImage ? { image: midImage } : {}) } } as Section;
+    const howSec = { kind: "how-it-works", title: howTitle, props: { zone: "solution" } } as Section;
+    const testimonialsSec = { kind: "testimonials", title: testimonialsTitle,
+      props: { zone: "transformation", testimonials: testimonialCards, ...(testimonials?.length ? { items: testimonials } : {}) } } as Section;
+    const pricingSec = { kind: "pricing", title: pricingTitle, props: { zone: "transformation" } } as Section;
+    const faqSec = { kind: "faq", title: faqTitle,
+      props: { zone: "transformation", ...(L?.faq?.length ? { items: L.faq } : {}) } } as Section;
+    const ctaSec = { kind: "cta", title: ctaTitle, props: { zone: "final", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: secondaryLabel, href: "/login" }, ...(finalImage ? { image: finalImage } : {}) } } as Section;
+
+    // Arranjos narrativos válidos (todos mantêm hero primeiro e CTA+footer ao final).
+    const arrangements: Section[][] = [
+      [benefitsSec, featuresSec, howSec, testimonialsSec, pricingSec, faqSec],   // clássico
+      [featuresSec, benefitsSec, testimonialsSec, howSec, pricingSec, faqSec],   // produto primeiro
+      [benefitsSec, testimonialsSec, featuresSec, pricingSec, howSec, faqSec],   // prova social cedo
+      [howSec, featuresSec, benefitsSec, pricingSec, testimonialsSec, faqSec],   // onboarding primeiro
+      [featuresSec, howSec, testimonialsSec, benefitsSec, faqSec, pricingSec],   // preço no fim
     ];
+    const body = pick(arrangements, rnd).slice();
+    // CTA intermediário opcional — quebra o ritmo previsível de blocos iguais.
+    if (rnd() > 0.45) {
+      const at = 2 + Math.floor(rnd() * Math.max(1, body.length - 3));
+      body.splice(at, 0, { kind: "cta", title: pick(["Comece hoje mesmo", "Experimente sem compromisso", "Dê o primeiro passo agora"], rnd),
+        props: { zone: "solution", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" } } } as Section);
+    }
+    return [hero, ...body, ctaSec, { kind: "footer", title: "" } as Section];
   }
   if (t === "auth" || /^(signup|login|cadastro|entrar|recuperar-senha|reset)$/.test(slug))
     return [

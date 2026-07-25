@@ -230,7 +230,10 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const saasIdentityOk = saasIdentity ? saasIdentity.ok !== false : false;
   const prodReadiness = (spec as { productionReadiness?: { ok?: boolean; findings?: Array<{ code: string; file: string; evidence: string }> } }).productionReadiness;
   const prodReadinessOk = prodReadiness ? prodReadiness.ok !== false : false;
-  const productionOk = outcome.status === "APPROVED" && saasIdentityOk && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && cacheConsOk && adapterAuthOk && rollbackAuthOk && apiRouteAuthOk && tenantIsoOk && tenantProvOk && saasIdentityOk && prodReadinessOk;
+  // C4 — Artifact Materialization Gate
+  const materialization = (spec as { materialization?: { gate?: { ok?: boolean; findings?: Array<{ code: string; table?: string; detail: string }> } } }).materialization;
+  const materializationOk = materialization?.gate ? materialization.gate.ok !== false : true;
+  const productionOk = outcome.status === "APPROVED" && saasIdentityOk && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && cacheConsOk && adapterAuthOk && rollbackAuthOk && apiRouteAuthOk && tenantIsoOk && tenantProvOk && saasIdentityOk && prodReadinessOk && materializationOk;
 
 
 

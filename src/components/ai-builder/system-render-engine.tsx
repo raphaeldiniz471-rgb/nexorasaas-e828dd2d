@@ -22,7 +22,7 @@ import {
   revalidateProjectDesign,
 } from "@/lib/system-spec.functions";
 import { buildPreviewThemeStyle } from "@/lib/preview-theme-bridge";
-import { SURFACE_FALLBACK, CSS_CHART_PALETTE, onColor, INTERACTIVE } from "@/lib/design-system/tokens";
+import { SURFACE_FALLBACK, CSS_CHART_PALETTE, onColor, INTERACTIVE, TYPE } from "@/lib/design-system/tokens";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { findSaasLandingPage, hasSaasPageArchitecture, isExplicitPublicLandingPage, isSaasPreviewExperience, normalizePreviewIdentifier, resolvePreviewExperienceType } from "@/lib/saas-preview-routing";
@@ -2619,7 +2619,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: primary }} />
           {eyebrow || "Nova plataforma"}
         </div>
-        <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-foreground md:text-6xl">{title}</h1>
+        <h1 className={`mt-5 text-foreground ${TYPE.display}`}>{title}</h1>
         <p className={`mt-5 text-lg leading-relaxed text-muted-foreground md:text-xl ${twoCol ? "" : "mx-auto"}`}>{sub}</p>
         <div className={`mt-8 flex flex-wrap gap-3 ${twoCol ? "justify-center md:justify-start" : "justify-center"}`}>
           <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition-all duration-300 hover:brightness-110 hover:-translate-y-0.5 hover:shadow-2xl active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"

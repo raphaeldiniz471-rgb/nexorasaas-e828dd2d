@@ -6684,7 +6684,7 @@ export type Database = {
           is_primary: boolean
           name: string
           owner_id: string
-          project_id: string
+          project_id: string | null
           settings: Json
           slug: string
           status: string
@@ -6696,7 +6696,7 @@ export type Database = {
           is_primary?: boolean
           name: string
           owner_id: string
-          project_id: string
+          project_id?: string | null
           settings?: Json
           slug: string
           status?: string
@@ -6708,7 +6708,7 @@ export type Database = {
           is_primary?: boolean
           name?: string
           owner_id?: string
-          project_id?: string
+          project_id?: string | null
           settings?: Json
           slug?: string
           status?: string
@@ -8972,6 +8972,7 @@ export type Database = {
         Args: { _project_id: string; _user_id: string; _version_id: string }
         Returns: undefined
       }
+      ensure_account_identity: { Args: never; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

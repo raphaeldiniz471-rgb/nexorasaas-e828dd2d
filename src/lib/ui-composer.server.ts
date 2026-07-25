@@ -318,8 +318,9 @@ function composeDashboard(
   seed: string,
 ): Section[] {
   const rnd = mulberry32(hashSeed(`dashboard::${seed}::${vocab}`));
-  const { arch } = decideArchitecture({ niche: vocab, entities, seed });
+  const arch = personalizeArchitecture(decideArchitecture({ niche: vocab, entities, seed }).arch, `${seed}::${vocab}`);
   const tokens = architectureTokens(arch);
+
   const ops = operationalWidgets(vocab, entities, rnd);
   const maxOps = arch.dashboard.density === "rich" ? 3 : arch.dashboard.density === "standard" ? 2 : 1;
   const maxCharts = arch.chart === "sparkline" ? 1 : arch.dashboard.density === "focused" ? 1 : 2;

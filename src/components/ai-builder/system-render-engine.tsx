@@ -22,7 +22,7 @@ import {
   revalidateProjectDesign,
 } from "@/lib/system-spec.functions";
 import { buildPreviewThemeStyle } from "@/lib/preview-theme-bridge";
-import { SURFACE_FALLBACK, buildChartPalette, onColor, INTERACTIVE } from "@/lib/design-system/tokens";
+import { SURFACE_FALLBACK, CSS_CHART_PALETTE, onColor, INTERACTIVE } from "@/lib/design-system/tokens";
 import { Skeleton } from "@/components/ui/skeleton";
 import { findSaasLandingPage, hasSaasPageArchitecture, isExplicitPublicLandingPage, isSaasPreviewExperience, normalizePreviewIdentifier, resolvePreviewExperienceType } from "@/lib/saas-preview-routing";
 import { PreviewPortalProvider } from "@/components/ui/portal-container";

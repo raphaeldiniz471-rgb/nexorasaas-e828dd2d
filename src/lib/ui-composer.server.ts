@@ -447,14 +447,18 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     // Rótulo comercial do nicho (sem prefixos "SaaS de").
     const nicheLabel = niche?.label?.replace(/^SaaS( de| para| Veterinário)?\s*/i, "").trim() || "";
     if (slug === "planos" || slug === "pricing") {
-      return [
-        { kind: "hero", title: nicheLabel ? `Escolha o plano ideal para sua ${nicheLabel}` : "Escolha o plano ideal para o seu negócio",
-          ...(images.hero ? { props: { image: images.hero } } : {}) } as Section,
-        { kind: "pricing", title: "Planos e preços" } as Section,
-        { kind: "faq", title: "Perguntas frequentes" } as Section,
-        { kind: "cta", title: "Criar conta", props: { href: "/signup" } } as Section,
-        { kind: "footer", title: "" } as Section,
+      const pHero = { kind: "hero", title: pick(nicheLabel
+        ? [`Escolha o plano ideal para sua ${nicheLabel}`, `Preços transparentes para sua ${nicheLabel}`, `Planos sob medida para ${nicheLabel}`]
+        : ["Escolha o plano ideal para o seu negócio", "Preços transparentes, sem letra miúda", "Planos que acompanham seu crescimento"], rnd),
+        ...(images.hero ? { props: { image: images.hero } } : {}) } as Section;
+      const pBody: Section[] = [
+        { kind: "pricing", title: pick(["Planos e preços", "Compare os planos", "Escolha como quer começar"], rnd) } as Section,
+        { kind: "faq", title: pick(["Perguntas frequentes", "Dúvidas sobre cobrança", "Antes de assinar"], rnd) } as Section,
       ];
+      if (rnd() < 0.6) pBody.push({ kind: pick(["testimonials", "metrics", "benefits"], rnd), title: pick(["Quem já assinou", "O retorno na prática", "O que está incluso"], rnd) } as Section);
+      return [pHero, ...shuffled(pBody, rnd),
+        { kind: "cta", title: pick(["Criar conta", "Começar agora", "Ativar meu plano"], rnd), props: { href: "/signup" } } as Section,
+        { kind: "footer", title: "" } as Section];
     }
     const L = niche?.landing;
     const nicheLabelRaw = niche?.label?.replace(/^SaaS( de| para| Veterinário)?\s*/i, "").trim();

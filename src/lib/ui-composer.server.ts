@@ -708,7 +708,12 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       timeline: { kind: "timeline", title: timelineTitle, props: { zone: "solution" } } as Section,
       metrics: { kind: "metrics", title: metricsTitle, props: { zone: "transformation" } } as Section,
       cta: { kind: "cta", title: midCtaTitle, props: { zone: "solution", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: secondaryLabel, href: "/login" } } } as Section,
+      stats: { kind: "stats", title: metricsTitle, props: { zone: "transformation" } } as Section,
+      cards: { kind: "cards", title: galleryTitle, props: { zone: "solution" } } as Section,
+      media: { kind: "media", title: timelineTitle, props: { zone: "solution" } } as Section,
+      map: { kind: "map", title: "Onde a plataforma atua", props: { zone: "solution" } } as Section,
     };
+
 
     // VOCABULÁRIO DE SEÇÕES VARIÁVEL — a causa raiz da "cara de template" era
     // toda landing conter o MESMO conjunto de 6 papéis-base. Aqui o projeto

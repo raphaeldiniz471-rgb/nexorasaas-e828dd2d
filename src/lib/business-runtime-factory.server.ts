@@ -358,8 +358,19 @@ export async function loadBusinessRuntime(input: {
 
   const cached = CACHE.get(projectId);
   const nowMs = Date.now();
-  if (cached && nowMs - Date.parse(cached.loaded.createdAt) < TTL_MS) {
+  const currentVersion = getRuntimeCacheVersion(projectId);
+  // Fast-path: só devolve cache quando (a) TTL vivo, (b) cacheVersion bate
+  // com o registry (nenhuma mutação de fonte-de-runtime desde a criação).
+  // TTL isolado NUNCA autoriza — divergência de versão força reconstrução.
+  if (
+    cached &&
+    cached.cacheVersion === currentVersion &&
+    nowMs - Date.parse(cached.loaded.createdAt) < TTL_MS
+  ) {
     return { ...cached.loaded, loadedFrom: "cache" };
+  }
+  if (cached && cached.cacheVersion !== currentVersion) {
+    CACHE.delete(projectId);
   }
 
   try {
@@ -381,14 +392,25 @@ export async function loadBusinessRuntime(input: {
     const sig = signatureOf(spec!);
     const defsSig = defsSignatureOf(defs);
 
-    if (cached && cached.specSignature === sig && cached.defsSignature === defsSig) {
+    if (
+      cached &&
+      cached.specSignature === sig &&
+      cached.defsSignature === defsSig &&
+      cached.cacheVersion === currentVersion
+    ) {
       cached.loaded.createdAt = nowIso();
       return { ...cached.loaded, loadedFrom: "cache" };
     }
 
     const loaded = buildLoaded(projectId, spec!, mode, legacy, entityRules);
-    CACHE.set(projectId, { loaded, specSignature: sig, defsSignature: defsSig });
+    CACHE.set(projectId, {
+      loaded,
+      specSignature: sig,
+      defsSignature: defsSig,
+      cacheVersion: currentVersion,
+    });
     return loaded;
+
   } catch (e) {
     if (
       input.bootstrap &&

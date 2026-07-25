@@ -7505,6 +7505,7 @@ export type Database = {
           created_at: string
           display_name: string
           entity_key: string
+          entity_storage_type: string
           fields: Json
           icon: string | null
           id: string
@@ -7513,6 +7514,7 @@ export type Database = {
           module: string | null
           organization_id: string
           owner_id: string
+          physical_table: string | null
           project_id: string
           relations: Json
           tenant_id: string
@@ -7523,6 +7525,7 @@ export type Database = {
           created_at?: string
           display_name: string
           entity_key: string
+          entity_storage_type?: string
           fields?: Json
           icon?: string | null
           id?: string
@@ -7531,6 +7534,7 @@ export type Database = {
           module?: string | null
           organization_id: string
           owner_id: string
+          physical_table?: string | null
           project_id: string
           relations?: Json
           tenant_id: string
@@ -7541,6 +7545,7 @@ export type Database = {
           created_at?: string
           display_name?: string
           entity_key?: string
+          entity_storage_type?: string
           fields?: Json
           icon?: string | null
           id?: string
@@ -7549,6 +7554,7 @@ export type Database = {
           module?: string | null
           organization_id?: string
           owner_id?: string
+          physical_table?: string | null
           project_id?: string
           relations?: Json
           tenant_id?: string
@@ -8012,6 +8018,57 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      saas_schema_versions: {
+        Row: {
+          created_at: string
+          created_tables: string[]
+          error: string | null
+          executed_at: string | null
+          id: string
+          migration_hash: string
+          organization_id: string | null
+          project_id: string
+          rollback_available: boolean
+          statements: Json
+          status: string
+          table_prefix: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          created_tables?: string[]
+          error?: string | null
+          executed_at?: string | null
+          id?: string
+          migration_hash: string
+          organization_id?: string | null
+          project_id: string
+          rollback_available?: boolean
+          statements?: Json
+          status?: string
+          table_prefix: string
+          updated_at?: string
+          version: number
+        }
+        Update: {
+          created_at?: string
+          created_tables?: string[]
+          error?: string | null
+          executed_at?: string | null
+          id?: string
+          migration_hash?: string
+          organization_id?: string | null
+          project_id?: string
+          rollback_available?: boolean
+          statements?: Json
+          status?: string
+          table_prefix?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
       }
       saas_user_invites: {
         Row: {
@@ -9308,6 +9365,21 @@ export type Database = {
         }
       }
       nexora_next_reset: { Args: never; Returns: string }
+      nx_exec_saas_migration: {
+        Args: {
+          _migration_hash: string
+          _organization_id: string
+          _project_id: string
+          _statements: string[]
+          _table_prefix: string
+          _version: number
+        }
+        Returns: Json
+      }
+      nx_rollback_saas_migration: {
+        Args: { _project_id: string; _version: number }
+        Returns: Json
+      }
       owner_check_rate_limit: {
         Args: {
           _actor_id: string

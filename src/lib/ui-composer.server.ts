@@ -556,7 +556,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const benefitsSec = { kind: "benefits", title: benefitsTitle,
       props: { zone: "problem", ...(benefits.length ? { items: benefits } : {}) } } as Section;
     const featuresSec = { kind: "features", title: featuresTitle,
-      props: { zone: "solution", ...(features.length ? { items: features } : {}), ...(midImage ? { image: midImage } : {}) } } as Section;
+      props: { zone: "solution", ...(features.length ? { items: features } : {}) } } as Section;
     const howSec = { kind: "how-it-works", title: howTitle, props: { zone: "solution" } } as Section;
     const testimonialsSec = { kind: "testimonials", title: testimonialsTitle,
       props: { zone: "transformation", testimonials: testimonialCards, ...(testimonials?.length ? { items: testimonials } : {}) } } as Section;
@@ -590,7 +590,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       testimonials: testimonialsSec,
       pricing: pricingSec,
       faq: faqSec,
-      gallery: { kind: "gallery", title: galleryTitle, props: { zone: "solution", ...(midImage ? { image: midImage } : {}) } } as Section,
+      gallery: { kind: "gallery", title: galleryTitle, props: { zone: "solution" } } as Section,
       integrations: { kind: "integrations", title: integrationsTitle, props: { zone: "solution" } } as Section,
       timeline: { kind: "timeline", title: timelineTitle, props: { zone: "solution" } } as Section,
       metrics: { kind: "metrics", title: metricsTitle, props: { zone: "transformation" } } as Section,
@@ -622,24 +622,18 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       body.splice(1 + Math.floor(rnd() * Math.max(1, body.length - 1)), 0, byKey[signatureRole]);
     }
 
-    // Ritmo visual: nunca duas seções com imagem lado a lado — a imagem é
-    // REALOCADA para a próxima seção livre (nunca descartada, para manter as
-    // 3 zonas visuais: hero / meio / final).
-    const hasImg = (s?: Section) => Boolean((s as { props?: { image?: unknown } } | undefined)?.props?.image);
+    // Ritmo visual das 3 zonas: hero (topo), UMA imagem no miolo e a imagem
+    // final no CTA. Atribuída DEPOIS da ordenação, para nunca empilhar duas
+    // imagens em seções vizinhas, seja qual for a narrativa da arquitetura.
     const full = [hero, ...body, ctaSec];
-    for (let i = 1; i < full.length; i++) {
-      if (!hasImg(full[i]) || !hasImg(full[i - 1])) continue;
-      const p = { ...(full[i] as { props?: Record<string, unknown> }).props };
-      const img = p.image;
-      delete p.image;
-      full[i] = { ...full[i], props: p } as Section;
-      const target = full.findIndex((s, j) => j > i + 1 && !hasImg(s) && !hasImg(full[j - 1]));
-      if (target > 0) {
-        full[target] = {
-          ...full[target],
-          props: { ...(full[target] as { props?: Record<string, unknown> }).props, image: img },
-        } as Section;
-      }
+    if (midImage && full.length >= 4) {
+      const lo = 1;
+      const hi = full.length - 2; // nunca colado no CTA final
+      const mid = Math.max(lo, Math.min(hi, lo + Math.floor(rnd() * Math.max(1, hi - lo))));
+      full[mid] = {
+        ...full[mid],
+        props: { ...(full[mid] as { props?: Record<string, unknown> }).props, image: midImage },
+      } as Section;
     }
     const bodyRhythm = full.slice(1, -1);
     const ctaFinal = full[full.length - 1];

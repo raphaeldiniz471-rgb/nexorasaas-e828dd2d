@@ -55,22 +55,64 @@ function AuthPage() {
   }, [navigate]);
 
 
+  const confirmRedirect = () =>
+    typeof window !== "undefined" ? `${window.location.origin}/auth/confirm` : undefined;
+
+  const friendlyAuthError = (msg: string) => {
+    const lower = msg.toLowerCase();
+    if (lower.includes("invalid login") || lower.includes("invalid credentials")) return "E-mail ou senha incorretos.";
+    if (lower.includes("email not confirmed")) return "Sua conta ainda não foi confirmada. Reenvie o e-mail de confirmação abaixo.";
+    if (lower.includes("already registered") || lower.includes("already been registered")) return "Este e-mail já está cadastrado. Faça login ou recupere a senha.";
+    if (lower.includes("rate limit") || lower.includes("too many") || lower.includes("over_email_send")) return "Limite de envios atingido. Aguarde alguns minutos e tente novamente.";
+    if (lower.includes("smtp") || lower.includes("error sending") || lower.includes("mail")) return "Falha no envio do e-mail de confirmação. Tente novamente em instantes.";
+    if (lower.includes("password should be")) return "Senha muito curta. Use pelo menos 6 caracteres.";
+    return msg;
+  };
+
+  const handleResendConfirmation = async () => {
+    if (!email) {
+      toast.error("Informe seu e-mail para reenviar a confirmação.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: confirmRedirect() },
+      });
+      if (error) throw error;
+      toast.success("Novo e-mail de confirmação enviado.", { description: "Verifique a caixa de entrada e o spam." });
+    } catch (err) {
+      toast.error(friendlyAuthError(err instanceof Error ? err.message : "Erro inesperado"));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/dashboard`,
+            emailRedirectTo: confirmRedirect(),
             data: { full_name: fullName },
           },
         });
         if (error) throw error;
-        toast.success("Conta criada! Verifique seu email para confirmar.");
+        if (data.user && (data.user.identities?.length ?? 0) === 0) {
+          toast.error("Este e-mail já está cadastrado. Faça login ou recupere a senha.");
+          setMode("login");
+          return;
+        }
+        setAwaitingConfirmation(true);
+        toast.success("Conta criada! Confirme seu e-mail para entrar.", {
+          description: "Enviamos um link de confirmação. Verifique também o spam.",
+        });
       } else if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/reset-password`,
@@ -82,19 +124,14 @@ function AuthPage() {
         setMode("login");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        if (error) {
+          if (error.message.toLowerCase().includes("email not confirmed")) setAwaitingConfirmation(true);
+          throw error;
+        }
         toast.success("Bem-vindo de volta!");
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Erro inesperado";
-      const lower = msg.toLowerCase();
-      let friendly = msg;
-      if (lower.includes("invalid login") || lower.includes("invalid credentials")) friendly = "E-mail ou senha incorretos.";
-      else if (lower.includes("email not confirmed")) friendly = "Confirme seu e-mail antes de entrar.";
-      else if (lower.includes("user already registered")) friendly = "Este e-mail já está cadastrado. Faça login.";
-      else if (lower.includes("rate limit") || lower.includes("too many")) friendly = "Muitas tentativas. Aguarde alguns minutos.";
-      else if (lower.includes("password should be")) friendly = "Senha muito curta. Use pelo menos 6 caracteres.";
-      toast.error(friendly);
+      toast.error(friendlyAuthError(err instanceof Error ? err.message : "Erro inesperado"));
     } finally {
       setLoading(false);
     }

@@ -468,7 +468,52 @@ function dashboardFromContext(
   return composeDashboard(kpi, charts, lists, vocab, entities, seed || (niche?.slug ?? ""));
 }
 
-function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null, seed = "", frontendDashboard?: FrontendDashboardManifest | null, modules?: Array<{ name: string; label?: string; entities?: string[] }>): Section[] {
+/**
+ * LandingBrief — copy da landing derivada do DOCUMENTO MESTRE (respostas do
+ * usuário), não do NicheBlueprint. Sem isso, dois projetos do MESMO nicho
+ * recebiam headline/subtítulo/benefícios idênticos — a principal causa da
+ * "cara de template" mesmo com entrevistas completamente diferentes.
+ */
+export type LandingBrief = {
+  name: string; slogan: string; goal: string; problem: string;
+  audience: string; description: string; modules: string[];
+  automations: string[]; ai: string[]; integrations: string[];
+};
+
+export function landingBriefFromMaster(spec: unknown): LandingBrief | null {
+  const md = (spec as { masterDocument?: Record<string, unknown> } | null)?.masterDocument as
+    | { identity?: Record<string, unknown>; features?: { modules?: string[] }; rules?: { automations?: string[]; ai?: string[] }; integrations?: Array<{ service?: string }> }
+    | undefined;
+  if (!md?.identity) return null;
+  const id = md.identity as Record<string, string | null>;
+  const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const brief: LandingBrief = {
+    name: str(id.name),
+    slogan: str(id.slogan) === "IA_GERA" ? "" : str(id.slogan),
+    goal: str(id.goal),
+    problem: str(id.problem),
+    audience: str(id.audience),
+    description: str(id.description),
+    modules: (md.features?.modules ?? []).filter(Boolean),
+    automations: (md.rules?.automations ?? []).filter(Boolean),
+    ai: (md.rules?.ai ?? []).filter(Boolean),
+    integrations: (md.integrations ?? []).map((i) => str(i.service)).filter(Boolean),
+  };
+  // Sem substância suficiente, mantém o caminho legado (pack do nicho).
+  const substance = [brief.goal, brief.problem, brief.description].filter(Boolean).length + (brief.modules.length ? 1 : 0);
+  return substance >= 2 ? brief : null;
+}
+
+const cap = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+const noDot = (t: string) => t.replace(/[.!?]+\s*$/, "");
+function listPt(items: string[], max = 3): string {
+  const l = items.slice(0, max).map((x) => x.toLowerCase());
+  if (l.length === 0) return "";
+  if (l.length === 1) return l[0];
+  return `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`;
+}
+
+function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null, seed = "", frontendDashboard?: FrontendDashboardManifest | null, modules?: Array<{ name: string; label?: string; entities?: string[] }>, brief?: LandingBrief | null): Section[] {
 
   const t = (page.type || "").toLowerCase();
   const slug = (page.slug || "").toLowerCase().replace(/^\/+|\/+$/g, "");
@@ -497,17 +542,49 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     }
     const L = niche?.landing;
     const nicheLabelRaw = niche?.label?.replace(/^SaaS( de| para| Veterinário)?\s*/i, "").trim();
-    const baseHeadline = L?.hero?.headline ?? L?.heroTitle ?? L?.promise
-      ?? (nicheLabelRaw ? `Gestão profissional para sua ${nicheLabelRaw} — sem planilhas e sem retrabalho.` : "Uma plataforma feita sob medida para o seu negócio.");
+    // PRIORIDADE ABSOLUTA: respostas do usuário (Documento Mestre).
+    // O NicheBlueprint só entra como fallback quando não há briefing.
+    const briefHeadline = brief
+      ? (brief.goal
+          ? `${cap(noDot(brief.goal))}.`
+          : brief.slogan
+            ? `${cap(noDot(brief.slogan))}.`
+            : brief.problem
+              ? `${cap(noDot(brief.problem))}? Não mais.`
+              : "")
+      : "";
+    const baseHeadline = briefHeadline || L?.hero?.headline || L?.heroTitle || L?.promise
+      || (nicheLabelRaw ? `Gestão profissional para sua ${nicheLabelRaw} — sem planilhas e sem retrabalho.` : "Uma plataforma feita sob medida para o seu negócio.");
     // Prefixo estilístico rotativo — mantém keyword do nicho, muda tom.
-    const heroPrefix = pick(["", "", "Descubra: ", "Conheça o jeito novo — ", "Chegou a hora: ", "Feito para você — "], rnd);
+    // Com briefing real a headline já é única: prefixo genérico só polui.
+    const heroPrefix = briefHeadline ? "" : pick(["", "", "Descubra: ", "Conheça o jeito novo — ", "Chegou a hora: ", "Feito para você — "], rnd);
     const heroHeadline = heroPrefix + baseHeadline;
-    const heroSub = L?.hero?.subheadline ?? L?.heroSubtitle ?? L?.promise;
+    const briefSub = brief
+      ? [
+          brief.problem && brief.goal ? cap(noDot(brief.problem)) + "." : brief.description ? cap(noDot(brief.description)) + "." : "",
+          brief.modules.length
+            ? `${brief.name || "A plataforma"} reúne ${listPt(brief.modules, 3)} em um único painel${brief.audience ? ` para ${brief.audience.toLowerCase()}` : ""}.`
+            : "",
+        ].filter(Boolean).join(" ")
+      : "";
+    const heroSub = briefSub || L?.hero?.subheadline || L?.heroSubtitle || L?.promise;
     const heroImage = L?.hero?.image ?? images.hero;
     const benefitsSrc = L?.differentiators?.length ? L.differentiators : (L?.benefits ?? []);
     const featuresSrc = L?.features ?? [];
-    const benefits = benefitsSrc.length ? shuffled(benefitsSrc, rnd) : benefitsSrc;
-    const features = featuresSrc.length ? shuffled(featuresSrc, rnd) : featuresSrc;
+    // Benefícios/recursos nascem dos MÓDULOS e AUTOMAÇÕES reais respondidos.
+    const briefBenefits = brief?.modules.length
+      ? brief.modules.slice(0, 6).map((m) => `${cap(m)} sob controle, sem planilha paralela`)
+      : [];
+    const briefFeatures = brief
+      ? [
+          ...brief.modules.slice(0, 4).map((m) => `Módulo de ${m.toLowerCase()} completo`),
+          ...brief.automations.slice(0, 3).map((a) => cap(a)),
+          ...brief.ai.slice(0, 2).map((a) => `${cap(a)} com IA`),
+          ...brief.integrations.slice(0, 2).map((i) => `Integração com ${i}`),
+        ]
+      : [];
+    const benefits = briefBenefits.length ? briefBenefits : benefitsSrc.length ? shuffled(benefitsSrc, rnd) : benefitsSrc;
+    const features = briefFeatures.length ? briefFeatures : featuresSrc.length ? shuffled(featuresSrc, rnd) : featuresSrc;
     const testimonialCards = generateNicheTestimonials(niche?.slug ?? niche?.label ?? category, seed || `${niche?.slug ?? category}|${entities.slice(0, 3).join(",")}`, 8);
     const testimonials = L?.socialProof?.length
       ? shuffled(L.socialProof, rnd).map((t) => t.author ? `"${t.quote}" — ${t.author}${t.role ? `, ${t.role}` : ""}` : t.quote)
@@ -534,7 +611,14 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const testimonialsTitle = pick(["Quem já usa, recomenda", "Histórias reais de quem transformou o negócio", "O que dizem nossos clientes", "Prova social que fala por si"], rnd);
     const pricingTitle = pick(["Planos que crescem com você", "Preços justos, sem surpresa", "Escolha o plano ideal", "Investimento que se paga"], rnd);
     const faqTitle = pick(["Ainda tem dúvidas?", "Perguntas frequentes", "Tire suas dúvidas antes de começar", "As dúvidas mais comuns"], rnd);
-    const ctaTitle = pick(
+    const briefCtaTitle = brief && (brief.goal || brief.name)
+      ? pick([
+          brief.goal ? `Comece hoje a ${noDot(brief.goal).toLowerCase()}` : `Comece hoje com ${brief.name}`,
+          brief.name ? `${brief.name} pronto para usar em minutos` : "",
+          brief.audience ? `Feito para ${brief.audience.toLowerCase()}` : "",
+        ].filter(Boolean), rnd)
+      : "";
+    const ctaTitle = briefCtaTitle || pick(
       nicheLabel
         ? [`Transforme sua ${nicheLabel} hoje mesmo`, `Sua ${nicheLabel} merece um sistema à altura`, `Comece agora e sinta a diferença na sua ${nicheLabel}`]
         : ["Comece agora — é rápido e sem risco", "Dê o próximo passo com a gente", "Pronto para transformar seu negócio?"],
@@ -570,7 +654,8 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     // decidida para este projeto (nunca de um layout padrão).
     const decision = decideArchitecture({
       niche: niche?.slug, label: nicheLabel || niche?.label, entities,
-      positioning: L?.promise ?? L?.transformation ?? "", seed: seed || `${niche?.slug ?? category}`,
+      positioning: brief ? `${brief.goal} ${brief.problem} ${brief.audience}`.trim() : (L?.promise ?? L?.transformation ?? ""),
+      seed: `${seed || (niche?.slug ?? category)}|${brief ? `${brief.name}|${brief.modules.join(",")}` : ""}`,
     });
     const arch = decision.arch;
     const tokens = architectureTokens(arch);
@@ -902,9 +987,10 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   const variantNonce = variant
     ?? (spec as { __variant?: string }).__variant
     ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  const landingBrief = landingBriefFromMaster(spec);
   const socialProofSeed = `${niche?.slug ?? cat}|${(spec.intention?.goal ?? "").slice(0, 80)}|${(spec.intention?.summary ?? "").slice(0, 80)}|${entities.slice(0, 3).join(",")}|${variantNonce}`;
   const enriched = pages.map((p) =>
-    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed, frontendDashboard, spec.modules) },
+    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed, frontendDashboard, spec.modules, landingBrief) },
   );
 
 

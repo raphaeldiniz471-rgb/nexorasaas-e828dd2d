@@ -8,6 +8,10 @@ import { z } from "zod";
 
 const projectId = z.string().uuid();
 
+/** Normaliza payloads para JSON serializável pelo RPC do TanStack. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const ser = (v: unknown): any => JSON.parse(JSON.stringify(v ?? null));
+
 async function assertProjectAccess(supabase: any, id: string) {
   const { data } = await supabase.from("projects").select("id").eq("id", id).maybeSingle();
   if (!data) throw new Error("PROJECT_FORBIDDEN: projeto inexistente ou sem acesso");
@@ -32,14 +36,14 @@ export const deploySaasToStaging = createServerFn({ method: "POST" })
     await assertProjectAccess(context.supabase, data.projectId);
     const { runDeploymentPipeline } = await import("./saas-deployment-pipeline.server");
     const spec = await loadSpec(context.supabase, data.projectId);
-    return runDeploymentPipeline({
+    return ser(await runDeploymentPipeline({
       supabase: context.supabase as never,
       projectId: data.projectId,
       tenantId: data.tenantId ?? null,
       spec,
       runtimeVersion: data.runtimeVersion ?? null,
       actorId: context.userId,
-    });
+    }));
   });
 
 /** Staging → Production com aprovação explícita. */
@@ -77,7 +81,7 @@ export const promoteSaasRelease = createServerFn({ method: "POST" })
         approved: data.approved,
         actorId: context.userId,
       });
-      return { ok: true as const, ...result };
+      return { ok: true as const, ...ser(result) };
     } catch (e) {
       return { ok: false as const, error: (e as Error).message };
     }
@@ -97,7 +101,7 @@ export const rollbackSaasRelease = createServerFn({ method: "POST" })
       reason: data.reason,
       actorId: context.userId,
     });
-    return { ok: true as const, release };
+    return { ok: true as const, release: ser(release) };
   });
 
 export const listSaasReleases = createServerFn({ method: "GET" })
@@ -107,10 +111,10 @@ export const listSaasReleases = createServerFn({ method: "GET" })
     await assertProjectAccess(context.supabase, data.projectId);
     const { listReleases } = await import("./saas-release-engine.server");
     const { listHealthChecks } = await import("./saas-health-monitor.server");
-    return {
+    return ser({
       releases: await listReleases({ supabase: context.supabase as never, projectId: data.projectId }),
       health: await listHealthChecks({ supabase: context.supabase as never, projectId: data.projectId }),
-    };
+    });
   });
 
 export const registerSaasDomain = createServerFn({ method: "POST" })
@@ -120,7 +124,7 @@ export const registerSaasDomain = createServerFn({ method: "POST" })
     await assertProjectAccess(context.supabase, data.projectId);
     const { registerDomain } = await import("./saas-domain-engine.server");
     try {
-      return { ok: true as const, domain: await registerDomain({ supabase: context.supabase as never, ...data, actorId: context.userId }) };
+      return { ok: true as const, domain: ser(await registerDomain({ supabase: context.supabase as never, ...data, actorId: context.userId })) };
     } catch (e) {
       return { ok: false as const, error: (e as Error).message };
     }
@@ -132,7 +136,7 @@ export const verifySaasDomain = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertProjectAccess(context.supabase, data.projectId);
     const { verifyDomain } = await import("./saas-domain-engine.server");
-    return verifyDomain({ supabase: context.supabase as never, domainId: data.domainId });
+    return ser(await verifyDomain({ supabase: context.supabase as never, domainId: data.domainId }));
   });
 
 export const listSaasDomains = createServerFn({ method: "GET" })
@@ -141,7 +145,7 @@ export const listSaasDomains = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     await assertProjectAccess(context.supabase, data.projectId);
     const { listDomains } = await import("./saas-domain-engine.server");
-    return { domains: await listDomains({ supabase: context.supabase as never, projectId: data.projectId }) };
+    return { domains: ser(await listDomains({ supabase: context.supabase as never, projectId: data.projectId })) };
   });
 
 export const listSaasOperationLogs = createServerFn({ method: "GET" })
@@ -155,5 +159,5 @@ export const listSaasOperationLogs = createServerFn({ method: "GET" })
       .eq("project_id", data.projectId)
       .order("created_at", { ascending: false })
       .limit(data.limit ?? 50);
-    return { logs: logs ?? [] };
+    return { logs: ser(logs ?? []) };
   });

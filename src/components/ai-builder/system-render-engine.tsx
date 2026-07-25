@@ -1064,17 +1064,22 @@ useEffect(() => {
           record={editing.rec}
           initialState={states.find((s) => s.entity_name === editing.entity && s.is_initial)?.name ?? null}
           onSave={async (values, state) => {
-            await upsertRecord({
-              data: {
-                id: editing.rec?.id,
-                specId: bundle.spec!.id as string,
-                entityName: editing.entity,
-                data: values,
-                state: editing.rec?.state ?? state ?? null,
-              },
-            });
-            await reload();
-            setEditing(null);
+            try {
+              await upsertRecord({
+                data: {
+                  id: editing.rec?.id,
+                  specId: bundle.spec!.id as string,
+                  entityName: editing.entity,
+                  data: values,
+                  state: editing.rec?.state ?? state ?? null,
+                },
+              });
+              await reload();
+              setEditing(null);
+              toast.success(editing.rec?.id ? "Registro atualizado" : "Registro criado");
+            } catch (e) {
+              toast.error("Não foi possível salvar", { description: (e as Error).message });
+            }
           }}
         />
       )}

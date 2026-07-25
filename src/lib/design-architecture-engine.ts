@@ -307,6 +307,55 @@ export function decideArchitecture(input: {
   };
 }
 
+/**
+ * PERSONALIZAÇÃO POR PROJETO — a arquitetura escolhida é apenas o PONTO DE
+ * PARTIDA. Cada projeto recebe mutações determinísticas em parte dos slots
+ * visuais (raio, motion, grid, header, card, form, table, chart, footer,
+ * nav, hero, ritmo). Sem isto, dois projetos que caem na mesma arquitetura
+ * ficam com o MESMO vetor visual — a assinatura técnica de "template".
+ */
+const SLOT_POOLS = {
+  radius: ["none", "sm", "md", "lg", "pill"],
+  motion: ["none", "subtle", "smooth", "kinetic"],
+  grid: ["single", "split", "asymmetric", "bento", "cards-3", "cards-4", "masonry"],
+  header: ["transparent", "solid", "bordered", "elevated"],
+  footer: ["minimal", "sitemap", "editorial", "cta-band"],
+  card: ["flat", "outline", "elevated", "glass", "brutal", "borderless"],
+  form: ["stacked", "floating-label", "inline", "wizard"],
+  table: ["clean", "zebra", "bordered", "data-dense", "cardified"],
+  chart: ["line-first", "area-first", "bar-first", "donut-first", "sparkline"],
+  nav: ["top-minimal", "top-mega", "sidebar", "rail", "floating-pill", "split-header"],
+  hero: ["editorial", "split", "centered", "product-shot", "stat-band", "immersive"],
+  rhythm: ["airy", "balanced", "compact", "dense"],
+  typeScale: ["display", "editorial", "utility", "condensed"],
+} as const;
+
+export function personalizeArchitecture(arch: Architecture, seed: string): Architecture {
+  const slots = Object.keys(SLOT_POOLS) as Array<keyof typeof SLOT_POOLS>;
+  // 5 a 8 slots mutados por projeto — preserva a coerência da arquitetura,
+  // mas torna o vetor visual único.
+  const count = 5 + (h32(`${seed}::slots`) % 4);
+  const order = slots
+    .map((s) => ({ s, r: h32(`${seed}::order::${s}`) }))
+    .sort((a, b) => a.r - b.r)
+    .slice(0, count)
+    .map((x) => x.s);
+  const next = { ...arch, id: `${arch.id}` } as Record<string, unknown>;
+  for (const slot of order) {
+    const pool = SLOT_POOLS[slot] as readonly string[];
+    next[slot] = pool[h32(`${seed}::slot::${slot}`) % pool.length];
+  }
+  // Ordem narrativa também é reembaralhada por projeto (mantendo os papéis).
+  const narrative = [...arch.narrative]
+    .map((k) => ({ k, r: h32(`${seed}::narr::${k}`) }))
+    .sort((a, b) => a.r - b.r)
+    .map((x) => x.k);
+  next.narrative = narrative as unknown as ArchNarrative;
+  return next as unknown as Architecture;
+}
+
+
+
 /** Tokens serializáveis anexados às seções para o renderizador consumir. */
 export function architectureTokens(a: Architecture) {
   return {

@@ -63,7 +63,7 @@ export async function loadTenantContext(args: {
       .eq("user_id", userId)
       .maybeSingle();
     if (!mem) throw new MissingTenantContextError("usuário não é membro da organização");
-    return {
+    return ctx({
       projectId,
       organizationId: org.id as string,
       userId,
@@ -71,7 +71,7 @@ export async function loadTenantContext(args: {
       permissions: Array.isArray((mem as { permissions: unknown }).permissions)
         ? ((mem as { permissions: string[] }).permissions)
         : [],
-    };
+    });
   }
 
   // 2) inferir organização default (owner do projeto ou primeira membership)

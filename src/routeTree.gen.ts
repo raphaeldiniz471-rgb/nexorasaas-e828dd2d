@@ -21,6 +21,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
+import { Route as SaasUsersRouteImport } from './routes/saas.users'
 import { Route as SaasLoginRouteImport } from './routes/saas.login'
 import { Route as SaasInviteRouteImport } from './routes/saas.invite'
 import { Route as SaasForgotPasswordRouteImport } from './routes/saas.forgot-password'
@@ -156,6 +157,11 @@ const IndexRoute = IndexRouteImport.update({
 const SysProjectIdRoute = SysProjectIdRouteImport.update({
   id: '/sys/$projectId',
   path: '/sys/$projectId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SaasUsersRoute = SaasUsersRouteImport.update({
+  id: '/saas/users',
+  path: '/saas/users',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SaasLoginRoute = SaasLoginRouteImport.update({
@@ -629,6 +635,7 @@ export interface FileRoutesByFullPath {
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
   '/saas/invite': typeof SaasInviteRoute
   '/saas/login': typeof SaasLoginRoute
+  '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
@@ -718,6 +725,7 @@ export interface FileRoutesByTo {
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
   '/saas/invite': typeof SaasInviteRoute
   '/saas/login': typeof SaasLoginRoute
+  '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
@@ -810,6 +818,7 @@ export interface FileRoutesById {
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
   '/saas/invite': typeof SaasInviteRoute
   '/saas/login': typeof SaasLoginRoute
+  '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/_authenticated/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
@@ -902,6 +911,7 @@ export interface FileRouteTypes {
     | '/saas/forgot-password'
     | '/saas/invite'
     | '/saas/login'
+    | '/saas/users'
     | '/sys/$projectId'
     | '/configuracoes/whatsapp'
     | '/crm/clientes'
@@ -991,6 +1001,7 @@ export interface FileRouteTypes {
     | '/saas/forgot-password'
     | '/saas/invite'
     | '/saas/login'
+    | '/saas/users'
     | '/sys/$projectId'
     | '/configuracoes/whatsapp'
     | '/crm/clientes'
@@ -1082,6 +1093,7 @@ export interface FileRouteTypes {
     | '/saas/forgot-password'
     | '/saas/invite'
     | '/saas/login'
+    | '/saas/users'
     | '/sys/$projectId'
     | '/_authenticated/configuracoes/whatsapp'
     | '/_authenticated/crm/clientes'
@@ -1145,6 +1157,7 @@ export interface RootRouteChildren {
   SaasForgotPasswordRoute: typeof SaasForgotPasswordRoute
   SaasInviteRoute: typeof SaasInviteRoute
   SaasLoginRoute: typeof SaasLoginRoute
+  SaasUsersRoute: typeof SaasUsersRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
@@ -1264,6 +1277,13 @@ declare module '@tanstack/react-router' {
       path: '/sys/$projectId'
       fullPath: '/sys/$projectId'
       preLoaderRoute: typeof SysProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saas/users': {
+      id: '/saas/users'
+      path: '/saas/users'
+      fullPath: '/saas/users'
+      preLoaderRoute: typeof SaasUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/saas/login': {
@@ -1944,6 +1964,7 @@ const rootRouteChildren: RootRouteChildren = {
   SaasForgotPasswordRoute: SaasForgotPasswordRoute,
   SaasInviteRoute: SaasInviteRoute,
   SaasLoginRoute: SaasLoginRoute,
+  SaasUsersRoute: SaasUsersRoute,
   SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,

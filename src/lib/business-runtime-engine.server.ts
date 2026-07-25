@@ -140,6 +140,22 @@ export type RuntimeDecision = {
   validations: RuntimeValidation[];
   permissions: RuntimePermission[];
   executionTrace: RuntimeTrace[];
+  // ── C1.3: identidade do ator (SaaS User ≠ Nexora User) ──
+  identity: RuntimeIdentity;
+};
+
+/** C1.3 — tipos de identidade suportados. */
+export type RuntimeActorType = "nexora_user" | "saas_user" | "system";
+
+export type RuntimePermissionMap = Record<string, { read?: boolean; write?: boolean; delete?: boolean }>;
+
+export type RuntimeIdentity = {
+  actorId: string | null;
+  actorType: RuntimeActorType | null;
+  tenantId: string | null;
+  organizationId: string | null;
+  permissions: string[] | RuntimePermissionMap;
+  timestamp: string;
 };
 
 export type RuntimeContext = {
@@ -154,7 +170,10 @@ export type RuntimeContext = {
   tenantId?: string;
   organizationId?: string;
   userId?: string;
-  permissions?: string[];
+  permissions?: string[] | RuntimePermissionMap;
+  // C1.3 — identidade do usuário final do SaaS.
+  actorId?: string;
+  actorType?: RuntimeActorType;
 };
 
 export class MissingRuntimeTenantContextError extends Error {
@@ -164,13 +183,51 @@ export class MissingRuntimeTenantContextError extends Error {
   }
 }
 
+/** C1.3 — Runtime nunca executa sem identidade declarada do ator. */
+export class MissingRuntimeActorContextError extends Error {
+  readonly code = "RUNTIME_ACTOR_CONTEXT_MISSING";
+  constructor(reason: string) {
+    super(`RUNTIME_ACTOR_CONTEXT_MISSING: ${reason}`);
+  }
+}
+
+export function assertRuntimeActorContext(ctx: RuntimeContext | undefined): void {
+  if (!ctx) throw new MissingRuntimeActorContextError("context ausente");
+  if (!ctx.actorType) throw new MissingRuntimeActorContextError("actorType ausente");
+  if (!ctx.actorId) throw new MissingRuntimeActorContextError("actorId ausente");
+}
+
 export function assertRuntimeTenantContext(ctx: RuntimeContext | undefined): void {
   if (!ctx) throw new MissingRuntimeTenantContextError("context ausente");
   if (!ctx.projectId) throw new MissingRuntimeTenantContextError("projectId ausente");
   const tenant = ctx.tenantId ?? ctx.organizationId;
   if (!tenant) throw new MissingRuntimeTenantContextError("tenantId/organizationId ausente");
   if (!ctx.userId) throw new MissingRuntimeTenantContextError("userId ausente");
+  assertRuntimeActorContext(ctx);
 }
+
+/** Avalia o mapa de permissões do ator (fonte: organization_members.permissions). */
+export function evaluatePermissionMap(
+  permissions: RuntimeContext["permissions"],
+  moduleId: string | undefined,
+  action: string,
+): { allowed: boolean; reason?: string } {
+  if (!permissions) return { allowed: true };
+  if (Array.isArray(permissions)) {
+    if (permissions.includes("*")) return { allowed: true };
+    if (!moduleId) return { allowed: true };
+    return permissions.some((p) => p === moduleId || p === `${moduleId}:${action}`)
+      ? { allowed: true }
+      : { allowed: false, reason: `permission_denied: ${moduleId}:${action}` };
+  }
+  if (!moduleId) return { allowed: true };
+  const entry = permissions[moduleId] ?? permissions[moduleId.toLowerCase()];
+  if (!entry) return { allowed: false, reason: `permission_denied: ${moduleId}` };
+  const write = action !== "read" && action !== "list" && action !== "view";
+  const ok = write ? entry.write === true || entry.delete === true : entry.read === true;
+  return ok ? { allowed: true } : { allowed: false, reason: `permission_denied: ${moduleId}:${action}` };
+}
+
 
 
 export type BusinessRuntime = {
@@ -262,7 +319,17 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
     executionResult,
   });
 
-  const empty = (): RuntimeDecision => ({
+  const identityOf = (ctx?: RuntimeContext): RuntimeIdentity => ({
+    actorId: ctx?.actorId ?? ctx?.userId ?? null,
+    actorType: ctx?.actorType ?? null,
+    tenantId: ctx?.tenantId ?? ctx?.organizationId ?? null,
+    organizationId: ctx?.organizationId ?? ctx?.tenantId ?? null,
+    permissions: ctx?.permissions ?? [],
+    timestamp: nowIso(),
+  });
+
+  const empty = (ctx?: RuntimeContext): RuntimeDecision => ({
+    identity: identityOf(ctx),
     ok: true,
     effect: "noop",
     runtimeId,
@@ -326,7 +393,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
     fallbackEffect: "allow" | "noop" = "noop",
     ctx?: RuntimeContext,
   ): RuntimeDecision => {
-    if (!matched.length) return { ...empty(), effect: fallbackEffect };
+    if (!matched.length) return { ...empty(ctx), effect: fallbackEffect };
     const actions: ExecutableAction[] = [];
     const transitions: RuntimeDecision["transitions"] = [];
     const emitted: string[] = [];
@@ -447,6 +514,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
       }
     }
     return {
+      identity: identityOf(ctx),
       ok: effect !== "deny",
       effect,
       message,
@@ -484,6 +552,10 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
       return decide(matched, "noop", ctx);
     },
     canPerform(action, ctx) {
+      const permCheck = evaluatePermissionMap(ctx?.permissions, ctx?.moduleId ?? ctx?.entity, action);
+      if (!permCheck.allowed) {
+        return { ...empty(ctx), ok: false, effect: "deny", message: permCheck.reason };
+      }
       const matched = rules.filter((r) => {
         if (r.kind !== "permission") return false;
         if (!matchesCtx(r, ctx)) return false;
@@ -495,8 +567,8 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
       );
       if (!matched.length) {
         return anyPermRule
-          ? { ...empty(), ok: false, effect: "deny", message: "not permitted" }
-          : { ...empty(), effect: "allow", ok: true };
+          ? { ...empty(ctx), ok: false, effect: "deny", message: "not permitted" }
+          : { ...empty(ctx), effect: "allow", ok: true };
       }
       return decide(matched, "allow", ctx);
     },
@@ -510,7 +582,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
       );
       if (!matched.length) {
         return {
-          ...empty(),
+          ...empty(ctx),
           ok: false,
           effect: "deny",
           message: `transition ${from}->${to} não declarada`,

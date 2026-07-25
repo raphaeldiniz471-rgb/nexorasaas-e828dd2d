@@ -46,12 +46,21 @@ function normalizeEvent(name: string): { canonical: EntityLifecycleEvent; op: "c
   return EVENT_ALIASES[k] ?? { canonical: "EntityUpdated", op: "update" };
 }
 
+/** C1.3 — identidade do ator que dispara a execução. */
+export type RuntimeActor = {
+  actorId: string;
+  actorType: "saas_user" | "nexora_user" | "system";
+  permissions?: Record<string, { read?: boolean; write?: boolean; delete?: boolean }> | string[];
+};
+
 export type EntityLifecycleInput = {
   supabase: SupabaseClient;
   projectId: string;
   /** C1.2 — identidade obrigatória do tenant (organizations.id). */
   tenantId: string;
   ownerId: string;
+  /** C1.3 — obrigatório: nenhuma execução ocorre sem identidade do ator. */
+  actor: RuntimeActor;
   entityKey: string;
   event: string;
   recordId?: string | null;
@@ -88,7 +97,7 @@ export async function runtimeExecuteEntityLifecycle(
   runtime: BusinessRuntime,
   input: EntityLifecycleInput,
 ): Promise<EntityLifecycleResult & { rollback: RollbackReport }> {
-  const { supabase, projectId, tenantId, ownerId, entityKey, recordId, data, previousData } = input;
+  const { supabase, projectId, tenantId, ownerId, actor, entityKey, recordId, data, previousData } = input;
   const { canonical, op } = normalizeEvent(input.event);
 
   // Estado atual (autoridade única para `previousValue` de RuntimeStateChange).
@@ -107,6 +116,9 @@ export async function runtimeExecuteEntityLifecycle(
   const decision = runtime.emit(canonical, {
     tenantId,
     organizationId: tenantId,
+    actorId: actor.actorId,
+    actorType: actor.actorType,
+    permissions: actor.permissions,
     projectId,
     userId: ownerId,
     moduleId: entityKey,
@@ -343,6 +355,9 @@ export async function runtimeExecuteEntityLifecycle(
     payload: {
       ...(data as object),
       __runtime: {
+        actor: { id: decision.identity.actorId, type: decision.identity.actorType },
+        tenant: { id: decision.identity.tenantId, organizationId: decision.identity.organizationId },
+        identity: decision.identity,
         runtimeId: decision.runtimeId,
         runtimeSignature: decision.runtimeSignature,
         signature: runtime.signature,
@@ -417,7 +432,7 @@ function findPlatformOp(
 
 async function persistPlatformTrace(
   supabase: SupabaseClient,
-  input: { projectId: string; tenantId: string; ownerId: string; entityKey: string; recordId?: string | null },
+  input: { projectId: string; tenantId: string; ownerId: string; actor?: RuntimeActor; entityKey: string; recordId?: string | null },
   eventName: string,
   runtime: BusinessRuntime,
   decision: ReturnType<BusinessRuntime["emit"]>,
@@ -435,6 +450,9 @@ async function persistPlatformTrace(
       payload: {
         ...extraPayload,
         __runtime: {
+          actor: { id: decision.identity.actorId, type: decision.identity.actorType },
+          tenant: { id: decision.identity.tenantId, organizationId: decision.identity.organizationId },
+          identity: decision.identity,
           runtimeId: decision.runtimeId,
           runtimeSignature: decision.runtimeSignature,
           signature: runtime.signature,
@@ -480,12 +498,16 @@ export async function runtimeSyncEntityDefs(
     projectId: string;
     tenantId: string;
     ownerId: string;
+    actor: RuntimeActor;
     rows: SyncEntityDefsRow[];
   },
 ): Promise<{ ok: true; count: number; runtimeSignature: string; trace: RuntimeTrace[] }> {
   const decision = runtime.emit("EntityDefsSyncRequested", {
     tenantId: input.tenantId,
     organizationId: input.tenantId,
+    actorId: input.actor.actorId,
+    actorType: input.actor.actorType,
+    permissions: input.actor.permissions,
     projectId: input.projectId,
     userId: input.ownerId,
     moduleId: "platform:entity_defs",
@@ -530,11 +552,14 @@ export type ComputeKpisResult = {
 
 export async function runtimeComputeKpis(
   runtime: BusinessRuntime,
-  input: { supabase: SupabaseClient; projectId: string; tenantId: string; ownerId: string },
+  input: { supabase: SupabaseClient; projectId: string; tenantId: string; ownerId: string; actor: RuntimeActor },
 ): Promise<ComputeKpisResult> {
   const decision = runtime.emit("KpisRecomputeRequested", {
     tenantId: input.tenantId,
     organizationId: input.tenantId,
+    actorId: input.actor.actorId,
+    actorType: input.actor.actorType,
+    permissions: input.actor.permissions,
     projectId: input.projectId,
     userId: input.ownerId,
     moduleId: "platform:kpis",
@@ -588,6 +613,7 @@ export async function runtimeComputeKpis(
             source: k.source,
             agg: k.agg,
             __runtime: {
+              identity: decision.identity,
               signature: runtime.signature,
               trace: decision.trace,
               executionId: decision.trace[0]?.executionId ?? null,
@@ -620,6 +646,7 @@ export async function runtimeGenerateRecordImage(
     projectId: string;
     tenantId: string;
     ownerId?: string;
+    actor: RuntimeActor;
     recordId: string;
     dataUrl: string;
     previousData: Record<string, unknown>;
@@ -628,6 +655,9 @@ export async function runtimeGenerateRecordImage(
   const decision = runtime.emit("RecordImageGenerated", {
     tenantId: input.tenantId,
     organizationId: input.tenantId,
+    actorId: input.actor.actorId,
+    actorType: input.actor.actorType,
+    permissions: input.actor.permissions,
     projectId: input.projectId,
     userId: input.ownerId,
     moduleId: "platform:image_gen",
@@ -645,6 +675,7 @@ export async function runtimeGenerateRecordImage(
     ...input.previousData,
     [targetField]: input.dataUrl,
     __runtime: {
+      identity: decision.identity,
       signature: runtime.signature,
       trace: decision.trace,
       op: "set_record_field",

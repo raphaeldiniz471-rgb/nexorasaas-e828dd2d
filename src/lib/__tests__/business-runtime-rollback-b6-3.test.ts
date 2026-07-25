@@ -40,6 +40,7 @@ function mkEff(id: string, kind: string = "notify"): RuntimeSideEffectExecution 
 
 function mkDecision(effs: RuntimeSideEffectExecution[]): RuntimeDecision {
   return {
+    identity: { actorId: "u1", actorType: "saas_user", tenantId: "t1", organizationId: "t1", permissions: [], timestamp: new Date().toISOString() },
     ok: true,
     effect: "allow",
     runtimeId: "rt_test",

@@ -14,6 +14,8 @@ type Supa = SupabaseClient<any, any, any>;
 
 export type ProvisionedTenant = {
   organizationId: string;
+  /** C1.3 — identidade SaaS do proprietário inicial (saas_users.id). */
+  ownerSaasUserId: string;
   tenantId: string;
   ownerMembershipId: string;
   ownerId: string;
@@ -63,6 +65,8 @@ export async function provisionSaaSTenant(args: {
   projectId: string;
   ownerId: string;
   projectName?: string;
+  ownerEmail?: string;
+  ownerName?: string;
 }): Promise<ProvisionedTenant> {
   const { supabase, projectId, ownerId } = args;
   if (!projectId) throw new TenantProvisioningError("PROJECT_ID_MISSING", "projectId ausente");
@@ -136,6 +140,22 @@ export async function provisionSaaSTenant(args: {
     }
   }
 
+  // 3.1) C1.3 — identidade SaaS do proprietário inicial (nunca o usuário Nexora)
+  const { createSaasUser } = await import("./saas-auth.server");
+  const ownerSaasUser = await createSaasUser({
+    supabase,
+    organizationId,
+    email: (args.ownerEmail || `owner+${ownerId.slice(0, 8)}@${organizationId.slice(0, 8)}.saas.local`).toLowerCase(),
+    name: args.ownerName ?? "Proprietário",
+    authReference: ownerId,
+    metadata: { provisioned: true, isOwner: true },
+  });
+  // membership do owner passa a apontar para a identidade SaaS
+  await supabase
+    .from("organization_members")
+    .update({ saas_user_id: ownerSaasUser.id, role: "owner" } as never)
+    .eq("id", membershipId!);
+
   // 4) vincula o projeto à organização (relacionamento oficial)
   await supabase
     .from("ai_builder_projects")
@@ -144,6 +164,7 @@ export async function provisionSaaSTenant(args: {
 
   return {
     organizationId,
+    ownerSaasUserId: ownerSaasUser.id,
     tenantId: organizationId,
     ownerMembershipId: membershipId!,
     ownerId,

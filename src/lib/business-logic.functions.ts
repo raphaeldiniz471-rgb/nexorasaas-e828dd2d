@@ -16,6 +16,13 @@ import {
   type SyncEntityDefsRow,
 } from "./business-logic/event-engine";
 import { loadBusinessRuntime } from "./business-runtime-factory.server";
+import { getDefaultTenantContext } from "./tenant-context.server";
+
+/** C1.2 — identidade real do tenant. Sem tenant não há operação SaaS. */
+async function resolveTenantId(supabase: Parameters<typeof getDefaultTenantContext>[0]["supabase"], projectId: string, userId: string): Promise<string> {
+  const ctx = await getDefaultTenantContext({ supabase, projectId, userId });
+  return ctx.tenantId;
+}
 
 // ────────────────────────────────────────────────────────────────
 // Sync entity defs — via Business Runtime (Bloco B4.1).
@@ -38,8 +45,11 @@ export const syncEntityDefs = createServerFn({ method: "POST" })
     const defs = inferEntityDefs(data.pack);
     if (!defs.length) return { ok: true, defs: [] as Array<Record<string, string | number | boolean | null>>, summary: summarizeBusinessLogic([]) };
 
+    const tenantId = await resolveTenantId(context.supabase, data.projectId, context.userId);
     const rows: SyncEntityDefsRow[] = defs.map((d) => ({
       project_id: data.projectId,
+      tenant_id: tenantId,
+      organization_id: tenantId,
       owner_id: context.userId,
       entity_key: d.entityKey,
       display_name: d.displayName,
@@ -56,6 +66,7 @@ export const syncEntityDefs = createServerFn({ method: "POST" })
     await runtimeSyncEntityDefs(loaded.runtime, {
       supabase: context.supabase,
       projectId: data.projectId,
+      tenantId,
       ownerId: context.userId,
       rows,
     });
@@ -83,12 +94,14 @@ export const listRecords = createServerFn({ method: "GET" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
+    const tenantId = await resolveTenantId(context.supabase, data.projectId, context.userId);
     const from = (data.page - 1) * data.pageSize;
     const to = from + data.pageSize - 1;
     let q = context.supabase
       .from("saas_records")
       .select("*", { count: "exact" })
       .eq("project_id", data.projectId)
+      .eq("tenant_id", tenantId)
       .eq("entity_key", data.entityKey);
     if (data.status) q = q.eq("status", data.status);
     if (data.search) q = q.ilike("search_text", `%${data.search}%`);
@@ -124,8 +137,11 @@ export const saveRecord = createServerFn({ method: "POST" })
     // Business Runtime. No INSERT, o default do banco assume; no
     // UPDATE não tocamos em status — o Adapter aplicará
     // `RuntimeDecision.stateChanges` na sequência.
+    const tenantId = await resolveTenantId(context.supabase, data.projectId, context.userId);
     const payload = {
       project_id: data.projectId,
+      tenant_id: tenantId,
+      organization_id: tenantId,
       owner_id: context.userId,
       entity_key: data.entityKey,
       data: data.data,
@@ -139,12 +155,14 @@ export const saveRecord = createServerFn({ method: "POST" })
         .from("saas_records")
         .select("data")
         .eq("id", data.recordId)
+        .eq("tenant_id", tenantId)
         .maybeSingle();
       previousData = (prev?.data as Record<string, unknown>) ?? null;
       const { data: row, error } = await context.supabase
         .from("saas_records")
         .update(payload as never)
         .eq("id", data.recordId)
+        .eq("tenant_id", tenantId)
         .select("id")
         .single();
       if (error) throw new Error(error.message);
@@ -165,6 +183,7 @@ export const saveRecord = createServerFn({ method: "POST" })
     const result = await runtimeExecuteEntityLifecycle(loaded.runtime, {
       supabase: context.supabase,
       projectId: data.projectId,
+      tenantId,
       ownerId: context.userId,
       entityKey: data.entityKey,
       event: data.recordId ? "EntityUpdated" : "EntityCreated",
@@ -190,16 +209,19 @@ export const deleteRecord = createServerFn({ method: "POST" })
     z.object({ projectId: z.string().uuid(), recordId: z.string().uuid() }).parse(data),
   )
   .handler(async ({ data, context }) => {
+    const tenantId = await resolveTenantId(context.supabase, data.projectId, context.userId);
     const { data: prev } = await context.supabase
       .from("saas_records")
       .select("entity_key, data")
       .eq("id", data.recordId)
+      .eq("tenant_id", tenantId)
       .eq("project_id", data.projectId)
       .maybeSingle();
     const { error } = await context.supabase
       .from("saas_records")
       .delete()
       .eq("id", data.recordId)
+      .eq("tenant_id", tenantId)
       .eq("project_id", data.projectId);
     if (error) throw new Error(error.message);
     let effects: Array<Record<string, unknown>> = [];
@@ -209,6 +231,7 @@ export const deleteRecord = createServerFn({ method: "POST" })
       const r = await runtimeExecuteEntityLifecycle(loaded.runtime, {
         supabase: context.supabase,
         projectId: data.projectId,
+        tenantId,
         ownerId: context.userId,
         entityKey: prev.entity_key as string,
         event: "EntityDeleted",
@@ -233,10 +256,12 @@ export const computeKpis = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ projectId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
+    const tenantId = await resolveTenantId(context.supabase, data.projectId, context.userId);
     const loaded = await loadBusinessRuntime({ projectId: data.projectId, supabase: context.supabase, bootstrap: true });
     const r = await runtimeComputeKpis(loaded.runtime, {
       supabase: context.supabase,
       projectId: data.projectId,
+      tenantId,
       ownerId: context.userId,
     });
     return { kpis: r.kpis };
@@ -257,16 +282,19 @@ export const generateRecordImage = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
+    const tenantId = await resolveTenantId(context.supabase, data.projectId, context.userId);
     const { data: rec } = await context.supabase
       .from("saas_records")
       .select("id, entity_key, data")
       .eq("id", data.recordId)
+      .eq("tenant_id", tenantId)
       .maybeSingle();
     if (!rec) throw new Error("Record not found");
     const { data: def } = await context.supabase
       .from("saas_entity_defs")
       .select("image_gen, display_name")
       .eq("project_id", data.projectId)
+      .eq("tenant_id", tenantId)
       .eq("entity_key", rec.entity_key)
       .maybeSingle();
 
@@ -298,6 +326,7 @@ export const generateRecordImage = createServerFn({ method: "POST" })
     await runtimeGenerateRecordImage(loaded.runtime, {
       supabase: context.supabase,
       projectId: data.projectId,
+      tenantId,
       recordId: data.recordId,
       dataUrl,
       previousData: recData,

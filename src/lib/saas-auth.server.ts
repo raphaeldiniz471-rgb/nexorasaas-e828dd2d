@@ -68,6 +68,7 @@ export async function createSaasUser(args: {
     .from("saas_users")
     .insert({
       organization_id: organizationId,
+      tenant_id: organizationId,
       email,
       name: args.name ?? null,
       auth_reference: args.authReference ?? null,

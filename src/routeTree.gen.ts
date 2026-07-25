@@ -21,6 +21,10 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
+import { Route as SaasUsersRouteImport } from './routes/saas.users'
+import { Route as SaasLoginRouteImport } from './routes/saas.login'
+import { Route as SaasInviteRouteImport } from './routes/saas.invite'
+import { Route as SaasForgotPasswordRouteImport } from './routes/saas.forgot-password'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
@@ -153,6 +157,26 @@ const IndexRoute = IndexRouteImport.update({
 const SysProjectIdRoute = SysProjectIdRouteImport.update({
   id: '/sys/$projectId',
   path: '/sys/$projectId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SaasUsersRoute = SaasUsersRouteImport.update({
+  id: '/saas/users',
+  path: '/saas/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SaasLoginRoute = SaasLoginRouteImport.update({
+  id: '/saas/login',
+  path: '/saas/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SaasInviteRoute = SaasInviteRouteImport.update({
+  id: '/saas/invite',
+  path: '/saas/invite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SaasForgotPasswordRoute = SaasForgotPasswordRouteImport.update({
+  id: '/saas/forgot-password',
+  path: '/saas/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SSlugRoute = SSlugRouteImport.update({
@@ -608,6 +632,10 @@ export interface FileRoutesByFullPath {
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
+  '/saas/forgot-password': typeof SaasForgotPasswordRoute
+  '/saas/invite': typeof SaasInviteRoute
+  '/saas/login': typeof SaasLoginRoute
+  '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
@@ -694,6 +722,10 @@ export interface FileRoutesByTo {
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
+  '/saas/forgot-password': typeof SaasForgotPasswordRoute
+  '/saas/invite': typeof SaasInviteRoute
+  '/saas/login': typeof SaasLoginRoute
+  '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
@@ -783,6 +815,10 @@ export interface FileRoutesById {
   '/auth_/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
+  '/saas/forgot-password': typeof SaasForgotPasswordRoute
+  '/saas/invite': typeof SaasInviteRoute
+  '/saas/login': typeof SaasLoginRoute
+  '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/_authenticated/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
@@ -872,6 +908,10 @@ export interface FileRouteTypes {
     | '/auth/confirm'
     | '/obrigado/$queueId'
     | '/s/$slug'
+    | '/saas/forgot-password'
+    | '/saas/invite'
+    | '/saas/login'
+    | '/saas/users'
     | '/sys/$projectId'
     | '/configuracoes/whatsapp'
     | '/crm/clientes'
@@ -958,6 +998,10 @@ export interface FileRouteTypes {
     | '/auth/confirm'
     | '/obrigado/$queueId'
     | '/s/$slug'
+    | '/saas/forgot-password'
+    | '/saas/invite'
+    | '/saas/login'
+    | '/saas/users'
     | '/sys/$projectId'
     | '/configuracoes/whatsapp'
     | '/crm/clientes'
@@ -1046,6 +1090,10 @@ export interface FileRouteTypes {
     | '/auth_/confirm'
     | '/obrigado/$queueId'
     | '/s/$slug'
+    | '/saas/forgot-password'
+    | '/saas/invite'
+    | '/saas/login'
+    | '/saas/users'
     | '/sys/$projectId'
     | '/_authenticated/configuracoes/whatsapp'
     | '/_authenticated/crm/clientes'
@@ -1106,6 +1154,10 @@ export interface RootRouteChildren {
   AuthConfirmRoute: typeof AuthConfirmRoute
   ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
   SSlugRoute: typeof SSlugRoute
+  SaasForgotPasswordRoute: typeof SaasForgotPasswordRoute
+  SaasInviteRoute: typeof SaasInviteRoute
+  SaasLoginRoute: typeof SaasLoginRoute
+  SaasUsersRoute: typeof SaasUsersRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
@@ -1225,6 +1277,34 @@ declare module '@tanstack/react-router' {
       path: '/sys/$projectId'
       fullPath: '/sys/$projectId'
       preLoaderRoute: typeof SysProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saas/users': {
+      id: '/saas/users'
+      path: '/saas/users'
+      fullPath: '/saas/users'
+      preLoaderRoute: typeof SaasUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saas/login': {
+      id: '/saas/login'
+      path: '/saas/login'
+      fullPath: '/saas/login'
+      preLoaderRoute: typeof SaasLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saas/invite': {
+      id: '/saas/invite'
+      path: '/saas/invite'
+      fullPath: '/saas/invite'
+      preLoaderRoute: typeof SaasInviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saas/forgot-password': {
+      id: '/saas/forgot-password'
+      path: '/saas/forgot-password'
+      fullPath: '/saas/forgot-password'
+      preLoaderRoute: typeof SaasForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/s/$slug': {
@@ -1881,6 +1961,10 @@ const rootRouteChildren: RootRouteChildren = {
   AuthConfirmRoute: AuthConfirmRoute,
   ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,
   SSlugRoute: SSlugRoute,
+  SaasForgotPasswordRoute: SaasForgotPasswordRoute,
+  SaasInviteRoute: SaasInviteRoute,
+  SaasLoginRoute: SaasLoginRoute,
+  SaasUsersRoute: SaasUsersRoute,
   SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
@@ -1926,13 +2010,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

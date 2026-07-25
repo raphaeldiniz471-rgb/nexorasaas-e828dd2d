@@ -7726,6 +7726,72 @@ export type Database = {
         }
         Relationships: []
       }
+      saas_invitations: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string | null
+          name: string | null
+          organization_id: string
+          permissions: Json
+          role: string
+          status: string
+          tenant_id: string
+          token: string
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          invited_by?: string | null
+          name?: string | null
+          organization_id: string
+          permissions?: Json
+          role?: string
+          status?: string
+          tenant_id: string
+          token: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          name?: string | null
+          organization_id?: string
+          permissions?: Json
+          role?: string
+          status?: string
+          tenant_id?: string
+          token?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saas_invitations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saas_invitations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       saas_kpi_snapshots: {
         Row: {
           computed_at: string
@@ -7896,6 +7962,57 @@ export type Database = {
           },
         ]
       }
+      saas_roles: {
+        Row: {
+          created_at: string
+          id: string
+          is_system: boolean
+          label: string | null
+          name: string
+          organization_id: string
+          permissions: Json
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          label?: string | null
+          name: string
+          organization_id: string
+          permissions?: Json
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          label?: string | null
+          name?: string
+          organization_id?: string
+          permissions?: Json
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saas_roles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saas_roles_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       saas_user_invites: {
         Row: {
           accepted_at: string | null
@@ -7994,41 +8111,60 @@ export type Database = {
       saas_users: {
         Row: {
           auth_reference: string | null
+          auth_user_id: string | null
           created_at: string
           email: string
           id: string
           metadata: Json
           name: string | null
           organization_id: string
+          permissions: Json
+          role: string
           status: string
+          tenant_id: string
           updated_at: string
         }
         Insert: {
           auth_reference?: string | null
+          auth_user_id?: string | null
           created_at?: string
           email: string
           id?: string
           metadata?: Json
           name?: string | null
           organization_id: string
+          permissions?: Json
+          role?: string
           status?: string
+          tenant_id: string
           updated_at?: string
         }
         Update: {
           auth_reference?: string | null
+          auth_user_id?: string | null
           created_at?: string
           email?: string
           id?: string
           metadata?: Json
           name?: string | null
           organization_id?: string
+          permissions?: Json
+          role?: string
           status?: string
+          tenant_id?: string
           updated_at?: string
         }
         Relationships: [
           {
             foreignKeyName: "saas_users_organization_id_fkey"
             columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saas_users_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
@@ -9192,6 +9328,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      saas_seed_default_roles: { Args: { _org_id: string }; Returns: undefined }
       user_api_keys_get_masked: { Args: { _id: string }; Returns: Json }
     }
     Enums: {

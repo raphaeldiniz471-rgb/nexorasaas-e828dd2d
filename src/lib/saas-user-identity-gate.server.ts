@@ -42,6 +42,8 @@ const AUTHORITY_FILES: RegExp[] = [
   /^src\/lib\/saas-auth\.server\.ts$/,
   /^src\/lib\/tenant-context\.server\.ts$/,
   /^src\/lib\/saas-tenant-provisioning\.server\.ts$/,
+  /^src\/lib\/saas-access\.server\.ts$/,
+  /^src\/lib\/saas-access\.functions\.ts$/,
   /-gate\.server\.ts$/,
   /^src\/lib\/__tests__\//,
 ];

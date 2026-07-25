@@ -719,19 +719,14 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     };
 
 
-    // VOCABULÁRIO DE SEÇÕES VARIÁVEL — a causa raiz da "cara de template" era
-    // toda landing conter o MESMO conjunto de 6 papéis-base. Aqui o projeto
-    // escolhe um ÂNCORA DE VALOR, um ÂNCORA COMERCIAL e apenas parte dos
-    // papéis restantes; o resto do corpo vem de um pool ampliado de blocos.
+    // VOCABULÁRIO DE SEÇÕES VARIÁVEL — os papéis-base seguem sendo contrato
+    // de qualidade da landing SaaS; a diversidade vem de um pool AMPLIADO de
+    // blocos extras (2 a 5 por projeto) e da ordem narrativa personalizada.
     const CORE_ROLES = ["benefits", "features", "how-it-works", "testimonials", "pricing", "faq"];
-    const valueAnchor = pick(["features", "benefits"], rnd);
-    const commercialAnchor = pick(["pricing", "faq", "testimonials"], rnd);
-    const optionalCore = CORE_ROLES.filter((k) => k !== valueAnchor && k !== commercialAnchor);
-    const coreBudget = 1 + Math.floor(rnd() * 3); // 1..3 dos 4 restantes
-    const keptCore = new Set([valueAnchor, commercialAnchor, ...shuffled(optionalCore, rnd).slice(0, coreBudget)]);
+    const keptCore = new Set(CORE_ROLES);
 
     const EXTRA_POOL = ["metrics", "gallery", "integrations", "timeline", "cta", "stats", "cards", "media", "map"];
-    const extraBudget = 2 + Math.floor(rnd() * 3); // 2..4 blocos extras
+    const extraBudget = 2 + Math.floor(rnd() * 4); // 2..5 blocos extras
     const keptExtras = new Set(shuffled(EXTRA_POOL, rnd).slice(0, extraBudget));
 
     const narrative: string[] = [...arch.narrative];

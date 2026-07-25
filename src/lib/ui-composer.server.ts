@@ -183,7 +183,7 @@ function applyRoleExperiences(
     const dashSlug = `${roleSlug}/dashboard`;
     if (!bySlug.has(norm(dashSlug))) {
       const dashSections = m.dashboard && (m.dashboard.widgets?.length ?? 0) > 0
-        ? dashboardFromManifest(m.dashboard, null, entities)
+        ? dashboardFromManifest(m.dashboard, null, entities, `role:${roleSlug}`)
         : [];
       const dashPage: BlueprintPage = {
         slug: dashSlug,
@@ -261,7 +261,72 @@ function applyRoleExperiences(
   return { rolesMaterialized: materialized, pagesAdded, navAdded };
 }
 
+/**
+ * DASHBOARD DIVERSITY ENGINE — impede que todo SaaS gerado tenha o mesmo
+ * dashboard (kpi-grid → chart-line → chart-bar → table → activity-feed).
+ * A composição nasce do VOCABULÁRIO REAL do projeto (entidades/módulos) +
+ * seed determinístico: widgets operacionais nativos do domínio (agenda,
+ * pipeline, mapa, galeria, heatmap...), variantes de gráfico e ordem.
+ */
+const CHART_TREND = ["chart-line", "chart-area"] as const;
+const CHART_DIST = ["chart-bar", "chart-donut", "chart-column", "chart-pie"] as const;
 
+function operationalWidgets(vocab: string, entities: string[], rnd: () => number): Section[] {
+  const v = vocab.toLowerCase();
+  const ent = (re: RegExp) => entities.find((e) => re.test(e.toLowerCase()));
+  const out: Section[] = [];
+  const push = (kind: string, title: string, data?: string) =>
+    out.push({ kind, title, ...(data ? { data } : {}) } as Section);
+
+  if (/agenda|consulta|atendimento|reserva|sess|aula|visita|prazo|audi[eê]ncia|agendamento/.test(v)) {
+    push(pick(["calendar", "agenda"], rnd), "Agenda operacional", ent(/consulta|reserva|agend|visita|aula|atend/));
+  }
+  if (/lead|negocio|neg[óo]cio|proposta|pipeline|oportunidade|processo|pedido/.test(v)) {
+    push(pick(["crm-pipeline", "kanban"], rnd), "Fluxo em andamento", ent(/lead|neg[óo]cio|proposta|processo|pedido/));
+  }
+  if (/im[óo]vel|imovei|quarto|mesa|sala|unidade|local/.test(v)) {
+    push(pick(["map", "gallery", "cards"], rnd), "Ocupação e disponibilidade", ent(/im[óo]ve|quarto|mesa|sala|unidade/));
+  }
+  if (/fatura|lan[çc]amento|conta|pagamento|financ|receita|cobran/.test(v)) {
+    push("metrics", "Saúde financeira", ent(/fatura|conta|lan[çc]|pagamento/));
+  }
+  if (/estoque|produto|insumo|invent|cardapio|card[áa]pio/.test(v)) {
+    push(pick(["heatmap", "cards"], rnd), "Cobertura de estoque", ent(/estoque|produto|insumo|card/));
+  }
+  if (/modelo|infer[êe]nc|dataset|prompt|llm|agente/.test(v)) {
+    push(pick(["logs", "timeline"], rnd), "Execuções recentes", ent(/execu|modelo|treino/));
+  }
+  if (/aluno|turma|nota|matr[íi]cula|pet|tutor|paciente|h[óo]spede|cliente/.test(v)) {
+    push(pick(["profile", "cards", "timeline"], rnd), "Panorama de pessoas", ent(/aluno|pet|paciente|h[óo]spede|cliente|tutor/));
+  }
+  return out;
+}
+
+/**
+ * Monta o dashboard final combinando KPIs, gráficos, listas e widgets
+ * operacionais do domínio, com ordem e composição variáveis por seed.
+ */
+function composeDashboard(
+  kpi: Section,
+  charts: Section[],
+  lists: Section[],
+  vocab: string,
+  entities: string[],
+  seed: string,
+): Section[] {
+  const rnd = mulberry32(hashSeed(`dashboard::${seed}::${vocab}`));
+  const ops = operationalWidgets(vocab, entities, rnd);
+  const blocks: Section[] = [...charts.slice(0, 2), ...lists.slice(0, 2), ...shuffled(ops, rnd).slice(0, 2)];
+  const body = shuffled(blocks, rnd);
+  const feedKind = pick(["activity-feed", "notifications", "audit", "logs"], rnd);
+  const feedTitle = pick(["Atividade recente", "Últimos eventos", "Movimentações do dia", "Registro operacional"], rnd);
+  // O feed nem sempre encerra a página — em algumas composições abre o corpo.
+  const feed = { kind: feedKind, title: feedTitle } as Section;
+  const feedFirst = rnd() < 0.35;
+  const kpiFirst = rnd() < 0.8;
+  const out = feedFirst ? [feed, ...body] : [...body, feed];
+  return kpiFirst ? [kpi, ...out] : [out[0], kpi, ...out.slice(1)];
+}
 
 
 
@@ -278,10 +343,12 @@ function dashboardFromManifest(
   fd: FrontendDashboardManifest,
   niche: NicheBlueprint | null,
   entities: string[],
+  seed = "",
 ): Section[] {
   const kpiItems: string[] = [];
   const chartSections: Section[] = [];
   const listSections: Section[] = [];
+  const rnd = mulberry32(hashSeed(`dash-widgets::${seed}::${niche?.slug ?? ""}`));
 
   const humanize = (s: string) =>
     s.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
@@ -293,7 +360,7 @@ function dashboardFromManifest(
     } else if (w.kind === "chart") {
       const modId = (w.source.split(".")[0] ?? "").toLowerCase();
       const isTrend = /trend|evolu/.test(w.source);
-      const kind = isTrend ? "chart-line" : "chart-bar";
+      const kind = isTrend ? pick(CHART_TREND, rnd) : pick(CHART_DIST, rnd);
       const title = label
         ? `${label} — ${isTrend ? "evolução" : "distribuição"}`
         : isTrend ? "Evolução" : "Distribuição";
@@ -307,17 +374,14 @@ function dashboardFromManifest(
     }
   }
 
-  const sections: Section[] = [];
   const kpiTitle = niche ? `Indicadores · ${niche.label}` : "Indicadores principais";
-  sections.push({
+  const kpi = {
     kind: "kpi-grid",
     title: kpiTitle,
     ...(kpiItems.length ? { props: { items: kpiItems.slice(0, 8) } } : {}),
-  } as Section);
-  sections.push(...chartSections.slice(0, 2));
-  sections.push(...listSections.slice(0, 2));
-  sections.push({ kind: "activity-feed", title: "Atividade recente" } as Section);
-  return sections;
+  } as Section;
+  const vocab = [niche?.slug ?? "", ...entities, ...kpiItems].join(" ");
+  return composeDashboard(kpi, chartSections, listSections, vocab, entities, seed || (niche?.slug ?? ""));
 }
 
 
@@ -333,6 +397,7 @@ function dashboardFromContext(
   entities: string[],
   modules: Array<{ name: string; label?: string; entities?: string[] }> | undefined,
   niche?: NicheBlueprint | null,
+  seed = "",
 ): Section[] {
   const humanize = (s: string) =>
     (s || "").replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
@@ -341,29 +406,31 @@ function dashboardFromContext(
   const entityNames = entities.map((e) => humanize(e));
 
   const rawKpis = (modNames.length ? modNames : entityNames).slice(0, 6);
-  const kpiItems = rawKpis.map((n) => `${n} — total`);
+  const vocab = [niche?.slug ?? "", ...entities, ...modNames].join(" ");
+  const rnd = mulberry32(hashSeed(`dash-ctx::${seed}::${vocab}`));
+  const kpiSuffix = pick(["total", "no período", "ativos", "acumulado"], rnd);
+  const kpiItems = rawKpis.map((n) => `${n} — ${kpiSuffix}`);
 
-  const sections: Section[] = [
-    {
-      kind: "kpi-grid",
-      title: niche ? `Indicadores · ${niche.label}` : "Indicadores principais",
-      ...(kpiItems.length ? { props: { items: kpiItems } } : {}),
-    } as Section,
-  ];
+  const kpi = {
+    kind: "kpi-grid",
+    title: niche ? `Indicadores · ${niche.label}` : "Indicadores principais",
+    ...(kpiItems.length ? { props: { items: kpiItems } } : {}),
+  } as Section;
 
   const primary = entities[0];
   const secondary = entities[1] ?? entities[0];
+  const charts: Section[] = [];
+  const lists: Section[] = [];
   if (primary) {
-    sections.push({ kind: "chart-line", title: `${humanize(primary)} — evolução`, data: primary } as Section);
+    charts.push({ kind: pick(CHART_TREND, rnd), title: `${humanize(primary)} — evolução`, data: primary } as Section);
   }
   if (secondary && secondary !== primary) {
-    sections.push({ kind: "chart-bar", title: `${humanize(secondary)} — distribuição`, data: secondary } as Section);
+    charts.push({ kind: pick(CHART_DIST, rnd), title: `${humanize(secondary)} — distribuição`, data: secondary } as Section);
   }
   if (primary) {
-    sections.push({ kind: "table", title: `${humanize(primary)} recentes`, data: primary } as Section);
+    lists.push({ kind: "table", title: `${humanize(primary)} recentes`, data: primary } as Section);
   }
-  sections.push({ kind: "activity-feed", title: "Atividade recente" } as Section);
-  return sections;
+  return composeDashboard(kpi, charts, lists, vocab, entities, seed || (niche?.slug ?? ""));
 }
 
 function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null, seed = "", frontendDashboard?: FrontendDashboardManifest | null, modules?: Array<{ name: string; label?: string; entities?: string[] }>): Section[] {
@@ -380,14 +447,18 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     // Rótulo comercial do nicho (sem prefixos "SaaS de").
     const nicheLabel = niche?.label?.replace(/^SaaS( de| para| Veterinário)?\s*/i, "").trim() || "";
     if (slug === "planos" || slug === "pricing") {
-      return [
-        { kind: "hero", title: nicheLabel ? `Escolha o plano ideal para sua ${nicheLabel}` : "Escolha o plano ideal para o seu negócio",
-          ...(images.hero ? { props: { image: images.hero } } : {}) } as Section,
-        { kind: "pricing", title: "Planos e preços" } as Section,
-        { kind: "faq", title: "Perguntas frequentes" } as Section,
-        { kind: "cta", title: "Criar conta", props: { href: "/signup" } } as Section,
-        { kind: "footer", title: "" } as Section,
+      const pHero = { kind: "hero", title: pick(nicheLabel
+        ? [`Escolha o plano ideal para sua ${nicheLabel}`, `Preços transparentes para sua ${nicheLabel}`, `Planos sob medida para ${nicheLabel}`]
+        : ["Escolha o plano ideal para o seu negócio", "Preços transparentes, sem letra miúda", "Planos que acompanham seu crescimento"], rnd),
+        ...(images.hero ? { props: { image: images.hero } } : {}) } as Section;
+      const pBody: Section[] = [
+        { kind: "pricing", title: pick(["Planos e preços", "Compare os planos", "Escolha como quer começar"], rnd) } as Section,
+        { kind: "faq", title: pick(["Perguntas frequentes", "Dúvidas sobre cobrança", "Antes de assinar"], rnd) } as Section,
       ];
+      if (rnd() < 0.6) pBody.push({ kind: pick(["testimonials", "metrics", "benefits"], rnd), title: pick(["Quem já assinou", "O retorno na prática", "O que está incluso"], rnd) } as Section);
+      return [pHero, ...shuffled(pBody, rnd),
+        { kind: "cta", title: pick(["Criar conta", "Começar agora", "Ativar meu plano"], rnd), props: { href: "/signup" } } as Section,
+        { kind: "footer", title: "" } as Section];
     }
     const L = niche?.landing;
     const nicheLabelRaw = niche?.label?.replace(/^SaaS( de| para| Veterinário)?\s*/i, "").trim();
@@ -468,6 +539,38 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       [featuresSec, howSec, testimonialsSec, benefitsSec, faqSec, pricingSec],   // preço no fim
     ];
     const body = pick(arrangements, rnd).slice();
+
+    // SEÇÕES-ASSINATURA DO DOMÍNIO — mudam o CONJUNTO de blocos (não só a
+    // ordem), que era a causa de todas as landings terem os mesmos 9 kinds.
+    const vocabLanding = `${niche?.slug ?? ""} ${nicheLabel} ${entities.join(" ")}`.toLowerCase();
+    const signature: Section[] = [];
+    if (/restaurante|hotel|im[óo]ve|barbearia|academia|beleza|est[ée]tica|turismo|even/.test(vocabLanding)) {
+      signature.push({ kind: "gallery", title: pick(["Veja de perto", "Ambiente e experiência", "Nosso espaço em imagens"], rnd),
+        props: { zone: "solution", ...(midImage ? { image: midImage } : {}) } } as Section);
+    }
+    if (/crm|erp|financ|marketplace|ia\b|dados|integra|log[íi]stic/.test(vocabLanding)) {
+      signature.push({ kind: "integrations", title: pick(["Conecte com o que você já usa", "Integrações nativas", "Seu ecossistema conectado"], rnd),
+        props: { zone: "solution" } } as Section);
+    }
+    if (/cl[íi]nica|m[ée]dic|veterin|escola|advocacia|jur[íi]dic|sa[úu]de/.test(vocabLanding)) {
+      signature.push({ kind: "timeline", title: pick(["Como acompanhamos cada caso", "Da entrada ao desfecho", "Cada etapa registrada"], rnd),
+        props: { zone: "solution" } } as Section);
+    }
+    if (rnd() < 0.5) {
+      signature.push({ kind: "metrics", title: pick(["Resultados que aparecem no caixa", "Números de quem já usa", "O impacto em poucos meses"], rnd),
+        props: { zone: "transformation" } } as Section);
+    }
+    for (const sec of shuffled(signature, rnd).slice(0, 2)) {
+      body.splice(1 + Math.floor(rnd() * Math.max(1, body.length - 1)), 0, sec);
+    }
+
+    // Blocos opcionais podem sair da narrativa — landings enxutas existem.
+    if (rnd() < 0.4) {
+      const dropKind = pick(["faq", "how-it-works"], rnd);
+      const idx = body.findIndex((s) => (s as { kind: string }).kind === dropKind);
+      if (idx >= 0) body.splice(idx, 1);
+    }
+
     // CTA intermediário opcional — quebra o ritmo previsível de blocos iguais.
     if (rnd() > 0.45) {
       const at = 2 + Math.floor(rnd() * Math.max(1, body.length - 3));
@@ -486,10 +589,10 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     // Sem manifest, fallback é derivado do contexto real (módulos + entidades),
     // nunca de templates fixos por categoria ou de niche.dashboardMetrics.
     if (frontendDashboard && (frontendDashboard.widgets?.length ?? 0) > 0) {
-      return dashboardFromManifest(frontendDashboard, niche ?? null, entities);
+      return dashboardFromManifest(frontendDashboard, niche ?? null, entities, seed);
     }
     void category;
-    return dashboardFromContext(entities, modules, niche);
+    return dashboardFromContext(entities, modules, niche, seed);
   }
 
   if (t === "list" || slug === "notifications" || slug === "notificacoes")

@@ -594,7 +594,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       integrations: { kind: "integrations", title: integrationsTitle, props: { zone: "solution" } } as Section,
       timeline: { kind: "timeline", title: timelineTitle, props: { zone: "solution" } } as Section,
       metrics: { kind: "metrics", title: metricsTitle, props: { zone: "transformation" } } as Section,
-      cta: { kind: "cta", title: midCtaTitle, props: { zone: "solution", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" } } } as Section,
+      cta: { kind: "cta", title: midCtaTitle, props: { zone: "solution", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: secondaryLabel, href: "/login" } } } as Section,
     };
 
     // Contrato SaaS 3 camadas: os papéis-base sempre existem na landing.

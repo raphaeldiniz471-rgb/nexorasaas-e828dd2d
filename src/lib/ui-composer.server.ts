@@ -626,10 +626,10 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     // final no CTA. Atribuída DEPOIS da ordenação, para nunca empilhar duas
     // imagens em seções vizinhas, seja qual for a narrativa da arquitetura.
     const full = [hero, ...body, ctaSec];
-    if (midImage && full.length >= 4) {
-      const lo = 1;
-      const hi = full.length - 2; // nunca colado no CTA final
-      const mid = Math.max(lo, Math.min(hi, lo + Math.floor(rnd() * Math.max(1, hi - lo))));
+    if (midImage && full.length >= 5) {
+      const lo = 2; // nunca colado no hero
+      const hi = full.length - 3; // nunca colado no CTA final
+      const mid = hi < lo ? lo : lo + Math.floor(rnd() * (hi - lo + 1));
       full[mid] = {
         ...full[mid],
         props: { ...(full[mid] as { props?: Record<string, unknown> }).props, image: midImage },

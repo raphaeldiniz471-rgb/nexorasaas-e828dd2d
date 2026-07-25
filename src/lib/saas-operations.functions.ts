@@ -84,7 +84,7 @@ export const rollbackToVersion = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { rollbackRelease } = await import("./saas-deployment-engine.server");
-    return rollbackRelease({
+    const r = await rollbackRelease({
       supabase: context.supabase as never,
       projectId: data.projectId,
       organizationId: data.organizationId,
@@ -92,4 +92,11 @@ export const rollbackToVersion = createServerFn({ method: "POST" })
       reason: data.reason,
       actorId: context.userId,
     });
+    return {
+      releaseId: r.releaseId,
+      version: r.version,
+      status: r.status,
+      rollbackVersion: r.rollbackVersion,
+      publishedAt: r.publishedAt,
+    };
   });

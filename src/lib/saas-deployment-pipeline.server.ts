@@ -18,6 +18,10 @@ import {
   rollbackToVersion,
   type SaasReleaseRecord,
 } from "./saas-release-engine.server";
+import { buildReleaseSnapshotPayload } from "./saas-release-runtime.server";
+import { ensureEnvironment } from "./saas-environment-engine.server";
+import { requireApproval } from "./saas-promotion-authority.server";
+import { pointDomainsToRelease } from "./domain-runtime-router.server";
 
 export type DeployStep = {
   step: string;
@@ -120,6 +124,11 @@ export async function runDeploymentPipeline(args: {
     return stop("auth_missing");
   }
 
+  // 4.1) Ambientes isolados (staging nunca compartilha dados com produção)
+  await ensureEnvironment({ supabase: args.supabase, projectId: args.projectId, tenantId: tenantId!, kind: "production" });
+  await ensureEnvironment({ supabase: args.supabase, projectId: args.projectId, tenantId: tenantId!, kind: "staging" });
+  push("prepare_environments", true, "production + staging");
+
   // 5) Build Application
   const buildHash = computeBuildHash({
     manifest: spec.frontend?.manifest ?? spec.frontendManifest ?? spec,
@@ -133,7 +142,10 @@ export async function runDeploymentPipeline(args: {
     supabase: args.supabase,
     projectId: args.projectId,
     tenantId: tenantId!,
-    manifest: spec.frontend?.manifest ?? spec.frontendManifest ?? {},
+    manifest: {
+      ...(spec.frontend?.manifest ?? spec.frontendManifest ?? {}),
+      snapshot: buildReleaseSnapshotPayload(spec),
+    },
     runtimeVersion: args.runtimeVersion ?? null,
     schemaVersion: schema?.version ?? null,
     actorId: args.actorId ?? null,
@@ -183,6 +195,16 @@ export async function promoteRelease(args: {
   approved: boolean;
   actorId?: string | null;
 }): Promise<{ release: SaasReleaseRecord; health: ReleaseHealthReport }> {
+  const auth = await requireApproval({
+    supabase: args.supabase,
+    projectId: args.projectId,
+    tenantId: args.tenantId,
+    releaseId: args.release.id,
+    actorId: args.actorId,
+    action: "promote_production",
+  });
+  if (!auth.ok) throw new Error(auth.detail);
+
   const health = await monitorRelease({
     supabase: args.supabase,
     projectId: args.projectId,
@@ -197,6 +219,8 @@ export async function promoteRelease(args: {
     healthOk: health.ok,
     actorId: args.actorId ?? null,
   });
+  // Domínios passam a servir exatamente esta release (nunca o draft).
+  await pointDomainsToRelease({ supabase: args.supabase, projectId: args.projectId, releaseId: release.id });
   return { release, health };
 }
 
@@ -209,7 +233,18 @@ export async function rollbackDeployment(args: {
   reason: string;
   actorId?: string | null;
 }): Promise<SaasReleaseRecord> {
+  const auth = await requireApproval({
+    supabase: args.supabase,
+    projectId: args.projectId,
+    tenantId: args.tenantId,
+    actorId: args.actorId,
+    action: "rollback",
+    reason: args.reason,
+  });
+  if (!auth.ok) throw new Error(auth.detail);
+
   const release = await rollbackToVersion(args);
+  await pointDomainsToRelease({ supabase: args.supabase, projectId: args.projectId, releaseId: release.id });
   await logOperation({
     supabase: args.supabase,
     projectId: args.projectId,

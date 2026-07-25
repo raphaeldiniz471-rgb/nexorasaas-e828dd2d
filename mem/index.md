@@ -39,3 +39,4 @@ Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em
 
 - [Tenant Isolation Real (C1.2)](mem://features/real-data-tenant-isolation-c1-2) — tenant_id/organization_id nas tabelas físicas, RLS por organização, tenant no runtime
 - [SaaS User Identity (C1.3)](mem://features/saas-user-identity-isolation-c1-3) — saas_users isolados do usuário Nexora, ator obrigatório no Runtime, gate saas_user_identity
+- [SaaS Production Operations (C2)](mem://features/saas-production-operations-c2) — observabilidade/erros por tenant, health check, releases+rollback (saas_deployments), executionMetrics no runtime, gate saas_production_readiness, painel /operacoes

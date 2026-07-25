@@ -412,6 +412,33 @@ export async function runtimeExecuteEntityLifecycle(
 // Business Runtime autorizou via ExecutableRule[].
 // ─────────────────────────────────────────────────────────────────────────
 
+/**
+ * C2 — Observabilidade obrigatória do adaptador.
+ * Nenhum erro/NOOP do adapter pode terminar em `console.*`: tudo vira
+ * evento operacional isolado por tenant.
+ */
+async function opsWarn(
+  supabase: SupabaseClient,
+  scope: { projectId: string; tenantId: string },
+  errorCode: string,
+  detail: string,
+): Promise<void> {
+  try {
+    const { captureError } = await import("../saas-observability.server");
+    await captureError({
+      supabase,
+      projectId: scope.projectId,
+      organizationId: scope.tenantId,
+      tenantId: scope.tenantId,
+      errorCode,
+      component: "runtime-adapter",
+      error: detail,
+    });
+  } catch {
+    /* observabilidade nunca deve derrubar a execução do adapter */
+  }
+}
+
 function assertNotDenied(decision: ReturnType<BusinessRuntime["emit"]>, op: string) {
   if (decision.effect === "deny") {
     throw new Error(`RUNTIME_DENIED:${op}: ${decision.message ?? "no reason"}`);
@@ -466,12 +493,13 @@ async function persistPlatformTrace(
           validations: decision.validations,
           permissions: decision.permissions,
           compensationChain: decision.compensationChain,
+          executionMetrics: decision.executionMetrics,
         },
       } as never,
       effects: decision.sideEffects as never,
     } as never);
   } catch (e) {
-    console.warn("[runtime-adapter] saas_events persist failed:", (e as Error).message);
+    await opsWarn(supabase, { projectId: input.projectId, tenantId: input.tenantId }, "RUNTIME_TRACE_PERSIST_FAILED", (e as Error).message);
   }
 }
 
@@ -518,7 +546,7 @@ export async function runtimeSyncEntityDefs(
   // B6.2 — Adapter só pode agir se o Runtime declarou o side-effect.
   const eff = findPlatformOp(decision, "sync_entity_defs");
   if (!eff) {
-    console.warn("[runtime-adapter] EntityDefsSync sem platform_op declarado → NOOP");
+    await opsWarn(input.supabase, { projectId: input.projectId, tenantId: input.tenantId }, "PLATFORM_OP_NOT_DECLARED", "EntityDefsSync sem platform_op declarado → NOOP");
     return { ok: true, count: 0, runtimeSignature: runtime.signature, trace: decision.trace };
   }
   const { error } = await input.supabase
@@ -531,7 +559,7 @@ export async function runtimeSyncEntityDefs(
     const { invalidateBusinessRuntimeCache } = await import("../business-runtime-factory.server");
     invalidateBusinessRuntimeCache(input.projectId);
   } catch (e) {
-    console.warn("[runtime-adapter] invalidateBusinessRuntimeCache falhou:", (e as Error).message);
+    await opsWarn(input.supabase, { projectId: input.projectId, tenantId: input.tenantId }, "RUNTIME_CACHE_INVALIDATION_FAILED", (e as Error).message);
   }
   await persistPlatformTrace(
     input.supabase,
@@ -569,7 +597,7 @@ export async function runtimeComputeKpis(
   assertNotDenied(decision, "KpisRecompute");
   const eff = findPlatformOp(decision, "snapshot_kpis");
   if (!eff) {
-    console.warn("[runtime-adapter] KpisRecompute sem platform_op declarado → NOOP");
+    await opsWarn(input.supabase, { projectId: input.projectId, tenantId: input.tenantId }, "PLATFORM_OP_NOT_DECLARED", "KpisRecompute sem platform_op declarado → NOOP");
     return { kpis: [], runtimeSignature: runtime.signature, trace: decision.trace };
   }
 
@@ -667,7 +695,7 @@ export async function runtimeGenerateRecordImage(
   assertNotDenied(decision, "RecordImageGenerated");
   const eff = findPlatformOp(decision, "set_record_field");
   if (!eff) {
-    console.warn("[runtime-adapter] RecordImageGenerated sem platform_op declarado → NOOP");
+    await opsWarn(input.supabase, { projectId: input.projectId, tenantId: input.tenantId }, "PLATFORM_OP_NOT_DECLARED", "RecordImageGenerated sem platform_op declarado → NOOP");
     return { ok: true, runtimeSignature: runtime.signature, trace: decision.trace };
   }
   const targetField = (eff as unknown as { field?: string }).field ?? "imagem";

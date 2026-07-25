@@ -75,6 +75,7 @@ export type MasterComplianceCheck = {
     | "tenant_isolation"
     | "tenant_provisioning"
     | "saas_user_identity"
+    | "saas_production_readiness"
     | "production_ready";
   label: string;
   ok: boolean;
@@ -113,6 +114,7 @@ const AGENT_TO_STAGE: Record<string, BrainStage> = {
   tenant_isolation: "master_compliance",
   tenant_provisioning: "master_compliance",
   saas_user_identity: "master_compliance",
+  saas_production_readiness: "master_compliance",
   backend: "backend",
   frontend_engine: "frontend",
   frontend: "ux",
@@ -226,7 +228,9 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const tenantProvOk = tenantProv ? tenantProv.ok !== false : false;
   const saasIdentity = (spec as { saasUserIdentityAudit?: { ok?: boolean; findings?: Array<{ code: string; file: string; evidence: string }> } }).saasUserIdentityAudit;
   const saasIdentityOk = saasIdentity ? saasIdentity.ok !== false : false;
-  const productionOk = outcome.status === "APPROVED" && saasIdentityOk && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && cacheConsOk && adapterAuthOk && rollbackAuthOk && apiRouteAuthOk && tenantIsoOk && tenantProvOk && saasIdentityOk;
+  const prodReadiness = (spec as { productionReadiness?: { ok?: boolean; findings?: Array<{ code: string; file: string; evidence: string }> } }).productionReadiness;
+  const prodReadinessOk = prodReadiness ? prodReadiness.ok !== false : false;
+  const productionOk = outcome.status === "APPROVED" && saasIdentityOk && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && cacheConsOk && adapterAuthOk && rollbackAuthOk && apiRouteAuthOk && tenantIsoOk && tenantProvOk && saasIdentityOk && prodReadinessOk;
 
 
 
@@ -254,7 +258,8 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
     { key: "tenant_isolation", label: "Multi-Tenant Isolation (C1)", ok: tenantIsoOk, reason: tenantIsoOk ? undefined : (tenantIso?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "tenant_isolation_gate reprovado") },
     { key: "tenant_provisioning", label: "Tenant provisionado (C1.1)", ok: tenantProvOk, reason: tenantProvOk ? undefined : (tenantProv?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "tenant_provisioning_gate reprovado: organização/owner/membership ausentes") },
     { key: "saas_user_identity", label: "SaaS User Identity Isolation (C1.3)", ok: saasIdentityOk, reason: saasIdentityOk ? undefined : (saasIdentity?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "saas_user_identity_gate reprovado") },
-    { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? (!zeroFakeOk ? fakeData.message : !dbSingleOk ? "database_single_source violado" : !authorityOk ? "business_runtime_authority violado" : !factoryOk ? "business_runtime_factory violado" : !consumersOk ? "business_runtime_consumers violado" : !traceOk ? "business_runtime_trace violado" : !cacheInvOk ? "runtime_cache_invalidation violado" : !cacheConsOk ? "runtime_cache_consistency violado" : !adapterAuthOk ? "adapter_authority violado" : !rollbackAuthOk ? "rollback_authority violado" : !apiRouteAuthOk ? "api_route_runtime_authority violado" : !tenantIsoOk ? "tenant_isolation violado" : !tenantProvOk ? "tenant_provisioning violado" : !saasIdentityOk ? "saas_user_identity violado" : !roleExpOk ? "role_experience reprovado" : "pipeline bloqueado")) },
+    { key: "saas_production_readiness", label: "SaaS Production Operations (C2)", ok: prodReadinessOk, reason: prodReadinessOk ? undefined : (prodReadiness?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "saas_production_readiness_gate reprovado") },
+    { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? (!zeroFakeOk ? fakeData.message : !dbSingleOk ? "database_single_source violado" : !authorityOk ? "business_runtime_authority violado" : !factoryOk ? "business_runtime_factory violado" : !consumersOk ? "business_runtime_consumers violado" : !traceOk ? "business_runtime_trace violado" : !cacheInvOk ? "runtime_cache_invalidation violado" : !cacheConsOk ? "runtime_cache_consistency violado" : !adapterAuthOk ? "adapter_authority violado" : !rollbackAuthOk ? "rollback_authority violado" : !apiRouteAuthOk ? "api_route_runtime_authority violado" : !tenantIsoOk ? "tenant_isolation violado" : !tenantProvOk ? "tenant_provisioning violado" : !saasIdentityOk ? "saas_user_identity violado" : !prodReadinessOk ? "saas_production_readiness violado" : !roleExpOk ? "role_experience reprovado" : "pipeline bloqueado")) },
   ];
 }
 

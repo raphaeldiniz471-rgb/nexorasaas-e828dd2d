@@ -75,6 +75,7 @@ export type SaasAgentName =
   | "tenant_isolation"
   | "tenant_provisioning"
   | "saas_user_identity"
+  | "saas_production_readiness"
   | "adapter_authority"
   | "rollback_authority"
   | "api_route_runtime_authority"
@@ -817,6 +818,37 @@ export async function runSaasPipeline(
     }
   } catch (e) {
     reports.push({ agent: "saas_user_identity", ok: false, notes: [`saas_user_identity_gate_failed: ${(e as Error).message}`] });
+  }
+
+  // C2.8 — SaaS Production Readiness Gate (camada operacional obrigatória).
+  try {
+    const { auditSaasProductionReadiness } = await import("./saas-production-readiness-gate.server");
+    const pr = auditSaasProductionReadiness();
+    (specIn as { productionReadiness?: unknown }).productionReadiness = pr;
+    reports.push({
+      agent: "saas_production_readiness",
+      ok: pr.ok,
+      notes: [
+        `scanned=${pr.scannedFiles}`,
+        `findings=${pr.findings.length}`,
+        ...pr.findings.slice(0, 6).map((f) => `${f.code} @ ${f.file}: ${f.evidence}`),
+      ],
+      meta: pr,
+    });
+    if (!pr.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "SAAS_PRODUCTION_READINESS_VIOLATION",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: pr.findings.map((f) => `${f.code}:${f.file}`) },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "saas_production_readiness", ok: false, notes: [`saas_production_readiness_gate_failed: ${(e as Error).message}`] });
   }
 
   // B6.2 — Adapter Authority Enforcement.

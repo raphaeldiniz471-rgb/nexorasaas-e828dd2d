@@ -515,6 +515,40 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         await recordPatterns(data.category, extractPatterns(spec), true, specNiche);
       } catch (e) { console.warn("[learning] record success falhou:", (e as Error).message); }
 
+      // C2.5/C2.3 — Release versionado + health check inicial da operação.
+      try {
+        const tenantInfo = (spec as unknown as { tenantProvisioning?: { organizationId?: string } }).tenantProvisioning;
+        const organizationId = tenantInfo?.organizationId;
+        if (organizationId) {
+          const { createRelease, publishRelease } = await import("./saas-deployment-engine.server");
+          const { runSaasHealthCheck } = await import("./saas-health-check.server");
+          const release = await createRelease({
+            supabase: context.supabase as never,
+            projectId: data.projectId,
+            organizationId,
+            spec: { specId, version, systemType: spec.systemType },
+            gates: { quality_gate: "approved", specVersion: version },
+            actorId: context.userId,
+          });
+          const health = await runSaasHealthCheck({
+            supabase: context.supabase as never,
+            projectId: data.projectId,
+            organizationId,
+          });
+          await publishRelease({
+            supabase: context.supabase as never,
+            projectId: data.projectId,
+            organizationId,
+            releaseId: release.releaseId,
+            ok: health.status !== "down",
+            reason: health.status === "down" ? "health_check_down" : undefined,
+            actorId: context.userId,
+          });
+        }
+      } catch (e) {
+        console.warn("[system-spec] release/health check falhou (seguindo):", (e as Error).message);
+      }
+
       return { specId, version, systemType: spec.systemType };
     } catch (error) {
       const err = error as Error & { code?: string; result?: { blockedBy?: string; errorCode?: string; reasons?: string[]; diagnostic?: { recommendation?: string } } };

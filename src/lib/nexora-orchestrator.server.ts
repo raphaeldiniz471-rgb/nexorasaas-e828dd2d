@@ -70,6 +70,7 @@ export type MasterComplianceCheck = {
     | "runtime_cache_invalidation"
     | "adapter_authority"
     | "rollback_authority"
+    | "api_route_runtime_authority"
     | "production_ready";
   label: string;
   ok: boolean;

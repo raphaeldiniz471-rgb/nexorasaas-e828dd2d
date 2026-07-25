@@ -2569,7 +2569,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
               <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-5xl">{section.title || "Pronto para começar?"}</h2>
               {subtitle && <p className="mt-4 text-base text-muted-foreground md:text-lg">{subtitle}</p>}
               <div className="mt-6 flex flex-wrap gap-3">
-                <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition hover:brightness-110"
+                <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition-all duration-300 hover:brightness-110 hover:-translate-y-0.5 hover:shadow-2xl active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
                    style={{ background: accent || primary }}>
                   {primaryCtaLabel ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
                 </a>
@@ -2614,7 +2614,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
         <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-foreground md:text-6xl">{title}</h1>
         <p className={`mt-5 text-lg leading-relaxed text-muted-foreground md:text-xl ${twoCol ? "" : "mx-auto"}`}>{sub}</p>
         <div className={`mt-8 flex flex-wrap gap-3 ${twoCol ? "justify-center md:justify-start" : "justify-center"}`}>
-          <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition hover:brightness-110"
+          <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition-all duration-300 hover:brightness-110 hover:-translate-y-0.5 hover:shadow-2xl active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
              style={{ background: accent || primary }}>
             {primaryCtaLabel ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
           </a>

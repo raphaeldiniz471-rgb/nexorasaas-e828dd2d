@@ -204,12 +204,17 @@ function buildTable(
   const primaryRole = roles[0] ?? "admin";
   const columns: DbColumn[] = [];
 
-  // Colunas base (sempre) — id, owner_id (multi-tenant), created_at, updated_at.
+  // Colunas base (sempre) — id, tenant_id (C1), owner_id, created_at, updated_at.
   columns.push({ name: "id", type: "uuid", nullable: false, default: "gen_random_uuid()" });
+  columns.push({
+    name: "tenant_id", type: "uuid", nullable: false,
+    references: { table: "organizations", column: "id", onDelete: "cascade" },
+  });
   columns.push({
     name: "owner_id", type: "uuid", nullable: false,
     references: { table: "auth.users", column: "id", onDelete: "cascade" },
   });
+
 
   // Colunas específicas derivadas da entidade do Architect.
   const baseFields = entity?.fields ?? ["payload"];

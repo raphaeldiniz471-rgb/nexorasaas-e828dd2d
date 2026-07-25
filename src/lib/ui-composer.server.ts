@@ -342,14 +342,13 @@ function composeDashboard(
   const signature = shuffled(SIGNATURE_POOL, rnd).slice(0, sigCount)
     .map(([kind, title]) => ({ kind, title }) as Section);
 
-  // Alguns projetos privilegiam gráfico, outros tabela: o corte é do PROJETO.
-  const chartBias = rnd();
   const blocks: Section[] = [
-    ...charts.slice(0, chartBias < 0.25 ? Math.max(0, maxCharts - 1) : maxCharts),
-    ...lists.slice(0, chartBias > 0.75 ? 1 : arch.dashboard.density === "focused" ? 1 : 2),
+    ...charts.slice(0, maxCharts),
+    ...lists.slice(0, arch.dashboard.density === "focused" ? 1 : 2),
     ...shuffled(ops, rnd).slice(0, maxOps),
     ...signature,
   ];
+
 
   const seen = new Set<string>();
   const body = shuffled(blocks, rnd).filter((s) => {

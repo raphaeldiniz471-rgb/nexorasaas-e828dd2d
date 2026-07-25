@@ -996,6 +996,30 @@ export async function runSaasPipeline(
         ],
         meta: { audit: dbAudit, scalability: databaseManifest.scalability, builtFrom: databaseManifest.builtFrom },
       });
+
+      // C4 — Execution Safety Gate: valida o plano físico ANTES de qualquer
+      // materialização real (a execução em si é disparada na publicação).
+      const materializationPlan = buildMaterializationPlan({
+        projectId: (specIn as { projectId?: string }).projectId ?? "00000000-0000-0000-0000-000000000000",
+        manifest: databaseManifest,
+      });
+      const materializationGate = auditMaterializationPlan({ plan: materializationPlan, manifest: databaseManifest });
+      (specIn as { materialization?: unknown }).materialization = {
+        tablePrefix: materializationPlan.tablePrefix,
+        migrationHash: materializationPlan.migrationHash,
+        tableMap: materializationPlan.tableMap,
+        statements: materializationPlan.statements.length,
+        gate: materializationGate,
+      };
+      reports.push({
+        agent: "artifact_materialization_gate",
+        ok: materializationGate.ok,
+        notes: [
+          `hash=${materializationPlan.migrationHash} tabelas=${Object.keys(materializationPlan.tableMap).length}`,
+          ...materializationGate.findings.slice(0, 5).map((f) => `${f.code}${f.table ? `(${f.table})` : ""}: ${f.detail}`),
+        ],
+        meta: { answers: materializationGate.answers },
+      });
     } catch (e) {
       reports.push({ agent: "database_engine", ok: false, notes: [`database_engine_failed: ${(e as Error).message}`] });
     }

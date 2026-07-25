@@ -385,6 +385,7 @@ function makeJunction(name: string, a: string, b: string): DbTable {
     columns: [
       { name: `${a}_id`, type: "uuid", nullable: false, references: { table: a, column: "id", onDelete: "cascade" } },
       { name: `${b}_id`, type: "uuid", nullable: false, references: { table: b, column: "id", onDelete: "cascade" } },
+      { name: "tenant_id", type: "uuid", nullable: false, references: { table: "organizations", column: "id", onDelete: "cascade" } },
       { name: "owner_id", type: "uuid", nullable: false, references: { table: "auth.users", column: "id", onDelete: "cascade" } },
       { name: "created_at", type: "timestamptz", nullable: false, default: "now()" },
     ],
@@ -396,14 +397,16 @@ function makeJunction(name: string, a: string, b: string): DbTable {
     indexes: [
       { name: `${name}_${a}_idx`, columns: [`${a}_id`] },
       { name: `${name}_${b}_idx`, columns: [`${b}_id`] },
+      { name: `${name}_tenant_idx`, columns: ["tenant_id"] },
     ],
     checks: [],
     uniques: [[`${a}_id`, `${b}_id`]],
     rlsEnabled: true,
     policies: [
       {
-        name: `${name}_owner_all`, command: "ALL", role: "authenticated",
-        using: "owner_id = auth.uid()", withCheck: "owner_id = auth.uid()",
+        name: `${name}_tenant_all`, command: "ALL", role: "authenticated",
+        using: "tenant_id in (select id from public.organizations where owner_id = auth.uid()) or tenant_id in (select organization_id from public.organization_members where user_id = auth.uid())",
+        withCheck: "(tenant_id in (select id from public.organizations where owner_id = auth.uid()) or tenant_id in (select organization_id from public.organization_members where user_id = auth.uid())) and owner_id = auth.uid()",
       },
     ],
     grants: [

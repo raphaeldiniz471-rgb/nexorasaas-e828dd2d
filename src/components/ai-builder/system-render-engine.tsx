@@ -2287,8 +2287,39 @@ function TableBlock({
     if (!q) return records;
     return records.filter((r) => JSON.stringify(r.data).toLowerCase().includes(q));
   }, [records, query]);
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageData = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" } | null>(null);
+  const sorted = useMemo(() => {
+    if (!sort) return filtered;
+    const col = fields.find((f) => f.name === sort.key);
+    const numeric = ["number", "int", "float", "currency"].includes(String(col?.type ?? "").toLowerCase());
+    return [...filtered].sort((a, b) => {
+      const av = a.data?.[sort.key], bv = b.data?.[sort.key];
+      if (av == null && bv == null) return 0;
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      const cmp = numeric ? Number(av) - Number(bv) : String(av).localeCompare(String(bv), "pt-BR", { numeric: true });
+      return sort.dir === "asc" ? cmp : -cmp;
+    });
+  }, [filtered, sort, fields]);
+  const toggleSort = (key: string) =>
+    setSort((prev) => (prev?.key === key ? (prev.dir === "asc" ? { key, dir: "desc" as const } : null) : { key, dir: "asc" as const }));
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const pageData = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const [selected, setSelected] = useState<Record<string, boolean>>({});
+  const selectedIds = pageData.filter((r) => selected[r.id]).map((r) => r.id);
+  const allOnPage = pageData.length > 0 && selectedIds.length === pageData.length;
+  const toggleAll = () =>
+    setSelected((prev) => {
+      const next = { ...prev };
+      for (const r of pageData) { if (allOnPage) delete next[r.id]; else next[r.id] = true; }
+      return next;
+    });
+  const bulkDelete = async () => {
+    for (const r of pageData.filter((r) => selected[r.id])) await onDelete(r);
+    setSelected({});
+  };
 
   const searching = query.trim().length > 0;
   const rowActions = (r: Rec) => {
@@ -2317,9 +2348,9 @@ function TableBlock({
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-4 py-3 sm:flex sm:flex-wrap">
         <div className="min-w-0">
           <div className="truncate text-sm font-medium">{section.title || prettyName(entity.label ?? entity.name)}</div>
-          {filtered.length > 0 ? (
+          {sorted.length > 0 ? (
             <div className="text-[11px] text-muted-foreground">
-              {filtered.length} {filtered.length === 1 ? "registro" : "registros"}{searching ? " encontrados" : ""}
+              {sorted.length} {sorted.length === 1 ? "registro" : "registros"}{searching ? " encontrados" : ""}
             </div>
           ) : null}
         </div>
@@ -2334,6 +2365,17 @@ function TableBlock({
           <Plus className="mr-1 h-4 w-4" /> Novo
         </Button>
       </div>
+      {selectedIds.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-primary/5 px-4 py-2 text-xs" role="status">
+          <span className="text-foreground">{selectedIds.length} selecionado{selectedIds.length > 1 ? "s" : ""}</span>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="ghost" className="h-8" onClick={() => setSelected({})}>Limpar seleção</Button>
+            <Button size="sm" variant="ghost" className="h-8 text-destructive hover:bg-destructive/10" onClick={bulkDelete}>
+              <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Excluir selecionados
+            </Button>
+          </div>
+        </div>
+      ) : null}
       {pageData.length === 0 ? (
         <div className="flex flex-col items-center gap-2 px-6 py-14 text-center text-muted-foreground">
           <div className="mb-1 grid h-12 w-12 place-items-center rounded-2xl border border-border bg-background/40">
@@ -2380,13 +2422,26 @@ function TableBlock({
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-10 bg-background/80 text-[11px] uppercase tracking-wider text-muted-foreground backdrop-blur">
                 <tr>
-                  {cols.map((c) => <th key={c.name} scope="col" className="px-4 py-3 text-left font-medium">{c.label ?? c.name}</th>)}
+                  <th scope="col" className="w-10 px-4 py-3">
+                    <input type="checkbox" aria-label="Selecionar todos os registros da página" checked={allOnPage} onChange={toggleAll} className="h-4 w-4 accent-[var(--nx-primary)]" />
+                  </th>
+                  {cols.map((c) => (
+                    <th key={c.name} scope="col" aria-sort={sort?.key === c.name ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} className="px-4 py-3 text-left font-medium">
+                      <button type="button" onClick={() => toggleSort(c.name)} className="inline-flex items-center gap-1 transition-colors hover:text-foreground">
+                        {c.label ?? c.name}
+                        <ChevronDown className={`h-3 w-3 transition-transform ${sort?.key === c.name ? "opacity-100" : "opacity-30"} ${sort?.key === c.name && sort.dir === "asc" ? "rotate-180" : ""}`} />
+                      </button>
+                    </th>
+                  ))}
                   <th scope="col" className="px-4 py-3 text-right font-medium">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {pageData.map((r) => (
-                  <tr key={r.id} className="transition-colors hover:bg-foreground/[0.03]">
+                  <tr key={r.id} className={`transition-colors hover:bg-foreground/[0.03] ${selected[r.id] ? "bg-primary/5" : ""}`}>
+                    <td className="px-4 py-3">
+                      <input type="checkbox" aria-label="Selecionar registro" checked={!!selected[r.id]} onChange={() => setSelected((prev) => ({ ...prev, [r.id]: !prev[r.id] }))} className="h-4 w-4 accent-[var(--nx-primary)]" />
+                    </td>
                     {cols.map((c) => (
                       <td key={c.name} className="max-w-[220px] truncate px-4 py-3 text-foreground tabular-nums">{formatValue(r.data?.[c.name], c.type)}</td>
                     ))}

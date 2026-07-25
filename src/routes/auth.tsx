@@ -250,6 +250,25 @@ function AuthPage() {
             </Button>
           </form>
 
+          {awaitingConfirmation && mode !== "forgot" && (
+            <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4 text-sm">
+              <p className="text-muted-foreground">
+                Confirmação pendente para <span className="text-foreground">{email || "seu e-mail"}</span>. Não recebeu?
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={loading}
+                onClick={handleResendConfirmation}
+                className="mt-3 w-full border-white/10 bg-transparent"
+              >
+                Reenviar e-mail de confirmação
+              </Button>
+            </div>
+          )}
+
+
+
           <p className="mt-6 text-center text-sm text-muted-foreground">
             {mode === "forgot" ? (
               <button onClick={() => setMode("login")} className="font-medium text-foreground underline-offset-4 hover:underline">

@@ -206,13 +206,16 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const traceOk = trace ? trace.ok !== false : false;
   const cacheInv = (spec as { runtimeCacheInvalidation?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).runtimeCacheInvalidation;
   const cacheInvOk = cacheInv ? cacheInv.ok !== false : false;
+  const cacheCons = (spec as { runtimeCacheConsistency?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).runtimeCacheConsistency;
+  const cacheConsOk = cacheCons ? cacheCons.ok !== false : true;
   const adapterAuth = (spec as { adapterAuthority?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).adapterAuthority;
   const adapterAuthOk = adapterAuth ? adapterAuth.ok !== false : true; // gate opcional em execução out-of-Vite
   const rollbackAuth = (spec as { rollbackAuthority?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).rollbackAuthority;
   const rollbackAuthOk = rollbackAuth ? rollbackAuth.ok !== false : true;
   const apiRouteAuth = (spec as { apiRouteRuntimeAuthority?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).apiRouteRuntimeAuthority;
   const apiRouteAuthOk = apiRouteAuth ? apiRouteAuth.ok !== false : true;
-  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && adapterAuthOk && rollbackAuthOk && apiRouteAuthOk;
+  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && cacheConsOk && adapterAuthOk && rollbackAuthOk && apiRouteAuthOk;
+
 
 
   return [

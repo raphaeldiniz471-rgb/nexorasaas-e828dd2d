@@ -484,6 +484,7 @@ function buildHistoryTable(t: DbTable): DbTable {
     columns: [
       { name: "id", type: "uuid", nullable: false, default: "gen_random_uuid()" },
       { name: "row_id", type: "uuid", nullable: false, references: { table: t.name, column: "id", onDelete: "cascade" } },
+      { name: "tenant_id", type: "uuid", nullable: false, references: { table: "organizations", column: "id", onDelete: "cascade" } },
       { name: "owner_id", type: "uuid", nullable: false, references: { table: "auth.users", column: "id", onDelete: "cascade" } },
       { name: "op", type: "text", nullable: false, check: "op in ('insert','update','delete')" },
       { name: "before", type: "jsonb", nullable: true },
@@ -498,13 +499,17 @@ function buildHistoryTable(t: DbTable): DbTable {
     ],
     indexes: [
       { name: `${name}_row_idx`, columns: ["row_id"] },
+      { name: `${name}_tenant_idx`, columns: ["tenant_id", "changed_at"] },
       { name: `${name}_owner_idx`, columns: ["owner_id", "changed_at"] },
     ],
     checks: [],
     uniques: [],
     rlsEnabled: true,
     policies: [
-      { name: `${name}_owner_read`, command: "SELECT", role: "authenticated", using: "owner_id = auth.uid()" },
+      {
+        name: `${name}_tenant_read`, command: "SELECT", role: "authenticated",
+        using: "tenant_id in (select id from public.organizations where owner_id = auth.uid()) or tenant_id in (select organization_id from public.organization_members where user_id = auth.uid())",
+      },
     ],
     grants: [
       `GRANT SELECT ON public.${name} TO authenticated;`,

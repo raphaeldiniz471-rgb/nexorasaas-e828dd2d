@@ -245,16 +245,19 @@ function buildTable(
 
   // Índices inteligentes.
   const indexes: DbIndex[] = [
+    { name: `${tableName}_tenant_idx`, columns: ["tenant_id"] },
+    { name: `${tableName}_tenant_owner_idx`, columns: ["tenant_id", "owner_id"] },
     { name: `${tableName}_owner_idx`, columns: ["owner_id"] },
     { name: `${tableName}_created_idx`, columns: ["created_at"] },
-    { name: `${tableName}_active_idx`, columns: ["owner_id"], where: "deleted_at is null" },
+    { name: `${tableName}_active_idx`, columns: ["tenant_id"], where: "deleted_at is null" },
   ];
-  if (stateCol) indexes.push({ name: `${tableName}_status_idx`, columns: ["owner_id", "status"] });
+  if (stateCol) indexes.push({ name: `${tableName}_status_idx`, columns: ["tenant_id", "status"] });
   for (const c of columns) {
-    if (c.references && c.name !== "owner_id") {
+    if (c.references && !["owner_id", "tenant_id"].includes(c.name)) {
       indexes.push({ name: `${tableName}_${c.name}_idx`, columns: [c.name] });
     }
   }
+
 
   // Constraints (checks) do Business Rules — cada regra vira comentário rastreável.
   const checks: string[] = [];

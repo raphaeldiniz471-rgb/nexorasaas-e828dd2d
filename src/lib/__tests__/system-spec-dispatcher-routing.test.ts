@@ -1,4 +1,11 @@
-import { describe, it, expect, mock } from "bun:test";
+import { describe, it, expect, mock, afterAll } from "bun:test";
+import * as realSaasPipeline from "../saas-pipeline.server";
+
+// `mock.module` é global ao processo de teste: sem restaurar, outros
+// arquivos recebem o pipeline mockado.
+afterAll(() => {
+  mock.module("../saas-pipeline.server", () => realSaasPipeline);
+});
 
 describe("system-spec.functions → dispatcher routing", () => {
   it("SaaS entra no dispatcher e executa runSaasPipeline (não o legado)", async () => {

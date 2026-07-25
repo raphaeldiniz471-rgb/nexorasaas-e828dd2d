@@ -36,7 +36,7 @@ function hexToRgb(hex: string): [number, number, number] | null {
 }
 
 /** Escolhe branco/preto com bom contraste em cima de `bg` (WCAG relativo). */
-function readableForeground(bg: string, dark = "#0b0e14", light = "#ffffff"): string {
+export function readableForeground(bg: string, dark = "#0b0e14", light = "#ffffff"): string {
   const rgb = hexToRgb(bg);
   if (!rgb) return light;
   const [r, g, b] = rgb.map((v) => {

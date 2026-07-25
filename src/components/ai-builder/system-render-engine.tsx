@@ -2524,15 +2524,62 @@ function Gallery({ entity, records, section }: { entity?: Entity; records: Rec[]
 }
 
 function FormBlock({ entity, onCreate, section, primary }: { entity?: Entity; onCreate: () => void; section: Section; primary: string }) {
+  // Formulário REAL derivado do schema da entidade — não um card com um botão.
+  const fields = (entity?.schema?.fields ?? []).slice(0, 10);
+  const label = entity ? prettyName(entity.label ?? entity.name) : "";
+
+  if (!entity || fields.length === 0) {
+    return (
+      <Card className="border-border bg-muted p-6">
+        <div className="text-sm font-medium">{section.title || "Cadastro"}</div>
+        <p className="mt-1 text-xs text-muted-foreground">{entity ? `Crie um novo registro em ${label}.` : "Selecione uma entidade para começar."}</p>
+        {entity && (
+          <Button className="mt-4" style={{ background: primary, color: onColor(primary) }} onClick={onCreate}>
+            <Plus className="mr-1.5 h-4 w-4" /> Novo {label}
+          </Button>
+        )}
+      </Card>
+    );
+  }
+
+  const inputFor = (f: { name: string; type?: string; label?: string }) => {
+    const t = (f.type || "string").toLowerCase();
+    const id = `form-${entity.name}-${f.name}`;
+    if (t === "text" || t === "textarea" || /descri|observ|obs|nota/i.test(f.name))
+      return <Textarea id={id} rows={3} placeholder={`Informe ${(f.label ?? prettyName(f.name)).toLowerCase()}`} />;
+    const type = t === "number" || t === "int" || t === "float" || t === "currency" ? "number" : t === "date" ? "date" : t === "datetime" ? "datetime-local" : /email/i.test(f.name) ? "email" : /tel|fone|phone|whats/i.test(f.name) ? "tel" : "text";
+    return <Input id={id} type={type} placeholder={`Informe ${(f.label ?? prettyName(f.name)).toLowerCase()}`} />;
+  };
+
   return (
-    <Card className="border-border bg-muted p-6">
-      <div className="text-sm font-medium">{section.title || "Cadastro rápido"}</div>
-      <p className="mt-1 text-xs text-muted-foreground">{entity ? `Crie um novo registro em ${prettyName(entity.label ?? entity.name)}.` : "Selecione uma entidade para começar."}</p>
-      {entity && (
-        <Button className="mt-3 text-foreground" style={{ background: primary }} onClick={onCreate}>
-          <Plus className="mr-1 h-4 w-4" /> Novo {prettyName(entity.label ?? entity.name)}
-        </Button>
-      )}
+    <Card className="border-border bg-muted p-0">
+      <div className="border-b border-border px-5 py-4">
+        <div className="text-sm font-semibold text-foreground">{section.title || `Novo ${label}`}</div>
+        <p className="mt-0.5 text-xs text-muted-foreground">Preencha os campos obrigatórios para registrar em {label}.</p>
+      </div>
+      <form
+        className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2"
+        onSubmit={(e) => { e.preventDefault(); onCreate(); }}
+      >
+        {fields.map((f, i) => {
+          const isWide = /descri|observ|obs|endere|nota/i.test(f.name) || (f.type || "").toLowerCase() === "text";
+          return (
+            <div key={f.name} className={`space-y-1.5 ${isWide ? "sm:col-span-2" : ""}`}>
+              <Label htmlFor={`form-${entity.name}-${f.name}`}>
+                {f.label ?? prettyName(f.name)}
+                {i === 0 ? <span className="ml-0.5 text-destructive">*</span> : null}
+              </Label>
+              {inputFor(f)}
+            </div>
+          );
+        })}
+        <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-2">
+          <Button type="reset" variant="ghost" className="h-10">Limpar</Button>
+          <Button type="submit" className={`h-10 ${INTERACTIVE}`} style={{ background: primary, color: onColor(primary) }}>
+            Salvar {label}
+          </Button>
+        </div>
+      </form>
     </Card>
   );
 }

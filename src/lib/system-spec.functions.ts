@@ -283,6 +283,31 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       // ── QUALITY GATE OBRIGATÓRIO (auditProject + auditProjectRules +
       //    auditSaaSLayers + diagnoseCreator). Nenhuma tabela recebe dados
       //    antes desta aprovação. Bloqueio → QualityGateBlockedError.
+      // C1.1 — Tenant Auto Provisioning Authority: nenhum SaaS segue no
+      // pipeline sem organização principal + owner membership.
+      {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { provisionSaaSTenant } = await import("./saas-tenant-provisioning.server");
+        const { data: proj } = await supabaseAdmin
+          .from("ai_builder_projects")
+          .select("name")
+          .eq("id", data.projectId)
+          .maybeSingle();
+        const tenant = await provisionSaaSTenant({
+          supabase: supabaseAdmin as never,
+          projectId: data.projectId,
+          ownerId: context.userId,
+          projectName: (proj as { name?: string } | null)?.name,
+        });
+        (spec as unknown as Record<string, unknown>).tenantProvisioning = {
+          projectId: tenant.projectId,
+          organizationId: tenant.organizationId,
+          tenantId: tenant.tenantId,
+          ownerId: tenant.ownerId,
+          ownerMembershipId: tenant.ownerMembershipId,
+        };
+      }
+
       const { dispatchProjectPipeline } = await import("./project-pipeline-dispatcher.server");
       dispatchProjectPipeline(data.prompt, spec, data.category, context.userId);
 

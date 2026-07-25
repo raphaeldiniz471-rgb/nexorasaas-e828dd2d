@@ -22,6 +22,9 @@ import {
   revalidateProjectDesign,
 } from "@/lib/system-spec.functions";
 import { buildPreviewThemeStyle } from "@/lib/preview-theme-bridge";
+import { SURFACE_FALLBACK, CSS_CHART_PALETTE, onColor, INTERACTIVE, TYPE } from "@/lib/design-system/tokens";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
 import { findSaasLandingPage, hasSaasPageArchitecture, isExplicitPublicLandingPage, isSaasPreviewExperience, normalizePreviewIdentifier, resolvePreviewExperienceType } from "@/lib/saas-preview-routing";
 import { PreviewPortalProvider } from "@/components/ui/portal-container";
 import { authorizeRoute } from "@/lib/role-route-guard";
@@ -512,12 +515,12 @@ useEffect(() => {
   };
 
   const design = manifest.blueprint?.design ?? {};
-  const surface = design.surface || "#0a0b14";
-  const surfaceMuted = design.surfaceMuted || "#0d0f1a";
-  const text = design.text || "#e2e8f0";
-  const textMuted = design.textMuted || "#94a3b8";
-  const primary = design.primary || "#6366f1";
-  const accent = design.accent || "#22d3ee";
+  const surface = design.surface || SURFACE_FALLBACK.surface;
+  const surfaceMuted = design.surfaceMuted || SURFACE_FALLBACK.surfaceMuted;
+  const text = design.text || SURFACE_FALLBACK.text;
+  const textMuted = design.textMuted || SURFACE_FALLBACK.textMuted;
+  const primary = design.primary || SURFACE_FALLBACK.primary;
+  const accent = design.accent || SURFACE_FALLBACK.accent;
   // Bridge Design System ↔ tokens shadcn (escopo: apenas este container).
   const themeStyle: React.CSSProperties = buildPreviewThemeStyle(design);
   // Propaga o design resolvido para o Portal Root do wrapper — garante que
@@ -673,9 +676,28 @@ useEffect(() => {
 
 
   if (loading) {
+    // Skeleton estrutural (shell + KPIs + conteúdo) em vez de spinner único:
+    // o usuário já enxerga o layout final enquanto os dados chegam.
     return (
-      <div className="grid h-full place-items-center bg-[var(--nx-surface,theme(colors.background))] text-muted-foreground" style={themeStyle}>
-        <div className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Carregando aplicação…</div>
+      <div className="flex h-full w-full bg-[var(--nx-surface,theme(colors.background))]" style={themeStyle} aria-busy="true" aria-label="Carregando aplicação">
+        <div className="hidden w-60 shrink-0 flex-col gap-3 border-r border-border p-4 md:flex">
+          <Skeleton className="h-8 w-32 rounded-lg" />
+          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-8 w-full rounded-lg" />)}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-6 p-6">
+          <div className="flex items-center justify-between gap-4">
+            <Skeleton className="h-7 w-52 rounded-lg" />
+            <Skeleton className="h-9 w-28 rounded-full" />
+          </div>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+          </div>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Skeleton className="h-64 rounded-xl lg:col-span-2" />
+            <Skeleton className="h-64 rounded-xl" />
+          </div>
+          <Skeleton className="h-48 rounded-xl" />
+        </div>
       </div>
     );
   }
@@ -757,7 +779,8 @@ useEffect(() => {
           onTransition: async (rec: Rec, trigger: string) => {
             if (readOnly) return;
             setBusyId(rec.id);
-            try { await fireTransition({ data: { recordId: rec.id, trigger } }); await reload(); }
+            try { await fireTransition({ data: { recordId: rec.id, trigger } }); await reload(); toast.success("Status atualizado"); }
+            catch (e) { toast.error("Falha na transição", { description: (e as Error).message }); }
             finally { setBusyId(null); }
           },
         }}
@@ -1026,7 +1049,8 @@ useEffect(() => {
                 onTransition={async (rec, trigger) => {
                   if (readOnly) return;
                   setBusyId(rec.id);
-                  try { await fireTransition({ data: { recordId: rec.id, trigger } }); await reload(); }
+                  try { await fireTransition({ data: { recordId: rec.id, trigger } }); await reload(); toast.success("Status atualizado"); }
+                  catch (e) { toast.error("Falha na transição", { description: (e as Error).message }); }
                   finally { setBusyId(null); }
                 }}
               />
@@ -1043,17 +1067,22 @@ useEffect(() => {
           record={editing.rec}
           initialState={states.find((s) => s.entity_name === editing.entity && s.is_initial)?.name ?? null}
           onSave={async (values, state) => {
-            await upsertRecord({
-              data: {
-                id: editing.rec?.id,
-                specId: bundle.spec!.id as string,
-                entityName: editing.entity,
-                data: values,
-                state: editing.rec?.state ?? state ?? null,
-              },
-            });
-            await reload();
-            setEditing(null);
+            try {
+              await upsertRecord({
+                data: {
+                  id: editing.rec?.id,
+                  specId: bundle.spec!.id as string,
+                  entityName: editing.entity,
+                  data: values,
+                  state: editing.rec?.state ?? state ?? null,
+                },
+              });
+              await reload();
+              setEditing(null);
+              toast.success(editing.rec?.id ? "Registro atualizado" : "Registro criado");
+            } catch (e) {
+              toast.error("Não foi possível salvar", { description: (e as Error).message });
+            }
           }}
         />
       )}
@@ -1768,7 +1797,7 @@ function ChartBar({ section, entities, records, primary }: { section: Section; e
 }
 
 function ChartDonut({ section, entities, records }: { section: Section; entities: Entity[]; records: Rec[] }) {
-  const palette = ["#6366f1", "#22d3ee", "#a78bfa", "#f472b6", "#34d399", "#fbbf24"];
+  const palette = CSS_CHART_PALETTE;
   const data = entities.map((e, i) => ({
     name: prettyName(e.label ?? e.name),
     value: records.filter((r) => r.entity_name === e.name).length,
@@ -2136,7 +2165,7 @@ function TableBlock({
             placeholder={`Pesquisar...`}
             className="border-border bg-background/30 pl-8 text-sm text-foreground placeholder:text-muted-foreground" />
         </div>
-        <Button size="sm" style={{ background: primary, color: "#fff" }} onClick={onCreate}>
+        <Button size="sm" className={INTERACTIVE} style={{ background: primary, color: onColor(primary) }} onClick={onCreate}>
           <Plus className="mr-1 h-4 w-4" /> Novo
         </Button>
       </div>
@@ -2548,7 +2577,7 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
               <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-5xl">{section.title || "Pronto para começar?"}</h2>
               {subtitle && <p className="mt-4 text-base text-muted-foreground md:text-lg">{subtitle}</p>}
               <div className="mt-6 flex flex-wrap gap-3">
-                <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition hover:brightness-110"
+                <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition-all duration-300 hover:brightness-110 hover:-translate-y-0.5 hover:shadow-2xl active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
                    style={{ background: accent || primary }}>
                   {primaryCtaLabel ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
                 </a>
@@ -2590,10 +2619,10 @@ function HeroBlock({ section, primary, accent }: { section: Section; primary: st
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: primary }} />
           {eyebrow || "Nova plataforma"}
         </div>
-        <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-foreground md:text-6xl">{title}</h1>
+        <h1 className={`mt-5 text-foreground ${TYPE.display}`}>{title}</h1>
         <p className={`mt-5 text-lg leading-relaxed text-muted-foreground md:text-xl ${twoCol ? "" : "mx-auto"}`}>{sub}</p>
         <div className={`mt-8 flex flex-wrap gap-3 ${twoCol ? "justify-center md:justify-start" : "justify-center"}`}>
-          <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition hover:brightness-110"
+          <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition-all duration-300 hover:brightness-110 hover:-translate-y-0.5 hover:shadow-2xl active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
              style={{ background: accent || primary }}>
             {primaryCtaLabel ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
           </a>

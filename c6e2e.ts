@@ -51,8 +51,12 @@ const { resolveRuntimeByHostname, resolveRuntimeByProject } = await import("./sr
 const byHost = await resolveRuntimeByHostname({ supabase: sb as any, hostname: domain });
 log("runtime by hostname:", byHost.ok ? { v:byHost.snapshot.version, sig:byHost.snapshot.runtimeSignature, rules:byHost.snapshot.executableRules.length } : byHost);
 
+const { monitorRelease } = await import("./src/lib/saas-health-monitor.server.ts");
+const hr = await monitorRelease({ supabase: sb as any, projectId, tenantId, releaseId:(rel as any).id, releaseSchemaVersion:1 });
+log("health:", hr.status, hr.checks.map((c:any)=>`${c.area}:${c.ok?"ok":"fail"}`).join(" "));
+
 // registro do usuário final (produção)
-const { error: recErr } = await sb.from("saas_records").insert({ project_id: projectId, organization_id: tenantId, entity_key:"clientes", data:{ nome:"Maria" } as any, environment_id:"production" } as any);
+const { error: recErr } = await sb.from("saas_records").insert({ project_id: projectId, organization_id: tenantId, entity_key:"clientes", data:{ nome:"Maria" } as any, owner_id: ownerId, environment_id:"production" } as any);
 log("record insert err:", recErr?.message ?? "ok");
 
 // release v2 + rollback

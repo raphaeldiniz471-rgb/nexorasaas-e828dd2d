@@ -21,6 +21,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
+import { Route as SaasLoginRouteImport } from './routes/saas.login'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
@@ -153,6 +154,11 @@ const IndexRoute = IndexRouteImport.update({
 const SysProjectIdRoute = SysProjectIdRouteImport.update({
   id: '/sys/$projectId',
   path: '/sys/$projectId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SaasLoginRoute = SaasLoginRouteImport.update({
+  id: '/saas/login',
+  path: '/saas/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SSlugRoute = SSlugRouteImport.update({
@@ -608,6 +614,7 @@ export interface FileRoutesByFullPath {
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
+  '/saas/login': typeof SaasLoginRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
@@ -694,6 +701,7 @@ export interface FileRoutesByTo {
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
+  '/saas/login': typeof SaasLoginRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
@@ -783,6 +791,7 @@ export interface FileRoutesById {
   '/auth_/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
+  '/saas/login': typeof SaasLoginRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/_authenticated/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
@@ -872,6 +881,7 @@ export interface FileRouteTypes {
     | '/auth/confirm'
     | '/obrigado/$queueId'
     | '/s/$slug'
+    | '/saas/login'
     | '/sys/$projectId'
     | '/configuracoes/whatsapp'
     | '/crm/clientes'
@@ -958,6 +968,7 @@ export interface FileRouteTypes {
     | '/auth/confirm'
     | '/obrigado/$queueId'
     | '/s/$slug'
+    | '/saas/login'
     | '/sys/$projectId'
     | '/configuracoes/whatsapp'
     | '/crm/clientes'
@@ -1046,6 +1057,7 @@ export interface FileRouteTypes {
     | '/auth_/confirm'
     | '/obrigado/$queueId'
     | '/s/$slug'
+    | '/saas/login'
     | '/sys/$projectId'
     | '/_authenticated/configuracoes/whatsapp'
     | '/_authenticated/crm/clientes'
@@ -1106,6 +1118,7 @@ export interface RootRouteChildren {
   AuthConfirmRoute: typeof AuthConfirmRoute
   ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
   SSlugRoute: typeof SSlugRoute
+  SaasLoginRoute: typeof SaasLoginRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
@@ -1225,6 +1238,13 @@ declare module '@tanstack/react-router' {
       path: '/sys/$projectId'
       fullPath: '/sys/$projectId'
       preLoaderRoute: typeof SysProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saas/login': {
+      id: '/saas/login'
+      path: '/saas/login'
+      fullPath: '/saas/login'
+      preLoaderRoute: typeof SaasLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/s/$slug': {
@@ -1881,6 +1901,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthConfirmRoute: AuthConfirmRoute,
   ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,
   SSlugRoute: SSlugRoute,
+  SaasLoginRoute: SaasLoginRoute,
   SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,

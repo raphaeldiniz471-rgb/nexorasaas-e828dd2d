@@ -535,6 +535,38 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       [featuresSec, howSec, testimonialsSec, benefitsSec, faqSec, pricingSec],   // preço no fim
     ];
     const body = pick(arrangements, rnd).slice();
+
+    // SEÇÕES-ASSINATURA DO DOMÍNIO — mudam o CONJUNTO de blocos (não só a
+    // ordem), que era a causa de todas as landings terem os mesmos 9 kinds.
+    const vocabLanding = `${niche?.slug ?? ""} ${nicheLabel} ${entities.join(" ")}`.toLowerCase();
+    const signature: Section[] = [];
+    if (/restaurante|hotel|im[óo]ve|barbearia|academia|beleza|est[ée]tica|turismo|even/.test(vocabLanding)) {
+      signature.push({ kind: "gallery", title: pick(["Veja de perto", "Ambiente e experiência", "Nosso espaço em imagens"], rnd),
+        props: { zone: "solution", ...(midImage ? { image: midImage } : {}) } } as Section);
+    }
+    if (/crm|erp|financ|marketplace|ia\b|dados|integra|log[íi]stic/.test(vocabLanding)) {
+      signature.push({ kind: "integrations", title: pick(["Conecte com o que você já usa", "Integrações nativas", "Seu ecossistema conectado"], rnd),
+        props: { zone: "solution" } } as Section);
+    }
+    if (/cl[íi]nica|m[ée]dic|veterin|escola|advocacia|jur[íi]dic|sa[úu]de/.test(vocabLanding)) {
+      signature.push({ kind: "timeline", title: pick(["Como acompanhamos cada caso", "Da entrada ao desfecho", "Cada etapa registrada"], rnd),
+        props: { zone: "solution" } } as Section);
+    }
+    if (rnd() < 0.5) {
+      signature.push({ kind: "metrics", title: pick(["Resultados que aparecem no caixa", "Números de quem já usa", "O impacto em poucos meses"], rnd),
+        props: { zone: "transformation" } } as Section);
+    }
+    for (const sec of shuffled(signature, rnd).slice(0, 2)) {
+      body.splice(1 + Math.floor(rnd() * Math.max(1, body.length - 1)), 0, sec);
+    }
+
+    // Blocos opcionais podem sair da narrativa — landings enxutas existem.
+    if (rnd() < 0.4) {
+      const dropKind = pick(["faq", "how-it-works"], rnd);
+      const idx = body.findIndex((s) => (s as { kind: string }).kind === dropKind);
+      if (idx >= 0) body.splice(idx, 1);
+    }
+
     // CTA intermediário opcional — quebra o ritmo previsível de blocos iguais.
     if (rnd() > 0.45) {
       const at = 2 + Math.floor(rnd() * Math.max(1, body.length - 3));

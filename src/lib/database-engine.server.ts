@@ -270,20 +270,22 @@ function buildTable(
   if (refCols.length === 1) uniques.push(["owner_id", refCols[0]]);
 
   // RLS + Policies.
+  // RLS + Policies — C1: isolamento por tenant é a primeira barreira.
+  const tenantScope = "tenant_id in (select id from public.organizations where owner_id = auth.uid()) or tenant_id in (select organization_id from public.organization_members where user_id = auth.uid())";
   const policies: DbPolicy[] = [
     {
-      name: `${tableName}_owner_select`, command: "SELECT", role: "authenticated",
-      using: "owner_id = auth.uid() and deleted_at is null",
+      name: `${tableName}_tenant_select`, command: "SELECT", role: "authenticated",
+      using: `(${tenantScope}) and deleted_at is null`,
     },
     {
-      name: `${tableName}_owner_write`, command: "ALL", role: "authenticated",
-      using: "owner_id = auth.uid()",
-      withCheck: "owner_id = auth.uid()",
+      name: `${tableName}_tenant_write`, command: "ALL", role: "authenticated",
+      using: `(${tenantScope})`,
+      withCheck: `(${tenantScope}) and owner_id = auth.uid()`,
     },
     {
       name: `${tableName}_${slug(primaryRole)}_admin`, command: "ALL", role: "authenticated",
-      using: `public.has_role(auth.uid(), '${primaryRole}'::app_role)`,
-      withCheck: `public.has_role(auth.uid(), '${primaryRole}'::app_role)`,
+      using: `public.has_role(auth.uid(), '${primaryRole}'::app_role) and (${tenantScope})`,
+      withCheck: `public.has_role(auth.uid(), '${primaryRole}'::app_role) and (${tenantScope})`,
     },
   ];
 
@@ -291,6 +293,7 @@ function buildTable(
     `GRANT SELECT, INSERT, UPDATE, DELETE ON public.${tableName} TO authenticated;`,
     `GRANT ALL ON public.${tableName} TO service_role;`,
   ];
+
 
   // Triggers padrão: updated_at + auditoria + evento (quando houver events no manifest).
   const triggers: DbTrigger[] = [

@@ -22,6 +22,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
 import { Route as SaasLoginRouteImport } from './routes/saas.login'
+import { Route as SaasForgotPasswordRouteImport } from './routes/saas.forgot-password'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
@@ -159,6 +160,11 @@ const SysProjectIdRoute = SysProjectIdRouteImport.update({
 const SaasLoginRoute = SaasLoginRouteImport.update({
   id: '/saas/login',
   path: '/saas/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SaasForgotPasswordRoute = SaasForgotPasswordRouteImport.update({
+  id: '/saas/forgot-password',
+  path: '/saas/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SSlugRoute = SSlugRouteImport.update({
@@ -614,6 +620,7 @@ export interface FileRoutesByFullPath {
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
+  '/saas/forgot-password': typeof SaasForgotPasswordRoute
   '/saas/login': typeof SaasLoginRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
@@ -701,6 +708,7 @@ export interface FileRoutesByTo {
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
+  '/saas/forgot-password': typeof SaasForgotPasswordRoute
   '/saas/login': typeof SaasLoginRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
@@ -791,6 +799,7 @@ export interface FileRoutesById {
   '/auth_/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
+  '/saas/forgot-password': typeof SaasForgotPasswordRoute
   '/saas/login': typeof SaasLoginRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/_authenticated/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
@@ -881,6 +890,7 @@ export interface FileRouteTypes {
     | '/auth/confirm'
     | '/obrigado/$queueId'
     | '/s/$slug'
+    | '/saas/forgot-password'
     | '/saas/login'
     | '/sys/$projectId'
     | '/configuracoes/whatsapp'
@@ -968,6 +978,7 @@ export interface FileRouteTypes {
     | '/auth/confirm'
     | '/obrigado/$queueId'
     | '/s/$slug'
+    | '/saas/forgot-password'
     | '/saas/login'
     | '/sys/$projectId'
     | '/configuracoes/whatsapp'
@@ -1057,6 +1068,7 @@ export interface FileRouteTypes {
     | '/auth_/confirm'
     | '/obrigado/$queueId'
     | '/s/$slug'
+    | '/saas/forgot-password'
     | '/saas/login'
     | '/sys/$projectId'
     | '/_authenticated/configuracoes/whatsapp'
@@ -1118,6 +1130,7 @@ export interface RootRouteChildren {
   AuthConfirmRoute: typeof AuthConfirmRoute
   ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
   SSlugRoute: typeof SSlugRoute
+  SaasForgotPasswordRoute: typeof SaasForgotPasswordRoute
   SaasLoginRoute: typeof SaasLoginRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
@@ -1245,6 +1258,13 @@ declare module '@tanstack/react-router' {
       path: '/saas/login'
       fullPath: '/saas/login'
       preLoaderRoute: typeof SaasLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saas/forgot-password': {
+      id: '/saas/forgot-password'
+      path: '/saas/forgot-password'
+      fullPath: '/saas/forgot-password'
+      preLoaderRoute: typeof SaasForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/s/$slug': {
@@ -1901,6 +1921,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthConfirmRoute: AuthConfirmRoute,
   ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,
   SSlugRoute: SSlugRoute,
+  SaasForgotPasswordRoute: SaasForgotPasswordRoute,
   SaasLoginRoute: SaasLoginRoute,
   SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,

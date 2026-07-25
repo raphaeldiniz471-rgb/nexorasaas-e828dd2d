@@ -32,12 +32,12 @@ export const materializeSaasProject = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: spec } = await supabaseAdmin
       .from("system_specs")
-      .select("spec")
+      .select("manifest")
       .eq("project_id", data.projectId)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    const manifest = (spec?.spec as { database?: DatabaseManifest } | null)?.database ?? null;
+    const manifest = (spec?.manifest as { database?: DatabaseManifest } | null)?.database ?? null;
     if (!manifest) return { ok: false as const, error: "DatabaseManifest ausente para o projeto" };
 
     const versions = await listSchemaVersions(data.projectId);

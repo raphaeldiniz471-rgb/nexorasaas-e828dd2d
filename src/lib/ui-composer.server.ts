@@ -627,13 +627,17 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     // imagens em seções vizinhas, seja qual for a narrativa da arquitetura.
     const full = [hero, ...body, ctaSec];
     if (midImage && full.length >= 5) {
-      const lo = 2; // nunca colado no hero
-      const hi = full.length - 3; // nunca colado no CTA final
-      const mid = hi < lo ? lo : lo + Math.floor(rnd() * (hi - lo + 1));
-      full[mid] = {
-        ...full[mid],
-        props: { ...(full[mid] as { props?: Record<string, unknown> }).props, image: midImage },
-      } as Section;
+      const MIDDLE = ["features", "how-it-works", "benefits"];
+      const cand = full
+        .map((sec, i) => ({ i, k: (sec as { kind: string }).kind }))
+        .filter((x) => x.i >= 2 && x.i <= full.length - 3 && MIDDLE.includes(x.k));
+      const chosen = cand.length ? cand[Math.floor(rnd() * cand.length)].i : -1;
+      if (chosen >= 0) {
+        full[chosen] = {
+          ...full[chosen],
+          props: { ...(full[chosen] as { props?: Record<string, unknown> }).props, image: midImage },
+        } as Section;
+      }
     }
     const bodyRhythm = full.slice(1, -1);
     const ctaFinal = full[full.length - 1];

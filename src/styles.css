@@ -71,37 +71,36 @@
 
 @layer utilities {
   .text-gradient {
-    background: linear-gradient(135deg, #fff 0%, #c4b5fd 40%, #7dd3fc 100%);
+    background: linear-gradient(180deg, #ffffff 0%, #cfd4dc 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
   .glow {
-    box-shadow: 0 0 60px -10px rgba(167, 139, 250, 0.5), 0 0 120px -40px rgba(125, 211, 252, 0.3);
+    box-shadow: 0 0 60px -10px rgba(37, 99, 235, 0.35);
   }
   .glow-sm {
-    box-shadow: 0 0 30px -8px rgba(167, 139, 250, 0.4);
+    box-shadow: 0 0 24px -8px rgba(37, 99, 235, 0.45);
   }
   .bg-grid {
     background-image:
-      linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+      linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
     background-size: 48px 48px;
   }
   .bg-radial-glow {
-    background: radial-gradient(ellipse at top, rgba(139, 92, 246, 0.25), transparent 60%),
-                radial-gradient(ellipse at bottom right, rgba(56, 189, 248, 0.18), transparent 50%);
+    background: radial-gradient(ellipse at top left, rgba(37, 99, 235, 0.14), transparent 55%);
   }
   .card-premium {
-    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+    background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.012));
     border: 1px solid rgba(255,255,255,0.08);
-    backdrop-filter: blur(12px);
   }
   .card-premium:hover {
-    border-color: rgba(167, 139, 250, 0.3);
+    border-color: rgba(37, 99, 235, 0.45);
     transform: translateY(-2px);
   }
   .card-premium { transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+
 
   @keyframes float-up {
     from { opacity: 0; transform: translateY(24px); }

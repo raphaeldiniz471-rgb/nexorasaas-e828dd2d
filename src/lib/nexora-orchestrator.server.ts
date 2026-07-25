@@ -108,6 +108,7 @@ const AGENT_TO_STAGE: Record<string, BrainStage> = {
   adapter_authority: "master_compliance",
   rollback_authority: "master_compliance",
   api_route_runtime_authority: "master_compliance",
+  tenant_isolation: "master_compliance",
   backend: "backend",
   frontend_engine: "frontend",
   frontend: "ux",

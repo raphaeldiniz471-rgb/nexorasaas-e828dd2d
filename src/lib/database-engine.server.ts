@@ -432,6 +432,7 @@ function buildIntegrationTables(integrations: string[]): DbTable[] {
       purpose: `Configuração e histórico da integração ${i}`,
       columns: [
         { name: "id", type: "uuid", nullable: false, default: "gen_random_uuid()" },
+        { name: "tenant_id", type: "uuid", nullable: false, references: { table: "organizations", column: "id", onDelete: "cascade" } },
         { name: "owner_id", type: "uuid", nullable: false, references: { table: "auth.users", column: "id", onDelete: "cascade" } },
         { name: "token", type: "text", nullable: true },
         { name: "config", type: "jsonb", nullable: false, default: "'{}'::jsonb" },
@@ -445,16 +446,18 @@ function buildIntegrationTables(integrations: string[]): DbTable[] {
       primaryKey: ["id"],
       foreignKeys: [{ column: "owner_id", ref: "auth.users(id)", onDelete: "cascade" }],
       indexes: [
+        { name: `${name}_tenant_idx`, columns: ["tenant_id"] },
         { name: `${name}_owner_idx`, columns: ["owner_id"] },
-        { name: `${name}_status_idx`, columns: ["owner_id", "status"] },
+        { name: `${name}_status_idx`, columns: ["tenant_id", "status"] },
       ],
       checks: [],
-      uniques: [["owner_id"]],
+      uniques: [["tenant_id", "owner_id"]],
       rlsEnabled: true,
       policies: [
         {
-          name: `${name}_owner_all`, command: "ALL", role: "authenticated",
-          using: "owner_id = auth.uid()", withCheck: "owner_id = auth.uid()",
+          name: `${name}_tenant_all`, command: "ALL", role: "authenticated",
+          using: "tenant_id in (select id from public.organizations where owner_id = auth.uid()) or tenant_id in (select organization_id from public.organization_members where user_id = auth.uid())",
+          withCheck: "(tenant_id in (select id from public.organizations where owner_id = auth.uid()) or tenant_id in (select organization_id from public.organization_members where user_id = auth.uid())) and owner_id = auth.uid()",
         },
       ],
       grants: [

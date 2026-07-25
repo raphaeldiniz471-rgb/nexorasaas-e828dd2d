@@ -148,7 +148,30 @@ export type RuntimeContext = {
   entity?: string;
   moduleId?: string;
   payload?: Record<string, unknown>;
+  // C1 — Multi-Tenant Authority. Preenchidos pelos consumidores; validados
+  // por `assertRuntimeTenantContext` antes de qualquer efeito colateral.
+  projectId?: string;
+  tenantId?: string;
+  organizationId?: string;
+  userId?: string;
+  permissions?: string[];
 };
+
+export class MissingRuntimeTenantContextError extends Error {
+  readonly code = "MISSING_RUNTIME_TENANT_CONTEXT";
+  constructor(reason: string) {
+    super(`MISSING_RUNTIME_TENANT_CONTEXT: ${reason}`);
+  }
+}
+
+export function assertRuntimeTenantContext(ctx: RuntimeContext | undefined): void {
+  if (!ctx) throw new MissingRuntimeTenantContextError("context ausente");
+  if (!ctx.projectId) throw new MissingRuntimeTenantContextError("projectId ausente");
+  const tenant = ctx.tenantId ?? ctx.organizationId;
+  if (!tenant) throw new MissingRuntimeTenantContextError("tenantId/organizationId ausente");
+  if (!ctx.userId) throw new MissingRuntimeTenantContextError("userId ausente");
+}
+
 
 export type BusinessRuntime = {
   signature: string;

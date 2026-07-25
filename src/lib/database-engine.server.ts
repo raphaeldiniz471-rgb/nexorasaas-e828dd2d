@@ -204,17 +204,22 @@ function buildTable(
   const primaryRole = roles[0] ?? "admin";
   const columns: DbColumn[] = [];
 
-  // Colunas base (sempre) — id, owner_id (multi-tenant), created_at, updated_at.
+  // Colunas base (sempre) — id, tenant_id (C1), owner_id, created_at, updated_at.
   columns.push({ name: "id", type: "uuid", nullable: false, default: "gen_random_uuid()" });
+  columns.push({
+    name: "tenant_id", type: "uuid", nullable: false,
+    references: { table: "organizations", column: "id", onDelete: "cascade" },
+  });
   columns.push({
     name: "owner_id", type: "uuid", nullable: false,
     references: { table: "auth.users", column: "id", onDelete: "cascade" },
   });
 
+
   // Colunas específicas derivadas da entidade do Architect.
   const baseFields = entity?.fields ?? ["payload"];
   for (const f of baseFields) {
-    if (["id", "created_at", "updated_at", "owner_id"].includes(f)) continue;
+    if (["id", "created_at", "updated_at", "owner_id", "tenant_id"].includes(f)) continue;
     const type = inferColumnType(f);
     columns.push({
       name: f,
@@ -240,16 +245,19 @@ function buildTable(
 
   // Índices inteligentes.
   const indexes: DbIndex[] = [
+    { name: `${tableName}_tenant_idx`, columns: ["tenant_id"] },
+    { name: `${tableName}_tenant_owner_idx`, columns: ["tenant_id", "owner_id"] },
     { name: `${tableName}_owner_idx`, columns: ["owner_id"] },
     { name: `${tableName}_created_idx`, columns: ["created_at"] },
-    { name: `${tableName}_active_idx`, columns: ["owner_id"], where: "deleted_at is null" },
+    { name: `${tableName}_active_idx`, columns: ["tenant_id"], where: "deleted_at is null" },
   ];
-  if (stateCol) indexes.push({ name: `${tableName}_status_idx`, columns: ["owner_id", "status"] });
+  if (stateCol) indexes.push({ name: `${tableName}_status_idx`, columns: ["tenant_id", "status"] });
   for (const c of columns) {
-    if (c.references && c.name !== "owner_id") {
+    if (c.references && !["owner_id", "tenant_id"].includes(c.name)) {
       indexes.push({ name: `${tableName}_${c.name}_idx`, columns: [c.name] });
     }
   }
+
 
   // Constraints (checks) do Business Rules — cada regra vira comentário rastreável.
   const checks: string[] = [];
@@ -262,20 +270,22 @@ function buildTable(
   if (refCols.length === 1) uniques.push(["owner_id", refCols[0]]);
 
   // RLS + Policies.
+  // RLS + Policies — C1: isolamento por tenant é a primeira barreira.
+  const tenantScope = "tenant_id in (select id from public.organizations where owner_id = auth.uid()) or tenant_id in (select organization_id from public.organization_members where user_id = auth.uid())";
   const policies: DbPolicy[] = [
     {
-      name: `${tableName}_owner_select`, command: "SELECT", role: "authenticated",
-      using: "owner_id = auth.uid() and deleted_at is null",
+      name: `${tableName}_tenant_select`, command: "SELECT", role: "authenticated",
+      using: `(${tenantScope}) and deleted_at is null`,
     },
     {
-      name: `${tableName}_owner_write`, command: "ALL", role: "authenticated",
-      using: "owner_id = auth.uid()",
-      withCheck: "owner_id = auth.uid()",
+      name: `${tableName}_tenant_write`, command: "ALL", role: "authenticated",
+      using: `(${tenantScope})`,
+      withCheck: `(${tenantScope}) and owner_id = auth.uid()`,
     },
     {
       name: `${tableName}_${slug(primaryRole)}_admin`, command: "ALL", role: "authenticated",
-      using: `public.has_role(auth.uid(), '${primaryRole}'::app_role)`,
-      withCheck: `public.has_role(auth.uid(), '${primaryRole}'::app_role)`,
+      using: `public.has_role(auth.uid(), '${primaryRole}'::app_role) and (${tenantScope})`,
+      withCheck: `public.has_role(auth.uid(), '${primaryRole}'::app_role) and (${tenantScope})`,
     },
   ];
 
@@ -283,6 +293,7 @@ function buildTable(
     `GRANT SELECT, INSERT, UPDATE, DELETE ON public.${tableName} TO authenticated;`,
     `GRANT ALL ON public.${tableName} TO service_role;`,
   ];
+
 
   // Triggers padrão: updated_at + auditoria + evento (quando houver events no manifest).
   const triggers: DbTrigger[] = [

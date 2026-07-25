@@ -72,6 +72,7 @@ export type SaasAgentName =
   | "business_runtime_trace"
   | "runtime_cache_invalidation"
   | "runtime_cache_consistency"
+  | "tenant_isolation"
   | "adapter_authority"
   | "rollback_authority"
   | "api_route_runtime_authority"
@@ -730,6 +731,40 @@ export async function runSaasPipeline(
   } catch (e) {
     reports.push({ agent: "runtime_cache_consistency", ok: false, notes: [`cache_consistency_gate_failed: ${(e as Error).message}`] });
   }
+
+  // C1 — Tenant Isolation Gate (multi-tenant obrigatório).
+  try {
+    const { auditTenantIsolation } = await import("./tenant-isolation-gate.server");
+    const ti = auditTenantIsolation(specIn);
+    (specIn as { tenantIsolation?: unknown }).tenantIsolation = ti;
+    reports.push({
+      agent: "tenant_isolation",
+      ok: ti.ok,
+      notes: [
+        `scanned=${ti.scanned}`,
+        `findings=${ti.findings.length}`,
+        ...ti.findings.slice(0, 6).map((f) => `${f.code} @ ${f.file}: ${f.evidence}`),
+        ...ti.errors,
+      ],
+      meta: ti,
+    });
+    if (!ti.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "TENANT_ISOLATION_VIOLATION",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: ti.findings.map((f) => `${f.code}:${f.file}`) },
+      };
+    }
+  } catch (e) {
+    reports.push({ agent: "tenant_isolation", ok: false, notes: [`tenant_isolation_gate_failed: ${(e as Error).message}`] });
+  }
+
+
 
 
   // B6.2 — Adapter Authority Enforcement.

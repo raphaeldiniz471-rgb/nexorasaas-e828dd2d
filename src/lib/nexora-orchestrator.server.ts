@@ -72,6 +72,7 @@ export type MasterComplianceCheck = {
     | "adapter_authority"
     | "rollback_authority"
     | "api_route_runtime_authority"
+    | "tenant_isolation"
     | "production_ready";
   label: string;
   ok: boolean;
@@ -107,6 +108,7 @@ const AGENT_TO_STAGE: Record<string, BrainStage> = {
   adapter_authority: "master_compliance",
   rollback_authority: "master_compliance",
   api_route_runtime_authority: "master_compliance",
+  tenant_isolation: "master_compliance",
   backend: "backend",
   frontend_engine: "frontend",
   frontend: "ux",
@@ -214,7 +216,9 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const rollbackAuthOk = rollbackAuth ? rollbackAuth.ok !== false : true;
   const apiRouteAuth = (spec as { apiRouteRuntimeAuthority?: { ok?: boolean; findings?: Array<{ code: string; file: string }> } }).apiRouteRuntimeAuthority;
   const apiRouteAuthOk = apiRouteAuth ? apiRouteAuth.ok !== false : true;
-  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && cacheConsOk && adapterAuthOk && rollbackAuthOk && apiRouteAuthOk;
+  const tenantIso = (spec as { tenantIsolation?: { ok?: boolean; findings?: Array<{ code: string; file: string; evidence: string }> } }).tenantIsolation;
+  const tenantIsoOk = tenantIso ? tenantIso.ok !== false : true;
+  const productionOk = outcome.status === "APPROVED" && zeroFakeOk && roleExpOk && dbSingleOk && authorityOk && factoryOk && consumersOk && traceOk && cacheInvOk && cacheConsOk && adapterAuthOk && rollbackAuthOk && apiRouteAuthOk && tenantIsoOk;
 
 
 
@@ -239,7 +243,8 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
     { key: "adapter_authority", label: "Adapter Authority Enforcement (B6.2)", ok: adapterAuthOk, reason: adapterAuthOk ? undefined : (adapterAuth?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "adapter_authority_gate reprovado") },
     { key: "rollback_authority", label: "Rollback & Compensation Authority (B6.3)", ok: rollbackAuthOk, reason: rollbackAuthOk ? undefined : (rollbackAuth?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "rollback_authority_gate reprovado") },
     { key: "api_route_runtime_authority", label: "API Route / Worker Runtime Authority (B6.4)", ok: apiRouteAuthOk, reason: apiRouteAuthOk ? undefined : (apiRouteAuth?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "api_route_runtime_authority_gate reprovado") },
-    { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? (!zeroFakeOk ? fakeData.message : !dbSingleOk ? "database_single_source violado" : !authorityOk ? "business_runtime_authority violado" : !factoryOk ? "business_runtime_factory violado" : !consumersOk ? "business_runtime_consumers violado" : !traceOk ? "business_runtime_trace violado" : !cacheInvOk ? "runtime_cache_invalidation violado" : !cacheConsOk ? "runtime_cache_consistency violado" : !adapterAuthOk ? "adapter_authority violado" : !rollbackAuthOk ? "rollback_authority violado" : !apiRouteAuthOk ? "api_route_runtime_authority violado" : !roleExpOk ? "role_experience reprovado" : "pipeline bloqueado")) },
+    { key: "tenant_isolation", label: "Multi-Tenant Isolation (C1)", ok: tenantIsoOk, reason: tenantIsoOk ? undefined : (tenantIso?.findings?.slice(0, 3).map((f) => `${f.code}@${f.file}`).join(" | ") ?? "tenant_isolation_gate reprovado") },
+    { key: "production_ready", label: "Pronto para produção", ok: productionOk, reason: productionOk ? undefined : (outcome.errorCode ?? (!zeroFakeOk ? fakeData.message : !dbSingleOk ? "database_single_source violado" : !authorityOk ? "business_runtime_authority violado" : !factoryOk ? "business_runtime_factory violado" : !consumersOk ? "business_runtime_consumers violado" : !traceOk ? "business_runtime_trace violado" : !cacheInvOk ? "runtime_cache_invalidation violado" : !cacheConsOk ? "runtime_cache_consistency violado" : !adapterAuthOk ? "adapter_authority violado" : !rollbackAuthOk ? "rollback_authority violado" : !apiRouteAuthOk ? "api_route_runtime_authority violado" : !tenantIsoOk ? "tenant_isolation violado" : !roleExpOk ? "role_experience reprovado" : "pipeline bloqueado")) },
   ];
 }
 

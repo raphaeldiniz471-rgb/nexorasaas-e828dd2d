@@ -408,7 +408,7 @@ export function createBusinessRuntime(spec: SpecLike): BusinessRuntime {
     const __startedAt = Date.now();
     if (!matched.length) {
       const e = empty(ctx);
-      return { ...e, effect: fallbackEffect, executionMetrics: { ...e.executionMetrics, success: fallbackEffect !== "deny" } };
+      return { ...e, effect: fallbackEffect };
     }
     const actions: ExecutableAction[] = [];
     const transitions: RuntimeDecision["transitions"] = [];

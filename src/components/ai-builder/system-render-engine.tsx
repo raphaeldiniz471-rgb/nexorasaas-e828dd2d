@@ -765,7 +765,7 @@ useEffect(() => {
           />
         }
         rendererProps={{
-          entities, records, flows, states, permissions,
+          entities, records, flows, states, permissions, projectName,
           primary, accent, query, setQuery, page, setPage, busyId,
           onEdit: (rec: Rec, ent: string) => { if (!readOnly) setEditing({ rec, entity: ent }); },
           onCreate: (ent: string) => { if (!readOnly) setEditing({ entity: ent }); },
@@ -834,7 +834,7 @@ useEffect(() => {
             </div>
           }
           rendererProps={{
-            entities, records, flows, states, permissions,
+            entities, records, flows, states, permissions, projectName,
             primary, accent, query, setQuery, page, setPage, busyId,
             onEdit: () => {}, onCreate: () => setAuthMode("signup"),
             onDelete: async () => {}, onTransition: async () => {},
@@ -1025,6 +1025,7 @@ useEffect(() => {
               <SectionRenderer
                 key={`${currentPage?.slug}-${i}`}
                 section={sec}
+                projectName={projectName}
                 entities={entities}
                 records={records}
                 flows={flows}
@@ -1609,6 +1610,7 @@ type RendererProps = {
   onCreate: (entity: string) => void;
   onDelete: (rec: Rec) => void;
   onTransition: (rec: Rec, trigger: string) => void;
+  projectName?: string;
 };
 
 function SectionRenderer(p: RendererProps) {
@@ -1628,7 +1630,7 @@ function SectionRenderer(p: RendererProps) {
     return <PageHeader section={section} entity={linkedEntity} onCreate={p.onCreate} primary={p.primary} />;
   if (kind === "pagination") return null;
   if (kind === "auth-split")
-    return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
+    return <AuthScreen section={section} primary={p.primary} projectName={p.projectName || "sua conta"} />;
   // `filters` NUNCA é banner de landing — sempre controles de dados CRUD.
   if (kind === "filters")
     return <FiltersBlock section={section} entity={linkedEntity ?? p.entities[0]} records={p.records} query={p.query} setQuery={p.setQuery} primary={p.primary} />;

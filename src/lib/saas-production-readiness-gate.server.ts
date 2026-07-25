@@ -17,7 +17,9 @@ export type ProductionReadinessCode =
   | "MISSING_HEALTH_CHECK"
   | "MISSING_RELEASE_TRACKING"
   | "UNTRACKED_ERROR_LOGGING"
-  | "MISSING_TENANT_SCOPE_IN_LOGS";
+  | "MISSING_TENANT_SCOPE_IN_LOGS"
+  | "MISSING_AUTH_INTEGRITY_GATE"
+  | "AUTH_REDIRECT_TO_PROTECTED_ROUTE";
 
 export type ProductionReadinessFinding = {
   code: ProductionReadinessCode;

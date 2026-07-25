@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
+import { ensureAccountIdentity } from "@/lib/auth-identity.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,10 +27,11 @@ function AuthPage() {
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
 
   useEffect(() => {
     let navigated = false;
-    const go = (session: import("@supabase/supabase-js").Session | null) => {
+    const go = async (session: import("@supabase/supabase-js").Session | null) => {
       if (!session || navigated) return;
       navigated = true;
       const mustChange = (session.user.user_metadata as { must_change_password?: boolean } | null)?.must_change_password;
@@ -38,39 +40,87 @@ function AuthPage() {
         navigate({ to: "/perfil", search: { force_password: 1 } as never });
         return;
       }
-      const email = (session.user.email ?? "").toLowerCase();
-      const isKnownOwner = email === "raphaeldiniz471@gmail.com";
-      // Navigate immediately for snappier UX; verify owner role in background.
-      navigate({ to: isKnownOwner ? "/owner-core" : "/dashboard" });
-      if (!isKnownOwner) {
-        supabase.from("user_roles").select("role").eq("user_id", session.user.id).eq("role", "owner").maybeSingle()
-          .then(({ data }) => { if (data) navigate({ to: "/owner-core" }); });
+      // 1) identidade (profile/tenant/owner) garantida antes de liberar a área logada
+      try {
+        await ensureAccountIdentity();
+      } catch {
+        /* reconciliação ocorre no próximo acesso */
       }
+      // 2) role resolvido ANTES de navegar — evita redirecionamento duplo
+      const { data: ownerRole } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", session.user.id)
+        .eq("role", "owner")
+        .maybeSingle();
+      navigate({ to: ownerRole ? "/owner-core" : "/dashboard", replace: true });
     };
-    supabase.auth.getSession().then(({ data }) => go(data.session)).catch(() => {});
+    supabase.auth.getSession().then(({ data }) => void go(data.session)).catch(() => {});
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" || event === "INITIAL_SESSION") go(session);
+      if (event === "SIGNED_IN" || event === "INITIAL_SESSION") void go(session);
     });
     return () => subscription.unsubscribe();
   }, [navigate]);
 
 
+  const confirmRedirect = () =>
+    typeof window !== "undefined" ? `${window.location.origin}/auth/confirm` : undefined;
+
+  const friendlyAuthError = (msg: string) => {
+    const lower = msg.toLowerCase();
+    if (lower.includes("invalid login") || lower.includes("invalid credentials")) return "E-mail ou senha incorretos.";
+    if (lower.includes("email not confirmed")) return "Sua conta ainda não foi confirmada. Reenvie o e-mail de confirmação abaixo.";
+    if (lower.includes("already registered") || lower.includes("already been registered")) return "Este e-mail já está cadastrado. Faça login ou recupere a senha.";
+    if (lower.includes("rate limit") || lower.includes("too many") || lower.includes("over_email_send")) return "Limite de envios atingido. Aguarde alguns minutos e tente novamente.";
+    if (lower.includes("smtp") || lower.includes("error sending") || lower.includes("mail")) return "Falha no envio do e-mail de confirmação. Tente novamente em instantes.";
+    if (lower.includes("password should be")) return "Senha muito curta. Use pelo menos 6 caracteres.";
+    return msg;
+  };
+
+  const handleResendConfirmation = async () => {
+    if (!email) {
+      toast.error("Informe seu e-mail para reenviar a confirmação.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: confirmRedirect() },
+      });
+      if (error) throw error;
+      toast.success("Novo e-mail de confirmação enviado.", { description: "Verifique a caixa de entrada e o spam." });
+    } catch (err) {
+      toast.error(friendlyAuthError(err instanceof Error ? err.message : "Erro inesperado"));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/dashboard`,
+            emailRedirectTo: confirmRedirect(),
             data: { full_name: fullName },
           },
         });
         if (error) throw error;
-        toast.success("Conta criada! Verifique seu email para confirmar.");
+        if (data.user && (data.user.identities?.length ?? 0) === 0) {
+          toast.error("Este e-mail já está cadastrado. Faça login ou recupere a senha.");
+          setMode("login");
+          return;
+        }
+        setAwaitingConfirmation(true);
+        toast.success("Conta criada! Confirme seu e-mail para entrar.", {
+          description: "Enviamos um link de confirmação. Verifique também o spam.",
+        });
       } else if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/reset-password`,
@@ -82,19 +132,14 @@ function AuthPage() {
         setMode("login");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        if (error) {
+          if (error.message.toLowerCase().includes("email not confirmed")) setAwaitingConfirmation(true);
+          throw error;
+        }
         toast.success("Bem-vindo de volta!");
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Erro inesperado";
-      const lower = msg.toLowerCase();
-      let friendly = msg;
-      if (lower.includes("invalid login") || lower.includes("invalid credentials")) friendly = "E-mail ou senha incorretos.";
-      else if (lower.includes("email not confirmed")) friendly = "Confirme seu e-mail antes de entrar.";
-      else if (lower.includes("user already registered")) friendly = "Este e-mail já está cadastrado. Faça login.";
-      else if (lower.includes("rate limit") || lower.includes("too many")) friendly = "Muitas tentativas. Aguarde alguns minutos.";
-      else if (lower.includes("password should be")) friendly = "Senha muito curta. Use pelo menos 6 caracteres.";
-      toast.error(friendly);
+      toast.error(friendlyAuthError(err instanceof Error ? err.message : "Erro inesperado"));
     } finally {
       setLoading(false);
     }
@@ -204,6 +249,25 @@ function AuthPage() {
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <>{mode === "login" ? "Entrar" : mode === "signup" ? "Criar conta" : "Enviar link"} <ArrowRight className="h-4 w-4" /></>}
             </Button>
           </form>
+
+          {awaitingConfirmation && mode !== "forgot" && (
+            <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4 text-sm">
+              <p className="text-muted-foreground">
+                Confirmação pendente para <span className="text-foreground">{email || "seu e-mail"}</span>. Não recebeu?
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={loading}
+                onClick={handleResendConfirmation}
+                className="mt-3 w-full border-white/10 bg-transparent"
+              >
+                Reenviar e-mail de confirmação
+              </Button>
+            </div>
+          )}
+
+
 
           <p className="mt-6 text-center text-sm text-muted-foreground">
             {mode === "forgot" ? (

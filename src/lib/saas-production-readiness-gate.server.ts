@@ -17,7 +17,9 @@ export type ProductionReadinessCode =
   | "MISSING_HEALTH_CHECK"
   | "MISSING_RELEASE_TRACKING"
   | "UNTRACKED_ERROR_LOGGING"
-  | "MISSING_TENANT_SCOPE_IN_LOGS";
+  | "MISSING_TENANT_SCOPE_IN_LOGS"
+  | "MISSING_AUTH_INTEGRITY_GATE"
+  | "AUTH_REDIRECT_TO_PROTECTED_ROUTE";
 
 export type ProductionReadinessFinding = {
   code: ProductionReadinessCode;
@@ -118,6 +120,29 @@ export function auditSaasProductionReadiness(): ProductionReadinessAudit {
       if (/console\.(error|warn)\s*\(/.test(line) && !/eslint-disable|@ops-allow/.test(line)) {
         findings.push({
           code: "UNTRACKED_ERROR_LOGGING",
+          file,
+          evidence: `L${i + 1}: ${line.trim().slice(0, 140)}`,
+        });
+      }
+    });
+  }
+
+  // 3) AUTH — gate de integridade presente e nenhum redirect de auth para rota protegida.
+  const authGate = sources["src/lib/auth-integrity-gate.server.ts"];
+  if (!authGate || !/export async function auditAuthIdentity/.test(authGate)) {
+    findings.push({
+      code: "MISSING_AUTH_INTEGRITY_GATE",
+      file: "src/lib/auth-integrity-gate.server.ts",
+      evidence: "auditAuthIdentity() ausente",
+    });
+  }
+  for (const file of files) {
+    if (!/^src\/routes\/.*auth.*\.tsx$/.test(file)) continue;
+    const src = sources[file] ?? "";
+    src.split("\n").forEach((line, i) => {
+      if (/emailRedirectTo[^\n]*\/(dashboard|owner-core|perfil|_authenticated)/.test(line)) {
+        findings.push({
+          code: "AUTH_REDIRECT_TO_PROTECTED_ROUTE",
           file,
           evidence: `L${i + 1}: ${line.trim().slice(0, 140)}`,
         });

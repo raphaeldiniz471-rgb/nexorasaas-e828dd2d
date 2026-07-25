@@ -664,7 +664,7 @@ export function buildDatabaseManifest(
   return {
     origin: "master_document",
     multiTenant: true,
-    tenantColumn: "owner_id",
+    tenantColumn: "tenant_id",
     tables: allTables,
     relations,
     indexes: allTables.reduce((n, t) => n + t.indexes.length, 0),

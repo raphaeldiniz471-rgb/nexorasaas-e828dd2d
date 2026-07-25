@@ -726,7 +726,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const coreBudget = 1 + Math.floor(rnd() * 3); // 1..3 dos 4 restantes
     const keptCore = new Set([valueAnchor, commercialAnchor, ...shuffled(optionalCore, rnd).slice(0, coreBudget)]);
 
-    const EXTRA_POOL = ["metrics", "gallery", "integrations", "timeline", "cta"];
+    const EXTRA_POOL = ["metrics", "gallery", "integrations", "timeline", "cta", "stats", "cards", "media", "map"];
     const extraBudget = 2 + Math.floor(rnd() * 3); // 2..4 blocos extras
     const keptExtras = new Set(shuffled(EXTRA_POOL, rnd).slice(0, extraBudget));
 

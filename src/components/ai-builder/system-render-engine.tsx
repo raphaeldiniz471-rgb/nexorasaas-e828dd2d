@@ -1462,6 +1462,135 @@ export function validateManifestSections(sections: Array<{ kind?: string }>): st
   return bad;
 }
 
+/* ============================================================
+ * AuthScreen — tela real de Login / Cadastro / Recuperação.
+ * Substitui o antigo fallback (HeroBlock + FormBlock stub), que fazia a
+ * página de login parecer um banner de landing com um card solto.
+ * ==========================================================*/
+function AuthScreen({ section, primary, projectName }: { section: Section; primary: string; projectName: string }) {
+  const props = (section.props ?? {}) as { variant?: string; slug?: string; subtitle?: string };
+  const raw = `${props.variant ?? props.slug ?? section.title ?? ""}`.toLowerCase();
+  const variant: "login" | "signup" | "reset" =
+    /recuper|reset|senha|forgot/.test(raw) ? "reset" : /cadast|signup|criar|registr/.test(raw) ? "signup" : "login";
+
+  const copy = {
+    login: { title: "Entrar na sua conta", sub: `Acesse o painel do ${projectName}.`, cta: "Entrar" },
+    signup: { title: "Criar sua conta", sub: `Comece a usar o ${projectName} em poucos minutos.`, cta: "Criar conta" },
+    reset: { title: "Recuperar senha", sub: "Enviaremos um link de redefinição para o seu e-mail.", cta: "Enviar link" },
+  }[variant];
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [touched, setTouched] = useState(false);
+  const [sent, setSent] = useState(false);
+  const emailError = touched && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Informe um e-mail válido." : "";
+  const passError = touched && variant !== "reset" && password.length < 6 ? "Mínimo de 6 caracteres." : "";
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setTouched(true);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+    if (variant !== "reset" && password.length < 6) return;
+    setSent(true);
+    toast.success(variant === "reset" ? "Link de recuperação enviado" : variant === "signup" ? "Conta criada" : "Login realizado");
+  };
+
+  return (
+    <div className="grid min-h-[70vh] w-full overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-2">
+      {/* Painel de marca — prova social e contexto, não banner decorativo */}
+      <aside className="relative hidden flex-col justify-between p-10 lg:flex" style={{ background: `linear-gradient(160deg, ${primary}22, transparent 70%)` }}>
+        <div className="flex items-center gap-2">
+          <div className="grid h-9 w-9 place-items-center rounded-xl text-sm font-bold" style={{ background: primary, color: onColor(primary) }}>
+            {projectName.slice(0, 1).toUpperCase()}
+          </div>
+          <span className="text-sm font-semibold text-foreground">{projectName}</span>
+        </div>
+        <div className="max-w-sm">
+          <p className="text-2xl font-semibold leading-snug tracking-tight text-foreground">
+            Tudo o que sua operação precisa em um único painel.
+          </p>
+          <ul className="mt-6 space-y-3 text-sm text-muted-foreground">
+            {["Dados centralizados e seguros", "Fluxos operacionais automatizados", "Relatórios em tempo real"].map((t) => (
+              <li key={t} className="flex items-center gap-2">
+                <Check className="h-4 w-4" style={{ color: primary }} />
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <ShieldCheck className="h-4 w-4" /> Conexão protegida
+        </div>
+      </aside>
+
+      <div className="flex items-center justify-center p-6 sm:p-10">
+        <div className="w-full max-w-sm">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{copy.title}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">{props.subtitle || copy.sub}</p>
+
+          {sent ? (
+            <div className="mt-6 rounded-xl border border-border bg-muted/40 p-4 text-sm text-foreground" role="status">
+              {variant === "reset" ? "Verifique seu e-mail para redefinir a senha." : "Redirecionando para o painel..."}
+            </div>
+          ) : null}
+
+          <form className="mt-6 space-y-4" onSubmit={submit} noValidate>
+            {variant === "signup" ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="auth-name">Nome completo</Label>
+                <Input id="auth-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Como devemos te chamar" />
+              </div>
+            ) : null}
+
+            <div className="space-y-1.5">
+              <Label htmlFor="auth-email">E-mail</Label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="auth-email" type="email" inputMode="email" autoComplete="email" className="pl-9"
+                  value={email} onChange={(e) => setEmail(e.target.value)}
+                  aria-invalid={!!emailError} aria-describedby={emailError ? "auth-email-err" : undefined}
+                  placeholder="voce@empresa.com"
+                />
+              </div>
+              {emailError ? <p id="auth-email-err" className="text-xs text-destructive">{emailError}</p> : null}
+            </div>
+
+            {variant !== "reset" ? (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="auth-pass">Senha</Label>
+                  {variant === "login" ? <a href="/recuperar-senha" className="text-xs text-muted-foreground underline-offset-4 hover:underline">Esqueci minha senha</a> : null}
+                </div>
+                <div className="relative">
+                  <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="auth-pass" type="password" autoComplete={variant === "signup" ? "new-password" : "current-password"} className="pl-9"
+                    value={password} onChange={(e) => setPassword(e.target.value)}
+                    aria-invalid={!!passError} aria-describedby={passError ? "auth-pass-err" : undefined}
+                    placeholder="••••••••"
+                  />
+                </div>
+                {passError ? <p id="auth-pass-err" className="text-xs text-destructive">{passError}</p> : null}
+              </div>
+            ) : null}
+
+            <Button type="submit" className={`h-11 w-full ${INTERACTIVE}`} style={{ background: primary, color: onColor(primary) }}>
+              {copy.cta}
+            </Button>
+          </form>
+
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            {variant === "login" ? (<>Ainda não tem conta? <a href="/signup" className="font-medium text-foreground underline-offset-4 hover:underline">Criar conta</a></>) : (<>Já tem conta? <a href="/login" className="font-medium text-foreground underline-offset-4 hover:underline">Entrar</a></>)}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
 type RendererProps = {
   section: Section;
   entities: Entity[];

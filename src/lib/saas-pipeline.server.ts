@@ -1026,6 +1026,47 @@ export async function runSaasPipeline(
     }
   }
 
+  // DATABASE INTELLIGENCE ENGINE 2.0 + SCHEMA REASONING LAYER — transforma a
+  // lógica operacional em arquitetura de dados (tabelas, relacionamentos,
+  // constraints, índices, RLS multi-tenant) ANTES do Database Manifest.
+  if (businessRuntimeManifest) {
+    const schemaManifest = buildSchemaManifest(
+      businessRuntimeManifest,
+      ((specIn as { productBlueprint?: unknown }).productBlueprint as ProductBlueprintManifest | null) ?? null,
+      architecture,
+    );
+    const schemaAudit = auditDatabaseSchema(schemaManifest, businessRuntimeManifest);
+    (specIn as { schema?: unknown }).schema = schemaManifest;
+    (specIn as { schemaAudit?: unknown }).schemaAudit = schemaAudit;
+    console.log(
+      `[database-intelligence] tabelas=${schemaManifest?.tables.length ?? 0} colunas=${schemaManifest?.columns.length ?? 0} relacionamentos=${schemaManifest?.relationships.length ?? 0} constraints=${schemaManifest?.constraints.length ?? 0} índices=${schemaManifest?.indexes.length ?? 0} policies=${schemaManifest?.policies.length ?? 0} migrações=${schemaManifest?.migrations.length ?? 0} decisões=${schemaManifest?.reasoningHistory.length ?? 0} checks=${Object.entries(schemaAudit.checks).map(([k, v]) => `${k}:${v ? "ok" : "fail"}`).join(",")}`,
+    );
+    reports.push({
+      agent: "database_intelligence" as SaasAgentName,
+      ok: schemaAudit.ok,
+      notes: [
+        `tabelas=${(schemaManifest?.tables ?? []).map((t) => t.name).join(",") || "-"}`,
+        `relacionamentos=${schemaManifest?.relationships.length ?? 0} constraints=${schemaManifest?.constraints.length ?? 0} índices=${schemaManifest?.indexes.length ?? 0} triggers=${schemaManifest?.triggers.length ?? 0} policies=${schemaManifest?.policies.length ?? 0}`,
+        `signature=${schemaManifest?.signature ?? "-"}`,
+        ...schemaAudit.errors.slice(0, 6),
+        ...schemaAudit.warnings.slice(0, 3),
+      ],
+      meta: { audit: schemaAudit, schema: schemaManifest } as unknown as Record<string, unknown>,
+    });
+    if (!schemaAudit.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "DATABASE_SCHEMA_INVALID",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: schemaAudit.errors },
+      };
+    }
+  }
+
   // Intelligent Database Engine — projeta o banco COMPLETO (tabelas,
   // relacionamentos, índices, RLS, policies, grants, triggers, histórico,
   // integrações, migrações e plano de escalabilidade) 100% derivado do MD.

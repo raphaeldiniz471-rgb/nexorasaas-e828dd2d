@@ -25,6 +25,7 @@ import { runProductReasoning, auditProductBlueprint } from "./product-reasoning-
 import type { ProductBlueprintManifest } from "./product-blueprint.manifest";
 import { buildBusinessRuntimeManifest, auditBusinessRuntime } from "./business-runtime-intelligence-engine.server";
 import type { BusinessRuntimeManifest } from "./business-runtime.manifest";
+import { buildSchemaManifest, auditDatabaseSchema } from "./database-intelligence-engine.server";
 
 import { auditSaaSLayers } from "./project-saas-layers-auditor";
 import { auditSaaSPresentationPage } from "./project-saas-presentation-page-auditor";

@@ -2,8 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import type { FeedbackSignals, SaasHealthManifest, EvolutionCycleResult } from "@/lib/saas-health.manifest";
 
-type Ctx = { supabase: ReturnType<typeof Object> } & Record<string, unknown>;
-
 async function resolveOrganization(
   supabase: { from: (t: string) => any },
   projectId: string,

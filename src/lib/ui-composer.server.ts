@@ -529,7 +529,96 @@ function listPt(items: string[], max = 3): string {
   return `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`;
 }
 
-function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null, seed = "", frontendDashboard?: FrontendDashboardManifest | null, modules?: Array<{ name: string; label?: string; entities?: string[] }>, brief?: LandingBrief | null): Section[] {
+/**
+ * LANDING DIRIGIDA POR INTENÇÃO — seções, ordem, títulos e itens vêm do
+ * Documento Mestre (via `landingPlan`). Nada de pool de frases nem de sorteio
+ * de blocos: cada seção existe porque há evidência funcional (`why`).
+ */
+function landingFromIntent(
+  intent: ProjectIntent, page: BlueprintPage, slug: string,
+  category: string, entities: string[], niche: NicheBlueprint | null | undefined, seed: string,
+): Section[] {
+  const images = pickNicheImages(niche?.slug ?? niche?.label ?? intent.niche ?? category, seed);
+  const cta = ctaCopy(intent);
+  const decision = decideArchitecture({
+    niche: niche?.slug ?? intent.niche, label: intent.name || niche?.label, entities,
+    positioning: `${intent.goal} ${intent.problem} ${intent.audience}`.trim(),
+    seed: `${seed}|${intent.name}|${intent.modules.join(",")}`,
+  });
+  const arch = personalizeArchitecture(decision.arch, `${seed}|${intent.name}|${intent.niche}`);
+  const tokens = architectureTokens(arch);
+
+  const toSection = (b: UiBlock, zone: string): Section => ({
+    kind: b.kind, title: b.title,
+    props: {
+      zone, why: b.why, evidence: b.evidence,
+      ...(b.items?.length ? { items: b.items } : {}),
+      ...(b.props ?? {}),
+    },
+  } as unknown as Section);
+
+  let plan = landingPlan(intent);
+  if (slug === "planos" || slug === "pricing") {
+    plan = plan.filter((b) => ["pricing", "faq", "cta", "metrics", "stats"].includes(b.kind));
+  }
+
+  const hero = {
+    kind: "hero",
+    title: (slug === "planos" || slug === "pricing")
+      ? (intent.business ? `Planos para ${stripDot(intent.business).toLowerCase()}` : `Planos do ${intent.name || "sistema"}`)
+      : heroCopy(intent).headline || page.title,
+    props: {
+      zone: "hero", arch: tokens,
+      variant: `${arch.hero}|${arch.id}|${intent.name}`,
+      subtitle: heroCopy(intent).sub,
+      why: "promessa central = objetivo declarado na entrevista",
+      evidence: heroCopy(intent).evidence,
+      primaryCta: { label: cta.primary, href: "/signup" },
+      secondaryCta: { label: cta.secondary, href: "/login" },
+      ...(images.hero ? { image: images.hero } : {}),
+    },
+  } as unknown as Section;
+
+  const zoneOf = (kind: string) =>
+    kind === "benefits" ? "problem"
+    : ["testimonials", "metrics", "stats", "pricing", "faq"].includes(kind) ? "transformation"
+    : kind === "cta" ? "final" : "solution";
+
+  const body = plan.map((b) => {
+    const s = toSection(b, zoneOf(b.kind));
+    if (b.kind === "testimonials") {
+      (s as { props: Record<string, unknown> }).props.testimonials =
+        generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);
+    }
+    if (b.kind === "cta") {
+      const p = (s as { props: Record<string, unknown> }).props;
+      p.href = "/signup";
+      p.primaryCta = { label: cta.primary, href: "/signup" };
+      p.secondaryCta = { label: cta.secondary, href: "/login" };
+      if (images.benefits) p.image = images.benefits;
+    }
+    return s;
+  });
+
+  // Imagem do miolo em UMA seção de solução (ritmo visual, sem empilhar).
+  const midIdx = body.findIndex((s) => ["features", "how-it-works", "benefits"].includes((s as { kind: string }).kind));
+  if (midIdx >= 0 && images.features) {
+    (body[midIdx] as { props: Record<string, unknown> }).props.image = images.features;
+  }
+
+  const withArch = (s: Section, i: number): Section => ({
+    ...s,
+    props: {
+      ...(s as { props?: Record<string, unknown> }).props,
+      arch: tokens,
+      component: architectureKind(arch, (s as { kind: string }).kind, i, seed),
+    },
+  }) as Section;
+
+  return [hero, ...body, { kind: "footer", title: "", props: { variant: arch.footer } } as Section].map(withArch);
+}
+
+function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null, seed = "", frontendDashboard?: FrontendDashboardManifest | null, modules?: Array<{ name: string; label?: string; entities?: string[] }>, brief?: LandingBrief | null, intent?: ProjectIntent | null): Section[] {
 
   const t = (page.type || "").toLowerCase();
   const slug = (page.slug || "").toLowerCase().replace(/^\/+|\/+$/g, "");
@@ -538,11 +627,14 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
   // Landing pública separada do dashboard (nunca colapsar).
   if (t === "landing" || slug === "" || slug === "home" || slug === "index" ||
       slug === "landing" || slug === "inicio") {
+    // Com Documento Mestre disponível, a landing nasce da intenção real.
+    if (intent) return landingFromIntent(intent, page, slug, category, entities, niche, seed);
     const rnd = mulberry32(hashSeed(`landing::${seed || (niche?.slug ?? category)}`));
     const images = pickNicheImages(niche?.slug ?? niche?.label ?? category, seed);
     // Rótulo comercial do nicho (sem prefixos "SaaS de").
     const nicheLabel = niche?.label?.replace(/^SaaS( de| para| Veterinário)?\s*/i, "").trim() || "";
     if (slug === "planos" || slug === "pricing") {
+
       const pHero = { kind: "hero", title: pick(nicheLabel
         ? [`Escolha o plano ideal para sua ${nicheLabel}`, `Preços transparentes para sua ${nicheLabel}`, `Planos sob medida para ${nicheLabel}`]
         : ["Escolha o plano ideal para o seu negócio", "Preços transparentes, sem letra miúda", "Planos que acompanham seu crescimento"], rnd),

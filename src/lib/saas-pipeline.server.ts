@@ -1047,7 +1047,7 @@ export async function runSaasPipeline(
       agent: "database_intelligence" as SaasAgentName,
       ok: schemaAudit.ok,
       notes: [
-        `tabelas=${(schemaManifest?.tables ?? []).map((t) => t.name).join(",") || "-"}`,
+        `tabelas=${(schemaManifest?.tables ?? []).map((t: { name: string }) => t.name).join(",") || "-"}`,
         `relacionamentos=${schemaManifest?.relationships.length ?? 0} constraints=${schemaManifest?.constraints.length ?? 0} índices=${schemaManifest?.indexes.length ?? 0} triggers=${schemaManifest?.triggers.length ?? 0} policies=${schemaManifest?.policies.length ?? 0}`,
         `signature=${schemaManifest?.signature ?? "-"}`,
         ...schemaAudit.errors.slice(0, 6),

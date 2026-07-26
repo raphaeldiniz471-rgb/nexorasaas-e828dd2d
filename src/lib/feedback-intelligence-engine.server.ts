@@ -369,10 +369,8 @@ export function auditEvolutionRecommendation(
     const runtime = ctx.runtime;
     const known =
       !!runtime &&
-      (runtime.rules ?? []).some(
-        (r) =>
-          healthSlug((r as { name?: string; id?: string }).name ?? (r as { id?: string }).id ?? "") ===
-          targetSlug,
+      (runtime.businessRules ?? []).some(
+        (r) => healthSlug(r.rule) === targetSlug || r.affectedEntities.map(healthSlug).includes(targetSlug),
       );
     if (!known) {
       findings.push({

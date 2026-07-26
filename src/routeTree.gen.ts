@@ -30,6 +30,7 @@ import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
+import { Route as AuthenticatedSaudeSaasRouteImport } from './routes/_authenticated/saude-saas'
 import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 import { Route as AuthenticatedProjetosRouteImport } from './routes/_authenticated/projetos'
@@ -203,6 +204,11 @@ const ApiAssistantChatRoute = ApiAssistantChatRouteImport.update({
   id: '/api/assistant-chat',
   path: '/api/assistant-chat',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedSaudeSaasRoute = AuthenticatedSaudeSaasRouteImport.update({
+  id: '/saude-saas',
+  path: '/saude-saas',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedSaudeNexoraRoute =
   AuthenticatedSaudeNexoraRouteImport.update({
@@ -627,6 +633,7 @@ export interface FileRoutesByFullPath {
   '/projetos': typeof AuthenticatedProjetosRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
+  '/saude-saas': typeof AuthenticatedSaudeSaasRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
@@ -717,6 +724,7 @@ export interface FileRoutesByTo {
   '/projetos': typeof AuthenticatedProjetosRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
+  '/saude-saas': typeof AuthenticatedSaudeSaasRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
@@ -810,6 +818,7 @@ export interface FileRoutesById {
   '/_authenticated/projetos': typeof AuthenticatedProjetosRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/_authenticated/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
+  '/_authenticated/saude-saas': typeof AuthenticatedSaudeSaasRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/confirm': typeof AuthConfirmRoute
@@ -903,6 +912,7 @@ export interface FileRouteTypes {
     | '/projetos'
     | '/relatorios'
     | '/saude-nexora'
+    | '/saude-saas'
     | '/api/assistant-chat'
     | '/auth/callback'
     | '/auth/confirm'
@@ -993,6 +1003,7 @@ export interface FileRouteTypes {
     | '/projetos'
     | '/relatorios'
     | '/saude-nexora'
+    | '/saude-saas'
     | '/api/assistant-chat'
     | '/auth/callback'
     | '/auth/confirm'
@@ -1085,6 +1096,7 @@ export interface FileRouteTypes {
     | '/_authenticated/projetos'
     | '/_authenticated/relatorios'
     | '/_authenticated/saude-nexora'
+    | '/_authenticated/saude-saas'
     | '/api/assistant-chat'
     | '/auth_/callback'
     | '/auth_/confirm'
@@ -1341,6 +1353,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/assistant-chat'
       preLoaderRoute: typeof ApiAssistantChatRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/saude-saas': {
+      id: '/_authenticated/saude-saas'
+      path: '/saude-saas'
+      fullPath: '/saude-saas'
+      preLoaderRoute: typeof AuthenticatedSaudeSaasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/saude-nexora': {
       id: '/_authenticated/saude-nexora'
@@ -1903,6 +1922,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProjetosRoute: typeof AuthenticatedProjetosRoute
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
   AuthenticatedSaudeNexoraRoute: typeof AuthenticatedSaudeNexoraRoute
+  AuthenticatedSaudeSaasRoute: typeof AuthenticatedSaudeSaasRoute
   AuthenticatedWhatsappTemplatesRoute: typeof AuthenticatedWhatsappTemplatesRoute
   AuthenticatedWhatsappIndexRoute: typeof AuthenticatedWhatsappIndexRoute
 }
@@ -1937,6 +1957,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProjetosRoute: AuthenticatedProjetosRoute,
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
   AuthenticatedSaudeNexoraRoute: AuthenticatedSaudeNexoraRoute,
+  AuthenticatedSaudeSaasRoute: AuthenticatedSaudeSaasRoute,
   AuthenticatedWhatsappTemplatesRoute: AuthenticatedWhatsappTemplatesRoute,
   AuthenticatedWhatsappIndexRoute: AuthenticatedWhatsappIndexRoute,
 }

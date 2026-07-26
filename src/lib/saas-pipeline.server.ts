@@ -82,6 +82,8 @@ export type SaasAgentName =
   | "database_intelligence"
   | "saas_simulation"
   | "autonomous_qa"
+  | "feedback_intelligence"
+  | "evolution_agent"
   | "business_runtime_trace"
   | "runtime_cache_invalidation"
   | "runtime_cache_consistency"
@@ -1748,6 +1750,45 @@ export async function runSaasPipeline(
     } catch (e) {
       reports.push({ agent: "saas_simulation" as SaasAgentName, ok: false, notes: [`saas_simulation_failed: ${(e as Error).message}`] });
     }
+  }
+
+  // FEEDBACK INTELLIGENCE + EVOLUTION AGENT — camada pós-publicação.
+  // Na geração não existe sinal real: registra o baseline do Health Manifest
+  // (sem dados fictícios) e deixa o ciclo de evolução pronto para produção.
+  try {
+    const { buildHealthManifest, runEvolutionCycle } = await import("./feedback-intelligence-engine.server");
+    const health = buildHealthManifest({ feedback: [], usage: [] });
+    const cycle = runEvolutionCycle(
+      { feedback: [], usage: [] },
+      {
+        runtime: businessRuntimeManifest ?? null,
+        schema: ((specIn as { schema?: unknown }).schema as never) ?? null,
+        qaDecision: ((specIn as { autonomousQA?: { finalDecision?: "APPROVED" | "REPROVED" } }).autonomousQA?.finalDecision) ?? null,
+        criticalFeatures: blueprint?.modules ?? [],
+      },
+    );
+    (specIn as { health?: unknown }).health = health;
+    (specIn as { evolution?: unknown }).evolution = cycle;
+    reports.push({
+      agent: "feedback_intelligence" as SaasAgentName,
+      ok: true,
+      notes: [
+        `baseline registrado (dadosReais=${health.hasRealData}) signature=${health.signature}`,
+        "coleta ativa: feedback por componente, uso, erros, abandono, performance e conversão",
+      ],
+      meta: { health } as unknown as Record<string, unknown>,
+    });
+    reports.push({
+      agent: "evolution_agent" as SaasAgentName,
+      ok: cycle.blocked.length === 0,
+      notes: [
+        `decisão=${cycle.decision} aprovadas=${cycle.approved.length} bloqueadas=${cycle.blocked.length}`,
+        ...cycle.blocked.slice(0, 3).map((b) => b.audit.errors.join(" | ")),
+      ],
+      meta: { evolution: cycle } as unknown as Record<string, unknown>,
+    });
+  } catch (e) {
+    reports.push({ agent: "feedback_intelligence" as SaasAgentName, ok: true, notes: [`feedback_intelligence_skip: ${(e as Error).message}`] });
   }
 
 

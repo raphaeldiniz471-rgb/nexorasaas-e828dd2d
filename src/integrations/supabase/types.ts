@@ -7487,6 +7487,57 @@ export type Database = {
         }
         Relationships: []
       }
+      saas_component_feedback: {
+        Row: {
+          comment: string | null
+          component: string
+          context: Json
+          created_at: string
+          flow: string | null
+          id: string
+          module: string | null
+          organization_id: string
+          page: string | null
+          project_id: string | null
+          reasons: string[]
+          saas_user_id: string | null
+          sentiment: string
+          version: string | null
+        }
+        Insert: {
+          comment?: string | null
+          component: string
+          context?: Json
+          created_at?: string
+          flow?: string | null
+          id?: string
+          module?: string | null
+          organization_id: string
+          page?: string | null
+          project_id?: string | null
+          reasons?: string[]
+          saas_user_id?: string | null
+          sentiment?: string
+          version?: string | null
+        }
+        Update: {
+          comment?: string | null
+          component?: string
+          context?: Json
+          created_at?: string
+          flow?: string | null
+          id?: string
+          module?: string | null
+          organization_id?: string
+          page?: string | null
+          project_id?: string | null
+          reasons?: string[]
+          saas_user_id?: string | null
+          sentiment?: string
+          version?: string | null
+        }
+        Relationships: []
+      }
       saas_deployments: {
         Row: {
           actor_id: string | null
@@ -7852,6 +7903,57 @@ export type Database = {
           },
         ]
       }
+      saas_evolution_recommendations: {
+        Row: {
+          audit: Json
+          created_at: string
+          evidence: string[]
+          id: string
+          impact: string | null
+          organization_id: string
+          priority: string
+          project_id: string | null
+          responsible_agent: string
+          result: Json
+          status: string
+          title: string
+          updated_at: string
+          why: string
+        }
+        Insert: {
+          audit?: Json
+          created_at?: string
+          evidence?: string[]
+          id?: string
+          impact?: string | null
+          organization_id: string
+          priority?: string
+          project_id?: string | null
+          responsible_agent?: string
+          result?: Json
+          status?: string
+          title: string
+          updated_at?: string
+          why: string
+        }
+        Update: {
+          audit?: Json
+          created_at?: string
+          evidence?: string[]
+          id?: string
+          impact?: string | null
+          organization_id?: string
+          priority?: string
+          project_id?: string | null
+          responsible_agent?: string
+          result?: Json
+          status?: string
+          title?: string
+          updated_at?: string
+          why?: string
+        }
+        Relationships: []
+      }
       saas_health_checks: {
         Row: {
           created_at: string
@@ -7897,6 +7999,33 @@ export type Database = {
           release_id?: string | null
           runtime_status?: string
           status?: string
+        }
+        Relationships: []
+      }
+      saas_health_snapshots: {
+        Row: {
+          created_at: string
+          id: string
+          manifest: Json
+          organization_id: string
+          project_id: string | null
+          score: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          manifest?: Json
+          organization_id: string
+          project_id?: string | null
+          score?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          manifest?: Json
+          organization_id?: string
+          project_id?: string | null
+          score?: number
         }
         Relationships: []
       }
@@ -8382,6 +8511,39 @@ export type Database = {
           table_prefix?: string
           updated_at?: string
           version?: number
+        }
+        Relationships: []
+      }
+      saas_usage_signals: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          metadata: Json
+          organization_id: string
+          project_id: string | null
+          target: string
+          value: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          metadata?: Json
+          organization_id: string
+          project_id?: string | null
+          target: string
+          value?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          metadata?: Json
+          organization_id?: string
+          project_id?: string | null
+          target?: string
+          value?: number
         }
         Relationships: []
       }

@@ -108,15 +108,17 @@ export function buildSchemaManifest(
     tableName: string,
     why: string,
     evidence: string[],
-  ): SchemaColumn[] => [
-    { name: "id", type: "uuid", nullable: false, default: "gen_random_uuid()", sourceField: null, why: `Chave primária estável de ${tableName}.`, evidence },
-    { name: TENANT, type: "uuid", nullable: false, sourceField: null, why: `Isolamento multi-tenant obrigatório em ${tableName}.`, evidence },
-    { name: "organization_id", type: "uuid", nullable: false, sourceField: null, why: `Vincula ${tableName} à organização proprietária.`, evidence },
-    { name: "owner_id", type: "uuid", nullable: false, sourceField: null, why: `Permite escopo "own": cada usuário acessa apenas seus registros.`, evidence },
-    { name: "created_at", type: "timestamptz", nullable: false, default: "now()", sourceField: null, why: `Auditoria temporal de ${tableName}.`, evidence },
-    { name: "updated_at", type: "timestamptz", nullable: false, default: "now()", sourceField: null, why: `Rastreio da última alteração de ${tableName}.`, evidence },
-    ...[] as SchemaColumn[],
-  ].map((c) => ({ ...c, why: c.why || why }));
+  ): SchemaColumn[] => {
+    const base: SchemaColumn[] = [
+      { name: "id", type: "uuid", nullable: false, default: "gen_random_uuid()", sourceField: null, why: `Chave primária estável de ${tableName}.`, evidence },
+      { name: TENANT, type: "uuid", nullable: false, sourceField: null, why: `Isolamento multi-tenant obrigatório em ${tableName}.`, evidence },
+      { name: "organization_id", type: "uuid", nullable: false, sourceField: null, why: `Vincula ${tableName} à organização proprietária.`, evidence },
+      { name: "owner_id", type: "uuid", nullable: false, sourceField: null, why: `Permite escopo "own": cada usuário acessa apenas seus registros.`, evidence },
+      { name: "created_at", type: "timestamptz", nullable: false, default: "now()", sourceField: null, why: `Auditoria temporal de ${tableName}.`, evidence },
+      { name: "updated_at", type: "timestamptz", nullable: false, default: "now()", sourceField: null, why: `Rastreio da última alteração de ${tableName}.`, evidence },
+    ];
+    return base.map((c) => ({ ...c, why: c.why || why }));
+  };
 
   const tenantInfra = (table: string, evidence: string[]) => {
     indexes.push({

@@ -740,7 +740,7 @@ function scoreOf(tests: AuditTest[]): number {
     (acc, t) => acc + (t.status === "passed" ? 1 : t.status === "warning" ? 0.6 : 0),
     0,
   );
-  return clamp10(total / tests.length);
+  return clamp10((total / tests.length) * 10);
 }
 
 export function runUniversalSaasAudit(
@@ -776,7 +776,7 @@ export function runUniversalSaasAudit(
       finalScore.security +
       finalScore.performance +
       finalScore.userExperience) /
-      80,
+      8,
   );
 
   const manifest: UniversalSaasAuditManifest = {

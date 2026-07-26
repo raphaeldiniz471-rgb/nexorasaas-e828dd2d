@@ -44,3 +44,4 @@ Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em
 - [Product Reasoning Engine](mem://features/product-reasoning-engine) — MD → raciocínio de produto → SaaS Blueprint Manifest → UI Composer; auditoria bloqueante
 
 - [Business Runtime Intelligence Engine](mem://features/business-runtime-intelligence-engine) — agente bloqueante business_runtime entre Product Reasoning e Database Engine; BusinessRuntimeManifest (entidades/estados/regras/workflows/automações/permissões/validações) com why+evidence; auditBusinessRuntime bloqueia BUSINESS_RUNTIME_INVALID
+- [Database Intelligence Engine 2.0](mem://features/database-intelligence-engine) — agente bloqueante database_intelligence após business_runtime; Schema Reasoning Layer + SchemaManifest (tabelas/colunas/relacionamentos/constraints/índices/triggers/policies/migrações) com why+evidence; auditDatabaseSchema bloqueia DATABASE_SCHEMA_INVALID

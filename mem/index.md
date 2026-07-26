@@ -41,3 +41,5 @@ Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em
 - [SaaS User Identity (C1.3)](mem://features/saas-user-identity-isolation-c1-3) — saas_users isolados do usuário Nexora, ator obrigatório no Runtime, gate saas_user_identity
 - [SaaS Production Operations (C2)](mem://features/saas-production-operations-c2) — observabilidade/erros por tenant, health check, releases+rollback (saas_deployments), executionMetrics no runtime, gate saas_production_readiness, painel /operacoes
 - [UI Composer por intenção](mem://features/ui-composer-intent-driven) — landing/auth/CRUD/microcopy do Documento Mestre com why+evidence, sem pools/RNG de conteúdo
+- [Product Reasoning Engine](mem://features/product-reasoning-engine) — MD → raciocínio de produto → SaaS Blueprint Manifest → UI Composer; auditoria bloqueante
+

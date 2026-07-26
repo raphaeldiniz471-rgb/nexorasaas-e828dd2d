@@ -16,7 +16,7 @@ import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-bluepri
 import { pickNicheImages } from "./site-image-search.server";
 import { generateNicheTestimonials } from "./testimonials-generator";
 import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture } from "./design-architecture-engine";
-import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
+import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
@@ -605,6 +605,29 @@ function landingFromIntent(
   const midIdx = body.findIndex((s: Section) => ["features", "how-it-works", "benefits"].includes((s as { kind: string }).kind));
   if (midIdx >= 0 && images.features) {
     (body[midIdx] as unknown as { props: Record<string, unknown> }).props.image = images.features;
+  }
+
+  // Contrato MARKETING (R24): se o briefing não gerou evidência para um papel
+  // obrigatório, ele é criado com justificativa de contrato — nunca com copy
+  // genérica de pool.
+  if (slug !== "planos" && slug !== "pricing") {
+    const present = new Set(body.map((s) => (s as { kind: string }).kind));
+    const REQUIRED: Array<[string, string]> = [
+      ["benefits", intent.audience ? `Ganhos para ${intent.audience.toLowerCase()}` : `Ganhos com ${intent.name || "a plataforma"}`],
+      ["features", intent.modules.length ? `Recursos de ${joinPt(intent.modules, 3)}` : `O que o ${intent.name || "sistema"} entrega`],
+      ["how-it-works", intent.goal ? `Como ${stripDot(intent.goal).toLowerCase()}` : "Como funciona"],
+      ["testimonials", intent.niche ? `Quem já usa em ${intent.niche.toLowerCase()}` : "Quem já usa"],
+    ];
+    for (const [kind, title] of REQUIRED) {
+      if (present.has(kind)) continue;
+      const s = toSection({ kind, title, why: "papel obrigatório da camada MARKETING (contrato SaaS 3-Layers)", evidence: [{ field: "identity.name", value: intent.name || intent.niche }] }, zoneOf(kind));
+      if (kind === "testimonials") {
+        (s as unknown as { props: Record<string, unknown> }).props.testimonials =
+          generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);
+      }
+      const ctaIdx = body.findIndex((x) => (x as { kind: string }).kind === "cta");
+      if (ctaIdx > 0) body.splice(ctaIdx, 0, s); else body.push(s);
+    }
   }
 
   const withArch = (s: Section, i: number): Section => ({

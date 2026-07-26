@@ -308,8 +308,32 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         };
       }
 
-      const { dispatchProjectPipeline } = await import("./project-pipeline-dispatcher.server");
-      dispatchProjectPipeline(data.prompt, spec, data.category, context.userId);
+      // ── PIPELINE BLOQUEANTE ───────────────────────────────────────────
+      // O pipeline (SaaS ou legado) roda ANTES de qualquer persistência.
+      // O spec final (com Documento Mestre, Architecture, FrontendManifest,
+      // DashboardManifest, RoleExperience, Business/Executable Rules,
+      // Database, Navigation, Blueprint/Landing/Dashboards finais) é
+      // mesclado de volta no objeto `spec`, que passa a ser o único
+      // snapshot persistido e materializado. Elimina race condition entre
+      // pipeline assíncrono, insert em `system_specs` e materialização.
+      try {
+        const { dispatchProjectPipeline } = await import("./project-pipeline-dispatcher.server");
+        const dispatched = dispatchProjectPipeline(data.prompt, spec, data.category, context.userId);
+        const outcome = await dispatched.outcome;
+        const finalSpec = (outcome as { spec?: Record<string, unknown> }).spec;
+        if (finalSpec && typeof finalSpec === "object") {
+          Object.assign(spec as unknown as Record<string, unknown>, finalSpec);
+        }
+        if ((outcome as { status?: string }).status === "BLOCK_DELIVERY") {
+          console.error("[system-spec] pipeline bloqueou a entrega", (outcome as { status?: string }).status);
+        }
+      } catch (e) {
+        // Falha do pipeline não pode impedir a criação do projeto: mantém o
+        // spec da geração e registra o motivo (compatibilidade preservada).
+        console.warn("[system-spec] pipeline falhou (persistindo spec da geração):", (e as Error).message);
+      }
+
+
 
 
 

@@ -317,7 +317,7 @@ export function runClientPipeline(client: AuditClient): PipelineRun {
   const entities = (runtime?.entities ?? []).map((e) => e.key);
   const tables = (schema?.tables ?? []).map((t) => t.name);
   const roles = (runtime?.permissions ?? []).map((p) => p.role);
-  const workflows = (runtime?.workflows ?? []).map((w) => w.name);
+  const workflows = (runtime?.workflows ?? []).map((w) => `${w.trigger} → ${w.result}`);
   const widgets = (blueprint?.criticalFlows ?? []).map((f) => f.decision);
   const landingBlocks = landing.map((b) => b.kind);
   const copySample = [
@@ -339,7 +339,7 @@ export function runClientPipeline(client: AuditClient): PipelineRun {
     landingBlocks,
     landingHeadline: hero?.headline ?? "",
     copySample,
-    qaStatus: qa ? qa.status : "UNAVAILABLE",
+    qaStatus: qa ? qa.finalDecision : "UNAVAILABLE",
     fingerprint: [
       landingBlocks.join(">"),
       entities.slice(0, 8).join(","),
@@ -393,7 +393,7 @@ export function personalizationTests(runs: PipelineRun[]): AuditTest[] {
           tests.push(
             test({
               id: `perso-${industry}-${a.client.id}-${b.client.id}-${dim.split(" ")[0]}`,
-              scenario: `Dois clientes de ${industry} com necessidades diferentes: ${a.label} vs ${b.label} — dimensão ${dim}`,
+              scenario: `Dois clientes de ${industry} com necessidades diferentes: ${a.client.label} vs ${b.client.label} — dimensão ${dim}`,
               inputPrompt: `${a.client.prompt} || ${b.client.prompt}`,
               expectedBehavior: `Similaridade de ${dim} abaixo de 60% entre clientes com respostas diferentes`,
               actualBehavior: `Similaridade medida: ${pct(sim)}`,
@@ -614,8 +614,8 @@ export function uxTests(runs: PipelineRun[]): AuditTest[] {
 export function businessTests(runs: PipelineRun[]): AuditTest[] {
   const tests: AuditTest[] = [];
   for (const r of runs) {
-    const rules = r.runtime?.rules ?? [];
-    const withEvidence = rules.filter((x) => (x as { evidence?: string[] }).evidence?.length);
+    const rules = r.runtime?.businessRules ?? [];
+    const withEvidence = rules.filter((x) => x.evidence?.length);
     tests.push(
       test({
         id: `biz-rules-${r.client.id}`,
@@ -623,7 +623,7 @@ export function businessTests(runs: PipelineRun[]): AuditTest[] {
         inputPrompt: r.client.prompt,
         expectedBehavior: "Regras existem e cada uma cita evidência do Documento Mestre",
         actualBehavior: `${rules.length} regras, ${withEvidence.length} com evidência`,
-        evidence: rules.slice(0, 5).map((x) => (x as { rule?: string }).rule ?? JSON.stringify(x).slice(0, 80)),
+        evidence: rules.slice(0, 5).map((x) => x.rule),
         status: rules.length > 0 && withEvidence.length === rules.length ? "passed" : rules.length ? "warning" : "failed",
         severity: rules.length ? "medium" : "critical",
         responsibleAgent: "business_runtime",
@@ -638,7 +638,7 @@ export function businessTests(runs: PipelineRun[]): AuditTest[] {
         inputPrompt: r.client.prompt,
         expectedBehavior: "QA aprova o produto antes da publicação",
         actualBehavior: `Status QA: ${r.product.qaStatus}`,
-        evidence: (qa?.blockers ?? []).slice(0, 5).map((b) => String(b)),
+        evidence: (qa?.criticalIssues ?? []).slice(0, 5).map((b) => `${b.testId}: ${b.cause}`),
         status: r.product.qaStatus === "APPROVED" ? "passed" : "failed",
         severity: r.product.qaStatus === "APPROVED" ? "none" : "critical",
         responsibleAgent: "autonomous_qa",

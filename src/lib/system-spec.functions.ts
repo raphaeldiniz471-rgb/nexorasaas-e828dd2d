@@ -246,6 +246,7 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
     // Carrega e trava o documento antes da geração. Injeta no spec como
     // `masterDocument` para todos os cérebros consultarem.
     let masterDoc: unknown = null;
+    let releaseMasterDocumentLock: (() => Promise<void>) | null = null;
     if (data.category === "saas") {
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -253,14 +254,16 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         const ready = await requireReadyMasterDocument(supabaseAdmin as never, data.projectId);
         masterDoc = ready.document;
         await lockMasterDocument(supabaseAdmin as never, data.projectId);
-        // agenda unlock ao terminar (best-effort)
-        try {
-          setTimeout(() => { void unlockMasterDocument(supabaseAdmin as never, data.projectId, "ready"); }, 0);
-        } catch { /* noop */ }
+        // Unlock só após pipeline + persistência + materialização (evita
+        // edição concorrente do MD enquanto o spec final é construído).
+        releaseMasterDocumentLock = async () => {
+          try { await unlockMasterDocument(supabaseAdmin as never, data.projectId, "ready"); } catch { /* noop */ }
+        };
       } catch (e) {
         console.warn("[master-document] indisponível, seguindo com fallback:", (e as Error).message);
       }
     }
+
 
     try {
       const { generateSystemSpec } = await import("./system-spec.server");
@@ -308,8 +311,32 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         };
       }
 
-      const { dispatchProjectPipeline } = await import("./project-pipeline-dispatcher.server");
-      dispatchProjectPipeline(data.prompt, spec, data.category, context.userId);
+      // ── PIPELINE BLOQUEANTE ───────────────────────────────────────────
+      // O pipeline (SaaS ou legado) roda ANTES de qualquer persistência.
+      // O spec final (com Documento Mestre, Architecture, FrontendManifest,
+      // DashboardManifest, RoleExperience, Business/Executable Rules,
+      // Database, Navigation, Blueprint/Landing/Dashboards finais) é
+      // mesclado de volta no objeto `spec`, que passa a ser o único
+      // snapshot persistido e materializado. Elimina race condition entre
+      // pipeline assíncrono, insert em `system_specs` e materialização.
+      try {
+        const { dispatchProjectPipeline } = await import("./project-pipeline-dispatcher.server");
+        const dispatched = dispatchProjectPipeline(data.prompt, spec, data.category, context.userId);
+        const outcome = await dispatched.outcome;
+        const finalSpec = (outcome as { spec?: Record<string, unknown> }).spec;
+        if (finalSpec && typeof finalSpec === "object") {
+          Object.assign(spec as unknown as Record<string, unknown>, finalSpec);
+        }
+        if ((outcome as { status?: string }).status === "BLOCK_DELIVERY") {
+          console.error("[system-spec] pipeline bloqueou a entrega", (outcome as { status?: string }).status);
+        }
+      } catch (e) {
+        // Falha do pipeline não pode impedir a criação do projeto: mantém o
+        // spec da geração e registra o motivo (compatibilidade preservada).
+        console.warn("[system-spec] pipeline falhou (persistindo spec da geração):", (e as Error).message);
+      }
+
+
 
 
 
@@ -563,7 +590,11 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         content,
       });
       throw error;
+    } finally {
+      // Lock do MD só é liberado após pipeline + persistência + materialização.
+      if (releaseMasterDocumentLock) await releaseMasterDocumentLock();
     }
+
   });
 
 

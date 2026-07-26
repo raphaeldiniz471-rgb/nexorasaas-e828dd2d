@@ -16,6 +16,7 @@ import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-bluepri
 import { pickNicheImages } from "./site-image-search.server";
 import { generateNicheTestimonials } from "./testimonials-generator";
 import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture } from "./design-architecture-engine";
+import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
@@ -325,33 +326,17 @@ function composeDashboard(
   const maxOps = arch.dashboard.density === "rich" ? 3 : arch.dashboard.density === "standard" ? 2 : 1;
   const maxCharts = arch.chart === "sparkline" ? 1 : arch.dashboard.density === "focused" ? 1 : 2;
 
-  // WIDGET-ASSINATURA: além dos widgets derivados do domínio, cada projeto
-  // recebe 1–2 blocos exclusivos sorteados de um pool amplo. Sem isto, dois
-  // projetos de domínios diferentes convergiam para o mesmo quarteto
-  // (kpi-grid + chart + cards + feed) — a origem do dashboard "template".
-  const SIGNATURE_POOL: Array<[string, string]> = [
-    ["heatmap", "Mapa de intensidade"], ["map", "Distribuição geográfica"],
-    ["timeline", "Linha do tempo operacional"], ["gallery", "Visão em mosaico"],
-    ["profile", "Ficha em destaque"], ["metrics", "Indicadores secundários"],
-    ["calendar", "Programação"], ["kanban", "Quadro de execução"],
-    ["chat", "Conversas em aberto"], ["tabs", "Visões alternativas"],
-    ["cards", "Resumo por área"], ["chart-donut", "Composição"],
-    ["wizard", "Próximos passos"], ["notifications", "Alertas operacionais"],
-  ];
-  const sigCount = 1 + Math.floor(rnd() * 3);
-  const signature = shuffled(SIGNATURE_POOL, rnd).slice(0, sigCount)
-    .map(([kind, title]) => ({ kind, title }) as Section);
-
+  // Sem widgets decorativos e sem pool sorteado: o dashboard é formado
+  // apenas por KPIs/gráficos/listas do manifest e por widgets operacionais
+  // derivados do vocabulário real (entidades/módulos) do projeto.
   const blocks: Section[] = [
     ...charts.slice(0, maxCharts),
     ...lists.slice(0, arch.dashboard.density === "focused" ? 1 : 2),
-    ...shuffled(ops, rnd).slice(0, maxOps),
-    ...signature,
+    ...ops.slice(0, maxOps),
   ];
 
-
   const seen = new Set<string>();
-  const body = shuffled(blocks, rnd).filter((s) => {
+  const body = blocks.filter((s) => {
     const k = (s as { kind: string }).kind;
     if (seen.has(k)) return false;
     seen.add(k);
@@ -367,11 +352,12 @@ function composeDashboard(
   const leadIdx = body.findIndex((s) => leadRe[arch.dashboard.lead]?.test((s as { kind: string }).kind));
   if (leadIdx > 0) body.unshift(...body.splice(leadIdx, 1));
 
-  const feedKind = pick(["activity-feed", "notifications", "audit", "logs"], rnd);
-  const feedTitle = pick(["Atividade recente", "Últimos eventos", "Movimentações do dia", "Registro operacional"], rnd);
-  const feed = { kind: feedKind, title: feedTitle } as Section;
+  // Feed operacional: existe porque toda operação precisa de rastreabilidade
+  // das últimas movimentações (auditoria/histórico), não por decoração.
+  const feed = { kind: "activity-feed", title: "Movimentações recentes" } as Section;
   const hasFeed = body.some((s) => /^(activity-feed|notifications|logs|audit)$/.test((s as { kind: string }).kind));
   const out = hasFeed ? body : (arch.dashboard.lead === "feed" ? [feed, ...body] : [...body, feed]);
+
 
   const composed =
     arch.dashboard.kpi === "hidden" ? out :
@@ -544,7 +530,119 @@ function listPt(items: string[], max = 3): string {
   return `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`;
 }
 
-function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null, seed = "", frontendDashboard?: FrontendDashboardManifest | null, modules?: Array<{ name: string; label?: string; entities?: string[] }>, brief?: LandingBrief | null): Section[] {
+/**
+ * LANDING DIRIGIDA POR INTENÇÃO — seções, ordem, títulos e itens vêm do
+ * Documento Mestre (via `landingPlan`). Nada de pool de frases nem de sorteio
+ * de blocos: cada seção existe porque há evidência funcional (`why`).
+ */
+function landingFromIntent(
+  intent: ProjectIntent, page: BlueprintPage, slug: string,
+  category: string, entities: string[], niche: NicheBlueprint | null | undefined, seed: string,
+): Section[] {
+  const images = pickNicheImages(niche?.slug ?? niche?.label ?? intent.niche ?? category, seed);
+  const cta = ctaCopy(intent);
+  const decision = decideArchitecture({
+    niche: niche?.slug ?? intent.niche, label: intent.name || niche?.label, entities,
+    positioning: `${intent.goal} ${intent.problem} ${intent.audience}`.trim(),
+    seed: `${seed}|${intent.name}|${intent.modules.join(",")}`,
+  });
+  const arch = personalizeArchitecture(decision.arch, `${seed}|${intent.name}|${intent.niche}`);
+  const tokens = architectureTokens(arch);
+
+  const toSection = (b: UiBlock, zone: string): Section => ({
+    kind: b.kind, title: b.title,
+    props: {
+      zone, why: b.why, evidence: b.evidence,
+      ...(b.items?.length ? { items: b.items } : {}),
+      ...(b.props ?? {}),
+    },
+  } as unknown as Section);
+
+  let plan: UiBlock[] = landingPlan(intent);
+  if (slug === "planos" || slug === "pricing") {
+    plan = plan.filter((b: UiBlock) => ["pricing", "faq", "cta", "metrics", "stats"].includes(b.kind));
+  }
+
+  const hero = {
+    kind: "hero",
+    title: (slug === "planos" || slug === "pricing")
+      ? (intent.business ? `Planos para ${stripDot(intent.business).toLowerCase()}` : `Planos do ${intent.name || "sistema"}`)
+      : heroCopy(intent).headline || page.title,
+    props: {
+      zone: "hero", arch: tokens,
+      variant: `${arch.hero}|${arch.id}|${intent.name}`,
+      subtitle: heroCopy(intent).sub,
+      why: "promessa central = objetivo declarado na entrevista",
+      evidence: heroCopy(intent).evidence,
+      primaryCta: { label: cta.primary, href: "/signup" },
+      secondaryCta: { label: cta.secondary, href: "/login" },
+      ...(images.hero ? { image: images.hero } : {}),
+    },
+  } as unknown as Section;
+
+  const zoneOf = (kind: string) =>
+    kind === "benefits" ? "problem"
+    : ["testimonials", "metrics", "stats", "pricing", "faq"].includes(kind) ? "transformation"
+    : kind === "cta" ? "final" : "solution";
+
+  const body = plan.map((b: UiBlock) => {
+    const s = toSection(b, zoneOf(b.kind));
+    if (b.kind === "testimonials") {
+      (s as unknown as { props: Record<string, unknown> }).props.testimonials =
+        generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);
+    }
+    if (b.kind === "cta") {
+      const p = (s as unknown as { props: Record<string, unknown> }).props;
+      p.href = "/signup";
+      p.primaryCta = { label: cta.primary, href: "/signup" };
+      p.secondaryCta = { label: cta.secondary, href: "/login" };
+      if (images.benefits) p.image = images.benefits;
+    }
+    return s;
+  });
+
+  // Imagem do miolo em UMA seção de solução (ritmo visual, sem empilhar).
+  const midIdx = body.findIndex((s: Section) => ["features", "how-it-works", "benefits"].includes((s as { kind: string }).kind));
+  if (midIdx >= 0 && images.features) {
+    (body[midIdx] as unknown as { props: Record<string, unknown> }).props.image = images.features;
+  }
+
+  // Contrato MARKETING (R24): se o briefing não gerou evidência para um papel
+  // obrigatório, ele é criado com justificativa de contrato — nunca com copy
+  // genérica de pool.
+  if (slug !== "planos" && slug !== "pricing") {
+    const present = new Set(body.map((s) => (s as { kind: string }).kind));
+    const REQUIRED: Array<[string, string]> = [
+      ["benefits", intent.audience ? `Ganhos para ${intent.audience.toLowerCase()}` : `Ganhos com ${intent.name || "a plataforma"}`],
+      ["features", intent.modules.length ? `Recursos de ${joinPt(intent.modules, 3)}` : `O que o ${intent.name || "sistema"} entrega`],
+      ["how-it-works", intent.goal ? `Como ${stripDot(intent.goal).toLowerCase()}` : "Como funciona"],
+      ["testimonials", intent.niche ? `Quem já usa em ${intent.niche.toLowerCase()}` : "Quem já usa"],
+    ];
+    for (const [kind, title] of REQUIRED) {
+      if (present.has(kind)) continue;
+      const s = toSection({ kind, title, why: "papel obrigatório da camada MARKETING (contrato SaaS 3-Layers)", evidence: [{ field: "identity.name", value: intent.name || intent.niche }] }, zoneOf(kind));
+      if (kind === "testimonials") {
+        (s as unknown as { props: Record<string, unknown> }).props.testimonials =
+          generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);
+      }
+      const ctaIdx = body.findIndex((x) => (x as { kind: string }).kind === "cta");
+      if (ctaIdx > 0) body.splice(ctaIdx, 0, s); else body.push(s);
+    }
+  }
+
+  const withArch = (s: Section, i: number): Section => ({
+    ...s,
+    props: {
+      ...(s as { props?: Record<string, unknown> }).props,
+      arch: tokens,
+      component: architectureKind(arch, (s as { kind: string }).kind, i, seed),
+    },
+  }) as Section;
+
+  return [hero, ...body, { kind: "footer", title: "", props: { variant: arch.footer } } as Section].map(withArch);
+}
+
+function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null, seed = "", frontendDashboard?: FrontendDashboardManifest | null, modules?: Array<{ name: string; label?: string; entities?: string[] }>, brief?: LandingBrief | null, intent?: ProjectIntent | null): Section[] {
 
   const t = (page.type || "").toLowerCase();
   const slug = (page.slug || "").toLowerCase().replace(/^\/+|\/+$/g, "");
@@ -553,11 +651,14 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
   // Landing pública separada do dashboard (nunca colapsar).
   if (t === "landing" || slug === "" || slug === "home" || slug === "index" ||
       slug === "landing" || slug === "inicio") {
+    // Com Documento Mestre disponível, a landing nasce da intenção real.
+    if (intent) return landingFromIntent(intent, page, slug, category, entities, niche, seed);
     const rnd = mulberry32(hashSeed(`landing::${seed || (niche?.slug ?? category)}`));
     const images = pickNicheImages(niche?.slug ?? niche?.label ?? category, seed);
     // Rótulo comercial do nicho (sem prefixos "SaaS de").
     const nicheLabel = niche?.label?.replace(/^SaaS( de| para| Veterinário)?\s*/i, "").trim() || "";
     if (slug === "planos" || slug === "pricing") {
+
       const pHero = { kind: "hero", title: pick(nicheLabel
         ? [`Escolha o plano ideal para sua ${nicheLabel}`, `Preços transparentes para sua ${nicheLabel}`, `Planos sob medida para ${nicheLabel}`]
         : ["Escolha o plano ideal para o seu negócio", "Preços transparentes, sem letra miúda", "Planos que acompanham seu crescimento"], rnd),
@@ -781,7 +882,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     // O antigo par `auth-split` (banner) + `form` (stub) fazia o login parecer
     // uma landing com um card solto por cima.
     return [
-      { kind: "auth-split", title: page.title, props: { variant: slug || page.title } } as Section,
+      { kind: "auth-split", title: page.title, props: authProps(intent ?? null, slug, page.title) } as unknown as Section,
     ];
   if (t === "dashboard" || slug === "dashboard" || slug === "painel") {
     // FrontendManifest é a ÚNICA fonte de verdade quando disponível.
@@ -794,13 +895,19 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     return dashboardFromContext(entities, modules, niche, seed);
   }
 
-  if (t === "list" || slug === "notifications" || slug === "notificacoes")
-    return [
-      { kind: "page-header", title: page.title, data: entity },
-      { kind: "filters", title: "Filtros", data: entity },
-      { kind: "table", title: page.title, data: entity },
-      { kind: "form", title: `Novo ${page.title}`, data: entity },
-    ];
+  // CRUD DIRIGIDO PELA ENTIDADE — a estrutura da tela nasce da natureza do
+  // dado (agenda, quadro, mapa, catálogo, timeline, wizard, ficha, tabela),
+  // nunca do mesmo par "filtros + tabela + form" para tudo.
+  const crud = (): Section[] => {
+    const { layout, why } = crudLayoutFor(entity ?? page.title, intent ?? null);
+    return crudBlocks(layout, page.title, entity, intent ?? null).map((b) => ({
+      kind: b.kind, title: b.title,
+      ...((b.props as { data?: string } | undefined)?.data ? { data: (b.props as { data?: string }).data } : {}),
+      props: { why: `${why}; ${b.why}`, evidence: b.evidence, layout },
+    })) as unknown as Section[];
+  };
+
+  if (t === "list" || slug === "notifications" || slug === "notificacoes") return crud();
 
   if (t === "form")
     return [
@@ -816,9 +923,9 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     ];
   if (t === "report" || slug === "reports" || slug === "relatorios")
     return [
-      { kind: "kpi-grid", title: "Resumo" },
-      { kind: "chart-line", title: "Tendência" },
-      { kind: "chart-bar", title: "Comparativo" },
+      { kind: "kpi-grid", title: intent?.goal ? `Resumo — ${stripDot(intent.goal)}` : "Resumo" },
+      { kind: "chart-line", title: intent?.modules[0] ? `Evolução de ${intent.modules[0].toLowerCase()}` : "Tendência" },
+      { kind: "chart-bar", title: intent?.modules[1] ? `Comparativo por ${intent.modules[1].toLowerCase()}` : "Comparativo" },
       { kind: "table", title: "Detalhamento", data: entity },
     ];
   if (t === "settings" || slug === "settings" || slug === "configuracoes" ||
@@ -834,11 +941,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
   if (slug === "kanban" || t === "kanban" || slug === "board")
     return [{ kind: "kanban", title: page.title, data: entity }, { kind: "filters", title: "Filtros" }];
   if (slug === "chat" || t === "chat") return [{ kind: "chat", title: page.title }];
-  return [
-    { kind: "kpi-grid", title: page.title },
-    { kind: "table", title: page.title, data: entity },
-    { kind: "activity-feed", title: "Atividade" },
-  ];
+  return crud();
 }
 
 /**
@@ -963,8 +1066,12 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     { slug: "dashboard", title: "Dashboard", type: "dashboard" },
     { slug: "perfil", title: "Perfil", type: "settings" },
     { slug: "configuracoes", title: "Configurações", type: "settings" },
-    { slug: "notificacoes", title: "Notificações", type: "list" },
   ];
+  // Notificações só existem quando há automações/IA/integrações que as gerem.
+  const mdIntent = buildProjectIntent(spec);
+  if (!mdIntent || mdIntent.automations.length || mdIntent.ai.length || mdIntent.integrations.length) {
+    globals.push({ slug: "notificacoes", title: "Notificações", type: "list" });
+  }
   for (const g of globals) {
     const key = g.slug || "home";
     if (!bySlug.has(key)) {
@@ -1024,9 +1131,11 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     ?? (spec as { __variant?: string }).__variant
     ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   const landingBrief = landingBriefFromMaster(spec);
+  // Documento Mestre = fonte da UI (landing, auth, CRUD, microcopy).
+  const projectIntent = buildProjectIntent(spec);
   const socialProofSeed = `${niche?.slug ?? cat}|${(spec.intention?.goal ?? "").slice(0, 80)}|${(spec.intention?.summary ?? "").slice(0, 80)}|${entities.slice(0, 3).join(",")}|${variantNonce}`;
   const enriched = pages.map((p) =>
-    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed, frontendDashboard, spec.modules, landingBrief) },
+    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed, frontendDashboard, spec.modules, landingBrief, projectIntent) },
   );
 
 

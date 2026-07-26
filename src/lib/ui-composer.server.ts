@@ -325,33 +325,17 @@ function composeDashboard(
   const maxOps = arch.dashboard.density === "rich" ? 3 : arch.dashboard.density === "standard" ? 2 : 1;
   const maxCharts = arch.chart === "sparkline" ? 1 : arch.dashboard.density === "focused" ? 1 : 2;
 
-  // WIDGET-ASSINATURA: além dos widgets derivados do domínio, cada projeto
-  // recebe 1–2 blocos exclusivos sorteados de um pool amplo. Sem isto, dois
-  // projetos de domínios diferentes convergiam para o mesmo quarteto
-  // (kpi-grid + chart + cards + feed) — a origem do dashboard "template".
-  const SIGNATURE_POOL: Array<[string, string]> = [
-    ["heatmap", "Mapa de intensidade"], ["map", "Distribuição geográfica"],
-    ["timeline", "Linha do tempo operacional"], ["gallery", "Visão em mosaico"],
-    ["profile", "Ficha em destaque"], ["metrics", "Indicadores secundários"],
-    ["calendar", "Programação"], ["kanban", "Quadro de execução"],
-    ["chat", "Conversas em aberto"], ["tabs", "Visões alternativas"],
-    ["cards", "Resumo por área"], ["chart-donut", "Composição"],
-    ["wizard", "Próximos passos"], ["notifications", "Alertas operacionais"],
-  ];
-  const sigCount = 1 + Math.floor(rnd() * 3);
-  const signature = shuffled(SIGNATURE_POOL, rnd).slice(0, sigCount)
-    .map(([kind, title]) => ({ kind, title }) as Section);
-
+  // Sem widgets decorativos e sem pool sorteado: o dashboard é formado
+  // apenas por KPIs/gráficos/listas do manifest e por widgets operacionais
+  // derivados do vocabulário real (entidades/módulos) do projeto.
   const blocks: Section[] = [
     ...charts.slice(0, maxCharts),
     ...lists.slice(0, arch.dashboard.density === "focused" ? 1 : 2),
-    ...shuffled(ops, rnd).slice(0, maxOps),
-    ...signature,
+    ...ops.slice(0, maxOps),
   ];
 
-
   const seen = new Set<string>();
-  const body = shuffled(blocks, rnd).filter((s) => {
+  const body = blocks.filter((s) => {
     const k = (s as { kind: string }).kind;
     if (seen.has(k)) return false;
     seen.add(k);
@@ -367,11 +351,12 @@ function composeDashboard(
   const leadIdx = body.findIndex((s) => leadRe[arch.dashboard.lead]?.test((s as { kind: string }).kind));
   if (leadIdx > 0) body.unshift(...body.splice(leadIdx, 1));
 
-  const feedKind = pick(["activity-feed", "notifications", "audit", "logs"], rnd);
-  const feedTitle = pick(["Atividade recente", "Últimos eventos", "Movimentações do dia", "Registro operacional"], rnd);
-  const feed = { kind: feedKind, title: feedTitle } as Section;
+  // Feed operacional: existe porque toda operação precisa de rastreabilidade
+  // das últimas movimentações (auditoria/histórico), não por decoração.
+  const feed = { kind: "activity-feed", title: "Movimentações recentes" } as Section;
   const hasFeed = body.some((s) => /^(activity-feed|notifications|logs|audit)$/.test((s as { kind: string }).kind));
   const out = hasFeed ? body : (arch.dashboard.lead === "feed" ? [feed, ...body] : [...body, feed]);
+
 
   const composed =
     arch.dashboard.kpi === "hidden" ? out :

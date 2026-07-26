@@ -76,6 +76,7 @@ export type SaasAgentName =
   | "business_runtime_authority"
   | "business_runtime_factory"
   | "business_runtime_consumers"
+  | "business_runtime"
   | "business_runtime_trace"
   | "runtime_cache_invalidation"
   | "runtime_cache_consistency"

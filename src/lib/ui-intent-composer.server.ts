@@ -68,7 +68,9 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
     };
     entities?: Array<{ name: string }>;
     frontend?: { dashboards?: Array<{ widgets?: Array<{ kind: string; label?: string }> }> };
+    productBlueprint?: { essentialModules?: Array<{ decision: string }> };
   } | null;
+
   const md = s?.masterDocument;
   if (!md?.identity) return null;
   const id = md.identity as Record<string, unknown>;
@@ -84,7 +86,12 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
     description: str(id.description),
     business: str(id.business),
     niche: str(id.niche) || str(id.type),
-    modules: (md.features?.modules ?? []).filter(Boolean),
+    // Fonte oficial = SaaS Blueprint Manifest (decisões já justificadas pelo
+    // Product Reasoning Engine). Documento Mestre só quando não há blueprint.
+    modules: (s?.productBlueprint?.essentialModules?.length
+      ? s.productBlueprint.essentialModules.map((m) => m.decision)
+      : (md.features?.modules ?? [])).filter(Boolean),
+
     automations: (md.rules?.automations ?? []).filter(Boolean),
     ai: (md.rules?.ai ?? []).filter(Boolean),
     integrations: (md.integrations ?? []).map((i) => str(i.service)).filter(Boolean),

@@ -246,6 +246,7 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
     // Carrega e trava o documento antes da geração. Injeta no spec como
     // `masterDocument` para todos os cérebros consultarem.
     let masterDoc: unknown = null;
+    let releaseMasterDocumentLock: (() => Promise<void>) | null = null;
     if (data.category === "saas") {
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -253,14 +254,16 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         const ready = await requireReadyMasterDocument(supabaseAdmin as never, data.projectId);
         masterDoc = ready.document;
         await lockMasterDocument(supabaseAdmin as never, data.projectId);
-        // agenda unlock ao terminar (best-effort)
-        try {
-          setTimeout(() => { void unlockMasterDocument(supabaseAdmin as never, data.projectId, "ready"); }, 0);
-        } catch { /* noop */ }
+        // Unlock só após pipeline + persistência + materialização (evita
+        // edição concorrente do MD enquanto o spec final é construído).
+        releaseMasterDocumentLock = async () => {
+          try { await unlockMasterDocument(supabaseAdmin as never, data.projectId, "ready"); } catch { /* noop */ }
+        };
       } catch (e) {
         console.warn("[master-document] indisponível, seguindo com fallback:", (e as Error).message);
       }
     }
+
 
     try {
       const { generateSystemSpec } = await import("./system-spec.server");

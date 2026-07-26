@@ -1692,6 +1692,60 @@ export async function runSaasPipeline(
     reports.push({ agent: "production_runtime_authority" as SaasAgentName, ok: false, notes: [`production_runtime_authority_failed: ${(e as Error).message}`] });
   }
 
+  // SAAS SIMULATION ENGINE + AUTONOMOUS QA — última barreira antes da publicação.
+  // Simula personas, jornadas críticas, regras, banco e frontend em memória.
+  if (businessRuntimeManifest) {
+    try {
+      const simulation = buildSimulationManifest(businessRuntimeManifest, {
+        schema: ((specIn as { schema?: unknown }).schema as never) ?? null,
+        frontend: frontendManifest,
+      });
+      const simAudit = auditSaaSSimulation(simulation);
+      const qa = runAutonomousQA(simulation);
+      (specIn as { simulation?: unknown }).simulation = simulation;
+      (specIn as { simulationAudit?: unknown }).simulationAudit = simAudit;
+      (specIn as { autonomousQA?: unknown }).autonomousQA = qa;
+      console.log(
+        `[saas-simulation] personas=${simulation?.simulatedUsers.length ?? 0} cenários=${simulation?.scenarios.length ?? 0} jornadas=${simulation?.userJourneys.length ?? 0} testes=${simulation?.coverage.tests ?? 0} aprovados=${simulation?.coverage.passed ?? 0} falhas=${simulation?.coverage.failed ?? 0} decisão=${qa.finalDecision}`,
+      );
+      reports.push({
+        agent: "saas_simulation" as SaasAgentName,
+        ok: simAudit.ok,
+        notes: [
+          `personas=${(simulation?.simulatedUsers ?? []).map((u) => u.role).join(",") || "-"}`,
+          `jornadas=${simulation?.userJourneys.length ?? 0} testes=${simulation?.coverage.tests ?? 0} aprovados=${simulation?.coverage.passed ?? 0}`,
+          `signature=${simulation?.signature ?? "-"}`,
+          ...simAudit.errors.slice(0, 6),
+          ...simAudit.warnings.slice(0, 3),
+        ],
+        meta: { audit: simAudit, simulation } as unknown as Record<string, unknown>,
+      });
+      reports.push({
+        agent: "autonomous_qa" as SaasAgentName,
+        ok: qa.finalDecision === "APPROVED",
+        notes: [
+          `decisão=${qa.finalDecision} passados=${qa.passedTests}/${qa.totalTests}`,
+          `críticos=${qa.criticalIssues.length} alertas=${qa.warnings.length}`,
+          ...qa.recommendations.slice(0, 6),
+        ],
+        meta: { qa } as unknown as Record<string, unknown>,
+      });
+      if (!simAudit.ok || qa.finalDecision === "REPROVED") {
+        return {
+          status: "BLOCK_DELIVERY",
+          errorCode: "SAAS_SIMULATION_FAILED",
+          intent: "saas",
+          strategy,
+          blueprint,
+          spec,
+          reports,
+          gate: { ok: false, errors: simAudit.errors.length ? simAudit.errors : qa.criticalIssues.map((c) => c.cause) },
+        };
+      }
+    } catch (e) {
+      reports.push({ agent: "saas_simulation" as SaasAgentName, ok: false, notes: [`saas_simulation_failed: ${(e as Error).message}`] });
+    }
+  }
 
 
   return {

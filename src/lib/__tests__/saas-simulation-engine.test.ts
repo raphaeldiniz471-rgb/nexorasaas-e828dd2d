@@ -31,7 +31,7 @@ const md = {
 
 const blueprint = runProductReasoning(md);
 const runtime = buildBusinessRuntimeManifest(md, blueprint)!;
-const schema = buildSchemaManifest(runtime, blueprint, null as never);
+const schema = buildSchemaManifest(runtime, blueprint, null as never)!;
 
 describe("SaaS Simulation Engine + Autonomous QA", () => {
   const manifest = buildSimulationManifest(runtime)!;

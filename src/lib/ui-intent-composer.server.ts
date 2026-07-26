@@ -68,7 +68,9 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
     };
     entities?: Array<{ name: string }>;
     frontend?: { dashboards?: Array<{ widgets?: Array<{ kind: string; label?: string }> }> };
+    productBlueprint?: { essentialModules?: Array<{ decision: string }> };
   } | null;
+
   const md = s?.masterDocument;
   if (!md?.identity) return null;
   const id = md.identity as Record<string, unknown>;

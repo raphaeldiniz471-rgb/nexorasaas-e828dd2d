@@ -26,6 +26,7 @@ import type { ProductBlueprintManifest } from "./product-blueprint.manifest";
 import { buildBusinessRuntimeManifest, auditBusinessRuntime } from "./business-runtime-intelligence-engine.server";
 import type { BusinessRuntimeManifest } from "./business-runtime.manifest";
 import { buildSchemaManifest, auditDatabaseSchema } from "./database-intelligence-engine.server";
+import { buildSimulationManifest, auditSaaSSimulation, runAutonomousQA } from "./saas-simulation-engine.server";
 
 import { auditSaaSLayers } from "./project-saas-layers-auditor";
 import { auditSaaSPresentationPage } from "./project-saas-presentation-page-auditor";
@@ -79,6 +80,8 @@ export type SaasAgentName =
   | "business_runtime_consumers"
   | "business_runtime"
   | "database_intelligence"
+  | "saas_simulation"
+  | "autonomous_qa"
   | "business_runtime_trace"
   | "runtime_cache_invalidation"
   | "runtime_cache_consistency"

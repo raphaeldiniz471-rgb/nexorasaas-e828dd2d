@@ -43,3 +43,4 @@ Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em
 - [UI Composer por intenção](mem://features/ui-composer-intent-driven) — landing/auth/CRUD/microcopy do Documento Mestre com why+evidence, sem pools/RNG de conteúdo
 - [Product Reasoning Engine](mem://features/product-reasoning-engine) — MD → raciocínio de produto → SaaS Blueprint Manifest → UI Composer; auditoria bloqueante
 
+- [Business Runtime Intelligence Engine](mem://features/business-runtime-intelligence-engine) — agente bloqueante business_runtime entre Product Reasoning e Database Engine; BusinessRuntimeManifest (entidades/estados/regras/workflows/automações/permissões/validações) com why+evidence; auditBusinessRuntime bloqueia BUSINESS_RUNTIME_INVALID

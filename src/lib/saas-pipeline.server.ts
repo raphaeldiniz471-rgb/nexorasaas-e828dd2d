@@ -22,6 +22,9 @@ import { detectNiche } from "./niche-library.server";
 import { detectNiche as detectSaasNiche } from "./saas-niche-blueprints";
 import { composeUI } from "./ui-composer.server";
 import { runProductReasoning, auditProductBlueprint } from "./product-reasoning-engine.server";
+import type { ProductBlueprintManifest } from "./product-blueprint.manifest";
+import { buildBusinessRuntimeManifest, auditBusinessRuntime } from "./business-runtime-intelligence-engine.server";
+import type { BusinessRuntimeManifest } from "./business-runtime.manifest";
 
 import { auditSaaSLayers } from "./project-saas-layers-auditor";
 import { auditSaaSPresentationPage } from "./project-saas-presentation-page-auditor";
@@ -73,6 +76,7 @@ export type SaasAgentName =
   | "business_runtime_authority"
   | "business_runtime_factory"
   | "business_runtime_consumers"
+  | "business_runtime"
   | "business_runtime_trace"
   | "runtime_cache_invalidation"
   | "runtime_cache_consistency"
@@ -982,10 +986,51 @@ export async function runSaasPipeline(
   };
 
 
+  // BUSINESS RUNTIME INTELLIGENCE ENGINE — transforma decisões de produto em
+  // lógica operacional real (entidades, estados, regras, workflows, permissões)
+  // ANTES do Database Manifest.
+  let businessRuntimeManifest: BusinessRuntimeManifest | null = null;
+  if (md) {
+    const productBlueprintForRuntime =
+      ((specIn as { productBlueprint?: unknown }).productBlueprint as ProductBlueprintManifest | null) ??
+      runProductReasoning(md);
+    businessRuntimeManifest = buildBusinessRuntimeManifest(md, productBlueprintForRuntime);
+    const brAudit = auditBusinessRuntime(businessRuntimeManifest);
+    (specIn as { businessRuntime?: unknown }).businessRuntime = businessRuntimeManifest;
+    (specIn as { businessRuntimeAudit?: unknown }).businessRuntimeAudit = brAudit;
+    console.log(
+      `[business-runtime] entidades=${businessRuntimeManifest?.entities.length ?? 0} regras=${businessRuntimeManifest?.businessRules.length ?? 0} estados=${businessRuntimeManifest?.states.length ?? 0} workflows=${businessRuntimeManifest?.workflows.length ?? 0} permissões=${businessRuntimeManifest?.permissions.length ?? 0} decisões=${businessRuntimeManifest?.reasoningHistory.length ?? 0} evidências=${businessRuntimeManifest?.reasoningHistory.reduce((a, r) => a + r.evidence.length, 0) ?? 0} checks=${Object.entries(brAudit.checks).map(([k, v]) => `${k}:${v ? "ok" : "fail"}`).join(",")}`,
+    );
+    reports.push({
+      agent: "business_runtime" as SaasAgentName,
+      ok: brAudit.ok,
+      notes: [
+        `entidades=${businessRuntimeManifest?.entities.length ?? 0} regras=${businessRuntimeManifest?.businessRules.length ?? 0} estados=${businessRuntimeManifest?.states.length ?? 0} workflows=${businessRuntimeManifest?.workflows.length ?? 0} automações=${businessRuntimeManifest?.automations.length ?? 0} permissões=${businessRuntimeManifest?.permissions.length ?? 0}`,
+        `signature=${businessRuntimeManifest?.signature ?? "-"}`,
+        ...brAudit.errors.slice(0, 6),
+        ...brAudit.warnings.slice(0, 3),
+      ],
+      meta: { audit: brAudit, manifest: businessRuntimeManifest } as unknown as Record<string, unknown>,
+    });
+    if (!brAudit.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "BUSINESS_RUNTIME_INVALID",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: brAudit.errors },
+      };
+    }
+  }
+
   // Intelligent Database Engine — projeta o banco COMPLETO (tabelas,
   // relacionamentos, índices, RLS, policies, grants, triggers, histórico,
   // integrações, migrações e plano de escalabilidade) 100% derivado do MD.
   let databaseManifest: DatabaseManifest | null = null;
+
   if (md && architecture && featureEngine) {
     if (!stageGuard("database_engine")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["database_engine.single_source"] } };
     try {

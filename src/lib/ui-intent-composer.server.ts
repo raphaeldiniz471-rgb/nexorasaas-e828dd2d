@@ -284,8 +284,48 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
     evidence: [{ field: "identity.goal", value: i.goal || i.name }],
   });
 
-  return blocks;
+  return orderLandingBlocks(i, blocks);
 }
+
+/**
+ * Ordem da landing derivada do contexto do cliente — não é um template fixo.
+ * O peso de cada bloco vem do que a entrevista enfatiza (dor, automações,
+ * perfis, métricas, integrações, prova social). Conversão fica sempre no fim.
+ */
+export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[]): UiBlock[] {
+  const ctx = `${i.goal ?? ""} ${i.problem ?? ""} ${i.business ?? ""} ${i.niche ?? ""} ${i.modules.join(" ")}`.toLowerCase();
+  const has = (re: RegExp) => re.test(ctx);
+
+  const weight: Record<string, number> = {
+    benefits: 10,
+    features: 20,
+    "how-it-works": 30,
+    timeline: 40,
+    cards: 50,
+    integrations: 60,
+    metrics: 70,
+    stats: 80,
+    testimonials: 90,
+    pricing: 900,
+    faq: 950,
+    cta: 999,
+  };
+
+  if (has(/control|acompanh|evolu|indicador|m[ée]trica|desempenho|fluxo de caixa|faturament/)) weight.metrics -= 55;
+  if (i.automations.length >= 2 || has(/autom|lembr|alerta|cobran/)) weight.timeline -= 25;
+  if (i.roles.length >= 3 || has(/perfil|permiss|equipe|profissional|prestador/)) weight.stats -= 45;
+  if (i.integrations.length) weight.integrations -= 30;
+  if (has(/confian|avalia|reputa|marketplace|p[uú]blico|aluno|paciente|tutor|cliente final/)) weight.testimonials -= 40;
+  if (i.modules.length >= 5) weight.features -= 12;
+  if (has(/agenda|pedido|opera|cozinha|produ[çc][ãa]o|check-in/)) weight["how-it-works"] -= 18;
+  if (has(/plano|mensalidade|assinatura|premium|recorr/)) weight.pricing -= 480;
+
+  return blocks
+    .map((b, idx) => ({ b, idx, w: (weight[b.kind] ?? 500) + idx * 0.01 }))
+    .sort((x, y) => x.w - y.w)
+    .map((x) => x.b);
+}
+
 
 /** FAQ derivado dos dados do projeto — nunca banco de perguntas genérico. */
 export function faqFromIntent(i: ProjectIntent): string[] | undefined {

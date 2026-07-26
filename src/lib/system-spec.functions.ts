@@ -590,7 +590,11 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         content,
       });
       throw error;
+    } finally {
+      // Lock do MD só é liberado após pipeline + persistência + materialização.
+      if (releaseMasterDocumentLock) await releaseMasterDocumentLock();
     }
+
   });
 
 

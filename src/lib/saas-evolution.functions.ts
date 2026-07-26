@@ -168,7 +168,7 @@ export const runSaasEvolutionCycle = createServerFn({ method: "POST" })
         project_id: data.projectId,
         organization_id: organizationId,
         score: cycle.health.overallScore,
-        manifest: cycle.health as unknown as Record<string, unknown>,
+        manifest: JSON.parse(JSON.stringify(cycle.health)),
       });
       if (cycle.approved.length || cycle.blocked.length) {
         await supabaseAdmin.from("saas_evolution_recommendations").insert([
@@ -194,7 +194,7 @@ export const runSaasEvolutionCycle = createServerFn({ method: "POST" })
             responsible_agent: b.recommendation.responsibleAgent,
             impact: b.recommendation.expectedImpact,
             status: "blocked",
-            audit: b.audit as unknown as Record<string, unknown>,
+            audit: JSON.parse(JSON.stringify(b.audit)),
           })),
         ]);
       }

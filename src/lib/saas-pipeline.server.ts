@@ -1267,8 +1267,45 @@ export async function runSaasPipeline(
     spec.intention = intention;
   }
 
+  // PRODUCT REASONING ENGINE — camada estratégica antes do UI Composer.
+  // Documento Mestre → Reasoning → SaaS Blueprint Manifest → UI Composer.
+  if (md) {
+    const productBlueprint = runProductReasoning(md);
+    const bpAudit = auditProductBlueprint(productBlueprint);
+    (spec as { productBlueprint?: unknown }).productBlueprint = productBlueprint;
+    (spec as { productBlueprintAudit?: unknown }).productBlueprintAudit = bpAudit;
+    const decisions = productBlueprint?.reasoningHistory.length ?? 0;
+    const evidences = productBlueprint?.reasoningHistory.reduce((a, r) => a + r.evidence.length, 0) ?? 0;
+    console.log(
+      `[product-reasoning] decisões=${decisions} evidências=${evidences} módulos=${productBlueprint?.essentialModules.length ?? 0} fluxos=${productBlueprint?.criticalFlows.length ?? 0} checks=${Object.entries(bpAudit.checks).map(([k, v]) => `${k}:${v ? "ok" : "fail"}`).join(",")}`,
+    );
+    reports.push({
+      agent: "product_reasoning" as SaasAgentName,
+      ok: bpAudit.ok,
+      notes: [
+        `decisões=${decisions} evidências=${evidences} módulos=${productBlueprint?.essentialModules.length ?? 0} fluxos=${productBlueprint?.criticalFlows.length ?? 0}`,
+        ...bpAudit.errors.slice(0, 5),
+        ...bpAudit.warnings.slice(0, 3),
+      ],
+      meta: { audit: bpAudit, blueprint: productBlueprint } as unknown as Record<string, unknown>,
+    });
+    if (!bpAudit.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "PRODUCT_BLUEPRINT_INVALID",
+        intent: "saas",
+        strategy,
+        blueprint,
+        spec,
+        reports,
+        gate: { ok: false, errors: bpAudit.errors },
+      };
+    }
+  }
+
   spec = frontendAgent(spec, knowledge);
-  reports.push({ agent: "frontend", ok: true, notes: ["composeUI aplicado (M→A→P)"] });
+  reports.push({ agent: "frontend", ok: true, notes: ["composeUI aplicado (M→A→P) a partir do Blueprint"] });
+
 
   // BLOCO 2 — FRONTEND_SINGLE_SOURCE_GATE. FrontendManifest é a única fonte
   // oficial de páginas/menus/widgets quando presente. Bloqueia se composer

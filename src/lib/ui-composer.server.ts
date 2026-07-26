@@ -859,7 +859,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     // O antigo par `auth-split` (banner) + `form` (stub) fazia o login parecer
     // uma landing com um card solto por cima.
     return [
-      { kind: "auth-split", title: page.title, props: { variant: slug || page.title } } as Section,
+      { kind: "auth-split", title: page.title, props: authProps(intent ?? null, slug, page.title) } as unknown as Section,
     ];
   if (t === "dashboard" || slug === "dashboard" || slug === "painel") {
     // FrontendManifest é a ÚNICA fonte de verdade quando disponível.
@@ -872,13 +872,19 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     return dashboardFromContext(entities, modules, niche, seed);
   }
 
-  if (t === "list" || slug === "notifications" || slug === "notificacoes")
-    return [
-      { kind: "page-header", title: page.title, data: entity },
-      { kind: "filters", title: "Filtros", data: entity },
-      { kind: "table", title: page.title, data: entity },
-      { kind: "form", title: `Novo ${page.title}`, data: entity },
-    ];
+  // CRUD DIRIGIDO PELA ENTIDADE — a estrutura da tela nasce da natureza do
+  // dado (agenda, quadro, mapa, catálogo, timeline, wizard, ficha, tabela),
+  // nunca do mesmo par "filtros + tabela + form" para tudo.
+  const crud = (): Section[] => {
+    const { layout, why } = crudLayoutFor(entity ?? page.title, intent ?? null);
+    return crudBlocks(layout, page.title, entity, intent ?? null).map((b) => ({
+      kind: b.kind, title: b.title,
+      ...((b.props as { data?: string } | undefined)?.data ? { data: (b.props as { data?: string }).data } : {}),
+      props: { why: `${why}; ${b.why}`, evidence: b.evidence, layout },
+    })) as unknown as Section[];
+  };
+
+  if (t === "list" || slug === "notifications" || slug === "notificacoes") return crud();
 
   if (t === "form")
     return [
@@ -894,9 +900,9 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     ];
   if (t === "report" || slug === "reports" || slug === "relatorios")
     return [
-      { kind: "kpi-grid", title: "Resumo" },
-      { kind: "chart-line", title: "Tendência" },
-      { kind: "chart-bar", title: "Comparativo" },
+      { kind: "kpi-grid", title: intent?.goal ? `Resumo — ${stripDot(intent.goal)}` : "Resumo" },
+      { kind: "chart-line", title: intent?.modules[0] ? `Evolução de ${intent.modules[0].toLowerCase()}` : "Tendência" },
+      { kind: "chart-bar", title: intent?.modules[1] ? `Comparativo por ${intent.modules[1].toLowerCase()}` : "Comparativo" },
       { kind: "table", title: "Detalhamento", data: entity },
     ];
   if (t === "settings" || slug === "settings" || slug === "configuracoes" ||
@@ -912,11 +918,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
   if (slug === "kanban" || t === "kanban" || slug === "board")
     return [{ kind: "kanban", title: page.title, data: entity }, { kind: "filters", title: "Filtros" }];
   if (slug === "chat" || t === "chat") return [{ kind: "chat", title: page.title }];
-  return [
-    { kind: "kpi-grid", title: page.title },
-    { kind: "table", title: page.title, data: entity },
-    { kind: "activity-feed", title: "Atividade" },
-  ];
+  return crud();
 }
 
 /**
@@ -1041,8 +1043,12 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     { slug: "dashboard", title: "Dashboard", type: "dashboard" },
     { slug: "perfil", title: "Perfil", type: "settings" },
     { slug: "configuracoes", title: "Configurações", type: "settings" },
-    { slug: "notificacoes", title: "Notificações", type: "list" },
   ];
+  // Notificações só existem quando há automações/IA/integrações que as gerem.
+  const mdIntent = buildProjectIntent(spec);
+  if (!mdIntent || mdIntent.automations.length || mdIntent.ai.length || mdIntent.integrations.length) {
+    globals.push({ slug: "notificacoes", title: "Notificações", type: "list" });
+  }
   for (const g of globals) {
     const key = g.slug || "home";
     if (!bySlug.has(key)) {
@@ -1102,9 +1108,11 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     ?? (spec as { __variant?: string }).__variant
     ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   const landingBrief = landingBriefFromMaster(spec);
+  // Documento Mestre = fonte da UI (landing, auth, CRUD, microcopy).
+  const projectIntent = buildProjectIntent(spec);
   const socialProofSeed = `${niche?.slug ?? cat}|${(spec.intention?.goal ?? "").slice(0, 80)}|${(spec.intention?.summary ?? "").slice(0, 80)}|${entities.slice(0, 3).join(",")}|${variantNonce}`;
   const enriched = pages.map((p) =>
-    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed, frontendDashboard, spec.modules, landingBrief) },
+    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed, frontendDashboard, spec.modules, landingBrief, projectIntent) },
   );
 
 

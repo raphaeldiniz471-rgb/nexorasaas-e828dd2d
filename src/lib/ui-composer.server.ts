@@ -16,6 +16,7 @@ import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-bluepri
 import { pickNicheImages } from "./site-image-search.server";
 import { generateNicheTestimonials } from "./testimonials-generator";
 import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture } from "./design-architecture-engine";
+import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
@@ -557,9 +558,9 @@ function landingFromIntent(
     },
   } as unknown as Section);
 
-  let plan = landingPlan(intent);
+  let plan: UiBlock[] = landingPlan(intent);
   if (slug === "planos" || slug === "pricing") {
-    plan = plan.filter((b) => ["pricing", "faq", "cta", "metrics", "stats"].includes(b.kind));
+    plan = plan.filter((b: UiBlock) => ["pricing", "faq", "cta", "metrics", "stats"].includes(b.kind));
   }
 
   const hero = {
@@ -584,14 +585,14 @@ function landingFromIntent(
     : ["testimonials", "metrics", "stats", "pricing", "faq"].includes(kind) ? "transformation"
     : kind === "cta" ? "final" : "solution";
 
-  const body = plan.map((b) => {
+  const body = plan.map((b: UiBlock) => {
     const s = toSection(b, zoneOf(b.kind));
     if (b.kind === "testimonials") {
-      (s as { props: Record<string, unknown> }).props.testimonials =
+      (s as unknown as { props: Record<string, unknown> }).props.testimonials =
         generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);
     }
     if (b.kind === "cta") {
-      const p = (s as { props: Record<string, unknown> }).props;
+      const p = (s as unknown as { props: Record<string, unknown> }).props;
       p.href = "/signup";
       p.primaryCta = { label: cta.primary, href: "/signup" };
       p.secondaryCta = { label: cta.secondary, href: "/login" };
@@ -601,9 +602,9 @@ function landingFromIntent(
   });
 
   // Imagem do miolo em UMA seção de solução (ritmo visual, sem empilhar).
-  const midIdx = body.findIndex((s) => ["features", "how-it-works", "benefits"].includes((s as { kind: string }).kind));
+  const midIdx = body.findIndex((s: Section) => ["features", "how-it-works", "benefits"].includes((s as { kind: string }).kind));
   if (midIdx >= 0 && images.features) {
-    (body[midIdx] as { props: Record<string, unknown> }).props.image = images.features;
+    (body[midIdx] as unknown as { props: Record<string, unknown> }).props.image = images.features;
   }
 
   const withArch = (s: Section, i: number): Section => ({

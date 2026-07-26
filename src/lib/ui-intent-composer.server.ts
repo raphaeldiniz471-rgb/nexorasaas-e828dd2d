@@ -320,6 +320,22 @@ export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[]): UiBlock
   if (has(/agenda|pedido|opera|cozinha|produ[çc][ãa]o|check-in/)) weight["how-it-works"] -= 18;
   if (has(/plano|mensalidade|assinatura|premium|recorr/)) weight.pricing -= 480;
 
+  // Ênfase fina: a ORDEM em que o cliente listou os módulos define o que vem antes.
+  const firstMatch = (re: RegExp) => {
+    const idx = i.modules.findIndex((m) => re.test(m.toLowerCase()));
+    return idx < 0 ? null : idx;
+  };
+  const boost = (kind: string, re: RegExp) => {
+    const idx = firstMatch(re);
+    if (idx === null) return;
+    weight[kind] -= Math.max(0, 6 - idx) * 9;
+  };
+  boost("metrics", /plano|pagamento|mensalidade|financ|fatur|caixa|comiss|venda|receb|pagar/);
+  boost("how-it-works", /pedido|agenda|check|produ|treino|cozinha|entrega|tarefa|prazo|matr[ií]cula|banho/);
+  boost("stats", /perfil|professor|personal|profissional|prestador|equipe|usu[áa]rio|trainer/);
+  boost("testimonials", /avalia|aluno|paciente|tutor|cliente|pet|contrata/);
+  boost("features", /cat[áa]logo|m[óo]dulo|cardápio|anúncio|estoque|insumo|prontu[áa]rio/);
+
   return blocks
     .map((b, idx) => ({ b, idx, w: (weight[b.kind] ?? 500) + idx * 0.01 }))
     .sort((x, y) => x.w - y.w)

@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/saude-saas")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: SaasHealthPage;
+  component: SaasHealthPage,
 });
 
 const priorityTone: Record<string, string> = {

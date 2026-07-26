@@ -25,6 +25,7 @@ import { runProductReasoning, auditProductBlueprint } from "./product-reasoning-
 import type { ProductBlueprintManifest } from "./product-blueprint.manifest";
 import { buildBusinessRuntimeManifest, auditBusinessRuntime } from "./business-runtime-intelligence-engine.server";
 import type { BusinessRuntimeManifest } from "./business-runtime.manifest";
+import { buildSchemaManifest, auditDatabaseSchema } from "./database-intelligence-engine.server";
 
 import { auditSaaSLayers } from "./project-saas-layers-auditor";
 import { auditSaaSPresentationPage } from "./project-saas-presentation-page-auditor";
@@ -77,6 +78,7 @@ export type SaasAgentName =
   | "business_runtime_factory"
   | "business_runtime_consumers"
   | "business_runtime"
+  | "database_intelligence"
   | "business_runtime_trace"
   | "runtime_cache_invalidation"
   | "runtime_cache_consistency"
@@ -1022,6 +1024,47 @@ export async function runSaasPipeline(
         spec: specIn,
         reports,
         gate: { ok: false, errors: brAudit.errors },
+      };
+    }
+  }
+
+  // DATABASE INTELLIGENCE ENGINE 2.0 + SCHEMA REASONING LAYER — transforma a
+  // lógica operacional em arquitetura de dados (tabelas, relacionamentos,
+  // constraints, índices, RLS multi-tenant) ANTES do Database Manifest.
+  if (businessRuntimeManifest) {
+    const schemaManifest = buildSchemaManifest(
+      businessRuntimeManifest,
+      ((specIn as { productBlueprint?: unknown }).productBlueprint as ProductBlueprintManifest | null) ?? null,
+      architecture,
+    );
+    const schemaAudit = auditDatabaseSchema(schemaManifest, businessRuntimeManifest);
+    (specIn as { schema?: unknown }).schema = schemaManifest;
+    (specIn as { schemaAudit?: unknown }).schemaAudit = schemaAudit;
+    console.log(
+      `[database-intelligence] tabelas=${schemaManifest?.tables.length ?? 0} colunas=${schemaManifest?.columns.length ?? 0} relacionamentos=${schemaManifest?.relationships.length ?? 0} constraints=${schemaManifest?.constraints.length ?? 0} índices=${schemaManifest?.indexes.length ?? 0} policies=${schemaManifest?.policies.length ?? 0} migrações=${schemaManifest?.migrations.length ?? 0} decisões=${schemaManifest?.reasoningHistory.length ?? 0} checks=${Object.entries(schemaAudit.checks).map(([k, v]) => `${k}:${v ? "ok" : "fail"}`).join(",")}`,
+    );
+    reports.push({
+      agent: "database_intelligence" as SaasAgentName,
+      ok: schemaAudit.ok,
+      notes: [
+        `tabelas=${(schemaManifest?.tables ?? []).map((t: { name: string }) => t.name).join(",") || "-"}`,
+        `relacionamentos=${schemaManifest?.relationships.length ?? 0} constraints=${schemaManifest?.constraints.length ?? 0} índices=${schemaManifest?.indexes.length ?? 0} triggers=${schemaManifest?.triggers.length ?? 0} policies=${schemaManifest?.policies.length ?? 0}`,
+        `signature=${schemaManifest?.signature ?? "-"}`,
+        ...schemaAudit.errors.slice(0, 6),
+        ...schemaAudit.warnings.slice(0, 3),
+      ],
+      meta: { audit: schemaAudit, schema: schemaManifest } as unknown as Record<string, unknown>,
+    });
+    if (!schemaAudit.ok) {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "DATABASE_SCHEMA_INVALID",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: schemaAudit.errors },
       };
     }
   }

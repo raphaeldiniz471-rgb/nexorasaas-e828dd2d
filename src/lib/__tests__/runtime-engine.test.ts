@@ -7,7 +7,11 @@ function bareAcademiaSpec(): SystemSpec {
   return {
     systemType: "saas",
     intention: { goal: "gestão de academia", audience: "", business: "", summary: "", niche: "academia" },
-    entities: [{ name: "alunos", fields: [{ name: "nome", type: "string" }], relations: [] }],
+    entities: [
+      { name: "alunos", fields: [{ name: "nome", type: "string" }], relations: [] },
+      { name: "treinos", fields: [{ name: "titulo", type: "string" }], relations: [] },
+    ],
+
     states: [], flows: [], seed: [], roles: [], permissions: [],
     modules: [], pages: [], routes: [], components: [], navigation: [], integrations: [],
     blueprint: { pages: [] },

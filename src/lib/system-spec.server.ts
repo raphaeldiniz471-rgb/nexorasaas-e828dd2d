@@ -298,8 +298,9 @@ export async function generateSystemSpec(
   }
   const projectBlueprintDirective = renderBlueprint(projectBlueprint);
 
-  // Spec local baseado no ProjectBlueprint (nunca genérico, nunca VetFlow hardcoded).
-  const localSpec = generateSystemSpecLocal(prompt, category, projectBlueprint);
+  // PROBLEMA 3 — engine local removido do fluxo: nenhuma spec/blueprint é
+  // fabricada localmente. A cadeia oficial é a única produtora.
+
 
   // V3 — etapa de planejamento (Blueprint) recebe o ProjectBlueprint como contrato.
   const { planBlueprint, blueprintToDirective } = await import("./system-blueprint.server");

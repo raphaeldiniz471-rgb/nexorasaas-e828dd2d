@@ -75,26 +75,30 @@ function makeAdmin(
   master: Record<string, unknown> | null = null,
   components: Array<{ page_id: string; type: string }> = [],
 ) {
+  const chain = (result: unknown): any => {
+    const obj: any = {
+      select: () => chain(result),
+      eq: () => chain(result),
+      in: () => chain(result),
+      order: () => chain(result),
+      limit: () => chain(result),
+      maybeSingle: async () => ({ data: result }),
+      then: (res: (v: unknown) => unknown) => res({ data: result }),
+    };
+    return obj;
+  };
   return {
     from(table: string) {
-      const api: Record<string, unknown> = {};
-      const self = new Proxy(api, {
-        get(_t, prop: string) {
-          if (prop === "then") return undefined;
-          if (prop === "update") return (row: Record<string, unknown>) => { updates.push(row); return { eq: async () => ({ error: null }) }; };
-          if (prop === "maybeSingle") return async () => ({ data: table === "system_specs" ? spec : master });
-          if (prop === "select") {
-            return () => {
-              if (table === "builder_pages") return Object.assign(Promise.resolve({ data: pages }), self);
-              if (table === "page_components") return self;
-              return self;
-            };
-          }
-          if (prop === "in") return async () => ({ data: components });
-          return () => self;
-        },
-      }) as never as Record<string, unknown>;
-      return self;
+      if (table === "builder_pages") {
+        return {
+          select: () => chain(pages),
+          update: (row: Record<string, unknown>) => { updates.push(row); return { eq: async () => ({ error: null }) }; },
+        } as any;
+      }
+      if (table === "system_specs") return chain(spec);
+      if (table === "project_master_documents") return chain(master);
+      if (table === "page_components") return chain(components);
+      return chain(null);
     },
   } as never;
 }

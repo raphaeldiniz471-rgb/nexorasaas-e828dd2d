@@ -20,7 +20,7 @@
 import { classifyProjectIntent } from "./project-intent-classifier";
 import { detectNiche } from "./niche-library.server";
 import { detectNiche as detectSaasNiche } from "./saas-niche-blueprints";
-import { composeUI } from "./ui-composer.server";
+import { runOfficialUiCompositionStage, PipelineStageBlockedError } from "./project-pipeline.server";
 import { runProductReasoning, auditProductBlueprint } from "./product-reasoning-engine.server";
 import type { ProductBlueprintManifest } from "./product-blueprint.manifest";
 import { buildBusinessRuntimeManifest, auditBusinessRuntime } from "./business-runtime-intelligence-engine.server";

@@ -1102,7 +1102,7 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
 
   // PRODUCT LAYER GATE — sem página de produto derivada (manifest ou entidade
   // real), o pipeline BLOQUEIA. Nenhum fallback é criado.
-  const contractSlugs = new Set(["home", "signup", "login", "recuperar-senha"]);
+  const contractSlugs = new Set(["home", "planos", "signup", "login", "recuperar-senha"]);
   const productPages = pages.filter((p) => !contractSlugs.has(norm(p.slug) || "home"));
   if (isSaaSCat && productPages.length === 0) {
     throw new UiCompositionBlockedError(

@@ -397,6 +397,8 @@ useEffect(() => {
       return;
     }
     try {
+      // COMPATIBILIDADE — reconstrói rastreabilidade de páginas legadas antes do render.
+      try { await migrateLegacyPagesFn({ data: { projectId } }); } catch { /* bloqueio explícito cai no gate abaixo */ }
       const { data: bp } = await supabase
         .from("builder_pages")
         .select("id, slug, title, order_index, meta")

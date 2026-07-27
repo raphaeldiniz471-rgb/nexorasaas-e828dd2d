@@ -1700,24 +1700,27 @@ function SectionRenderer(p: RendererProps) {
   if (kind === "chat" || kind === "comments")
     return <ChatBlock section={section} />;
 
-  // table-like — só se kind ∈ TABLE_KIND_RE ou houver entidade vinculada explícita.
+  // table-like — exige entidade declarada explicitamente em `section.data`.
   if (linkedEntity || TABLE_KIND_RE.test(kind)) {
-    const ent = linkedEntity ?? p.entities[0];
-    if (ent) return <TableBlock
-      entity={ent}
-      records={p.records.filter((r) => r.entity_name === ent.name)}
-      flows={p.flows.filter((f) => f.entity_name === ent.name)}
+    if (!linkedEntity) {
+      return <RenderBlocked code="RENDER_SECTION_WITHOUT_DATA" detail={`Seção "${section.kind}" exige "data" apontando para uma entidade declarada pela cadeia oficial.`} />;
+    }
+    return <TableBlock
+      entity={linkedEntity}
+      records={p.records.filter((r) => r.entity_name === linkedEntity.name)}
+      flows={p.flows.filter((f) => f.entity_name === linkedEntity.name)}
       query={p.query} setQuery={p.setQuery}
       page={p.page} setPage={p.setPage}
       busyId={p.busyId}
-      onEdit={(r) => p.onEdit(r, ent.name)}
+      onEdit={(r) => p.onEdit(r, linkedEntity.name)}
       onDelete={p.onDelete}
       onTransition={p.onTransition}
-      onCreate={() => p.onCreate(ent.name)}
+      onCreate={() => p.onCreate(linkedEntity.name)}
       section={section}
       primary={p.primary}
     />;
   }
+
 
   // SEM FALLBACK DE KIND. Kind desconhecido = bloqueio explícito.
   if (typeof console !== "undefined") {

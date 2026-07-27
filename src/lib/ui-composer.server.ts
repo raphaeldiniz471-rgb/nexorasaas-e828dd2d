@@ -1076,6 +1076,7 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   const isSaaSCat = cat === "saas" || cat === "internal" || cat === "app" || cat === "marketplace";
   const layerPages: Array<{ slug: string; title: string; type: BlueprintPage["type"] }> = [
     { slug: "", title: "Home", type: "landing" as BlueprintPage["type"] },
+    { slug: "planos", title: "Planos", type: "landing" as BlueprintPage["type"] },
     { slug: "signup", title: "Criar conta", type: "auth" as BlueprintPage["type"] },
     { slug: "login", title: "Login", type: "auth" as BlueprintPage["type"] },
     { slug: "recuperar-senha", title: "Recuperar senha", type: "auth" as BlueprintPage["type"] },

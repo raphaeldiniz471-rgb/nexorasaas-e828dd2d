@@ -3,7 +3,7 @@
 import { describe, it, expect } from "bun:test";
 
 describe("runSaasPipeline (real)", () => {
-  it("runSaasPipeline real gera Landing + Auth + Dashboard", async () => {
+  it("gera Landing + Auth e bloqueia sem camada PRODUCT oficial (modo legado)", async () => {
     const { runSaasPipeline } = await import("../saas-pipeline.server");
     const out = await runSaasPipeline("Crie um SaaS de academia profissional", {});
     const slugs = ((out.spec as { blueprint?: { pages?: Array<{ slug?: string }> } }).blueprint?.pages ?? [])
@@ -11,7 +11,6 @@ describe("runSaasPipeline (real)", () => {
     expect(slugs).toContain("");         // Landing
     expect(slugs).toContain("signup");   // Auth
     expect(slugs).toContain("login");    // Auth
-    expect(slugs).toContain("dashboard");// Product
-    expect(out.status).toBe("APPROVED");
+    expect(out.status).toBe("BLOCK_DELIVERY");
   });
 });

@@ -336,8 +336,9 @@ export async function generateSystemSpec(
       const aiSpec = await callLLM(prompt, userId, extra, projectBlueprint.nicho ?? undefined);
       const merged: SystemSpec = {
         ...aiSpec,
-        systemType: aiSpec.systemType || localSpec.systemType,
-        intention: { ...localSpec.intention, ...aiSpec.intention },
+        systemType: aiSpec.systemType,
+        intention: aiSpec.intention,
+
         entities: aiSpec.entities ?? [],
         states: aiSpec.states ?? [],
         flows: aiSpec.flows ?? [],

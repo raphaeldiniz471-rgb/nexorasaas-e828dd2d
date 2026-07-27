@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { LandingLeadForm } from "@/components/landing-lead-form";
-import { DashboardMockup, ModuleMockup } from "@/components/landing/nexora-mockups";
+import { DashboardMockup } from "@/components/landing/nexora-mockups";
 
 export const Route = createFileRoute("/")({
   component: Landing,

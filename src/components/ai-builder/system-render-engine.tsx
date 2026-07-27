@@ -1719,50 +1719,36 @@ function SectionRenderer(p: RendererProps) {
     />;
   }
 
-  // FALLBACK POR SIMILARIDADE — kind desconhecido mas parecido com um conhecido.
-  // Nunca bloqueia entrega: mapeia para o componente equivalente e loga aviso.
-  const aliasKind =
-    /hero|banner/.test(kind) ? "hero" :
-    /benefit|vantag/.test(kind) ? "benefits" :
-    /feature|recurso|funcional/.test(kind) ? "features" :
-    /how.?it.?works|como.?funciona|step|process|passo/.test(kind) ? "how-it-works" :
-    /testimon|depoiment/.test(kind) ? "testimonials" :
-    /faq|duvida|perguntas/.test(kind) ? "faq" :
-    /pricing|plan|preco/.test(kind) ? "plans" :
-    /cta/.test(kind) ? "cta" :
-    /footer|rodape/.test(kind) ? "footer" : null;
-  if (aliasKind) {
-    if (typeof console !== "undefined") {
-      console.warn(`[SectionRenderer] kind "${section.kind}" mapeado para "${aliasKind}" via fallback de similaridade.`);
-    }
-    if (aliasKind === "how-it-works") return <Stepper section={section} primary={p.primary} />;
-    if (aliasKind === "plans") return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;
-    return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
-  }
-
-  // FALLBACK FINAL — kind realmente desconhecido. Loga + mostra erro claro.
+  // SEM FALLBACK DE KIND. Kind desconhecido = bloqueio explícito.
   if (typeof console !== "undefined") {
     console.error(
-      `[SectionRenderer] kind desconhecido: "${section.kind ?? ""}". ` +
-      `Adicione um componente no SectionRenderer ou inclua o kind em KNOWN_SECTION_KINDS. ` +
-      `Kinds válidos: ${KNOWN_SECTION_KINDS.join(", ")}.`,
+      `[RENDER_SECTION_KIND_UNSUPPORTED] kind "${section.kind ?? ""}" não possui componente registrado. ` +
+      `O Renderer não infere nem substitui componentes. Kinds válidos: ${KNOWN_SECTION_KINDS.join(", ")}.`,
     );
   }
   return (
-    <Card className="border-amber-500/30 bg-amber-500/[0.06] p-5 text-amber-100">
-      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-amber-300">
-        <Zap className="h-3.5 w-3.5" /> Seção não suportada
+    <RenderBlocked
+      code="RENDER_SECTION_KIND_UNSUPPORTED"
+      detail={`Seção "${section.kind || "(vazio)"}"${section.title ? ` (“${section.title}”)` : ""} não possui componente registrado. A cadeia oficial deve declarar um kind suportado.`}
+    />
+  );
+}
+
+/** Bloqueio de renderização — o Renderer nunca completa informação faltante. */
+function RenderBlocked({ code, detail }: { code: string; detail: string }) {
+  return (
+    <Card className="border-destructive/40 bg-destructive/[0.06] p-5">
+      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-destructive">
+        <Zap className="h-3.5 w-3.5" /> {code}
       </div>
-      <div className="mt-2 text-sm">
-        O manifesto pediu <code className="rounded bg-background/30 px-1.5 py-0.5 text-amber-200">{section.kind || "(vazio)"}</code>
-        {section.title ? <> para “{section.title}”</> : null}, mas o <code className="rounded bg-background/30 px-1.5 py-0.5 text-amber-200">SectionRenderer</code> não tem componente para esse <code>kind</code>.
-      </div>
-      <div className="mt-2 text-xs text-amber-200/70">
-        Use um dos kinds válidos ou registre um novo componente.
+      <div className="mt-2 text-sm text-foreground">{detail}</div>
+      <div className="mt-2 text-xs text-muted-foreground">
+        Renderização bloqueada: a interface só pode nascer da cadeia oficial (Documento Mestre → Product Reasoning → Business Runtime → Frontend Manifest → UI Composer).
       </div>
     </Card>
   );
 }
+
 
 /* ============================================================
  * Blocos de seção

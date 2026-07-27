@@ -28,6 +28,37 @@ export type PipelineOutcome = {
   metrics: { durationMs: number; stageTimings: StageTimings; repaired: boolean };
 };
 
+/** Erro bloqueante de estágio — nunca há continuação com spec parcial. */
+export class PipelineStageBlockedError extends Error {
+  constructor(readonly code: string, readonly stage: string, detail: string) {
+    super(`${code} [${stage}]: ${detail}`);
+    this.name = "PipelineStageBlockedError";
+  }
+}
+
+/**
+ * ESTÁGIO OFICIAL ÚNICO de composição de UI. Todo pipeline (inclusive o
+ * adaptador SaaS) obtém `blueprint.pages` exclusivamente por aqui.
+ * Falha = bloqueio imediato. Sem try/catch, sem spec parcial.
+ */
+export function runOfficialUiCompositionStage(
+  spec: Record<string, unknown>,
+  category: string,
+  nichePack: ReturnType<typeof detectNiche> | undefined,
+  variant: string,
+): Record<string, unknown> {
+  const out = composeUI(spec as never, category, nichePack ?? undefined, variant) as unknown as Record<string, unknown>;
+  const pages = (out as { blueprint?: { pages?: unknown[] } }).blueprint?.pages;
+  if (!Array.isArray(pages)) {
+    throw new PipelineStageBlockedError(
+      "UI_COMPOSITION_FAILED",
+      "ui_composer",
+      "UI Composer não produziu blueprint.pages",
+    );
+  }
+  return out;
+}
+
 export function runProjectPipeline(
   prompt: string,
   initialSpec: unknown,
@@ -43,22 +74,19 @@ export function runProjectPipeline(
   const intent = detectIntent(prompt, category);
   timings.intent = Date.now() - tIntent;
 
-  let spec = (initialSpec ?? {}) as Record<string, unknown>;
-
-  // Materialização oficial (R24) — antes dos auditores. Garante Landing pública,
-  // Auth e Product no blueprint.pages para qualquer entrypoint do pipeline.
+  // Materialização oficial (R24) — sem fallback. Falha aqui interrompe o
+  // pipeline imediatamente (PROBLEMA 2).
   const tCompose = Date.now();
-  try {
-    if (!(spec as { blueprint?: unknown }).blueprint) {
-      (spec as { blueprint?: unknown }).blueprint = { pages: [] };
-    }
-    const cat = (category ?? (spec as { systemType?: string }).systemType ?? "saas").toString();
-    const variant = `${userId ?? "anon"}::${Date.now().toString(36)}::${Math.random().toString(36).slice(2, 10)}`;
-    spec = composeUI(spec as never, cat, nichePack ?? undefined, variant) as unknown as Record<string, unknown>;
-  } catch (e) {
-    console.warn("[pipeline] composeUI falhou (seguindo com spec bruto):", (e as Error).message);
-  }
+  const cat = (category ?? (initialSpec as { systemType?: string } | null)?.systemType ?? "saas").toString();
+  const variant = `${userId ?? "anon"}::${Date.now().toString(36)}::${Math.random().toString(36).slice(2, 10)}`;
+  let spec = runOfficialUiCompositionStage(
+    (initialSpec ?? {}) as Record<string, unknown>,
+    cat,
+    nichePack,
+    variant,
+  );
   timings.compose_ui = Date.now() - tCompose;
+
 
   const tGate1 = Date.now();
   let gate = evaluateProjectQualityGate(prompt, spec, category);

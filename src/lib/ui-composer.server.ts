@@ -20,6 +20,15 @@ import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayou
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
+/** Bloqueio duro: UI sem fonte oficial (FrontendManifest / entidades reais). */
+export class UiCompositionBlockedError extends Error {
+  readonly code = "UI_COMPOSITION_BLOCKED";
+  constructor(message: string) {
+    super(message);
+    this.name = "UiCompositionBlockedError";
+  }
+}
+
 /** RNG determinístico por seed — usado para variar landing entre gerações. */
 function hashSeed(s: string): number {
   let h = 2166136261 >>> 0;

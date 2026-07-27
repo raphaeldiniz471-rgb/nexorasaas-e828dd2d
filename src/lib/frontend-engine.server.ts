@@ -325,12 +325,23 @@ function screensForModule(mod: FeatureModule, arch: ProjectArchitecture): Fronte
 
 
 // ─── Navegação ──────────────────────────────────────────────────────────
-function buildNavigation(md: MasterDocument, arch: ProjectArchitecture, features: FeatureEngineOutput): FrontendNavigation {
+function buildNavigation(
+  md: MasterDocument,
+  arch: ProjectArchitecture,
+  features: FeatureEngineOutput,
+  dashboards: FrontendDashboardManifest[],
+): FrontendNavigation {
   const roles = getRoles(md).length ? getRoles(md) : ["admin"];
   const sidebar: Record<string, FrontendNavItem[]> = {};
   for (const role of roles) {
     const items: FrontendNavItem[] = [];
-    items.push({ label: "Painel", route: "/dashboard", icon: "layout-dashboard", origin: "core", visibleTo: [role], trace: { origin: "master_document", sourceModule: "core" } });
+    // PROBLEMA 4 — nada de item fixo "Painel": só existe se o Documento Mestre
+    // produziu um dashboard para este perfil.
+    const roleDashboard = dashboards.find((d) => d.role.toLowerCase() === role.toLowerCase());
+    if (roleDashboard) {
+      items.push({ label: "Painel", route: "/dashboard", icon: "layout-dashboard", origin: "dashboard_manifest", visibleTo: [role], trace: { origin: "master_document", sourceModule: "dashboard" } });
+    }
+
     for (const mod of features.modules) {
       const roleKey = Object.keys(mod.permissions).find((r) => r.toLowerCase() === role.toLowerCase());
       if (!roleKey) continue;

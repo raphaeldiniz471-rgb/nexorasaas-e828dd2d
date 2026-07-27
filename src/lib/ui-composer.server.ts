@@ -21,6 +21,57 @@ import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayou
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
 /** Bloqueio duro: UI sem fonte oficial (FrontendManifest / entidades reais). */
+/**
+ * CADEIA OFICIAL DE ORIGEM — toda página DEVE nascer de uma destas fontes:
+ * Documento Mestre → Product Reasoning → Business Runtime → Frontend Manifest
+ * → UI Composer (camada contratual R24) → Renderer.
+ */
+export const OFFICIAL_PAGE_ORIGINS = new Set([
+  "master_document",
+  "product_reasoning",
+  "business_runtime",
+  "frontend_manifest",
+  "role_experience_manifest",
+  "r24_contract_layer",
+]);
+
+export type PageOriginAudit = {
+  total: number;
+  approved: Array<{ slug: string; title: string; origin: string; agent: string; why: string; evidence: string[] }>;
+  blocked: Array<{ slug: string; title: string; reasons: string[] }>;
+};
+
+/** CORREÇÃO 5/6 — valida e rastreia a origem de TODAS as páginas. */
+export function auditPageOrigins(pages: BlueprintPage[]): PageOriginAudit {
+  const approved: PageOriginAudit["approved"] = [];
+  const blocked: PageOriginAudit["blocked"] = [];
+  for (const p of pages) {
+    const meta = ((p as { meta?: Record<string, unknown> }).meta ?? {}) as Record<string, unknown>;
+    const origin = typeof meta.origin === "string" ? meta.origin : "";
+    const why = typeof meta.why === "string" ? meta.why : "";
+    const evidence = Array.isArray(meta.evidence) ? (meta.evidence as string[]) : [];
+    const trace = meta.trace && typeof meta.trace === "object" ? (meta.trace as Record<string, unknown>) : null;
+    const reasons: string[] = [];
+    if (!origin) reasons.push("meta.origin ausente");
+    else if (!OFFICIAL_PAGE_ORIGINS.has(origin)) reasons.push(`origem fora da cadeia oficial: ${origin}`);
+    if (!trace) reasons.push("trace ausente");
+    if (!why) reasons.push("why ausente");
+    if (!evidence.length) reasons.push("evidence ausente");
+    if (reasons.length) blocked.push({ slug: p.slug, title: p.title, reasons });
+    else {
+      approved.push({
+        slug: p.slug,
+        title: p.title,
+        origin,
+        agent: String((trace as Record<string, unknown>)?.origin ?? origin),
+        why,
+        evidence,
+      });
+    }
+  }
+  return { total: pages.length, approved, blocked };
+}
+
 export class UiCompositionBlockedError extends Error {
   readonly code = "UI_COMPOSITION_BLOCKED";
   constructor(message: string) {
@@ -1236,6 +1287,17 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     .map((p, i) => ({ p, i, l: layerOf(p) }))
     .sort((a, b) => (a.l - b.l) || (a.i - b.i))
     .map((x) => x.p);
+
+  // CORREÇÃO 5/6 — PAGE ORIGIN VALIDATION + TRACEABILITY AUDIT.
+  const pageOriginAudit = auditPageOrigins(ordered);
+  (spec as unknown as { pageOriginAudit?: unknown }).pageOriginAudit = pageOriginAudit;
+  if (pageOriginAudit.blocked.length) {
+    throw new UiCompositionBlockedError(
+      `PAGE_ORIGIN_VALIDATION_FAILED: ${pageOriginAudit.blocked.length}/${pageOriginAudit.total} páginas sem rastreabilidade oficial — ${pageOriginAudit.blocked
+        .map((b) => `${b.slug || "home"} (${b.reasons.join("; ")})`)
+        .join(" | ")}`,
+    );
+  }
 
   const newBlueprint: Blueprint = { ...blueprint, pages: ordered };
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;

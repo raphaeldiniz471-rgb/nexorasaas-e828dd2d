@@ -28,7 +28,7 @@ describe("Sales Page Intelligence — SaaS veterinário", () => {
     const spec = composeUI(bareVetSpec(), "saas", pack as never) as unknown as {
       blueprint: { pages: Array<{ slug: string; sections: Array<{ kind: string; title?: string; props?: Record<string, unknown> }> }> };
     };
-    const landing = spec.blueprint.pages.find((p) => p.slug === "");
+    const landing = spec.blueprint.pages.find((p) => p.slug === "home");
     expect(landing).toBeTruthy();
     const sections = landing!.sections;
 
@@ -64,7 +64,7 @@ describe("Sales Page Intelligence — SaaS veterinário", () => {
     const spec = composeUI(bareVetSpec(), "saas", niche as never) as unknown as {
       blueprint: { pages: Array<{ slug: string; sections: Array<{ kind: string; title?: string; props?: Record<string, unknown> }> }> };
     };
-    const landing = spec.blueprint.pages.find((p) => p.slug === "")!;
+    const landing = spec.blueprint.pages.find((p) => p.slug === "home")!;
     const audit = auditSalesPageQuality(landing.sections, { nicheSlug: "veterinaria" });
     expect(audit.status).toBe("APPROVED");
     expect(audit.errors).toEqual([]);

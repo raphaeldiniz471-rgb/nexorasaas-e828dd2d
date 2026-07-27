@@ -20,7 +20,7 @@
 import { classifyProjectIntent } from "./project-intent-classifier";
 import { detectNiche } from "./niche-library.server";
 import { detectNiche as detectSaasNiche } from "./saas-niche-blueprints";
-import { composeUI } from "./ui-composer.server";
+import { runOfficialUiCompositionStage, PipelineStageBlockedError } from "./project-pipeline.server";
 import { runProductReasoning, auditProductBlueprint } from "./product-reasoning-engine.server";
 import type { ProductBlueprintManifest } from "./product-blueprint.manifest";
 import { buildBusinessRuntimeManifest, auditBusinessRuntime } from "./business-runtime-intelligence-engine.server";
@@ -216,46 +216,51 @@ function productBlueprintAgent(
 }
 
 // ────────────────────────────────────────────────────────────────────────
-// Agente 5 — Frontend (materializa UI via composeUI, camadas M/A/P)
+// Agente 5 — Frontend: ADAPTADOR do estágio oficial (project-pipeline).
+// Nenhuma lógica própria, nenhum fallback: falha ⇒ BLOCK_DELIVERY.
 // ────────────────────────────────────────────────────────────────────────
 function frontendAgent(
   spec: Record<string, unknown>,
   knowledge: ReturnType<typeof nicheKnowledgeAgent>,
-): Record<string, unknown> {
-  if (!(spec as { blueprint?: unknown }).blueprint) {
-    (spec as { blueprint?: unknown }).blueprint = { pages: [] };
-  }
+): { ok: true; spec: Record<string, unknown> } | { ok: false; code: string; detail: string } {
+  const variant = `saas::${Date.now().toString(36)}::${Math.random().toString(36).slice(2, 10)}`;
   try {
-    const variant = `saas::${Date.now().toString(36)}::${Math.random().toString(36).slice(2, 10)}`;
-    return composeUI(spec as never, "saas", (knowledge.pack ?? undefined) as never, variant) as unknown as Record<
-      string,
-      unknown
-    >;
+    return {
+      ok: true,
+      spec: runOfficialUiCompositionStage(spec, "saas", (knowledge.pack ?? undefined) as never, variant),
+    };
   } catch (e) {
-    console.warn("[saas-pipeline] composeUI falhou:", (e as Error).message);
-    return spec;
+    if (e instanceof PipelineStageBlockedError) return { ok: false, code: e.code, detail: e.message };
+    const code = (e as { code?: string })?.code;
+    if (code === "UI_COMPOSITION_BLOCKED") {
+      return { ok: false, code, detail: (e as Error).message };
+    }
+    throw e;
   }
+
 }
 
 // ────────────────────────────────────────────────────────────────────────
-// Agente 6 — Validação Front-end (páginas + CTAs + navegação mínima)
+// Agente 6 — Validação Front-end: projeção do FrontendManifest/UI Composer.
+// Sem lista fixa de páginas — o contrato é rastreabilidade de origem.
 // ────────────────────────────────────────────────────────────────────────
 function frontendValidationAgent(spec: Record<string, unknown>): SaasAgentReport {
-  const bp = (spec as { blueprint?: { pages?: Array<{ name?: string; title?: string; slug?: string }> } }).blueprint;
+  const bp = (spec as { blueprint?: { pages?: Array<{ slug?: string; meta?: { origin?: string } }> } }).blueprint;
   const pages = bp?.pages ?? [];
-  // composeUI materializa páginas com `title`/`slug`; `name` é formato legado.
-  const names = pages.map((p) => `${p.name ?? ""} ${p.title ?? ""} ${p.slug ?? ""}`.toLowerCase());
-
-  const missing: string[] = [];
-  const need = ["home", "login", "criar conta", "dashboard"];
-  for (const n of need) if (!names.some((x) => x.includes(n))) missing.push(n);
+  const orphan = pages.filter((p) => !p.meta?.origin).map((p) => p.slug ?? "?");
+  const ok = pages.length > 0 && orphan.length === 0;
   return {
     agent: "frontend_validation",
-    ok: missing.length === 0,
-    notes: missing.length ? [`páginas faltando: ${missing.join(", ")}`] : ["frontend mínimo ok"],
+    ok,
+    notes: !pages.length
+      ? ["nenhuma página produzida pela cadeia oficial"]
+      : orphan.length
+        ? [`páginas sem origem rastreável: ${orphan.slice(0, 5).join(", ")}`]
+        : ["frontend rastreável ok"],
     meta: { pagesCount: pages.length },
   };
 }
+
 
 // ────────────────────────────────────────────────────────────────────────
 // Agente 7 — Backend (regras/APIs — apenas plano declarativo)
@@ -1398,8 +1403,25 @@ export async function runSaasPipeline(
     }
   }
 
-  spec = frontendAgent(spec, knowledge);
-  reports.push({ agent: "frontend", ok: true, notes: ["composeUI aplicado (M→A→P) a partir do Blueprint"] });
+  const feStage = frontendAgent(spec, knowledge);
+  if (!feStage.ok) {
+    reports.push({ agent: "frontend", ok: false, notes: [feStage.detail] });
+    reports.push({ agent: "quality_gate", ok: false, notes: [`bloqueado por ${feStage.code}`] });
+
+    return {
+      status: "BLOCK_DELIVERY",
+      errorCode: feStage.code,
+      intent: "saas",
+      strategy,
+      blueprint,
+      spec,
+      reports,
+      gate: { ok: false, errors: [feStage.detail] },
+    };
+  }
+  spec = feStage.spec;
+  reports.push({ agent: "frontend", ok: true, notes: ["estágio oficial de composição aplicado (project-pipeline)"] });
+
 
 
   // BLOCO 2 — FRONTEND_SINGLE_SOURCE_GATE. FrontendManifest é a única fonte

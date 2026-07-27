@@ -298,8 +298,9 @@ export async function generateSystemSpec(
   }
   const projectBlueprintDirective = renderBlueprint(projectBlueprint);
 
-  // Spec local baseado no ProjectBlueprint (nunca genérico, nunca VetFlow hardcoded).
-  const localSpec = generateSystemSpecLocal(prompt, category, projectBlueprint);
+  // PROBLEMA 3 — engine local removido do fluxo: nenhuma spec/blueprint é
+  // fabricada localmente. A cadeia oficial é a única produtora.
+
 
   // V3 — etapa de planejamento (Blueprint) recebe o ProjectBlueprint como contrato.
   const { planBlueprint, blueprintToDirective } = await import("./system-blueprint.server");
@@ -335,8 +336,9 @@ export async function generateSystemSpec(
       const aiSpec = await callLLM(prompt, userId, extra, projectBlueprint.nicho ?? undefined);
       const merged: SystemSpec = {
         ...aiSpec,
-        systemType: aiSpec.systemType || localSpec.systemType,
-        intention: { ...localSpec.intention, ...aiSpec.intention },
+        systemType: aiSpec.systemType,
+        intention: aiSpec.intention,
+
         entities: aiSpec.entities ?? [],
         states: aiSpec.states ?? [],
         flows: aiSpec.flows ?? [],
@@ -386,37 +388,21 @@ export async function generateSystemSpec(
       } catch { /* best-effort */ }
     }
     if (composed) return composed;
+    throw new Error("SYSTEM_SPEC_NOT_PRODUCED");
   } catch (err) {
+    // PROBLEMA 3 — nenhum blueprint sintético. Documento Mestre/IA inválidos
+    // BLOQUEIAM a geração; nada é fabricado localmente.
     const reason = (err as Error).message;
-    console.warn("[system-spec] IA falhou, usando engine local como fallback:", reason);
     await logQualityFallback({
       flow: "system-spec",
       userId,
       reason,
       startedAt,
-      meta: { category: category ?? null, source: "local-engine" },
+      meta: { category: category ?? null, source: "blocked" },
     });
+    const blocked = new Error(`SYSTEM_SPEC_GENERATION_BLOCKED: ${reason}`) as Error & { code?: string };
+    blocked.code = "SYSTEM_SPEC_GENERATION_BLOCKED";
+    throw blocked;
   }
-
-
-  // Fallback: engine local determinístico (já é completo por construção).
-  const verdict = validateSystemSpec(localSpec);
-  const base = verdict.ok ? localSpec : generateSystemSpecLocal(prompt, category, projectBlueprint);
-  // Sintetiza blueprint mínimo a partir do spec local para o UIComposer compor as telas.
-  const synth = {
-    summary: projectBlueprint.objetivo ?? "", goal: projectBlueprint.objetivo ?? "", audience: projectBlueprint.publico ?? "",
-    businessName: base.intention?.business ?? "App",
-    niche: projectBlueprint.nicho ?? category ?? "saas",
-    modules: (projectBlueprint.modulos ?? []).map((name) => ({ name, purpose: name, entities: [] })),
-    navigation: [],
-    pages: (base.pages ?? []).map((p) => ({ slug: p.slug, title: p.title ?? p.slug, type: p.type, module: p.entity, sections: [] })),
-    kpis: [], charts: [], integrations: [], uxNotes: "",
-    design: { palette: "indigo", font: "sans", density: "comfortable", layout: "sidebar" },
-  };
-  (base as unknown as { blueprint?: unknown }).blueprint = synth;
-  const { composeUI } = await import("./ui-composer.server");
-  const { detectNiche } = await import("./niche-library.server");
-  const fbPack = detectNiche(prompt);
-  return composeUI(base, category ?? "saas", fbPack ?? undefined);
 }
 

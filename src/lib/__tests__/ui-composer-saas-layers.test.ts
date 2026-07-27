@@ -54,7 +54,7 @@ describe("ui-composer — SaaS 3-Layers materialization (R24)", () => {
     expect(slugs.some((s) => s === "alunos" || s === "treinos")).toBe(true);
 
     // Rotas contratuais presentes.
-    expect(slugs).toEqual(expect.arrayContaining(["", "planos", "signup", "login", "recuperar-senha"]));
+    expect(slugs).toEqual(expect.arrayContaining(["home", "planos", "signup", "login", "recuperar-senha"]));
 
     // Landing tem as 8 seções obrigatórias.
     const landing = bp.pages.find((p) => p.slug === "" || p.slug === "home") as unknown as { sections: Array<{ kind: string }> };

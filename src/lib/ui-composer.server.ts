@@ -1052,8 +1052,13 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
  * extras (IA é a fonte única da arquitetura).
  */
 export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, variant?: string): SystemSpec {
-  const blueprint = (spec as unknown as { blueprint?: Blueprint }).blueprint;
-  if (!blueprint) return spec;
+  // FONTE ÚNICA — o container `blueprint` é ARTEFATO DE SAÍDA do UI Composer.
+  // Nenhuma camada anterior pode pré-fabricá-lo; se vier vazio, o Composer o
+  // materializa aqui (nunca devolve a spec intocada silenciosamente).
+  const existingBlueprint = (spec as unknown as { blueprint?: Blueprint }).blueprint;
+  const blueprint: Blueprint = existingBlueprint ?? ({ pages: [] } as unknown as Blueprint);
+  (spec as unknown as { blueprint?: Blueprint }).blueprint = blueprint;
+
 
   const entities = (spec.entities ?? []).map((e) => e.name);
   const cat = (category || "").toLowerCase();
@@ -1131,7 +1136,10 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   // landing pública e entrada de sessão, exigidas pelo contrato R24.
   const isSaaSCat = cat === "saas" || cat === "internal" || cat === "app" || cat === "marketplace";
   const layerPages: Array<{ slug: string; title: string; type: BlueprintPage["type"] }> = [
-    { slug: "", title: "Home", type: "landing" as BlueprintPage["type"] },
+    // slug canônico da landing definido AQUI (autoridade). A materialização
+    // apenas persiste — não reescreve mais slug/tipo.
+    { slug: "home", title: "Home", type: "landing" as BlueprintPage["type"] },
+
     { slug: "planos", title: "Planos", type: "landing" as BlueprintPage["type"] },
     { slug: "signup", title: "Criar conta", type: "auth" as BlueprintPage["type"] },
     { slug: "login", title: "Login", type: "auth" as BlueprintPage["type"] },

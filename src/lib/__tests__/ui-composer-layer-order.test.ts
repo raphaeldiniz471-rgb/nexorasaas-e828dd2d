@@ -46,7 +46,7 @@ describe("composeUI · ordem Landing → Auth → Product", () => {
     expect(out.pages).toBe(out.blueprint.pages);
 
     // Home com CTAs "Criar conta" → /signup e "Entrar" → /login.
-    const home = out.blueprint.pages.find((p) => (p.slug || "") === "");
+    const home = out.blueprint.pages.find((p) => (p.slug || "") === "home");
     expect(home).toBeDefined();
     const homeSections = (home as unknown as { sections: Array<{ kind: string; props?: { href?: string; primaryCta?: { href?: string }; secondaryCta?: { href?: string } } }> }).sections;
     const cta = homeSections.find((s) => s.kind === "cta");

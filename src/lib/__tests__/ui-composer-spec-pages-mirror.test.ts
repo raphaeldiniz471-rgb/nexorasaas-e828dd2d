@@ -27,7 +27,7 @@ describe("composeUI — espelho spec.pages ← spec.blueprint.pages", () => {
     expect(spec.blueprint.pages.length).toBeGreaterThan(0);
     expect(spec.pages).toBe(spec.blueprint.pages);
     const slugs = spec.pages.map((p) => p.slug);
-    for (const req of ["", "login", "signup", "recuperar-senha", "dashboard"]) {
+    for (const req of ["", "login", "signup", "recuperar-senha", "operacoes"]) {
       expect(slugs).toContain(req);
     }
   });

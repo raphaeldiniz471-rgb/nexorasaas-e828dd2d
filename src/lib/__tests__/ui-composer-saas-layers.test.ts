@@ -28,6 +28,7 @@ function bareAcademiaSpec(): SystemSpec {
     blueprint: {
       pages: [],
     },
+    frontend: officialFrontendManifest(["/alunos", "/treinos"]),
   } as unknown as SystemSpec;
 }
 
@@ -49,7 +50,7 @@ describe("ui-composer — SaaS 3-Layers materialization (R24)", () => {
     expect(titles.some((t) => t.includes("recuperar senha"))).toBe(true);
     // PRODUCT: sem FrontendManifest não existe página global fixa.
     expect(slugs).not.toContain("configuracoes");
-    // PRODUCT derivado de entidades reais.
+    // PRODUCT derivado exclusivamente do FrontendManifest (cadeia oficial).
     expect(slugs.some((s) => s === "alunos" || s === "treinos")).toBe(true);
 
     // Rotas contratuais presentes.

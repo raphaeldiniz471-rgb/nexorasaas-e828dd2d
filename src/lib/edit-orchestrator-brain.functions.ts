@@ -251,37 +251,16 @@ async function executeAction(
       return { ok: true, entity: "page_components", entityId: a.componentId, before: prev as Json, after: updated as Json, verified: true };
     }
 
-    if (a.op === "add_component") {
-      if (!a.pageId || !a.type) return fail("page_components", null, "INVALID_ACTION", "pageId/type ausente");
-      const { data: page } = await supabase
-        .from("builder_pages").select("id").eq("id", a.pageId).eq("user_id", userId).maybeSingle();
-      if (!page) return fail("builder_pages", a.pageId, "PAGE_NOT_FOUND");
-      const { data: created, error } = await supabase
-        .from("page_components").insert({
-          page_id: a.pageId, user_id: userId, type: a.type,
-          content: (a.content ?? {}) as any, styles: (a.styles ?? {}) as any,
-          order_index: typeof a.orderIndex === "number" ? a.orderIndex : 999,
-        }).select("id,content,styles,order_index,type,page_id").single();
-      if (error) return fail("page_components", null, mapErr(error), error.message);
-      // POST verify
-      const { data: verify } = await supabase.from("page_components").select("id").eq("id", created.id).maybeSingle();
-      if (!verify) return fail("page_components", created.id, "MUTATION_REJECTED", "insert não persistiu");
-      console.log(`[mutation-engine] add_component id=${created.id} type=${a.type}`);
-      return { ok: true, entity: "page_components", entityId: created.id, before: null, after: created as Json, verified: true };
-    }
-
-    if (a.op === "remove_component") {
-      if (!a.componentId) return fail("page_components", null, "INVALID_ACTION", "componentId ausente");
-      const { data: prev } = await supabase
-        .from("page_components").select("*").eq("id", a.componentId).eq("user_id", userId).maybeSingle();
-      if (!prev) return fail("page_components", a.componentId, "COMPONENT_NOT_FOUND");
-      const { error } = await supabase.from("page_components").delete()
-        .eq("id", a.componentId).eq("user_id", userId);
-      if (error) return fail("page_components", a.componentId, mapErr(error), error.message);
-      const { data: verify } = await supabase.from("page_components").select("id").eq("id", a.componentId).maybeSingle();
-      if (verify) return fail("page_components", a.componentId, "MUTATION_REJECTED", "delete não persistiu");
-      console.log(`[mutation-engine] remove_component id=${a.componentId} verified=true`);
-      return { ok: true, entity: "page_components", entityId: a.componentId, before: prev as Json, after: null, verified: true };
+    // ARQUITETURA É IMUTÁVEL FORA DA CADEIA OFICIAL.
+    // Criar/remover componentes muda a estrutura do produto — isso só pode
+    // nascer de Documento Mestre → FrontendManifest → UI Composer.
+    if (a.op === "add_component" || a.op === "remove_component") {
+      return fail(
+        "page_components",
+        a.componentId ?? a.pageId ?? null,
+        "ARCHITECTURE_EDIT_FORBIDDEN",
+        "criação/remoção de componentes só pela cadeia oficial (Documento Mestre → FrontendManifest → UI Composer)",
+      );
     }
 
     if (a.op === "reorder_component") {

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { preparePublishedHtml, renderLegacySite } from "@/lib/published-site";
+import { preparePublishedHtml } from "@/lib/published-site";
 
 export const Route = createFileRoute("/s/$slug")({
   server: {
@@ -27,10 +27,12 @@ export const Route = createFileRoute("/s/$slug")({
           );
         }
 
-        const html =
-          spec.kind === "ai-builder" && spec.html
-            ? preparePublishedHtml(spec.html, params.slug)
-            : renderLegacySite(site.spec as Record<string, unknown>, params.slug);
+        if (spec.kind !== "ai-builder" || !spec.html)
+          return new Response(
+            '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Publicação inválida</title><body><main><h1>Publicação inválida</h1><p>Este site não foi gerado pela cadeia oficial da Nexora.</p></main></body></html>',
+            { status: 410, headers: { "Content-Type": "text/html; charset=utf-8" } },
+          );
+        const html = preparePublishedHtml(spec.html, params.slug);
         return new Response(html, {
           headers: {
             "Content-Type": "text/html; charset=utf-8",

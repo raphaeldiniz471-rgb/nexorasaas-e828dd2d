@@ -219,14 +219,12 @@ function applyNavigationFromManifest(
 
   // Menu de perfil declarado no manifest (topbar.profileMenu) → páginas reais.
   for (const entry of manifest.navigation?.topbar?.profileMenu ?? []) {
-    const e = entry.toLowerCase();
-    const slugKey = /perfil|conta/.test(e) ? "perfil"
-      : /prefer|config|ajust/.test(e) ? "configuracoes"
-      : null;
+    const slugKey = slugify(entry);
     if (!slugKey || bySlug.has(slugKey)) continue;
     const synth: BlueprintPage = {
-      slug: slugKey, title: slugKey === "perfil" ? "Perfil" : "Configurações", type: "settings",
+      slug: slugKey, title: entry, type: "settings",
       module: entities[0], sections: [],
+
       meta: {
         origin: "frontend_manifest",
         sourceModule: "navigation.topbar.profileMenu",

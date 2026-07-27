@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { LandingLeadForm } from "@/components/landing-lead-form";
-import { DashboardMockup, ModuleMockup } from "@/components/landing/nexora-mockups";
+import { DashboardMockup } from "@/components/landing/nexora-mockups";
 
 export const Route = createFileRoute("/")({
   component: Landing,
@@ -219,16 +219,14 @@ function Landing() {
           </h2>
           <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {MODULES.map((m) => (
-              <article key={m.t} className="card-premium flex flex-col rounded-xl p-3">
-                <ModuleMockup variant={m.v} />
+              <article key={m.t} className="card-premium flex flex-col rounded-xl p-5">
+                <m.icon className="h-5 w-5 text-primary" />
                 <h3 className="mt-4 text-sm font-semibold">{m.t}</h3>
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{m.d}</p>
-                <a href="#recursos" className="mt-4 inline-flex items-center gap-1 text-xs text-primary">
-                  Explorar módulo <ArrowRight className="h-3 w-3" />
-                </a>
               </article>
             ))}
           </div>
+
         </div>
       </Section>
 

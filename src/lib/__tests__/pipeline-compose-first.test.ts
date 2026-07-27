@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { runProjectPipeline } from "../project-pipeline.server";
 import { QualityGateBlockedError } from "../project-quality-gate.server";
 import type { SystemSpec } from "../system-spec.server";
+import { officialFrontendManifest } from "./helpers/official-chain";
 
 function bareAcademiaSpec(): SystemSpec {
   return {
@@ -14,11 +15,12 @@ function bareAcademiaSpec(): SystemSpec {
     states: [], flows: [], seed: [], roles: [], permissions: [],
     modules: [], pages: [], routes: [], components: [], navigation: [], integrations: [],
     blueprint: { pages: [] },
+    frontend: officialFrontendManifest(["/alunos", "/treinos"]),
   } as unknown as SystemSpec;
 }
 
 describe("runProjectPipeline — composeUI antes do Quality Gate", () => {
-  it("materializa MARKETING+AUTH e não inventa PRODUCT sem manifest", () => {
+  it("materializa MARKETING+AUTH e deriva PRODUCT só do FrontendManifest", () => {
     let gate: import("../project-quality-gate.server").QualityGateResult | undefined;
     try {
       const out = runProjectPipeline("Crie um SaaS de academia profissional", bareAcademiaSpec(), "saas", null);

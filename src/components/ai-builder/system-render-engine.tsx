@@ -473,8 +473,9 @@ useEffect(() => {
     manifest.systemType,
   );
 
-  // Fonte primária: builder_pages + page_components (via dbPages).
-  // Fallback: manifest.blueprint.pages para projetos ainda não materializados.
+  // Fonte ÚNICA: builder_pages + page_components (materialização do UI Composer).
+  // Projetos ainda não materializados usam o blueprint do manifesto — nada além disso.
+  // Nenhuma página é criada em tempo de renderização.
   const pages: Page[] = useMemo(() => {
     const bpPages = manifest.blueprint?.pages ?? [];
     const mPages = manifest.pages ?? [];
@@ -484,27 +485,18 @@ useEffect(() => {
         const slug = normalizePreviewIdentifier(p.slug);
         return isExplicitPublicLandingPage(p) ? "__landing" : slug;
       };
-      const fallbackBySlug = new Map(base.map((p) => [pageKey(p), p]));
+      const composerBySlug = new Map(base.map((p) => [pageKey(p), p]));
       const hydrated = dbPages.map((p) => {
         if ((p.sections ?? []).length) return p;
-        const fallback = fallbackBySlug.get(pageKey(p));
-        return fallback?.sections?.length ? { ...fallback, ...p, sections: fallback.sections } : p;
+        // Hidratação a partir do MESMO artefato oficial (UI Composer), nunca síntese.
+        const composed = composerBySlug.get(pageKey(p));
+        return composed?.sections?.length ? { ...composed, ...p, sections: composed.sections } : p;
       });
       if (hydrated.some((p) => (p.sections ?? []).length)) return hydrated;
     }
-    const navSrc = manifest.blueprint?.navigation?.length
-      ? manifest.blueprint.navigation
-      : (manifest.navigation ?? []);
-    const known = new Set(base.map((p) => p.slug.replace(/^\/+/, "")));
-    const synth: Page[] = [];
-    for (const n of navSrc) {
-      const slug = n.route.replace(/^\/+/, "");
-      if (!slug || known.has(slug)) continue;
-      known.add(slug);
-      synth.push(synthesizePageFromNav(slug, n.label, entities.map((e) => ({ name: e.name, label: e.label ?? undefined }))) as unknown as Page);
-    }
-    return [...base, ...synth];
-  }, [dbPages, manifest.blueprint?.pages, manifest.pages, manifest.blueprint?.navigation, manifest.navigation, entities]);
+    return base;
+  }, [dbPages, manifest.blueprint?.pages, manifest.pages]);
+
 
 
   // ============================================================

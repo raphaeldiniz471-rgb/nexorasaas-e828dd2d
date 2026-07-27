@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { composeUI } from "../ui-composer.server";
 import type { SystemSpec } from "../system-spec.server";
+import { officialFrontendManifest } from "./helpers/official-chain";
 
 /**
  * Nichos fora do catálogo NÃO podem cair em templates genéricos por
@@ -15,7 +16,8 @@ function specWithModules(modules: string[], entities: string[]): SystemSpec {
     states: [], flows: [], seed: [], roles: [], permissions: [],
     modules: modules.map((name) => ({ name, entities: [], routes: [] })),
     pages: [], routes: [], components: [], navigation: [], integrations: [],
-    blueprint: { pages: [{ slug: "dashboard", title: "Dashboard", type: "dashboard", sections: [] }] },
+    blueprint: { pages: [] },
+    frontend: officialFrontendManifest(["/dashboard", "/operacoes"]),
   } as unknown as SystemSpec;
 }
 

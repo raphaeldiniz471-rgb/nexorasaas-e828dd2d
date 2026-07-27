@@ -5,6 +5,7 @@
 import { describe, it, expect } from "bun:test";
 import { composeUI } from "../ui-composer.server";
 import { detectNiche } from "../niche-library.server";
+import { officialFrontendManifest } from "./helpers/official-chain";
 
 describe("composeUI · ordem Landing → Auth → Product", () => {
   it("SaaS de academia profissional: Landing/Planos vêm antes de Signup/Login que vêm antes de Dashboard/módulos", () => {
@@ -14,6 +15,7 @@ describe("composeUI · ordem Landing → Auth → Product", () => {
       intention: { niche: pack?.key ?? null },
       entities: [{ name: "aluno" }],
       blueprint: { pages: [] },
+    frontend: officialFrontendManifest(["/operacoes", "/cadastros"]),
     } as never;
 
     const out = composeUI(spec, "saas", pack ?? undefined) as unknown as {

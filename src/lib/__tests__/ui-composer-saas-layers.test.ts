@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { composeUI } from "../ui-composer.server";
 import { detectNiche } from "../niche-library.server";
 import type { SystemSpec } from "../system-spec.server";
+import { officialFrontendManifest } from "./helpers/official-chain";
 
 /** SaaS de academia com blueprint mínimo — sem páginas globais. */
 function bareAcademiaSpec(): SystemSpec {

@@ -312,7 +312,7 @@ export const fetchPublishedSite = createServerFn({ method: "GET" })
 
     return {
       slug: row.slug,
-      spec: row.spec as Record<string, unknown> & { kind?: string; html?: string },
+      spec: row.spec as { kind?: string; html?: string },
       showBadge,
       updatedAt: row.updated_at ?? null,
     };

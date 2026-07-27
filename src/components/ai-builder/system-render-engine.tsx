@@ -713,15 +713,12 @@ useEffect(() => {
   }
 
 
-  // Quando o blueprint traz pages[].sections, o Preview renderiza EXATAMENTE
-  // o que a spec descreve (regra absoluta de geração da interface). Os
-  // templates Landing/Storefront só são usados como fallback quando a spec
-  // não trouxe seções — isso impede que projetos diferentes pareçam iguais.
+  // O Renderer renderiza EXCLUSIVAMENTE artefatos da cadeia oficial
+  // (Frontend Manifest → UI Composer → builder_pages/page_components).
+  // Não existem templates, fallbacks ou síntese de interface.
   //
   // ROLE-AWARE (1.1.1): quando existir RoleExperienceManifest, TODA decisão
-  // e passagem de pages abaixo consome APENAS `visiblePages`. Em modo legado
-  // (`hasRoleManifest=false`) `visiblePages === pages`, preservando
-  // compatibilidade sem exigir dois caminhos separados.
+  // e passagem de pages abaixo consome APENAS `visiblePages`.
   const renderPages = hasRoleManifest ? visiblePages : pages;
   if (typeof window !== "undefined") {
     if (hasRoleManifest) {
@@ -730,20 +727,33 @@ useEffect(() => {
       console.log(`[role-render] ROLE_RENDER_LEGACY_SOURCE count=${renderPages.length}`);
     }
   }
-  const specHasSections = renderPages.some((p) => (p.sections ?? []).length > 0);
+
+  // CORREÇÃO 6 — proteção permanente de origem.
+  const originViolations = auditRenderPageOrigins(renderPages);
+  if (originViolations.length) {
+    console.error(`[RENDER_PAGE_WITHOUT_ORIGIN] ${originViolations.join(" | ")}`);
+    return (
+      <div className="grid h-full place-items-center p-8" style={themeStyle}>
+        <RenderBlocked code="RENDER_PAGE_WITHOUT_ORIGIN" detail={originViolations.join(" | ")} />
+      </div>
+    );
+  }
+
+  // CORREÇÃO 2 — rota sem página correspondente: bloquear, nunca sintetizar.
+  if (!currentPage) {
+    console.error(`[RENDER_PAGE_NOT_FOUND] rota "${view}" não possui página produzida pela cadeia oficial.`);
+    return (
+      <div className="grid h-full place-items-center p-8" style={themeStyle}>
+        <RenderBlocked code="RENDER_PAGE_NOT_FOUND" detail={`A rota "${view}" não possui página produzida pela cadeia oficial.`} />
+      </div>
+    );
+  }
 
   const landingPage = findSaasLandingPage(renderPages);
   const isSaasLike = isSaasPreviewExperience(experienceType) || hasSaasPageArchitecture(renderPages);
 
-  if (!isSaasLike && ["landing", "institutional"].includes(experienceType) && !specHasSections) {
-    return <LandingExperience projectName={projectName} niche={niche} goal={goal} pages={renderPages} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
-  }
+  if (!isSaasLike && ["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType)) {
 
-  if (["ecommerce", "marketplace"].includes(experienceType) && !specHasSections) {
-    return <StorefrontExperience kind={experienceType as "ecommerce" | "marketplace"} projectName={projectName} niche={niche} goal={goal} entities={entities} pages={renderPages} records={records} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
-  }
-
-  if (!isSaasLike && ["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType) && specHasSections) {
     return (
       <SpecDrivenPublicShell
         projectName={projectName}

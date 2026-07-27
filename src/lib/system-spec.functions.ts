@@ -640,7 +640,8 @@ export const revalidateProjectDesign = createServerFn({ method: "POST" })
       .order("version", { ascending: false }).limit(1).maybeSingle();
     if (!spec) { await context.supabase.from("ai_builder_projects").update({ needs_revalidation: false }).eq("id", data.projectId); return { ok: true, applied: false }; }
 
-    const { composeUI } = await import("./ui-composer.server");
+    // Revalidação NUNCA recompõe interface: a composição é exclusiva do
+    // estágio oficial (runOfficialUiCompositionStage). Aqui só tokens de design.
     const { loadActiveDesignReferences } = await import("./design-references.server");
     const manifest = ((spec as { manifest?: Record<string, unknown> }).manifest ?? {}) as Record<string, unknown> & { blueprint?: { design?: Record<string, unknown> }; systemType?: string };
     const category = String(manifest.systemType ?? "saas").toLowerCase();
@@ -679,8 +680,7 @@ export const revalidateProjectDesign = createServerFn({ method: "POST" })
       nextDesign.tokens = tokens;
       manifest.blueprint.design = nextDesign;
     }
-    const composed = composeUI(manifest as never, category);
-    await context.supabase.from("system_specs").update({ manifest: composed as never }).eq("id", (spec as { id: string }).id);
+    await context.supabase.from("system_specs").update({ manifest: manifest as never }).eq("id", (spec as { id: string }).id);
     await context.supabase.from("ai_builder_projects").update({ needs_revalidation: false }).eq("id", data.projectId);
     // B6.1 — manifest alterado → Runtime cacheado invalidado imediatamente.
     try {
@@ -700,7 +700,7 @@ export const revalidateProjectDesign = createServerFn({ method: "POST" })
         .map((k) => ({ kind: "design", pattern: `${k}:${String(prevDesign[k]).toLowerCase()}` }));
       if (negatives.length) await recordPatterns(category, negatives, false, specNiche);
       // e reforça o novo design aplicado
-      await recordPatterns(category, extractPatterns(composed), true, specNiche);
+      await recordPatterns(category, extractPatterns(manifest as never), true, specNiche);
     } catch (e) { console.warn("[learning] record revalidation falhou:", (e as Error).message); }
     return { ok: true, applied: true };
   });

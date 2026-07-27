@@ -1,32 +1,14 @@
 /**
- * Nexora — Pipeline Oficial de Geração de Projetos.
+ * Nexora — ESTÁGIO OFICIAL DE COMPOSIÇÃO DE UI.
  *
- * Fluxo determinístico:
- *   Prompt → Intent → Niche → Blueprint → Project → UI → Runtime → Quality Gate
- *          → (APPROVED | AUTO_REPAIR → Gate | BLOCK_DELIVERY)
- *          → Pipeline Monitor → Learning Engine
+ * Este módulo NÃO é um pipeline. É o único ponto de entrada autorizado para
+ * o UI Composer. Toda materialização de `blueprint.pages` passa por aqui.
+ *
+ * O antigo `runProjectPipeline` (pipeline paralelo com Auto Repair e render
+ * por NichePack) foi removido — a cadeia oficial é `runSaasPipeline`.
  */
-import { detectIntent, type IntentResult } from "./intent-engine";
-import {
-  evaluateProjectQualityGate,
-  consolidateGateStatus,
-  QualityGateBlockedError,
-  type QualityGateResult,
-  type GateStatus,
-} from "./project-quality-gate.server";
-import { applyRepair, planRepair, type RepairPlan } from "./auto-repair-engine";
-import { detectNiche } from "./niche-library.server";
-import { recordExecution, type StageTimings } from "./pipeline-monitor.server";
+import type { detectNiche } from "./niche-library.server";
 import { composeUI } from "./ui-composer.server";
-
-export type PipelineOutcome = {
-  status: GateStatus;
-  intent: IntentResult;
-  spec: Record<string, unknown>;
-  gate: QualityGateResult;
-  repair?: { plan: RepairPlan; attempted: boolean };
-  metrics: { durationMs: number; stageTimings: StageTimings; repaired: boolean };
-};
 
 /** Erro bloqueante de estágio — nunca há continuação com spec parcial. */
 export class PipelineStageBlockedError extends Error {
@@ -37,9 +19,8 @@ export class PipelineStageBlockedError extends Error {
 }
 
 /**
- * ESTÁGIO OFICIAL ÚNICO de composição de UI. Todo pipeline (inclusive o
- * adaptador SaaS) obtém `blueprint.pages` exclusivamente por aqui.
- * Falha = bloqueio imediato. Sem try/catch, sem spec parcial.
+ * ESTÁGIO OFICIAL ÚNICO de composição de UI. Falha = bloqueio imediato.
+ * Sem try/catch, sem spec parcial, sem reparo.
  */
 export function runOfficialUiCompositionStage(
   spec: Record<string, unknown>,
@@ -57,88 +38,4 @@ export function runOfficialUiCompositionStage(
     );
   }
   return out;
-}
-
-export function runProjectPipeline(
-  prompt: string,
-  initialSpec: unknown,
-  category?: string,
-  userId?: string | null,
-): PipelineOutcome {
-  const t0 = Date.now();
-  const timings: StageTimings = {};
-  const nichePack = detectNiche(prompt);
-  const nicheName = (nichePack as unknown as { name?: string } | null)?.name ?? null;
-
-  const tIntent = Date.now();
-  const intent = detectIntent(prompt, category);
-  timings.intent = Date.now() - tIntent;
-
-  // Materialização oficial (R24) — sem fallback. Falha aqui interrompe o
-  // pipeline imediatamente (PROBLEMA 2).
-  const tCompose = Date.now();
-  const cat = (category ?? (initialSpec as { systemType?: string } | null)?.systemType ?? "saas").toString();
-  const variant = `${userId ?? "anon"}::${Date.now().toString(36)}::${Math.random().toString(36).slice(2, 10)}`;
-  let spec = runOfficialUiCompositionStage(
-    (initialSpec ?? {}) as Record<string, unknown>,
-    cat,
-    nichePack,
-    variant,
-  );
-  timings.compose_ui = Date.now() - tCompose;
-
-
-  const tGate1 = Date.now();
-  let gate = evaluateProjectQualityGate(prompt, spec, category);
-  timings.gate_pass1 = Date.now() - tGate1;
-  const firstPass = consolidateGateStatus(gate);
-  let status = firstPass;
-
-  const finish = async (outcome: {
-    status: GateStatus; error?: string | null; repaired: boolean; repairStages: string[];
-  }) => {
-    const durationMs = Date.now() - t0;
-    await recordExecution({
-      userId: userId ?? null,
-      prompt, category: category ?? null, niche: nicheName, intent: intent.intent,
-      status: outcome.status, firstPassStatus: firstPass, errorCode: outcome.error ?? null,
-      repaired: outcome.repaired, repairStages: outcome.repairStages,
-      durationMs, stageTimings: timings, reasons: gate.reasons?.slice(0, 6) ?? [],
-    });
-  };
-
-  if (status === "APPROVED") {
-    void finish({ status, error: null, repaired: false, repairStages: [] });
-    return { status, intent, spec, gate, metrics: { durationMs: Date.now() - t0, stageTimings: timings, repaired: false } };
-  }
-
-  const plan = planRepair(gate);
-  if (!plan.repairable) {
-    void finish({ status: "BLOCK_DELIVERY", error: gate.errorCode, repaired: false, repairStages: [] });
-    console.error("[pipeline] BLOCK_DELIVERY sem reparo possível", { code: gate.errorCode });
-    throw new QualityGateBlockedError(gate);
-  }
-
-  console.log("[pipeline] AUTO_REPAIR", { stages: plan.stages, code: gate.errorCode });
-  const tRepair = Date.now();
-  spec = applyRepair(prompt, spec, plan);
-  timings.auto_repair = Date.now() - tRepair;
-
-  const tGate2 = Date.now();
-  gate = evaluateProjectQualityGate(prompt, spec, category);
-  timings.gate_pass2 = Date.now() - tGate2;
-  status = consolidateGateStatus(gate);
-
-  if (status !== "APPROVED") {
-    void finish({ status: "BLOCK_DELIVERY", error: gate.errorCode, repaired: true, repairStages: plan.stages });
-    console.error("[pipeline] BLOCK_DELIVERY após Auto Repair", { code: gate.errorCode });
-    throw new QualityGateBlockedError(gate);
-  }
-
-  void finish({ status: "APPROVED", error: null, repaired: true, repairStages: plan.stages });
-  return {
-    status, intent, spec, gate,
-    repair: { plan, attempted: true },
-    metrics: { durationMs: Date.now() - t0, stageTimings: timings, repaired: true },
-  };
 }

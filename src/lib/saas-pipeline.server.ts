@@ -231,8 +231,13 @@ function frontendAgent(
     };
   } catch (e) {
     if (e instanceof PipelineStageBlockedError) return { ok: false, code: e.code, detail: e.message };
+    const code = (e as { code?: string })?.code;
+    if (code === "UI_COMPOSITION_BLOCKED") {
+      return { ok: false, code, detail: (e as Error).message };
+    }
     throw e;
   }
+
 }
 
 // ────────────────────────────────────────────────────────────────────────

@@ -299,14 +299,29 @@ function screensForModule(mod: FeatureModule, arch: ProjectArchitecture): Fronte
     Object.values(mod.permissions).some((ps) => ps.includes(op));
   const trace: FrontendTrace = { origin: "master_document", sourceModule: mod.id, sourceFeature: mod.id };
   const screens: FrontendScreen[] = [];
-  screens.push({ kind: "list",   route: base,             title: `Listagem de ${label}`, origin: mod.name, component,        visibleTo, capabilities: caps, trace });
-  screens.push({ kind: "detail", route: `${base}/$id`,    title: `Detalhes de ${label}`, origin: mod.name, component: "DetailPane", visibleTo, capabilities: ["print", "share"], trace });
+  // PROBLEMA 4 — nenhuma tela nasce de loop fixo. Cada tela exige justificativa
+  // vinda do Documento Mestre (permissões, rotas/páginas do módulo, logs).
+  const declares = (needle: RegExp) =>
+    mod.frontend.routes.some((r) => needle.test(r)) ||
+    mod.frontend.pages.some((p) => needle.test(p));
+  if (has("read")) {
+    screens.push({ kind: "list", route: base, title: `Listagem de ${label}`, origin: mod.name, component, visibleTo, capabilities: caps, trace });
+  }
+  if (has("read") && entity) {
+    screens.push({ kind: "detail", route: `${base}/$id`, title: `Detalhes de ${label}`, origin: mod.name, component: "DetailPane", visibleTo, capabilities: ["print", "share"], trace });
+  }
   if (has("create")) screens.push({ kind: "create", route: `${base}/novo`,      title: `Novo ${label}`,        origin: mod.name, component: "SmartForm",  visibleTo, capabilities: ["validation", "autosave"], trace });
   if (has("update")) screens.push({ kind: "edit",   route: `${base}/$id/editar`, title: `Editar ${label}`,     origin: mod.name, component: "SmartForm",  visibleTo, capabilities: ["validation", "autosave", "diff"], trace });
-  screens.push({ kind: "history", route: `${base}/$id/historico`, title: `Histórico de ${label}`, origin: mod.name, component: "TimelineView", visibleTo, capabilities: ["filter-date"], trace });
-  screens.push({ kind: "audit",   route: `${base}/auditoria`,     title: `Auditoria de ${label}`, origin: mod.name, component: "AuditLogTable", visibleTo: visibleTo.filter((r) => /admin|dono|propriet/i.test(r)), capabilities: ["export-csv"], trace });
+  if (mod.logs.some((l) => /hist[oó]ric|timeline|vers[aã]o/i.test(l)) || declares(/hist[oó]ric/i)) {
+    screens.push({ kind: "history", route: `${base}/$id/historico`, title: `Histórico de ${label}`, origin: mod.name, component: "TimelineView", visibleTo, capabilities: ["filter-date"], trace });
+  }
+  const auditRoles = visibleTo.filter((r) => /admin|dono|propriet/i.test(r));
+  if (auditRoles.length && (mod.logs.some((l) => /auditor|audit|complian|log/i.test(l)) || declares(/auditor/i))) {
+    screens.push({ kind: "audit", route: `${base}/auditoria`, title: `Auditoria de ${label}`, origin: mod.name, component: "AuditLogTable", visibleTo: auditRoles, capabilities: ["export-csv"], trace });
+  }
   return screens;
 }
+
 
 
 // ─── Navegação ──────────────────────────────────────────────────────────

@@ -355,15 +355,22 @@ export async function generateSystemSpec(
       const verdict = validateSystemSpec(merged);
       if (!verdict.ok) throw new Error("SYSTEM_SPEC_INVALID_STRUCTURE");
 
-      const { composeUI } = await import("./ui-composer.server");
-      composed = composeUI(merged, category ?? "saas", pack ?? undefined);
+      // NENHUMA composição aqui. A materialização de UI é exclusiva do
+      // estágio oficial `runOfficialUiCompositionStage` (project-pipeline).
+      composed = merged;
 
       if (!pack) return composed;
 
-      lastValidation = validateSpecAgainstNiche(
-        composed as unknown as Parameters<typeof validateSpecAgainstNiche>[0],
+      const rawValidation = validateSpecAgainstNiche(
+        merged as unknown as Parameters<typeof validateSpecAgainstNiche>[0],
         pack,
       );
+      // Camadas (landing/login/signup/dashboard) só existem após o estágio
+      // oficial de composição — não são lacunas semânticas do spec.
+      const semanticGaps = rawValidation.gaps.filter(
+        (g) => !/^(Landing '\/' ausente|Login ausente|Cadastro ausente|Dashboard)/i.test(g),
+      );
+      lastValidation = { ...rawValidation, gaps: semanticGaps, ok: semanticGaps.length === 0 };
       (composed as unknown as { nicheValidation?: unknown }).nicheValidation = lastValidation;
 
       if (lastValidation.ok) {

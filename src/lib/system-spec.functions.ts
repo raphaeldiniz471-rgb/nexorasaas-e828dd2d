@@ -680,8 +680,7 @@ export const revalidateProjectDesign = createServerFn({ method: "POST" })
       nextDesign.tokens = tokens;
       manifest.blueprint.design = nextDesign;
     }
-    const composed = composeUI(manifest as never, category);
-    await context.supabase.from("system_specs").update({ manifest: composed as never }).eq("id", (spec as { id: string }).id);
+    await context.supabase.from("system_specs").update({ manifest: manifest as never }).eq("id", (spec as { id: string }).id);
     await context.supabase.from("ai_builder_projects").update({ needs_revalidation: false }).eq("id", data.projectId);
     // B6.1 — manifest alterado → Runtime cacheado invalidado imediatamente.
     try {

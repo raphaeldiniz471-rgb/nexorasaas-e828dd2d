@@ -1633,7 +1633,7 @@ function SectionRenderer(p: RendererProps) {
     return <AuthScreen section={section} primary={p.primary} projectName={p.projectName || "sua conta"} />;
   // `filters` NUNCA é banner de landing — sempre controles de dados CRUD.
   if (kind === "filters")
-    return <FiltersBlock section={section} entity={linkedEntity ?? p.entities[0]} records={p.records} query={p.query} setQuery={p.setQuery} primary={p.primary} />;
+    return <FiltersBlock section={section} entity={linkedEntity} records={p.records} query={p.query} setQuery={p.setQuery} primary={p.primary} />;
 
 
   if (/^kpi/.test(kind) || kind === "stats" || kind === "metrics")
@@ -1650,7 +1650,7 @@ function SectionRenderer(p: RendererProps) {
     return <ActivityFeed entities={p.entities} records={p.records} section={section} />;
 
   if (kind === "kanban" || kind === "crm-pipeline")
-    return <KanbanBoard entity={linkedEntity ?? p.entities[0]} records={p.records} flows={p.flows} states={p.states} onEdit={(r) => p.onEdit(r, (linkedEntity ?? p.entities[0])?.name ?? "")} section={section} />;
+    return <KanbanBoard entity={linkedEntity} records={p.records} flows={p.flows} states={p.states} onEdit={(r) => p.onEdit(r, linkedEntity?.name ?? "")} section={section} />;
 
   if (kind === "calendar" || kind === "agenda")
     return <CalendarView entity={linkedEntity} records={p.records} section={section} />;
@@ -1682,10 +1682,10 @@ function SectionRenderer(p: RendererProps) {
 
   // Planos / pricing em landing → grade de cards (não TableBlock).
   if (kind === "plans" || (kind === "pricing" && !linkedEntity))
-    return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;
+    return <CardsBlock entity={linkedEntity} records={p.records} section={section} primary={p.primary} />;
 
   if (["product-grid", "category-grid", "sellers", "customer-area", "reviews"].includes(kind))
-    return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;
+    return <CardsBlock entity={linkedEntity} records={p.records} section={section} primary={p.primary} />;
 
   if (kind === "tabs")
     return <TabsBlock section={section} entities={p.entities} records={p.records} primary={p.primary} onEdit={p.onEdit} onCreate={p.onCreate} />;

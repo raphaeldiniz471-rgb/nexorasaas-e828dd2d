@@ -558,25 +558,27 @@ useEffect(() => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pages, hasRoleManifest, activeRole]);
 
-  // Sidebar/navigation: quando há RoleExperienceManifest, a nav SEMPRE nasce
-  // das visiblePages (evita menus contendo páginas de outros perfis).
-  // Sem manifest → mantém navegação vinda do manifest legado.
+  // Sidebar/navigation — PROJEÇÃO 1:1 das páginas oficiais. O Renderer não
+  // cria itens de menu: navegação do manifesto é filtrada para conter apenas
+  // rotas com página existente (nunca gera rota órfã).
   const navItems: NavItem[] = useMemo(() => {
-    if (hasRoleManifest) {
-      return visiblePages.map((p) => ({
-        label: p.title,
-        route: `/${p.slug.replace(/^\/+/, "")}`,
-        group: p.role || p.module,
-        role: p.role,
-      }));
+    const norm = (s: string) => s.replace(/^\/+/, "");
+    const bySlug = new Set(visiblePages.map((p) => norm(p.slug)));
+    if (!hasRoleManifest) {
+      const nav = manifest.blueprint?.navigation?.length
+        ? manifest.blueprint.navigation
+        : (manifest.navigation ?? []);
+      const filtered = nav
+        .filter((n) => bySlug.has(norm(n.route)))
+        .map((n) => ({ ...n, route: `/${norm(n.route)}` }));
+      if (filtered.length) return filtered;
     }
-    const nav = manifest.blueprint?.navigation?.length
-      ? manifest.blueprint.navigation
-      : (manifest.navigation ?? []);
-    if (nav.length) {
-      return nav.map((n) => ({ ...n, route: n.route.startsWith("/") ? n.route : `/${n.route}` }));
-    }
-    return visiblePages.map((p) => ({ label: p.title, route: `/${p.slug.replace(/^\/+/, "")}`, group: p.module }));
+    return visiblePages.map((p) => ({
+      label: p.title,
+      route: `/${norm(p.slug)}`,
+      group: p.role || p.module,
+      role: p.role,
+    }));
   }, [hasRoleManifest, visiblePages, manifest.blueprint?.navigation, manifest.navigation]);
 
   // ROUTE GUARD OFICIAL — autoriza a rota ANTES da resolução de currentPage.
@@ -587,15 +589,16 @@ useEffect(() => {
     [pages, activeRole, view, projectId],
   );
 
-  // Página atual = a página autorizada pelo guard. Nunca resolvida a partir
-  // de `pages` cru; sempre validada contra visiblePages.
+  // Página atual = página oficial correspondente à rota. Sem correspondência
+  // → undefined → RENDER_PAGE_NOT_FOUND (nunca sintetiza nem substitui).
   const currentPage = useMemo(() => {
     const norm = (s: string) => s.replace(/^\/+/, "");
-    const slug = guardDecision.allowed ? norm(view) : norm(guardDecision.redirectTo ?? visiblePages[0]?.slug ?? "");
-    return visiblePages.find((p) => norm(p.slug) === slug)
-      ?? visiblePages.find((p) => norm(p.slug) === slug.split("/")[0])
-      ?? visiblePages[0];
+    const target = guardDecision.allowed ? norm(view) : norm(guardDecision.redirectTo ?? "");
+    if (!target) return visiblePages[0];
+    return visiblePages.find((p) => norm(p.slug) === target)
+      ?? visiblePages.find((p) => norm(p.slug) === target.split("/")[0]);
   }, [visiblePages, view, guardDecision]);
+
 
   // Redirect síncrono quando o guard negar acesso.
   useEffect(() => {

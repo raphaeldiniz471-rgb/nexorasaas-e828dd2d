@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Wallet, FolderKanban, Users, Calendar, Settings,
-  Search, Bell, ChevronRight,
+  Search, Bell,
 } from "lucide-react";
 
 /** Moldura padrão de janela de software (mesma linguagem da referência). */
@@ -56,12 +56,6 @@ export function DashboardMockup() {
     { l: "Clientes", v: "1.250", d: "+12,1%" },
     { l: "Projetos", v: "24", d: "+8,1%" },
     { l: "Conversão", v: "18,6%", d: "+6,4%" },
-  ];
-  const rows = [
-    ["Clínica Vet Aurora", "Ativo", "R$ 4.200", "14/05"],
-    ["Studio Bauhaus", "Onboarding", "R$ 2.850", "12/05"],
-    ["LevelUp Fitness", "Ativo", "R$ 6.100", "09/05"],
-    ["Movex Logística", "Proposta", "R$ 9.400", "05/05"],
   ];
   return (
     <WindowFrame title="Nexora — Dashboard">

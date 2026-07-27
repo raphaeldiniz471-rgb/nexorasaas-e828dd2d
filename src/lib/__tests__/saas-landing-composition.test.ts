@@ -23,7 +23,7 @@ describe("SAAS_LANDING_COMPOSITION_QUALITY", () => {
     const spec = composeUI(bareSpec("veterinaria"), "saas", pack as never) as unknown as {
       blueprint: { pages: Array<{ slug: string; sections: Array<{ kind: string; props?: Record<string, unknown> }> }> };
     };
-    const landing = spec.blueprint.pages.find((p) => p.slug === "")!;
+    const landing = spec.blueprint.pages.find((p) => p.slug === "home")!;
     const audit = auditSaaSLandingComposition(landing.sections, { nicheSlug: "veterinaria" });
 
     expect(audit.zones.hero).toBe(true);

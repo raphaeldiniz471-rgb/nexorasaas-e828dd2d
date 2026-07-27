@@ -24,7 +24,7 @@ function landingOf(prompt: string, entities: string[]) {
   const out = composeUI(spec(pack?.key ?? "", entities), "saas", pack as never) as unknown as {
     blueprint: { pages: Array<{ slug: string; sections: Section[] }> };
   };
-  return out.blueprint.pages.find((p) => p.slug === "")!;
+  return out.blueprint.pages.find((p) => p.slug === "home")!;
 }
 
 function textBlob(sections: Section[]): string {

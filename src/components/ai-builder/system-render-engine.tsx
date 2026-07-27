@@ -1099,28 +1099,6 @@ useEffect(() => {
 
 export const AppRenderEngine = SystemRenderEngine;
 
-type PublicExperienceProps = {
-  projectName: string;
-  niche: string;
-  goal: string;
-  pages: Page[];
-  design: Design;
-  style: React.CSSProperties;
-  primary: string;
-  accent: string;
-  text: string;
-  textMuted: string;
-};
-
-function copyLine(goal: string, fallback: string) {
-  const clean = goal?.trim();
-  return clean && clean.length > 12 ? clean : fallback;
-}
-
-function pageLabels(pages: Page[], fallback: string[]) {
-  const labels = pages.map((p) => p.title).filter(Boolean).slice(0, 5);
-  return labels.length ? labels : fallback;
-}
 
 function ExperienceNavSheet({ projectName, niche, sections, primary, text, textMuted }: { projectName: string; niche: string; sections: string[]; primary: string; text: string; textMuted: string }) {
   return (
@@ -1150,71 +1128,6 @@ function ExperienceNavSheet({ projectName, niche, sections, primary, text, textM
         </nav>
       </SheetContent>
     </Sheet>
-  );
-}
-
-function LandingExperience({ projectName, niche, goal, pages, style, primary, accent, text, textMuted }: PublicExperienceProps) {
-  const sections = pageLabels(pages, ["Benefícios", "Diferenciais", "Resultados", "FAQ"]);
-  const headline = projectName === "Aplicação" ? "Experiência digital premium para conversão" : projectName;
-  const value = copyLine(goal, `Uma página comercial completa para ${niche || "marcas ambiciosas"}, com narrativa clara, prova visual e chamadas de ação focadas em conversão.`);
-  return (
-    <div className="min-h-full overflow-y-auto" style={style}>
-      <header className="sticky top-0 z-20 border-b border-border bg-background/40 px-5 py-3 backdrop-blur-2xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <ExperienceNavSheet projectName={projectName} niche={niche} sections={sections} primary={primary} text={text} textMuted={textMuted} />
-            <span className="inline-block h-6 w-6 rounded-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
-            <div className="text-sm font-semibold tracking-tight">{projectName}</div>
-          </div>
-          <nav className="hidden items-center gap-5 text-[13px] md:flex" style={{ color: textMuted }}>
-            {sections.slice(0, 4).map((s) => <span key={s} className="cursor-pointer transition hover:text-foreground">{s}</span>)}
-          </nav>
-          <Button size="sm" className="rounded-full text-foreground shadow-lg" style={{ background: primary, boxShadow: `0 8px 24px ${primary}66` }}>Começar agora</Button>
-        </div>
-      </header>
-
-      <main>
-        <section className="relative isolate overflow-hidden px-5 pb-20 pt-16 md:pt-24">
-          <div className="absolute inset-0 -z-10" style={{ background: `linear-gradient(135deg, ${primary}44 0%, ${accent}22 38%, transparent 72%), linear-gradient(180deg, rgba(255,255,255,.08), transparent 45%)` }} />
-          <div className="mx-auto grid max-w-7xl items-center gap-10 md:grid-cols-[1.05fr_.95fr]">
-            <div>
-              <div className="mb-4 inline-flex rounded-full border border-border bg-foreground/10 px-3 py-1 text-[11px] uppercase tracking-widest" style={{ color: textMuted }}>{niche || "Premium"}</div>
-              <h1 className="max-w-4xl text-4xl font-semibold leading-tight md:text-7xl" style={{ color: text }}>{headline}</h1>
-              <p className="mt-5 max-w-2xl text-base leading-7 md:text-lg" style={{ color: textMuted }}>{value}</p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Button className="rounded-full px-6 text-foreground" style={{ background: primary }}>Solicitar proposta</Button>
-                <Button variant="outline" className="rounded-full border-border bg-foreground/10 px-6 text-foreground hover:bg-foreground/15">Ver benefícios</Button>
-              </div>
-            </div>
-            <div className="relative min-h-[360px] rounded-[2rem] border border-border bg-foreground/10 p-4 shadow-2xl backdrop-blur-xl">
-              <div className="grid h-full gap-3">
-                <div className="rounded-[1.5rem] p-5" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>
-                  <div className="text-xs uppercase tracking-widest text-foreground/70">Conversão</div>
-                  <div className="mt-10 text-5xl font-semibold text-foreground">+38%</div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {sections.slice(0, 4).map((s, i) => <div key={s} className="rounded-2xl border border-border bg-background/20 p-4"><Star className="mb-4 h-4 w-4" style={{ color: i % 2 ? accent : primary }} /><div className="text-sm font-medium">{s}</div></div>)}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-        <section className="px-5 py-16">
-          <div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-3">
-            {sections.slice(0, 3).map((s, i) => <div key={s} className="rounded-3xl border border-border bg-foreground/[0.06] p-6 backdrop-blur"><div className="mb-8 text-3xl font-semibold" style={{ color: i === 1 ? accent : primary }}>0{i + 1}</div><h2 className="text-xl font-semibold">{s}</h2><p className="mt-3 text-sm leading-6" style={{ color: textMuted }}>Bloco desenvolvido para comunicar valor rapidamente e conduzir o visitante para a próxima ação.</p></div>)}
-          </div>
-        </section>
-        <section className="px-5 py-16">
-          <div className="mx-auto max-w-7xl rounded-[2rem] border border-border p-8 md:p-12" style={{ background: `linear-gradient(135deg, ${primary}22, ${accent}14)` }}>
-            <div className="grid gap-8 md:grid-cols-[.8fr_1.2fr]">
-              <div><div className="text-xs uppercase tracking-widest" style={{ color: textMuted }}>FAQ</div><h2 className="mt-2 text-3xl font-semibold">Tudo pronto para publicar</h2></div>
-              <div className="space-y-3">{["Como funciona a implantação?", "A página é responsiva?", "Posso adaptar a oferta?"].map((q) => <div key={q} className="rounded-2xl bg-background/20 p-4"><div className="font-medium">{q}</div><p className="mt-1 text-sm" style={{ color: textMuted }}>Sim — a experiência já nasce estruturada para venda, leitura rápida e adaptação comercial.</p></div>)}</div>
-            </div>
-          </div>
-        </section>
-      </main>
-      <footer className="border-t border-border px-5 py-8 text-sm" style={{ color: textMuted }}><div className="mx-auto flex max-w-7xl justify-between"><span>{projectName}</span><span>Landing premium pronta para conversão.</span></div></footer>
-    </div>
   );
 }
 
@@ -1341,71 +1254,6 @@ function SpecDrivenPublicShell({
 
 
 
-function StorefrontExperience({ kind, projectName, niche, goal, entities, pages, records, style, primary, accent, text, textMuted }: PublicExperienceProps & { kind: "ecommerce" | "marketplace"; entities: Entity[]; records: Rec[] }) {
-  const productEntity = entities.find((e) => /product|produto|listing|anuncio|item|catalog/.test(e.name)) ?? entities[0];
-  const productRecords = productEntity ? records.filter((r) => r.entity_name === productEntity.name) : [];
-  const categories = pageLabels(pages, []);
-  const title = projectName === "Aplicação" ? (kind === "marketplace" ? "Marketplace premium" : "Loja online premium") : projectName;
-  const subtitle = copyLine(goal, kind === "marketplace" ? `Compre de vendedores selecionados em ${niche || "um ecossistema completo"}, com busca, carrinho e checkout.` : `Uma vitrine completa para ${niche || "produtos selecionados"}, com catálogo, filtros, carrinho e checkout.`);
-  const isLight = String((style as React.CSSProperties).background ?? "").toLowerCase().startsWith("#fff") || String(text).toLowerCase() === "#0f172a";
-  const demoProducts = productRecords.length ? productRecords.slice(0, 6).map((r) => ({ name: pickTitle(r.data, productEntity?.schema?.fields ?? []), price: Number(r.data.price ?? r.data.preco ?? Object.values(r.data).find((v) => typeof v === "number") ?? 0), image: imageFromData(r.data), state: r.state ?? "Disponível" })) : [];
-  return (
-    <div className="min-h-full overflow-y-auto" style={style}>
-      <header className="sticky top-0 z-20 border-b border-border bg-card/80 px-5 py-3 backdrop-blur-2xl">
-        <div className="mx-auto flex max-w-7xl items-center gap-4">
-          <ExperienceNavSheet projectName={title} niche={niche} sections={categories} primary={primary} text={text} textMuted={textMuted} />
-          <div className="flex items-center gap-2.5">
-            <span className="inline-block h-6 w-6 rounded-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
-            <div className="text-sm font-semibold tracking-tight">{title}</div>
-          </div>
-          <div className="relative hidden flex-1 md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="rounded-full border-border bg-background/60 pl-9 text-foreground placeholder:text-muted-foreground" placeholder={kind === "marketplace" ? "Buscar lojas, vendedores ou produtos" : "Buscar produtos"} /></div>
-          <Button size="icon" variant="outline" className="rounded-full border-border bg-foreground/10 text-foreground hover:bg-foreground/15"><Heart className="h-4 w-4" /></Button>
-          <Button size="icon" className="rounded-full text-foreground shadow-lg" style={{ background: primary, boxShadow: `0 8px 24px ${primary}66` }}><ShoppingCart className="h-4 w-4" /></Button>
-        </div>
-      </header>
-      <main>
-        <section className="relative px-5 py-12 md:py-20">
-          <div aria-hidden className="pointer-events-none absolute inset-0 opacity-60" style={{ backgroundImage: `radial-gradient(60% 50% at 20% 20%, ${primary}26, transparent 60%), radial-gradient(40% 40% at 90% 80%, ${accent}22, transparent 60%)` }} />
-          <div className="relative mx-auto grid max-w-7xl gap-6 md:grid-cols-[1.25fr_.75fr]">
-            <div className="animate-fade-in rounded-[2rem] border border-border p-8 backdrop-blur-xl md:p-12" style={{ background: `linear-gradient(135deg, ${primary}33, ${accent}18), rgba(255,255,255,0.03)`, boxShadow: `inset 0 1px 0 rgba(255,255,255,.08), 0 30px 80px -40px ${primary}88` }}>
-              <span className="inline-flex items-center gap-2 rounded-full border border-border bg-foreground/10 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: textMuted }}>
-                <span className="h-1.5 w-1.5 rounded-full" style={{ background: accent, boxShadow: `0 0 8px ${accent}` }} />
-                {kind === "marketplace" ? "Marketplace" : "E-commerce"}
-              </span>
-              <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight md:text-6xl" style={{ backgroundImage: `linear-gradient(135deg, ${text}, ${accent})`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{title}</h1>
-              <p className="mt-4 max-w-2xl leading-7" style={{ color: textMuted }}>{subtitle}</p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Button className="rounded-full px-6 text-foreground shadow-lg" style={{ background: primary, boxShadow: `0 12px 32px ${primary}66` }}>Comprar agora</Button>
-                <Button variant="outline" className="rounded-full border-border bg-foreground/5 px-6 text-foreground hover:bg-foreground/10">Ver catálogo</Button>
-              </div>
-            </div>
-            {categories.length > 0 && (
-              <div className="grid gap-3">{categories.slice(0, 3).map((c, i) => <div key={c} className="rounded-3xl border border-border bg-foreground/[0.06] p-5 backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-foreground/[0.09]"><div className="text-3xl font-semibold" style={{ color: i === 1 ? accent : primary }}>0{i + 1}</div><div className="mt-8 font-medium">{c}</div></div>)}</div>
-            )}
-          </div>
-        </section>
-
-        <section className="px-5 pb-16">
-          <div className="mx-auto max-w-7xl">
-            <div className="mb-5 flex items-end justify-between"><div><h2 className="text-2xl font-semibold">{kind === "marketplace" ? "Vitrines em destaque" : "Produtos em destaque"}</h2><p className="mt-1 text-sm" style={{ color: textMuted }}>Catálogo, filtros, carrinho, favoritos e checkout já representados no preview.</p></div><Button variant="outline" className="hidden rounded-full border-border bg-foreground/10 text-foreground md:inline-flex">Ver tudo</Button></div>
-            {demoProducts.length === 0 ? (
-              <div className="flex flex-col items-center gap-4 rounded-3xl border border-dashed border-border p-10 text-center text-sm" style={{ color: textMuted }}>
-                <span>Nenhum produto cadastrado ainda.</span>
-                <Button className="rounded-full px-6 text-foreground shadow-lg" style={{ background: primary, boxShadow: `0 12px 32px ${primary}66` }}>Adicionar primeiro produto</Button>
-              </div>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {demoProducts.map((p, i) => <div key={`${p.name}-${i}`} className="overflow-hidden rounded-3xl border border-border bg-foreground/[0.06]"><div className="aspect-[4/3]" style={{ background: `linear-gradient(135deg, ${i % 2 ? accent : primary}44, rgba(255,255,255,.08))` }}>{p.image && <img src={p.image} alt={p.name} onError={hideBrokenImage} loading="lazy" className="h-full w-full object-cover" />}</div><div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{p.name}</h3><span className="text-sm font-semibold" style={{ color: primary }}>R$ {p.price.toLocaleString("pt-BR")}</span></div><div className="mt-2 text-xs" style={{ color: textMuted }}>{p.state}</div><Button className="mt-4 w-full rounded-full text-foreground" style={{ background: primary }}>Adicionar ao carrinho</Button></div></div>)}
-              </div>
-            )}
-          </div>
-        </section>
-
-      </main>
-      <footer className="border-t border-border px-5 py-8 text-sm" style={{ color: textMuted }}><div className="mx-auto flex max-w-7xl justify-between"><span>{title}</span><span>Checkout · Favoritos · Área do cliente</span></div></footer>
-    </div>
-  );
-}
 
 
 /* ============================================================

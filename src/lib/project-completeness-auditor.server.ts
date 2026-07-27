@@ -539,10 +539,7 @@ export function auditProjectCompleteness(spec: unknown): CompletenessReport {
 }
 
 
-export function autoRepairCompleteness(
-  spec: Record<string, unknown>,
-  report: CompletenessReport,
-): { spec: Record<string, unknown>; fixed: string[] } {
+ {
   const fixed: string[] = [];
   const specObj = spec as Loose;
 

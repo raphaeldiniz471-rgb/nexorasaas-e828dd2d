@@ -357,10 +357,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
 }
 
 
-export function autoRepairEnterprise(
-  spec: unknown,
-  report: EnterpriseReport,
-): { spec: Record<string, unknown>; fixed: string[] } {
+ {
   const out = { ...(spec as Loose) } as Loose;
   const fixed: string[] = [];
   if (!report.findings.length) return { spec: out as Record<string, unknown>, fixed };

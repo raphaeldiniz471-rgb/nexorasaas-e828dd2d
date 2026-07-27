@@ -640,7 +640,8 @@ export const revalidateProjectDesign = createServerFn({ method: "POST" })
       .order("version", { ascending: false }).limit(1).maybeSingle();
     if (!spec) { await context.supabase.from("ai_builder_projects").update({ needs_revalidation: false }).eq("id", data.projectId); return { ok: true, applied: false }; }
 
-    const { composeUI } = await import("./ui-composer.server");
+    // Revalidação NUNCA recompõe interface: a composição é exclusiva do
+    // estágio oficial (runOfficialUiCompositionStage). Aqui só tokens de design.
     const { loadActiveDesignReferences } = await import("./design-references.server");
     const manifest = ((spec as { manifest?: Record<string, unknown> }).manifest ?? {}) as Record<string, unknown> & { blueprint?: { design?: Record<string, unknown> }; systemType?: string };
     const category = String(manifest.systemType ?? "saas").toLowerCase();

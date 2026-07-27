@@ -713,6 +713,169 @@ export async function logQualityFallback(entry: QualityFallbackLog): Promise<voi
   }
 }
 
+// ---------- Brand ----------
+
+export function evaluateBrand(brand: string, ctx?: { prompt?: string; niche?: string }): QualityReport {
+  const issues: QualityIssue[] = [];
+  const b = (brand ?? "").trim();
+  if (!b) return { score: 0, passed: false, issues: [{ code: "empty_brand", message: "brand vazio", weight: 100 }] };
+  if (b.length < 2) issues.push({ code: "brand_too_short", message: "brand muito curto", weight: 40 });
+  const words = b.split(/\s+/).filter(Boolean);
+  if (words.length > 4) issues.push({ code: "brand_too_long", message: "brand com mais de 4 palavras", weight: 25 });
+  if (PLACEHOLDER_RE.test(b)) issues.push({ code: "placeholder", message: "brand com placeholder", weight: 60 });
+  if (ctx?.niche && b.toLowerCase() === ctx.niche.toLowerCase()) {
+    issues.push({ code: "raw_niche", message: "brand igual ao nicho cru", weight: 25 });
+  }
+  const penalty = issues.reduce((a, i) => a + i.weight, 0);
+  const score = Math.max(0, 100 - penalty);
+  return { score, passed: score >= 70, issues };
+}
+
+// ---------- Reasoning (Site Brain analysis) ----------
+
+export interface ReasoningShape {
+  niche?: string;
+  audience?: string;
+  goal?: string;
+  tone?: string;
+  visualStyle?: string;
+  cta?: string;
+  brandHints?: string[];
+  differentials?: string[];
+}
+
+export function evaluateReasoning(r: ReasoningShape): QualityReport {
+  const issues: QualityIssue[] = [];
+  if (!r || typeof r !== "object") {
+    return { score: 0, passed: false, issues: [{ code: "no_reasoning", message: "reasoning vazio", weight: 100 }] };
+  }
+  if (!r.niche) issues.push({ code: "no_niche", message: "niche vazio", weight: 20 });
+  if (!r.goal) issues.push({ code: "no_goal", message: "goal vazio", weight: 15 });
+  if (!r.tone) issues.push({ code: "no_tone", message: "tone vazio", weight: 8 });
+  if (!r.cta) issues.push({ code: "no_cta", message: "cta vazio", weight: 8 });
+  if (!Array.isArray(r.brandHints) || r.brandHints.length < 1) {
+    issues.push({ code: "no_brand_hints", message: "brandHints vazio", weight: 8 });
+  }
+  if (PLACEHOLDER_RE.test(JSON.stringify(r))) issues.push({ code: "placeholder", message: "reasoning com placeholder", weight: 25 });
+  const penalty = issues.reduce((a, i) => a + i.weight, 0);
+  const score = Math.max(0, 100 - penalty);
+  return { score, passed: score >= 70, issues };
+}
+
+// ---------- Video Spec ----------
+
+export interface VideoSpecEvalShape {
+  totalDurationSec?: number;
+  hook?: string;
+  scenes?: Array<{ durationSec?: number; visual?: string; narration?: string; onScreenText?: string }>;
+  cta?: { text?: string };
+  copy?: { title?: string; caption?: string };
+}
+
+export function evaluateVideoSpec(v: VideoSpecEvalShape, ctx?: { requireCta?: boolean }): QualityReport {
+  const issues: QualityIssue[] = [];
+  if (!v || typeof v !== "object") {
+    return { score: 0, passed: false, issues: [{ code: "no_video", message: "spec ausente", weight: 100 }] };
+  }
+  const dur = Number(v.totalDurationSec ?? 0);
+  if (!(dur >= 3 && dur <= 120)) issues.push({ code: "bad_duration", message: `duração inválida (${dur})`, weight: 25 });
+  const scenes = Array.isArray(v.scenes) ? v.scenes : [];
+  if (scenes.length < 2) issues.push({ code: "few_scenes", message: `cenas insuficientes (${scenes.length})`, weight: 30 });
+  scenes.forEach((s, i) => {
+    const tag = `cena#${i + 1}`;
+    if (!s.visual) issues.push({ code: "scene_no_visual", message: `${tag} sem visual`, weight: 6 });
+    if (!(Number(s.durationSec) > 0)) issues.push({ code: "scene_bad_duration", message: `${tag} sem duração`, weight: 5 });
+    if (!s.narration && !s.onScreenText) issues.push({ code: "scene_no_copy", message: `${tag} sem narração/texto`, weight: 4 });
+  });
+  if (!v.hook) issues.push({ code: "no_hook", message: "hook vazio", weight: 10 });
+  if ((ctx?.requireCta ?? true) && !v.cta?.text) issues.push({ code: "no_cta", message: "CTA ausente", weight: 15 });
+  if (PLACEHOLDER_RE.test(JSON.stringify(v))) issues.push({ code: "placeholder", message: "video com placeholder", weight: 20 });
+  const penalty = issues.reduce((a, i) => a + i.weight, 0);
+  const score = Math.max(0, 100 - penalty);
+  return { score, passed: score >= 70, issues };
+}
+
+// ---------- Text-only responses (chatbot / assistant / support) ----------
+
+const ERROR_LEAK_RE = /(stack trace|traceback|undefined is not|cannot read propert|NEXORA_[A-Z_]+_FAILED|process\.env|LOVABLE_API_KEY|Error:\s+[A-Z])/i;
+
+export function evaluateChatbotResponse(text: string, ctx?: { minLen?: number; maxLen?: number }): QualityReport {
+  const issues: QualityIssue[] = [];
+  const t = (text ?? "").trim();
+  const minLen = ctx?.minLen ?? 6;
+  const maxLen = ctx?.maxLen ?? 0;
+  if (!t) return { score: 0, passed: false, issues: [{ code: "empty", message: "resposta vazia", weight: 100 }] };
+  if (t.length < minLen) issues.push({ code: "too_short", message: `resposta curta (${t.length})`, weight: 30 });
+  if (maxLen > 0 && t.length > maxLen * 1.5) issues.push({ code: "too_long", message: "excede limite", weight: 10 });
+  if (PLACEHOLDER_RE.test(t)) issues.push({ code: "placeholder", message: "contém placeholder", weight: 40 });
+  if (ERROR_LEAK_RE.test(t)) issues.push({ code: "error_leak", message: "vazamento interno", weight: 60 });
+  const penalty = issues.reduce((a, i) => a + i.weight, 0);
+  const score = Math.max(0, 100 - penalty);
+  return { score, passed: score >= 70, issues };
+}
+
+export function evaluateAssistantText(text: string): QualityReport {
+  const issues: QualityIssue[] = [];
+  const t = (text ?? "").trim();
+  if (!t) return { score: 0, passed: false, issues: [{ code: "empty", message: "resposta vazia", weight: 100 }] };
+  if (t.length < 8) issues.push({ code: "too_short", message: "texto curto", weight: 40 });
+  if (PLACEHOLDER_RE.test(t)) issues.push({ code: "placeholder", message: "placeholder", weight: 40 });
+  if (ERROR_LEAK_RE.test(t)) issues.push({ code: "error_leak", message: "vazamento interno", weight: 60 });
+  const penalty = issues.reduce((a, i) => a + i.weight, 0);
+  const score = Math.max(0, 100 - penalty);
+  return { score, passed: score >= 70, issues };
+}
+
+export function evaluateSupportResponse(text: string): QualityReport {
+  const issues: QualityIssue[] = [];
+  const t = (text ?? "").trim();
+  if (!t) return { score: 0, passed: false, issues: [{ code: "empty", message: "resposta vazia", weight: 100 }] };
+  if (t.length < 10) issues.push({ code: "too_short", message: "curta", weight: 30 });
+  if (PLACEHOLDER_RE.test(t)) issues.push({ code: "placeholder", message: "placeholder", weight: 40 });
+  if (ERROR_LEAK_RE.test(t)) issues.push({ code: "error_leak", message: "vazamento", weight: 60 });
+  if (/sb_secret_|sk_live_|sk_test_/.test(t)) issues.push({ code: "sensitive_key", message: "chave sensível", weight: 80 });
+  const penalty = issues.reduce((a, i) => a + i.weight, 0);
+  const score = Math.max(0, 100 - penalty);
+  return { score, passed: score >= 70, issues };
+}
+
+export interface AgendaInsightShape {
+  summary?: string;
+  priorities?: string[];
+  alerts?: string[];
+  suggestion?: string;
+}
+
+export function evaluateAgendaInsight(out: AgendaInsightShape): QualityReport {
+  const issues: QualityIssue[] = [];
+  if (!out || typeof out !== "object") {
+    return { score: 0, passed: false, issues: [{ code: "no_output", message: "sem saída", weight: 100 }] };
+  }
+  if (!out.summary || out.summary.trim().length < 5) issues.push({ code: "no_summary", message: "summary vazio", weight: 30 });
+  if (!out.suggestion || out.suggestion.trim().length < 4) issues.push({ code: "no_suggestion", message: "suggestion vazia", weight: 20 });
+  if (!Array.isArray(out.priorities)) issues.push({ code: "bad_priorities", message: "priorities inválido", weight: 10 });
+  if (!Array.isArray(out.alerts)) issues.push({ code: "bad_alerts", message: "alerts inválido", weight: 10 });
+  if (PLACEHOLDER_RE.test(JSON.stringify(out))) issues.push({ code: "placeholder", message: "placeholder", weight: 30 });
+  const penalty = issues.reduce((a, i) => a + i.weight, 0);
+  const score = Math.max(0, 100 - penalty);
+  return { score, passed: score >= 70, issues };
+}
+
+export function evaluateFinanceResponse(out: { score?: number; strengths?: string[]; improvements?: string[]; summary?: string }): QualityReport {
+  const issues: QualityIssue[] = [];
+  if (!out || typeof out !== "object") {
+    return { score: 0, passed: false, issues: [{ code: "no_output", message: "sem saída", weight: 100 }] };
+  }
+  if (typeof out.score !== "number" || out.score < 0 || out.score > 100) issues.push({ code: "bad_score", message: "score inválido", weight: 20 });
+  if (!out.summary || out.summary.trim().length < 5) issues.push({ code: "no_summary", message: "summary vazio", weight: 20 });
+  if (!Array.isArray(out.strengths)) issues.push({ code: "bad_strengths", message: "strengths inválido", weight: 10 });
+  if (!Array.isArray(out.improvements)) issues.push({ code: "bad_improvements", message: "improvements inválido", weight: 10 });
+  if (PLACEHOLDER_RE.test(JSON.stringify(out))) issues.push({ code: "placeholder", message: "placeholder", weight: 30 });
+  const penalty = issues.reduce((a, i) => a + i.weight, 0);
+  const score = Math.max(0, 100 - penalty);
+  return { score, passed: score >= 70, issues };
+}
+
 export const QualityGate = {
   runWithQualityGate,
   evaluateProjectHtml,

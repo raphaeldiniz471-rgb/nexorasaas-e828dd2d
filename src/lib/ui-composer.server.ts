@@ -158,6 +158,21 @@ function applyNavigationFromManifest(
     break;
   }
 
+  // Menu de perfil declarado no manifest (topbar.profileMenu) → páginas reais.
+  for (const entry of manifest.navigation?.topbar?.profileMenu ?? []) {
+    const e = entry.toLowerCase();
+    const slugKey = /perfil|conta/.test(e) ? "perfil"
+      : /prefer|config|ajust/.test(e) ? "configuracoes"
+      : null;
+    if (!slugKey || bySlug.has(slugKey)) continue;
+    const synth: BlueprintPage = {
+      slug: slugKey, title: slugKey === "perfil" ? "Perfil" : "Configurações", type: "settings",
+      module: entities[0], sections: [],
+      meta: { origin: "master_document", sourceModule: "navigation.topbar.profileMenu", justification: `item de menu "${entry}" declarado no FrontendManifest` },
+    } as BlueprintPage;
+    pages.push(synth); bySlug.set(slugKey, synth);
+  }
+
   // Referências para o compilador não reclamar de vars não usadas em specs sem entidades.
   void spec;
 }

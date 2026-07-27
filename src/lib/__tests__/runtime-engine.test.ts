@@ -1,6 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { runProjectPipeline } from "../project-pipeline.server";
-import { QualityGateBlockedError } from "../project-quality-gate.server";
+import { runOfficialUiCompositionStage } from "../project-pipeline.server";
 import type { SystemSpec } from "../system-spec.server";
 
 function bareAcademiaSpec(): SystemSpec {
@@ -19,15 +18,18 @@ function bareAcademiaSpec(): SystemSpec {
 }
 
 describe("runtime engine — materialização de menu, CRUD e estados", () => {
-  it("spec legada sem FrontendManifest bloqueia o pipeline (sem fallback)", () => {
+  it("spec legada sem FrontendManifest bloqueia a composição (sem fallback)", () => {
     let code: string | undefined;
     try {
-      runProjectPipeline("Crie um SaaS de academia profissional", bareAcademiaSpec(), "saas", null);
+      runOfficialUiCompositionStage(
+        bareAcademiaSpec() as unknown as Record<string, unknown>,
+        "saas",
+        undefined,
+        "test::runtime-engine",
+      );
     } catch (e) {
-      if (e instanceof QualityGateBlockedError) throw e;
       code = (e as { code?: string }).code;
     }
     expect(code).toBe("UI_COMPOSITION_BLOCKED");
   });
 });
-

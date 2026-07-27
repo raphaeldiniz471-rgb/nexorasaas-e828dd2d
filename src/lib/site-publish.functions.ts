@@ -283,7 +283,7 @@ export const setDomainProject = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-// ─── Funções para o Gerador de Sites (SiteSpec) ──────────────────────────────
+// ─── Consulta pública de site publicado ─────────────────────────────────────
 
 /** Busca um site publicado pelo slug (público, sem auth). Usado no loader SSR. */
 export const fetchPublishedSite = createServerFn({ method: "GET" })
@@ -312,58 +312,8 @@ export const fetchPublishedSite = createServerFn({ method: "GET" })
 
     return {
       slug: row.slug,
-      spec: row.spec as import("./site-generator.functions").SiteSpec & {
-        kind?: string;
-        html?: string;
-      },
+      spec: row.spec as { kind?: string; html?: string },
       showBadge,
       updatedAt: row.updated_at ?? null,
     };
-  });
-
-/** Publica (ou republicaover) um SiteSpec gerado pelo gerador (requer auth). */
-export const publishGeneratedSite = createServerFn({ method: "POST" })
-  .middleware([requireVerifiedAuth])
-  .inputValidator((d: unknown) =>
-    z.object({ spec: z.record(z.unknown()), slug: z.string().trim().min(3).max(80) }).parse(d),
-  )
-  .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const slug = normalizeSlug(data.slug);
-    if (!SLUG_RE.test(slug))
-      throw new Error("Slug inválido (3-40 chars, letras, números ou hífens).");
-
-    // Checa colisão
-    const { data: existing } = await supabase
-      .from("published_sites")
-      .select("id, user_id")
-      .eq("slug", slug)
-      .maybeSingle();
-
-    if (existing && existing.user_id !== userId) {
-      // Gera sufixo único para evitar colisão
-      const suffix = Math.random().toString(36).slice(2, 6);
-      const altSlug = `${slug.slice(0, 35)}-${suffix}`;
-      const { error } = await supabase
-        .from("published_sites")
-        .insert({ slug: altSlug, user_id: userId, spec: data.spec as never });
-      if (error) throw new Error(error.message);
-      return { slug: altSlug };
-    }
-
-    if (existing) {
-      // Atualiza publicação existente do mesmo usuário
-      const { error } = await supabase
-        .from("published_sites")
-        .update({ spec: data.spec as never, updated_at: new Date().toISOString() })
-        .eq("id", existing.id);
-      if (error) throw new Error(error.message);
-    } else {
-      const { error } = await supabase
-        .from("published_sites")
-        .insert({ slug, user_id: userId, spec: data.spec as never });
-      if (error) throw new Error(error.message);
-    }
-
-    return { slug };
   });

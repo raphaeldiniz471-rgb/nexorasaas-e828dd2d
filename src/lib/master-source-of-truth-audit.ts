@@ -33,10 +33,8 @@ const ALLOWLIST = new Set<string>([
   "src/lib/system-spec.functions.ts",
   // Fluxo NÃO-SaaS (websites, ecommerce, dashboards genéricos) — sem MD por design
   "src/lib/site-brain.server.ts",
-  "src/lib/site-generator-local.functions.ts",
   "src/lib/niche-library.server.ts",
   "src/lib/saas-niche-blueprints.ts",
-  "src/lib/auto-repair-engine.ts",
   "src/lib/niche-library-auditor.ts",
   "src/lib/project-blueprint-resolver.ts",
   "src/lib/project-creator-diagnostic.ts",

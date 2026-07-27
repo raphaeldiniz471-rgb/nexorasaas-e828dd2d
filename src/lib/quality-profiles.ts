@@ -26,7 +26,7 @@
  * - critical: semântico obrigatório. Outputs que podem contaminar
  *   arquitetura/dados (system-spec, system-blueprint).
  * - high:     semântico obrigatório. Fluxos comerciais críticos
- *   (ai-builder, creatives, site-generator).
+ *   (ai-builder, creatives).
  * - normal:   apenas estrutural por padrão. Chat/assistente/suporte.
  *
  * ─────────────────────────────────────────────────────────────
@@ -84,7 +84,6 @@ export const FLOW_PROFILE: Record<string, QualityProfileName> = {
   "system-blueprint": "critical",
   "ai-builder": "high",
   creatives: "high",
-  "site-generator": "high",
   assistant: "normal",
   "assistant-chat": "normal",
   chatbot: "normal",

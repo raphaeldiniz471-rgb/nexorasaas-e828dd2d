@@ -713,52 +713,6 @@ export async function logQualityFallback(entry: QualityFallbackLog): Promise<voi
   }
 }
 
-// ---------- SiteSpec (Site Generator) ----------
-
-export interface SiteSpecLite {
-  brand?: string;
-  tagline?: string;
-  hero?: { headline?: string; sub?: string; ctaPrimary?: string; ctaSecondary?: string };
-  features?: unknown[];
-  faq?: unknown[];
-  cta?: { headline?: string; sub?: string; button?: string };
-  footer?: string;
-  pricing?: unknown[];
-  testimonials?: unknown[];
-  palette?: Record<string, string>;
-}
-
-export function evaluateSiteSpec(
-  site: SiteSpecLite,
-  ctx?: { minFeatures?: number; blueprintMissing?: string[] },
-): QualityReport {
-  const issues: QualityIssue[] = [];
-  if (!site || typeof site !== "object" || Object.keys(site).length === 0) {
-    return { score: 0, passed: false, issues: [{ code: "no_site", message: "SiteSpec ausente/JSON inválido", weight: 100 }] };
-  }
-  if (!site.brand || String(site.brand).trim().length < 2) issues.push({ code: "no_brand", message: "brand vazio", weight: 15 });
-  const headline = site.hero?.headline ?? "";
-  if (!headline || headline.length < 5) issues.push({ code: "no_hero_headline", message: "hero.headline vazio/curto", weight: 15 });
-  if (!site.hero?.ctaPrimary) issues.push({ code: "no_hero_cta", message: "hero.ctaPrimary vazio", weight: 8 });
-  const features = Array.isArray(site.features) ? site.features : [];
-  const min = ctx?.minFeatures ?? 4;
-  if (features.length < min) issues.push({ code: "few_features", message: `features insuficientes (${features.length}/${min})`, weight: 15 });
-  if (!Array.isArray(site.faq) || site.faq.length < 3) issues.push({ code: "few_faq", message: "FAQ insuficiente", weight: 8 });
-  if (!site.cta?.headline || !site.cta?.button) issues.push({ code: "no_final_cta", message: "CTA final incompleto", weight: 10 });
-  if (!site.footer) issues.push({ code: "no_footer", message: "footer vazio", weight: 5 });
-  if (PLACEHOLDER_RE.test(JSON.stringify(site))) issues.push({ code: "placeholder", message: "Contém placeholder", weight: 20 });
-  if (ctx?.blueprintMissing?.length) {
-    issues.push({
-      code: "blueprint_mismatch",
-      message: `Blueprint incompleto: ${ctx.blueprintMissing.slice(0, 6).join("; ")}`,
-      weight: Math.min(40, 6 * ctx.blueprintMissing.length),
-    });
-  }
-  const penalty = issues.reduce((a, i) => a + i.weight, 0);
-  const score = Math.max(0, 100 - penalty);
-  return { score, passed: score >= 70, issues };
-}
-
 // ---------- Brand ----------
 
 export function evaluateBrand(brand: string, ctx?: { prompt?: string; niche?: string }): QualityReport {
@@ -928,7 +882,6 @@ export const QualityGate = {
   evaluateCreatives,
   evaluateSystemSpec,
   evaluateBlueprint,
-  evaluateSiteSpec,
   evaluateBrand,
   evaluateReasoning,
   evaluateVideoSpec,

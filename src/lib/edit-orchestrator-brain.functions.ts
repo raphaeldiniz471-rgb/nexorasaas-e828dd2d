@@ -286,20 +286,25 @@ async function executeAction(
     if (a.op === "update_page") {
       if (!a.pageId || !a.pageFields || typeof a.pageFields !== "object")
         return fail("builder_pages", a.pageId, "INVALID_ACTION", "pageFields ausente");
-      const allowed = ["title", "slug", "status", "meta", "order_index"] as const;
+      // IMUTÁVEIS após materialização: slug (rota), meta (origin/why/evidence/trace).
+      const fields = a.pageFields as Record<string, unknown>;
+      if (fields.slug !== undefined || fields.meta !== undefined)
+        return fail(
+          "builder_pages",
+          a.pageId,
+          "ARCHITECTURE_EDIT_FORBIDDEN",
+          "slug e meta (origin/why/evidence/trace) são imutáveis — só a cadeia oficial pode alterá-los",
+        );
+      const allowed = ["title", "status", "order_index"] as const;
       const patch: any = {};
       for (const k of allowed) {
-        const v = (a.pageFields as any)[k] ?? (a.pageFields as any)[k === "order_index" ? "orderIndex" : k];
+        const v = fields[k] ?? fields[k === "order_index" ? "orderIndex" : k];
         if (v !== undefined) patch[k] = v;
       }
       if (!Object.keys(patch).length) return fail("builder_pages", a.pageId, "INVALID_ACTION", "patch vazio");
       const { data: prev } = await supabase.from("builder_pages").select("*")
         .eq("id", a.pageId).eq("user_id", userId).maybeSingle();
       if (!prev) return fail("builder_pages", a.pageId, "PAGE_NOT_FOUND");
-      // merge meta se objeto
-      if (patch.meta && typeof patch.meta === "object" && prev.meta && typeof prev.meta === "object") {
-        patch.meta = mergeJson(prev.meta, patch.meta);
-      }
       const { data: updated, error } = await supabase
         .from("builder_pages").update(patch).eq("id", a.pageId).eq("user_id", userId).select("*").single();
       if (error) return fail("builder_pages", a.pageId, mapErr(error), error.message);
@@ -441,19 +446,6 @@ function extractQuoted(prompt: string): string[] {
   return [...prompt.matchAll(/["“'']([^"”'']{2,80})["”'']/g)].map((m) => m[1]);
 }
 
-function detectComponentByHint(page: SnapshotView[number] | undefined, regex: RegExp) {
-  return page?.components.find((c) => regex.test(c.type.toLowerCase()));
-}
-
-const PREMIUM_DESIGN = {
-  primary: "#0a0b14", accent: "#d4af37", surface: "#f8fafc", text: "#0a0b14",
-  radius: "16px", darkMode: true, typography: { heading: "Inter", body: "Inter" },
-};
-const MODERN_DESIGN = {
-  primary: "#3b82f6", accent: "#22d3ee", surface: "#0f172a", text: "#f8fafc",
-  radius: "12px", darkMode: true, typography: { heading: "Inter", body: "Inter" },
-};
-
 function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?: string | null; selectedComponentId?: string | null }): {
   intent: string;
   actions: PlanAction[];
@@ -483,19 +475,7 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
     };
   }
 
-  // 2) Estilo global: premium/profissional/moderno/stripe/animações/dark
-  if (/\b(premium|profissional|elegante|luxuos|sofisticad|stripe|apple)\b/.test(p)) {
-    return {
-      intent: "apply_premium_design", summary: "Aplicamos uma paleta premium (dourado + dark).",
-      confidence: 0.8, actions: [designAction(PREMIUM_DESIGN, "estilo premium")],
-    };
-  }
-  if (/\b(moderno|modern|clean|minimal|saas moderno)\b/.test(p)) {
-    return {
-      intent: "apply_modern_design", summary: "Aplicamos um design moderno (azul dark).",
-      confidence: 0.8, actions: [designAction(MODERN_DESIGN, "estilo moderno")],
-    };
-  }
+  // 2) Modo claro/escuro, movimento e responsividade (preferências visuais, não arquitetura)
   if (/\b(dark|escuro|noite)\b/.test(p) && !/light|claro/.test(p)) {
     return {
       intent: "enable_dark_mode", summary: "Ativamos o modo escuro.",
@@ -519,24 +499,6 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
       intent: "improve_responsive", summary: "Marcamos o design para revisão responsiva completa.",
       confidence: 0.7, actions: [designAction({ responsive: "priority", breakpoints: { mobile: 480, tablet: 768, desktop: 1200 } }, "responsividade")],
     };
-  }
-
-  // 3) Botões auth no topo
-  if (/(coloc|adicion|p[oõ]e|inserir).*(login|entrar|criar conta|cadastr|autentica).*(topo|header|navbar)/.test(p)
-      || /(login|entrar).*(topo|header|navbar)/.test(p)) {
-    const nav = detectComponentByHint(targetPage, /nav|header|topbar/);
-    if (nav) {
-      return {
-        intent: "add_auth_buttons_to_navbar",
-        summary: "Adicionamos Entrar e Criar conta ao topo.", confidence: 0.9,
-        actions: [{
-          ...noopAction, op: "update_component", componentId: nav.id,
-          content: { primaryCta: "Criar conta", secondaryCta: "Entrar",
-            authButtons: [{ label: "Entrar", href: "/login" }, { label: "Criar conta", href: "/signup" }] },
-          reason: "auth no topo",
-        }],
-      };
-    }
   }
 
   // 4) Troca de texto/CTA/título com valor entre aspas

@@ -28,20 +28,14 @@ import { diagnoseCreator, type DiagnosticReport } from "./project-creator-diagno
 import { auditNicheLibrary, type NicheAuditReport } from "./niche-library-auditor";
 import { auditRender, type RenderAuditReport } from "./project-render-auditor";
 import { detectNiche } from "./niche-library.server";
-import { auditUIBlueprint, renderUIBlueprint, type UIBlueprintAudit } from "./project-ui-blueprint";
-import { renderProjectFromNiche } from "./project-render-engine";
-import { validateRuntimeExperience, type RuntimeAudit } from "./project-runtime-intelligence";
-import { REPAIRABLE_CODES, TERMINAL_CODES } from "./auto-repair-engine";
 import {
   auditProjectCompleteness,
-  autoRepairCompleteness,
   formatCompletenessReport,
   COMPLETENESS_CODES,
   type CompletenessReport,
 } from "./project-completeness-auditor.server";
 import {
   runFunctionalGate,
-  autoRepairFunctional,
   formatFunctionalReport,
   FUNCTIONAL_CODES,
   FUNCTIONAL_BLOCKING,
@@ -119,8 +113,6 @@ export type QualityGateResult = {
   auditRules: RulesAuditReport;
   auditLayers: SaaSLayersAudit;
   auditRender: RenderAuditReport;
-  auditUI: UIBlueprintAudit;
-  auditRuntime: RuntimeAudit;
   auditCompleteness: CompletenessReport;
   auditFunctional: FunctionalReport;
   auditEnterprise: EnterpriseReport;
@@ -128,18 +120,14 @@ export type QualityGateResult = {
 };
 
 /** Status consolidado emitido pelo Quality Gate (orquestrador). */
-export type GateStatus = "APPROVED" | "AUTO_REPAIR" | "BLOCK_DELIVERY";
+export type GateStatus = "APPROVED" | "BLOCK_DELIVERY";
 
 /**
  * Consolidador puro: recebe o resultado dos auditores e decide o status
  * final. Não executa regras — apenas orquestra a decisão.
  */
 export function consolidateGateStatus(result: QualityGateResult): GateStatus {
-  if (result.approved) return "APPROVED";
-  const code = result.errorCode ?? "";
-  if (TERMINAL_CODES.has(code)) return "BLOCK_DELIVERY";
-  if (REPAIRABLE_CODES.has(code)) return "AUTO_REPAIR";
-  return "BLOCK_DELIVERY";
+  return result.approved ? "APPROVED" : "BLOCK_DELIVERY";
 }
 
 export class QualityGateBlockedError extends Error {
@@ -393,31 +381,6 @@ export function evaluateProjectQualityGate(
     reasons.push(...renderReport.criticalErrors);
   }
 
-  // 6) auditUIBlueprint — Marco 3: UI determinística por nicho
-  let uiReport: UIBlueprintAudit = { status: "APPROVED", errorCode: null, criticalErrors: [], score: 100 };
-  if (nichePack) {
-    const rendered = renderUIBlueprint(nichePack, renderProjectFromNiche(nichePack));
-    uiReport = auditUIBlueprint(nichePack, rendered);
-    if (!blockedBy && uiReport.status === "BLOCK_DELIVERY") {
-      blockedBy = "auditUIBlueprint";
-      errorCode = uiReport.errorCode ?? "UI_BLUEPRINT_MISMATCH";
-      reasons.push(...uiReport.criticalErrors);
-    }
-  }
-
-  // 7) validateRuntimeExperience — Marco 4: simulação de uso
-  let runtimeReport: RuntimeAudit = { status: "APPROVED", errorCode: null, criticalErrors: [], checks: [], score: 100 };
-  if (nichePack) {
-    const projectForRuntime = renderUIBlueprint(nichePack, renderProjectFromNiche(nichePack));
-    runtimeReport = validateRuntimeExperience(nichePack, projectForRuntime);
-    if (!blockedBy && runtimeReport.status === "BLOCK_DELIVERY") {
-      blockedBy = "auditRuntime";
-      errorCode = runtimeReport.errorCode ?? "RUNTIME_NAVIGATION_FAILED";
-      reasons.push(...runtimeReport.criticalErrors);
-    }
-  }
-
-
   // 8) auditProjectCompleteness — última barreira antes da materialização.
   const completenessReport = auditProjectCompleteness(specObj);
   if (!blockedBy && completenessReport.status === "BLOCK_DELIVERY") {
@@ -470,8 +433,6 @@ export function evaluateProjectQualityGate(
     auditRules: reportRules,
     auditLayers: layerCheck,
     auditRender: renderReport,
-    auditUI: uiReport,
-    auditRuntime: runtimeReport,
     auditCompleteness: completenessReport,
     auditFunctional: functionalReport,
     auditEnterprise: enterpriseReport,

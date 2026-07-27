@@ -19,20 +19,15 @@ function bareAcademiaSpec(): SystemSpec {
 }
 
 describe("runtime engine — materialização de menu, CRUD e estados", () => {
-  it("aprova auditRuntime para SaaS de academia profissional", () => {
-    let gate: import("../project-quality-gate.server").QualityGateResult | undefined;
+  it("spec legada sem FrontendManifest bloqueia o pipeline (sem fallback)", () => {
+    let code: string | undefined;
     try {
-      const r = runProjectPipeline("Crie um SaaS de academia profissional", bareAcademiaSpec(), "saas", null);
-      gate = r.gate;
+      runProjectPipeline("Crie um SaaS de academia profissional", bareAcademiaSpec(), "saas", null);
     } catch (e) {
-      if (!(e instanceof QualityGateBlockedError)) throw e;
-      gate = e.result;
+      if (e instanceof QualityGateBlockedError) throw e;
+      code = (e as { code?: string }).code;
     }
-    const rt = gate!.auditRuntime;
-    expect(rt.status).toBe("APPROVED");
-    expect(rt.criticalErrors).toEqual([]);
-    // Menu, CRUD e estados presentes
-    const failing = rt.checks.filter((c) => !c.ok).map((c) => c.area);
-    expect(failing).toEqual([]);
+    expect(code).toBe("UI_COMPOSITION_BLOCKED");
   });
 });
+

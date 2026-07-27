@@ -806,7 +806,9 @@ useEffect(() => {
     return acc;
   }, {});
 
-  const ctxEntity = (currentPage?.entity ? entities.find((e) => e.name === currentPage.entity) : undefined) ?? entities[0];
+  // Sem fallback: a entidade de contexto vem apenas de page.meta.entity.
+  const ctxEntity = currentPage?.entity ? entities.find((e) => e.name === currentPage.entity) : undefined;
+
   const canCreateHere = ctxEntity ? can(permissions, "admin", ctxEntity.name, "can_create") : false;
 
 

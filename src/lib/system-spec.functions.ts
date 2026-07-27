@@ -700,7 +700,7 @@ export const revalidateProjectDesign = createServerFn({ method: "POST" })
         .map((k) => ({ kind: "design", pattern: `${k}:${String(prevDesign[k]).toLowerCase()}` }));
       if (negatives.length) await recordPatterns(category, negatives, false, specNiche);
       // e reforça o novo design aplicado
-      await recordPatterns(category, extractPatterns(composed), true, specNiche);
+      await recordPatterns(category, extractPatterns(manifest as never), true, specNiche);
     } catch (e) { console.warn("[learning] record revalidation falhou:", (e as Error).message); }
     return { ok: true, applied: true };
   });

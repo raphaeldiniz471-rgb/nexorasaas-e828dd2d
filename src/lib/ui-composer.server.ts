@@ -21,6 +21,57 @@ import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayou
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
 /** Bloqueio duro: UI sem fonte oficial (FrontendManifest / entidades reais). */
+/**
+ * CADEIA OFICIAL DE ORIGEM — toda página DEVE nascer de uma destas fontes:
+ * Documento Mestre → Product Reasoning → Business Runtime → Frontend Manifest
+ * → UI Composer (camada contratual R24) → Renderer.
+ */
+export const OFFICIAL_PAGE_ORIGINS = new Set([
+  "master_document",
+  "product_reasoning",
+  "business_runtime",
+  "frontend_manifest",
+  "role_experience_manifest",
+  "r24_contract_layer",
+]);
+
+export type PageOriginAudit = {
+  total: number;
+  approved: Array<{ slug: string; title: string; origin: string; agent: string; why: string; evidence: string[] }>;
+  blocked: Array<{ slug: string; title: string; reasons: string[] }>;
+};
+
+/** CORREÇÃO 5/6 — valida e rastreia a origem de TODAS as páginas. */
+export function auditPageOrigins(pages: BlueprintPage[]): PageOriginAudit {
+  const approved: PageOriginAudit["approved"] = [];
+  const blocked: PageOriginAudit["blocked"] = [];
+  for (const p of pages) {
+    const meta = ((p as { meta?: Record<string, unknown> }).meta ?? {}) as Record<string, unknown>;
+    const origin = typeof meta.origin === "string" ? meta.origin : "";
+    const why = typeof meta.why === "string" ? meta.why : "";
+    const evidence = Array.isArray(meta.evidence) ? (meta.evidence as string[]) : [];
+    const trace = meta.trace && typeof meta.trace === "object" ? (meta.trace as Record<string, unknown>) : null;
+    const reasons: string[] = [];
+    if (!origin) reasons.push("meta.origin ausente");
+    else if (!OFFICIAL_PAGE_ORIGINS.has(origin)) reasons.push(`origem fora da cadeia oficial: ${origin}`);
+    if (!trace) reasons.push("trace ausente");
+    if (!why) reasons.push("why ausente");
+    if (!evidence.length) reasons.push("evidence ausente");
+    if (reasons.length) blocked.push({ slug: p.slug, title: p.title, reasons });
+    else {
+      approved.push({
+        slug: p.slug,
+        title: p.title,
+        origin,
+        agent: String((trace as Record<string, unknown>)?.origin ?? origin),
+        why,
+        evidence,
+      });
+    }
+  }
+  return { total: pages.length, approved, blocked };
+}
+
 export class UiCompositionBlockedError extends Error {
   readonly code = "UI_COMPOSITION_BLOCKED";
   constructor(message: string) {
@@ -131,10 +182,12 @@ function applyNavigationFromManifest(
         module: entity,
         sections: [],
         meta: {
-          origin: "master_document",
+          origin: "frontend_manifest",
           sourceModule: origin,
           role,
-          trace: { origin: "master_document", sourceModule: origin },
+          why: `rota "${route}" declarada no FrontendManifest para o perfil ${role}`,
+          evidence: [`frontend_manifest.navigation.sidebar.${role}`, `module:${origin}`],
+          trace: { origin: "frontend_manifest", chain: ["master_document", "product_reasoning", "business_runtime", "frontend_manifest"], sourceModule: origin },
         },
       };
       pages.push(synth);
@@ -150,7 +203,13 @@ function applyNavigationFromManifest(
     if (!bySlug.has(slugKey)) {
       const synth: BlueprintPage = {
         slug: slugKey, title: "Dashboard", type: "dashboard", module: entities[0], sections: [],
-        meta: { origin: "master_document", sourceModule: d.role, trace: { origin: "master_document", sourceModule: d.role } },
+        meta: {
+          origin: "frontend_manifest",
+          sourceModule: d.role,
+          why: `dashboard declarado no FrontendManifest para o perfil ${d.role}`,
+          evidence: [`frontend_manifest.dashboards.${d.role}`],
+          trace: { origin: "frontend_manifest", chain: ["master_document", "product_reasoning", "business_runtime", "frontend_manifest"], sourceModule: d.role },
+        },
       } as BlueprintPage;
       pages.push(synth); bySlug.set(slugKey, synth);
     }
@@ -168,7 +227,13 @@ function applyNavigationFromManifest(
     const synth: BlueprintPage = {
       slug: slugKey, title: slugKey === "perfil" ? "Perfil" : "Configurações", type: "settings",
       module: entities[0], sections: [],
-      meta: { origin: "master_document", sourceModule: "navigation.topbar.profileMenu", justification: `item de menu "${entry}" declarado no FrontendManifest` },
+      meta: {
+        origin: "frontend_manifest",
+        sourceModule: "navigation.topbar.profileMenu",
+        why: `item de menu "${entry}" declarado no FrontendManifest`,
+        evidence: [`frontend_manifest.navigation.topbar.profileMenu:${entry}`],
+        trace: { origin: "frontend_manifest", chain: ["master_document", "product_reasoning", "business_runtime", "frontend_manifest"], sourceModule: "navigation.topbar.profileMenu" },
+      },
     } as BlueprintPage;
     pages.push(synth); bySlug.set(slugKey, synth);
   }
@@ -224,8 +289,10 @@ function applyRoleExperiences(
           role: m.role,
           roleSlug,
           sourceRoleExperience: m.role,
-          origin: m.dashboard?.origin ?? "role_experience_engine",
-          justification: m.dashboard?.justification,
+          origin: "role_experience_manifest",
+          why: m.dashboard?.justification ?? `painel exclusivo do perfil ${m.role} declarado no RoleExperienceManifest`,
+          evidence: [`role_experience_manifest.${m.role}.dashboard`, m.dashboard?.origin ?? "role_experience_engine"],
+          trace: { origin: "role_experience_manifest", chain: ["master_document", "product_reasoning", "business_runtime", "frontend_manifest", "role_experience_manifest"], sourceRole: m.role },
           signature: m.signature,
         },
       };
@@ -267,8 +334,16 @@ function applyRoleExperiences(
             sourceModule: p.sourceModule,
             sourceFeature: p.sourceFeature,
             sourceRule: p.sourceRule,
-            origin: p.origin,
-            justification: p.justification,
+            origin: "role_experience_manifest",
+            why: p.justification ?? `página "${p.title}" declarada no RoleExperienceManifest do perfil ${m.role}`,
+            evidence: [
+              `role_experience_manifest.${m.role}.pages:${p.route}`,
+              p.sourceModule ? `module:${p.sourceModule}` : null,
+              p.sourceFeature ? `feature:${p.sourceFeature}` : null,
+              p.sourceRule ? `rule:${p.sourceRule}` : null,
+              p.origin ?? null,
+            ].filter(Boolean),
+            trace: { origin: "role_experience_manifest", chain: ["master_document", "product_reasoning", "business_runtime", "frontend_manifest", "role_experience_manifest"], sourceRole: m.role, sourceModule: p.sourceModule, sourceFeature: p.sourceFeature, sourceRule: p.sourceRule },
           },
         };
         pages.push(synth);
@@ -1036,49 +1111,15 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   spec.navigation = nav;
 
 
-  // NICHE PACK GATE — se detectado nicho, injeta páginas típicas + navegação.
+  // NICHE PACK — só navegação para páginas JÁ materializadas pela cadeia
+  // oficial. Nenhuma página nasce de pack de nicho.
   if (pack) {
-    for (const p of pack.pages) {
-      const slug = norm(p.slug);
-      if (bySlug.has(slug)) continue;
-      const entity = entities.find((e) => slug.includes(norm(e))) ?? entities[0];
-      const synth: BlueprintPage = {
-        slug: p.slug.replace(/^\/+/, ""),
-        title: p.slug.replace(/^\//, "").replace(/[-/]/g, " ").replace(/\$id/, "detalhe") || "Página",
-        type: p.type as BlueprintPage["type"],
-        module: entity,
-        sections: (p.sections ?? []).map((k) => ({ kind: k, title: "" })) as Section[],
-      };
-      pages.push(synth);
-      bySlug.set(slug, synth);
-    }
     for (const label of pack.navigation) {
       const slug = norm(label);
       if (navSlugs.has(slug)) continue;
       if (!bySlug.has(slug)) continue;
       nav.push({ label, route: `/${slug}` });
       navSlugs.add(slug);
-    }
-  }
-
-  // CRUD POR ENTIDADE — cada entidade principal ganha lista + detalhe + form.
-  for (const entName of entities) {
-    const base = norm(entName);
-    if (!base) continue;
-    const listSlug = base;
-    const detailSlug = `${base}/$id`;
-    const formSlug = `${base}/novo`;
-    if (!bySlug.has(listSlug)) {
-      const p: BlueprintPage = { slug: listSlug, title: entName, type: "list", module: entName, sections: [] };
-      pages.push(p); bySlug.set(listSlug, p);
-    }
-    if (!bySlug.has(norm(detailSlug))) {
-      const p: BlueprintPage = { slug: detailSlug, title: `Detalhes de ${entName}`, type: "detail", module: entName, sections: [] };
-      pages.push(p); bySlug.set(norm(detailSlug), p);
-    }
-    if (!bySlug.has(norm(formSlug))) {
-      const p: BlueprintPage = { slug: formSlug, title: `Novo ${entName}`, type: "form", module: entName, sections: [] };
-      pages.push(p); bySlug.set(norm(formSlug), p);
     }
   }
 
@@ -1101,7 +1142,12 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     if (!bySlug.has(key)) {
       const p: BlueprintPage = {
         slug: g.slug, title: g.title, type: g.type, module: entities[0], sections: [],
-        meta: { origin: "r24_contract_layer", justification: "camada MARKETING/AUTH obrigatória (R24)" },
+        meta: {
+          origin: "r24_contract_layer",
+          why: "camada MARKETING/AUTH obrigatória pelo contrato R24 do Nexora",
+          evidence: ["contract:R24", `layer:${g.type}`],
+          trace: { origin: "r24_contract_layer", chain: ["master_document", "product_reasoning", "business_runtime", "frontend_manifest", "ui_composer"] },
+        },
       } as BlueprintPage;
       pages.push(p); bySlug.set(key, p);
     } else {
@@ -1135,28 +1181,15 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     }));
   }
 
-  // NAV COVERAGE GATE — cada rota da navegação precisa ter página coerente.
-  for (const n of nav) {
-    const slug = norm((n as { route?: string; label?: string }).route || (n as { label?: string }).label || "");
-    if (!slug) continue;
-    if (!bySlug.has(slug)) {
-      const type =
-        /dashboard|home|inicio|painel/.test(slug) ? "dashboard"
-        : /settings|config|perfil|profile|admin/.test(slug) ? "settings"
-        : /report|relat|analytics|faturamento/.test(slug) ? "report"
-        : /calendar|agenda/.test(slug) ? "calendar"
-        : /kanban|board/.test(slug) ? "kanban"
-        : "list";
-      const synth: BlueprintPage = {
-        slug,
-        title: (n as { label?: string }).label || slug,
-        type,
-        module: entities[0],
-        sections: [],
-      };
-      pages.push(synth);
-      bySlug.set(slug, synth);
-    }
+  // NAV COVERAGE GATE — rota de navegação sem página materializada pela
+  // cadeia oficial é violação arquitetural. Nenhuma página é sintetizada.
+  const orphanNav = (nav as Array<{ route?: string; label?: string }>)
+    .map((n) => norm(n.route || n.label || ""))
+    .filter((slug) => slug && !bySlug.has(slug));
+  if (orphanNav.length) {
+    throw new UiCompositionBlockedError(
+      `PRODUCT_PAGE_WITHOUT_ORIGIN: rotas de navegação sem página oficial [${orphanNav.join(", ")}]. Corrija o FrontendManifest — a síntese por inferência foi removida.`,
+    );
   }
 
   // Nonce por geração: garante que o MESMO prompt/nicho produza uma landing
@@ -1254,6 +1287,17 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     .map((p, i) => ({ p, i, l: layerOf(p) }))
     .sort((a, b) => (a.l - b.l) || (a.i - b.i))
     .map((x) => x.p);
+
+  // CORREÇÃO 5/6 — PAGE ORIGIN VALIDATION + TRACEABILITY AUDIT.
+  const pageOriginAudit = auditPageOrigins(ordered);
+  (spec as unknown as { pageOriginAudit?: unknown }).pageOriginAudit = pageOriginAudit;
+  if (pageOriginAudit.blocked.length) {
+    throw new UiCompositionBlockedError(
+      `PAGE_ORIGIN_VALIDATION_FAILED: ${pageOriginAudit.blocked.length}/${pageOriginAudit.total} páginas sem rastreabilidade oficial — ${pageOriginAudit.blocked
+        .map((b) => `${b.slug || "home"} (${b.reasons.join("; ")})`)
+        .join(" | ")}`,
+    );
+  }
 
   const newBlueprint: Blueprint = { ...blueprint, pages: ordered };
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;

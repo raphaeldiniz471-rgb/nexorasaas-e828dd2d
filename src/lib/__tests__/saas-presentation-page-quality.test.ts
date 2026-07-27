@@ -1,13 +1,15 @@
 import { describe, expect, it } from "bun:test";
 import { runSaasPipeline } from "../saas-pipeline.server";
 import { auditSaaSPresentationPage } from "../project-saas-presentation-page-auditor";
+import { officialFrontendManifest } from "./helpers/official-chain";
 
 type Sec = { kind: string; title?: string; props?: Record<string, unknown> };
 
 async function landingSections(prompt: string): Promise<Sec[]> {
-  // Camada PRODUCT precisa de fonte real (entidades) — sem fallback global.
+  // Camada PRODUCT nasce exclusivamente do FrontendManifest (cadeia oficial).
   const out = await runSaasPipeline(prompt, {
     entities: [{ name: "clientes", fields: [{ name: "nome", type: "string" }], relations: [] }],
+    frontend: officialFrontendManifest(["/clientes", "/dashboard"]),
   } as never);
   const bp = (out.spec as { blueprint?: { pages?: Array<{ slug?: string; sections?: Sec[] }> } }).blueprint;
   const landing = bp?.pages?.find((p) => (p.slug ?? "") === "" || p.slug === "home");

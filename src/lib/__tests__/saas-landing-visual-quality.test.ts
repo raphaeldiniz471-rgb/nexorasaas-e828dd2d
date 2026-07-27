@@ -3,6 +3,7 @@ import { composeUI } from "../ui-composer.server";
 import { detectNiche } from "../niche-library.server";
 import { auditSaaSLandingVisualQuality } from "../project-saas-landing-visual-auditor";
 import type { SystemSpec } from "../system-spec.server";
+import { officialFrontendManifest } from "./helpers/official-chain";
 
 function bareVetSpec(): SystemSpec {
   return {
@@ -12,6 +13,7 @@ function bareVetSpec(): SystemSpec {
     states: [], flows: [], seed: [], roles: [], permissions: [],
     modules: [], pages: [], routes: [], components: [], navigation: [], integrations: [],
     blueprint: { pages: [] },
+    frontend: officialFrontendManifest(["/operacoes", "/cadastros"]),
   } as unknown as SystemSpec;
 }
 

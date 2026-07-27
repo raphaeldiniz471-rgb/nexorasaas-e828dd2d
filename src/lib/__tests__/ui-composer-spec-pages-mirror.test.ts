@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { composeUI } from "../ui-composer.server";
 import { detectNiche } from "../niche-library.server";
 import type { SystemSpec } from "../system-spec.server";
+import { officialFrontendManifest } from "./helpers/official-chain";
 
 function bareSpec(): SystemSpec {
   return {
@@ -11,6 +12,7 @@ function bareSpec(): SystemSpec {
     states: [], flows: [], seed: [], roles: [], permissions: [],
     modules: [], pages: [], routes: [], components: [], navigation: [], integrations: [],
     blueprint: { pages: [] },
+    frontend: officialFrontendManifest(["/operacoes", "/cadastros"]),
   } as unknown as SystemSpec;
 }
 
@@ -25,7 +27,7 @@ describe("composeUI — espelho spec.pages ← spec.blueprint.pages", () => {
     expect(spec.blueprint.pages.length).toBeGreaterThan(0);
     expect(spec.pages).toBe(spec.blueprint.pages);
     const slugs = spec.pages.map((p) => p.slug);
-    for (const req of ["", "login", "signup", "recuperar-senha", "dashboard"]) {
+    for (const req of ["", "login", "signup", "recuperar-senha", "operacoes"]) {
       expect(slugs).toContain(req);
     }
   });

@@ -94,10 +94,7 @@ type Entity = { name: string; label?: string; fields: Field[]; relations?: Array
 type StateMachine = { entity: string; machine: Array<{ name: string; label?: string; initial?: boolean; terminal?: boolean }> };
 type Flow = { entity: string; from: string; to: string; trigger: string; action: Record<string, unknown> };
 type Module = { name: string; label: string; description: string; icon: string; entities: string[]; routes: string[] };
-type PageDef = { slug: string; title: string; type: "dashboard" | "list" | "detail" | "form" | "auth" | "settings" | "report" | "kanban" | "calendar" | "custom" | "landing"; module?: string; entity?: string; layout?: string; components: string[] };
-type RouteDef = { path: string; page: string; auth: boolean; roles: string[] };
 type ComponentDef = { name: string; kind: "sidebar" | "navbar" | "topbar" | "card" | "kpi" | "chart" | "table" | "form" | "modal" | "alert" | "toast" | "skeleton" | "search" | "filters" | "pagination" | "tabs" | "breadcrumb" | "empty_state"; module?: string };
-type NavItem = { label: string; route: string; icon?: string; group?: string };
 
 /* ============================================================
  * 1) SEMANTIC ANALYZER
@@ -174,13 +171,6 @@ type ModuleKey =
   | "marketplace" | "listings"
   | "reports" | "audit" | "notifications" | "settings" | "profile"
   | "datasets" | "metrics" | "messages" | "files";
-
-// R26: separação camada Produto x camada Infraestrutura.
-// Quando o blueprint tem nicho, systemModules NÃO aparecem no menu principal —
-// ficam sob o grupo "Sistema" (ou omitidos) e são acessíveis por Configurações.
-const SYSTEM_MODULE_KEYS = new Set<ModuleKey>([
-  "auth", "users", "permissions", "audit", "metrics", "notifications", "settings", "profile",
-]);
 
 function slugify(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "item";
@@ -461,35 +451,11 @@ function buildModules(picked: ModuleKey[]): Module[] {
   });
 }
 
-function buildPages(modules: Module[], entities: Entity[]): PageDef[] {
-  const pages: PageDef[] = [];
-  pages.push({ slug: "dashboard", title: "Dashboard", type: "dashboard", module: "dashboard", components: ["sidebar", "topbar", "kpi", "chart"] });
-  if (modules.some((m) => m.name === "auth")) {
-    pages.push({ slug: "login", title: "Entrar", type: "auth", module: "auth", components: ["form"] });
-    pages.push({ slug: "signup", title: "Criar conta", type: "auth", module: "auth", components: ["form"] });
-    pages.push({ slug: "recover", title: "Recuperar senha", type: "auth", module: "auth", components: ["form"] });
-  }
-  for (const e of entities) {
-    pages.push({ slug: `${e.name}`, title: `Listar ${prettyEntityLabel(e)}`, type: "list", entity: e.name, components: ["table", "search", "filters", "pagination"] });
-    pages.push({ slug: `${e.name}-new`, title: `Novo ${prettyEntityLabel(e, true)}`, type: "form", entity: e.name, components: ["form"] });
-    pages.push({ slug: `${e.name}-edit`, title: `Editar ${prettyEntityLabel(e, true)}`, type: "form", entity: e.name, components: ["form"] });
-    pages.push({ slug: `${e.name}-detail`, title: `Detalhes de ${prettyEntityLabel(e, true)}`, type: "detail", entity: e.name, components: ["card", "tabs"] });
-  }
-  if (modules.some((m) => m.name === "reports")) pages.push({ slug: "reports", title: "Relatórios", type: "report", module: "reports", components: ["chart", "table"] });
-  if (modules.some((m) => m.name === "profile")) pages.push({ slug: "profile", title: "Perfil", type: "settings", module: "profile", components: ["form"] });
-  pages.push({ slug: "settings", title: "Configurações", type: "settings", module: "settings", components: ["form", "tabs"] });
-  return pages;
-}
-
-function buildRoutes(pages: PageDef[]): RouteDef[] {
-  return pages.map((p) => ({
-    path: p.type === "auth" ? `/${p.slug}` : p.slug === "dashboard" ? "/" : `/${p.slug}`,
-    page: p.slug,
-    auth: p.type !== "auth",
-    roles: p.slug === "settings" ? ["admin"] : [],
-  }));
-}
-
+/**
+ * ARQUITETURA OFICIAL: este engine NUNCA cria páginas, rotas ou navegação.
+ * Toda página nasce de Documento Mestre → Product Reasoning → Business Runtime
+ * → Frontend Manifest → UI Composer → Renderer.
+ */
 function buildComponents(modules: Module[]): ComponentDef[] {
   const base: ComponentDef[] = [
     { name: "AppSidebar", kind: "sidebar" },
@@ -514,27 +480,6 @@ function buildComponents(modules: Module[]): ComponentDef[] {
   return base;
 }
 
-function buildNavigation(modules: Module[], pages: PageDef[], niche?: string): NavItem[] {
-  const nav: NavItem[] = [{ label: "Dashboard", route: "/", icon: "LayoutDashboard", group: "Principal" }];
-  const hasNiche = !!(niche && niche.trim());
-  const product: Module[] = [];
-  const system: Module[] = [];
-  for (const m of modules) {
-    if (!m.entities.length || m.name === "dashboard") continue;
-    if (SYSTEM_MODULE_KEYS.has(m.name as ModuleKey)) system.push(m);
-    else product.push(m);
-  }
-  for (const m of product) nav.push({ label: m.label, route: m.routes[0] ?? `/${m.name}`, icon: m.icon, group: "Produto" });
-  if (pages.some((p) => p.slug === "reports")) nav.push({ label: "Relatórios", route: "/reports", icon: "FileBarChart", group: "Análises" });
-  // Com nicho, camada de infraestrutura NUNCA aparece no menu principal —
-  // fica acessível apenas via Configurações. Sem nicho, exibimos no grupo Sistema.
-  if (!hasNiche) {
-    for (const m of system) nav.push({ label: m.label, route: m.routes[0] ?? `/${m.name}`, icon: m.icon, group: "Sistema" });
-  }
-  nav.push({ label: "Configurações", route: "/settings", icon: "Settings", group: "Sistema" });
-  return nav;
-}
-
 function buildIntegrations(picked: Set<ModuleKey>) {
   const out: Array<{ name: string; kind: string; optional: boolean }> = [];
   if (picked.has("payments") || picked.has("subscriptions") || picked.has("billing")) out.push({ name: "Stripe", kind: "payments", optional: true });
@@ -542,12 +487,6 @@ function buildIntegrations(picked: Set<ModuleKey>) {
   if (picked.has("files")) out.push({ name: "Object Storage", kind: "storage", optional: true });
   if (picked.has("auth")) out.push({ name: "OAuth (Google)", kind: "oauth", optional: true });
   return out;
-}
-
-function prettyEntityLabel(e: Entity, singular = false) {
-  const base = (e.label ?? e.name).replace(/_/g, " ");
-  if (!singular) return base;
-  return base.endsWith("s") ? base.slice(0, -1) : base;
 }
 
 /* ============================================================
@@ -650,10 +589,7 @@ export function generateSystemSpecLocal(prompt: string, category?: string, bluep
   }
 
   const modules = buildModules(pickedArr);
-  const pages = buildPages(modules, entities);
-  const routes = buildRoutes(pages);
   const components = buildComponents(modules);
-  const navigation = buildNavigation(modules, pages, niche);
   const integrations = buildIntegrations(picked);
 
 
@@ -667,7 +603,7 @@ export function generateSystemSpecLocal(prompt: string, category?: string, bluep
       goal,
       audience,
       business: brand,
-      summary: `Arquitetura ${key} gerada por análise semântica${niche ? ` (${niche})` : ""} — ${modules.length} módulos, ${entities.length} entidades, ${pages.length} páginas.`,
+      summary: `Arquitetura ${key} gerada por análise semântica${niche ? ` (${niche})` : ""} — ${modules.length} módulos, ${entities.length} entidades.`,
       niche,
     },
     entities: entities.map((e) => ({ name: e.name, label: e.label ?? e.name, fields: e.fields, relations: e.relations ?? [] })),
@@ -677,10 +613,10 @@ export function generateSystemSpecLocal(prompt: string, category?: string, bluep
     roles: ROLES.map((r) => ({ ...r })),
     permissions: buildPermissions(entities, statesByEntity),
     modules,
-    pages,
-    routes,
+    pages: [],
+    routes: [],
     components,
-    navigation,
+    navigation: [],
     integrations,
   };
 }

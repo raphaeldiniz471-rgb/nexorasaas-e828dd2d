@@ -56,29 +56,20 @@ export async function materializeProjectPages(
   // uma landing pública compatível com findSaasLandingPage(). Sem isso, o preview
   // SaaS cai fora do gate e o header perde os botões "Entrar" / "Criar conta".
   const LANDING_SLUGS = new Set(["", "home", "index", "inicio", "landing"]);
-  const AUTH_SLUGS = new Set(["login", "signup", "cadastro", "register", "recuperar-senha", "recovery"]);
-  const PRIVATE_SLUGS = new Set(["dashboard", "painel", "app", "perfil", "configuracoes"]);
   const norm = (s: unknown) => String(s ?? "").trim().toLowerCase().replace(/^\/+|\/+$/g, "");
   const pages: ManifestPage[] = rawPages.map((p) => {
     const slug = norm(p?.slug);
-    const nextSlug = LANDING_SLUGS.has(slug) ? "home" : slug || "home";
     const isLanding = LANDING_SLUGS.has(slug);
-    return { ...p, slug: nextSlug, type: isLanding ? "landing" : (p?.type ?? undefined) };
+    return { ...p, slug: isLanding ? "home" : slug, type: isLanding ? "landing" : (p?.type ?? undefined) };
   });
+
+  // CORREÇÃO 3 — nenhuma landing é criada automaticamente. Sem landing vinda da
+  // cadeia oficial, a materialização é BLOQUEADA.
   const hasLanding = pages.some(
     (p) => (p.type ?? "").toLowerCase() === "landing" || LANDING_SLUGS.has(norm(p.slug)),
   );
   if (!hasLanding) {
-    // Promove primeira página pública elegível (não-auth, não-privada) a landing.
-    const candidate = pages.find((p) => {
-      const s = norm(p.slug);
-      const t = (p.type ?? "").toLowerCase();
-      return !AUTH_SLUGS.has(s) && !PRIVATE_SLUGS.has(s) && t !== "auth" && t !== "dashboard";
-    });
-    if (candidate) { candidate.slug = "home"; candidate.type = "landing"; }
-    else {
-      pages.unshift({ slug: "home", title: "Home", type: "landing", sections: [] });
-    }
+    return { ok: false, pages: 0, components: 0, reason: "LANDING_NOT_GENERATED" };
   }
 
   let pageCount = 0;
@@ -86,7 +77,8 @@ export async function materializeProjectPages(
 
   for (let i = 0; i < pages.length; i++) {
     const p = pages[i] ?? {};
-    const slug = String(p.slug ?? `page-${i}`).slice(0, 120) || "home";
+    const slug = String(p.slug ?? `page-${i}`).slice(0, 120);
+    if (!slug) continue;
     const title = String(p.title ?? p.slug ?? `Página ${i + 1}`).slice(0, 200);
     const extraMeta = (p.meta && typeof p.meta === "object") ? p.meta : {};
     const meta = { type: p.type ?? null, module: p.module ?? null, ...extraMeta };

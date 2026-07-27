@@ -3,14 +3,12 @@
 import { describe, it, expect } from "bun:test";
 
 describe("runSaasPipeline (real)", () => {
-  it("gera Landing + Auth e bloqueia sem camada PRODUCT oficial (modo legado)", async () => {
+  it("modo legado (sem FrontendManifest) não materializa nenhuma página e bloqueia", async () => {
     const { runSaasPipeline } = await import("../saas-pipeline.server");
     const out = await runSaasPipeline("Crie um SaaS de academia profissional", {});
-    const slugs = ((out.spec as { blueprint?: { pages?: Array<{ slug?: string }> } }).blueprint?.pages ?? [])
-      .map((p) => p.slug ?? "");
-    expect(slugs).toContain("");         // Landing
-    expect(slugs).toContain("signup");   // Auth
-    expect(slugs).toContain("login");    // Auth
+    const pages = (out.spec as { blueprint?: { pages?: Array<{ slug?: string }> } }).blueprint?.pages ?? [];
+    // Nenhuma página nasce fora da cadeia oficial — nem landing, nem auth.
+    expect(pages.length).toBe(0);
     expect(out.status).toBe("BLOCK_DELIVERY");
   });
 });

@@ -1406,6 +1406,8 @@ export async function runSaasPipeline(
   const feStage = frontendAgent(spec, knowledge);
   if (!feStage.ok) {
     reports.push({ agent: "frontend", ok: false, notes: [feStage.detail] });
+    reports.push({ agent: "quality_gate", ok: false, notes: [`bloqueado por ${feStage.code}`] });
+
     return {
       status: "BLOCK_DELIVERY",
       errorCode: feStage.code,

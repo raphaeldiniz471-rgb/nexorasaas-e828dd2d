@@ -1,38 +1,31 @@
 /**
- * NEXORA — Dispatcher de Pipelines (isolamento por tipo de projeto).
+ * NEXORA — Dispatcher de Pipeline (autoridade única).
  *
- * Escolhe o pipeline correto SEM substituir os existentes:
- *   - saas       → runSaasPipeline          (SaaS Pipeline dedicado)
- *   - web/landing/site → runProjectPipeline (fluxo atual, inalterado)
- *   - demais     → runProjectPipeline       (fluxo atual, inalterado)
+ * Existe UM único pipeline oficial: `runSaasPipeline`, que executa a cadeia
+ * Documento Mestre → Product Reasoning → Business Runtime → Database
+ * Intelligence → Frontend Manifest → UI Composer → Materialização.
  *
- * Ponto único de entrada opcional. Chamadas existentes a
- * `runProjectPipeline` continuam funcionando.
+ * O antigo ramo "legacy" (`runProjectPipeline` + Auto Repair + render por
+ * NichePack) foi eliminado: era um pipeline paralelo capaz de criar
+ * arquitetura fora da cadeia oficial.
  */
 import { classifyProjectIntent, type ProjectIntent } from "./project-intent-classifier";
 import { runSaasPipeline, type SaasPipelineOutcome } from "./saas-pipeline.server";
-import { runProjectPipeline } from "./project-pipeline.server";
 
-export type DispatchResultAsync =
-  | { kind: "saas"; intent: ProjectIntent; outcome: Promise<SaasPipelineOutcome> }
-  | { kind: "legacy"; intent: ProjectIntent | null; outcome: ReturnType<typeof runProjectPipeline> };
+export type DispatchResultAsync = {
+  kind: "saas";
+  intent: ProjectIntent;
+  outcome: Promise<SaasPipelineOutcome>;
+};
 
 export function dispatchProjectPipeline(
   prompt: string,
   initialSpec: unknown,
-  category?: string,
-  userId?: string | null,
+  _category?: string,
+  _userId?: string | null,
 ): DispatchResultAsync {
-  const intent = classifyProjectIntent(prompt);
-  const isSaas = (category ?? "").toLowerCase() === "saas" || intent === "saas";
-  if (isSaas) {
-    return { kind: "saas", intent: "saas", outcome: runSaasPipeline(prompt, initialSpec) };
-  }
-  return {
-    kind: "legacy",
-    intent,
-    outcome: runProjectPipeline(prompt, initialSpec, category, userId ?? null),
-  };
+  classifyProjectIntent(prompt);
+  return { kind: "saas", intent: "saas", outcome: runSaasPipeline(prompt, initialSpec) };
 }
 
 export const PipelineDispatcher = { dispatchProjectPipeline };

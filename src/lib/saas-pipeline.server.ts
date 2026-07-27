@@ -2,7 +2,7 @@
  * NEXORA — SAAS PIPELINE (isolado)
  *
  * Fluxo dedicado exclusivamente a projetos classificados como SaaS.
- * Não substitui `runProjectPipeline`; adiciona uma trilha paralela com
+ * Pipeline oficial e único do Nexora (o antigo ramo legacy foi eliminado).
  * agentes próprios e Quality Gate específico de SaaS.
  *
  * Ordem canônica:

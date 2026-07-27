@@ -1,6 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { runProjectPipeline } from "../project-pipeline.server";
-import { QualityGateBlockedError } from "../project-quality-gate.server";
+import { runOfficialUiCompositionStage } from "../project-pipeline.server";
 import type { SystemSpec } from "../system-spec.server";
 import { officialFrontendManifest } from "./helpers/official-chain";
 
@@ -19,23 +18,20 @@ function bareAcademiaSpec(): SystemSpec {
   } as unknown as SystemSpec;
 }
 
-describe("runProjectPipeline — composeUI antes do Quality Gate", () => {
-  it("materializa MARKETING+AUTH e deriva PRODUCT só do FrontendManifest", () => {
-    let gate: import("../project-quality-gate.server").QualityGateResult | undefined;
-    try {
-      const out = runProjectPipeline("Crie um SaaS de academia profissional", bareAcademiaSpec(), "saas", null);
-      gate = out.gate;
-    } catch (e) {
-      if (!(e instanceof QualityGateBlockedError)) throw e;
-      gate = e.result;
-    }
+describe("estágio oficial de composição — camadas MARKETING + AUTH", () => {
+  it("materializa landing e auth e deriva PRODUCT só do FrontendManifest", () => {
+    const out = runOfficialUiCompositionStage(
+      bareAcademiaSpec() as unknown as Record<string, unknown>,
+      "saas",
+      undefined,
+      "test::compose-first",
+    ) as { blueprint?: { pages?: Array<{ slug?: string; type?: string }> } };
 
-    const marketing = gate!.auditLayers.checks.find((c) => c.layer === "marketing");
-    const auth = gate!.auditLayers.checks.find((c) => c.layer === "auth");
-    expect(marketing?.present).toBe(true);
-    expect(auth?.present).toBe(true);
-    expect(gate!.auditLayers.errors).not.toContain("MISSING_SAAS_MARKETING_LAYER");
-    expect(gate!.auditLayers.errors).not.toContain("MISSING_SAAS_AUTH_LAYER");
+    const pages = out.blueprint?.pages ?? [];
+    const slugs = pages.map((p) => String(p.slug ?? ""));
+    expect(pages.some((p) => p.type === "landing")).toBe(true);
+    expect(slugs.some((s) => s.includes("login"))).toBe(true);
+    // PRODUCT vem exclusivamente do FrontendManifest
+    expect(slugs.some((s) => s.includes("alunos"))).toBe(true);
   });
 });
-

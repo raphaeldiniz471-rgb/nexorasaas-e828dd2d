@@ -295,55 +295,6 @@ export function runFunctionalGate(spec: unknown): FunctionalReport {
     checkedAt: new Date().toISOString(),
   };
 }
-
-/** Reparo determinístico de findings funcionais. Espelha auto-repair-engine. */
-export function autoRepairFunctional(spec: unknown, report: FunctionalReport): { spec: Record<string, unknown>; fixed: string[] } {
-  const out = { ...(spec as Loose) } as Loose;
-  const fixed: string[] = [];
-  if (!report.findings.length) return { spec: out as Record<string, unknown>, fixed };
-
-  const blueprint = (out.blueprint ??= { pages: [] }) as Loose;
-  const pages = asArr(blueprint.pages);
-
-  for (const f of report.findings) {
-    if (!f.autofix) continue;
-    switch (f.code) {
-      case FUNCTIONAL_CODES.BLANK_PAGE: {
-        const p = pages.find((x) => s(x.slug) === f.page);
-        if (p) { p.sections = asArr(p.sections).concat([{ kind: "page-header", props: { title: s(p.title ?? p.slug) } }]);
-          fixed.push(`${f.code}:${f.page}`); }
-        break;
-      }
-      case FUNCTIONAL_CODES.UNSUPPORTED_SECTION_RUNTIME: {
-        const p = pages.find((x) => s(x.slug) === f.page);
-        if (p) {
-          p.sections = asArr(p.sections).filter((sec) => lc(sec.kind) !== f.section);
-          fixed.push(`${f.code}:${f.page}:${f.section}`);
-        }
-        break;
-      }
-      case FUNCTIONAL_CODES.INFINITE_LOADING: {
-        const p = pages.find((x) => s(x.slug) === f.page);
-        if (p) {
-          const seen = new Set<string>();
-          p.sections = asArr(p.sections).filter((sec) => {
-            const k = lc(sec.kind);
-            if (k !== f.section) return true;
-            if (seen.has(k)) return false;
-            seen.add(k); return true;
-          });
-          fixed.push(`${f.code}:${f.page}`);
-        }
-        break;
-      }
-      default:
-        // Demais códigos são reparados pelo auto-repair-engine estrutural.
-        break;
-    }
-  }
-  return { spec: out as Record<string, unknown>, fixed };
-}
-
 export function formatFunctionalReport(r: FunctionalReport): string {
   const head = `[functional-gate] ${r.status} score=${r.score} pages=${r.coverage.pagesTested} tables=${r.coverage.tablesValidated} dashboards=${r.coverage.dashboardsValidated} actions=${r.coverage.actionsSimulated} findings=${r.findings.length}`;
   const top = r.findings.slice(0, 8).map((f) => `  · ${f.code} ${f.page ?? ""} ${f.section ?? ""} — ${f.message}`).join("\n");

@@ -1114,17 +1114,8 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   spec.navigation = nav;
 
 
-  // NICHE PACK — só navegação para páginas JÁ materializadas pela cadeia
-  // oficial. Nenhuma página nasce de pack de nicho.
-  if (pack) {
-    for (const label of pack.navigation) {
-      const slug = norm(label);
-      if (navSlugs.has(slug)) continue;
-      if (!bySlug.has(slug)) continue;
-      nav.push({ label, route: `/${slug}` });
-      navSlugs.add(slug);
-    }
-  }
+  // NICHE PACK: nenhuma navegação nasce da biblioteca de nichos. Todo item
+  // de menu vem do FrontendManifest (applyNavigationFromManifest).
 
   // R24 — SaaS 3-Layers.
   // PRODUCT: nenhuma página global fixa. Todas as telas de produto nascem do

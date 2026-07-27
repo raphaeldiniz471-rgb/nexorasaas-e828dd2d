@@ -450,15 +450,6 @@ function detectComponentByHint(page: SnapshotView[number] | undefined, regex: Re
   return page?.components.find((c) => regex.test(c.type.toLowerCase()));
 }
 
-const PREMIUM_DESIGN = {
-  primary: "#0a0b14", accent: "#d4af37", surface: "#f8fafc", text: "#0a0b14",
-  radius: "16px", darkMode: true, typography: { heading: "Inter", body: "Inter" },
-};
-const MODERN_DESIGN = {
-  primary: "#3b82f6", accent: "#22d3ee", surface: "#0f172a", text: "#f8fafc",
-  radius: "12px", darkMode: true, typography: { heading: "Inter", body: "Inter" },
-};
-
 function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?: string | null; selectedComponentId?: string | null }): {
   intent: string;
   actions: PlanAction[];
@@ -488,19 +479,7 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
     };
   }
 
-  // 2) Estilo global: premium/profissional/moderno/stripe/animações/dark
-  if (/\b(premium|profissional|elegante|luxuos|sofisticad|stripe|apple)\b/.test(p)) {
-    return {
-      intent: "apply_premium_design", summary: "Aplicamos uma paleta premium (dourado + dark).",
-      confidence: 0.8, actions: [designAction(PREMIUM_DESIGN, "estilo premium")],
-    };
-  }
-  if (/\b(moderno|modern|clean|minimal|saas moderno)\b/.test(p)) {
-    return {
-      intent: "apply_modern_design", summary: "Aplicamos um design moderno (azul dark).",
-      confidence: 0.8, actions: [designAction(MODERN_DESIGN, "estilo moderno")],
-    };
-  }
+  // 2) Modo claro/escuro, movimento e responsividade (preferências visuais, não arquitetura)
   if (/\b(dark|escuro|noite)\b/.test(p) && !/light|claro/.test(p)) {
     return {
       intent: "enable_dark_mode", summary: "Ativamos o modo escuro.",
@@ -524,24 +503,6 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
       intent: "improve_responsive", summary: "Marcamos o design para revisão responsiva completa.",
       confidence: 0.7, actions: [designAction({ responsive: "priority", breakpoints: { mobile: 480, tablet: 768, desktop: 1200 } }, "responsividade")],
     };
-  }
-
-  // 3) Botões auth no topo
-  if (/(coloc|adicion|p[oõ]e|inserir).*(login|entrar|criar conta|cadastr|autentica).*(topo|header|navbar)/.test(p)
-      || /(login|entrar).*(topo|header|navbar)/.test(p)) {
-    const nav = detectComponentByHint(targetPage, /nav|header|topbar/);
-    if (nav) {
-      return {
-        intent: "add_auth_buttons_to_navbar",
-        summary: "Adicionamos Entrar e Criar conta ao topo.", confidence: 0.9,
-        actions: [{
-          ...noopAction, op: "update_component", componentId: nav.id,
-          content: { primaryCta: "Criar conta", secondaryCta: "Entrar",
-            authButtons: [{ label: "Entrar", href: "/login" }, { label: "Criar conta", href: "/signup" }] },
-          reason: "auth no topo",
-        }],
-      };
-    }
   }
 
   // 4) Troca de texto/CTA/título com valor entre aspas

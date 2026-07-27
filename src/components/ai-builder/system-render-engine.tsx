@@ -206,87 +206,25 @@ function hideBrokenImage(e: React.SyntheticEvent<HTMLImageElement>) {
 }
 
 /**
- * Sintetiza uma página quando a navegação aponta para uma rota sem página
- * correspondente no manifesto. Garante que TODAS as abas do SaaS sejam
- * funcionais (renderizem seções coerentes com o rótulo/slug).
+ * CORREÇÃO 6 — proteção permanente de origem.
+ * Toda página renderizada precisa provar que nasceu da cadeia oficial:
+ * meta.origin + meta.trace + meta.why + meta.evidence.
+ * O Renderer nunca completa nem infere esses metadados.
  */
-function synthesizePageFromNav(
-  slug: string,
-  label: string,
-  entities: Array<{ name: string; label?: string }>,
-): { slug: string; title: string; type: string; module?: string; sections: Array<Record<string, unknown>> } {
-  const key = `${slug} ${label}`.toLowerCase();
-  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  const matchEntity = entities.find((e) => {
-    const en = norm(e.name);
-    const el = norm(e.label ?? "");
-    return en && (key.includes(en) || key.includes(en.replace(/s$/, "")) || (el && key.includes(el)));
-  });
-  const eName = matchEntity?.name ?? entities[0]?.name;
-  const has = (re: RegExp) => re.test(key);
-
-  let sections: Array<Record<string, unknown>> = [];
-  let type = "custom";
-  if (has(/dashboard|painel|visao|overview|inicio|home/)) {
-    type = "dashboard";
-    sections = [
-      { kind: "kpi-grid", title: "Indicadores" },
-      { kind: "chart-line", title: "Evolução" },
-      { kind: "chart-bar", title: "Distribuição" },
-      { kind: "activity-feed", title: "Atividade recente" },
-    ];
-  } else if (has(/config|settings|preferenc|perfil|profile|conta/)) {
-    type = "settings";
-    sections = [{ kind: "tabs", title: label }, { kind: "settings-form", title: "Preferências" }];
-  } else if (has(/integra|conect|connector/)) {
-    type = "custom";
-    sections = [{ kind: "integrations", title: "Integrações disponíveis" }];
-  } else if (has(/relat|report|analytic|analis/)) {
-    type = "report";
-    sections = [
-      { kind: "kpi-grid", title: "Resumo" },
-      { kind: "chart-line", title: "Tendência" },
-      { kind: "chart-bar", title: "Comparativo" },
-      { kind: "table", title: "Detalhamento", data: eName },
-    ];
-  } else if (has(/kanban|pipeline|funil/)) {
-    type = "kanban";
-    sections = [{ kind: "kanban", title: label, data: eName }];
-  } else if (has(/calend|agenda|schedule/)) {
-    type = "calendar";
-    sections = [{ kind: "calendar", title: label }];
-  } else if (has(/notific|mensag|chat|inbox/)) {
-    type = "list";
-    sections = [{ kind: "activity-feed", title: "Histórico" }, { kind: "table", title: label, data: eName }];
-  } else if (has(/admin|adm/)) {
-    type = "dashboard";
-    sections = [
-      { kind: "kpi-grid", title: "Indicadores administrativos" },
-      { kind: "tabs", title: "Gestão", data: eName },
-      { kind: "activity-feed", title: "Atividade" },
-    ];
-  } else if (has(/funcao|funcoes|feature|recurso|modulo|servico|servicos|plano|planos|pricing/)) {
-    type = "custom";
-    sections = [
-      { kind: "kpi-grid", title: "Destaques" },
-      { kind: "tabs", title: label, data: eName },
-    ];
-  } else if (matchEntity) {
-    type = "list";
-    sections = [
-      { kind: "table", title: label, data: eName },
-      { kind: "activity-feed", title: "Atividade" },
-    ];
-  } else {
-    type = "custom";
-    sections = [
-      { kind: "kpi-grid", title: label },
-      { kind: "tabs", title: "Visões", data: eName },
-      { kind: "activity-feed", title: "Atividade" },
-    ];
+function auditRenderPageOrigins(pages: Array<{ slug: string; meta?: Record<string, unknown> }>): string[] {
+  const violations: string[] = [];
+  for (const p of pages) {
+    const meta = (p.meta ?? {}) as Record<string, unknown>;
+    const missing: string[] = [];
+    if (typeof meta.origin !== "string" || !meta.origin.trim()) missing.push("meta.origin");
+    if (!meta.trace || typeof meta.trace !== "object") missing.push("trace");
+    if (typeof meta.why !== "string" || !meta.why.trim()) missing.push("why");
+    if (!Array.isArray(meta.evidence) || meta.evidence.length === 0) missing.push("evidence");
+    if (missing.length) violations.push(`página "${p.slug}" sem ${missing.join(", ")}`);
   }
-  return { slug, title: label || slug, type, sections };
+  return violations;
 }
+
 
 
 /* ============================================================
@@ -435,9 +373,8 @@ useEffect(() => {
         title: String(p.title || meta.title || p.slug || "Página"),
         module: typeof meta.module === "string" ? (meta.module as string) : undefined,
         entity: typeof meta.entity === "string" ? (meta.entity as string) : undefined,
-        // SaaS legado sem meta.type: se o slug é de landing, força "landing" para
-        // manter findSaasLandingPage()/gate público funcionando.
-        type: rawType ?? (isLandingSlug ? "landing" : undefined),
+        // Sem inferência: o tipo vem exclusivamente de meta.type (UI Composer).
+        type: rawType,
         icon: typeof meta.icon === "string" ? (meta.icon as string) : undefined,
         sections: byPage.get(p.id as string) ?? [],
         role: metaRole,
@@ -535,8 +472,9 @@ useEffect(() => {
     manifest.systemType,
   );
 
-  // Fonte primária: builder_pages + page_components (via dbPages).
-  // Fallback: manifest.blueprint.pages para projetos ainda não materializados.
+  // Fonte ÚNICA: builder_pages + page_components (materialização do UI Composer).
+  // Projetos ainda não materializados usam o blueprint do manifesto — nada além disso.
+  // Nenhuma página é criada em tempo de renderização.
   const pages: Page[] = useMemo(() => {
     const bpPages = manifest.blueprint?.pages ?? [];
     const mPages = manifest.pages ?? [];
@@ -546,27 +484,18 @@ useEffect(() => {
         const slug = normalizePreviewIdentifier(p.slug);
         return isExplicitPublicLandingPage(p) ? "__landing" : slug;
       };
-      const fallbackBySlug = new Map(base.map((p) => [pageKey(p), p]));
+      const composerBySlug = new Map(base.map((p) => [pageKey(p), p]));
       const hydrated = dbPages.map((p) => {
         if ((p.sections ?? []).length) return p;
-        const fallback = fallbackBySlug.get(pageKey(p));
-        return fallback?.sections?.length ? { ...fallback, ...p, sections: fallback.sections } : p;
+        // Hidratação a partir do MESMO artefato oficial (UI Composer), nunca síntese.
+        const composed = composerBySlug.get(pageKey(p));
+        return composed?.sections?.length ? { ...composed, ...p, sections: composed.sections } : p;
       });
       if (hydrated.some((p) => (p.sections ?? []).length)) return hydrated;
     }
-    const navSrc = manifest.blueprint?.navigation?.length
-      ? manifest.blueprint.navigation
-      : (manifest.navigation ?? []);
-    const known = new Set(base.map((p) => p.slug.replace(/^\/+/, "")));
-    const synth: Page[] = [];
-    for (const n of navSrc) {
-      const slug = n.route.replace(/^\/+/, "");
-      if (!slug || known.has(slug)) continue;
-      known.add(slug);
-      synth.push(synthesizePageFromNav(slug, n.label, entities.map((e) => ({ name: e.name, label: e.label ?? undefined }))) as unknown as Page);
-    }
-    return [...base, ...synth];
-  }, [dbPages, manifest.blueprint?.pages, manifest.pages, manifest.blueprint?.navigation, manifest.navigation, entities]);
+    return base;
+  }, [dbPages, manifest.blueprint?.pages, manifest.pages]);
+
 
 
   // ============================================================
@@ -628,25 +557,27 @@ useEffect(() => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pages, hasRoleManifest, activeRole]);
 
-  // Sidebar/navigation: quando há RoleExperienceManifest, a nav SEMPRE nasce
-  // das visiblePages (evita menus contendo páginas de outros perfis).
-  // Sem manifest → mantém navegação vinda do manifest legado.
+  // Sidebar/navigation — PROJEÇÃO 1:1 das páginas oficiais. O Renderer não
+  // cria itens de menu: navegação do manifesto é filtrada para conter apenas
+  // rotas com página existente (nunca gera rota órfã).
   const navItems: NavItem[] = useMemo(() => {
-    if (hasRoleManifest) {
-      return visiblePages.map((p) => ({
-        label: p.title,
-        route: `/${p.slug.replace(/^\/+/, "")}`,
-        group: p.role || p.module,
-        role: p.role,
-      }));
+    const norm = (s: string) => s.replace(/^\/+/, "");
+    const bySlug = new Set(visiblePages.map((p) => norm(p.slug)));
+    if (!hasRoleManifest) {
+      const nav = manifest.blueprint?.navigation?.length
+        ? manifest.blueprint.navigation
+        : (manifest.navigation ?? []);
+      const filtered = nav
+        .filter((n) => bySlug.has(norm(n.route)))
+        .map((n) => ({ ...n, route: `/${norm(n.route)}` }));
+      if (filtered.length) return filtered;
     }
-    const nav = manifest.blueprint?.navigation?.length
-      ? manifest.blueprint.navigation
-      : (manifest.navigation ?? []);
-    if (nav.length) {
-      return nav.map((n) => ({ ...n, route: n.route.startsWith("/") ? n.route : `/${n.route}` }));
-    }
-    return visiblePages.map((p) => ({ label: p.title, route: `/${p.slug.replace(/^\/+/, "")}`, group: p.module }));
+    return visiblePages.map((p) => ({
+      label: p.title,
+      route: `/${norm(p.slug)}`,
+      group: p.role || p.module,
+      role: p.role,
+    }));
   }, [hasRoleManifest, visiblePages, manifest.blueprint?.navigation, manifest.navigation]);
 
   // ROUTE GUARD OFICIAL — autoriza a rota ANTES da resolução de currentPage.
@@ -657,15 +588,16 @@ useEffect(() => {
     [pages, activeRole, view, projectId],
   );
 
-  // Página atual = a página autorizada pelo guard. Nunca resolvida a partir
-  // de `pages` cru; sempre validada contra visiblePages.
+  // Página atual = página oficial correspondente à rota. Sem correspondência
+  // → undefined → RENDER_PAGE_NOT_FOUND (nunca sintetiza nem substitui).
   const currentPage = useMemo(() => {
     const norm = (s: string) => s.replace(/^\/+/, "");
-    const slug = guardDecision.allowed ? norm(view) : norm(guardDecision.redirectTo ?? visiblePages[0]?.slug ?? "");
-    return visiblePages.find((p) => norm(p.slug) === slug)
-      ?? visiblePages.find((p) => norm(p.slug) === slug.split("/")[0])
-      ?? visiblePages[0];
+    const target = guardDecision.allowed ? norm(view) : norm(guardDecision.redirectTo ?? "");
+    if (!target) return visiblePages[0];
+    return visiblePages.find((p) => norm(p.slug) === target)
+      ?? visiblePages.find((p) => norm(p.slug) === target.split("/")[0]);
   }, [visiblePages, view, guardDecision]);
+
 
   // Redirect síncrono quando o guard negar acesso.
   useEffect(() => {
@@ -713,15 +645,12 @@ useEffect(() => {
   }
 
 
-  // Quando o blueprint traz pages[].sections, o Preview renderiza EXATAMENTE
-  // o que a spec descreve (regra absoluta de geração da interface). Os
-  // templates Landing/Storefront só são usados como fallback quando a spec
-  // não trouxe seções — isso impede que projetos diferentes pareçam iguais.
+  // O Renderer renderiza EXCLUSIVAMENTE artefatos da cadeia oficial
+  // (Frontend Manifest → UI Composer → builder_pages/page_components).
+  // Não existem templates, fallbacks ou síntese de interface.
   //
   // ROLE-AWARE (1.1.1): quando existir RoleExperienceManifest, TODA decisão
-  // e passagem de pages abaixo consome APENAS `visiblePages`. Em modo legado
-  // (`hasRoleManifest=false`) `visiblePages === pages`, preservando
-  // compatibilidade sem exigir dois caminhos separados.
+  // e passagem de pages abaixo consome APENAS `visiblePages`.
   const renderPages = hasRoleManifest ? visiblePages : pages;
   if (typeof window !== "undefined") {
     if (hasRoleManifest) {
@@ -730,20 +659,33 @@ useEffect(() => {
       console.log(`[role-render] ROLE_RENDER_LEGACY_SOURCE count=${renderPages.length}`);
     }
   }
-  const specHasSections = renderPages.some((p) => (p.sections ?? []).length > 0);
+
+  // CORREÇÃO 6 — proteção permanente de origem.
+  const originViolations = auditRenderPageOrigins(renderPages);
+  if (originViolations.length) {
+    console.error(`[RENDER_PAGE_WITHOUT_ORIGIN] ${originViolations.join(" | ")}`);
+    return (
+      <div className="grid h-full place-items-center p-8" style={themeStyle}>
+        <RenderBlocked code="RENDER_PAGE_WITHOUT_ORIGIN" detail={originViolations.join(" | ")} />
+      </div>
+    );
+  }
+
+  // CORREÇÃO 2 — rota sem página correspondente: bloquear, nunca sintetizar.
+  if (!currentPage) {
+    console.error(`[RENDER_PAGE_NOT_FOUND] rota "${view}" não possui página produzida pela cadeia oficial.`);
+    return (
+      <div className="grid h-full place-items-center p-8" style={themeStyle}>
+        <RenderBlocked code="RENDER_PAGE_NOT_FOUND" detail={`A rota "${view}" não possui página produzida pela cadeia oficial.`} />
+      </div>
+    );
+  }
 
   const landingPage = findSaasLandingPage(renderPages);
   const isSaasLike = isSaasPreviewExperience(experienceType) || hasSaasPageArchitecture(renderPages);
 
-  if (!isSaasLike && ["landing", "institutional"].includes(experienceType) && !specHasSections) {
-    return <LandingExperience projectName={projectName} niche={niche} goal={goal} pages={renderPages} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
-  }
+  if (!isSaasLike && ["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType)) {
 
-  if (["ecommerce", "marketplace"].includes(experienceType) && !specHasSections) {
-    return <StorefrontExperience kind={experienceType as "ecommerce" | "marketplace"} projectName={projectName} niche={niche} goal={goal} entities={entities} pages={renderPages} records={records} design={design} style={themeStyle} primary={primary} accent={accent} text={text} textMuted={textMuted} />;
-  }
-
-  if (!isSaasLike && ["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType) && specHasSections) {
     return (
       <SpecDrivenPublicShell
         projectName={projectName}
@@ -864,7 +806,9 @@ useEffect(() => {
     return acc;
   }, {});
 
-  const ctxEntity = (currentPage?.entity ? entities.find((e) => e.name === currentPage.entity) : undefined) ?? entities[0];
+  // Sem fallback: a entidade de contexto vem apenas de page.meta.entity.
+  const ctxEntity = currentPage?.entity ? entities.find((e) => e.name === currentPage.entity) : undefined;
+
   const canCreateHere = ctxEntity ? can(permissions, "admin", ctxEntity.name, "can_create") : false;
 
 
@@ -1099,28 +1043,6 @@ useEffect(() => {
 
 export const AppRenderEngine = SystemRenderEngine;
 
-type PublicExperienceProps = {
-  projectName: string;
-  niche: string;
-  goal: string;
-  pages: Page[];
-  design: Design;
-  style: React.CSSProperties;
-  primary: string;
-  accent: string;
-  text: string;
-  textMuted: string;
-};
-
-function copyLine(goal: string, fallback: string) {
-  const clean = goal?.trim();
-  return clean && clean.length > 12 ? clean : fallback;
-}
-
-function pageLabels(pages: Page[], fallback: string[]) {
-  const labels = pages.map((p) => p.title).filter(Boolean).slice(0, 5);
-  return labels.length ? labels : fallback;
-}
 
 function ExperienceNavSheet({ projectName, niche, sections, primary, text, textMuted }: { projectName: string; niche: string; sections: string[]; primary: string; text: string; textMuted: string }) {
   return (
@@ -1150,71 +1072,6 @@ function ExperienceNavSheet({ projectName, niche, sections, primary, text, textM
         </nav>
       </SheetContent>
     </Sheet>
-  );
-}
-
-function LandingExperience({ projectName, niche, goal, pages, style, primary, accent, text, textMuted }: PublicExperienceProps) {
-  const sections = pageLabels(pages, ["Benefícios", "Diferenciais", "Resultados", "FAQ"]);
-  const headline = projectName === "Aplicação" ? "Experiência digital premium para conversão" : projectName;
-  const value = copyLine(goal, `Uma página comercial completa para ${niche || "marcas ambiciosas"}, com narrativa clara, prova visual e chamadas de ação focadas em conversão.`);
-  return (
-    <div className="min-h-full overflow-y-auto" style={style}>
-      <header className="sticky top-0 z-20 border-b border-border bg-background/40 px-5 py-3 backdrop-blur-2xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <ExperienceNavSheet projectName={projectName} niche={niche} sections={sections} primary={primary} text={text} textMuted={textMuted} />
-            <span className="inline-block h-6 w-6 rounded-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
-            <div className="text-sm font-semibold tracking-tight">{projectName}</div>
-          </div>
-          <nav className="hidden items-center gap-5 text-[13px] md:flex" style={{ color: textMuted }}>
-            {sections.slice(0, 4).map((s) => <span key={s} className="cursor-pointer transition hover:text-foreground">{s}</span>)}
-          </nav>
-          <Button size="sm" className="rounded-full text-foreground shadow-lg" style={{ background: primary, boxShadow: `0 8px 24px ${primary}66` }}>Começar agora</Button>
-        </div>
-      </header>
-
-      <main>
-        <section className="relative isolate overflow-hidden px-5 pb-20 pt-16 md:pt-24">
-          <div className="absolute inset-0 -z-10" style={{ background: `linear-gradient(135deg, ${primary}44 0%, ${accent}22 38%, transparent 72%), linear-gradient(180deg, rgba(255,255,255,.08), transparent 45%)` }} />
-          <div className="mx-auto grid max-w-7xl items-center gap-10 md:grid-cols-[1.05fr_.95fr]">
-            <div>
-              <div className="mb-4 inline-flex rounded-full border border-border bg-foreground/10 px-3 py-1 text-[11px] uppercase tracking-widest" style={{ color: textMuted }}>{niche || "Premium"}</div>
-              <h1 className="max-w-4xl text-4xl font-semibold leading-tight md:text-7xl" style={{ color: text }}>{headline}</h1>
-              <p className="mt-5 max-w-2xl text-base leading-7 md:text-lg" style={{ color: textMuted }}>{value}</p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Button className="rounded-full px-6 text-foreground" style={{ background: primary }}>Solicitar proposta</Button>
-                <Button variant="outline" className="rounded-full border-border bg-foreground/10 px-6 text-foreground hover:bg-foreground/15">Ver benefícios</Button>
-              </div>
-            </div>
-            <div className="relative min-h-[360px] rounded-[2rem] border border-border bg-foreground/10 p-4 shadow-2xl backdrop-blur-xl">
-              <div className="grid h-full gap-3">
-                <div className="rounded-[1.5rem] p-5" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>
-                  <div className="text-xs uppercase tracking-widest text-foreground/70">Conversão</div>
-                  <div className="mt-10 text-5xl font-semibold text-foreground">+38%</div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {sections.slice(0, 4).map((s, i) => <div key={s} className="rounded-2xl border border-border bg-background/20 p-4"><Star className="mb-4 h-4 w-4" style={{ color: i % 2 ? accent : primary }} /><div className="text-sm font-medium">{s}</div></div>)}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-        <section className="px-5 py-16">
-          <div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-3">
-            {sections.slice(0, 3).map((s, i) => <div key={s} className="rounded-3xl border border-border bg-foreground/[0.06] p-6 backdrop-blur"><div className="mb-8 text-3xl font-semibold" style={{ color: i === 1 ? accent : primary }}>0{i + 1}</div><h2 className="text-xl font-semibold">{s}</h2><p className="mt-3 text-sm leading-6" style={{ color: textMuted }}>Bloco desenvolvido para comunicar valor rapidamente e conduzir o visitante para a próxima ação.</p></div>)}
-          </div>
-        </section>
-        <section className="px-5 py-16">
-          <div className="mx-auto max-w-7xl rounded-[2rem] border border-border p-8 md:p-12" style={{ background: `linear-gradient(135deg, ${primary}22, ${accent}14)` }}>
-            <div className="grid gap-8 md:grid-cols-[.8fr_1.2fr]">
-              <div><div className="text-xs uppercase tracking-widest" style={{ color: textMuted }}>FAQ</div><h2 className="mt-2 text-3xl font-semibold">Tudo pronto para publicar</h2></div>
-              <div className="space-y-3">{["Como funciona a implantação?", "A página é responsiva?", "Posso adaptar a oferta?"].map((q) => <div key={q} className="rounded-2xl bg-background/20 p-4"><div className="font-medium">{q}</div><p className="mt-1 text-sm" style={{ color: textMuted }}>Sim — a experiência já nasce estruturada para venda, leitura rápida e adaptação comercial.</p></div>)}</div>
-            </div>
-          </div>
-        </section>
-      </main>
-      <footer className="border-t border-border px-5 py-8 text-sm" style={{ color: textMuted }}><div className="mx-auto flex max-w-7xl justify-between"><span>{projectName}</span><span>Landing premium pronta para conversão.</span></div></footer>
-    </div>
   );
 }
 
@@ -1268,7 +1125,7 @@ function PublicHeaderCta({
 function SpecDrivenPublicShell({
   projectName, niche, pages, currentPage, setView,
   style, primary, accent, text, textMuted, rendererProps,
-  headerCta, heroCta,
+  headerCta,
 }: {
   projectName: string;
   niche: string;
@@ -1282,7 +1139,6 @@ function SpecDrivenPublicShell({
   textMuted: string;
   rendererProps: Omit<RendererProps, "section">;
   headerCta?: React.ReactNode;
-  heroCta?: React.ReactNode;
 }) {
   const sectionLabels = pages.map((p) => p.title).filter(Boolean);
   return (
@@ -1341,71 +1197,6 @@ function SpecDrivenPublicShell({
 
 
 
-function StorefrontExperience({ kind, projectName, niche, goal, entities, pages, records, style, primary, accent, text, textMuted }: PublicExperienceProps & { kind: "ecommerce" | "marketplace"; entities: Entity[]; records: Rec[] }) {
-  const productEntity = entities.find((e) => /product|produto|listing|anuncio|item|catalog/.test(e.name)) ?? entities[0];
-  const productRecords = productEntity ? records.filter((r) => r.entity_name === productEntity.name) : [];
-  const categories = pageLabels(pages, []);
-  const title = projectName === "Aplicação" ? (kind === "marketplace" ? "Marketplace premium" : "Loja online premium") : projectName;
-  const subtitle = copyLine(goal, kind === "marketplace" ? `Compre de vendedores selecionados em ${niche || "um ecossistema completo"}, com busca, carrinho e checkout.` : `Uma vitrine completa para ${niche || "produtos selecionados"}, com catálogo, filtros, carrinho e checkout.`);
-  const isLight = String((style as React.CSSProperties).background ?? "").toLowerCase().startsWith("#fff") || String(text).toLowerCase() === "#0f172a";
-  const demoProducts = productRecords.length ? productRecords.slice(0, 6).map((r) => ({ name: pickTitle(r.data, productEntity?.schema?.fields ?? []), price: Number(r.data.price ?? r.data.preco ?? Object.values(r.data).find((v) => typeof v === "number") ?? 0), image: imageFromData(r.data), state: r.state ?? "Disponível" })) : [];
-  return (
-    <div className="min-h-full overflow-y-auto" style={style}>
-      <header className="sticky top-0 z-20 border-b border-border bg-card/80 px-5 py-3 backdrop-blur-2xl">
-        <div className="mx-auto flex max-w-7xl items-center gap-4">
-          <ExperienceNavSheet projectName={title} niche={niche} sections={categories} primary={primary} text={text} textMuted={textMuted} />
-          <div className="flex items-center gap-2.5">
-            <span className="inline-block h-6 w-6 rounded-lg" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 0 24px ${primary}55` }} />
-            <div className="text-sm font-semibold tracking-tight">{title}</div>
-          </div>
-          <div className="relative hidden flex-1 md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="rounded-full border-border bg-background/60 pl-9 text-foreground placeholder:text-muted-foreground" placeholder={kind === "marketplace" ? "Buscar lojas, vendedores ou produtos" : "Buscar produtos"} /></div>
-          <Button size="icon" variant="outline" className="rounded-full border-border bg-foreground/10 text-foreground hover:bg-foreground/15"><Heart className="h-4 w-4" /></Button>
-          <Button size="icon" className="rounded-full text-foreground shadow-lg" style={{ background: primary, boxShadow: `0 8px 24px ${primary}66` }}><ShoppingCart className="h-4 w-4" /></Button>
-        </div>
-      </header>
-      <main>
-        <section className="relative px-5 py-12 md:py-20">
-          <div aria-hidden className="pointer-events-none absolute inset-0 opacity-60" style={{ backgroundImage: `radial-gradient(60% 50% at 20% 20%, ${primary}26, transparent 60%), radial-gradient(40% 40% at 90% 80%, ${accent}22, transparent 60%)` }} />
-          <div className="relative mx-auto grid max-w-7xl gap-6 md:grid-cols-[1.25fr_.75fr]">
-            <div className="animate-fade-in rounded-[2rem] border border-border p-8 backdrop-blur-xl md:p-12" style={{ background: `linear-gradient(135deg, ${primary}33, ${accent}18), rgba(255,255,255,0.03)`, boxShadow: `inset 0 1px 0 rgba(255,255,255,.08), 0 30px 80px -40px ${primary}88` }}>
-              <span className="inline-flex items-center gap-2 rounded-full border border-border bg-foreground/10 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: textMuted }}>
-                <span className="h-1.5 w-1.5 rounded-full" style={{ background: accent, boxShadow: `0 0 8px ${accent}` }} />
-                {kind === "marketplace" ? "Marketplace" : "E-commerce"}
-              </span>
-              <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight md:text-6xl" style={{ backgroundImage: `linear-gradient(135deg, ${text}, ${accent})`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{title}</h1>
-              <p className="mt-4 max-w-2xl leading-7" style={{ color: textMuted }}>{subtitle}</p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Button className="rounded-full px-6 text-foreground shadow-lg" style={{ background: primary, boxShadow: `0 12px 32px ${primary}66` }}>Comprar agora</Button>
-                <Button variant="outline" className="rounded-full border-border bg-foreground/5 px-6 text-foreground hover:bg-foreground/10">Ver catálogo</Button>
-              </div>
-            </div>
-            {categories.length > 0 && (
-              <div className="grid gap-3">{categories.slice(0, 3).map((c, i) => <div key={c} className="rounded-3xl border border-border bg-foreground/[0.06] p-5 backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-foreground/[0.09]"><div className="text-3xl font-semibold" style={{ color: i === 1 ? accent : primary }}>0{i + 1}</div><div className="mt-8 font-medium">{c}</div></div>)}</div>
-            )}
-          </div>
-        </section>
-
-        <section className="px-5 pb-16">
-          <div className="mx-auto max-w-7xl">
-            <div className="mb-5 flex items-end justify-between"><div><h2 className="text-2xl font-semibold">{kind === "marketplace" ? "Vitrines em destaque" : "Produtos em destaque"}</h2><p className="mt-1 text-sm" style={{ color: textMuted }}>Catálogo, filtros, carrinho, favoritos e checkout já representados no preview.</p></div><Button variant="outline" className="hidden rounded-full border-border bg-foreground/10 text-foreground md:inline-flex">Ver tudo</Button></div>
-            {demoProducts.length === 0 ? (
-              <div className="flex flex-col items-center gap-4 rounded-3xl border border-dashed border-border p-10 text-center text-sm" style={{ color: textMuted }}>
-                <span>Nenhum produto cadastrado ainda.</span>
-                <Button className="rounded-full px-6 text-foreground shadow-lg" style={{ background: primary, boxShadow: `0 12px 32px ${primary}66` }}>Adicionar primeiro produto</Button>
-              </div>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {demoProducts.map((p, i) => <div key={`${p.name}-${i}`} className="overflow-hidden rounded-3xl border border-border bg-foreground/[0.06]"><div className="aspect-[4/3]" style={{ background: `linear-gradient(135deg, ${i % 2 ? accent : primary}44, rgba(255,255,255,.08))` }}>{p.image && <img src={p.image} alt={p.name} onError={hideBrokenImage} loading="lazy" className="h-full w-full object-cover" />}</div><div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{p.name}</h3><span className="text-sm font-semibold" style={{ color: primary }}>R$ {p.price.toLocaleString("pt-BR")}</span></div><div className="mt-2 text-xs" style={{ color: textMuted }}>{p.state}</div><Button className="mt-4 w-full rounded-full text-foreground" style={{ background: primary }}>Adicionar ao carrinho</Button></div></div>)}
-              </div>
-            )}
-          </div>
-        </section>
-
-      </main>
-      <footer className="border-t border-border px-5 py-8 text-sm" style={{ color: textMuted }}><div className="mx-auto flex max-w-7xl justify-between"><span>{title}</span><span>Checkout · Favoritos · Área do cliente</span></div></footer>
-    </div>
-  );
-}
 
 
 /* ============================================================
@@ -1633,7 +1424,7 @@ function SectionRenderer(p: RendererProps) {
     return <AuthScreen section={section} primary={p.primary} projectName={p.projectName || "sua conta"} />;
   // `filters` NUNCA é banner de landing — sempre controles de dados CRUD.
   if (kind === "filters")
-    return <FiltersBlock section={section} entity={linkedEntity ?? p.entities[0]} records={p.records} query={p.query} setQuery={p.setQuery} primary={p.primary} />;
+    return <FiltersBlock section={section} entity={linkedEntity} records={p.records} query={p.query} setQuery={p.setQuery} primary={p.primary} />;
 
 
   if (/^kpi/.test(kind) || kind === "stats" || kind === "metrics")
@@ -1650,7 +1441,7 @@ function SectionRenderer(p: RendererProps) {
     return <ActivityFeed entities={p.entities} records={p.records} section={section} />;
 
   if (kind === "kanban" || kind === "crm-pipeline")
-    return <KanbanBoard entity={linkedEntity ?? p.entities[0]} records={p.records} flows={p.flows} states={p.states} onEdit={(r) => p.onEdit(r, (linkedEntity ?? p.entities[0])?.name ?? "")} section={section} />;
+    return <KanbanBoard entity={linkedEntity} records={p.records} flows={p.flows} states={p.states} onEdit={(r) => p.onEdit(r, linkedEntity?.name ?? "")} section={section} />;
 
   if (kind === "calendar" || kind === "agenda")
     return <CalendarView entity={linkedEntity} records={p.records} section={section} />;
@@ -1682,10 +1473,10 @@ function SectionRenderer(p: RendererProps) {
 
   // Planos / pricing em landing → grade de cards (não TableBlock).
   if (kind === "plans" || (kind === "pricing" && !linkedEntity))
-    return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;
+    return <CardsBlock entity={linkedEntity} records={p.records} section={section} primary={p.primary} />;
 
   if (["product-grid", "category-grid", "sellers", "customer-area", "reviews"].includes(kind))
-    return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;
+    return <CardsBlock entity={linkedEntity} records={p.records} section={section} primary={p.primary} />;
 
   if (kind === "tabs")
     return <TabsBlock section={section} entities={p.entities} records={p.records} primary={p.primary} onEdit={p.onEdit} onCreate={p.onCreate} />;
@@ -1700,69 +1491,58 @@ function SectionRenderer(p: RendererProps) {
   if (kind === "chat" || kind === "comments")
     return <ChatBlock section={section} />;
 
-  // table-like — só se kind ∈ TABLE_KIND_RE ou houver entidade vinculada explícita.
+  // table-like — exige entidade declarada explicitamente em `section.data`.
   if (linkedEntity || TABLE_KIND_RE.test(kind)) {
-    const ent = linkedEntity ?? p.entities[0];
-    if (ent) return <TableBlock
-      entity={ent}
-      records={p.records.filter((r) => r.entity_name === ent.name)}
-      flows={p.flows.filter((f) => f.entity_name === ent.name)}
+    if (!linkedEntity) {
+      return <RenderBlocked code="RENDER_SECTION_WITHOUT_DATA" detail={`Seção "${section.kind}" exige "data" apontando para uma entidade declarada pela cadeia oficial.`} />;
+    }
+    return <TableBlock
+      entity={linkedEntity}
+      records={p.records.filter((r) => r.entity_name === linkedEntity.name)}
+      flows={p.flows.filter((f) => f.entity_name === linkedEntity.name)}
       query={p.query} setQuery={p.setQuery}
       page={p.page} setPage={p.setPage}
       busyId={p.busyId}
-      onEdit={(r) => p.onEdit(r, ent.name)}
+      onEdit={(r) => p.onEdit(r, linkedEntity.name)}
       onDelete={p.onDelete}
       onTransition={p.onTransition}
-      onCreate={() => p.onCreate(ent.name)}
+      onCreate={() => p.onCreate(linkedEntity.name)}
       section={section}
       primary={p.primary}
     />;
   }
 
-  // FALLBACK POR SIMILARIDADE — kind desconhecido mas parecido com um conhecido.
-  // Nunca bloqueia entrega: mapeia para o componente equivalente e loga aviso.
-  const aliasKind =
-    /hero|banner/.test(kind) ? "hero" :
-    /benefit|vantag/.test(kind) ? "benefits" :
-    /feature|recurso|funcional/.test(kind) ? "features" :
-    /how.?it.?works|como.?funciona|step|process|passo/.test(kind) ? "how-it-works" :
-    /testimon|depoiment/.test(kind) ? "testimonials" :
-    /faq|duvida|perguntas/.test(kind) ? "faq" :
-    /pricing|plan|preco/.test(kind) ? "plans" :
-    /cta/.test(kind) ? "cta" :
-    /footer|rodape/.test(kind) ? "footer" : null;
-  if (aliasKind) {
-    if (typeof console !== "undefined") {
-      console.warn(`[SectionRenderer] kind "${section.kind}" mapeado para "${aliasKind}" via fallback de similaridade.`);
-    }
-    if (aliasKind === "how-it-works") return <Stepper section={section} primary={p.primary} />;
-    if (aliasKind === "plans") return <CardsBlock entity={linkedEntity ?? p.entities[0]} records={p.records} section={section} primary={p.primary} />;
-    return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
-  }
 
-  // FALLBACK FINAL — kind realmente desconhecido. Loga + mostra erro claro.
+  // SEM FALLBACK DE KIND. Kind desconhecido = bloqueio explícito.
   if (typeof console !== "undefined") {
     console.error(
-      `[SectionRenderer] kind desconhecido: "${section.kind ?? ""}". ` +
-      `Adicione um componente no SectionRenderer ou inclua o kind em KNOWN_SECTION_KINDS. ` +
-      `Kinds válidos: ${KNOWN_SECTION_KINDS.join(", ")}.`,
+      `[RENDER_SECTION_KIND_UNSUPPORTED] kind "${section.kind ?? ""}" não possui componente registrado. ` +
+      `O Renderer não infere nem substitui componentes. Kinds válidos: ${KNOWN_SECTION_KINDS.join(", ")}.`,
     );
   }
   return (
-    <Card className="border-amber-500/30 bg-amber-500/[0.06] p-5 text-amber-100">
-      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-amber-300">
-        <Zap className="h-3.5 w-3.5" /> Seção não suportada
+    <RenderBlocked
+      code="RENDER_SECTION_KIND_UNSUPPORTED"
+      detail={`Seção "${section.kind || "(vazio)"}"${section.title ? ` (“${section.title}”)` : ""} não possui componente registrado. A cadeia oficial deve declarar um kind suportado.`}
+    />
+  );
+}
+
+/** Bloqueio de renderização — o Renderer nunca completa informação faltante. */
+function RenderBlocked({ code, detail }: { code: string; detail: string }) {
+  return (
+    <Card className="border-destructive/40 bg-destructive/[0.06] p-5">
+      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-destructive">
+        <Zap className="h-3.5 w-3.5" /> {code}
       </div>
-      <div className="mt-2 text-sm">
-        O manifesto pediu <code className="rounded bg-background/30 px-1.5 py-0.5 text-amber-200">{section.kind || "(vazio)"}</code>
-        {section.title ? <> para “{section.title}”</> : null}, mas o <code className="rounded bg-background/30 px-1.5 py-0.5 text-amber-200">SectionRenderer</code> não tem componente para esse <code>kind</code>.
-      </div>
-      <div className="mt-2 text-xs text-amber-200/70">
-        Use um dos kinds válidos ou registre um novo componente.
+      <div className="mt-2 text-sm text-foreground">{detail}</div>
+      <div className="mt-2 text-xs text-muted-foreground">
+        Renderização bloqueada: a interface só pode nascer da cadeia oficial (Documento Mestre → Product Reasoning → Business Runtime → Frontend Manifest → UI Composer).
       </div>
     </Card>
   );
 }
+
 
 /* ============================================================
  * Blocos de seção

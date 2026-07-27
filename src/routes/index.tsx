@@ -166,7 +166,6 @@ function Landing() {
                 ))}
               </ol>
               <div className="flex flex-col justify-center gap-3">
-                <DashboardMockup />
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border/60 bg-background/40 px-3 py-2">
                   <span className="truncate text-[11px] text-muted-foreground">https://app.seusaas.com</span>
                   <span className="flex shrink-0 items-center gap-1.5 text-[11px]">
@@ -174,6 +173,7 @@ function Landing() {
                   </span>
                 </div>
               </div>
+
             </div>
           </div>
         </div>

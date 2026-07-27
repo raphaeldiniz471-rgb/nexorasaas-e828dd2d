@@ -20,6 +20,15 @@ import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayou
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
+/** Bloqueio duro: UI sem fonte oficial (FrontendManifest / entidades reais). */
+export class UiCompositionBlockedError extends Error {
+  readonly code = "UI_COMPOSITION_BLOCKED";
+  constructor(message: string) {
+    super(message);
+    this.name = "UiCompositionBlockedError";
+  }
+}
+
 /** RNG determinístico por seed — usado para variar landing entre gerações. */
 function hashSeed(s: string): number {
   let h = 2166136261 >>> 0;
@@ -134,16 +143,34 @@ function applyNavigationFromManifest(
   }
 
 
-  // Garantia mínima: dashboard e configurações sempre presentes.
-  for (const [slug, meta] of [
-    ["dashboard", { label: "Dashboard", type: "dashboard" as const }],
-    ["configuracoes", { label: "Configurações", type: "settings" as const }],
-  ] as const) {
-    if (!navSlugs.has(slug)) { nav.push({ label: meta.label, route: `/${slug}` }); navSlugs.add(slug); }
-    if (!bySlug.has(slug)) {
-      const synth: BlueprintPage = { slug, title: meta.label, type: meta.type, module: entities[0], sections: [] };
-      pages.push(synth); bySlug.set(slug, synth);
+  // Sem garantias fixas: dashboard/configurações só existem se o
+  // FrontendManifest (sidebar/dashboards) os declarar.
+  for (const d of manifest.dashboards ?? []) {
+    const slugKey = "dashboard";
+    if (!bySlug.has(slugKey)) {
+      const synth: BlueprintPage = {
+        slug: slugKey, title: "Dashboard", type: "dashboard", module: entities[0], sections: [],
+        meta: { origin: "master_document", sourceModule: d.role, trace: { origin: "master_document", sourceModule: d.role } },
+      } as BlueprintPage;
+      pages.push(synth); bySlug.set(slugKey, synth);
     }
+    if (!navSlugs.has(slugKey)) { nav.push({ label: "Dashboard", route: "/dashboard" }); navSlugs.add(slugKey); }
+    break;
+  }
+
+  // Menu de perfil declarado no manifest (topbar.profileMenu) → páginas reais.
+  for (const entry of manifest.navigation?.topbar?.profileMenu ?? []) {
+    const e = entry.toLowerCase();
+    const slugKey = /perfil|conta/.test(e) ? "perfil"
+      : /prefer|config|ajust/.test(e) ? "configuracoes"
+      : null;
+    if (!slugKey || bySlug.has(slugKey)) continue;
+    const synth: BlueprintPage = {
+      slug: slugKey, title: slugKey === "perfil" ? "Perfil" : "Configurações", type: "settings",
+      module: entities[0], sections: [],
+      meta: { origin: "master_document", sourceModule: "navigation.topbar.profileMenu", justification: `item de menu "${entry}" declarado no FrontendManifest` },
+    } as BlueprintPage;
+    pages.push(synth); bySlug.set(slugKey, synth);
   }
 
   // Referências para o compilador não reclamar de vars não usadas em specs sem entidades.
@@ -1055,40 +1082,47 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     }
   }
 
-  // R24 — SaaS 3-Layers: MARKETING + AUTH + PRODUCT (títulos alinhados ao auditor).
+  // R24 — SaaS 3-Layers.
+  // PRODUCT: nenhuma página global fixa. Todas as telas de produto nascem do
+  // FrontendManifest (sidebar/screens/dashboards) — materializadas acima em
+  // `applyNavigationFromManifest` — ou do CRUD por entidade real.
+  // MARKETING + AUTH: camadas contratuais (não são páginas de negócio) —
+  // landing pública e entrada de sessão, exigidas pelo contrato R24.
   const isSaaSCat = cat === "saas" || cat === "internal" || cat === "app" || cat === "marketplace";
-  const globals: Array<{ slug: string; title: string; type: BlueprintPage["type"] }> = [
+  const layerPages: Array<{ slug: string; title: string; type: BlueprintPage["type"] }> = [
     { slug: "", title: "Home", type: "landing" as BlueprintPage["type"] },
     { slug: "planos", title: "Planos", type: "landing" as BlueprintPage["type"] },
     { slug: "signup", title: "Criar conta", type: "auth" as BlueprintPage["type"] },
     { slug: "login", title: "Login", type: "auth" as BlueprintPage["type"] },
     { slug: "recuperar-senha", title: "Recuperar senha", type: "auth" as BlueprintPage["type"] },
-    { slug: "dashboard", title: "Dashboard", type: "dashboard" },
-    { slug: "perfil", title: "Perfil", type: "settings" },
-    { slug: "configuracoes", title: "Configurações", type: "settings" },
   ];
-  // Notificações só existem quando há automações/IA/integrações que as gerem.
-  const mdIntent = buildProjectIntent(spec);
-  if (!mdIntent || mdIntent.automations.length || mdIntent.ai.length || mdIntent.integrations.length) {
-    globals.push({ slug: "notificacoes", title: "Notificações", type: "list" });
-  }
-  for (const g of globals) {
+  for (const g of layerPages) {
     const key = g.slug || "home";
     if (!bySlug.has(key)) {
-      const p: BlueprintPage = { slug: g.slug, title: g.title, type: g.type, module: entities[0], sections: [] };
+      const p: BlueprintPage = {
+        slug: g.slug, title: g.title, type: g.type, module: entities[0], sections: [],
+        meta: { origin: "r24_contract_layer", justification: "camada MARKETING/AUTH obrigatória (R24)" },
+      } as BlueprintPage;
       pages.push(p); bySlug.set(key, p);
     } else {
-      // Normaliza título para o auditor SaaS 3-Layers (R24) sem apagar títulos corretos.
       const existing = bySlug.get(key)!;
       const t = (existing.title || "").toLowerCase();
       const needsAudit =
         (key === "home" && !t.includes("home")) ||
-        (key === "planos" && !t.includes("planos")) ||
         (key === "signup" && !t.includes("criar conta")) ||
-        (key === "login" && !t.includes("login")) ||
-        (key === "dashboard" && !t.includes("dashboard"));
+        (key === "login" && !t.includes("login"));
       if (needsAudit) existing.title = g.title;
     }
+  }
+
+  // PRODUCT LAYER GATE — sem página de produto derivada (manifest ou entidade
+  // real), o pipeline BLOQUEIA. Nenhum fallback é criado.
+  const contractSlugs = new Set(["home", "planos", "signup", "login", "recuperar-senha"]);
+  const productPages = pages.filter((p) => !contractSlugs.has(norm(p.slug) || "home"));
+  if (isSaaSCat && productPages.length === 0) {
+    throw new UiCompositionBlockedError(
+      "MISSING_PRODUCT_LAYER_SOURCE: nenhuma página de PRODUCT derivada do FrontendManifest ou de entidades reais. Fallbacks globais foram removidos — corrija o Documento Mestre / Frontend Engine.",
+    );
   }
 
   // R24 · PRODUCT LAYER — módulos do NicheBlueprint quando spec veio vazio.

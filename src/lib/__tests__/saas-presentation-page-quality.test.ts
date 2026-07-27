@@ -5,7 +5,10 @@ import { auditSaaSPresentationPage } from "../project-saas-presentation-page-aud
 type Sec = { kind: string; title?: string; props?: Record<string, unknown> };
 
 async function landingSections(prompt: string): Promise<Sec[]> {
-  const out = await runSaasPipeline(prompt, {});
+  // Camada PRODUCT precisa de fonte real (entidades) — sem fallback global.
+  const out = await runSaasPipeline(prompt, {
+    entities: [{ name: "clientes", fields: [{ name: "nome", type: "string" }], relations: [] }],
+  } as never);
   const bp = (out.spec as { blueprint?: { pages?: Array<{ slug?: string; sections?: Sec[] }> } }).blueprint;
   const landing = bp?.pages?.find((p) => (p.slug ?? "") === "" || p.slug === "home");
   return (landing?.sections ?? []) as Sec[];

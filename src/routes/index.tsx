@@ -232,7 +232,7 @@ function Landing() {
 
       {/* Mockup grande */}
       <Section className="">
-        <div id="recursos" className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-16 lg:grid-cols-[1fr_1.4fr] lg:py-20">
+        <div id="recursos" className="mx-auto max-w-3xl px-5 py-16 lg:py-20">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Exemplo de interface</p>
             <h2 className="mt-4 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
@@ -250,8 +250,8 @@ function Landing() {
               ))}
             </ul>
           </div>
-          <DashboardMockup />
         </div>
+
       </Section>
 
       {/* Diferenciais */}

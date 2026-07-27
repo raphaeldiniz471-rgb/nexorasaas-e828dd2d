@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Wallet, FolderKanban, Users, Calendar, Settings,
-  Search, Bell, ChevronRight,
+  Search, Bell,
 } from "lucide-react";
 
 /** Moldura padrão de janela de software (mesma linguagem da referência). */
@@ -56,12 +56,6 @@ export function DashboardMockup() {
     { l: "Clientes", v: "1.250", d: "+12,1%" },
     { l: "Projetos", v: "24", d: "+8,1%" },
     { l: "Conversão", v: "18,6%", d: "+6,4%" },
-  ];
-  const rows = [
-    ["Clínica Vet Aurora", "Ativo", "R$ 4.200", "14/05"],
-    ["Studio Bauhaus", "Onboarding", "R$ 2.850", "12/05"],
-    ["LevelUp Fitness", "Ativo", "R$ 6.100", "09/05"],
-    ["Movex Logística", "Proposta", "R$ 9.400", "05/05"],
   ];
   return (
     <WindowFrame title="Nexora — Dashboard">
@@ -120,34 +114,6 @@ export function DashboardMockup() {
                 ))}
               </ul>
             </div>
-          </div>
-          <div className="mt-2 rounded-lg border border-border/60 p-2">
-            <div className="mb-1 flex items-center justify-between text-[10px] text-muted-foreground">
-              <span>Contas ativas</span>
-              <span className="flex items-center gap-1">Ver tudo <ChevronRight className="h-3 w-3" /></span>
-            </div>
-            <table className="w-full text-left text-[9px]">
-              <thead className="text-muted-foreground">
-                <tr>
-                  <th className="py-1 font-normal">Cliente</th>
-                  <th className="py-1 font-normal">Status</th>
-                  <th className="py-1 font-normal">MRR</th>
-                  <th className="py-1 font-normal">Data</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r[0]} className="border-t border-border/40">
-                    <td className="truncate py-1">{r[0]}</td>
-                    <td className="py-1">
-                      <span className="rounded border border-border/60 px-1 py-0.5 text-[8px] text-muted-foreground">{r[1]}</span>
-                    </td>
-                    <td className="py-1">{r[2]}</td>
-                    <td className="py-1 text-muted-foreground">{r[3]}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
         </div>
       </div>

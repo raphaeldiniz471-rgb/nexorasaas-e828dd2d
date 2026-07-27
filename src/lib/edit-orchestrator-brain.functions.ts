@@ -446,10 +446,6 @@ function extractQuoted(prompt: string): string[] {
   return [...prompt.matchAll(/["“'']([^"”'']{2,80})["”'']/g)].map((m) => m[1]);
 }
 
-function detectComponentByHint(page: SnapshotView[number] | undefined, regex: RegExp) {
-  return page?.components.find((c) => regex.test(c.type.toLowerCase()));
-}
-
 function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?: string | null; selectedComponentId?: string | null }): {
   intent: string;
   actions: PlanAction[];

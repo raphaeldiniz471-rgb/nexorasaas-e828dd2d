@@ -1398,8 +1398,23 @@ export async function runSaasPipeline(
     }
   }
 
-  spec = frontendAgent(spec, knowledge);
-  reports.push({ agent: "frontend", ok: true, notes: ["composeUI aplicado (M→A→P) a partir do Blueprint"] });
+  const feStage = frontendAgent(spec, knowledge);
+  if (!feStage.ok) {
+    reports.push({ agent: "frontend", ok: false, notes: [feStage.detail] });
+    return {
+      status: "BLOCK_DELIVERY",
+      errorCode: feStage.code,
+      intent: "saas",
+      strategy,
+      blueprint,
+      spec,
+      reports,
+      gate: { ok: false, errors: [feStage.detail] },
+    };
+  }
+  spec = feStage.spec;
+  reports.push({ agent: "frontend", ok: true, notes: ["estágio oficial de composição aplicado (project-pipeline)"] });
+
 
 
   // BLOCO 2 — FRONTEND_SINGLE_SOURCE_GATE. FrontendManifest é a única fonte

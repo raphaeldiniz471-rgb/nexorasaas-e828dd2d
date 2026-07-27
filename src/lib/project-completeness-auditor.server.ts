@@ -538,15 +538,7 @@ export function auditProjectCompleteness(spec: unknown): CompletenessReport {
   };
 }
 
-/**
- * Auto-reparo determinístico para findings simples:
- *  - injeta empty state em tabelas
- *  - popula tabs vazias com aviso mínimo
- *  - remove marcadores TODO/Stub/Mock triviais em copy
- *  - sincroniza spec.pages ← blueprint.pages quando divergentes
- *
- * Retorna o spec mutado (in-place-safe).
- */
+
 export function autoRepairCompleteness(
   spec: Record<string, unknown>,
   report: CompletenessReport,

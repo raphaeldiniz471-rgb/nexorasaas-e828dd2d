@@ -296,7 +296,7 @@ export function runFunctionalGate(spec: unknown): FunctionalReport {
   };
 }
 
-/** Reparo determinístico de findings funcionais. Espelha auto-repair-engine. */
+
 export function autoRepairFunctional(spec: unknown, report: FunctionalReport): { spec: Record<string, unknown>; fixed: string[] } {
   const out = { ...(spec as Loose) } as Loose;
   const fixed: string[] = [];

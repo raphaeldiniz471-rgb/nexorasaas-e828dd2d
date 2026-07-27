@@ -356,7 +356,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   };
 }
 
-/** Reparos determinísticos aplicáveis aos findings empresariais. */
+
 export function autoRepairEnterprise(
   spec: unknown,
   report: EnterpriseReport,

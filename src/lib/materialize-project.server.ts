@@ -52,25 +52,19 @@ export async function materializeProjectPages(
   const rawPages: ManifestPage[] = Array.isArray(blueprint.pages) ? blueprint.pages : [];
   if (!rawPages.length) return { ok: false, pages: 0, components: 0, reason: "NO_PAGES_IN_MANIFEST" };
 
-  // Normaliza slug (""/index/home/inicio → "home") e garante que exista ao menos
-  // uma landing pública compatível com findSaasLandingPage(). Sem isso, o preview
-  // SaaS cai fora do gate e o header perde os botões "Entrar" / "Criar conta".
-  const LANDING_SLUGS = new Set(["", "home", "index", "inicio", "landing"]);
-  const norm = (s: unknown) => String(s ?? "").trim().toLowerCase().replace(/^\/+|\/+$/g, "");
-  const pages: ManifestPage[] = rawPages.map((p) => {
-    const slug = norm(p?.slug);
-    const isLanding = LANDING_SLUGS.has(slug);
-    return { ...p, slug: isLanding ? "home" : slug, type: isLanding ? "landing" : (p?.type ?? undefined) };
-  });
-
-  // CORREÇÃO 3 — nenhuma landing é criada automaticamente. Sem landing vinda da
-  // cadeia oficial, a materialização é BLOQUEADA.
-  const hasLanding = pages.some(
-    (p) => (p.type ?? "").toLowerCase() === "landing" || LANDING_SLUGS.has(norm(p.slug)),
-  );
+  // PROBLEMA 5 — materialização NÃO decide nada: não reescreve slug, não
+  // reescreve tipo, não infere landing. Apenas persiste o que a cadeia oficial
+  // (UI Composer) produziu. Página sem slug = bloqueio.
+  const pages: ManifestPage[] = rawPages;
+  const missingSlug = pages.some((p) => !String(p?.slug ?? "").trim());
+  if (missingSlug) {
+    return { ok: false, pages: 0, components: 0, reason: "PAGE_SLUG_MISSING" };
+  }
+  const hasLanding = pages.some((p) => (p.type ?? "").toLowerCase() === "landing");
   if (!hasLanding) {
     return { ok: false, pages: 0, components: 0, reason: "LANDING_NOT_GENERATED" };
   }
+
 
   let pageCount = 0;
   let compCount = 0;

@@ -54,6 +54,22 @@ export const Route = createFileRoute("/api/public/system-bundle/$projectId")({
           .maybeSingle();
         if (!spec) return json({ error: "no_spec" }, 404);
 
+        // COMPATIBILIDADE — projetos anteriores à arquitetura de rastreabilidade
+        // têm páginas sem meta.origin/trace/why/evidence. Reconstrói a partir de
+        // fontes documentais reais ANTES do render (nunca relaxa a validação).
+        try {
+          const { migrateLegacyPageMetadata } = await import("@/lib/legacy-page-metadata-migrator.server");
+          const rep = await migrateLegacyPageMetadata(supabaseAdmin as never, params.projectId);
+          if (rep.blocked.length) {
+            return json(
+              { error: "LEGACY_PAGE_METADATA_UNRECOVERABLE", detail: rep.blocked },
+              409,
+            );
+          }
+        } catch (e) {
+          console.warn("[legacy-migrator] falhou:", (e as Error).message);
+        }
+
         const [{ data: entities }, { data: states }, { data: flows }, { data: records }, { data: roles }, { data: permissions }, { data: builderPages }] = await Promise.all([
           supabaseAdmin.from("system_entities").select("*").eq("spec_id", spec.id).order("order_index"),
           supabaseAdmin.from("system_states").select("*").eq("spec_id", spec.id),

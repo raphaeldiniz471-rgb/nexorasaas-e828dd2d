@@ -21,6 +21,7 @@ import {
   deleteSystemRecord,
   revalidateProjectDesign,
 } from "@/lib/system-spec.functions";
+import { migrateLegacyPagesForProject } from "@/lib/legacy-page-metadata.functions";
 import { buildPreviewThemeStyle } from "@/lib/preview-theme-bridge";
 import { SURFACE_FALLBACK, CSS_CHART_PALETTE, onColor, INTERACTIVE, TYPE } from "@/lib/design-system/tokens";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -294,6 +295,7 @@ function SystemRenderEngineInner({
   const upsertRecord = useServerFn(upsertSystemRecord);
   const removeRecord = useServerFn(deleteSystemRecord);
   const revalidateDesign = useServerFn(revalidateProjectDesign);
+  const migrateLegacyPagesFn = useServerFn(migrateLegacyPagesForProject);
 
   const [bundle, setBundle] = useState<Bundle | null>(initialBundle ?? null);
   const [loading, setLoading] = useState(!initialBundle);
@@ -397,6 +399,8 @@ useEffect(() => {
       return;
     }
     try {
+      // COMPATIBILIDADE — reconstrói rastreabilidade de páginas legadas antes do render.
+      try { await migrateLegacyPagesFn({ data: { projectId } }); } catch { /* bloqueio explícito cai no gate abaixo */ }
       const { data: bp } = await supabase
         .from("builder_pages")
         .select("id, slug, title, order_index, meta")

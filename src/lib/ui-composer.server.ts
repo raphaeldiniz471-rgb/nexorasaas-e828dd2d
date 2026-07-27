@@ -143,16 +143,19 @@ function applyNavigationFromManifest(
   }
 
 
-  // Garantia mínima: dashboard e configurações sempre presentes.
-  for (const [slug, meta] of [
-    ["dashboard", { label: "Dashboard", type: "dashboard" as const }],
-    ["configuracoes", { label: "Configurações", type: "settings" as const }],
-  ] as const) {
-    if (!navSlugs.has(slug)) { nav.push({ label: meta.label, route: `/${slug}` }); navSlugs.add(slug); }
-    if (!bySlug.has(slug)) {
-      const synth: BlueprintPage = { slug, title: meta.label, type: meta.type, module: entities[0], sections: [] };
-      pages.push(synth); bySlug.set(slug, synth);
+  // Sem garantias fixas: dashboard/configurações só existem se o
+  // FrontendManifest (sidebar/dashboards) os declarar.
+  for (const d of manifest.dashboards ?? []) {
+    const slugKey = "dashboard";
+    if (!bySlug.has(slugKey)) {
+      const synth: BlueprintPage = {
+        slug: slugKey, title: "Dashboard", type: "dashboard", module: entities[0], sections: [],
+        meta: { origin: "master_document", sourceModule: d.role, trace: { origin: "master_document", sourceModule: d.role } },
+      } as BlueprintPage;
+      pages.push(synth); bySlug.set(slugKey, synth);
     }
+    if (!navSlugs.has(slugKey)) { nav.push({ label: "Dashboard", route: "/dashboard" }); navSlugs.add(slugKey); }
+    break;
   }
 
   // Referências para o compilador não reclamar de vars não usadas em specs sem entidades.

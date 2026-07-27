@@ -31,7 +31,7 @@ function bareAcademiaSpec(): SystemSpec {
 }
 
 describe("ui-composer — SaaS 3-Layers materialization (R24)", () => {
-  it("materializa MARKETING + AUTH + PRODUCT com títulos aceitos pelo auditor", () => {
+  it("materializa MARKETING + AUTH e deriva PRODUCT só de fontes reais", () => {
     const spec = bareAcademiaSpec();
     const pack = detectNiche("Crie um SaaS de academia profissional") ?? undefined;
     const out = composeUI(spec, "saas", pack);
@@ -46,12 +46,13 @@ describe("ui-composer — SaaS 3-Layers materialization (R24)", () => {
     expect(titles.some((t) => t.includes("login"))).toBe(true);
     expect(titles.some((t) => t.includes("criar conta"))).toBe(true);
     expect(titles.some((t) => t.includes("recuperar senha"))).toBe(true);
-    // PRODUCT
-    expect(titles.some((t) => t.includes("dashboard"))).toBe(true);
-    expect(titles.some((t) => t.includes("configurações"))).toBe(true);
+    // PRODUCT: sem FrontendManifest não existe página global fixa.
+    expect(slugs).not.toContain("configuracoes");
+    // PRODUCT derivado de entidades reais.
+    expect(slugs.some((s) => s === "alunos" || s === "treinos")).toBe(true);
 
-    // Rotas canônicas presentes.
-    expect(slugs).toEqual(expect.arrayContaining(["", "planos", "signup", "login", "recuperar-senha", "dashboard"]));
+    // Rotas contratuais presentes.
+    expect(slugs).toEqual(expect.arrayContaining(["", "planos", "signup", "login", "recuperar-senha"]));
 
     // Landing tem as 8 seções obrigatórias.
     const landing = bp.pages.find((p) => p.slug === "" || p.slug === "home") as unknown as { sections: Array<{ kind: string }> };

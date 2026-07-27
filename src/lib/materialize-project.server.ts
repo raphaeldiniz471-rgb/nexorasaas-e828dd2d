@@ -71,9 +71,9 @@ export async function materializeProjectPages(
 
   for (let i = 0; i < pages.length; i++) {
     const p = pages[i] ?? {};
-    const slug = String(p.slug ?? `page-${i}`).slice(0, 120);
-    if (!slug) continue;
-    const title = String(p.title ?? p.slug ?? `Página ${i + 1}`).slice(0, 200);
+    const slug = String(p.slug).slice(0, 120);
+    const title = String(p.title ?? p.slug).slice(0, 200);
+
     const extraMeta = (p.meta && typeof p.meta === "object") ? p.meta : {};
     const meta = { type: p.type ?? null, module: p.module ?? null, ...extraMeta };
 

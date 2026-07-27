@@ -172,6 +172,7 @@ function deepEqual(a: any, b: any): boolean {
 }
 
 type MutationError =
+  | "ARCHITECTURE_EDIT_FORBIDDEN"
   | "COMPONENT_NOT_FOUND"
   | "PAGE_NOT_FOUND"
   | "PERMISSION_DENIED"

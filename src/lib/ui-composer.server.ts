@@ -1136,7 +1136,10 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   // landing pública e entrada de sessão, exigidas pelo contrato R24.
   const isSaaSCat = cat === "saas" || cat === "internal" || cat === "app" || cat === "marketplace";
   const layerPages: Array<{ slug: string; title: string; type: BlueprintPage["type"] }> = [
-    { slug: "", title: "Home", type: "landing" as BlueprintPage["type"] },
+    // slug canônico da landing definido AQUI (autoridade). A materialização
+    // apenas persiste — não reescreve mais slug/tipo.
+    { slug: "home", title: "Home", type: "landing" as BlueprintPage["type"] },
+
     { slug: "planos", title: "Planos", type: "landing" as BlueprintPage["type"] },
     { slug: "signup", title: "Criar conta", type: "auth" as BlueprintPage["type"] },
     { slug: "login", title: "Login", type: "auth" as BlueprintPage["type"] },

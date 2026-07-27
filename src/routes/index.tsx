@@ -7,7 +7,6 @@ import {
 } from "lucide-react";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { LandingLeadForm } from "@/components/landing-lead-form";
-import { DashboardMockup } from "@/components/landing/nexora-mockups";
 
 export const Route = createFileRoute("/")({
   component: Landing,
@@ -166,7 +165,6 @@ function Landing() {
                 ))}
               </ol>
               <div className="flex flex-col justify-center gap-3">
-                <DashboardMockup />
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border/60 bg-background/40 px-3 py-2">
                   <span className="truncate text-[11px] text-muted-foreground">https://app.seusaas.com</span>
                   <span className="flex shrink-0 items-center gap-1.5 text-[11px]">
@@ -174,6 +172,7 @@ function Landing() {
                   </span>
                 </div>
               </div>
+
             </div>
           </div>
         </div>
@@ -232,7 +231,7 @@ function Landing() {
 
       {/* Mockup grande */}
       <Section className="">
-        <div id="recursos" className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-16 lg:grid-cols-[1fr_1.4fr] lg:py-20">
+        <div id="recursos" className="mx-auto max-w-3xl px-5 py-16 lg:py-20">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Exemplo de interface</p>
             <h2 className="mt-4 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
@@ -250,8 +249,8 @@ function Landing() {
               ))}
             </ul>
           </div>
-          <DashboardMockup />
         </div>
+
       </Section>
 
       {/* Diferenciais */}

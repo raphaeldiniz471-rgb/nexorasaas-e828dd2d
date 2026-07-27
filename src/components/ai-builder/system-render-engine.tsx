@@ -373,9 +373,8 @@ useEffect(() => {
         title: String(p.title || meta.title || p.slug || "Página"),
         module: typeof meta.module === "string" ? (meta.module as string) : undefined,
         entity: typeof meta.entity === "string" ? (meta.entity as string) : undefined,
-        // SaaS legado sem meta.type: se o slug é de landing, força "landing" para
-        // manter findSaasLandingPage()/gate público funcionando.
-        type: rawType ?? (isLandingSlug ? "landing" : undefined),
+        // Sem inferência: o tipo vem exclusivamente de meta.type (UI Composer).
+        type: rawType,
         icon: typeof meta.icon === "string" ? (meta.icon as string) : undefined,
         sections: byPage.get(p.id as string) ?? [],
         role: metaRole,
@@ -1124,7 +1123,7 @@ function PublicHeaderCta({
 function SpecDrivenPublicShell({
   projectName, niche, pages, currentPage, setView,
   style, primary, accent, text, textMuted, rendererProps,
-  headerCta, heroCta,
+  headerCta,
 }: {
   projectName: string;
   niche: string;
@@ -1138,7 +1137,6 @@ function SpecDrivenPublicShell({
   textMuted: string;
   rendererProps: Omit<RendererProps, "section">;
   headerCta?: React.ReactNode;
-  heroCta?: React.ReactNode;
 }) {
   const sectionLabels = pages.map((p) => p.title).filter(Boolean);
   return (

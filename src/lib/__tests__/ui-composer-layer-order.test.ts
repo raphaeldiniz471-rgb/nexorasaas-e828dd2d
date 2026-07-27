@@ -15,7 +15,7 @@ describe("composeUI · ordem Landing → Auth → Product", () => {
       intention: { niche: pack?.key ?? null },
       entities: [{ name: "aluno" }],
       blueprint: { pages: [] },
-    frontend: officialFrontendManifest(["/operacoes", "/cadastros"]),
+    frontend: officialFrontendManifest(["/dashboard", "/operacoes"]),
     } as never;
 
     const out = composeUI(spec, "saas", pack ?? undefined) as unknown as {

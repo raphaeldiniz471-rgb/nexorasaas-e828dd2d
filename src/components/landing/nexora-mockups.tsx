@@ -121,34 +121,6 @@ export function DashboardMockup() {
               </ul>
             </div>
           </div>
-          <div className="mt-2 rounded-lg border border-border/60 p-2">
-            <div className="mb-1 flex items-center justify-between text-[10px] text-muted-foreground">
-              <span>Contas ativas</span>
-              <span className="flex items-center gap-1">Ver tudo <ChevronRight className="h-3 w-3" /></span>
-            </div>
-            <table className="w-full text-left text-[9px]">
-              <thead className="text-muted-foreground">
-                <tr>
-                  <th className="py-1 font-normal">Cliente</th>
-                  <th className="py-1 font-normal">Status</th>
-                  <th className="py-1 font-normal">MRR</th>
-                  <th className="py-1 font-normal">Data</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r[0]} className="border-t border-border/40">
-                    <td className="truncate py-1">{r[0]}</td>
-                    <td className="py-1">
-                      <span className="rounded border border-border/60 px-1 py-0.5 text-[8px] text-muted-foreground">{r[1]}</span>
-                    </td>
-                    <td className="py-1">{r[2]}</td>
-                    <td className="py-1 text-muted-foreground">{r[3]}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </div>
       </div>
     </WindowFrame>

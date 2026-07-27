@@ -228,7 +228,7 @@ export function runFunctionalGate(spec: unknown): FunctionalReport {
     if (!rowsProvided) {
       push({ code: FUNCTIONAL_CODES.TABLE_EMPTY_UNEXPECTED, page: s(page.slug),
         message: `Tabela em ${s(page.slug)} sem registros nem seed vinculado.`,
-        suggestion: "Gerar seed determinístico via entity-seed-generator.", autofix: true });
+        suggestion: "Estado vazio deve ser tratado na UI; nenhum dado sintético é gerado.", autofix: false });
     }
     // Ações CRUD esperadas
     const rawActions = [

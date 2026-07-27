@@ -17,6 +17,13 @@ export const listPages = createServerFn({ method: "GET" })
     return rows ?? [];
   });
 
+const architecturalMeta = z.object({
+  origin: z.string().min(1),
+  why: z.string().min(1),
+  evidence: z.array(z.string().min(1)).min(1),
+  trace: z.record(z.string(), z.unknown()),
+}).catchall(z.unknown());
+
 export const upsertPage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
@@ -27,7 +34,7 @@ export const upsertPage = createServerFn({ method: "POST" })
       title: z.string().max(200).optional(),
       status: z.enum(["draft", "published"]).optional(),
       order_index: z.number().int().optional(),
-      meta: z.record(z.string(), z.unknown()).optional(),
+      meta: architecturalMeta,
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -39,7 +46,7 @@ export const upsertPage = createServerFn({ method: "POST" })
       title: data.title ?? null,
       status: data.status ?? "draft",
       order_index: data.order_index ?? 0,
-      meta: (data.meta ?? {}) as never,
+      meta: data.meta as never,
     };
     const { data: out, error } = await context.supabase
       .from("builder_pages")
@@ -49,6 +56,7 @@ export const upsertPage = createServerFn({ method: "POST" })
     if (error) throw error;
     return out;
   });
+
 
 export const deletePage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

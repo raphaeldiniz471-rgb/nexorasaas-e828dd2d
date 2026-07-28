@@ -179,12 +179,16 @@ function buildKpis(moduleName: string): string[] {
   ];
 }
 
-function buildPermissions(moduleName: string, roles: string[]): FeatureModule["permissions"] {
-  const out: FeatureModule["permissions"] = {};
-  const [primary, ...rest] = roles.length ? roles : ["admin"];
-  out[primary] = ["read", "create", "update", "delete"];
-  for (const r of rest) out[r] = ["read", "create", "update"];
-  return out;
+/**
+ * Permissões do módulo — FONTE ÚNICA: Role Module Authority (Documento Mestre).
+ * Só aparecem papéis que realmente possuem o módulo, com verbos reais.
+ * Nunca cria chave vazia, null ou placeholder.
+ */
+function buildPermissions(
+  moduleName: string,
+  access: RoleModuleAccessMap,
+): FeatureModule["permissions"] {
+  return permissionsForModule(access, moduleName);
 }
 
 function buildFlows(moduleName: string, roles: string[]): string[] {

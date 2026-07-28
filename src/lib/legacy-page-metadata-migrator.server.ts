@@ -213,6 +213,7 @@ export async function migrateLegacyPageMetadata(
   };
   report.hasSource = hasDocumentarySource(sources);
 
+  const updates: Array<{ page: LegacyPageRow; meta: Record<string, unknown> }> = [];
   for (const page of pending) {
     const meta = report.hasSource ? rebuildPageMeta(page, sources) : null;
     if (!meta) {
@@ -222,8 +223,23 @@ export async function migrateLegacyPageMetadata(
       });
       continue;
     }
-    await admin.from("builder_pages").update({ meta }).eq("id", page.id);
-    report.migrated.push(page.slug);
+    updates.push({ page, meta });
+  }
+
+  // Projetos legados podem ter centenas de páginas. Persistir uma por vez
+  // excedia o tempo do preview; lotes limitados mantêm baixa pressão no banco.
+  for (let i = 0; i < updates.length; i += 20) {
+    const batch = updates.slice(i, i + 20);
+    const results = await Promise.all(batch.map(({ page, meta }) =>
+      admin.from("builder_pages").update({ meta }).eq("id", page.id),
+    ));
+    for (let j = 0; j < results.length; j += 1) {
+      const error = (results[j] as { error?: { message?: string } | null } | null)?.error;
+      if (error) {
+        throw new Error(`LEGACY_PAGE_METADATA_WRITE_FAILED:${batch[j].page.slug}:${error.message ?? "unknown"}`);
+      }
+      report.migrated.push(batch[j].page.slug);
+    }
   }
   return report;
 }

@@ -67,7 +67,11 @@ export const Route = createFileRoute("/api/public/system-bundle/$projectId")({
             );
           }
         } catch (e) {
-          console.warn("[legacy-migrator] falhou:", (e as Error).message);
+          console.error("[legacy-migrator] falhou:", (e as Error).message);
+          return json(
+            { error: "LEGACY_PAGE_METADATA_MIGRATION_FAILED", detail: (e as Error).message },
+            500,
+          );
         }
 
         const [{ data: entities }, { data: states }, { data: flows }, { data: records }, { data: roles }, { data: permissions }, { data: builderPages }] = await Promise.all([

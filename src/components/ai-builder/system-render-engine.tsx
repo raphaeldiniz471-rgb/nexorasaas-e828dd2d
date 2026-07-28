@@ -400,7 +400,10 @@ useEffect(() => {
     }
     try {
       // COMPATIBILIDADE — reconstrói rastreabilidade de páginas legadas antes do render.
-      try { await migrateLegacyPagesFn({ data: { projectId } }); } catch { /* bloqueio explícito cai no gate abaixo */ }
+      const migration = await migrateLegacyPagesFn({ data: { projectId } });
+      if (migration.blocked.length) {
+        throw new Error(`LEGACY_PAGE_METADATA_UNRECOVERABLE: ${migration.blocked.map((item) => item.slug).join(", ")}`);
+      }
       const { data: bp } = await supabase
         .from("builder_pages")
         .select("id, slug, title, order_index, meta")

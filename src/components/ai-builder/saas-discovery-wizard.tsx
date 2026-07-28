@@ -883,13 +883,14 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
 
 
         <div className="mt-5 flex items-center justify-between gap-2">
-          <Button variant="ghost" size="sm" onClick={goBack} disabled={loading || (step === 0 && !showSummary)}>
+          <Button variant="ghost" size="sm" onClick={goBack} disabled={loading || noQuestionsNeeded || (step === 0 && !showSummary)}>
             <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
           </Button>
-          {!showSummary ? (
+          {!showSummary && current ? (
             <Button size="sm" onClick={goNext} disabled={!current.valid(answers) || loading}>
               Avançar <ArrowRight className="h-4 w-4 ml-1" />
             </Button>
+
           ) : (
             <Button size="sm" onClick={confirm} disabled={loading}>
               {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Check className="h-4 w-4 mr-1" />}

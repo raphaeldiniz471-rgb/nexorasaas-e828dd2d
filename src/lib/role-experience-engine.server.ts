@@ -154,6 +154,8 @@ function buildForRole(
   seed: number,
 ): RoleExperienceManifest {
   const roleSlug = slug(role) || "role";
+  const authority = classifyRole(role).authority;
+  const homeSpec = ROLE_HOME_BY_AUTHORITY[authority];
   const modsForRole = features.modules.filter((m) => roleHasModule(m, role));
 
   const layoutPool = ["sidebar-fixed", "sidebar-collapsible", "command-center", "split-view", "hero-metrics", "kanban-first", "analytics-first", "timeline"];
@@ -165,6 +167,7 @@ function buildForRole(
   const widgets: RoleExperienceManifest["widgets"] = [];
   const kpis: RoleExperienceManifest["kpis"] = [];
   const quickActions: RoleExperienceManifest["quickActions"] = [];
+  const cards: RoleExperienceManifest["cards"] = [];
   const shortcuts: RoleExperienceManifest["shortcuts"] = [];
   const flows: RoleExperienceManifest["flows"] = [];
   const emptyStates: RoleExperienceManifest["emptyStates"] = [];
@@ -176,17 +179,44 @@ function buildForRole(
   const dashboardAlerts: FrontendDashboardManifest["alerts"] = [];
   const dashboardIndicators: FrontendDashboardManifest["indicators"] = [];
   const dashboardQuickActions = new Set<string>();
+  /** Capacidades agregadas do perfil (união dos verbos por módulo). */
+  const roleCaps = new Set<ExperienceVerb>();
+
+  // Home interna exclusiva do perfil (nunca reutilizada entre perfis).
+  const home: RoleExperienceManifest["home"] = {
+    route: `/${roleSlug}/${homeSpec.slug}`,
+    title: `${homeSpec.title} — ${role}`,
+    intent: homeSpec.intent,
+    ...trace({
+      origin: "role_experience_engine",
+      justification: `Home interna de autoridade "${authority}" exclusiva do perfil ${role}: ${homeSpec.intent}`,
+      traceability: ["master_document.users.profiles", `role=${role}`, `authority=${authority}`],
+    }),
+  };
 
   navigation.push({
-    label: `Painel do ${role}`,
-    route: `/${roleSlug}/dashboard`,
+    label: home.title,
+    route: home.route,
     icon: "layout-dashboard",
     ...trace({
       origin: "role_experience_engine",
-      justification: `Ponto de entrada exclusivo do perfil ${role}.`,
-      traceability: ["master_document.users.profiles", `role=${role}`],
+      justification: `Ponto de entrada exclusivo do perfil ${role} (${homeSpec.title}).`,
+      traceability: ["master_document.users.profiles", `role=${role}`, `authority=${authority}`],
     }),
   });
+
+  pages.push({
+    route: home.route,
+    title: home.title,
+    kind: "view",
+    component: `Home${homeSpec.title.replace(/[^A-Za-zÀ-ú]/g, "")}`,
+    ...trace({
+      origin: "role_experience_engine",
+      justification: home.justification,
+      traceability: home.traceability,
+    }),
+  });
+
 
   for (const mod of modsForRole) {
     const perms = permsForRole(mod, role);

@@ -4,7 +4,7 @@ import { buildRoleExperienceManifests, auditRoleExperienceManifests } from "@/li
 import { auditRoleExperienceContentIsolation } from "@/lib/role-experience-content-isolation-audit.server";
 import { auditRoleExperienceDifferences } from "@/lib/role-experience-difference-audit.server";
 import { resolveRoleModuleAccess } from "@/lib/role-module-authority.server";
-import { buildProjectArchitecture } from "@/lib/project-architect-brain.server";
+import { buildArchitectureFromMaster } from "@/lib/project-architect-brain.server";
 import { buildFrontendManifest } from "@/lib/frontend-engine.server";
 
 it("pipeline role experience", () => {
@@ -16,7 +16,7 @@ it("pipeline role experience", () => {
     features: { modules: MODULES, custom: null },
     business: { rules: [], automations: [] }, integrations: { list: [] }, ai: { features: [] },
   };
-  const arch = buildProjectArchitecture(md);
+  const arch = buildArchitectureFromMaster(md);
   const fe0 = buildFeatureModules(md, arch);
   const fm = buildFrontendManifest(md, arch, fe0, null as any);
   const res = buildRoleExperienceManifests(md, fe0, null, fm);

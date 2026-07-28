@@ -651,6 +651,7 @@ export function BuilderPage() {
   const html = detail.data?.current?.html ?? "";
   const hasSystemSpec = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
   const hasContent = !!html || hasSystemSpec;
+  hasContentRef.current = hasContent;
   const _sreCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
   useEffect(() => {
     if (typeof window !== "undefined") (window as unknown as { __nx_activeId?: string | null }).__nx_activeId = activeId;

@@ -18,6 +18,11 @@ import {
   getAiFeatures,
   getRoles,
 } from "./master-document-accessors";
+import {
+  resolveRoleModuleAccess,
+  permissionsForModule,
+  type RoleModuleAccessMap,
+} from "./role-module-authority.server";
 
 const slugify = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -63,7 +68,7 @@ export type FeatureModule = {
   /** 6 — KPIs */
   kpis: string[];
   /** 7 — Permissões */
-  permissions: Record<string, Array<"read" | "create" | "update" | "delete">>;
+  permissions: Record<string, Array<"read" | "create" | "update" | "delete" | "approve">>;
   /** 8 — Fluxos */
   flows: string[];         // narrativa dos fluxos ponta-a-ponta
   /** 9 — IA (se aplicável) */
@@ -179,12 +184,16 @@ function buildKpis(moduleName: string): string[] {
   ];
 }
 
-function buildPermissions(moduleName: string, roles: string[]): FeatureModule["permissions"] {
-  const out: FeatureModule["permissions"] = {};
-  const [primary, ...rest] = roles.length ? roles : ["admin"];
-  out[primary] = ["read", "create", "update", "delete"];
-  for (const r of rest) out[r] = ["read", "create", "update"];
-  return out;
+/**
+ * Permissões do módulo — FONTE ÚNICA: Role Module Authority (Documento Mestre).
+ * Só aparecem papéis que realmente possuem o módulo, com verbos reais.
+ * Nunca cria chave vazia, null ou placeholder.
+ */
+function buildPermissions(
+  moduleName: string,
+  access: RoleModuleAccessMap,
+): FeatureModule["permissions"] {
+  return permissionsForModule(access, moduleName);
 }
 
 function buildFlows(moduleName: string, roles: string[]): string[] {
@@ -249,23 +258,27 @@ export function buildFeatureModules(
   const integrations = getIntegrations(md);
   const automations = getAutomations(md);
   const aiFeatures = getAiFeatures(md);
+  // Fonte única de permissões: Documento Mestre via Role Module Authority.
+  const access = resolveRoleModuleAccess(md, arch.modules);
 
   const modules: FeatureModule[] = arch.modules.map((m) => {
     const entity = entityForModule(arch, m);
     const apis = routesForModule(arch, m);
+    const permissions = buildPermissions(m, access);
+    const modRoles = Object.keys(permissions);
     return {
       id: slugify(m),
       name: m,
       origin: "master_document",
-      database: buildDatabase(m, entity, roles),
+      database: buildDatabase(m, entity, modRoles.length ? modRoles : roles),
       backend: buildBackend(m),
       frontend: buildFrontend(m),
       apis,
       dashboard: buildDashboard(m),
       kpis: buildKpis(m),
-      permissions: buildPermissions(m, roles),
+      permissions,
       flows: [
-        ...buildFlows(m, roles),
+        ...buildFlows(m, modRoles),
         ...automations.filter((a) => a.toLowerCase().includes(m.toLowerCase())),
       ],
       ai: buildAi(m, aiFeatures),

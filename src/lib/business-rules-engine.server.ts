@@ -36,7 +36,7 @@ export type BusinessManifest = {
   validations: string[];
   dependencies: string[];        // outros módulos dos quais depende
   automations: string[];
-  permissions: Record<string, Array<"read" | "create" | "update" | "delete">>;
+  permissions: Record<string, Array<"read" | "create" | "update" | "delete" | "approve">>;
   integrations: string[];
   kpis: string[];
   origin: "master_document";
@@ -335,7 +335,7 @@ export function buildBusinessManifests(
   const mdAutos = getAutomations(md);
   const mdIntegrations = getIntegrations(md);
   const mdAi = getAiFeatures(md);
-  const roles = getRoles(md).length ? getRoles(md) : arch.roles;
+  
 
   const manifests: BusinessManifest[] = featureEngine.modules.map((mod) => {
     const nicheRule = pack?.moduleRules.find((r) => r.when.test(mod.name));
@@ -352,9 +352,12 @@ export function buildBusinessManifests(
       if (hasField(mod, "owner_id")) rules.push(`Cada registro de ${mod.name} pertence a um único dono (owner_id).`);
     }
 
-    const permissions: BusinessManifest["permissions"] = { ...mod.permissions };
-    // garante que todos os roles do MD estejam presentes (mesmo sem permissão explícita)
-    for (const r of roles) if (!permissions[r]) permissions[r] = ["read"];
+    // Fonte única: permissões vêm do Role Module Authority (via Feature Engine).
+    // Nunca criar permissão fantasma para papéis sem acesso ao módulo.
+    const permissions: BusinessManifest["permissions"] = {};
+    for (const [r, list] of Object.entries(mod.permissions)) {
+      if (Array.isArray(list) && list.length) permissions[r] = list.slice();
+    }
 
     const integrations = Array.from(
       new Set([...(mod.integrations ?? []), ...mdIntegrations.filter((i) =>

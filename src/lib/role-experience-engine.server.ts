@@ -29,6 +29,7 @@ import {
   type DashboardIntelligence,
 } from "./dashboard-intelligence.server";
 import { getRoles, getName, getNiche } from "./master-document-accessors";
+import { classifyRole } from "./role-module-authority.server";
 
 // ─── Tipos ──────────────────────────────────────────────────────────────
 export type RoleExperienceTrace = {
@@ -98,8 +99,22 @@ function trace(input: Partial<RoleExperienceTrace> & { origin: string; justifica
   };
 }
 
+/** Permissões reais do perfil no módulo (case-insensitive, sem fantasmas). */
+function permsForRole(mod: FeatureModule, role: string): string[] {
+  const key = Object.keys(mod.permissions).find((r) => r.toLowerCase() === role.toLowerCase());
+  if (!key) return [];
+  const list = mod.permissions[key];
+  return Array.isArray(list) ? list.filter((p) => typeof p === "string" && p.trim().length > 0) : [];
+}
+
+/**
+ * Só há acesso quando existe o módulo, existe a lista de permissões,
+ * ela não está vazia e contém ao menos uma permissão válida.
+ */
+const VALID_PERMS = new Set(["read", "create", "update", "delete", "approve"]);
 function roleHasModule(mod: FeatureModule, role: string): boolean {
-  return Object.keys(mod.permissions).some((r) => r.toLowerCase() === role.toLowerCase());
+  const perms = permsForRole(mod, role);
+  return perms.length > 0 && perms.some((p) => VALID_PERMS.has(p));
 }
 
 // ─── Builder individual por perfil ──────────────────────────────────────
@@ -137,7 +152,7 @@ function buildForRole(
   const dashboardQuickActions = new Set<string>();
 
   navigation.push({
-    label: "Painel",
+    label: `Painel do ${role}`,
     route: `/${roleSlug}/dashboard`,
     icon: "layout-dashboard",
     ...trace({
@@ -148,7 +163,7 @@ function buildForRole(
   });
 
   for (const mod of modsForRole) {
-    const perms = mod.permissions[role] || mod.permissions[Object.keys(mod.permissions).find((k) => k.toLowerCase() === role.toLowerCase()) ?? ""] || [];
+    const perms = permsForRole(mod, role);
     const di = intelById[mod.id];
     const manifest: BusinessManifest | undefined = business?.manifests.find((m) => m.moduleId === mod.id);
     const modTrace: RoleExperienceTrace = trace({
@@ -440,7 +455,10 @@ export function buildRoleExperienceManifests(
   const declared = getRoles(md).filter((r) => r && r.trim().length > 0);
   if (!declared.length) return [];
   // C1.3 — perfis-base de identidade SaaS sempre materializados (owner/admin).
-  const SAAS_BASE_ROLES = ["owner", "admin"];
+  // Perfis-base só são materializados quando NENHUM perfil declarado já
+  // exerce essa autoridade — evita duplicar experiências equivalentes.
+  const hasGovernance = declared.some((r) => classifyRole(r).authority === "governance");
+  const SAAS_BASE_ROLES = hasGovernance ? [] : ["owner", "admin"];
   const roles = [
     ...declared,
     ...SAAS_BASE_ROLES.filter((b) => !declared.some((r) => r.trim().toLowerCase() === b)),

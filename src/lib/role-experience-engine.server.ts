@@ -29,7 +29,21 @@ import {
   type DashboardIntelligence,
 } from "./dashboard-intelligence.server";
 import { getRoles, getName, getNiche } from "./master-document-accessors";
-import { classifyRole } from "./role-module-authority.server";
+import { classifyRole, type CrudPermission } from "./role-module-authority.server";
+import {
+  deriveCapabilities,
+  quickActionsForModule,
+  classifyQuickAction,
+  classifyKpi,
+  kpiAllowed,
+  widgetAllowed,
+  navIntentLabel,
+  dominantVerb,
+  hasAll,
+  ROLE_HOME_BY_AUTHORITY,
+  type ExperienceVerb,
+  type QuickActionCategory,
+} from "./role-capability-matrix.server";
 
 // ─── Tipos ──────────────────────────────────────────────────────────────
 export type RoleExperienceTrace = {

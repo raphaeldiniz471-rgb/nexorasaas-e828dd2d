@@ -421,9 +421,14 @@ export async function requireReadyMasterDocument(
   const row = await loadMasterDocument(admin, projectId);
   if (!row) throw new Error("MASTER_DOCUMENT_MISSING");
   if (row.status === "invalid") throw new Error("MASTER_DOCUMENT_INVALID");
-  // Verifica integridade
+  // Verifica integridade (checksum canônico)
   const check = computeChecksum(row.document);
-  if (check !== row.checksum) throw new Error("MASTER_DOCUMENT_CORRUPTED");
+  if (check !== row.checksum) {
+    // Compatibilidade: linhas gravadas com o algoritmo legado (JSON.stringify).
+    const legacy = createHash("sha256").update(JSON.stringify(row.document)).digest("hex");
+    if (legacy !== row.checksum) throw new Error("MASTER_DOCUMENT_CORRUPTED");
+    await admin.from("project_master_documents").update({ checksum: check }).eq("id", row.id);
+  }
   return { id: row.id, version: row.version, document: row.document };
 }
 

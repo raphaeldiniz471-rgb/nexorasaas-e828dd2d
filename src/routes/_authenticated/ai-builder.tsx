@@ -1752,6 +1752,12 @@ export function BuilderPage() {
           </button>
         </div>
       )}
+      <BuildCinematic
+        open={buildOpen}
+        step={buildStep}
+        error={buildError}
+        onExit={() => { setBuildOpen(false); setBuildStep(0); }}
+      />
       {inferPipelineCategory(wizardPrompt) === "saas" ? (
         <SaasDiscoveryWizard
           open={wizardOpen}

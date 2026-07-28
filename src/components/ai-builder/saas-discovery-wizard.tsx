@@ -707,19 +707,45 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
   const [answers, setAnswers] = useState<Answers>(EMPTY);
   const [step, setStep] = useState(0);
   const [showSummary, setShowSummary] = useState(false);
+  // Origem de cada campo: "Prompt Inicial" x "Entrevista"
+  const [origins, setOrigins] = useState<Record<string, FieldOrigin>>({});
+  // Etapas já respondidas pelo prompt inicial (congeladas na abertura)
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [replacements, setReplacements] = useState<string[]>([]);
 
-  // autosave
+  // autosave + aproveitamento do prompt inicial
   useEffect(() => {
     if (!open) return;
+    let base: Answers = EMPTY;
+    let savedStep = 0;
     try {
       const raw = localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed?.answers) setAnswers({ ...EMPTY, ...parsed.answers });
-        if (typeof parsed?.step === "number") setStep(parsed.step);
+        if (parsed?.answers) base = { ...EMPTY, ...parsed.answers };
+        if (typeof parsed?.step === "number") savedStep = parsed.step;
       }
     } catch {}
-  }, [open, storageKey]);
+
+    const { patch, origins: promptOrigins } = extractAnswersFromPrompt(prompt ?? "");
+    const merged: Answers = { ...base };
+    for (const [k, v] of Object.entries(patch)) {
+      const curr = (base as unknown as Record<string, unknown>)[k];
+      const empty =
+        curr === "" || curr === null || curr === undefined || (Array.isArray(curr) && curr.length === 0) ||
+        (typeof curr === "object" && !Array.isArray(curr) && Object.keys(curr as object).length === 0);
+      if (empty) (merged as unknown as Record<string, unknown>)[k] = v;
+    }
+    setAnswers(merged);
+    setOrigins(promptOrigins);
+    setReplacements([]);
+
+    // Perguntar somente o que falta: etapas já satisfeitas pelo prompt saem do fluxo.
+    const covered = buildVisibleSteps(merged).filter((s) => s.valid(merged)).map((s) => s.id);
+    setSkipped(covered);
+    setStep(savedStep);
+    setShowSummary(false);
+  }, [open, storageKey, prompt]);
 
   useEffect(() => {
     if (!open) return;
@@ -728,25 +754,50 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
     } catch {}
   }, [answers, step, open, storageKey]);
 
-  const visible = useMemo(() => buildVisibleSteps(answers), [answers]);
+  const allSteps = useMemo(() => buildVisibleSteps(answers), [answers]);
+  const visible = useMemo(() => {
+    const pending = allSteps.filter((s) => !skipped.includes(s.id));
+    return pending;
+  }, [allSteps, skipped]);
   const total = visible.length;
-  const current = visible[Math.min(step, total - 1)];
-  const progress = Math.round(((step + (showSummary ? 1 : 0)) / (total + 1)) * 100);
+  const prefilledCount = allSteps.length - total;
+  const noQuestionsNeeded = total === 0;
+  const current = visible[Math.min(step, Math.max(total - 1, 0))];
+  const progress = noQuestionsNeeded
+    ? 100
+    : Math.round(((step + (showSummary ? 1 : 0)) / (total + 1)) * 100);
 
-  const set = (patch: Partial<Answers>) => setAnswers((a) => ({ ...a, ...patch }));
+  useEffect(() => {
+    if (open && noQuestionsNeeded) setShowSummary(true);
+  }, [open, noQuestionsNeeded]);
+
+  // Informação mais recente prevalece: edição do usuário substitui o prompt.
+  const set = (patch: Partial<Answers>) => {
+    setAnswers((a) => ({ ...a, ...patch }));
+    setOrigins((o) => {
+      const next = { ...o };
+      const subs: string[] = [];
+      for (const k of Object.keys(patch)) {
+        if (next[k] === "prompt") subs.push(k);
+        next[k] = "user";
+      }
+      if (subs.length) setReplacements((r) => Array.from(new Set([...r, ...subs])));
+      return next;
+    });
+  };
 
   const goNext = () => {
-    if (!current.valid(answers)) return;
+    if (!current || !current.valid(answers)) return;
     if (step < total - 1) setStep(step + 1);
     else setShowSummary(true);
   };
   const goBack = () => {
-    if (showSummary) setShowSummary(false);
+    if (showSummary) { if (!noQuestionsNeeded) setShowSummary(false); }
     else if (step > 0) setStep(step - 1);
   };
 
   const confirm = () => {
-    const briefing = buildDiscoveryBriefing(answers);
+    const briefing = `${buildDiscoveryBriefing(answers)}${buildOriginBlock(origins, replacements)}`;
     const snapshot = { ...answers };
     try { localStorage.removeItem(storageKey); } catch {}
     onFinish(briefing, snapshot);
@@ -756,6 +807,7 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
   };
 
   const summary = useMemo(() => buildDiscoveryBriefing(answers), [answers]);
+
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o && !loading) onClose(); }}>

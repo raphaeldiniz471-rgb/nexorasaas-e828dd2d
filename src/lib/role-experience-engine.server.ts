@@ -98,8 +98,22 @@ function trace(input: Partial<RoleExperienceTrace> & { origin: string; justifica
   };
 }
 
+/** Permissões reais do perfil no módulo (case-insensitive, sem fantasmas). */
+function permsForRole(mod: FeatureModule, role: string): string[] {
+  const key = Object.keys(mod.permissions).find((r) => r.toLowerCase() === role.toLowerCase());
+  if (!key) return [];
+  const list = mod.permissions[key];
+  return Array.isArray(list) ? list.filter((p) => typeof p === "string" && p.trim().length > 0) : [];
+}
+
+/**
+ * Só há acesso quando existe o módulo, existe a lista de permissões,
+ * ela não está vazia e contém ao menos uma permissão válida.
+ */
+const VALID_PERMS = new Set(["read", "create", "update", "delete", "approve"]);
 function roleHasModule(mod: FeatureModule, role: string): boolean {
-  return Object.keys(mod.permissions).some((r) => r.toLowerCase() === role.toLowerCase());
+  const perms = permsForRole(mod, role);
+  return perms.length > 0 && perms.some((p) => VALID_PERMS.has(p));
 }
 
 // ─── Builder individual por perfil ──────────────────────────────────────

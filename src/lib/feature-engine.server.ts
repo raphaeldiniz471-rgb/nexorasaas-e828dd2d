@@ -63,7 +63,7 @@ export type FeatureModule = {
   /** 6 — KPIs */
   kpis: string[];
   /** 7 — Permissões */
-  permissions: Record<string, Array<"read" | "create" | "update" | "delete">>;
+  permissions: Record<string, Array<"read" | "create" | "update" | "delete" | "approve">>;
   /** 8 — Fluxos */
   flows: string[];         // narrativa dos fluxos ponta-a-ponta
   /** 9 — IA (se aplicável) */

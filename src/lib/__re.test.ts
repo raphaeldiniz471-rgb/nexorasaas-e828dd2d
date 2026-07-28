@@ -14,7 +14,9 @@ it("pipeline role experience", () => {
     identity: { name: "Academia Alpha", niche: "academia", description: "gestão de academia" },
     users: { profiles, permissions: Object.fromEntries(profiles.map(p=>[p, p==="Aluno"?["Visualizar"]:["Visualizar","Cadastrar","Editar"]])), logins: [], loginFeatures: [], authByRole: {} },
     features: { modules: MODULES, custom: null },
-    business: { rules: [], automations: [] }, integrations: { list: [] }, ai: { features: [] },
+    dashboards: [], integrations: [], rules: { automations: [], ai: [], list: [] },
+    branding: { styles: [], palette: "", typography: "" },
+    landing: { enabled: true, pages: [], elements: [] },
   };
   const arch = buildArchitectureFromMaster(md);
   const fe0 = buildFeatureModules(md, arch);

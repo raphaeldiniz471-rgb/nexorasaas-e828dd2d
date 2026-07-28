@@ -10,6 +10,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
+import { extractAnswersFromPrompt, ORIGIN_LABEL, type FieldOrigin } from "@/lib/prompt-prefill";
+
+/** Bloco de rastreabilidade: quais campos vieram do Prompt Inicial. */
+function buildOriginBlock(origins: Record<string, FieldOrigin>, replaced: string[]): string {
+  const fromPrompt = Object.entries(origins).filter(([, v]) => v === "prompt").map(([k]) => k);
+  if (!fromPrompt.length && !replaced.length) return "";
+  const lines = ["\n===== ORIGEM DAS INFORMAÇÕES ====="];
+  if (fromPrompt.length) lines.push(`- ${ORIGIN_LABEL.prompt}: ${fromPrompt.join(", ")}`);
+  if (replaced.length) lines.push(`- Substituídos na entrevista (prevalece o mais recente): ${replaced.join(", ")}`);
+  lines.push("===== FIM DA ORIGEM =====\n");
+  return lines.join("\n");
+}
 
 // ---------------------------------------------------------------------------
 // Tipos

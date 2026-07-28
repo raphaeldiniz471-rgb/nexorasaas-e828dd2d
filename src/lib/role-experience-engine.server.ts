@@ -29,7 +29,21 @@ import {
   type DashboardIntelligence,
 } from "./dashboard-intelligence.server";
 import { getRoles, getName, getNiche } from "./master-document-accessors";
-import { classifyRole } from "./role-module-authority.server";
+import { classifyRole, type CrudPermission } from "./role-module-authority.server";
+import {
+  deriveCapabilities,
+  quickActionsForModule,
+  classifyQuickAction,
+  classifyKpi,
+  kpiAllowed,
+  widgetAllowed,
+  navIntentLabel,
+  dominantVerb,
+  hasAll,
+  ROLE_HOME_BY_AUTHORITY,
+  type ExperienceVerb,
+  type QuickActionCategory,
+} from "./role-capability-matrix.server";
 
 // ─── Tipos ──────────────────────────────────────────────────────────────
 export type RoleExperienceTrace = {
@@ -54,7 +68,18 @@ export type RoleExperienceManifest = {
   pages: RoleExperienceItem<{ route: string; title: string; kind: FrontendScreen["kind"]; component: string }>[];
   kpis: RoleExperienceItem<{ label: string; source: string; severity?: string }>[];
   widgets: RoleExperienceItem<{ kind: string; source: string; label?: string; span: number }>[];
-  quickActions: RoleExperienceItem<{ label: string }>[];
+  quickActions: RoleExperienceItem<{ label: string; category: QuickActionCategory; requiredVerbs: ExperienceVerb[] }>[];
+  /** Cards do dashboard com permissão mínima, público, objetivo e prioridade. */
+  cards: RoleExperienceItem<{
+    id: string;
+    title: string;
+    objective: string;
+    audience: string;
+    priority: number;
+    requiredVerbs: ExperienceVerb[];
+  }>[];
+  /** Home interna exclusiva do perfil. */
+  home: RoleExperienceItem<{ route: string; title: string; intent: string }>;
   shortcuts: RoleExperienceItem<{ route: string }>[];
   flows: RoleExperienceItem<{ name: string; steps: string[] }>[];
   onboarding: RoleExperienceItem<{ steps: string[] }>;
@@ -64,6 +89,7 @@ export type RoleExperienceManifest = {
   journey: RoleExperienceItem<{ step: string }>[];
   layout: RoleExperienceItem<{ shell: string; density: string }>;
 };
+
 
 export type RoleExperienceAudit = {
   ok: boolean;
@@ -128,6 +154,8 @@ function buildForRole(
   seed: number,
 ): RoleExperienceManifest {
   const roleSlug = slug(role) || "role";
+  const authority = classifyRole(role).authority;
+  const homeSpec = ROLE_HOME_BY_AUTHORITY[authority];
   const modsForRole = features.modules.filter((m) => roleHasModule(m, role));
 
   const layoutPool = ["sidebar-fixed", "sidebar-collapsible", "command-center", "split-view", "hero-metrics", "kanban-first", "analytics-first", "timeline"];
@@ -139,6 +167,7 @@ function buildForRole(
   const widgets: RoleExperienceManifest["widgets"] = [];
   const kpis: RoleExperienceManifest["kpis"] = [];
   const quickActions: RoleExperienceManifest["quickActions"] = [];
+  const cards: RoleExperienceManifest["cards"] = [];
   const shortcuts: RoleExperienceManifest["shortcuts"] = [];
   const flows: RoleExperienceManifest["flows"] = [];
   const emptyStates: RoleExperienceManifest["emptyStates"] = [];
@@ -150,49 +179,104 @@ function buildForRole(
   const dashboardAlerts: FrontendDashboardManifest["alerts"] = [];
   const dashboardIndicators: FrontendDashboardManifest["indicators"] = [];
   const dashboardQuickActions = new Set<string>();
+  /** Capacidades agregadas do perfil (união dos verbos por módulo). */
+  const roleCaps = new Set<ExperienceVerb>();
+
+  // Home interna exclusiva do perfil (nunca reutilizada entre perfis).
+  const home: RoleExperienceManifest["home"] = {
+    route: `/${roleSlug}/${homeSpec.slug}`,
+    title: `${homeSpec.title} — ${role}`,
+    intent: homeSpec.intent,
+    ...trace({
+      origin: "role_experience_engine",
+      justification: `Home interna de autoridade "${authority}" exclusiva do perfil ${role}: ${homeSpec.intent}`,
+      traceability: ["master_document.users.profiles", `role=${role}`, `authority=${authority}`],
+    }),
+  };
 
   navigation.push({
-    label: `Painel do ${role}`,
-    route: `/${roleSlug}/dashboard`,
+    label: home.title,
+    route: home.route,
     icon: "layout-dashboard",
     ...trace({
       origin: "role_experience_engine",
-      justification: `Ponto de entrada exclusivo do perfil ${role}.`,
-      traceability: ["master_document.users.profiles", `role=${role}`],
+      justification: `Ponto de entrada exclusivo do perfil ${role} (${homeSpec.title}).`,
+      traceability: ["master_document.users.profiles", `role=${role}`, `authority=${authority}`],
     }),
   });
 
+  pages.push({
+    route: home.route,
+    title: home.title,
+    kind: "view",
+    component: `Home${homeSpec.title.replace(/[^A-Za-zÀ-ú]/g, "")}`,
+    ...trace({
+      origin: "role_experience_engine",
+      justification: home.justification,
+      traceability: home.traceability,
+    }),
+  });
+
+
   for (const mod of modsForRole) {
-    const perms = permsForRole(mod, role);
+    const perms = permsForRole(mod, role) as CrudPermission[];
+    const caps = deriveCapabilities(perms, authority);
+    for (const c of caps) roleCaps.add(c);
+    const verbs = Array.from(caps).sort();
     const di = intelById[mod.id];
     const manifest: BusinessManifest | undefined = business?.manifests.find((m) => m.moduleId === mod.id);
     const modTrace: RoleExperienceTrace = trace({
       origin: "feature_engine",
-      justification: `Módulo "${mod.name}" declarado para o perfil ${role}.`,
+      justification: `Módulo "${mod.name}" liberado a ${role} com os verbos ${verbs.join(", ")}.`,
       sourceModule: mod.id,
       sourceFeature: mod.name,
-      traceability: [`master_document.features.modules[${mod.name}]`, `permissions.${role}=${perms.join("|")}`],
+      traceability: [
+        `master_document.features.modules[${mod.name}]`,
+        `permissions.${role}=${perms.join("|")}`,
+        `verbs=${verbs.join("|")}`,
+      ],
     });
 
-    // Navegação exclusiva por perfil (rota namespaced).
+    // Navegação orientada ao verbo dominante (nunca só ao módulo).
     navigation.push({
-      label: mod.name,
+      label: navIntentLabel(mod.name, caps),
       route: `/${roleSlug}/${mod.id}`,
       icon: "circle-dot",
-      ...modTrace,
-    });
-
-    // Menus agrupam telas do módulo para o perfil.
-    const scopedScreens = fe.screens
-      .filter((s) => s.origin === mod.name && s.visibleTo.some((v) => v.toLowerCase() === role.toLowerCase()));
-    menus.push({
-      group: mod.name,
-      items: scopedScreens.map((s) => s.title),
       ...trace({
         ...modTrace,
-        justification: `Menu do módulo "${mod.name}" para ${role} (${scopedScreens.length} tela(s) visível(is)).`,
+        justification: `Navegação de ${mod.name} para ${role} derivada do verbo dominante "${dominantVerb(caps)}".`,
       }),
     });
+
+    // Telas do módulo filtradas pelos verbos reais do perfil.
+    const screenVerbs: Record<string, ExperienceVerb[]> = {
+      create: ["create"],
+      edit: ["update"],
+      audit: ["manage"],
+      export: ["export"],
+      import: ["import"],
+      history: ["read"],
+      detail: ["read"],
+      list: ["read"],
+      filter: ["read"],
+      view: ["read"],
+    };
+    const scopedScreens = fe.screens.filter(
+      (s) =>
+        s.origin === mod.name &&
+        s.visibleTo.some((v) => v.toLowerCase() === role.toLowerCase()) &&
+        hasAll(caps, screenVerbs[s.kind] ?? ["read"]),
+    );
+    if (scopedScreens.length) {
+      menus.push({
+        group: `${navIntentLabel(mod.name, caps)}`,
+        items: scopedScreens.map((s) => s.title),
+        ...trace({
+          ...modTrace,
+          justification: `Menu de ${mod.name} para ${role} com ${scopedScreens.length} tela(s) compatível(is) com os verbos ${verbs.join(", ")}.`,
+        }),
+      });
+    }
 
     // Páginas próprias (não reaproveitar screens de outro role).
     for (const s of scopedScreens) {
@@ -203,44 +287,41 @@ function buildForRole(
         component: s.component,
         ...trace({
           ...modTrace,
-          justification: `Tela "${s.title}" (${s.kind}) do módulo ${mod.name} para ${role}.`,
+          justification: `Tela "${s.title}" (${s.kind}) de ${mod.name} habilitada para ${role} pelos verbos ${(screenVerbs[s.kind] ?? ["read"]).join(", ")}.`,
         }),
       });
     }
 
-    // KPIs — apenas os do módulo permitido ao perfil.
+    // KPIs — somente os relevantes aos verbos do perfil.
     if (di) {
       for (const k of di.kpis) {
-        kpis.push({
-          label: k.label,
-          source: k.source,
-          ...trace({
-            origin: k.businessRule ? "business_rules" : "feature_engine",
-            justification: k.justification,
-            sourceModule: mod.id,
-            sourceRule: k.businessRule,
-            sourceFeature: mod.name,
-            traceability: [`module=${mod.id}`, `kpi=${k.source}`],
-          }),
+        const cls = classifyKpi(`${k.label} ${k.source}`);
+        if (!kpiAllowed(`${k.label} ${k.source}`, caps)) continue;
+        const kpiTrace = trace({
+          origin: k.businessRule ? "business_rules" : "feature_engine",
+          justification: `${k.justification} — KPI ${cls.tier} exige ${cls.requiredVerbs.join(", ")}, presentes em ${role}.`,
+          sourceModule: mod.id,
+          sourceRule: k.businessRule,
+          sourceFeature: mod.name,
+          traceability: [`module=${mod.id}`, `kpi=${k.source}`, `tier=${cls.tier}`, `verbs=${cls.requiredVerbs.join("|")}`],
         });
-        widgets.push({
-          kind: "kpi",
-          source: k.source,
-          label: k.label,
-          span: 3,
-          ...trace({
-            origin: k.businessRule ? "business_rules" : "feature_engine",
-            justification: k.justification,
-            sourceModule: mod.id,
-            sourceRule: k.businessRule,
-            sourceFeature: mod.name,
-            traceability: [`role=${role}`, `module=${mod.id}`, `widget=kpi`],
-          }),
+        kpis.push({ label: k.label, source: k.source, ...kpiTrace });
+        if (widgetAllowed("kpi", caps)) {
+          widgets.push({ kind: "kpi", source: k.source, label: k.label, span: 3, ...kpiTrace });
+        }
+        cards.push({
+          id: `${mod.id}.${slug(k.label)}`,
+          title: k.label,
+          objective: `Acompanhar ${k.label.toLowerCase()} no escopo de ${mod.name}.`,
+          audience: `${role} (${authority})`,
+          priority: cls.tier === "financeiro" ? 1 : cls.tier === "gestao" ? 2 : cls.tier === "operacao" ? 3 : 4,
+          requiredVerbs: cls.requiredVerbs,
+          ...kpiTrace,
         });
       }
 
       const trend = di.charts.find((c) => c.kind === "trend");
-      if (trend) {
+      if (trend && widgetAllowed("trend", caps)) {
         widgets.push({
           kind: "chart",
           source: trend.source,
@@ -248,15 +329,15 @@ function buildForRole(
           span: 6,
           ...trace({
             origin: "business_rules",
-            justification: trend.justification,
+            justification: `${trend.justification} — tendência exige verbo "manage".`,
             sourceModule: mod.id,
             sourceFeature: mod.name,
-            traceability: [`role=${role}`, `module=${mod.id}`, `widget=trend`],
+            traceability: [`role=${role}`, `module=${mod.id}`, `widget=trend`, `verbs=manage`],
           }),
         });
       }
       const funnel = di.charts.find((c) => c.kind === "funnel");
-      if (funnel) {
+      if (funnel && widgetAllowed("funnel", caps)) {
         widgets.push({
           kind: "chart",
           source: funnel.source,
@@ -264,34 +345,86 @@ function buildForRole(
           span: 6,
           ...trace({
             origin: "business_rules",
-            justification: funnel.justification,
+            justification: `${funnel.justification} — funil exige verbo "finance".`,
             sourceModule: mod.id,
             sourceFeature: mod.name,
-            traceability: [`role=${role}`, `module=${mod.id}`, `widget=funnel`],
+            traceability: [`role=${role}`, `module=${mod.id}`, `widget=funnel`, `verbs=finance`],
+          }),
+        });
+      }
+      if (caps.has("approve") && widgetAllowed("approvals", caps)) {
+        widgets.push({
+          kind: "approvals",
+          source: `${mod.id}.pending`,
+          label: `Pendências de ${mod.name}`,
+          span: 6,
+          ...trace({
+            ...modTrace,
+            origin: "role_experience_engine",
+            justification: `${role} possui o verbo "approve" em ${mod.name} — fila de aprovação exclusiva.`,
+          }),
+        });
+      }
+      if (!caps.has("manage") && !caps.has("finance") && caps.has("read")) {
+        widgets.push({
+          kind: "list",
+          source: `${mod.id}.mine`,
+          label: `Meus registros — ${mod.name}`,
+          span: 6,
+          ...trace({
+            ...modTrace,
+            origin: "role_experience_engine",
+            justification: `${role} só possui leitura em ${mod.name}: recebe recorte pessoal, nunca visão agregada.`,
           }),
         });
       }
 
-      for (const a of di.alerts) {
-        dashboardAlerts.push({ label: a.label, severity: a.severity, source: a.source, justification: a.justification });
+      // Alertas/indicadores agregados só para quem gere ou aprova.
+      if (caps.has("manage") || caps.has("approve") || caps.has("finance")) {
+        for (const a of di.alerts) {
+          dashboardAlerts.push({ label: a.label, severity: a.severity, source: a.source, justification: a.justification });
+        }
+        for (const ind of di.indicators) {
+          dashboardIndicators.push({ label: ind.label, source: ind.source, justification: ind.justification });
+        }
       }
-      for (const ind of di.indicators) {
-        dashboardIndicators.push({ label: ind.label, source: ind.source, justification: ind.justification });
-      }
+
+      // Quick actions herdadas — só sobrevivem se o perfil tiver os verbos.
       for (const qa of di.quickActions) {
-        dashboardQuickActions.add(qa.label);
+        const spec = classifyQuickAction(qa.label);
+        if (!hasAll(caps, spec.requiredVerbs)) continue;
+        dashboardQuickActions.add(spec.label);
         quickActions.push({
-          label: qa.label,
+          label: spec.label,
+          category: spec.category,
+          requiredVerbs: spec.requiredVerbs,
           ...trace({
             origin: "business_rules",
-            justification: qa.justification,
+            justification: `${qa.justification} — categoria "${spec.category}" exige ${spec.requiredVerbs.join(", ")}.`,
             sourceModule: mod.id,
             sourceFeature: mod.name,
-            traceability: [`role=${role}`, `module=${mod.id}`, `quickAction=${qa.source}`],
+            traceability: [`role=${role}`, `module=${mod.id}`, `quickAction=${qa.source}`, `category=${spec.category}`],
           }),
         });
       }
     }
+
+    // Quick actions canônicas por categoria, derivadas apenas dos verbos.
+    for (const spec of quickActionsForModule(mod.name, caps)) {
+      if (quickActions.some((q) => q.label === spec.label)) continue;
+      dashboardQuickActions.add(spec.label);
+      quickActions.push({
+        label: spec.label,
+        category: spec.category,
+        requiredVerbs: spec.requiredVerbs,
+        ...trace({
+          ...modTrace,
+          origin: "role_experience_engine",
+          justification: `Ação "${spec.label}" (${spec.category}) habilitada porque ${role} possui ${spec.requiredVerbs.join(", ")} em ${mod.name}.`,
+        }),
+      });
+    }
+
 
     // Atalhos — apenas para módulos com leitura.
     if (perms.includes("read")) {
@@ -357,34 +490,49 @@ function buildForRole(
     }
   }
 
-  // Onboarding — jornada mínima do perfil (derivada dos módulos permitidos).
+  const roleVerbs = Array.from(roleCaps).sort();
+  const dominant = dominantVerb(roleCaps);
+
+  // Onboarding — derivado dos verbos reais, não dos módulos.
   const onboardingSteps = [
-    `Entenda o painel de ${role}`,
-    ...modsForRole.slice(0, 3).map((m) => `Explore ${m.name}`),
-    "Configure preferências e notificações",
+    `Conheça sua ${homeSpec.title.toLowerCase()}: ${homeSpec.intent}`,
+    ...quickActions.slice(0, 3).map((q) => `${q.label} (${q.category})`),
+    roleCaps.has("configure")
+      ? "Defina parâmetros e integrações do sistema"
+      : "Ajuste suas notificações pessoais",
   ];
   const onboarding: RoleExperienceManifest["onboarding"] = {
     steps: onboardingSteps,
     ...trace({
       origin: "role_experience_engine",
-      justification: `Onboarding exclusivo do perfil ${role} baseado nos módulos que ele acessa.`,
-      traceability: [`role=${role}`, ...modsForRole.map((m) => `module=${m.id}`)],
+      justification: `Onboarding do perfil ${role} construído a partir dos verbos ${roleVerbs.join(", ") || "nenhum"}.`,
+      traceability: [`role=${role}`, `authority=${authority}`, `verbs=${roleVerbs.join("|")}`],
     }),
   };
 
   const journey: RoleExperienceManifest["journey"] = [
     { step: `Login como ${role}`, ...trace({ origin: "master_document", justification: `Perfil ${role} declarado em users.profiles.`, traceability: [`role=${role}`] }) },
-    { step: `Abertura do painel de ${role}`, ...trace({ origin: "role_experience_engine", justification: `Cada perfil tem dashboard próprio.`, traceability: [`role=${role}`] }) },
-    ...modsForRole.slice(0, 3).map((m) => ({
-      step: `Operar ${m.name}`,
+    {
+      step: `Abrir ${homeSpec.title} (${homeSpec.intent})`,
       ...trace({
-        origin: "feature_engine",
-        justification: `Módulo ${m.name} permitido a ${role}.`,
-        sourceModule: m.id,
-        sourceFeature: m.name,
-        traceability: [`role=${role}`, `module=${m.id}`],
+        origin: "role_experience_engine",
+        justification: `Home de autoridade "${authority}" exclusiva de ${role}.`,
+        traceability: [`role=${role}`, `authority=${authority}`],
       }),
-    })),
+    },
+    ...modsForRole.slice(0, 3).map((m) => {
+      const mCaps = deriveCapabilities(permsForRole(m, role) as CrudPermission[], authority);
+      return {
+        step: `${navIntentLabel(m.name, mCaps)} (${dominantVerb(mCaps)})`,
+        ...trace({
+          origin: "feature_engine",
+          justification: `Ação principal de ${role} em ${m.name} definida pelo verbo "${dominantVerb(mCaps)}".`,
+          sourceModule: m.id,
+          sourceFeature: m.name,
+          traceability: [`role=${role}`, `module=${m.id}`, `verbs=${Array.from(mCaps).sort().join("|")}`],
+        }),
+      };
+    }),
   ];
 
   const layout: RoleExperienceManifest["layout"] = {
@@ -393,7 +541,7 @@ function buildForRole(
     ...trace({
       origin: "role_experience_engine",
       justification: `Layout escolhido deterministicamente para o perfil ${role} (nenhum outro perfil reutiliza a mesma combinação sem justificativa).`,
-      traceability: [`role=${role}`, `layoutSeed=${seed}`],
+      traceability: [`role=${role}`, `layoutSeed=${seed}`, `dominantVerb=${dominant}`],
     }),
   };
 
@@ -406,8 +554,8 @@ function buildForRole(
     quickActions: Array.from(dashboardQuickActions).slice(0, 6),
     shortcuts: shortcuts.slice(0, 6).map((s) => s.route),
     origin: "master_document",
-    justification: `Dashboard construído do zero para o perfil ${role} a partir de ${modsForRole.length} módulo(s) permitido(s).`,
-    traceability: [`role=${role}`, `modules=${modsForRole.map((m) => m.id).join(",")}`],
+    justification: `Dashboard de ${role} construído a partir dos verbos ${roleVerbs.join(", ") || "nenhum"} em ${modsForRole.length} módulo(s); cards incompatíveis foram removidos.`,
+    traceability: [`role=${role}`, `authority=${authority}`, `verbs=${roleVerbs.join("|")}`, `modules=${modsForRole.map((m) => m.id).join(",")}`],
     sourceModule: undefined,
     sourceRule: undefined,
     sourceFeature: undefined,
@@ -415,8 +563,12 @@ function buildForRole(
 
   const signature = hash([
     role,
+    authority,
+    roleVerbs.join(","),
     modsForRole.map((m) => m.id).join(","),
     layout.shell,
+    quickActions.map((q) => q.category).sort().join(","),
+    cards.map((c) => c.id).join(","),
     widgets.length,
     kpis.length,
     flows.length,
@@ -434,6 +586,8 @@ function buildForRole(
     kpis,
     widgets,
     quickActions,
+    cards: cards.sort((a, b) => a.priority - b.priority),
+    home,
     shortcuts,
     flows,
     onboarding,
@@ -443,6 +597,7 @@ function buildForRole(
     journey,
     layout,
   };
+
 }
 
 // ─── API pública ────────────────────────────────────────────────────────
@@ -569,6 +724,56 @@ export function auditRoleExperienceManifests(
         id: "ROLE_EXPERIENCE_ONBOARDING_NO_TRACE",
         severity: "medium",
         message: `Onboarding do perfil ${m.role} sem justificativa.`,
+      });
+    }
+  }
+
+  // 4.1 — coerência verbo↔experiência (camada de autoridade)
+  for (const m of manifests) {
+    for (const q of m.quickActions) {
+      if (!q.category || !q.requiredVerbs?.length) {
+        findings.push({
+          role: m.role,
+          id: "ROLE_EXPERIENCE_ACTION_WITHOUT_VERBS",
+          severity: "critical",
+          message: `Quick action "${q.label}" do perfil ${m.role} não declara categoria/verbos exigidos.`,
+        });
+        break;
+      }
+    }
+    for (const c of m.cards) {
+      if (!c.requiredVerbs?.length || !c.objective || !c.audience) {
+        findings.push({
+          role: m.role,
+          id: "ROLE_EXPERIENCE_CARD_WITHOUT_CONTRACT",
+          severity: "high",
+          message: `Card "${c.title}" do perfil ${m.role} sem verbos mínimos, objetivo ou público declarado.`,
+        });
+        break;
+      }
+    }
+    if (!m.home?.route || !m.home.intent) {
+      findings.push({
+        role: m.role,
+        id: "ROLE_EXPERIENCE_HOME_MISSING",
+        severity: "critical",
+        message: `Perfil ${m.role} sem Home interna própria.`,
+      });
+    }
+  }
+  const homeRoutes = new Map<string, string[]>();
+  for (const m of manifests) {
+    const key = (m.home?.route ?? "").replace(new RegExp(`^/${m.slug}/`), "/");
+    const arr = homeRoutes.get(key) ?? [];
+    arr.push(m.role);
+    homeRoutes.set(key, arr);
+  }
+  for (const [route, roles] of homeRoutes) {
+    if (roles.length > 1) {
+      findings.push({
+        id: "ROLE_EXPERIENCE_SHARED_HOME",
+        severity: "high",
+        message: `Perfis ${roles.join(", ")} reutilizam a mesma Home interna (${route}).`,
       });
     }
   }

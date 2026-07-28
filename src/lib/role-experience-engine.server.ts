@@ -54,7 +54,18 @@ export type RoleExperienceManifest = {
   pages: RoleExperienceItem<{ route: string; title: string; kind: FrontendScreen["kind"]; component: string }>[];
   kpis: RoleExperienceItem<{ label: string; source: string; severity?: string }>[];
   widgets: RoleExperienceItem<{ kind: string; source: string; label?: string; span: number }>[];
-  quickActions: RoleExperienceItem<{ label: string }>[];
+  quickActions: RoleExperienceItem<{ label: string; category: QuickActionCategory; requiredVerbs: ExperienceVerb[] }>[];
+  /** Cards do dashboard com permissão mínima, público, objetivo e prioridade. */
+  cards: RoleExperienceItem<{
+    id: string;
+    title: string;
+    objective: string;
+    audience: string;
+    priority: number;
+    requiredVerbs: ExperienceVerb[];
+  }>[];
+  /** Home interna exclusiva do perfil. */
+  home: RoleExperienceItem<{ route: string; title: string; intent: string }>;
   shortcuts: RoleExperienceItem<{ route: string }>[];
   flows: RoleExperienceItem<{ name: string; steps: string[] }>[];
   onboarding: RoleExperienceItem<{ steps: string[] }>;
@@ -64,6 +75,7 @@ export type RoleExperienceManifest = {
   journey: RoleExperienceItem<{ step: string }>[];
   layout: RoleExperienceItem<{ shell: string; density: string }>;
 };
+
 
 export type RoleExperienceAudit = {
   ok: boolean;

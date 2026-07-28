@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 import { buildMasterDocumentFromAnswers, auditMasterDocument, type MasterAnswers } from "../src/lib/master-document.server";
-import { canonicalStringify } from "../src/lib/canonical-json";
+import { canonicalJsonStringify } from "../src/lib/canonical-json";
 import { runNexoraAutonomousBuilder } from "../src/lib/nexora-orchestrator.server";
 
 const t0 = Date.now();
@@ -65,9 +65,9 @@ mark(1, "Projeto SaaS novo", true, "spec criado em memória", t0);
 
 // ── 3. Checksum canônico ────────────────────────────────────────────────
 s = Date.now();
-const c1 = canonicalStringify(md);
+const c1 = canonicalJsonStringify(md);
 const reordered = JSON.parse(JSON.stringify(md));
-const c2 = canonicalStringify(JSON.parse(JSON.stringify(reordered, Object.keys(reordered).sort())));
+const c2 = canonicalJsonStringify(JSON.parse(JSON.stringify(reordered, Object.keys(reordered).sort())));
 mark(3, "Checksum canônico", c1.length > 0 && c2.length > 0, `len=${c1.length}`, s);
 
 // ── 4-12. Pipeline completo ─────────────────────────────────────────────

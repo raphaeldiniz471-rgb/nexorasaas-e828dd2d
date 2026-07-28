@@ -335,7 +335,7 @@ export function buildBusinessManifests(
   const mdAutos = getAutomations(md);
   const mdIntegrations = getIntegrations(md);
   const mdAi = getAiFeatures(md);
-  const roles = getRoles(md).length ? getRoles(md) : arch.roles;
+  
 
   const manifests: BusinessManifest[] = featureEngine.modules.map((mod) => {
     const nicheRule = pack?.moduleRules.find((r) => r.when.test(mod.name));

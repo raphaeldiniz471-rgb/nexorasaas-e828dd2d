@@ -258,23 +258,27 @@ export function buildFeatureModules(
   const integrations = getIntegrations(md);
   const automations = getAutomations(md);
   const aiFeatures = getAiFeatures(md);
+  // Fonte única de permissões: Documento Mestre via Role Module Authority.
+  const access = resolveRoleModuleAccess(md, arch.modules);
 
   const modules: FeatureModule[] = arch.modules.map((m) => {
     const entity = entityForModule(arch, m);
     const apis = routesForModule(arch, m);
+    const permissions = buildPermissions(m, access);
+    const modRoles = Object.keys(permissions);
     return {
       id: slugify(m),
       name: m,
       origin: "master_document",
-      database: buildDatabase(m, entity, roles),
+      database: buildDatabase(m, entity, modRoles.length ? modRoles : roles),
       backend: buildBackend(m),
       frontend: buildFrontend(m),
       apis,
       dashboard: buildDashboard(m),
       kpis: buildKpis(m),
-      permissions: buildPermissions(m, roles),
+      permissions,
       flows: [
-        ...buildFlows(m, roles),
+        ...buildFlows(m, modRoles),
         ...automations.filter((a) => a.toLowerCase().includes(m.toLowerCase())),
       ],
       ai: buildAi(m, aiFeatures),

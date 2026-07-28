@@ -518,6 +518,8 @@ export function BuilderPage() {
 
     setInput("");
     setSending(true);
+    const cinematic = !hasContentRef.current;
+    if (cinematic) { setBuildError(null); setBuildStep(1); setBuildOpen(true); }
     try {
       const attachmentContext = attachments.length
         ? `\n\nReferências anexadas: ${attachments.map((file) => `${file.name} (${file.type || "arquivo"})`).join(", ")}. Considere esses materiais como contexto do projeto.`

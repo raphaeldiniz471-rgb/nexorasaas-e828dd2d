@@ -490,34 +490,49 @@ function buildForRole(
     }
   }
 
-  // Onboarding — jornada mínima do perfil (derivada dos módulos permitidos).
+  const roleVerbs = Array.from(roleCaps).sort();
+  const dominant = dominantVerb(roleCaps);
+
+  // Onboarding — derivado dos verbos reais, não dos módulos.
   const onboardingSteps = [
-    `Entenda o painel de ${role}`,
-    ...modsForRole.slice(0, 3).map((m) => `Explore ${m.name}`),
-    "Configure preferências e notificações",
+    `Conheça sua ${homeSpec.title.toLowerCase()}: ${homeSpec.intent}`,
+    ...quickActions.slice(0, 3).map((q) => `${q.label} (${q.category})`),
+    roleCaps.has("configure")
+      ? "Defina parâmetros e integrações do sistema"
+      : "Ajuste suas notificações pessoais",
   ];
   const onboarding: RoleExperienceManifest["onboarding"] = {
     steps: onboardingSteps,
     ...trace({
       origin: "role_experience_engine",
-      justification: `Onboarding exclusivo do perfil ${role} baseado nos módulos que ele acessa.`,
-      traceability: [`role=${role}`, ...modsForRole.map((m) => `module=${m.id}`)],
+      justification: `Onboarding do perfil ${role} construído a partir dos verbos ${roleVerbs.join(", ") || "nenhum"}.`,
+      traceability: [`role=${role}`, `authority=${authority}`, `verbs=${roleVerbs.join("|")}`],
     }),
   };
 
   const journey: RoleExperienceManifest["journey"] = [
     { step: `Login como ${role}`, ...trace({ origin: "master_document", justification: `Perfil ${role} declarado em users.profiles.`, traceability: [`role=${role}`] }) },
-    { step: `Abertura do painel de ${role}`, ...trace({ origin: "role_experience_engine", justification: `Cada perfil tem dashboard próprio.`, traceability: [`role=${role}`] }) },
-    ...modsForRole.slice(0, 3).map((m) => ({
-      step: `Operar ${m.name}`,
+    {
+      step: `Abrir ${homeSpec.title} (${homeSpec.intent})`,
       ...trace({
-        origin: "feature_engine",
-        justification: `Módulo ${m.name} permitido a ${role}.`,
-        sourceModule: m.id,
-        sourceFeature: m.name,
-        traceability: [`role=${role}`, `module=${m.id}`],
+        origin: "role_experience_engine",
+        justification: `Home de autoridade "${authority}" exclusiva de ${role}.`,
+        traceability: [`role=${role}`, `authority=${authority}`],
       }),
-    })),
+    },
+    ...modsForRole.slice(0, 3).map((m) => {
+      const mCaps = deriveCapabilities(permsForRole(m, role) as CrudPermission[], authority);
+      return {
+        step: `${navIntentLabel(m.name, mCaps)} (${dominantVerb(mCaps)})`,
+        ...trace({
+          origin: "feature_engine",
+          justification: `Ação principal de ${role} em ${m.name} definida pelo verbo "${dominantVerb(mCaps)}".`,
+          sourceModule: m.id,
+          sourceFeature: m.name,
+          traceability: [`role=${role}`, `module=${m.id}`, `verbs=${Array.from(mCaps).sort().join("|")}`],
+        }),
+      };
+    }),
   ];
 
   const layout: RoleExperienceManifest["layout"] = {
@@ -526,7 +541,7 @@ function buildForRole(
     ...trace({
       origin: "role_experience_engine",
       justification: `Layout escolhido deterministicamente para o perfil ${role} (nenhum outro perfil reutiliza a mesma combinação sem justificativa).`,
-      traceability: [`role=${role}`, `layoutSeed=${seed}`],
+      traceability: [`role=${role}`, `layoutSeed=${seed}`, `dominantVerb=${dominant}`],
     }),
   };
 
@@ -539,8 +554,8 @@ function buildForRole(
     quickActions: Array.from(dashboardQuickActions).slice(0, 6),
     shortcuts: shortcuts.slice(0, 6).map((s) => s.route),
     origin: "master_document",
-    justification: `Dashboard construído do zero para o perfil ${role} a partir de ${modsForRole.length} módulo(s) permitido(s).`,
-    traceability: [`role=${role}`, `modules=${modsForRole.map((m) => m.id).join(",")}`],
+    justification: `Dashboard de ${role} construído a partir dos verbos ${roleVerbs.join(", ") || "nenhum"} em ${modsForRole.length} módulo(s); cards incompatíveis foram removidos.`,
+    traceability: [`role=${role}`, `authority=${authority}`, `verbs=${roleVerbs.join("|")}`, `modules=${modsForRole.map((m) => m.id).join(",")}`],
     sourceModule: undefined,
     sourceRule: undefined,
     sourceFeature: undefined,
@@ -548,8 +563,12 @@ function buildForRole(
 
   const signature = hash([
     role,
+    authority,
+    roleVerbs.join(","),
     modsForRole.map((m) => m.id).join(","),
     layout.shell,
+    quickActions.map((q) => q.category).sort().join(","),
+    cards.map((c) => c.id).join(","),
     widgets.length,
     kpis.length,
     flows.length,
@@ -567,6 +586,8 @@ function buildForRole(
     kpis,
     widgets,
     quickActions,
+    cards: cards.sort((a, b) => a.priority - b.priority),
+    home,
     shortcuts,
     flows,
     onboarding,
@@ -576,6 +597,7 @@ function buildForRole(
     journey,
     layout,
   };
+
 }
 
 // ─── API pública ────────────────────────────────────────────────────────

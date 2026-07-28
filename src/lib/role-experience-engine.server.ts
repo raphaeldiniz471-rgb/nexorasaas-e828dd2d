@@ -728,6 +728,56 @@ export function auditRoleExperienceManifests(
     }
   }
 
+  // 4.1 — coerência verbo↔experiência (camada de autoridade)
+  for (const m of manifests) {
+    for (const q of m.quickActions) {
+      if (!q.category || !q.requiredVerbs?.length) {
+        findings.push({
+          role: m.role,
+          id: "ROLE_EXPERIENCE_ACTION_WITHOUT_VERBS",
+          severity: "critical",
+          message: `Quick action "${q.label}" do perfil ${m.role} não declara categoria/verbos exigidos.`,
+        });
+        break;
+      }
+    }
+    for (const c of m.cards) {
+      if (!c.requiredVerbs?.length || !c.objective || !c.audience) {
+        findings.push({
+          role: m.role,
+          id: "ROLE_EXPERIENCE_CARD_WITHOUT_CONTRACT",
+          severity: "high",
+          message: `Card "${c.title}" do perfil ${m.role} sem verbos mínimos, objetivo ou público declarado.`,
+        });
+        break;
+      }
+    }
+    if (!m.home?.route || !m.home.intent) {
+      findings.push({
+        role: m.role,
+        id: "ROLE_EXPERIENCE_HOME_MISSING",
+        severity: "critical",
+        message: `Perfil ${m.role} sem Home interna própria.`,
+      });
+    }
+  }
+  const homeRoutes = new Map<string, string[]>();
+  for (const m of manifests) {
+    const key = (m.home?.route ?? "").replace(new RegExp(`^/${m.slug}/`), "/");
+    const arr = homeRoutes.get(key) ?? [];
+    arr.push(m.role);
+    homeRoutes.set(key, arr);
+  }
+  for (const [route, roles] of homeRoutes) {
+    if (roles.length > 1) {
+      findings.push({
+        id: "ROLE_EXPERIENCE_SHARED_HOME",
+        severity: "high",
+        message: `Perfis ${roles.join(", ")} reutilizam a mesma Home interna (${route}).`,
+      });
+    }
+  }
+
   // 5 — scoring
   const totalChecks = Math.max(1, declaredRoles.length * 5);
   const critical = findings.filter((f) => f.severity === "critical").length;

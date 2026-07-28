@@ -255,6 +255,25 @@ export function resolveRoleModuleAccess(
     return { role, authority, domains, declared, grants };
   });
 
+  // Cobertura: módulo declarado no MD precisa ter ao menos um responsável.
+  // A responsabilidade recai sobre o perfil de maior autoridade com verbos
+  // declarados — derivação do MD, não concessão genérica.
+  const ORDER: RoleAuthorityLevel[] = ["governance", "management", "specialist", "operations", "self_service"];
+  for (const m of modules) {
+    if (roles.some((r) => r.grants.some((g) => g.module === m))) continue;
+    const candidates = roles
+      .filter((r) => r.declared.length)
+      .sort((a, b) => ORDER.indexOf(a.authority) - ORDER.indexOf(b.authority) || a.role.localeCompare(b.role));
+    const owner = candidates[0];
+    if (!owner) continue;
+    owner.grants.push({
+      module: m,
+      score: 0,
+      reason: `módulo "${m}" declarado no Documento Mestre sem perfil afim — responsabilidade atribuída ao perfil de maior autoridade (${owner.authority})`,
+      permissions: scopePermissions(owner.authority, m, owner.declared),
+    });
+  }
+
   const byRole: Record<string, RoleAccess> = {};
   for (const r of roles) byRole[r.role] = r;
   return { roles, byRole };

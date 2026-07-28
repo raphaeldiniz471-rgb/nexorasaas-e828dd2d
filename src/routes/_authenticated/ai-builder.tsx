@@ -527,6 +527,7 @@ export function BuilderPage() {
       const message = `${t}${attachmentContext}`;
       const finalProjectId = projectId;
       console.log(`[niche-trace] ai-builder :: prompt="${message.slice(0, 120)}" category=${projectCategory ?? "-"} projectId=${finalProjectId}`);
+      if (cinematic) setBuildStep(2);
       await pipelineRouter({
         prompt: message,
         projectId: finalProjectId,
@@ -541,6 +542,7 @@ export function BuilderPage() {
           return res;
         },
       });
+      if (cinematic) setBuildStep(6);
       toast.success("Modificação feita no seu projeto");
       setAttachments([]);
       await Promise.all([
@@ -548,8 +550,10 @@ export function BuilderPage() {
         qc.invalidateQueries({ queryKey: ["aib-projects"] }),
         qc.invalidateQueries({ queryKey: ["aib-publication", projectId] }),
       ]);
+      if (cinematic) setBuildStep(BUILD_STEPS.length);
     } catch (e) {
       toast.error((e as Error).message);
+      if (cinematic) { setBuildError((e as Error).message); setBuildOpen(false); }
     } finally {
       setSending(false);
     }

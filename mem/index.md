@@ -49,3 +49,4 @@ Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em
 - [SaaS Evolution + Feedback Intelligence](mem://features/saas-evolution-engine) — pós-publicação: sinais reais, SaaS Health Manifest, Evolution Agent e auditoria de evolução controlada (sem dados fictícios)
 - [Universal SaaS Auditor](mem://features/universal-saas-auditor) — auditoria extrema multi-cliente: personalização, anti-template, páginas dinâmicas, UX, banco, segurança e UNIVERSAL SAAS QUALITY REPORT
 - [Page Origin Authority](mem://constraints/page-origin-authority) — nenhuma página fora da cadeia oficial; meta.origin/trace/why/evidence obrigatórios
+- [Role Module Authority](mem://features/role-module-authority) — permissões por perfil derivadas do MD, isolamento de experiências, auditoria de diferenças

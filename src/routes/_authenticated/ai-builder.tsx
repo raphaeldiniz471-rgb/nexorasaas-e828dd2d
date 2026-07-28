@@ -94,6 +94,7 @@ import {
 import { uploadSiteMedia } from "@/lib/site-media.functions";
 import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
 import { SaasDiscoveryWizard } from "@/components/ai-builder/saas-discovery-wizard";
+import { BuildCinematic, BUILD_STEPS } from "@/components/ai-builder/build-cinematic";
 import { tracePreview } from "@/lib/preview-trace";
 import { supabase } from "@/integrations/supabase/client";
 import { MySitesPage as ProjetosModule } from "@/routes/_authenticated/meus-sites";

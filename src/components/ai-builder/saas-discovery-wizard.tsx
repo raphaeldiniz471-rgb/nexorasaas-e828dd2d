@@ -830,7 +830,9 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
             Descoberta oficial do SaaS
           </DialogTitle>
           <DialogDescription>
-            Consultoria guiada em {total} etapas — nenhum SaaS é gerado sem passar por aqui.
+            {noQuestionsNeeded
+              ? "Seu prompt já respondeu tudo — nenhuma pergunta necessária."
+              : `Faltam ${total} ${total === 1 ? "informação" : "informações"} para completar o Documento Mestre.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -839,12 +841,23 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
             <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
           </div>
           <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>Etapa {showSummary ? total + 1 : step + 1} de {total + 1}</span>
+            <span>
+              {noQuestionsNeeded
+                ? "Documento Mestre completo"
+                : `Restam ${Math.max(total - step, 0)} de ${total} + resumo`}
+            </span>
             <span>{progress}% concluído</span>
           </div>
         </div>
 
-        {!showSummary ? (
+        {prefilledCount > 0 && (
+          <div className="mt-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-[11px] text-muted-foreground">
+            <span className="font-medium text-foreground">Prompt Inicial aproveitado:</span>{" "}
+            {prefilledCount} {prefilledCount === 1 ? "etapa preenchida" : "etapas preenchidas"} automaticamente — não perguntamos de novo.
+          </div>
+        )}
+
+        {!showSummary && current ? (
           <div className="mt-4 space-y-3">
             <div>
               <div className="text-base font-semibold">{current.title}</div>
@@ -854,15 +867,20 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
           </div>
         ) : (
           <div className="mt-4 space-y-3">
-            <div className="text-base font-semibold">Resumo antes de gerar</div>
+            <div className="text-base font-semibold">
+              {noQuestionsNeeded ? "Todas as informações já foram identificadas" : "Resumo antes de gerar"}
+            </div>
             <div className="text-xs text-muted-foreground">
-              Revise abaixo. Se algo estiver errado, volte à etapa correspondente.
+              {noQuestionsNeeded
+                ? "Extraímos tudo do seu prompt. Revise e confirme para gerar o Documento Mestre."
+                : "Revise abaixo. Se algo estiver errado, volte à etapa correspondente."}
             </div>
             <pre className="whitespace-pre-wrap rounded-lg border border-border bg-muted/40 p-3 text-xs leading-relaxed">
               {summary.trim()}
             </pre>
           </div>
         )}
+
 
         <div className="mt-5 flex items-center justify-between gap-2">
           <Button variant="ghost" size="sm" onClick={goBack} disabled={loading || (step === 0 && !showSummary)}>

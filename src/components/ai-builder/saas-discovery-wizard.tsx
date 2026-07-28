@@ -10,6 +10,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
+import { extractAnswersFromPrompt, ORIGIN_LABEL, type FieldOrigin } from "@/lib/prompt-prefill";
+
+/** Bloco de rastreabilidade: quais campos vieram do Prompt Inicial. */
+function buildOriginBlock(origins: Record<string, FieldOrigin>, replaced: string[]): string {
+  const fromPrompt = Object.entries(origins).filter(([, v]) => v === "prompt").map(([k]) => k);
+  if (!fromPrompt.length && !replaced.length) return "";
+  const lines = ["\n===== ORIGEM DAS INFORMAÇÕES ====="];
+  if (fromPrompt.length) lines.push(`- ${ORIGIN_LABEL.prompt}: ${fromPrompt.join(", ")}`);
+  if (replaced.length) lines.push(`- Substituídos na entrevista (prevalece o mais recente): ${replaced.join(", ")}`);
+  lines.push("===== FIM DA ORIGEM =====\n");
+  return lines.join("\n");
+}
 
 // ---------------------------------------------------------------------------
 // Tipos
@@ -707,19 +719,45 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
   const [answers, setAnswers] = useState<Answers>(EMPTY);
   const [step, setStep] = useState(0);
   const [showSummary, setShowSummary] = useState(false);
+  // Origem de cada campo: "Prompt Inicial" x "Entrevista"
+  const [origins, setOrigins] = useState<Record<string, FieldOrigin>>({});
+  // Etapas já respondidas pelo prompt inicial (congeladas na abertura)
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [replacements, setReplacements] = useState<string[]>([]);
 
-  // autosave
+  // autosave + aproveitamento do prompt inicial
   useEffect(() => {
     if (!open) return;
+    let base: Answers = EMPTY;
+    let savedStep = 0;
     try {
       const raw = localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed?.answers) setAnswers({ ...EMPTY, ...parsed.answers });
-        if (typeof parsed?.step === "number") setStep(parsed.step);
+        if (parsed?.answers) base = { ...EMPTY, ...parsed.answers };
+        if (typeof parsed?.step === "number") savedStep = parsed.step;
       }
     } catch {}
-  }, [open, storageKey]);
+
+    const { patch, origins: promptOrigins } = extractAnswersFromPrompt(prompt ?? "");
+    const merged: Answers = { ...base };
+    for (const [k, v] of Object.entries(patch)) {
+      const curr = (base as unknown as Record<string, unknown>)[k];
+      const empty =
+        curr === "" || curr === null || curr === undefined || (Array.isArray(curr) && curr.length === 0) ||
+        (typeof curr === "object" && !Array.isArray(curr) && Object.keys(curr as object).length === 0);
+      if (empty) (merged as unknown as Record<string, unknown>)[k] = v;
+    }
+    setAnswers(merged);
+    setOrigins(promptOrigins);
+    setReplacements([]);
+
+    // Perguntar somente o que falta: etapas já satisfeitas pelo prompt saem do fluxo.
+    const covered = buildVisibleSteps(merged).filter((s) => s.valid(merged)).map((s) => s.id);
+    setSkipped(covered);
+    setStep(savedStep);
+    setShowSummary(false);
+  }, [open, storageKey, prompt]);
 
   useEffect(() => {
     if (!open) return;
@@ -728,25 +766,50 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
     } catch {}
   }, [answers, step, open, storageKey]);
 
-  const visible = useMemo(() => buildVisibleSteps(answers), [answers]);
+  const allSteps = useMemo(() => buildVisibleSteps(answers), [answers]);
+  const visible = useMemo(() => {
+    const pending = allSteps.filter((s) => !skipped.includes(s.id));
+    return pending;
+  }, [allSteps, skipped]);
   const total = visible.length;
-  const current = visible[Math.min(step, total - 1)];
-  const progress = Math.round(((step + (showSummary ? 1 : 0)) / (total + 1)) * 100);
+  const prefilledCount = allSteps.length - total;
+  const noQuestionsNeeded = total === 0;
+  const current = visible[Math.min(step, Math.max(total - 1, 0))];
+  const progress = noQuestionsNeeded
+    ? 100
+    : Math.round(((step + (showSummary ? 1 : 0)) / (total + 1)) * 100);
 
-  const set = (patch: Partial<Answers>) => setAnswers((a) => ({ ...a, ...patch }));
+  useEffect(() => {
+    if (open && noQuestionsNeeded) setShowSummary(true);
+  }, [open, noQuestionsNeeded]);
+
+  // Informação mais recente prevalece: edição do usuário substitui o prompt.
+  const set = (patch: Partial<Answers>) => {
+    setAnswers((a) => ({ ...a, ...patch }));
+    setOrigins((o) => {
+      const next = { ...o };
+      const subs: string[] = [];
+      for (const k of Object.keys(patch)) {
+        if (next[k] === "prompt") subs.push(k);
+        next[k] = "user";
+      }
+      if (subs.length) setReplacements((r) => Array.from(new Set([...r, ...subs])));
+      return next;
+    });
+  };
 
   const goNext = () => {
-    if (!current.valid(answers)) return;
+    if (!current || !current.valid(answers)) return;
     if (step < total - 1) setStep(step + 1);
     else setShowSummary(true);
   };
   const goBack = () => {
-    if (showSummary) setShowSummary(false);
+    if (showSummary) { if (!noQuestionsNeeded) setShowSummary(false); }
     else if (step > 0) setStep(step - 1);
   };
 
   const confirm = () => {
-    const briefing = buildDiscoveryBriefing(answers);
+    const briefing = `${buildDiscoveryBriefing(answers)}${buildOriginBlock(origins, replacements)}`;
     const snapshot = { ...answers };
     try { localStorage.removeItem(storageKey); } catch {}
     onFinish(briefing, snapshot);
@@ -757,6 +820,7 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
 
   const summary = useMemo(() => buildDiscoveryBriefing(answers), [answers]);
 
+
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o && !loading) onClose(); }}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -766,7 +830,9 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
             Descoberta oficial do SaaS
           </DialogTitle>
           <DialogDescription>
-            Consultoria guiada em {total} etapas — nenhum SaaS é gerado sem passar por aqui.
+            {noQuestionsNeeded
+              ? "Seu prompt já respondeu tudo — nenhuma pergunta necessária."
+              : `Faltam ${total} ${total === 1 ? "informação" : "informações"} para completar o Documento Mestre.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -775,12 +841,23 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
             <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
           </div>
           <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>Etapa {showSummary ? total + 1 : step + 1} de {total + 1}</span>
+            <span>
+              {noQuestionsNeeded
+                ? "Documento Mestre completo"
+                : `Restam ${Math.max(total - step, 0)} de ${total} + resumo`}
+            </span>
             <span>{progress}% concluído</span>
           </div>
         </div>
 
-        {!showSummary ? (
+        {prefilledCount > 0 && (
+          <div className="mt-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-[11px] text-muted-foreground">
+            <span className="font-medium text-foreground">Prompt Inicial aproveitado:</span>{" "}
+            {prefilledCount} {prefilledCount === 1 ? "etapa preenchida" : "etapas preenchidas"} automaticamente — não perguntamos de novo.
+          </div>
+        )}
+
+        {!showSummary && current ? (
           <div className="mt-4 space-y-3">
             <div>
               <div className="text-base font-semibold">{current.title}</div>
@@ -790,9 +867,13 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
           </div>
         ) : (
           <div className="mt-4 space-y-3">
-            <div className="text-base font-semibold">Resumo antes de gerar</div>
+            <div className="text-base font-semibold">
+              {noQuestionsNeeded ? "Todas as informações já foram identificadas" : "Resumo antes de gerar"}
+            </div>
             <div className="text-xs text-muted-foreground">
-              Revise abaixo. Se algo estiver errado, volte à etapa correspondente.
+              {noQuestionsNeeded
+                ? "Extraímos tudo do seu prompt. Revise e confirme para gerar o Documento Mestre."
+                : "Revise abaixo. Se algo estiver errado, volte à etapa correspondente."}
             </div>
             <pre className="whitespace-pre-wrap rounded-lg border border-border bg-muted/40 p-3 text-xs leading-relaxed">
               {summary.trim()}
@@ -800,14 +881,16 @@ export function SaasDiscoveryWizard({ open, prompt, loading, onClose, onFinish, 
           </div>
         )}
 
+
         <div className="mt-5 flex items-center justify-between gap-2">
-          <Button variant="ghost" size="sm" onClick={goBack} disabled={loading || (step === 0 && !showSummary)}>
+          <Button variant="ghost" size="sm" onClick={goBack} disabled={loading || noQuestionsNeeded || (step === 0 && !showSummary)}>
             <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
           </Button>
-          {!showSummary ? (
+          {!showSummary && current ? (
             <Button size="sm" onClick={goNext} disabled={!current.valid(answers) || loading}>
               Avançar <ArrowRight className="h-4 w-4 ml-1" />
             </Button>
+
           ) : (
             <Button size="sm" onClick={confirm} disabled={loading}>
               {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Check className="h-4 w-4 mr-1" />}

@@ -94,6 +94,7 @@ import {
 import { uploadSiteMedia } from "@/lib/site-media.functions";
 import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
 import { SaasDiscoveryWizard } from "@/components/ai-builder/saas-discovery-wizard";
+import { BuildCinematic, BUILD_STEPS } from "@/components/ai-builder/build-cinematic";
 import { tracePreview } from "@/lib/preview-trace";
 import { supabase } from "@/integrations/supabase/client";
 import { MySitesPage as ProjetosModule } from "@/routes/_authenticated/meus-sites";
@@ -198,6 +199,10 @@ export function BuilderPage() {
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [buildOpen, setBuildOpen] = useState(false);
+  const [buildStep, setBuildStep] = useState(0);
+  const [buildError, setBuildError] = useState<string | null>(null);
+  const hasContentRef = useRef(false);
   const [mobilePane, _setMobilePane] = useState<1 | 2>(1); // 1 chat · 2 preview
   const mobilePaneRef = useRef<1 | 2>(1);
   const allowPreviewReasonRef = useRef<null | "user_click_visualize" | "user_click_publish_preview">(null);
@@ -518,6 +523,8 @@ export function BuilderPage() {
 
     setInput("");
     setSending(true);
+    const cinematic = !hasContentRef.current;
+    if (cinematic) { setBuildError(null); setBuildStep(1); setBuildOpen(true); }
     try {
       const attachmentContext = attachments.length
         ? `\n\nReferências anexadas: ${attachments.map((file) => `${file.name} (${file.type || "arquivo"})`).join(", ")}. Considere esses materiais como contexto do projeto.`
@@ -525,6 +532,7 @@ export function BuilderPage() {
       const message = `${t}${attachmentContext}`;
       const finalProjectId = projectId;
       console.log(`[niche-trace] ai-builder :: prompt="${message.slice(0, 120)}" category=${projectCategory ?? "-"} projectId=${finalProjectId}`);
+      if (cinematic) setBuildStep(2);
       await pipelineRouter({
         prompt: message,
         projectId: finalProjectId,
@@ -539,6 +547,7 @@ export function BuilderPage() {
           return res;
         },
       });
+      if (cinematic) setBuildStep(6);
       toast.success("Modificação feita no seu projeto");
       setAttachments([]);
       await Promise.all([
@@ -546,8 +555,10 @@ export function BuilderPage() {
         qc.invalidateQueries({ queryKey: ["aib-projects"] }),
         qc.invalidateQueries({ queryKey: ["aib-publication", projectId] }),
       ]);
+      if (cinematic) setBuildStep(BUILD_STEPS.length);
     } catch (e) {
       toast.error((e as Error).message);
+      if (cinematic) { setBuildError((e as Error).message); setBuildOpen(false); }
     } finally {
       setSending(false);
     }
@@ -640,6 +651,7 @@ export function BuilderPage() {
   const html = detail.data?.current?.html ?? "";
   const hasSystemSpec = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
   const hasContent = !!html || hasSystemSpec;
+  hasContentRef.current = hasContent;
   const _sreCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
   useEffect(() => {
     if (typeof window !== "undefined") (window as unknown as { __nx_activeId?: string | null }).__nx_activeId = activeId;
@@ -1740,6 +1752,12 @@ export function BuilderPage() {
           </button>
         </div>
       )}
+      <BuildCinematic
+        open={buildOpen}
+        step={buildStep}
+        error={buildError}
+        onExit={() => { setBuildOpen(false); setBuildStep(0); }}
+      />
       {inferPipelineCategory(wizardPrompt) === "saas" ? (
         <SaasDiscoveryWizard
           open={wizardOpen}

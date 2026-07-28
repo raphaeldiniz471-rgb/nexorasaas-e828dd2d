@@ -18,6 +18,11 @@ import {
   getAiFeatures,
   getRoles,
 } from "./master-document-accessors";
+import {
+  resolveRoleModuleAccess,
+  permissionsForModule,
+  type RoleModuleAccessMap,
+} from "./role-module-authority.server";
 
 const slugify = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")

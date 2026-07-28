@@ -431,8 +431,9 @@ export async function requireReadyMasterDocument(
       // dependente da ordem original das chaves, que o JSONB descartou — é
       // irrecuperável e NÃO indica corrupção. Só bloqueia se o conteúdo em si
       // for estruturalmente inválido.
-      const audit = auditMasterDocument(row.document);
-      if (!audit.valid) throw new Error("MASTER_DOCUMENT_CORRUPTED");
+      let structurallyValid = false;
+      try { structurallyValid = auditMasterDocument(row.document).valid; } catch { structurallyValid = false; }
+      if (!structurallyValid) throw new Error("MASTER_DOCUMENT_CORRUPTED");
       console.warn(`[master-document] checksum legado irrecuperável (project=${projectId}) — recalculado canonicamente.`);
     }
     await admin.from("project_master_documents").update({ checksum: check }).eq("id", row.id);

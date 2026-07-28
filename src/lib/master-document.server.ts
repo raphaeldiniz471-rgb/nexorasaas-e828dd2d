@@ -10,6 +10,7 @@
  * travado (status='generating') e nenhuma alteração é aceita.
  */
 import { createHash } from "crypto";
+import { canonicalJsonStringify } from "./canonical-json";
 
 // ---------------------------------------------------------------------------
 // Tipos
@@ -300,7 +301,8 @@ export function auditMasterDocument(doc: MasterDocument): AuditReport {
 // ---------------------------------------------------------------------------
 
 export function computeChecksum(doc: MasterDocument): string {
-  return createHash("sha256").update(JSON.stringify(doc)).digest("hex");
+  // Serialização canônica (chaves ordenadas) — imune à reordenação do JSONB.
+  return createHash("sha256").update(canonicalJsonStringify(doc)).digest("hex");
 }
 
 // ---------------------------------------------------------------------------

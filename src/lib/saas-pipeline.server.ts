@@ -1220,14 +1220,21 @@ export async function runSaasPipeline(
       const reAudit = auditRoleExperienceManifests(roleExperiences, md);
       const { auditRoleExperienceContentIsolation } = await import("./role-experience-content-isolation-audit.server");
       const isoAudit = auditRoleExperienceContentIsolation(roleExperiences);
+      const { auditRoleExperienceDifferences } = await import("./role-experience-difference-audit.server");
+      const { resolveRoleModuleAccess } = await import("./role-module-authority.server");
+      const roleAccess = resolveRoleModuleAccess(md, featureEngine.modules.map((m) => m.name));
+      const diffAudit = auditRoleExperienceDifferences(roleExperiences, roleAccess);
       (specIn as { roleExperiences?: RoleExperienceManifest[] }).roleExperiences = roleExperiences;
       (specIn as { roleExperienceIsolation?: unknown }).roleExperienceIsolation = isoAudit;
+      (specIn as { roleExperienceDifferences?: unknown }).roleExperienceDifferences = diffAudit;
       const combinedOk = reAudit.ok && isoAudit.ok;
       reports.push({
         agent: "role_experience",
         ok: combinedOk,
         notes: [
           `roles=${roleExperiences.length} score=${reAudit.score}/100 isolation=${isoAudit.score}/100 maxSim=${(isoAudit.maxSimilarity * 100).toFixed(0)}%`,
+          `diff maxSim=${(diffAudit.maxSimilarity * 100).toFixed(0)}% worst=${diffAudit.worstPair?.join(" × ") ?? "-"}`,
+          ...diffAudit.criticalOffenders.slice(0, 3).map((o) => `shared:${o.dimension}="${o.item}" em ${o.roles.join(", ")}`),
           ...reAudit.findings.slice(0, 3).map((f) => `${f.severity}:${f.id} ${f.message}`),
           ...isoAudit.findings.slice(0, 3).map((f) => `${f.severity}:${f.id} ${f.message}`),
           ...reAudit.recommendations.slice(0, 2),
@@ -1235,6 +1242,7 @@ export async function runSaasPipeline(
         meta: {
           audit: reAudit,
           isolation: isoAudit,
+          differences: diffAudit,
           signatures: roleExperiences.map((r) => ({ role: r.role, signature: r.signature })),
         },
       });

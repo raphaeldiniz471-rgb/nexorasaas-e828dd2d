@@ -198,6 +198,10 @@ export function BuilderPage() {
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [buildOpen, setBuildOpen] = useState(false);
+  const [buildStep, setBuildStep] = useState(0);
+  const [buildError, setBuildError] = useState<string | null>(null);
+  const hasContentRef = useRef(false);
   const [mobilePane, _setMobilePane] = useState<1 | 2>(1); // 1 chat · 2 preview
   const mobilePaneRef = useRef<1 | 2>(1);
   const allowPreviewReasonRef = useRef<null | "user_click_visualize" | "user_click_publish_preview">(null);

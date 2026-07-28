@@ -426,9 +426,18 @@ export async function requireReadyMasterDocument(
   if (check !== row.checksum) {
     // Compatibilidade: linhas gravadas com o algoritmo legado (JSON.stringify).
     const legacy = createHash("sha256").update(JSON.stringify(row.document)).digest("hex");
-    if (legacy !== row.checksum) throw new Error("MASTER_DOCUMENT_CORRUPTED");
+    if (legacy !== row.checksum) {
+      // Linhas antigas gravadas antes do serializador canônico têm checksum
+      // dependente da ordem original das chaves, que o JSONB descartou — é
+      // irrecuperável e NÃO indica corrupção. Só bloqueia se o conteúdo em si
+      // for estruturalmente inválido.
+      const audit = auditMasterDocument(row.document);
+      if (!audit.valid) throw new Error("MASTER_DOCUMENT_CORRUPTED");
+      console.warn(`[master-document] checksum legado irrecuperável (project=${projectId}) — recalculado canonicamente.`);
+    }
     await admin.from("project_master_documents").update({ checksum: check }).eq("id", row.id);
   }
+
   return { id: row.id, version: row.version, document: row.document };
 }
 

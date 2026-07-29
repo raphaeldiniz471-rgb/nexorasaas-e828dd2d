@@ -33,7 +33,7 @@ function manifest(role: string, classification: RoleClassification): RoleExperie
   };
 }
 
-const md = (roles: string[]) => ({ content: { roles } }) as never;
+const md = (roles: string[]) => ({ users: { profiles: roles } }) as never;
 
 describe("contrato Role Experience ↔ Manifests", () => {
   it("sistema sem owner/admin: apenas declarados", () => {

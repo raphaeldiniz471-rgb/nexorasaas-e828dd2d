@@ -66,10 +66,15 @@ export type RoleExperienceTrace = {
 export type RoleExperienceItem<T extends Record<string, unknown> = Record<string, unknown>> =
   T & RoleExperienceTrace;
 
+/** Classificação formal da origem do perfil materializado. */
+export type RoleClassification = "declared" | "system" | "platform" | "generated";
+
 export type RoleExperienceManifest = {
   role: string;
   slug: string;
   signature: string;
+  /** Origem do perfil: declarado no MD ou materializado pela plataforma. */
+  classification: RoleClassification;
   dashboard: FrontendDashboardManifest & RoleExperienceTrace;
   navigation: RoleExperienceItem<{ label: string; route: string; icon: string }>[];
   menus: RoleExperienceItem<{ group: string; items: string[] }>[];

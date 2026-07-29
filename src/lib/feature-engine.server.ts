@@ -25,6 +25,7 @@ import {
   type RoleModuleAccessMap,
 } from "./role-module-authority.server";
 import type { CrudPermission } from "./role-module-authority.server";
+import { canonicalTableName } from "./entity-identity";
 
 const slugify = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -114,7 +115,7 @@ function routesForModule(arch: ProjectArchitecture, moduleName: string): Archite
 }
 
 function buildDatabase(moduleName: string, entity: ArchitectEntity | null, roles: string[]): FeatureModule["database"] {
-  const table = snake(moduleName);
+  const table = canonicalTableName(moduleName);
   const primaryRole = roles[0] ?? "admin";
   const cols: FeatureModule["database"]["tables"][number]["columns"] = entity
     ? entity.fields.map((f) => {

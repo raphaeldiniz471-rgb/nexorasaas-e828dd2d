@@ -150,7 +150,7 @@ const slug = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 
-const singular = (s: string) => s.replace(/oes$/i, "ao").replace(/ns$/i, "m").replace(/s$/i, "");
+import { canonicalTableName, singularize as singular } from "./entity-identity";
 
 function inferColumnType(name: string): SqlType {
   const n = name.toLowerCase();
@@ -200,7 +200,7 @@ function buildTable(
   roles: string[],
   trace?: DbTrace,
 ): DbTable {
-  const tableName = slug(singular(moduleName));
+  const tableName = canonicalTableName(moduleName);
   const primaryRole = roles[0] ?? "admin";
   const columns: DbColumn[] = [];
 

@@ -139,3 +139,39 @@ describe("resolveRoleModuleAccess", () => {
     expect(a.byRole["owner"].declared.length).toBeGreaterThan(0);
   });
 });
+
+describe("cobertura de perfis (nenhum dashboard vazio)", () => {
+  const PAIRS: Array<[string, string, string[]]> = [
+    ["Administrador", "Usuário Final", MODULES],
+    ["Professor", "Aluno", MODULES],
+    ["Médico", "Paciente", ["Dashboard", "Agenda", "Prontuário", "Pacientes", "Financeiro", "Relatórios", "Perfil", "Pagamentos"]],
+    ["Coach", "Atleta", ["Dashboard", "Treinos", "Avaliações", "Agenda", "Check-in", "Financeiro", "Usuários", "Relatórios"]],
+    ["Vendedor", "Cliente", ["Dashboard", "CRM", "Propostas", "Clientes", "Pagamentos", "Relatórios", "Perfil"]],
+    ["Curador de Acervo", "Visitante Assinante", ["Dashboard", "Acervo", "Agenda", "Assinaturas", "Relatórios", "Perfil"]],
+  ];
+
+  for (const [a, b, mods] of PAIRS) {
+    it(`${a} + ${b} terminam com módulos e permissões`, () => {
+      const access = resolveRoleModuleAccess(md([a, b], { [a]: ALL, [b]: RW }), mods);
+      for (const role of [a, b]) {
+        const grants = access.byRole[role].grants;
+        expect(grants.length, `${role} sem módulos`).toBeGreaterThan(0);
+        for (const g of grants) expect(g.permissions.length).toBeGreaterThan(0);
+      }
+      expect(modulesOf(access, a).join()).not.toEqual(modulesOf(access, b).join());
+    });
+  }
+
+  it("fallback não concentra todos os módulos em um único perfil", () => {
+    const access = resolveRoleModuleAccess(
+      md(["Administrador Geral", "Recepcionista", "Aluno"], {
+        "Administrador Geral": ALL, Recepcionista: RW, Aluno: ["Visualizar"],
+      }),
+      MODULES,
+    );
+    const admin = modulesOf(access, "Administrador Geral");
+    expect(admin.length).toBeLessThan(MODULES.length);
+    expect(modulesOf(access, "Recepcionista").length).toBeGreaterThan(0);
+    expect(modulesOf(access, "Aluno").length).toBeGreaterThan(0);
+  });
+});

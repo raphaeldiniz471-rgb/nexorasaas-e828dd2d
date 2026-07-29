@@ -176,13 +176,18 @@ function buildDashboard(moduleName: string): FeatureModule["dashboard"] {
   };
 }
 
-function buildKpis(moduleName: string): string[] {
-  return [
-    `Total de ${moduleName}`,
-    `${moduleName} criados nos últimos 7 dias`,
-    `Taxa de conclusão de ${moduleName}`,
-  ];
+/**
+ * KPIs — NUNCA derivados só do nome do módulo.
+ * Cadeia: perfil → autoridade → responsabilidade → verbos → contexto de negócio.
+ */
+function buildKpis(
+  moduleName: string,
+  permissions: FeatureModule["permissions"],
+): { kpis: string[]; specs: FeatureKpi[] } {
+  const specs = buildSemanticKpis(moduleName, permissions as Record<string, CrudPermission[]>);
+  return { kpis: specs.map((s) => s.label), specs };
 }
+
 
 /**
  * Permissões do módulo — FONTE ÚNICA: Role Module Authority (Documento Mestre).

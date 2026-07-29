@@ -40,10 +40,18 @@ import {
   navIntentLabel,
   dominantVerb,
   hasAll,
-  ROLE_HOME_BY_AUTHORITY,
   type ExperienceVerb,
   type QuickActionCategory,
 } from "./role-capability-matrix.server";
+import {
+  buildRoleHomeBlueprint,
+  buildRoleHomeBlocks,
+  ensureUniqueHomeSlugs,
+  auditRoleHomeIsolation,
+  RoleHomeIsolationError,
+  type RoleHome,
+  type RoleHomeBlueprint,
+} from "./role-home-engine.server";
 
 // ─── Tipos ──────────────────────────────────────────────────────────────
 export type RoleExperienceTrace = {
@@ -78,8 +86,8 @@ export type RoleExperienceManifest = {
     priority: number;
     requiredVerbs: ExperienceVerb[];
   }>[];
-  /** Home interna exclusiva do perfil. */
-  home: RoleExperienceItem<{ route: string; title: string; intent: string }>;
+  /** Home interna exclusiva do perfil (missão operacional do papel). */
+  home: RoleExperienceItem<RoleHome>;
   shortcuts: RoleExperienceItem<{ route: string }>[];
   flows: RoleExperienceItem<{ name: string; steps: string[] }>[];
   onboarding: RoleExperienceItem<{ steps: string[] }>;
@@ -152,10 +160,10 @@ function buildForRole(
   intelById: Record<string, DashboardIntelligence>,
   fe: FrontendManifest,
   seed: number,
+  blueprint: RoleHomeBlueprint,
 ): RoleExperienceManifest {
   const roleSlug = slug(role) || "role";
   const authority = classifyRole(role).authority;
-  const homeSpec = ROLE_HOME_BY_AUTHORITY[authority];
   const modsForRole = features.modules.filter((m) => roleHasModule(m, role));
 
   const layoutPool = ["sidebar-fixed", "sidebar-collapsible", "command-center", "split-view", "hero-metrics", "kanban-first", "analytics-first", "timeline"];
@@ -182,15 +190,25 @@ function buildForRole(
   /** Capacidades agregadas do perfil (união dos verbos por módulo). */
   const roleCaps = new Set<ExperienceVerb>();
 
-  // Home interna exclusiva do perfil (nunca reutilizada entre perfis).
+  // Home interna exclusiva do perfil — missão operacional, nunca módulos.
   const home: RoleExperienceManifest["home"] = {
-    route: `/${roleSlug}/${homeSpec.slug}`,
-    title: `${homeSpec.title} — ${role}`,
-    intent: homeSpec.intent,
+    ...blueprint,
+    cards: [],
+    widgets: [],
+    kpis: [],
+    shortcuts: [],
+    notifications: [],
+    ...buildRoleHomeBlocks({ role, blueprint, verbs: [], modules: [] }),
     ...trace({
       origin: "role_experience_engine",
-      justification: `Home interna de autoridade "${authority}" exclusiva do perfil ${role}: ${homeSpec.intent}`,
-      traceability: ["master_document.users.profiles", `role=${role}`, `authority=${authority}`],
+      justification: `Home do perfil ${role} derivada da missão operacional (${blueprint.objective}) — autoridade "${authority}".`,
+      traceability: [
+        "master_document.users.profiles",
+        `role=${role}`,
+        `authority=${authority}`,
+        `mission=${blueprint.slug}`,
+        `panel=${blueprint.panel}`,
+      ],
     }),
   };
 
@@ -200,7 +218,7 @@ function buildForRole(
     icon: "layout-dashboard",
     ...trace({
       origin: "role_experience_engine",
-      justification: `Ponto de entrada exclusivo do perfil ${role} (${homeSpec.title}).`,
+      justification: `Ponto de entrada exclusivo do perfil ${role}: ${blueprint.title} — ${blueprint.objective}`,
       traceability: ["master_document.users.profiles", `role=${role}`, `authority=${authority}`],
     }),
   });
@@ -209,7 +227,7 @@ function buildForRole(
     route: home.route,
     title: home.title,
     kind: "view",
-    component: `Home${homeSpec.title.replace(/[^A-Za-zÀ-ú]/g, "")}`,
+    component: `Home${blueprint.title.replace(/[^A-Za-zÀ-ú]/g, "")}`,
     ...trace({
       origin: "role_experience_engine",
       justification: home.justification,
@@ -495,7 +513,7 @@ function buildForRole(
 
   // Onboarding — derivado dos verbos reais, não dos módulos.
   const onboardingSteps = [
-    `Conheça sua ${homeSpec.title.toLowerCase()}: ${homeSpec.intent}`,
+    `Conheça sua ${blueprint.title.toLowerCase()}: ${blueprint.objective}`,
     ...quickActions.slice(0, 3).map((q) => `${q.label} (${q.category})`),
     roleCaps.has("configure")
       ? "Defina parâmetros e integrações do sistema"
@@ -513,7 +531,7 @@ function buildForRole(
   const journey: RoleExperienceManifest["journey"] = [
     { step: `Login como ${role}`, ...trace({ origin: "master_document", justification: `Perfil ${role} declarado em users.profiles.`, traceability: [`role=${role}`] }) },
     {
-      step: `Abrir ${homeSpec.title} (${homeSpec.intent})`,
+      step: `Abrir ${blueprint.title} — ${blueprint.ctaPrimary}`,
       ...trace({
         origin: "role_experience_engine",
         justification: `Home de autoridade "${authority}" exclusiva de ${role}.`,
@@ -561,12 +579,25 @@ function buildForRole(
     sourceFeature: undefined,
   };
 
+  // Composição dinâmica da Home: só o que o perfil pode ver/fazer.
+  home.cards = cards.slice(0, 4).map((c) => ({ id: c.id, title: c.title, objective: c.objective, priority: c.priority }));
+  home.widgets = widgets.slice(0, 4).map((w) => ({ kind: w.kind, source: w.source, label: w.label }));
+  home.kpis = kpis.slice(0, 4).map((k) => ({ label: k.label, source: k.source }));
+  home.shortcuts = shortcuts.slice(0, 4).map((s) => s.route);
+  home.notifications = notifications.slice(0, 4).map((n) => n.event);
+  Object.assign(
+    home,
+    buildRoleHomeBlocks({ role, blueprint, verbs: roleVerbs as ExperienceVerb[], modules: modsForRole.map((m) => m.name) }),
+  );
+
   const signature = hash([
     role,
     authority,
     roleVerbs.join(","),
     modsForRole.map((m) => m.id).join(","),
     layout.shell,
+    home.slug,
+    home.panel,
     quickActions.map((q) => q.category).sort().join(","),
     cards.map((c) => c.id).join(","),
     widgets.length,
@@ -622,7 +653,29 @@ export function buildRoleExperienceManifests(
   const intel = deriveDashboardIntelligence(features, business);
   const intelById = intelligenceByModule(intel);
   const seedBase = parseInt(hash(getName(md) + "|" + getNiche(md)).slice(0, 6), 16) || 1;
-  return roles.map((role, idx) => buildForRole(role, md, features, business, intelById, fe, seedBase + idx));
+  const businessName = getName(md);
+  const niche = getNiche(md);
+  const entries = ensureUniqueHomeSlugs(
+    roles.map((role) => {
+      const roleSlug = slug(role) || "role";
+      const authority = classifyRole(role).authority;
+      return {
+        role,
+        roleSlug,
+        blueprint: buildRoleHomeBlueprint({ role, roleSlug, authority, businessName, niche }),
+      };
+    }),
+  );
+
+  const manifests = entries.map((e, idx) =>
+    buildForRole(e.role, md, features, business, intelById, fe, seedBase + idx, e.blueprint),
+  );
+
+  // Auditoria interna bloqueante — antes da auditoria de isolamento final.
+  const problems = auditRoleHomeIsolation(manifests);
+  if (problems.length) throw new RoleHomeIsolationError(problems);
+
+  return manifests;
 }
 
 // ─── Auditoria bloqueante ───────────────────────────────────────────────

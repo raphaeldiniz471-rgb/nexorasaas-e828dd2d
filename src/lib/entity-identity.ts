@@ -16,11 +16,17 @@ export const entitySlug = (s: string): string =>
     .replace(/^_+|_+$/g, "");
 
 /** Singularização determinística (pt-BR simplificado). */
-export const singularize = (s: string): string =>
-  String(s ?? "")
-    .replace(/oes$/i, "ao")
-    .replace(/ns$/i, "m")
-    .replace(/s$/i, "");
+export const singularize = (s: string): string => {
+  const v = String(s ?? "");
+  if (/[õo]es$/i.test(v)) return v.replace(/[õo]es$/i, "ao");
+  if (/[ãa]es$/i.test(v)) return v.replace(/[ãa]es$/i, "ao");
+  if (/ais$/i.test(v)) return v.replace(/ais$/i, "al");
+  if (/eis$/i.test(v)) return v.replace(/eis$/i, "el");
+  if (/is$/i.test(v)) return v.replace(/is$/i, "il");
+  if (/ns$/i.test(v)) return v.replace(/ns$/i, "m");
+  if (/res$|zes$|ses$/i.test(v)) return v.replace(/es$/i, "");
+  return v.replace(/s$/i, "");
+};
 
 /**
  * Identidade canônica compartilhada: mesma entrada ⇒ mesmo identificador em

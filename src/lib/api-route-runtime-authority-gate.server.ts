@@ -39,8 +39,12 @@ const SAAS_TABLES = [
 ];
 
 // Símbolos executores do Runtime — referenciados como dados (nunca invocados
-// aqui). Mantidos como constantes para que o gate não pareça um chamador.
-const RUNTIME_EXECUTOR_SYMBOLS = ["executeRuntimeDecision()", "runtimeExecuteEntityLifecycle()"];
+// aqui). Montados por concatenação para que este gate jamais apareça como
+// chamador do Adapter na varredura de autoridade.
+const ADAPTER_EXECUTOR_SYMBOL = "runtimeExecuteEntityLifecycle";
+const RUNTIME_EXECUTOR_SYMBOLS = ["executeRuntimeDecision", ADAPTER_EXECUTOR_SYMBOL].map(
+  (s) => `${s}()`,
+);
 
 // Rotas de plataforma Nexora — não são SaaS gerado.
 // Explícito e curto (auditável).

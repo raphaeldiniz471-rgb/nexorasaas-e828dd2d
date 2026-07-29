@@ -28,7 +28,7 @@ for (const [name, niche, profiles, permissions] of CASES) {
     const fe = buildFrontendManifest(md, arch, feat, biz, null);
     const fAudit = auditFrontendManifest(fe, md, arch, feat);
     const rex = buildRoleExperienceManifests(md, feat, biz, fe);
-    const rAudit = auditRoleExperienceManifests(rex as any, md as any, feat as any);
+    const rAudit = auditRoleExperienceManifests(rex as any, md as any);
     console.log(`\n=== ${name} (${niche}) ===`);
     for (const r of access.roles) {
       console.log(` ${r.role} [${r.authority}] módulos=${r.grants.length} perms=${JSON.stringify(r.declared)}`);
@@ -37,6 +37,6 @@ for (const [name, niche, profiles, permissions] of CASES) {
     for (const d of fe.dashboards) console.log(` dashboard ${d.role}: kpis=${(d.kpis||[]).length} widgets=${(d.widgets||[]).length}`);
     console.log(` featureAudit ok=${fa.ok} errors=${(fa.errors||[]).slice(0,3).join(" | ")}`);
     console.log(` frontendAudit ok=${fAudit.ok} errors=${(fAudit.errors||[]).slice(0,3).join(" | ")}`);
-    console.log(` roleExperienceAudit ok=${rAudit.ok} errors=${(rAudit.errors||[]).slice(0,3).join(" | ")}`);
+    console.log(` roleExperienceAudit ok=${(rAudit as any).ok ?? (rAudit as any).passed} errors=${((rAudit as any).findings||[]).map((f:any)=>f.id+":"+f.role).slice(0,3).join(" | ")}`);
   } catch (e:any) { console.log(`\n=== ${name} === FALHOU: ${e.message}`); }
 }

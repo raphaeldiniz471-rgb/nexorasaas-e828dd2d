@@ -206,6 +206,45 @@ function affinity(
   return { score, reason: why.join(" · ") || "sem afinidade declarada" };
 }
 
+// ── elegibilidade estrutural (escopo do perfil) ─────────────────────────
+/**
+ * Um módulo é elegível quando pertence ao escopo de responsabilidade do
+ * perfil. Não concede acesso: apenas impede que a cobertura mínima viole
+ * separação de responsabilidades.
+ */
+export function moduleEligibleForAuthority(
+  authority: RoleAuthorityLevel,
+  moduleName: string,
+): boolean {
+  const n = norm(moduleName);
+  const doms = moduleDomains(moduleName);
+  const isGovernance = GOVERNANCE_ONLY.test(n) || doms.includes("governanca");
+  const isSelf = SELF_SCOPE.test(n) || doms.includes("autoatendimento");
+  if (authority === "self_service") return isSelf;
+  if (authority !== "governance" && isGovernance) return false;
+  return true;
+}
+
+export class RoleModuleCoverageError extends Error {
+  code = "ROLE_MODULE_COVERAGE_FAILED" as const;
+  constructor(public roles: string[], public modules: string[]) {
+    super(
+      `ROLE_MODULE_COVERAGE_FAILED: perfis sem módulos elegíveis: ${roles.join(", ")}. ` +
+        `Módulos declarados: ${modules.join(", ") || "(nenhum)"}`,
+    );
+    this.name = "RoleModuleCoverageError";
+  }
+}
+
+/** Cobertura mínima por autoridade — garante dashboard não vazio. */
+const MIN_COVERAGE: Record<RoleAuthorityLevel, number> = {
+  governance: 3,
+  management: 3,
+  specialist: 2,
+  operations: 2,
+  self_service: 2,
+};
+
 // ── API pública ─────────────────────────────────────────────────────────
 export function resolveRoleModuleAccess(
   md: MasterDocument,
@@ -240,12 +279,30 @@ export function resolveRoleModuleAccess(
       return { role, authority, domains, declared: [], grants: [] };
     }
 
-    const scored = modules
+    const ranked = modules
       .map((m) => ({ module: m, ...affinity(role, authority, domains, m) }))
-      .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score || a.module.localeCompare(b.module));
 
-    const grants: RoleModuleGrant[] = scored.slice(0, CAP[authority]).map((x) => ({
+    const picked = ranked.filter((x) => x.score > 0).slice(0, CAP[authority]);
+
+    // Cobertura mínima: nenhum perfil válido pode terminar sem módulos por
+    // limitação do algoritmo de afinidade. Completa com os módulos de maior
+    // afinidade relativa que sejam ELEGÍVEIS ao escopo do perfil.
+    if (picked.length < MIN_COVERAGE[authority]) {
+      for (const cand of ranked) {
+        if (picked.length >= MIN_COVERAGE[authority]) break;
+        if (picked.some((p) => p.module === cand.module)) continue;
+        if (!moduleEligibleForAuthority(authority, cand.module)) continue;
+        picked.push({
+          ...cand,
+          reason:
+            `${cand.reason} · cobertura mínima do perfil "${role}" (${authority}): ` +
+            `módulo elegível de maior afinidade relativa`,
+        });
+      }
+    }
+
+    const grants: RoleModuleGrant[] = picked.map((x) => ({
       module: x.module,
       score: x.score,
       reason: x.reason,
@@ -255,29 +312,46 @@ export function resolveRoleModuleAccess(
     return { role, authority, domains, declared, grants };
   });
 
-  // Cobertura: módulo declarado no MD precisa ter ao menos um responsável.
-  // A responsabilidade recai sobre o perfil de maior autoridade com verbos
-  // declarados — derivação do MD, não concessão genérica.
+  // Cobertura de módulos: módulo declarado no MD precisa ter ao menos um
+  // responsável. Escolhe o perfil de MAIOR AFINIDADE real (não o de maior
+  // autoridade), evitando concentrar todos os módulos em um único perfil.
   const ORDER: RoleAuthorityLevel[] = ["governance", "management", "specialist", "operations", "self_service"];
   for (const m of modules) {
     if (roles.some((r) => r.grants.some((g) => g.module === m))) continue;
     const candidates = roles
       .filter((r) => r.declared.length)
-      .sort((a, b) => ORDER.indexOf(a.authority) - ORDER.indexOf(b.authority) || a.role.localeCompare(b.role));
-    const owner = candidates[0];
+      .map((r) => ({
+        r,
+        eligible: moduleEligibleForAuthority(r.authority, m),
+        score: affinity(r.role, r.authority, r.domains, m).score,
+      }))
+      .sort(
+        (a, b) =>
+          Number(b.eligible) - Number(a.eligible) ||
+          b.score - a.score ||
+          a.r.grants.length - b.r.grants.length ||
+          ORDER.indexOf(a.r.authority) - ORDER.indexOf(b.r.authority),
+      );
+    const owner = candidates[0]?.r;
     if (!owner) continue;
     owner.grants.push({
       module: m,
       score: 0,
-      reason: `módulo "${m}" declarado no Documento Mestre sem perfil afim — responsabilidade atribuída ao perfil de maior autoridade (${owner.authority})`,
+      reason: `módulo "${m}" declarado no Documento Mestre sem perfil afim — responsabilidade atribuída ao perfil de maior aderência (${owner.role} / ${owner.authority})`,
       permissions: scopePermissions(owner.authority, m, owner.declared),
     });
   }
+
+  // Validação bloqueante: perfil com verbos declarados NUNCA pode terminar
+  // sem módulos. Falha aqui, nunca no Frontend Engine.
+  const uncovered = roles.filter((r) => r.declared.length && r.grants.length === 0).map((r) => r.role);
+  if (uncovered.length) throw new RoleModuleCoverageError(uncovered, modules);
 
   const byRole: Record<string, RoleAccess> = {};
   for (const r of roles) byRole[r.role] = r;
   return { roles, byRole };
 }
+
 
 /** Restringe os verbos declarados conforme a responsabilidade real no módulo. */
 function scopePermissions(

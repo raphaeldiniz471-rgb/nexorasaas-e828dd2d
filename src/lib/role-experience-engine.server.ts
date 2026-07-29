@@ -695,18 +695,72 @@ export function auditRoleExperienceManifests(
   const findings: RoleExperienceAudit["findings"] = [];
   const recommendations: string[] = [];
   const declaredRoles = getRoles(md).filter((r) => r && r.trim().length > 0);
+  const norm = (s: string) => s.trim().toLowerCase();
+  const declaredKeys = new Set(declaredRoles.map(norm));
+  const PLATFORM_ROLES = new Set(["owner", "admin"]);
 
-  // 1 — todos os perfis materializados
+  // 1 — contrato de identidade: todo perfil declarado tem exatamente 1 manifesto
+  const byRole = new Map<string, RoleExperienceManifest[]>();
+  for (const m of manifests) {
+    const arr = byRole.get(norm(m.role)) ?? [];
+    arr.push(m);
+    byRole.set(norm(m.role), arr);
+  }
   for (const role of declaredRoles) {
-    if (!manifests.find((m) => m.role.toLowerCase() === role.toLowerCase())) {
+    const found = byRole.get(norm(role)) ?? [];
+    if (!found.length) {
       findings.push({
         role,
         id: "ROLE_EXPERIENCE_MISSING",
         severity: "critical",
         message: `Perfil "${role}" declarado no MD sem RoleExperienceManifest.`,
       });
+    } else if (found.length > 1) {
+      findings.push({
+        role,
+        id: "ROLE_EXPERIENCE_DUPLICATE_MANIFEST",
+        severity: "critical",
+        message: `Perfil "${role}" possui ${found.length} manifestos. Deve existir exatamente um.`,
+      });
+    } else if (found[0].classification !== "declared") {
+      findings.push({
+        role,
+        id: "ROLE_EXPERIENCE_DECLARED_MISCLASSIFIED",
+        severity: "critical",
+        message: `Perfil declarado "${role}" foi classificado como "${found[0].classification}".`,
+      });
     }
   }
+  // 1.1 — manifestos internos: válidos, identificados e nunca substituindo declarados
+  for (const [key, group] of byRole) {
+    if (declaredKeys.has(key)) continue;
+    if (group.length > 1) {
+      findings.push({
+        role: group[0].role,
+        id: "ROLE_EXPERIENCE_DUPLICATE_MANIFEST",
+        severity: "critical",
+        message: `Perfil interno "${group[0].role}" possui manifestos duplicados.`,
+      });
+    }
+    for (const m of group) {
+      if (m.classification === "declared") {
+        findings.push({
+          role: m.role,
+          id: "ROLE_EXPERIENCE_ORPHAN_MANIFEST",
+          severity: "critical",
+          message: `Manifesto "${m.role}" marcado como declarado, mas não existe no Documento Mestre.`,
+        });
+      } else if (!PLATFORM_ROLES.has(key) && m.classification === "system") {
+        findings.push({
+          role: m.role,
+          id: "ROLE_EXPERIENCE_INTERNAL_INVALID",
+          severity: "high",
+          message: `Manifesto interno "${m.role}" não corresponde a nenhum perfil-base da plataforma (owner/admin).`,
+        });
+      }
+    }
+  }
+
 
   // 2 — signatures únicas (nenhum manifesto duplicado)
   const bySig = new Map<string, string[]>();

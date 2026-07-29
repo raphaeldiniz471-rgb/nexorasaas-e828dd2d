@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 import type { MasterDocument } from "@/lib/master-document.server";
 import { buildArchitectureFromMaster } from "@/lib/project-architect-brain.server";
 import { buildFeatureModules } from "@/lib/feature-engine.server";
-import { buildBusinessRuleManifests } from "@/lib/business-rules-engine.server";
+import { buildBusinessManifests } from "@/lib/business-rules-engine.server";
 import { buildFrontendManifest } from "@/lib/frontend-engine.server";
 import { buildRoleExperienceManifests, auditRoleExperienceManifests } from "@/lib/role-experience-engine.server";
 
@@ -31,8 +31,8 @@ describe("role_experience isolado", () => {
   it("gera + audita", async () => {
     const arch = buildArchitectureFromMaster(md, 7);
     const fe = buildFeatureModules(md, arch);
-    const br = buildBusinessRuleManifests(md, arch, fe);
-    const fm = buildFrontendManifest(md, arch, fe, br as never);
+    const br = buildBusinessManifests(md, arch, fe);
+    const fm = buildFrontendManifest(md, arch, fe, br as never, null);
     let manifests;
     try { manifests = buildRoleExperienceManifests(md, fe, br as never, fm as never); }
     catch (e) { console.log("THROW", (e as Error).name, (e as Error).message, "\n", (e as Error).stack); return; }

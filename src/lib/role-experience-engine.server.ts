@@ -673,9 +673,12 @@ export function buildRoleExperienceManifests(
     }),
   );
 
-  const manifests = entries.map((e, idx) =>
-    buildForRole(e.role, md, features, business, intelById, fe, seedBase + idx, e.blueprint),
-  );
+  const declaredKeys = new Set(declared.map((r) => r.trim().toLowerCase()));
+  const manifests = entries.map((e, idx) => {
+    const m = buildForRole(e.role, md, features, business, intelById, fe, seedBase + idx, e.blueprint);
+    m.classification = declaredKeys.has(e.role.trim().toLowerCase()) ? "declared" : "system";
+    return m;
+  });
 
   // Auditoria interna bloqueante — antes da auditoria de isolamento final.
   const problems = auditRoleHomeIsolation(manifests);

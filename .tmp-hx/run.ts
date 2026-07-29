@@ -17,6 +17,10 @@ for (const [name, niche, profiles, permissions] of CASES) {
     identity: { name, niche, description: `SaaS de ${niche}` },
     users: { profiles, permissions, logins: ["email"], loginFeatures: [], authByRole: {} },
     features: { modules: [], custom: null },
+    dashboards: [], integrations: [],
+    rules: { automations: [], ai: [], business: [] },
+    branding: { styles: [], palette: "", typography: "" },
+    landing: { enabled: true, pages: [], elements: [] },
     business: {}, data: {}, ui: {},
   };
   try {

@@ -20,16 +20,8 @@ export function build(a: MasterAnswers, projectId: string) {
     name: e.name ?? e, label: e.label ?? e.name ?? e,
     fields: e.fields ?? [{ name: "nome", type: "string" }], relations: [],
   }));
-  const pages = [
-    { slug: "/", title: (md as any).identity.name!, type: "landing", sections: [] },
-    { slug: "login", title: "Entrar", type: "auth", sections: [] },
-    { slug: "cadastro", title: "Criar conta", type: "auth", sections: [] },
-    { slug: "dashboard", title: "Dashboard", type: "dashboard", sections: [] },
-    ...(arch as any).modules.map((m: string) => ({
-      slug: m.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
-      title: m, type: "crud", sections: [],
-    })),
-  ];
+  // Páginas nascem exclusivamente da cadeia oficial (composeUI ← Frontend Manifest).
+  const pages: any[] = [];
   const spec: any = {
     projectId, systemType: "saas",
     intention: { goal: (md as any).identity.goal, audience: (md as any).identity.audience, business: (md as any).identity.business, summary: (md as any).identity.description, niche: (md as any).identity.niche },

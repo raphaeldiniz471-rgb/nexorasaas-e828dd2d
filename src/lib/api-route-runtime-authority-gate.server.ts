@@ -151,7 +151,7 @@ export function auditApiRouteRuntimeAuthority(): ApiRuntimeAuthorityAudit {
       findings.push({
         code: "API_ROUTE_MISSING_EXECUTE_RUNTIME_DECISION",
         file,
-        evidence: `${mut.table}.${mut.op}(...) sem executeRuntimeDecision()/runtimeExecuteEntityLifecycle()`,
+        evidence: `${mut.table}.${mut.op}(...) sem ${RUNTIME_EXECUTOR_SYMBOLS.join("/")}`,
       });
     }
   }

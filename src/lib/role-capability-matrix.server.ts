@@ -151,17 +151,28 @@ const KPI_TIER_VERBS: Record<KpiTier, ExperienceVerb[]> = {
   pessoal: ["read"],
 };
 
+/** Verbos explícitos declarados pelo Feature Engine na fonte do KPI (#v=...#x=...). */
+function parseVerbTag(text: string): { required: ExperienceVerb[]; denied: ExperienceVerb[] } | null {
+  const m = /#v=([a-z,]*)#x=([a-z,]*)/.exec(text);
+  if (!m) return null;
+  const split = (v: string) => v.split(",").filter(Boolean) as ExperienceVerb[];
+  return { required: split(m[1]), denied: split(m[2]) };
+}
+
 export function classifyKpi(text: string): { tier: KpiTier; requiredVerbs: ExperienceVerb[] } {
   const t = normalize(text);
+  const tag = parseVerbTag(text);
   let tier: KpiTier = "pessoal";
   if (/(receita|lucro|faturamento|caixa|ticket|mrr|arr|margem|inadimplen|custo|despesa|pagamento|cobranca)/.test(t)) tier = "financeiro";
   else if (/(conversao|produtividade|taxa|meta|sla|churn|ocupacao|desempenho|ranking|volume total|media)/.test(t)) tier = "gestao";
   else if (/(agendamento|check|atendimento|fila|pendente|hoje|confirmac|tarefa|ordem|solicitac)/.test(t)) tier = "operacao";
-  return { tier, requiredVerbs: KPI_TIER_VERBS[tier] };
+  return { tier, requiredVerbs: tag?.required.length ? tag.required : KPI_TIER_VERBS[tier] };
 }
 
 export function kpiAllowed(text: string, caps: Set<ExperienceVerb>): boolean {
   const { requiredVerbs } = classifyKpi(text);
+  const tag = parseVerbTag(text);
+  if (tag?.denied.some((v) => caps.has(v))) return false;
   return hasAll(caps, requiredVerbs);
 }
 

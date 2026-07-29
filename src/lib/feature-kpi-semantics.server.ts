@@ -37,8 +37,24 @@ export type FeatureKpi = {
   recommendedRole: string;
   minAuthority: RoleAuthorityLevel;
   requiredVerbs: ExperienceVerb[];
+  /** Verbos que EXCLUEM o KPI (mantém bandas de autoridade mutuamente exclusivas). */
+  deniedVerbs: ExperienceVerb[];
   module: string;
 };
+
+/** Bandas de autoridade — cada perfil enxerga apenas a sua faixa semântica. */
+const BAND: Record<RoleAuthorityLevel, { required: ExperienceVerb[]; denied: ExperienceVerb[] }> = {
+  governance: { required: ["finance"], denied: [] },
+  management: { required: ["manage"], denied: ["finance"] },
+  specialist: { required: ["update", "publish"], denied: ["manage", "finance", "create"] },
+  operations: { required: ["create"], denied: ["manage", "finance", "publish"] },
+  self_service: { required: ["read"], denied: ["create", "update", "manage", "finance"] },
+};
+
+/** Tag lida por classifyKpi/kpiAllowed para filtrar por verbos reais. */
+export function kpiVerbTag(required: ExperienceVerb[], denied: ExperienceVerb[]): string {
+  return `#v=${required.join(",")}#x=${denied.join(",")}`;
+}
 
 const norm = (s: string) =>
   (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -193,7 +209,8 @@ export function buildSemanticKpis(
           priority: TIER_PRIORITY[tier],
           recommendedRole: role,
           minAuthority: AUTHORITY_BY_TIER[tier],
-          requiredVerbs: KPI_TIER_VERBS[tier],
+          requiredVerbs: BAND[authority].required,
+          deniedVerbs: BAND[authority].denied,
           module: moduleName,
         });
       }

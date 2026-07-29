@@ -1,0 +1,183 @@
+/**
+ * NEXORA — CAMADA SEMÂNTICA DE KPIs (Feature Engine).
+ *
+ * KPIs NUNCA nascem apenas do nome do módulo. Cadeia obrigatória:
+ *   Perfil → Autoridade → Responsabilidade → Objetivo → Permissões → Contexto de negócio
+ *
+ * Cada KPI declara: perfil recomendado, autoridade mínima, verbos necessários,
+ * categoria, objetivo e prioridade. Widgets herdam essa mesma semântica.
+ */
+import {
+  classifyRole,
+  deriveCapabilities,
+  KPI_TIER_VERBS,
+  type ExperienceVerb,
+  type KpiTier,
+} from "./role-capability-matrix.server";
+import type { CrudPermission, RoleAuthorityLevel } from "./role-module-authority.server";
+
+export type FeatureKpi = {
+  id: string;
+  label: string;
+  /** financeiro | gestao | operacao | pessoal */
+  category: KpiTier;
+  objective: string;
+  priority: 1 | 2 | 3 | 4;
+  recommendedRole: string;
+  minAuthority: RoleAuthorityLevel;
+  requiredVerbs: ExperienceVerb[];
+  module: string;
+};
+
+const norm = (s: string) =>
+  (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+const slugify = (s: string) =>
+  norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+/** Domínio de negócio inferido do módulo — nunca o nome cru. */
+export type ModuleDomain =
+  | "agenda"
+  | "pessoas"
+  | "financeiro"
+  | "estoque"
+  | "vendas"
+  | "conteudo"
+  | "suporte"
+  | "operacao";
+
+export function detectModuleDomain(moduleName: string): ModuleDomain {
+  const t = norm(moduleName);
+  if (/(agenda|consulta|sessao|reserva|horario|marcac|aula|atendimento)/.test(t)) return "agenda";
+  if (/(paciente|cliente|aluno|membro|usuario|lead|contato|equipe|colaborador|profissional)/.test(t)) return "pessoas";
+  if (/(financ|pagamento|cobranca|fatura|receita|mensalidade|contrato|assinatura)/.test(t)) return "financeiro";
+  if (/(estoque|produto|insumo|material|inventario)/.test(t)) return "estoque";
+  if (/(venda|pedido|orcamento|proposta|funil|pipeline|negocia)/.test(t)) return "vendas";
+  if (/(curso|aula|conteudo|documento|prontuario|relatorio|biblioteca)/.test(t)) return "conteudo";
+  if (/(chamado|ticket|suporte|solicitac|ocorrencia|mensagem)/.test(t)) return "suporte";
+  return "operacao";
+}
+
+type TierCatalog = Record<ModuleDomain, string[]>;
+
+/** Catálogo semântico: categoria × domínio → KPIs de negócio reais. */
+const CATALOG: Record<KpiTier, TierCatalog> = {
+  financeiro: {
+    agenda: ["Receita por agendamento", "Ticket médio por atendimento", "Perda de receita por cancelamento"],
+    pessoas: ["Receita por cliente ativo", "Inadimplência da carteira", "Custo de aquisição por cadastro"],
+    financeiro: ["Faturamento do período", "Margem operacional", "Inadimplência em aberto"],
+    estoque: ["Custo de estoque parado", "Margem por produto", "Perda financeira por ruptura"],
+    vendas: ["Receita fechada no período", "Ticket médio de venda", "Previsão de faturamento do funil"],
+    conteudo: ["Receita por conteúdo publicado", "Custo de produção por material", "Retorno financeiro por campanha"],
+    suporte: ["Custo médio por chamado", "Receita em risco por insatisfação", "Cobrança de serviços extras"],
+    operacao: ["Receita gerada pela operação", "Custo operacional do período", "Margem por processo"],
+  },
+  gestao: {
+    agenda: ["Taxa de ocupação da agenda", "Produtividade da equipe", "Taxa de comparecimento"],
+    pessoas: ["Taxa de retenção", "Churn do período", "Ranking de desempenho da equipe"],
+    financeiro: ["Meta financeira atingida", "Taxa de conversão de cobrança", "Desempenho por centro de custo"],
+    estoque: ["Taxa de giro de estoque", "Acuracidade do inventário", "Desempenho por fornecedor"],
+    vendas: ["Taxa de conversão do funil", "Meta comercial atingida", "Produtividade por vendedor"],
+    conteudo: ["Taxa de engajamento", "Meta de publicação atingida", "Desempenho por material"],
+    suporte: ["SLA de resolução", "Taxa de reabertura", "Produtividade do time de suporte"],
+    operacao: ["Taxa de conclusão do processo", "Produtividade média", "Meta operacional atingida"],
+  },
+  operacao: {
+    agenda: ["Agendamentos de hoje", "Confirmações pendentes", "Cancelamentos do dia"],
+    pessoas: ["Cadastros pendentes de validação", "Atendimentos em fila", "Novos registros hoje"],
+    financeiro: ["Pagamentos pendentes hoje", "Cobranças a confirmar", "Recebimentos do dia"],
+    estoque: ["Itens a repor hoje", "Movimentações pendentes", "Conferências em aberto"],
+    vendas: ["Propostas a enviar hoje", "Follow-ups pendentes", "Pedidos aguardando confirmação"],
+    conteudo: ["Publicações agendadas hoje", "Revisões pendentes", "Materiais aguardando aprovação"],
+    suporte: ["Chamados abertos hoje", "Solicitações pendentes", "Fila de atendimento"],
+    operacao: ["Tarefas de hoje", "Pendências em aberto", "Ordens aguardando execução"],
+  },
+  pessoal: {
+    agenda: ["Meu próximo compromisso", "Meu histórico de atendimentos", "Minha evolução"],
+    pessoas: ["Meu cadastro", "Meu histórico", "Minha evolução"],
+    financeiro: ["Minha próxima cobrança", "Meu histórico de pagamentos", "Meus comprovantes"],
+    estoque: ["Meus itens retirados", "Meu histórico de solicitações", "Minhas devoluções"],
+    vendas: ["Minha última proposta", "Meu histórico de pedidos", "Meu andamento"],
+    conteudo: ["Meu próximo conteúdo", "Meu histórico de acessos", "Minha evolução de estudos"],
+    suporte: ["Meu chamado em aberto", "Meu histórico de solicitações", "Meu último retorno"],
+    operacao: ["Minha próxima etapa", "Meu histórico", "Minha evolução"],
+  },
+};
+
+const TIER_PRIORITY: Record<KpiTier, 1 | 2 | 3 | 4> = {
+  financeiro: 1,
+  gestao: 2,
+  operacao: 3,
+  pessoal: 4,
+};
+
+/** Categorias de KPI compatíveis com os verbos reais do perfil. */
+function tiersForCaps(caps: Set<ExperienceVerb>): KpiTier[] {
+  const out: KpiTier[] = [];
+  for (const tier of ["financeiro", "gestao", "operacao", "pessoal"] as KpiTier[]) {
+    if (KPI_TIER_VERBS[tier].every((v) => caps.has(v))) out.push(tier);
+  }
+  return out;
+}
+
+const AUTHORITY_BY_TIER: Record<KpiTier, RoleAuthorityLevel> = {
+  financeiro: "governance",
+  gestao: "management",
+  operacao: "operations",
+  pessoal: "self_service",
+};
+
+/**
+ * KPIs semânticos do módulo, derivados de CADA perfil com acesso real.
+ * `permissions` = mapa oficial (Role Module Authority) já filtrado do módulo.
+ */
+export function buildSemanticKpis(
+  moduleName: string,
+  permissions: Record<string, CrudPermission[]>,
+): FeatureKpi[] {
+  const domain = detectModuleDomain(moduleName);
+  const out: FeatureKpi[] = [];
+  const seen = new Set<string>();
+
+  for (const [role, perms] of Object.entries(permissions)) {
+    if (!perms?.length) continue;
+    const authority = classifyRole(role).authority;
+    const caps = deriveCapabilities(perms, authority);
+    const tiers = tiersForCaps(caps);
+    if (!tiers.length) continue;
+    // O perfil recebe o KPI da sua categoria mais alta + a operacional/pessoal do dia a dia.
+    const chosen = new Set<KpiTier>([tiers[0], tiers[tiers.length - 1]]);
+    for (const tier of chosen) {
+      for (const label of CATALOG[tier][domain]) {
+        const id = `${slugify(moduleName)}.${slugify(label)}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        out.push({
+          id,
+          label: `${label} · ${moduleName}`,
+          category: tier,
+          objective: objectiveFor(tier, moduleName, role),
+          priority: TIER_PRIORITY[tier],
+          recommendedRole: role,
+          minAuthority: AUTHORITY_BY_TIER[tier],
+          requiredVerbs: KPI_TIER_VERBS[tier],
+          module: moduleName,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+function objectiveFor(tier: KpiTier, moduleName: string, role: string): string {
+  switch (tier) {
+    case "financeiro":
+      return `Dar a ${role} visibilidade do resultado financeiro gerado por ${moduleName}.`;
+    case "gestao":
+      return `Permitir a ${role} avaliar desempenho, metas e produtividade em ${moduleName}.`;
+    case "operacao":
+      return `Orientar a execução diária de ${role} em ${moduleName}.`;
+    default:
+      return `Mostrar a ${role} apenas os próprios dados e o próximo passo em ${moduleName}.`;
+  }
+}

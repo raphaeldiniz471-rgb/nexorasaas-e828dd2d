@@ -900,7 +900,8 @@ export function auditRoleExperienceManifests(
   const high = findings.filter((f) => f.severity === "high").length;
   const penalty = critical * 25 + high * 12 + findings.filter((f) => f.severity === "medium").length * 5;
   const score = Math.max(0, Math.min(100, 100 - Math.round((penalty / totalChecks) * 5)));
-  const ok = critical === 0 && high === 0 && manifests.length === declaredRoles.length;
+  const declaredCovered = declaredRoles.every((r) => (byRole.get(norm(r)) ?? []).length === 1);
+  const ok = critical === 0 && high === 0 && declaredCovered;
 
   if (!ok && !recommendations.length) {
     recommendations.push("Rebuildar RoleExperienceManifest para cada perfil crítico apontado.");

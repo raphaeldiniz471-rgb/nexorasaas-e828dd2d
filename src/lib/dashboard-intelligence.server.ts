@@ -15,6 +15,7 @@ import type { BusinessManifest, BusinessRulesOutput } from "./business-rules-eng
 import type { ProjectedBusinessRulesOutput, ManifestTraceIndex, RuleTraceEntry } from "./executable-rule-projections.server";
 
 import type { FeatureModule, FeatureEngineOutput } from "./feature-engine.server";
+import { kpiVerbTag } from "./feature-kpi-semantics.server";
 
 const RISK_STATES =
   /(inadimpl|vencid|vencendo|atrasad|bloquead|cancel|falto|pendente|em[_ -]?atraso|reservad|manuten)/i;
@@ -96,12 +97,14 @@ export function deriveDashboardIntelligenceForModule(
   trace?: ManifestTraceIndex | null,
 ): DashboardIntelligence {
   // KPIs — a partir dos KPIs oficiais do módulo, justificados por regra/objetivo.
+  const specByLabel = new Map((mod.kpiSpecs ?? []).map((s) => [s.label, s]));
   const kpis: DashboardKpi[] = mod.kpis.map((k) => {
+    const spec = specByLabel.get(k);
     const rule = manifest ? findRuleFor(manifest, k) : undefined;
     const t = rule && trace?.policies[rule] ? traceOf(trace.policies[rule], mod.id) : { origin: "master_document" as const, sourceModule: mod.id };
     return {
       label: k,
-      source: `${mod.id}.${slug(k)}`,
+      source: `${mod.id}.${slug(k)}${spec ? kpiVerbTag(spec.requiredVerbs, spec.deniedVerbs) : ""}`,
       justification: t.justification ?? (rule
         ? `Regra de negócio: "${rule}"`
         : manifest?.objective ?? `KPI declarado pelo módulo ${mod.name}.`),

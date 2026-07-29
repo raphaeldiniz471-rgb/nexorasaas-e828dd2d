@@ -12,6 +12,7 @@
  */
 import type { MasterDocument } from "./master-document.server";
 import type { ProjectArchitecture, ArchitectEntity, ArchitectRoute } from "./project-architect-brain.server";
+import { buildSemanticKpis, type FeatureKpi } from "./feature-kpi-semantics.server";
 import {
   getIntegrations,
   getAutomations,
@@ -23,6 +24,7 @@ import {
   permissionsForModule,
   type RoleModuleAccessMap,
 } from "./role-module-authority.server";
+import type { CrudPermission } from "./role-module-authority.server";
 
 const slugify = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -65,8 +67,10 @@ export type FeatureModule = {
   apis: ArchitectRoute[];
   /** 5 — Dashboard */
   dashboard: { widgets: string[]; layout: "cards" | "list" | "kanban" | "grid" };
-  /** 6 — KPIs */
+  /** 6 — KPIs (labels) — derivados da camada semântica por perfil */
   kpis: string[];
+  /** 6b — KPIs semânticos completos (perfil, autoridade, verbos, categoria) */
+  kpiSpecs: FeatureKpi[];
   /** 7 — Permissões */
   permissions: Record<string, Array<"read" | "create" | "update" | "delete" | "approve">>;
   /** 8 — Fluxos */
@@ -169,20 +173,32 @@ function buildFrontend(moduleName: string): FeatureModule["frontend"] {
   };
 }
 
-function buildDashboard(moduleName: string): FeatureModule["dashboard"] {
+/** Widgets herdam a semântica dos KPIs (categoria + perfil recomendado). */
+function buildDashboard(moduleName: string, specs: FeatureKpi[]): FeatureModule["dashboard"] {
+  const widgets = specs
+    .slice()
+    .sort((a, b) => a.priority - b.priority)
+    .map((s) => `${s.label} (${s.category} · ${s.recommendedRole})`);
+  const hasFinance = specs.some((s) => s.category === "financeiro");
+  const hasOps = specs.some((s) => s.category === "operacao");
   return {
-    widgets: [`Total de ${moduleName}`, `${moduleName} recentes`, `Distribuição de ${moduleName}`],
-    layout: "cards",
+    widgets: widgets.length ? widgets : [`${moduleName} — sem KPI habilitado para os perfis declarados`],
+    layout: hasFinance ? "grid" : hasOps ? "kanban" : "cards",
   };
 }
 
-function buildKpis(moduleName: string): string[] {
-  return [
-    `Total de ${moduleName}`,
-    `${moduleName} criados nos últimos 7 dias`,
-    `Taxa de conclusão de ${moduleName}`,
-  ];
+/**
+ * KPIs — NUNCA derivados só do nome do módulo.
+ * Cadeia: perfil → autoridade → responsabilidade → verbos → contexto de negócio.
+ */
+function buildKpis(
+  moduleName: string,
+  permissions: FeatureModule["permissions"],
+): { kpis: string[]; specs: FeatureKpi[] } {
+  const specs = buildSemanticKpis(moduleName, permissions as Record<string, CrudPermission[]>);
+  return { kpis: specs.map((s) => s.label), specs };
 }
+
 
 /**
  * Permissões do módulo — FONTE ÚNICA: Role Module Authority (Documento Mestre).
@@ -266,6 +282,7 @@ export function buildFeatureModules(
     const apis = routesForModule(arch, m);
     const permissions = buildPermissions(m, access);
     const modRoles = Object.keys(permissions);
+    const { kpis, specs } = buildKpis(m, permissions);
     return {
       id: slugify(m),
       name: m,
@@ -274,8 +291,9 @@ export function buildFeatureModules(
       backend: buildBackend(m),
       frontend: buildFrontend(m),
       apis,
-      dashboard: buildDashboard(m),
-      kpis: buildKpis(m),
+      dashboard: buildDashboard(m, specs),
+      kpis,
+      kpiSpecs: specs,
       permissions,
       flows: [
         ...buildFlows(m, modRoles),

@@ -8,13 +8,24 @@
  * categoria, objetivo e prioridade. Widgets herdam essa mesma semântica.
  */
 import {
-  classifyRole,
   deriveCapabilities,
-  KPI_TIER_VERBS,
   type ExperienceVerb,
   type KpiTier,
 } from "./role-capability-matrix.server";
-import type { CrudPermission, RoleAuthorityLevel } from "./role-module-authority.server";
+import {
+  classifyRole,
+  type CrudPermission,
+  type RoleAuthorityLevel,
+} from "./role-module-authority.server";
+
+/** Espelha os verbos exigidos por categoria (role-capability-matrix). */
+const KPI_TIER_VERBS: Record<KpiTier, ExperienceVerb[]> = {
+  financeiro: ["finance"],
+  gestao: ["manage"],
+  operacao: ["create"],
+  pessoal: ["read"],
+};
+
 
 export type FeatureKpi = {
   id: string;

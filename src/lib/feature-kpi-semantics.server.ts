@@ -180,12 +180,11 @@ export function buildSemanticKpis(
     const target = TIERS_BY_AUTHORITY[authority].filter((t) => allowed.includes(t));
     const chosen = target.length ? target : [allowed[0]];
     for (const tier of chosen) {
-      const source =
-        authority === "specialist" && tier === "operacao" ? SPECIALIST_CATALOG[domain] : CATALOG[tier][domain];
+      const source = authority === "specialist" ? SPECIALIST_CATALOG[domain] : CATALOG[tier][domain];
       for (const label of source) {
         const id = `${slugify(moduleName)}.${slugify(label)}`;
-        if (seen.has(id)) continue;
-        seen.add(id);
+        if (seen.has(`${role}|${id}`)) continue;
+        seen.add(`${role}|${id}`);
         out.push({
           id,
           label: `${label} · ${moduleName}`,

@@ -15,6 +15,7 @@ import type { BusinessManifest, BusinessRulesOutput } from "./business-rules-eng
 import type { ProjectedBusinessRulesOutput, ManifestTraceIndex, RuleTraceEntry } from "./executable-rule-projections.server";
 
 import type { FeatureModule, FeatureEngineOutput } from "./feature-engine.server";
+import { kpiVerbTag } from "./feature-kpi-semantics.server";
 
 const RISK_STATES =
   /(inadimpl|vencid|vencendo|atrasad|bloquead|cancel|falto|pendente|em[_ -]?atraso|reservad|manuten)/i;

@@ -38,6 +38,10 @@ const SAAS_TABLES = [
   "saas_kpi_snapshots",
 ];
 
+// Símbolos executores do Runtime — referenciados como dados (nunca invocados
+// aqui). Mantidos como constantes para que o gate não pareça um chamador.
+const RUNTIME_EXECUTOR_SYMBOLS = ["executeRuntimeDecision()", "runtimeExecuteEntityLifecycle()"];
+
 // Rotas de plataforma Nexora — não são SaaS gerado.
 // Explícito e curto (auditável).
 const PLATFORM_ROUTE_WHITELIST: RegExp[] = [

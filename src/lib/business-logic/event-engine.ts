@@ -601,14 +601,11 @@ export async function runtimeComputeKpis(
   }
 
   const { supabase, projectId, tenantId, ownerId } = input;
-  const { data: defs } = await supabase
-    .from("saas_entity_defs")
-    .select("entity_key, kpis")
-    .eq("project_id", projectId)
-    .eq("tenant_id", tenantId);
+  const { readKpiProjection } = await import("./engine");
+  const defs = await readKpiProjection(supabase as never, { projectId, tenantId });
   const out: ComputeKpisResult["kpis"] = [];
-  for (const d of defs ?? []) {
-    for (const k of (d.kpis ?? []) as Array<{ key: string; label: string; source: string; agg: string; field?: string }>) {
+  for (const d of defs) {
+    for (const k of d.kpis as Array<{ key: string; label: string; source: string; agg: string; field?: string }>) {
       const q = supabase
         .from("saas_records")
         .select("data, status", { count: "exact", head: k.agg === "count" || k.agg === "count_active" })

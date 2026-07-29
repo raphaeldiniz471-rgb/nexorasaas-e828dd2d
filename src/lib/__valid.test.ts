@@ -39,7 +39,7 @@ it("pipeline: feature engine -> role experience -> isolamento", () => {
   const features = buildFeatureModules(md, arch);
   const business = buildBusinessManifests(md, arch, features);
   const intel = deriveDashboardIntelligence(features, business);
-  const byId = intelligenceByModule(features, business as any);
+  const byId = intelligenceByModule(intel);
   const fe = buildFrontendManifest(md, arch, features, business, null as any);
   const manifests = buildRoleExperienceManifests(md, features, business, fe);
   for (const m of manifests) {

@@ -615,6 +615,7 @@ function buildForRole(
     role,
     slug: roleSlug,
     signature,
+    classification: "declared" as RoleClassification,
     dashboard,
     navigation,
     menus,

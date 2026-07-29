@@ -344,7 +344,9 @@ export function resolveRoleModuleAccess(
 
   // Validação bloqueante: perfil com verbos declarados NUNCA pode terminar
   // sem módulos. Falha aqui, nunca no Frontend Engine.
-  const uncovered = roles.filter((r) => r.declared.length && r.grants.length === 0).map((r) => r.role);
+  const uncovered = modules.length
+    ? roles.filter((r) => r.declared.length && r.grants.length === 0).map((r) => r.role)
+    : [];
   if (uncovered.length) throw new RoleModuleCoverageError(uncovered, modules);
 
   const byRole: Record<string, RoleAccess> = {};

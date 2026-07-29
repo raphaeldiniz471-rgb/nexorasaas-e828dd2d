@@ -5,18 +5,18 @@ import { buildFrontendManifest, auditFrontendManifest } from "../src/lib/fronten
 import { buildRoleExperienceManifests, auditRoleExperienceManifests } from "../src/lib/role-experience-engine.server";
 import { resolveRoleModuleAccess } from "../src/lib/role-module-authority.server";
 
-const CASES: Array<[string, string, string[], Record<string,string[]>]> = [
-  ["Academia CrossFit", "academia", ["Coach","Atleta"], { Coach:["Visualizar","Cadastrar","Editar","Excluir"], Atleta:["Visualizar","Editar"] }],
-  ["Clínica", "clinica medica", ["Médico","Paciente","Recepcionista"], { "Médico":["Visualizar","Cadastrar","Editar"], Paciente:["Visualizar"], Recepcionista:["Visualizar","Cadastrar","Editar"] }],
-  ["Escola", "escola de idiomas", ["Administrador","Professor","Aluno"], { Administrador:["Visualizar","Cadastrar","Editar","Excluir","Aprovar"], Professor:["Visualizar","Cadastrar","Editar"], Aluno:["Visualizar"] }],
-  ["Imobiliária", "imobiliaria", ["Vendedor","Cliente"], { Vendedor:["Visualizar","Cadastrar","Editar"], Cliente:["Visualizar"] }],
+const CASES: Array<[string, string, string[], Record<string,string[]>, string[]]> = [
+  ["Academia CrossFit", "academia", ["Coach","Atleta"], { Coach:["Visualizar","Cadastrar","Editar","Excluir"], Atleta:["Visualizar","Editar"] }, ["Dashboard","Treinos","Avaliações","Agenda","Check-in","Alunos","Financeiro","Relatórios","Usuários","Perfil","Pagamentos"]],
+  ["Clínica", "clinica medica", ["Médico","Paciente","Recepcionista"], { "Médico":["Visualizar","Cadastrar","Editar"], Paciente:["Visualizar"], Recepcionista:["Visualizar","Cadastrar","Editar"] }, ["Dashboard","Agenda","Prontuário","Pacientes","Exames","Financeiro","Relatórios","Usuários","Perfil","Pagamentos"]],
+  ["Escola", "escola de idiomas", ["Administrador","Professor","Aluno"], { Administrador:["Visualizar","Cadastrar","Editar","Excluir","Aprovar"], Professor:["Visualizar","Cadastrar","Editar"], Aluno:["Visualizar"] }, ["Dashboard","Cursos","Aulas","Matrículas","Agenda","Avaliações","Financeiro","Relatórios","Usuários","Perfil","Pagamentos"]],
+  ["Imobiliária", "imobiliaria", ["Vendedor","Cliente"], { Vendedor:["Visualizar","Cadastrar","Editar"], Cliente:["Visualizar"] }, ["Dashboard","CRM","Imóveis","Propostas","Clientes","Agenda","Financeiro","Relatórios","Usuários","Perfil","Pagamentos"]],
 ];
 
-for (const [name, niche, profiles, permissions] of CASES) {
+for (const [name, niche, profiles, permissions, mods] of CASES) {
   const md: any = {
     identity: { name, niche, description: `SaaS de ${niche}` },
     users: { profiles, permissions, logins: ["email"], loginFeatures: [], authByRole: {} },
-    features: { modules: [], custom: null },
+    features: { modules: mods, custom: null },
     dashboards: [], integrations: [],
     rules: { automations: [], ai: [], business: [] },
     branding: { styles: [], palette: "", typography: "" },

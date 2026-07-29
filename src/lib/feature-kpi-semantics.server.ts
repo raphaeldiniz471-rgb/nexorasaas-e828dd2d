@@ -131,6 +131,27 @@ function tiersForCaps(caps: Set<ExperienceVerb>): KpiTier[] {
   return out;
 }
 
+/** Catálogo exclusivo de perfis especialistas (executam o trabalho técnico). */
+const SPECIALIST_CATALOG: TierCatalog = {
+  agenda: ["Atendimentos do meu dia", "Consultas concluídas", "Tempo médio por atendimento"],
+  pessoas: ["Pessoas sob minha responsabilidade", "Registros técnicos concluídos", "Tempo médio por registro"],
+  financeiro: ["Lançamentos que registrei", "Pendências técnicas de cobrança", "Tempo médio de fechamento"],
+  estoque: ["Itens que utilizei", "Baixas registradas", "Tempo médio de reposição"],
+  vendas: ["Negociações que conduzo", "Propostas concluídas", "Tempo médio de fechamento"],
+  conteudo: ["Materiais que produzo", "Conteúdos concluídos", "Tempo médio de produção"],
+  suporte: ["Chamados sob minha responsabilidade", "Chamados resolvidos por mim", "Tempo médio de resolução"],
+  operacao: ["Execuções sob minha responsabilidade", "Etapas concluídas", "Tempo médio de execução"],
+};
+
+/** Categorias-alvo por autoridade — evita que perfis distintos herdem o mesmo conjunto. */
+const TIERS_BY_AUTHORITY: Record<RoleAuthorityLevel, KpiTier[]> = {
+  governance: ["financeiro", "gestao"],
+  management: ["gestao", "operacao"],
+  specialist: ["operacao"],
+  operations: ["operacao"],
+  self_service: ["pessoal"],
+};
+
 const AUTHORITY_BY_TIER: Record<KpiTier, RoleAuthorityLevel> = {
   financeiro: "governance",
   gestao: "management",
@@ -154,12 +175,14 @@ export function buildSemanticKpis(
     if (!perms?.length) continue;
     const authority = classifyRole(role).authority;
     const caps = deriveCapabilities(perms, authority);
-    const tiers = tiersForCaps(caps);
-    if (!tiers.length) continue;
-    // O perfil recebe o KPI da sua categoria mais alta + a operacional/pessoal do dia a dia.
-    const chosen = new Set<KpiTier>([tiers[0], tiers[tiers.length - 1]]);
+    const allowed = tiersForCaps(caps);
+    if (!allowed.length) continue;
+    const target = TIERS_BY_AUTHORITY[authority].filter((t) => allowed.includes(t));
+    const chosen = target.length ? target : [allowed[0]];
     for (const tier of chosen) {
-      for (const label of CATALOG[tier][domain]) {
+      const source =
+        authority === "specialist" && tier === "operacao" ? SPECIALIST_CATALOG[domain] : CATALOG[tier][domain];
+      for (const label of source) {
         const id = `${slugify(moduleName)}.${slugify(label)}`;
         if (seen.has(id)) continue;
         seen.add(id);
@@ -177,6 +200,7 @@ export function buildSemanticKpis(
       }
     }
   }
+
   return out;
 }
 

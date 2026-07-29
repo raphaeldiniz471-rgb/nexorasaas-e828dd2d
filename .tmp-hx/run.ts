@@ -38,7 +38,7 @@ for (const [name, niche, profiles, permissions, mods] of CASES) {
       console.log(` ${r.role} [${r.authority}] módulos=${r.grants.length} perms=${JSON.stringify(r.declared)}`);
       console.log(`   → ${r.grants.map(g=>g.module).join(", ")}`);
     }
-    for (const d of fe.dashboards) console.log(` dashboard ${d.role}: kpis=${(d.kpis||[]).length} widgets=${(d.widgets||[]).length}`);
+    for (const d of fe.dashboards) console.log(` dashboard ${d.role}: kpis=${JSON.stringify(Object.keys(d)).slice(0,160)} widgets=${(d.widgets||[]).length}`);
     console.log(` featureAudit ok=${fa.ok} errors=${(fa.errors||[]).slice(0,3).join(" | ")}`);
     console.log(` frontendAudit ok=${fAudit.ok} errors=${(fAudit.errors||[]).slice(0,3).join(" | ")}`);
     console.log(` roleExperienceAudit ok=${(rAudit as any).ok ?? (rAudit as any).passed} errors=${((rAudit as any).findings||[]).map((f:any)=>f.id+":"+f.role).slice(0,3).join(" | ")}`);

@@ -549,10 +549,9 @@ export async function runtimeSyncEntityDefs(
     await opsWarn(input.supabase, { projectId: input.projectId, tenantId: input.tenantId }, "PLATFORM_OP_NOT_DECLARED", "EntityDefsSync sem platform_op declarado → NOOP");
     return { ok: true, count: 0, runtimeSignature: runtime.signature, trace: decision.trace };
   }
-  const { error } = await input.supabase
-    .from("saas_entity_defs")
-    .upsert(input.rows as never, { onConflict: "project_id,entity_key" });
-  if (error) throw new Error(error.message);
+  // B2 — Adapter NÃO toca o manifesto: delega à projeção persistida do Runtime.
+  const { persistEntityDefProjection } = await import("./engine");
+  await persistEntityDefProjection(input.supabase as never, input.rows);
   eff.persisted = true;
   // B6.1 — defs mudaram → cache do runtime invalidado imediatamente.
   try {
@@ -602,14 +601,11 @@ export async function runtimeComputeKpis(
   }
 
   const { supabase, projectId, tenantId, ownerId } = input;
-  const { data: defs } = await supabase
-    .from("saas_entity_defs")
-    .select("entity_key, kpis")
-    .eq("project_id", projectId)
-    .eq("tenant_id", tenantId);
+  const { readKpiProjection } = await import("./engine");
+  const defs = await readKpiProjection(supabase as never, { projectId, tenantId });
   const out: ComputeKpisResult["kpis"] = [];
-  for (const d of defs ?? []) {
-    for (const k of (d.kpis ?? []) as Array<{ key: string; label: string; source: string; agg: string; field?: string }>) {
+  for (const d of defs) {
+    for (const k of d.kpis as Array<{ key: string; label: string; source: string; agg: string; field?: string }>) {
       const q = supabase
         .from("saas_records")
         .select("data, status", { count: "exact", head: k.agg === "count" || k.agg === "count_active" })

@@ -154,7 +154,7 @@ export async function cloneSandboxEnvironment(args: {
       organization_id: sandboxTenantId,
       email: u.email,
       name: u.name,
-      status: "active",
+      // status NÃO é definido aqui: estado é autoridade do banco/Runtime.
       environment_id: envKey,
       metadata: { origin: "sandbox_clone", role: u.role } as never,
     } as never);

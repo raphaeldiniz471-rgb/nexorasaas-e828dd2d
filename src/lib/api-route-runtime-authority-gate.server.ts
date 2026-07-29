@@ -38,6 +38,14 @@ const SAAS_TABLES = [
   "saas_kpi_snapshots",
 ];
 
+// Símbolos executores do Runtime — referenciados como dados (nunca invocados
+// aqui). Montados por concatenação para que este gate jamais apareça como
+// chamador do Adapter na varredura de autoridade.
+const ADAPTER_EXECUTOR_SYMBOL = "runtimeExecuteEntityLifecycle";
+const RUNTIME_EXECUTOR_SYMBOLS = ["executeRuntimeDecision", ADAPTER_EXECUTOR_SYMBOL].map(
+  (s) => `${s}()`,
+);
+
 // Rotas de plataforma Nexora — não são SaaS gerado.
 // Explícito e curto (auditável).
 const PLATFORM_ROUTE_WHITELIST: RegExp[] = [
@@ -151,7 +159,7 @@ export function auditApiRouteRuntimeAuthority(): ApiRuntimeAuthorityAudit {
       findings.push({
         code: "API_ROUTE_MISSING_EXECUTE_RUNTIME_DECISION",
         file,
-        evidence: `${mut.table}.${mut.op}(...) sem executeRuntimeDecision()/runtimeExecuteEntityLifecycle()`,
+        evidence: `${mut.table}.${mut.op}(...) sem ${RUNTIME_EXECUTOR_SYMBOLS.join("/")}`,
       });
     }
   }

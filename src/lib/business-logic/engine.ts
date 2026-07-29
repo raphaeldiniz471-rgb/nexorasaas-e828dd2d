@@ -308,3 +308,59 @@ export function summarizeBusinessLogic(defs: EntityDef[]) {
     modules: [...new Set(defs.map((d) => d.module))],
   };
 }
+
+/* ────────────────────────────────────────────────────────────────
+ * B2 — CAMADA DE PROJEÇÃO PERSISTIDA DO RUNTIME.
+ *
+ * O Adapter (event-engine.ts) é EXECUTOR PURO e não pode tocar a
+ * tabela de manifesto (`saas_entity_defs`) — nem para ler, nem para
+ * escrever. Toda materialização física do manifesto acontece aqui,
+ * sempre depois de o Runtime ter declarado a operação autorizada.
+ * ──────────────────────────────────────────────────────────────── */
+
+type ProjectionClient = {
+  from: (table: string) => any;
+};
+
+export type PersistedEntityDefRow = {
+  project_id: string;
+  tenant_id: string;
+  organization_id: string;
+  owner_id: string;
+  entity_key: string;
+  display_name: string;
+  icon: string | null;
+  module: string;
+  fields: unknown;
+  relations: unknown;
+  automations: unknown;
+  kpis: unknown;
+  image_gen: unknown;
+};
+
+/** Materializa o manifesto projetado. Chamado só sob decisão do Runtime. */
+export async function persistEntityDefProjection(
+  supabase: ProjectionClient,
+  rows: PersistedEntityDefRow[],
+): Promise<void> {
+  const { error } = await supabase
+    .from("saas_entity_defs")
+    .upsert(rows as never, { onConflict: "project_id,entity_key" });
+  if (error) throw new Error(error.message);
+}
+
+/** Lê a projeção de KPIs já materializada (nunca regras de comportamento). */
+export async function readKpiProjection(
+  supabase: ProjectionClient,
+  args: { projectId: string; tenantId: string },
+): Promise<Array<{ entity_key: string; kpis: KpiDef[] }>> {
+  const { data } = await supabase
+    .from("saas_entity_defs")
+    .select("entity_key, kpis")
+    .eq("project_id", args.projectId)
+    .eq("tenant_id", args.tenantId);
+  return ((data ?? []) as Array<{ entity_key: string; kpis: KpiDef[] | null }>).map((d) => ({
+    entity_key: d.entity_key,
+    kpis: (d.kpis ?? []) as KpiDef[],
+  }));
+}

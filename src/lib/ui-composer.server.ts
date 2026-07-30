@@ -1106,12 +1106,17 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
  * extras (IA é a fonte única da arquitetura).
  */
 export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, variant?: string): SystemSpec {
+  // AUTORIDADE CRIATIVA — o Creative Blueprint congelado pelo Creative Brain
+  // é a única fonte de decisões visuais durante toda esta composição.
+  setActiveCreativeBlueprint(getCreativeBlueprintFromSpec(spec));
+
   // FONTE ÚNICA — o container `blueprint` é ARTEFATO DE SAÍDA do UI Composer.
   // Nenhuma camada anterior pode pré-fabricá-lo; se vier vazio, o Composer o
   // materializa aqui (nunca devolve a spec intocada silenciosamente).
   const existingBlueprint = (spec as unknown as { blueprint?: Blueprint }).blueprint;
   const blueprint: Blueprint = existingBlueprint ?? ({ pages: [] } as unknown as Blueprint);
   (spec as unknown as { blueprint?: Blueprint }).blueprint = blueprint;
+
 
 
   const entities = (spec.entities ?? []).map((e) => e.name);

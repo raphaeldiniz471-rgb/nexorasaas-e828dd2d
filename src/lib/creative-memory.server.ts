@@ -88,7 +88,7 @@ export async function recordCreativeMemory(bp: CreativeBlueprint, projectId: str
       niche: entry.niche,
       signature: entry.signature,
       fingerprint: entry.fingerprint,
-      identity: entry.identity,
+      identity: entry.identity as never,
     });
   } catch (e) {
     console.warn("[creative-memory] persistência indisponível:", (e as Error).message);

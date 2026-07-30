@@ -96,7 +96,10 @@ export type SaasAgentName =
   | "adapter_authority"
   | "rollback_authority"
   | "api_route_runtime_authority"
-  | "originality";
+  | "originality"
+  | "creative_brain"
+  | "creative_audit";
+
 
 export type SaasAgentReport = {
   agent: SaasAgentName;

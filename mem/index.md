@@ -51,3 +51,4 @@ Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em
 - [Page Origin Authority](mem://constraints/page-origin-authority) — nenhuma página fora da cadeia oficial; meta.origin/trace/why/evidence obrigatórios
 - [Role Module Authority](mem://features/role-module-authority) — permissões por perfil derivadas do MD, isolamento de experiências, auditoria de diferenças
 - [Role Experience por Verbos](mem://features/role-experience-verbs) — matriz de verbos, quick actions por categoria, cards/KPIs/widgets/home por perfil
+- [Auditoria Criativa](mem://features/creative-layer-audit) — suíte .audit-creative/ fases 1-5 (autoridade, diversidade, premium, drift, AI look) e falhas conhecidas

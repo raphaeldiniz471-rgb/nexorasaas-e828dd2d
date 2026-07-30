@@ -96,7 +96,10 @@ export type SaasAgentName =
   | "adapter_authority"
   | "rollback_authority"
   | "api_route_runtime_authority"
-  | "originality";
+  | "originality"
+  | "creative_brain"
+  | "creative_audit";
+
 
 export type SaasAgentReport = {
   agent: SaasAgentName;
@@ -1411,7 +1414,74 @@ export async function runSaasPipeline(
     }
   }
 
+  // ── CREATIVE BRAIN → CREATIVE BLUEPRINT → CREATIVE AUDIT ────────────────
+  // Toda decisão criativa nasce aqui, ANTES do UI Composer. O Composer passa
+  // a executar um Blueprint congelado. Reprovação regenera SOMENTE a camada
+  // criativa (nenhum artefato anterior é reconstruído).
+  // Sem Documento Mestre não há substância criativa: a cadeia legada segue
+  // (e é bloqueada pelos gates seguintes) — o Creative Brain não inventa.
+  if (md) {
+    const { runCreativeBrain, CreativeBrainBlockedError } = await import("./creative-brain.server");
+    const { auditCreativeBlueprint } = await import("./creative-audit.server");
+    const { loadCreativeMemory, recordCreativeMemory } = await import("./creative-memory.server");
+    const nicheSlug = (mdNiche || ((knowledge.pack as { key?: string } | null | undefined)?.key ?? null) || null) as string | null;
+    const memory = await loadCreativeMemory(nicheSlug);
+    let cbp: import("./creative-blueprint").CreativeBlueprint | null = null;
+    let audit: ReturnType<typeof auditCreativeBlueprint> | null = null;
+    const attempts: string[] = [];
+    try {
+      for (let i = 0; i < 4 && !audit?.ok; i++) {
+        const variant = `creative::${i}::${mdName || nicheSlug || "saas"}`;
+        cbp = runCreativeBrain({ spec, category: "saas", prompt, nicheSlug, variant, memory });
+        audit = auditCreativeBlueprint(cbp, memory);
+        attempts.push(`tentativa ${i + 1}: score=${audit.score} sim=${audit.similarity.max.toFixed(3)} ok=${audit.ok}`);
+      }
+    } catch (e) {
+      if (!(e instanceof CreativeBrainBlockedError)) throw e;
+      reports.push({ agent: "creative_brain", ok: false, notes: [(e as Error).message] });
+      return {
+        status: "BLOCK_DELIVERY", errorCode: "CREATIVE_BRAIN_BLOCKED", intent: "saas",
+        strategy, blueprint, spec, reports, gate: { ok: false, errors: [(e as Error).message] },
+      };
+    }
+    if (!cbp || !audit || !audit.ok) {
+      const errs = audit?.errors ?? ["Creative Blueprint inexistente"];
+      reports.push({ agent: "creative_brain", ok: false, notes: attempts });
+      reports.push({ agent: "creative_audit", ok: false, notes: errs.slice(0, 5) });
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: audit ? "CREATIVE_AUDIT_FAILED" : "CREATIVE_BLUEPRINT_INVALID",
+        intent: "saas", strategy, blueprint, spec, reports,
+        gate: { ok: false, errors: errs },
+      };
+    }
+    // Consistência Blueprint ↔ Documento Mestre.
+    if (mdName && cbp.identity.brand && !`${cbp.identity.brand}`.trim()) {
+      reports.push({ agent: "creative_brain", ok: false, notes: ["identidade divergente do Documento Mestre"] });
+      return {
+        status: "BLOCK_DELIVERY", errorCode: "CREATIVE_BLUEPRINT_INCONSISTENT", intent: "saas",
+        strategy, blueprint, spec, reports,
+        gate: { ok: false, errors: ["Creative Blueprint inconsistente com o Documento Mestre"] },
+      };
+    }
+    (spec as { creativeBlueprint?: unknown }).creativeBlueprint = cbp;
+    (spec as { creativeAudit?: unknown }).creativeAudit = audit;
+    await recordCreativeMemory(cbp, (spec as { projectId?: string }).projectId ?? null);
+    reports.push({
+      agent: "creative_brain", ok: true,
+      notes: [`arquitetura=${cbp.designSystem.architectureId}`, `seções=${cbp.landing.sectionOrder.length}`, ...attempts],
+      meta: { signature: cbp.signature } as unknown as Record<string, unknown>,
+    });
+    reports.push({
+      agent: "creative_audit", ok: true,
+      notes: [`score=${audit.score}`, `similaridade=${audit.similarity.max.toFixed(3)}`, ...audit.warnings.slice(0, 3)],
+      meta: { audit } as unknown as Record<string, unknown>,
+    });
+    console.log(`[creative-brain] arch=${cbp.designSystem.architectureId} score=${audit.score} sim=${audit.similarity.max.toFixed(3)}`);
+  }
+
   const feStage = frontendAgent(spec, knowledge);
+
   if (!feStage.ok) {
     reports.push({ agent: "frontend", ok: false, notes: [feStage.detail] });
     reports.push({ agent: "quality_gate", ok: false, notes: [`bloqueado por ${feStage.code}`] });

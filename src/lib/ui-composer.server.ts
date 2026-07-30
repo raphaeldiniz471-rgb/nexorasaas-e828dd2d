@@ -15,8 +15,46 @@ import type { RoleExperienceManifest } from "./role-experience-engine.server";
 import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-blueprints";
 import { pickNicheImages } from "./site-image-search.server";
 import { generateNicheTestimonials } from "./testimonials-generator";
-import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture } from "./design-architecture-engine";
+import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture, type Architecture } from "./design-architecture-engine";
 import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
+import {
+  getActiveCreativeBlueprint, setActiveCreativeBlueprint, getCreativeBlueprintFromSpec,
+  activeLandingOrder, activeHeroCopy,
+} from "./creative-blueprint";
+
+/**
+ * Erro lançado quando o UI Composer tenta tomar uma decisão criativa
+ * (arquitetura, layout, hero, CTA, ordem de seções) existindo um Creative
+ * Blueprint ativo — o Composer é APENAS executor.
+ */
+export class UiComposerCreativeDecisionError extends Error {
+  readonly code = "UI_COMPOSER_CREATIVE_DECISION_DETECTED";
+  constructor(what: string) {
+    super(`UI_COMPOSER_CREATIVE_DECISION_DETECTED: o UI Composer tentou decidir "${what}" fora do Creative Blueprint`);
+    this.name = "UiComposerCreativeDecisionError";
+  }
+}
+
+/**
+ * ÚNICA porta de arquitetura visual do Composer. Com Creative Blueprint ativo
+ * devolve a decisão congelada do Creative Brain; sem blueprint (modo legado,
+ * sem Documento Mestre) usa o motor de arquitetura diretamente.
+ */
+function resolveArch(
+  what: string,
+  legacy: () => { arch: Architecture; seed: string },
+): { arch: Architecture; tokens: ReturnType<typeof architectureTokens> } {
+  const bp = getActiveCreativeBlueprint();
+  if (bp) {
+    const arch = bp.designSystem.architecture;
+    if (!arch) throw new UiComposerCreativeDecisionError(what);
+    return { arch, tokens: (bp.designSystem.tokens as unknown as ReturnType<typeof architectureTokens>) ?? architectureTokens(arch) };
+  }
+  const l = legacy();
+  const arch = personalizeArchitecture(l.arch, l.seed);
+  return { arch, tokens: architectureTokens(arch) };
+}
+
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 
@@ -419,8 +457,10 @@ function composeDashboard(
   seed: string,
 ): Section[] {
   const rnd = mulberry32(hashSeed(`dashboard::${seed}::${vocab}`));
-  const arch = personalizeArchitecture(decideArchitecture({ niche: vocab, entities, seed }).arch, `${seed}::${vocab}`);
-  const tokens = architectureTokens(arch);
+  const { arch, tokens } = resolveArch("dashboard.architecture", () => ({
+    arch: decideArchitecture({ niche: vocab, entities, seed }).arch, seed: `${seed}::${vocab}`,
+  }));
+
 
   const ops = operationalWidgets(vocab, entities, rnd);
   const maxOps = arch.dashboard.density === "rich" ? 3 : arch.dashboard.density === "standard" ? 2 : 1;
@@ -641,13 +681,15 @@ function landingFromIntent(
 ): Section[] {
   const images = pickNicheImages(niche?.slug ?? niche?.label ?? intent.niche ?? category, seed);
   const cta = ctaCopy(intent);
-  const decision = decideArchitecture({
-    niche: niche?.slug ?? intent.niche, label: intent.name || niche?.label, entities,
-    positioning: `${intent.goal} ${intent.problem} ${intent.audience}`.trim(),
-    seed: `${seed}|${intent.name}|${intent.modules.join(",")}`,
-  });
-  const arch = personalizeArchitecture(decision.arch, `${seed}|${intent.name}|${intent.niche}`);
-  const tokens = architectureTokens(arch);
+  const { arch, tokens } = resolveArch("landing.architecture", () => ({
+    arch: decideArchitecture({
+      niche: niche?.slug ?? intent.niche, label: intent.name || niche?.label, entities,
+      positioning: `${intent.goal} ${intent.problem} ${intent.audience}`.trim(),
+      seed: `${seed}|${intent.name}|${intent.modules.join(",")}`,
+    }).arch,
+    seed: `${seed}|${intent.name}|${intent.niche}`,
+  }));
+
 
   const toSection = (b: UiBlock, zone: string): Section => ({
     kind: b.kind, title: b.title,
@@ -658,26 +700,38 @@ function landingFromIntent(
     },
   } as unknown as Section);
 
-  let plan: UiBlock[] = landingPlan(intent);
+  // EXECUTOR PURO — com Creative Blueprint ativo, os blocos, a ordem das
+  // seções e a copy do hero vêm CONGELADOS do Creative Brain.
+  const cbp = getActiveCreativeBlueprint();
+  let plan: UiBlock[] = cbp?.landing.blocks.length
+    ? (cbp.landing.blocks as unknown as UiBlock[])
+    : landingPlan(intent);
+  const order = activeLandingOrder();
+  if (order) {
+    const rank = new Map(order.map((k, i) => [k, i]));
+    plan = [...plan].sort((a, b) => (rank.get(a.kind) ?? 999) - (rank.get(b.kind) ?? 999));
+  }
   if (slug === "planos" || slug === "pricing") {
     plan = plan.filter((b: UiBlock) => ["pricing", "faq", "cta", "metrics", "stats"].includes(b.kind));
   }
 
+  const bpHero = activeHeroCopy();
   const hero = {
     kind: "hero",
     title: (slug === "planos" || slug === "pricing")
       ? (intent.business ? `Planos para ${stripDot(intent.business).toLowerCase()}` : `Planos do ${intent.name || "sistema"}`)
-      : heroCopy(intent).headline || page.title,
+      : (bpHero?.headline || heroCopy(intent).headline || page.title),
     props: {
       zone: "hero", arch: tokens,
-      variant: `${arch.hero}|${arch.id}|${intent.name}`,
-      subtitle: heroCopy(intent).sub,
+      variant: cbp?.landing.hero.variant || `${arch.hero}|${arch.id}|${intent.name}`,
+      subtitle: bpHero?.subheadline || heroCopy(intent).sub,
       why: "promessa central = objetivo declarado na entrevista",
       evidence: heroCopy(intent).evidence,
-      primaryCta: { label: cta.primary, href: "/signup" },
-      secondaryCta: { label: cta.secondary, href: "/login" },
+      primaryCta: { label: cbp?.landing.cta.primary || cta.primary, href: "/signup" },
+      secondaryCta: { label: cbp?.landing.cta.secondary || cta.secondary, href: "/login" },
       ...(images.hero ? { image: images.hero } : {}),
     },
+
   } as unknown as Section;
 
   const zoneOf = (kind: string) =>
@@ -884,13 +938,15 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     // ARCHITECTURE DECISION ENGINE — a narrativa, o conjunto de seções, o
     // hero, a navegação e o estilo dos componentes nascem da ARQUITETURA
     // decidida para este projeto (nunca de um layout padrão).
-    const decision = decideArchitecture({
-      niche: niche?.slug, label: nicheLabel || niche?.label, entities,
-      positioning: brief ? `${brief.goal} ${brief.problem} ${brief.audience}`.trim() : (L?.promise ?? L?.transformation ?? ""),
-      seed: `${seed || (niche?.slug ?? category)}|${brief ? `${brief.name}|${brief.modules.join(",")}` : ""}`,
-    });
-    const arch = personalizeArchitecture(decision.arch, `${seed}|${brief?.name ?? ""}|${nicheLabel ?? ""}`);
-    const tokens = architectureTokens(arch);
+    const { arch, tokens } = resolveArch("landing.legacy.architecture", () => ({
+      arch: decideArchitecture({
+        niche: niche?.slug, label: nicheLabel || niche?.label, entities,
+        positioning: brief ? `${brief.goal} ${brief.problem} ${brief.audience}`.trim() : (L?.promise ?? L?.transformation ?? ""),
+        seed: `${seed || (niche?.slug ?? category)}|${brief ? `${brief.name}|${brief.modules.join(",")}` : ""}`,
+      }).arch,
+      seed: `${seed}|${brief?.name ?? ""}|${nicheLabel ?? ""}`,
+    }));
+
 
     heroProps.variant = `${arch.hero}|${arch.id}|${heroHeadline}|${seed}`;
     heroProps.arch = tokens;
@@ -1050,12 +1106,17 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
  * extras (IA é a fonte única da arquitetura).
  */
 export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, variant?: string): SystemSpec {
+  // AUTORIDADE CRIATIVA — o Creative Blueprint congelado pelo Creative Brain
+  // é a única fonte de decisões visuais durante toda esta composição.
+  setActiveCreativeBlueprint(getCreativeBlueprintFromSpec(spec));
+
   // FONTE ÚNICA — o container `blueprint` é ARTEFATO DE SAÍDA do UI Composer.
   // Nenhuma camada anterior pode pré-fabricá-lo; se vier vazio, o Composer o
   // materializa aqui (nunca devolve a spec intocada silenciosamente).
   const existingBlueprint = (spec as unknown as { blueprint?: Blueprint }).blueprint;
   const blueprint: Blueprint = existingBlueprint ?? ({ pages: [] } as unknown as Blueprint);
   (spec as unknown as { blueprint?: Blueprint }).blueprint = blueprint;
+
 
 
   const entities = (spec.entities ?? []).map((e) => e.name);

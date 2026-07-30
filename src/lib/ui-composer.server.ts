@@ -681,13 +681,15 @@ function landingFromIntent(
 ): Section[] {
   const images = pickNicheImages(niche?.slug ?? niche?.label ?? intent.niche ?? category, seed);
   const cta = ctaCopy(intent);
-  const decision = decideArchitecture({
-    niche: niche?.slug ?? intent.niche, label: intent.name || niche?.label, entities,
-    positioning: `${intent.goal} ${intent.problem} ${intent.audience}`.trim(),
-    seed: `${seed}|${intent.name}|${intent.modules.join(",")}`,
-  });
-  const arch = personalizeArchitecture(decision.arch, `${seed}|${intent.name}|${intent.niche}`);
-  const tokens = architectureTokens(arch);
+  const { arch, tokens } = resolveArch("landing.architecture", () => ({
+    arch: decideArchitecture({
+      niche: niche?.slug ?? intent.niche, label: intent.name || niche?.label, entities,
+      positioning: `${intent.goal} ${intent.problem} ${intent.audience}`.trim(),
+      seed: `${seed}|${intent.name}|${intent.modules.join(",")}`,
+    }).arch,
+    seed: `${seed}|${intent.name}|${intent.niche}`,
+  }));
+
 
   const toSection = (b: UiBlock, zone: string): Section => ({
     kind: b.kind, title: b.title,

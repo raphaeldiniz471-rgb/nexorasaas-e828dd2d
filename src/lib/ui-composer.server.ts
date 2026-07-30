@@ -926,13 +926,15 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     // ARCHITECTURE DECISION ENGINE — a narrativa, o conjunto de seções, o
     // hero, a navegação e o estilo dos componentes nascem da ARQUITETURA
     // decidida para este projeto (nunca de um layout padrão).
-    const decision = decideArchitecture({
-      niche: niche?.slug, label: nicheLabel || niche?.label, entities,
-      positioning: brief ? `${brief.goal} ${brief.problem} ${brief.audience}`.trim() : (L?.promise ?? L?.transformation ?? ""),
-      seed: `${seed || (niche?.slug ?? category)}|${brief ? `${brief.name}|${brief.modules.join(",")}` : ""}`,
-    });
-    const arch = personalizeArchitecture(decision.arch, `${seed}|${brief?.name ?? ""}|${nicheLabel ?? ""}`);
-    const tokens = architectureTokens(arch);
+    const { arch, tokens } = resolveArch("landing.legacy.architecture", () => ({
+      arch: decideArchitecture({
+        niche: niche?.slug, label: nicheLabel || niche?.label, entities,
+        positioning: brief ? `${brief.goal} ${brief.problem} ${brief.audience}`.trim() : (L?.promise ?? L?.transformation ?? ""),
+        seed: `${seed || (niche?.slug ?? category)}|${brief ? `${brief.name}|${brief.modules.join(",")}` : ""}`,
+      }).arch,
+      seed: `${seed}|${brief?.name ?? ""}|${nicheLabel ?? ""}`,
+    }));
+
 
     heroProps.variant = `${arch.hero}|${arch.id}|${heroHeadline}|${seed}`;
     heroProps.arch = tokens;

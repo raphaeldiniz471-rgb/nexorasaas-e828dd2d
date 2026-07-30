@@ -15,8 +15,46 @@ import type { RoleExperienceManifest } from "./role-experience-engine.server";
 import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-blueprints";
 import { pickNicheImages } from "./site-image-search.server";
 import { generateNicheTestimonials } from "./testimonials-generator";
-import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture } from "./design-architecture-engine";
+import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture, type Architecture } from "./design-architecture-engine";
 import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
+import {
+  getActiveCreativeBlueprint, setActiveCreativeBlueprint, getCreativeBlueprintFromSpec,
+  activeLandingOrder, activeHeroCopy,
+} from "./creative-blueprint";
+
+/**
+ * Erro lançado quando o UI Composer tenta tomar uma decisão criativa
+ * (arquitetura, layout, hero, CTA, ordem de seções) existindo um Creative
+ * Blueprint ativo — o Composer é APENAS executor.
+ */
+export class UiComposerCreativeDecisionError extends Error {
+  readonly code = "UI_COMPOSER_CREATIVE_DECISION_DETECTED";
+  constructor(what: string) {
+    super(`UI_COMPOSER_CREATIVE_DECISION_DETECTED: o UI Composer tentou decidir "${what}" fora do Creative Blueprint`);
+    this.name = "UiComposerCreativeDecisionError";
+  }
+}
+
+/**
+ * ÚNICA porta de arquitetura visual do Composer. Com Creative Blueprint ativo
+ * devolve a decisão congelada do Creative Brain; sem blueprint (modo legado,
+ * sem Documento Mestre) usa o motor de arquitetura diretamente.
+ */
+function resolveArch(
+  what: string,
+  legacy: () => { arch: Architecture; seed: string },
+): { arch: Architecture; tokens: ReturnType<typeof architectureTokens> } {
+  const bp = getActiveCreativeBlueprint();
+  if (bp) {
+    const arch = bp.designSystem.architecture;
+    if (!arch) throw new UiComposerCreativeDecisionError(what);
+    return { arch, tokens: (bp.designSystem.tokens as unknown as ReturnType<typeof architectureTokens>) ?? architectureTokens(arch) };
+  }
+  const l = legacy();
+  const arch = personalizeArchitecture(l.arch, l.seed);
+  return { arch, tokens: architectureTokens(arch) };
+}
+
 
 type Section = NonNullable<BlueprintPage["sections"]>[number];
 

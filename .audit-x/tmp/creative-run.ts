@@ -11,7 +11,15 @@ for (const n of NICHES) {
     entities: [{name:"Cliente"},{name:"Agendamento"},{name:"Pagamento"}],
     modules: [{label:"Agenda"},{label:"Clientes"},{label:"Financeiro"}],
     frontend: { screens: [{name:"Dashboard",layout:"grid",components:["kpi","chart","list"]}], dashboards: [{role:"admin",widgets:[{title:"Receita"}]}] },
-    masterDocument: { identity: { name: `Nexora ${n}` }, niche: n },
+    masterDocument: {
+      identity: { name: `Nexora ${n}`, goal: `organizar a operação de ${n}`, problem: `perda de controle em ${n}`, audience: `gestores de ${n}`, business: n, niche: n, description: `SaaS de ${n}` },
+      features: { modules: ["Agenda","Clientes","Financeiro","Relatórios"] },
+      rules: { automations: ["lembrete automático"], ai: ["sugestão de horários"] },
+      integrations: [{ service: "WhatsApp" }],
+      users: { profiles: ["admin","atendente"] },
+      landing: { enabled: true, elements: ["hero","planos","faq"] },
+      branding: { styles: ["moderno"], palette: "azul", typography: "Inter" },
+    },
   };
   const bp = runCreativeBrain({ spec, category:"saas", prompt:`Crie um SaaS de ${n}`, nicheSlug:n, variant:`v::${n}`, memory: mem });
   const a = auditCreativeBlueprint(bp, mem);

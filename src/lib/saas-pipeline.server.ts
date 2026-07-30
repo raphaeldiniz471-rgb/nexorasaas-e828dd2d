@@ -1418,7 +1418,9 @@ export async function runSaasPipeline(
   // Toda decisão criativa nasce aqui, ANTES do UI Composer. O Composer passa
   // a executar um Blueprint congelado. Reprovação regenera SOMENTE a camada
   // criativa (nenhum artefato anterior é reconstruído).
-  {
+  // Sem Documento Mestre não há substância criativa: a cadeia legada segue
+  // (e é bloqueada pelos gates seguintes) — o Creative Brain não inventa.
+  if (md) {
     const { runCreativeBrain, CreativeBrainBlockedError } = await import("./creative-brain.server");
     const { auditCreativeBlueprint } = await import("./creative-audit.server");
     const { loadCreativeMemory, recordCreativeMemory } = await import("./creative-memory.server");

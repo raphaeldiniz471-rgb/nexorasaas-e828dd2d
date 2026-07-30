@@ -1422,7 +1422,7 @@ export async function runSaasPipeline(
     const { runCreativeBrain, CreativeBrainBlockedError } = await import("./creative-brain.server");
     const { auditCreativeBlueprint } = await import("./creative-audit.server");
     const { loadCreativeMemory, recordCreativeMemory } = await import("./creative-memory.server");
-    const nicheSlug = (mdNiche || (knowledge.pack?.key ?? null) || null) as string | null;
+    const nicheSlug = (mdNiche || ((knowledge.pack as { key?: string } | null | undefined)?.key ?? null) || null) as string | null;
     const memory = await loadCreativeMemory(nicheSlug);
     let cbp: import("./creative-blueprint").CreativeBlueprint | null = null;
     let audit: ReturnType<typeof auditCreativeBlueprint> | null = null;

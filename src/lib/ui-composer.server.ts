@@ -700,26 +700,38 @@ function landingFromIntent(
     },
   } as unknown as Section);
 
-  let plan: UiBlock[] = landingPlan(intent);
+  // EXECUTOR PURO — com Creative Blueprint ativo, os blocos, a ordem das
+  // seções e a copy do hero vêm CONGELADOS do Creative Brain.
+  const cbp = getActiveCreativeBlueprint();
+  let plan: UiBlock[] = cbp?.landing.blocks.length
+    ? (cbp.landing.blocks as unknown as UiBlock[])
+    : landingPlan(intent);
+  const order = activeLandingOrder();
+  if (order) {
+    const rank = new Map(order.map((k, i) => [k, i]));
+    plan = [...plan].sort((a, b) => (rank.get(a.kind) ?? 999) - (rank.get(b.kind) ?? 999));
+  }
   if (slug === "planos" || slug === "pricing") {
     plan = plan.filter((b: UiBlock) => ["pricing", "faq", "cta", "metrics", "stats"].includes(b.kind));
   }
 
+  const bpHero = activeHeroCopy();
   const hero = {
     kind: "hero",
     title: (slug === "planos" || slug === "pricing")
       ? (intent.business ? `Planos para ${stripDot(intent.business).toLowerCase()}` : `Planos do ${intent.name || "sistema"}`)
-      : heroCopy(intent).headline || page.title,
+      : (bpHero?.headline || heroCopy(intent).headline || page.title),
     props: {
       zone: "hero", arch: tokens,
-      variant: `${arch.hero}|${arch.id}|${intent.name}`,
-      subtitle: heroCopy(intent).sub,
+      variant: cbp?.landing.hero.variant || `${arch.hero}|${arch.id}|${intent.name}`,
+      subtitle: bpHero?.subheadline || heroCopy(intent).sub,
       why: "promessa central = objetivo declarado na entrevista",
       evidence: heroCopy(intent).evidence,
-      primaryCta: { label: cta.primary, href: "/signup" },
-      secondaryCta: { label: cta.secondary, href: "/login" },
+      primaryCta: { label: cbp?.landing.cta.primary || cta.primary, href: "/signup" },
+      secondaryCta: { label: cbp?.landing.cta.secondary || cta.secondary, href: "/login" },
       ...(images.hero ? { image: images.hero } : {}),
     },
+
   } as unknown as Section;
 
   const zoneOf = (kind: string) =>

@@ -603,6 +603,36 @@ export type Database = {
           },
         ]
       }
+      creative_memory: {
+        Row: {
+          created_at: string
+          fingerprint: Json
+          id: string
+          identity: Json
+          niche: string | null
+          project_id: string | null
+          signature: string
+        }
+        Insert: {
+          created_at?: string
+          fingerprint?: Json
+          id?: string
+          identity?: Json
+          niche?: string | null
+          project_id?: string | null
+          signature: string
+        }
+        Update: {
+          created_at?: string
+          fingerprint?: Json
+          id?: string
+          identity?: Json
+          niche?: string | null
+          project_id?: string | null
+          signature?: string
+        }
+        Relationships: []
+      }
       crm_activities: {
         Row: {
           client_id: string | null

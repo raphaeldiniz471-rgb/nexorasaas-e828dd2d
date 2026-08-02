@@ -164,7 +164,8 @@ export async function runMasterComplianceAudit(
   if (landingContaminated) {
     try {
       const { rewriteLandingWithCopywriter } = await import("./saas-landing-copywriter.server");
-      const suffix = `\n<!-- master-audit-rewrite ${Date.now()} -->`;
+      // Determinístico: marca a reescrita pelo nicho, nunca pelo relógio.
+      const suffix = `\n<!-- master-audit-rewrite ${master.niche || fallbackNiche || "generico"} -->`;
       const cw = rewriteLandingWithCopywriter(spec, prompt + suffix, master.niche || fallbackNiche || null);
       if (cw.rewritten) {
         landingRewritten = true;

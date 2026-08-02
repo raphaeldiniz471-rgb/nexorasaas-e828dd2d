@@ -118,7 +118,7 @@ export function creativeDesignTokens(bp: CreativeBlueprint): CreativeDesignToken
     headingWeight: ds.typography.headingWeight,
     typeScale: scaleMap[ds.typography.scale] ?? "1.250",
     density: ds.spacing.density,
-    layout: arch?.nav === "topbar" ? "topbar" : arch?.nav === "split" ? "split" : "sidebar",
+    layout: arch?.nav?.startsWith("top") ? "topbar" : arch?.nav === "split-header" ? "split" : "sidebar",
     // ── P2 — inteligência declarada virando artefato ──────────────────
     radius: radiusMap[ds.radius] ?? "12px",
     shadows: ds.shadows,

@@ -21,6 +21,7 @@ import {
   getActiveCreativeBlueprint, setActiveCreativeBlueprint, getCreativeBlueprintFromSpec,
   activeLandingOrder, activeHeroCopy,
 } from "./creative-blueprint";
+import { applyCreativeDesign } from "./creative-design-bridge";
 
 /**
  * Erro lançado quando o UI Composer tenta tomar uma decisão criativa

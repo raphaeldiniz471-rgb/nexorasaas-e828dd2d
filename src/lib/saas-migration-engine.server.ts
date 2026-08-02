@@ -261,5 +261,8 @@ export async function materializeProject(input: {
       .eq("project_id", input.projectId)
       .eq("entity_key", logical);
   }
+  // Storage type mudou (EAV → PHYSICAL): o Runtime cacheado ficou obsoleto.
+  const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
+  invalidateBusinessRuntimeCache(input.projectId);
   return result;
 }

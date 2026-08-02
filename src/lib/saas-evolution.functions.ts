@@ -2,6 +2,20 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import type { FeedbackSignals, SaasHealthManifest, EvolutionCycleResult } from "@/lib/saas-health.manifest";
 
+/**
+ * C1.3 — a identidade Nexora (`context.userId`) NUNCA é o usuário final do
+ * SaaS. Resolve o `saas_users.id` correspondente pela referência de auth.
+ */
+async function resolveSaasUserId(
+  supabase: { from: (t: string) => any },
+  organizationId: string,
+  authReference: string,
+): Promise<string | null> {
+  const { getCurrentSaasUser } = await import("@/lib/saas-auth.server");
+  const user = await getCurrentSaasUser({ supabase: supabase as never, organizationId, authReference });
+  return user?.id ?? null;
+}
+
 async function resolveOrganization(
   supabase: { from: (t: string) => any },
   projectId: string,
@@ -34,10 +48,11 @@ export const submitComponentFeedback = createServerFn({ method: "POST" })
     const { supabase, userId } = context as unknown as { supabase: any; userId: string };
     const organizationId = await resolveOrganization(supabase, data.projectId);
     if (!organizationId) throw new Error("SAAS_FEEDBACK_ORG_NOT_FOUND");
+    const saasUserId = await resolveSaasUserId(supabase, organizationId, userId);
     const { error } = await supabase.from("saas_component_feedback").insert({
       project_id: data.projectId,
       organization_id: organizationId,
-      saas_user_id: userId,
+      saas_user_id: saasUserId,
       page: data.page ?? null,
       component: data.component,
       flow: data.flow ?? null,

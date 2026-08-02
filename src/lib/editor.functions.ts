@@ -315,6 +315,9 @@ async function applyPlan(args: {
     .maybeSingle();
   const systemType = specRow?.system_type ?? "saas";
   await saveNewSpec(args.supabase, args.projectId, args.userId, systemType, after, args.spec.version);
+  // Nova versão da spec = novo Runtime; descarta o cache do projeto.
+  const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
+  invalidateBusinessRuntimeCache(args.projectId);
   await args.supabase.from("editor_snapshots").insert({
     project_id: args.projectId,
     user_id: args.userId,

@@ -221,8 +221,17 @@ export function runCreativeBrain(input: CreativeBrainInput): CreativeBlueprint {
   // Aceitamos ambos para telas legadas, mas a fonte oficial é `component`.
   const screens = (fm?.screens ?? []) as Array<{ name?: string; route?: string; layout?: string; component?: string; components?: string[] }>;
   const dsComponents = Object.values((fm?.designSystem?.components ?? {}) as Record<string, string>).filter(Boolean);
+  // Componentes de arquitetura: cada slot visual do projeto vira um componente
+  // concreto — é isto que dá identidade própria ao design system materializado.
+  const archComponents = [
+    `Hero_${arch.hero}`, `Nav_${arch.nav}`, `Header_${arch.header}`, `Footer_${arch.footer}`,
+    `Card_${arch.card}`, `Form_${arch.form}`, `Table_${arch.table}`, `Chart_${arch.chart}`,
+    `Grid_${arch.grid}`, `Motion_${arch.motion}`, `Radius_${arch.radius}`,
+    `Kpi_${arch.dashboard.kpi}`, `Lead_${arch.dashboard.lead}`, `Density_${arch.dashboard.density}`,
+  ];
   writeCreative(bp, "frontend_engine", "ui", {
     components: [...new Set([
+      ...archComponents,
       ...screens.flatMap((sc) => [sc.component, ...(sc.components ?? [])]),
       ...dsComponents,
     ].filter((c): c is string => Boolean(c)))].slice(0, 40),
@@ -231,6 +240,7 @@ export function runCreativeBrain(input: CreativeBrainInput): CreativeBlueprint {
     patterns: [`nav:${arch.nav}`, `form:${arch.form}`, `table:${arch.table}`, `chart:${arch.chart}`],
     cards: arch.card,
     menus: arch.nav,
+
     dashboards: (fm?.dashboards ?? []).map((d) => ({
       role: d.role,
       layout: `${arch.dashboard.kpi}/${arch.dashboard.lead}/${arch.dashboard.density}`,

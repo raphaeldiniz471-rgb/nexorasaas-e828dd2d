@@ -212,9 +212,16 @@ export function runCreativeBrain(input: CreativeBrainInput): CreativeBlueprint {
 
   // ── 5. Frontend Engine → componentes, layouts, containers, navegação ────
   const fm = s.frontend ?? null;
-  const screens = (fm?.screens ?? []) as Array<{ name?: string; route?: string; layout?: string; components?: string[] }>;
+  // CONTRATO ÚNICO (P0.2) — o FrontendManifest declara UM componente por tela
+  // (`screen.component`). O Creative Blueprint expõe a coleção `components[]`.
+  // Aceitamos ambos para telas legadas, mas a fonte oficial é `component`.
+  const screens = (fm?.screens ?? []) as Array<{ name?: string; route?: string; layout?: string; component?: string; components?: string[] }>;
+  const dsComponents = Object.values((fm?.designSystem?.components ?? {}) as Record<string, string>).filter(Boolean);
   writeCreative(bp, "frontend_engine", "ui", {
-    components: [...new Set(screens.flatMap((sc) => sc.components ?? []))].slice(0, 40),
+    components: [...new Set([
+      ...screens.flatMap((sc) => [sc.component, ...(sc.components ?? [])]),
+      ...dsComponents,
+    ].filter((c): c is string => Boolean(c)))].slice(0, 40),
     layouts: [...new Set(screens.map((sc) => sc.layout ?? "").filter(Boolean))],
     containers: [arch.grid, arch.rhythm, arch.header],
     patterns: [`nav:${arch.nav}`, `form:${arch.form}`, `table:${arch.table}`, `chart:${arch.chart}`],

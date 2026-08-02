@@ -11,7 +11,7 @@ import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
 
-const ROOT = join(import.meta.dir, "..", "..", "..");
+const ROOT = join((import.meta.dirname ?? import.meta.dir), "..", "..", "..");
 const SRC = join(ROOT, "src");
 
 const ADAPTER_FILE = "src/lib/business-logic/event-engine.ts";

@@ -18,7 +18,7 @@
  *   - auditSaaSLayers (contrato das 3 camadas obrigatórias)
  */
 import { classifyProjectIntent } from "./project-intent-classifier";
-import { detectNiche } from "./niche-library.server";
+import { resolveNiche } from "./niche-intelligence.server";
 import { detectNiche as detectSaasNiche } from "./saas-niche-blueprints";
 import { runOfficialUiCompositionStage, PipelineStageBlockedError } from "./project-pipeline.server";
 import { runProductReasoning, auditProductBlueprint } from "./product-reasoning-engine.server";
@@ -162,14 +162,18 @@ function strategyAgent(
 // Agente 3 — Niche Knowledge (biblioteca como orientação, não contrato)
 // ────────────────────────────────────────────────────────────────────────
 function nicheKnowledgeAgent(prompt: string) {
-  const pack = detectNiche(prompt) as unknown as
-    | { name?: string; modules?: string[]; entities?: string[]; kpis?: string[] }
-    | null;
+  // Niche Intelligence é a autoridade de resolução: biblioteca curada →
+  // setor semântico → pack sintetizado. Nunca há estado "no-match".
+  const resolution = resolveNiche(prompt);
+  const pack = resolution.pack as unknown as
+    { key?: string; label?: string; name?: string; modules?: string[]; entities?: string[]; kpis?: string[] };
   return {
-    niche: pack?.name ?? null,
-    suggestedModules: pack?.modules ?? [],
-    suggestedEntities: pack?.entities ?? [],
-    suggestedKpis: pack?.kpis ?? [],
+    niche: pack.name ?? pack.label ?? pack.key ?? null,
+    nicheSource: resolution.source,
+    nicheSector: resolution.sector,
+    suggestedModules: pack.modules ?? [],
+    suggestedEntities: pack.entities ?? [],
+    suggestedKpis: pack.kpis ?? [],
     pack,
   };
 }

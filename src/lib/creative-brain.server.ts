@@ -14,7 +14,10 @@ import {
   emptyCreativeBlueprint, writeCreative, freezeCreativeBlueprint,
   type CreativeBlueprint,
 } from "./creative-blueprint";
-import { decideArchitecture, personalizeArchitecture, architectureTokens } from "./design-architecture-engine";
+import {
+  decideArchitecture, personalizeArchitecture, architectureTokens,
+  PALETTE_NAMES, TYPE_PAIRS, PRIMARY_COLORS,
+} from "./design-architecture-engine";
 import {
   buildProjectIntent, landingPlan, orderLandingBlocks, heroCopy, ctaCopy, faqFromIntent,
   joinPt, capUp, stripDot, type ProjectIntent, type UiBlock,

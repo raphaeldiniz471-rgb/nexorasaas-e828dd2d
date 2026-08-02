@@ -68,10 +68,23 @@ const RUNTIME_INTERNALS = new Set<string>([
   "src/integrations/supabase/types.ts",
 ]);
 
+/**
+ * Autoridades de INFRAESTRUTURA: operam sobre a estrutura física/metadados
+ * das tabelas SaaS (DDL, backup/restore, promoção de ambiente) — nunca sobre
+ * comportamento de negócio. Não passam pelo Business Runtime por definição,
+ * mas invalidam o Runtime cacheado após alterar a fonte-de-runtime.
+ */
+const INFRA_AUTHORITY = new Set<string>([
+  "src/lib/saas-migration-engine.server.ts",
+  "src/lib/saas-migration-backup.server.ts",
+  "src/lib/saas-environment-engine.server.ts",
+]);
+
 // Menções de tabelas apenas em comentários/documentação (sem query).
 const DOC_ONLY_MENTIONS = new Set<string>([
   "src/lib/brain-knowledge-seeder.server.ts",
 ]);
+
 
 const SAAS_TABLE_NAME = /(saas_records|saas_entity_defs|saas_events|saas_kpi_snapshots)/;
 const SAAS_TABLE_LITERAL = /["'](saas_records|saas_entity_defs|saas_events|saas_kpi_snapshots)["']/;

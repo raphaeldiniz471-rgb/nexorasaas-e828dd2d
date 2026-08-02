@@ -18,6 +18,9 @@ import type { FeatureEngineOutput, FeatureModule } from "./feature-engine.server
 import type { BusinessRulesOutput } from "./business-rules-engine.server";
 import type { DatabaseManifest } from "./database-engine.server";
 import {
+  creativePalette, creativeTypography, pickCreative, ICON_SETS, COMPONENT_FAMILIES,
+} from "./design-architecture-engine";
+import {
   getName, getNiche, getGoal, getAudience, getModules, getRoles,
   getPalette, getTypography, getDesignStyles, getLandingEnabled,
 } from "./master-document-accessors";

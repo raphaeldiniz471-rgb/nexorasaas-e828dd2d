@@ -347,6 +347,12 @@ export async function persistEntityDefProjection(
     .from("saas_entity_defs")
     .upsert(rows as never, { onConflict: "project_id,entity_key" });
   if (error) throw new Error(error.message);
+  // A projeção é fonte-de-runtime: invalidar o Runtime cacheado evita servir
+  // regras antigas após a materialização (import dinâmico evita ciclo).
+  const projectIds = [...new Set(rows.map((r) => (r as { project_id?: string }).project_id).filter(Boolean))] as string[];
+  const { invalidateBusinessRuntimeCache } = await import("../business-runtime-factory.server");
+  if (projectIds.length) for (const id of projectIds) invalidateBusinessRuntimeCache(id);
+  else invalidateBusinessRuntimeCache();
 }
 
 /** Lê a projeção de KPIs já materializada (nunca regras de comportamento). */

@@ -1108,7 +1108,8 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
 export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, variant?: string): SystemSpec {
   // AUTORIDADE CRIATIVA — o Creative Blueprint congelado pelo Creative Brain
   // é a única fonte de decisões visuais durante toda esta composição.
-  setActiveCreativeBlueprint(getCreativeBlueprintFromSpec(spec));
+  const activeCreative = getCreativeBlueprintFromSpec(spec);
+  setActiveCreativeBlueprint(activeCreative);
 
   // FONTE ÚNICA — o container `blueprint` é ARTEFATO DE SAÍDA do UI Composer.
   // Nenhuma camada anterior pode pré-fabricá-lo; se vier vazio, o Composer o
@@ -1116,6 +1117,18 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   const existingBlueprint = (spec as unknown as { blueprint?: Blueprint }).blueprint;
   const blueprint: Blueprint = existingBlueprint ?? ({ pages: [] } as unknown as Blueprint);
   (spec as unknown as { blueprint?: Blueprint }).blueprint = blueprint;
+
+  // DESIGN BRIDGE (P0.1) — as decisões do Creative Brain viram tokens reais
+  // em blueprint.design; sem isto o renderer cairia no SURFACE_FALLBACK.
+  if (activeCreative) {
+    (blueprint as unknown as { design?: Record<string, unknown> }).design =
+      applyCreativeDesign(
+        (blueprint as unknown as { design?: Record<string, unknown> }).design,
+        activeCreative,
+      ) as never;
+  }
+
+
 
 
 

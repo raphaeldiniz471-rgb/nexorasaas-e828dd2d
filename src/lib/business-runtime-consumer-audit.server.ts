@@ -206,7 +206,7 @@ function scanFile(file: string, src: string): { findings: ConsumerFinding[]; han
 
   // 5) Mutação fora de qualquer handler (top-level, funções auxiliares
   //    exportadas). Ignora arquivos apenas com menções de doc.
-  if (!DOC_ONLY_MENTIONS.has(file)) {
+  if (!DOC_ONLY_MENTIONS.has(file) && !INFRA_AUTHORITY.has(file)) {
     // Remove os corpos dos handlers já auditados e re-verifica o resto.
     let remaining = src;
     for (const h of handlerList) remaining = remaining.replace(h.body, "");

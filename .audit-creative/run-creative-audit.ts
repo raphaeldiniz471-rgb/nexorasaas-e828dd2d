@@ -103,7 +103,7 @@ const failures: Array<{ id: string; error: string }> = [];
 for (const c of clients) {
   const memory: CreativeMemoryEntry[] = samples
     .filter((s) => s.client.niche === c.niche)
-    .slice(-30)
+    .slice(-400)
     .map((s) => ({ projectId: s.client.id, niche: s.client.niche, signature: s.bp.signature, fingerprint: s.fp, identity: {}, createdAt: "" }));
   try {
     samples.push(buildSample(c, memory));

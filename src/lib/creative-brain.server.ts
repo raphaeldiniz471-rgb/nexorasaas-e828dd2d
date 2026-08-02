@@ -59,12 +59,34 @@ export type CreativeBrainInput = {
   memory?: CreativeMemoryEntry[];
 };
 
+/** Limite de colisão criativa aceito contra a memória do nicho. */
+const SIM_TARGET = 0.6;
+const MAX_SALT = 12;
+
 /**
  * Produz o Creative Blueprint final (congelado). Todos os cérebros escrevem
  * aqui — nenhum deles gera UI diretamente.
+ *
+ * ANTI-COLISÃO (P4): se o resultado ficar parecido demais com algum projeto
+ * já criado no mesmo nicho, o cérebro re-decide com um sal determinístico
+ * até encontrar um vetor criativo próprio (nunca aleatório).
  */
 export function runCreativeBrain(input: CreativeBrainInput): CreativeBlueprint {
-  const { spec, category, variant } = input;
+  let best: CreativeBlueprint | null = null;
+  let bestSim = 1;
+  for (let salt = 0; salt < MAX_SALT; salt++) {
+    const bp = composeCreativeBlueprint(input, salt);
+    const sim = (input.memory ?? []).reduce(
+      (m, e) => Math.max(m, creativeSimilarity(creativeFingerprint(bp), e.fingerprint)), 0);
+    if (sim < bestSim) { best = bp; bestSim = sim; }
+    if (sim <= SIM_TARGET) return bp;
+  }
+  return best as CreativeBlueprint;
+}
+
+function composeCreativeBlueprint(input: CreativeBrainInput, salt: number): CreativeBlueprint {
+  const { spec, category } = input;
+  const variant = salt === 0 ? input.variant : `${input.variant}::v${salt}`;
   const intent: ProjectIntent | null = buildProjectIntent(spec);
   const s = spec as {
     intention?: { goal?: string; audience?: string; business?: string; summary?: string; niche?: string };

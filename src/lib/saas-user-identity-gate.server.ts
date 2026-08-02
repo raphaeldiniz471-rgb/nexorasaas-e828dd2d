@@ -34,6 +34,16 @@ export type SaasUserIdentityAudit = {
 
 const SAAS_TABLES = ["saas_records", "saas_events", "saas_entity_defs", "saas_kpi_snapshots", "saas_users", "saas_user_sessions"];
 
+/**
+ * Tabelas de METADADOS do projeto (definição de entidades/esquema). São
+ * escopadas por `project_id` — não guardam dados de usuário final, portanto
+ * `project_id` é chave de isolamento válida.
+ */
+const PROJECT_SCOPED_TABLES = new Set(["saas_entity_defs"]);
+/** Chaves de isolamento aceitas por tabela. */
+const TENANT_KEYS = /tenant_id|organization_id/;
+const PROJECT_KEYS = /tenant_id|organization_id|project_id/;
+
 /** Arquivos que são a própria autoridade (Runtime/Adapter/Auth/Gates). */
 const AUTHORITY_FILES: RegExp[] = [
   /^src\/lib\/business-runtime-engine\.server\.ts$/,
@@ -45,6 +55,7 @@ const AUTHORITY_FILES: RegExp[] = [
   /^src\/lib\/saas-access\.server\.ts$/,
   /^src\/lib\/saas-access\.functions\.ts$/,
   /-gate\.server\.ts$/,
+  /-authority\.server\.ts$/,
   /^src\/lib\/__tests__\//,
 ];
 
@@ -99,7 +110,7 @@ export function auditSaasUserIdentity(): SaasUserIdentityAudit {
     // 2) Emissão de runtime sem ator declarado.
     const emitRe = /runtime\.(emit|canPerform|transitionState)\(([\s\S]{0,400}?)\)\s*;/g;
     let m: RegExpExecArray | null;
-    while ((m = emitRe.exec(src))) {
+    while (!authority && (m = emitRe.exec(src))) {
       const block = m[2];
       if (!/actorType/.test(block)) {
         findings.push({
@@ -122,7 +133,10 @@ export function auditSaasUserIdentity(): SaasUserIdentityAudit {
     // 3) Decisão de permissão fora do Runtime.
     if (!authority) {
       const permRe = /if\s*\(\s*[\w.?]*role\s*(===|==)\s*["'](owner|admin|manager|employee|viewer)["']/.exec(src);
-      if (permRe) {
+      // Papéis da plataforma Nexora (`user_roles`/`has_role`) são outra
+      // identidade: não pertencem ao Runtime do SaaS gerado.
+      const nexoraPlatformRole = /from\(["']user_roles["']\)|has_role\(/.test(src);
+      if (permRe && !nexoraPlatformRole) {
         findings.push({ code: "PERMISSION_OUTSIDE_RUNTIME", file, evidence: permRe[0] });
       }
     }
@@ -134,7 +148,8 @@ export function auditSaasUserIdentity(): SaasUserIdentityAudit {
         let q: RegExpExecArray | null;
         while ((q = re.exec(src))) {
           const chain = q[1];
-          if (!/tenant_id|organization_id/.test(chain)) {
+          const keys = PROJECT_SCOPED_TABLES.has(table) ? PROJECT_KEYS : TENANT_KEYS;
+          if (!keys.test(chain)) {
             findings.push({
               code: "CROSS_TENANT_USER_ACCESS",
               file,

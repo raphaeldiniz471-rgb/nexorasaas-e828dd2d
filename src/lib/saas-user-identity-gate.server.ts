@@ -149,7 +149,13 @@ export function auditSaasUserIdentity(): SaasUserIdentityAudit {
         while ((q = re.exec(src))) {
           const chain = q[1];
           const keys = PROJECT_SCOPED_TABLES.has(table) ? PROJECT_KEYS : TENANT_KEYS;
-          if (!keys.test(chain)) {
+          // Em inserts, o isolamento vem do payload: aceita quando o objeto
+          // inserido (variável ou literal) declara a chave de tenant.
+          const insertVar = /\.insert\(\s*(\w+)/.exec(chain)?.[1];
+          const payloadHasTenant = insertVar
+            ? new RegExp(`const\\s+${insertVar}\\s*=\\s*\\{[\\s\\S]{0,600}?(tenant_id|organization_id)`).test(src)
+            : false;
+          if (!keys.test(chain) && !payloadHasTenant) {
             findings.push({
               code: "CROSS_TENANT_USER_ACCESS",
               file,

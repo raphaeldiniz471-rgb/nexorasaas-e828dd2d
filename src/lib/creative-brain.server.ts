@@ -35,9 +35,10 @@ export class CreativeBrainBlockedError extends Error {
   }
 }
 
-const PALETTES = ["azul-profundo", "verde-clinico", "grafite-ambar", "indigo-neutro", "terracota-areia", "petroleo-menta", "roxo-tecnologico", "preto-ouro"] as const;
-const TYPEFACES = ["Inter + Sora", "Manrope + IBM Plex", "Figtree + Fraunces", "Space Grotesk + DM Sans", "Epilogue + Karla", "Archivo + Lora"] as const;
-const PRIMARIES = ["#1D4ED8", "#0F766E", "#7C3AED", "#B45309", "#0EA5E9", "#DC2626", "#111827", "#059669"] as const;
+// Catálogo criativo oficial (única autoridade de cor/tipografia da Nexora).
+const PALETTES = PALETTE_NAMES;
+const TYPEFACES = TYPE_PAIRS;
+const PRIMARIES = PRIMARY_COLORS;
 
 function h32(s: string): number {
   let h = 2166136261 >>> 0;

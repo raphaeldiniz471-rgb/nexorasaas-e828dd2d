@@ -18,6 +18,9 @@ import type { FeatureEngineOutput, FeatureModule } from "./feature-engine.server
 import type { BusinessRulesOutput } from "./business-rules-engine.server";
 import type { DatabaseManifest } from "./database-engine.server";
 import {
+  creativePalette, creativeTypography, pickCreative, ICON_SETS, COMPONENT_FAMILIES,
+} from "./design-architecture-engine";
+import {
   getName, getNiche, getGoal, getAudience, getModules, getRoles,
   getPalette, getTypography, getDesignStyles, getLandingEnabled,
 } from "./master-document-accessors";
@@ -240,52 +243,50 @@ function capabilitiesForEntity(e: ArchitectEntity | null): string[] {
 }
 
 // ─── Design System dinâmico ─────────────────────────────────────────────
-const PALETTES: Record<string, FrontendDesignSystem["palette"]> = {
-  saude:       { primary: "#0ea5b7", secondary: "#0f766e", accent: "#22d3ee", bg: "#f8fafc", fg: "#0f172a", success: "#16a34a", warning: "#f59e0b", danger: "#dc2626" },
-  fitness:     { primary: "#16a34a", secondary: "#14532d", accent: "#facc15", bg: "#0a0f0a", fg: "#f0fdf4", success: "#22c55e", warning: "#eab308", danger: "#ef4444" },
-  beleza:      { primary: "#db2777", secondary: "#9d174d", accent: "#f472b6", bg: "#fdf2f8", fg: "#1f1023", success: "#16a34a", warning: "#f59e0b", danger: "#dc2626" },
-  alimentacao: { primary: "#ea580c", secondary: "#9a3412", accent: "#fbbf24", bg: "#fffbeb", fg: "#1c1917", success: "#16a34a", warning: "#f59e0b", danger: "#dc2626" },
-  educacao:    { primary: "#4f46e5", secondary: "#312e81", accent: "#a78bfa", bg: "#f5f3ff", fg: "#1e1b4b", success: "#16a34a", warning: "#f59e0b", danger: "#dc2626" },
-  comercio:    { primary: "#2563eb", secondary: "#1e3a8a", accent: "#f59e0b", bg: "#ffffff", fg: "#0f172a", success: "#16a34a", warning: "#f59e0b", danger: "#dc2626" },
-  servicos:    { primary: "#0f172a", secondary: "#334155", accent: "#38bdf8", bg: "#f8fafc", fg: "#0f172a", success: "#16a34a", warning: "#f59e0b", danger: "#dc2626" },
-  default:     { primary: "#6366f1", secondary: "#4338ca", accent: "#22d3ee", bg: "#ffffff", fg: "#0f172a", success: "#16a34a", warning: "#f59e0b", danger: "#dc2626" },
-};
+// AUTORIDADE CRIATIVA: cores, tipografias, ícones e famílias de componentes
+// vêm EXCLUSIVAMENTE do catálogo oficial (design-architecture-engine).
+// Nenhum hex ou nome de fonte pode ser declarado aqui.
 
-function paletteFor(niche: string | null, brandPalette: string): FrontendDesignSystem["palette"] {
-  if (brandPalette && /^#[0-9a-f]{6}/i.test(brandPalette)) {
-    const base = PALETTES.default;
-    return { ...base, primary: brandPalette };
-  }
-  const n = (niche ?? "").toLowerCase();
-  for (const key of Object.keys(PALETTES)) {
-    if (n.includes(key)) return PALETTES[key];
-  }
-  return PALETTES.default;
+function paletteFor(seed: string, brandPalette: string): FrontendDesignSystem["palette"] {
+  const p = creativePalette(seed);
+  const base = {
+    primary: p.primary, secondary: p.secondary, accent: p.accent,
+    bg: p.bg, fg: p.fg, success: p.success, warning: p.warning, danger: p.danger,
+  };
+  // Cor de marca informada pelo cliente sempre prevalece.
+  if (brandPalette && /^#[0-9a-f]{6}/i.test(brandPalette)) return { ...base, primary: brandPalette };
+  return base;
 }
 
 function buildDesignSystem(md: MasterDocument, arch: ProjectArchitecture): FrontendDesignSystem {
   const niche = getNiche(md);
-  const palette = paletteFor(niche, getPalette(md));
+  const seed = `${niche}|${arch.signature}`;
+  const palette = paletteFor(seed, getPalette(md));
   const typo = getTypography(md);
-  const display = typo?.split(/[,/]/)[0]?.trim() || (niche.match(/fitness/i) ? "Bebas Neue" : "Space Grotesk");
-  const body = typo?.split(/[,/]/)[1]?.trim() || "Inter";
+  const chosen = creativeTypography(seed);
+  const display = typo?.split(/[,/]/)[0]?.trim() || chosen.display;
+  const body = typo?.split(/[,/]/)[1]?.trim() || chosen.body;
   const styles = getDesignStyles(md).join(" ").toLowerCase();
   const spacing = styles.includes("dens") ? "dense" : styles.includes("espaç") ? "spacious" : "cozy";
   const radius = styles.includes("angular") || styles.includes("brutal") ? "sm" : styles.includes("suave") ? "2xl" : "xl";
   const signature = hash(`${niche}|${palette.primary}|${display}|${body}|${spacing}|${radius}|${arch.signature}`);
+  const grids = [
+    { desktop: 12, tablet: 8, mobile: 1 },
+    { desktop: 12, tablet: 6, mobile: 2 },
+    { desktop: 16, tablet: 8, mobile: 1 },
+    { desktop: 10, tablet: 6, mobile: 1 },
+  ];
   return {
     palette,
-    typography: { display, body, mono: "JetBrains Mono" },
+    typography: { display, body, mono: chosen.mono },
     spacing, radius,
-    grid: { desktop: 12, tablet: 8, mobile: 1 },
-    icons: "lucide",
-    components: {
-      button: "PrimaryButton", input: "SmartInput", modal: "AccessibleModal",
-      badge: "StatusBadge", alert: "ContextAlert", table: "SmartTable", card: "SmartCard",
-    },
+    grid: grids[hash(`${seed}::grid`).split("").reduce((a, c) => a + c.charCodeAt(0), 0) % grids.length],
+    icons: pickCreative(ICON_SETS, `${seed}::icons`),
+    components: { ...pickCreative(COMPONENT_FAMILIES, `${seed}::components`) },
     signature,
   };
 }
+
 
 // ─── Telas por módulo ───────────────────────────────────────────────────
 function screensForModule(mod: FeatureModule, arch: ProjectArchitecture): FrontendScreen[] {

@@ -21,6 +21,7 @@ import {
   getActiveCreativeBlueprint, setActiveCreativeBlueprint, getCreativeBlueprintFromSpec,
   activeLandingOrder, activeHeroCopy,
 } from "./creative-blueprint";
+import { applyCreativeDesign } from "./creative-design-bridge";
 
 /**
  * Erro lançado quando o UI Composer tenta tomar uma decisão criativa
@@ -1108,7 +1109,8 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
 export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, variant?: string): SystemSpec {
   // AUTORIDADE CRIATIVA — o Creative Blueprint congelado pelo Creative Brain
   // é a única fonte de decisões visuais durante toda esta composição.
-  setActiveCreativeBlueprint(getCreativeBlueprintFromSpec(spec));
+  const activeCreative = getCreativeBlueprintFromSpec(spec);
+  setActiveCreativeBlueprint(activeCreative);
 
   // FONTE ÚNICA — o container `blueprint` é ARTEFATO DE SAÍDA do UI Composer.
   // Nenhuma camada anterior pode pré-fabricá-lo; se vier vazio, o Composer o
@@ -1116,6 +1118,18 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   const existingBlueprint = (spec as unknown as { blueprint?: Blueprint }).blueprint;
   const blueprint: Blueprint = existingBlueprint ?? ({ pages: [] } as unknown as Blueprint);
   (spec as unknown as { blueprint?: Blueprint }).blueprint = blueprint;
+
+  // DESIGN BRIDGE (P0.1) — as decisões do Creative Brain viram tokens reais
+  // em blueprint.design; sem isto o renderer cairia no SURFACE_FALLBACK.
+  if (activeCreative) {
+    (blueprint as unknown as { design?: Record<string, unknown> }).design =
+      applyCreativeDesign(
+        (blueprint as unknown as { design?: Record<string, unknown> }).design,
+        activeCreative,
+      ) as never;
+  }
+
+
 
 
 
@@ -1250,11 +1264,13 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     );
   }
 
-  // Nonce por geração: garante que o MESMO prompt/nicho produza uma landing
-  // diferente a cada execução (variar tom, ordem, imagens, depoimentos, CTA).
+  // DETERMINISMO (P1) — a variação vem do projeto, nunca do relógio ou do RNG.
+  // Mesmo Documento Mestre ⇒ mesmo nonce ⇒ mesmo projeto.
   const variantNonce = variant
     ?? (spec as { __variant?: string }).__variant
-    ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    ?? activeCreative?.signature
+    ?? activeCreative?.projectSeed
+    ?? `${cat}|${spec.intention?.business ?? ""}|${spec.intention?.goal ?? ""}|${entities.join(",")}`;
   const landingBrief = landingBriefFromMaster(spec);
   // Documento Mestre = fonte da UI (landing, auth, CRUD, microcopy).
   const projectIntent = buildProjectIntent(spec);

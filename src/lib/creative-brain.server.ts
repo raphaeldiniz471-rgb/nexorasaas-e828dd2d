@@ -14,7 +14,10 @@ import {
   emptyCreativeBlueprint, writeCreative, freezeCreativeBlueprint,
   type CreativeBlueprint,
 } from "./creative-blueprint";
-import { decideArchitecture, personalizeArchitecture, architectureTokens } from "./design-architecture-engine";
+import {
+  decideArchitecture, personalizeArchitecture, architectureTokens,
+  PALETTE_NAMES, TYPE_PAIRS, PRIMARY_COLORS,
+} from "./design-architecture-engine";
 import {
   buildProjectIntent, landingPlan, orderLandingBlocks, heroCopy, ctaCopy, faqFromIntent,
   joinPt, capUp, stripDot, type ProjectIntent, type UiBlock,
@@ -35,9 +38,10 @@ export class CreativeBrainBlockedError extends Error {
   }
 }
 
-const PALETTES = ["azul-profundo", "verde-clinico", "grafite-ambar", "indigo-neutro", "terracota-areia", "petroleo-menta", "roxo-tecnologico", "preto-ouro"] as const;
-const TYPEFACES = ["Inter + Sora", "Manrope + IBM Plex", "Figtree + Fraunces", "Space Grotesk + DM Sans", "Epilogue + Karla", "Archivo + Lora"] as const;
-const PRIMARIES = ["#1D4ED8", "#0F766E", "#7C3AED", "#B45309", "#0EA5E9", "#DC2626", "#111827", "#059669"] as const;
+// Catálogo criativo oficial (única autoridade de cor/tipografia da Nexora).
+const PALETTES = PALETTE_NAMES;
+const TYPEFACES = TYPE_PAIRS;
+const PRIMARIES = PRIMARY_COLORS;
 
 function h32(s: string): number {
   let h = 2166136261 >>> 0;
@@ -55,12 +59,34 @@ export type CreativeBrainInput = {
   memory?: CreativeMemoryEntry[];
 };
 
+/** Limite de colisão criativa aceito contra a memória do nicho. */
+const SIM_TARGET = 0.6;
+const MAX_SALT = 12;
+
 /**
  * Produz o Creative Blueprint final (congelado). Todos os cérebros escrevem
  * aqui — nenhum deles gera UI diretamente.
+ *
+ * ANTI-COLISÃO (P4): se o resultado ficar parecido demais com algum projeto
+ * já criado no mesmo nicho, o cérebro re-decide com um sal determinístico
+ * até encontrar um vetor criativo próprio (nunca aleatório).
  */
 export function runCreativeBrain(input: CreativeBrainInput): CreativeBlueprint {
-  const { spec, category, variant } = input;
+  let best: CreativeBlueprint | null = null;
+  let bestSim = 1;
+  for (let salt = 0; salt < MAX_SALT; salt++) {
+    const bp = composeCreativeBlueprint(input, salt);
+    const sim = (input.memory ?? []).reduce(
+      (m, e) => Math.max(m, creativeSimilarity(creativeFingerprint(bp), e.fingerprint)), 0);
+    if (sim < bestSim) { best = bp; bestSim = sim; }
+    if (sim <= SIM_TARGET) return bp;
+  }
+  return best as CreativeBlueprint;
+}
+
+function composeCreativeBlueprint(input: CreativeBrainInput, salt: number): CreativeBlueprint {
+  const { spec, category } = input;
+  const variant = salt === 0 ? input.variant : `${input.variant}::v${salt}`;
   const intent: ProjectIntent | null = buildProjectIntent(spec);
   const s = spec as {
     intention?: { goal?: string; audience?: string; business?: string; summary?: string; niche?: string };
@@ -212,14 +238,31 @@ export function runCreativeBrain(input: CreativeBrainInput): CreativeBlueprint {
 
   // ── 5. Frontend Engine → componentes, layouts, containers, navegação ────
   const fm = s.frontend ?? null;
-  const screens = (fm?.screens ?? []) as Array<{ name?: string; route?: string; layout?: string; components?: string[] }>;
+  // CONTRATO ÚNICO (P0.2) — o FrontendManifest declara UM componente por tela
+  // (`screen.component`). O Creative Blueprint expõe a coleção `components[]`.
+  // Aceitamos ambos para telas legadas, mas a fonte oficial é `component`.
+  const screens = (fm?.screens ?? []) as Array<{ name?: string; route?: string; layout?: string; component?: string; components?: string[] }>;
+  const dsComponents = Object.values((fm?.designSystem?.components ?? {}) as Record<string, string>).filter(Boolean);
+  // Componentes de arquitetura: cada slot visual do projeto vira um componente
+  // concreto — é isto que dá identidade própria ao design system materializado.
+  const archComponents = [
+    `Hero_${arch.hero}`, `Nav_${arch.nav}`, `Header_${arch.header}`, `Footer_${arch.footer}`,
+    `Card_${arch.card}`, `Form_${arch.form}`, `Table_${arch.table}`, `Chart_${arch.chart}`,
+    `Grid_${arch.grid}`, `Motion_${arch.motion}`, `Radius_${arch.radius}`,
+    `Kpi_${arch.dashboard.kpi}`, `Lead_${arch.dashboard.lead}`, `Density_${arch.dashboard.density}`,
+  ];
   writeCreative(bp, "frontend_engine", "ui", {
-    components: [...new Set(screens.flatMap((sc) => sc.components ?? []))].slice(0, 40),
+    components: [...new Set([
+      ...archComponents,
+      ...screens.flatMap((sc) => [sc.component, ...(sc.components ?? [])]),
+      ...dsComponents,
+    ].filter((c): c is string => Boolean(c)))].slice(0, 40),
     layouts: [...new Set(screens.map((sc) => sc.layout ?? "").filter(Boolean))],
     containers: [arch.grid, arch.rhythm, arch.header],
     patterns: [`nav:${arch.nav}`, `form:${arch.form}`, `table:${arch.table}`, `chart:${arch.chart}`],
     cards: arch.card,
     menus: arch.nav,
+
     dashboards: (fm?.dashboards ?? []).map((d) => ({
       role: d.role,
       layout: `${arch.dashboard.kpi}/${arch.dashboard.lead}/${arch.dashboard.density}`,

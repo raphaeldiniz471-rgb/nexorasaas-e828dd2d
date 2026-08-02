@@ -437,3 +437,90 @@ export function architectureKind(arch: Architecture, kind: string, index = 0, se
     ROLE_OPTIONS[kind] ? kind : null;
   return role ? roleKind(arch, role, index, seed) : kind;
 }
+
+// ══════════════════════════════════════════════════════════════════════════
+// CATÁLOGO CRIATIVO OFICIAL (P1/P4)
+// Único lugar da Nexora autorizado a declarar cores e tipografias concretas.
+// Qualquer motor (frontend, creative brain, composer) DEVE consumir daqui —
+// nunca declarar hex/typeface localmente.
+// ══════════════════════════════════════════════════════════════════════════
+
+/** Nomes de paleta (identidade cromática) — espaço amplo de variação. */
+export const PALETTE_NAMES = [
+  "azul-profundo", "verde-clinico", "grafite-ambar", "indigo-neutro",
+  "terracota-areia", "petroleo-menta", "roxo-tecnologico", "preto-ouro",
+  "azul-gelo", "verde-floresta", "vinho-nobre", "cobre-fosco",
+  "cinza-oceano", "amarelo-solar", "coral-suave", "lavanda-tecnica",
+  "oliva-industrial", "safira-noturna", "bronze-editorial", "turquesa-clinico",
+  "carvao-neon", "areia-quente", "marinho-classico", "menta-fresca",
+] as const;
+
+/** Cores primárias base — pareadas por índice ao catálogo de paletas. */
+export const PRIMARY_COLORS = [
+  "#1D4ED8", "#0F766E", "#B45309", "#4F46E5",
+  "#C2410C", "#0D9488", "#7C3AED", "#A16207",
+  "#0EA5E9", "#15803D", "#9F1239", "#B45309",
+  "#155E75", "#CA8A04", "#F97316", "#8B5CF6",
+  "#4D7C0F", "#1E40AF", "#92400E", "#0891B2",
+  "#DB2777", "#D97706", "#1E3A8A", "#059669",
+] as const;
+
+/** Pares tipográficos autorizados (display + corpo). */
+export const TYPE_PAIRS = [
+  "Sora + Inter", "Manrope + IBM Plex Sans", "Fraunces + Figtree",
+  "Space Grotesk + DM Sans", "Epilogue + Karla", "Archivo + Lora",
+  "Outfit + Source Sans 3", "Bricolage Grotesque + Public Sans",
+  "Playfair Display + Work Sans", "Chivo + Nunito Sans",
+  "Syne + Rubik", "Bebas Neue + Barlow",
+  "Cabinet Grotesk + Satoshi", "Instrument Serif + Geist",
+  "Unbounded + Onest", "Clash Display + General Sans",
+  "Newsreader + Mulish", "Antonio + Assistant",
+] as const;
+
+/** Famílias de nomenclatura de componentes — diversifica o design system. */
+export const COMPONENT_FAMILIES = [
+  { button: "PrimaryButton", input: "SmartInput", modal: "AccessibleModal", badge: "StatusBadge", alert: "ContextAlert", table: "SmartTable", card: "SmartCard" },
+  { button: "ActionButton", input: "FieldInput", modal: "OverlayDialog", badge: "StateChip", alert: "InlineNotice", table: "DataGrid", card: "PanelCard" },
+  { button: "CtaButton", input: "FormControl", modal: "SheetDialog", badge: "TagPill", alert: "BannerAlert", table: "RecordTable", card: "SurfaceCard" },
+  { button: "SolidButton", input: "TextField", modal: "ModalSheet", badge: "LabelBadge", alert: "CalloutBox", table: "ListTable", card: "TileCard" },
+  { button: "PillButton", input: "FloatingField", modal: "DrawerDialog", badge: "SoftBadge", alert: "ToastNotice", table: "CompactGrid", card: "GlassCard" },
+  { button: "BlockButton", input: "StackedField", modal: "FullscreenModal", badge: "OutlineTag", alert: "StripAlert", table: "MatrixTable", card: "BorderCard" },
+] as const;
+
+/** Conjuntos de ícones autorizados. */
+export const ICON_SETS = ["lucide", "phosphor", "tabler", "remix", "feather"] as const;
+
+/** Seleção determinística dentro de um catálogo oficial. */
+export function pickCreative<T>(pool: readonly T[], seed: string): T {
+  return pool[h32(seed) % pool.length];
+}
+
+/**
+ * Paleta concreta do projeto — derivada da arquitetura + seed, nunca de um
+ * mapa fixo por nicho (isso era a origem da convergência visual).
+ */
+export function creativePalette(seed: string, arch?: Architecture) {
+  const i = h32(`${seed}::palette`) % PALETTE_NAMES.length;
+  const dark = arch
+    ? arch.designLanguage === "luxury" || arch.designLanguage === "industrial" || arch.card === "brutal"
+    : h32(`${seed}::surface`) % 3 === 0;
+  return {
+    name: PALETTE_NAMES[i],
+    primary: PRIMARY_COLORS[i],
+    secondary: PRIMARY_COLORS[(i + 7) % PRIMARY_COLORS.length],
+    accent: PRIMARY_COLORS[(i + 13) % PRIMARY_COLORS.length],
+    bg: dark ? "#0A0C12" : "#FFFFFF",
+    fg: dark ? "#EEF2F8" : "#0F172A",
+    success: "#16A34A",
+    warning: "#F59E0B",
+    danger: "#DC2626",
+    dark,
+  };
+}
+
+/** Par tipográfico do projeto. */
+export function creativeTypography(seed: string, arch?: Architecture) {
+  const pair = pickCreative(TYPE_PAIRS, `${seed}::type::${arch?.typeScale ?? ""}`);
+  const [display, body] = pair.split("+").map((x) => x.trim());
+  return { pair, display, body, mono: pickCreative(["JetBrains Mono", "IBM Plex Mono", "Geist Mono", "Fira Code"], `${seed}::mono`) };
+}

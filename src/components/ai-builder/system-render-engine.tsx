@@ -427,7 +427,8 @@ useEffect(() => {
   useEffect(() => {
     if (readOnly) return;
     const specId = bundle?.spec?.id as string | undefined;
-    const suffix = Math.random().toString(36).slice(2, 8);
+    // Determinístico: canal derivado do projeto/spec, nunca de RNG.
+    const suffix = String(projectId ?? "p").slice(-6) || "nospec";
     const ch = supabase.channel(`sys-${specId ?? "nospec"}-${suffix}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "system_records", filter: specId ? `spec_id=eq.${specId}` : undefined as never }, () => { void reload(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "system_specs", filter: `project_id=eq.${projectId}` }, () => { void reload(); })
@@ -825,7 +826,7 @@ useEffect(() => {
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border md:flex" style={{ background: surfaceMuted }}>
         <div className="border-b border-border px-5 py-5">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center rounded-[10px] text-[11px] font-semibold text-foreground" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 6px 24px ${primary}55, inset 0 1px 0 rgba(255,255,255,.18)` }}>{(projectName[0] || "N").toUpperCase()}</span>
+            <span className="grid h-8 w-8 place-items-center rounded-[10px] text-[11px] font-semibold text-foreground" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, boxShadow: `0 6px 24px ${primary}55, inset 0 1px 0 color-mix(in srgb, white 18%, transparent)` }}>{(projectName[0] || "N").toUpperCase()}</span>
             <div className="min-w-0">
               <div className="truncate text-[13px] font-semibold leading-tight tracking-tight" style={{ color: text }}>{projectName}</div>
               <div className="truncate text-[10px] uppercase tracking-[0.14em]" style={{ color: textMuted }}>{niche || "Workspace"}</div>
@@ -1169,7 +1170,7 @@ function SpecDrivenPublicShell({
                       background: active ? `linear-gradient(135deg, ${primary}33, ${accent}22)` : "transparent",
                       color: active ? text : textMuted,
                       border: active ? `1px solid ${primary}66` : "1px solid transparent",
-                      boxShadow: active ? `0 0 20px ${primary}33, inset 0 1px 0 rgba(255,255,255,.08)` : "none",
+                      boxShadow: active ? `0 0 20px ${primary}33, inset 0 1px 0 color-mix(in srgb, white 8%, transparent)` : "none",
                     }}
                   >
                     {p.title}
@@ -1676,7 +1677,7 @@ function ChartLine({ section, entities, records, primary, accent }: { section: S
             <stop offset="100%" stopColor={primary} stopOpacity="0" />
           </linearGradient>
         </defs>
-        {[0.25, 0.5, 0.75].map((g) => <line key={g} x1={pad} x2={W - pad} y1={pad + g * (H - pad * 2)} y2={pad + g * (H - pad * 2)} stroke="rgba(255,255,255,0.05)" />)}
+        {[0.25, 0.5, 0.75].map((g) => <line key={g} x1={pad} x2={W - pad} y1={pad + g * (H - pad * 2)} y2={pad + g * (H - pad * 2)} stroke="color-mix(in srgb, currentColor 8%, transparent)" />)}
         <path d={area} fill="url(#lg)" />
         <path d={line} fill="none" stroke={primary} strokeWidth="2.25" strokeLinecap="round" />
         {vals.map((v, i) => i === N - 1 ? <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill={primary} stroke={accent} strokeOpacity="0.4" /> : null)}
@@ -1742,7 +1743,7 @@ function ChartDonut({ section, entities, records }: { section: Section; entities
       ) : (
         <div className="flex items-center gap-4">
           <svg viewBox="0 0 110 110" className="h-28 w-28 -rotate-90">
-            <circle cx="55" cy="55" r={R} fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="14" />
+            <circle cx="55" cy="55" r={R} fill="none" stroke="color-mix(in srgb, currentColor 8%, transparent)" strokeWidth="14" />
             {data.map((d) => {
               const frac = d.value / total;
               const dash = `${frac * C} ${C}`;

@@ -1586,6 +1586,8 @@ export async function runSaasPipeline(
   }
 
   // Auditoria Mestre de Conformidade — Documento Mestre do briefing vs. spec.
+  // FAIL-CLOSED (P0.3): falha do auditor bloqueia a entrega; ausência de
+  // Documento Mestre em projeto que o possui é inconsistência crítica.
   try {
     const { runMasterComplianceAudit } = await import("./master-compliance-audit.server");
     const audit = await runMasterComplianceAudit(spec, prompt, saasNiche?.slug ?? knowledge.niche ?? null);
@@ -1602,11 +1604,20 @@ export async function runSaasPipeline(
         meta: { audit },
       });
     } else {
+      const hasMaster = Boolean((spec as unknown as { masterDocument?: unknown }).masterDocument);
+      if (hasMaster) {
+        reports.push({ agent: "quality_gate", ok: false, notes: [`MASTER_COMPLIANCE_FAILED: ${audit.reason}`] });
+        return { status: "BLOCK_DELIVERY", errorCode: "MASTER_COMPLIANCE_FAILED", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec, reports, gate: { ok: false, errors: [`master_compliance.${audit.reason}`] } };
+      }
       reports.push({ agent: "quality_gate", ok: true, notes: [`MASTER_COMPLIANCE=SKIP (${audit.reason})`] });
     }
   } catch (e) {
-    console.warn("[saas-pipeline] master-compliance falhou:", (e as Error).message);
+    const msg = (e as Error).message;
+    console.warn("[saas-pipeline] master-compliance falhou:", msg);
+    reports.push({ agent: "quality_gate", ok: false, notes: [`MASTER_COMPLIANCE_FAILED: ${msg}`] });
+    return { status: "BLOCK_DELIVERY", errorCode: "MASTER_COMPLIANCE_FAILED", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec, reports, gate: { ok: false, errors: ["master_compliance.exception"] } };
   }
+
 
   // Enterprise Quality Engine — Etapa 9: audita 6 dimensões (Security, DB,
   // Backend, Frontend, AI, Performance) + reparo automático. Nenhum projeto

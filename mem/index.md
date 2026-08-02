@@ -52,3 +52,4 @@ Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em
 - [Role Module Authority](mem://features/role-module-authority) — permissões por perfil derivadas do MD, isolamento de experiências, auditoria de diferenças
 - [Role Experience por Verbos](mem://features/role-experience-verbs) — matriz de verbos, quick actions por categoria, cards/KPIs/widgets/home por perfil
 - [Auditoria Criativa](mem://features/creative-layer-audit) — suíte .audit-creative/ fases 1-5 (autoridade, diversidade, premium, drift, AI look) e falhas conhecidas
+- [Creative Design Bridge](mem://features/creative-design-bridge) — blueprint.design derivado do Creative Blueprint, catálogo criativo oficial (cores/fontes só em design-architecture-engine), anti-colisão determinística e master compliance fail-closed

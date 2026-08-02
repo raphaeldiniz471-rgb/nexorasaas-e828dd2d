@@ -1264,11 +1264,13 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     );
   }
 
-  // Nonce por geração: garante que o MESMO prompt/nicho produza uma landing
-  // diferente a cada execução (variar tom, ordem, imagens, depoimentos, CTA).
+  // DETERMINISMO (P1) — a variação vem do projeto, nunca do relógio ou do RNG.
+  // Mesmo Documento Mestre ⇒ mesmo nonce ⇒ mesmo projeto.
   const variantNonce = variant
     ?? (spec as { __variant?: string }).__variant
-    ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    ?? activeCreative?.signature
+    ?? activeCreative?.projectSeed
+    ?? `${cat}|${spec.intention?.business ?? ""}|${spec.intention?.goal ?? ""}|${entities.join(",")}`;
   const landingBrief = landingBriefFromMaster(spec);
   // Documento Mestre = fonte da UI (landing, auth, CRUD, microcopy).
   const projectIntent = buildProjectIntent(spec);

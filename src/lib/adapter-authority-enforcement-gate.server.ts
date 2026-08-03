@@ -57,8 +57,29 @@ function extractFunctionBody(src: string, name: string): string | null {
   const re = new RegExp(`export\\s+async\\s+function\\s+${name}\\s*\\(`);
   const m = re.exec(src);
   if (!m) return null;
-  let i = src.indexOf("{", m.index);
-  if (i < 0) return null;
+  // 1) Fecha a lista de parâmetros (pode conter objetos inline `{ ... }`).
+  let p = src.indexOf("(", m.index);
+  if (p < 0) return null;
+  let paren = 0;
+  for (; p < src.length; p++) {
+    if (src[p] === "(") paren++;
+    else if (src[p] === ")") {
+      paren--;
+      if (paren === 0) break;
+    }
+  }
+  if (p >= src.length) return null;
+  // 2) Pula a anotação de retorno (`: Promise<{ ... }>`) até o `{` do corpo.
+  let angle = 0;
+  let i = p + 1;
+  for (; i < src.length; i++) {
+    const c = src[i];
+    if (c === "<") angle++;
+    else if (c === ">") angle = Math.max(0, angle - 1);
+    else if (c === "{" && angle === 0) break;
+  }
+  if (i >= src.length) return null;
+
   let depth = 0;
   const start = i;
   for (; i < src.length; i++) {

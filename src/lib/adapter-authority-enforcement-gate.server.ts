@@ -56,6 +56,47 @@ function loadSources(): Record<string, string> {
 // Extrai o corpo de uma função `export async function NAME(...) { ... }`
 // contando chaves balanceadas.
 const extractFunctionBody = extractExportedAsyncFunctionBody;
+
+/**
+ * Audita um executor: precisa consumir a decisão do Runtime, persistir
+ * trilha e nunca fixar estado por conta própria.
+ */
+function auditExecutor(name: string, body: string): AdapterAuthorityFinding[] {
+  const out: AdapterAuthorityFinding[] = [];
+
+  const consumesDecision =
+    /decision\s*\.\s*(sideEffects|stateChanges)/.test(body) ||
+    /\bsideEffects\b/.test(body) ||
+    /\bstateChanges\b/.test(body);
+  if (!consumesDecision) {
+    out.push({
+      code: "EXECUTOR_MISSING_SIDE_EFFECT_CHECK",
+      file: ADAPTER_FILE,
+      evidence: `${name}: não consome decision.sideEffects/stateChanges`,
+    });
+  }
+
+  const persistsTrace = /saas_events/.test(body) || /persistRuntimeTrace|materializeSideEffect/.test(body);
+  if (!persistsTrace) {
+    out.push({
+      code: "EXECUTOR_MISSING_TRACE_PERSIST",
+      file: ADAPTER_FILE,
+      evidence: `${name}: não persiste trilha em saas_events`,
+    });
+  }
+
+  const hardcodedState = /status\s*:\s*["'][a-z_]+["']/i.exec(body);
+  if (hardcodedState) {
+    out.push({
+      code: "EXECUTOR_HARDCODED_STATE",
+      file: ADAPTER_FILE,
+      evidence: `${name}: estado fixo ${hardcodedState[0]}`,
+    });
+  }
+
+  return out;
+}
+
 export function auditAdapterAuthorityEnforcement(): AdapterAuthorityAudit {
   const errors: string[] = [];
   let sources: Record<string, string> = {};

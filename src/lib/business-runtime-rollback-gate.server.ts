@@ -8,6 +8,8 @@
  *   - Ausência de import de `business-runtime-rollback-engine.server`.
  */
 
+import { extractExportedAsyncFunctionBody } from "./static-scan-function-body";
+
 export type RollbackFindingCode =
   | "ROLLBACK_ENGINE_NOT_INTEGRATED"
   | "SILENT_SIDE_EFFECT_FAILURE"
@@ -42,25 +44,7 @@ function loadSources(): Record<string, string> {
   return out;
 }
 
-function extractFunctionBody(src: string, name: string): string | null {
-  const re = new RegExp(`export\\s+async\\s+function\\s+${name}\\s*\\(`);
-  const m = re.exec(src);
-  if (!m) return null;
-  let i = src.indexOf("{", m.index);
-  if (i < 0) return null;
-  let depth = 0;
-  const start = i;
-  for (; i < src.length; i++) {
-    const c = src[i];
-    if (c === "{") depth++;
-    else if (c === "}") {
-      depth--;
-      if (depth === 0) return src.slice(start + 1, i);
-    }
-  }
-  return null;
-}
-
+const extractFunctionBody = extractExportedAsyncFunctionBody;
 export function auditBusinessRuntimeRollback(): RollbackAudit {
   const errors: string[] = [];
   let sources: Record<string, string> = {};

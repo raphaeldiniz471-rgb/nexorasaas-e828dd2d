@@ -10,6 +10,8 @@
  *   - não persistir trilha em `saas_events`.
  */
 
+import { extractExportedAsyncFunctionBody } from "./static-scan-function-body";
+
 export type AdapterAuthorityFindingCode =
   | "EXECUTOR_MISSING_SIDE_EFFECT_CHECK"
   | "EXECUTOR_MISSING_TRACE_PERSIST"
@@ -53,62 +55,7 @@ function loadSources(): Record<string, string> {
 
 // Extrai o corpo de uma função `export async function NAME(...) { ... }`
 // contando chaves balanceadas.
-function extractFunctionBody(src: string, name: string): string | null {
-  const re = new RegExp(`export\\s+async\\s+function\\s+${name}\\s*\\(`);
-  const m = re.exec(src);
-  if (!m) return null;
-  let i = src.indexOf("{", m.index);
-  if (i < 0) return null;
-  let depth = 0;
-  const start = i;
-  for (; i < src.length; i++) {
-    const c = src[i];
-    if (c === "{") depth++;
-    else if (c === "}") {
-      depth--;
-      if (depth === 0) return src.slice(start + 1, i);
-    }
-  }
-  return null;
-}
-
-function auditExecutor(name: string, body: string): AdapterAuthorityFinding[] {
-  const out: AdapterAuthorityFinding[] = [];
-  const consultsDecision =
-    /\bdecision\.sideEffects\b/.test(body) ||
-    /\bdecision\.stateChanges\b/.test(body) ||
-    /\bfindPlatformOp\s*\(/.test(body);
-  if (!consultsDecision) {
-    out.push({
-      code: "EXECUTOR_MISSING_SIDE_EFFECT_CHECK",
-      file: ADAPTER_FILE,
-      evidence: `${name}: não itera/consulta decision.sideEffects nem decision.stateChanges`,
-    });
-  }
-  const persistsTrace =
-    /saas_events["']\s*\)\s*\.insert\s*\(/.test(body) ||
-    /persistPlatformTrace\s*\(/.test(body);
-  if (!persistsTrace) {
-    out.push({
-      code: "EXECUTOR_MISSING_TRACE_PERSIST",
-      file: ADAPTER_FILE,
-      evidence: `${name}: não persiste trilha em saas_events`,
-    });
-  }
-  // Detecta status/estado hardcoded imperativo (excluindo materialização
-  // dentro de bloco `record_finance` que declara "confirmed" via side-effect).
-  const hardcoded = body.match(/\.update\s*\(\s*\{[^}]*\bstatus\s*:\s*["'][a-zA-Z_]+["']/);
-  if (hardcoded && !/decision\.stateChanges/.test(body.slice(Math.max(0, hardcoded.index! - 400), hardcoded.index!))) {
-    // Aceita se o valor vem de `ch.nextValue` — regex já exige literal.
-    out.push({
-      code: "EXECUTOR_HARDCODED_STATE",
-      file: ADAPTER_FILE,
-      evidence: `${name}: update com status literal (${hardcoded[0].slice(0, 80)}...)`,
-    });
-  }
-  return out;
-}
-
+const extractFunctionBody = extractExportedAsyncFunctionBody;
 export function auditAdapterAuthorityEnforcement(): AdapterAuthorityAudit {
   const errors: string[] = [];
   let sources: Record<string, string> = {};

@@ -65,18 +65,21 @@ function auditExecutor(name: string, body: string): AdapterAuthorityFinding[] {
   const out: AdapterAuthorityFinding[] = [];
 
   const consumesDecision =
-    /decision\s*\.\s*(sideEffects|stateChanges)/.test(body) ||
-    /\bsideEffects\b/.test(body) ||
-    /\bstateChanges\b/.test(body);
+    /\bdecision\b/.test(body) &&
+    /(decision\s*\.\s*(sideEffects|stateChanges|effects)|findPlatformOp\s*\(\s*decision|\bsideEffects\b|\bstateChanges\b)/.test(
+      body,
+    );
   if (!consumesDecision) {
     out.push({
       code: "EXECUTOR_MISSING_SIDE_EFFECT_CHECK",
       file: ADAPTER_FILE,
-      evidence: `${name}: não consome decision.sideEffects/stateChanges`,
+      evidence: `${name}: não consome os side-effects declarados pelo Runtime`,
     });
   }
 
-  const persistsTrace = /saas_events/.test(body) || /persistRuntimeTrace|materializeSideEffect/.test(body);
+  const persistsTrace =
+    /saas_events/.test(body) || /persistPlatformTrace|persistRuntimeTrace|materializeSideEffect/.test(body);
+
   if (!persistsTrace) {
     out.push({
       code: "EXECUTOR_MISSING_TRACE_PERSIST",

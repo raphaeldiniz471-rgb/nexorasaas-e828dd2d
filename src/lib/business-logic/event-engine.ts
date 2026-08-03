@@ -191,7 +191,7 @@ export async function runtimeExecuteEntityLifecycle(
           organization_id: tenantId,
           owner_id: ownerId,
           entity_key: "movimento_financeiro",
-          status: "confirmed",
+          status: eff.status,
           data: {
             direcao: eff.direction,
             valor: op === "delete" ? -amount : amount,

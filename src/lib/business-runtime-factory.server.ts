@@ -180,7 +180,7 @@ function synthesizeEntityLifecycleRules(defs: EntityDefRow[]): ExecutableRule[] 
       auto.effects.forEach((eff, i) => {
         const id = `sfx_${entityKey}_${auto.on}_${eff.kind}_${i}`;
         if (eff.kind === "record_finance") {
-          sideEffects.push({ id, kind: "record_finance", entityKey, direction: eff.direction, amountField: eff.amountField, descField: eff.descField });
+          sideEffects.push({ id, kind: "record_finance", entityKey, direction: eff.direction, amountField: eff.amountField, descField: eff.descField, status: eff.status });
         } else if (eff.kind === "adjust_stock") {
           sideEffects.push({ id, kind: "adjust_stock", entityKey, targetEntity: eff.entity, delta: eff.delta, sourceField: eff.sourceField, qtyField: eff.qtyField });
         } else if (eff.kind === "refresh_kpi") {

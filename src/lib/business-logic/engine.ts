@@ -38,6 +38,9 @@ export type RelationDef = {
   via: string; // field key
 };
 
+/** Estado do movimento financeiro materializado — decidido pela camada de negócio. */
+export const FINANCE_MOVEMENT_STATUS = "confirmed";
+
 export type AutomationDef = {
   on: "create" | "update" | "delete";
   effects: Array<
@@ -197,7 +200,7 @@ function inferAutomations(entity: string, fields: FieldDef[], allEntities: strin
       createFx.push({ kind: "adjust_stock", entity: stockEntity, delta: "decrement", sourceField: "itens" });
       deleteFx.push({ kind: "adjust_stock", entity: stockEntity, delta: "increment", sourceField: "itens" });
     }
-    createFx.push({ kind: "record_finance", direction: "in", amountField: "total", descField: "nome" });
+    createFx.push({ kind: "record_finance", direction: "in", amountField: "total", descField: "nome", status: FINANCE_MOVEMENT_STATUS });
     createFx.push({ kind: "refresh_kpi", kpi: "receita" });
     updateFx.push({ kind: "refresh_kpi", kpi: "receita" });
     deleteFx.push({ kind: "refresh_kpi", kpi: "receita" });
@@ -205,7 +208,7 @@ function inferAutomations(entity: string, fields: FieldDef[], allEntities: strin
 
   // Pagamento / fatura → financeiro
   if (HAS(t, "pagamento","mensalidade","fatura","cobranca")) {
-    createFx.push({ kind: "record_finance", direction: "in", amountField: "valor", descField: "nome" });
+    createFx.push({ kind: "record_finance", direction: "in", amountField: "valor", descField: "nome", status: FINANCE_MOVEMENT_STATUS });
     createFx.push({ kind: "refresh_kpi", kpi: "faturamento" });
     updateFx.push({ kind: "refresh_kpi", kpi: "faturamento" });
     deleteFx.push({ kind: "refresh_kpi", kpi: "faturamento" });

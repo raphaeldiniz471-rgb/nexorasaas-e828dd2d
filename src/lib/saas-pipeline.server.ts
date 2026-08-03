@@ -19,6 +19,8 @@
  */
 import { classifyProjectIntent } from "./project-intent-classifier";
 import { resolveNiche } from "./niche-intelligence.server";
+import { deriveBaselineRoles } from "./role-baseline-derivation";
+
 import { detectNiche as detectSaasNiche } from "./saas-niche-blueprints";
 import { runOfficialUiCompositionStage, PipelineStageBlockedError } from "./project-pipeline.server";
 import { runProductReasoning, auditProductBlueprint } from "./product-reasoning-engine.server";

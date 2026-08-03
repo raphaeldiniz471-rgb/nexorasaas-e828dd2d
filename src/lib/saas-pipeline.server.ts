@@ -190,7 +190,12 @@ function productBlueprintAgent(
   if (architecture) {
     const modules = architecture.modules.slice();
     const entities = architecture.entities.map((e) => e.name);
-    const permissions = architecture.roles.length ? architecture.roles.slice() : ["admin", "user"];
+    const permissions = deriveBaselineRoles({
+      declared: architecture.roles,
+      packRoles: (knowledge.pack as { roles?: string[] } | null)?.roles ?? null,
+      sector: knowledge.nicheSector,
+      modules,
+    }).roles;
     return {
       publicPages: architecture.landing.enabled
         ? ["Home", ...architecture.landing.pages, "Login", "Criar conta", "Recuperar senha"]
@@ -214,13 +219,18 @@ function productBlueprintAgent(
     internalPages: ["Dashboard", ...modules, "Configurações"],
     entities,
     modules,
-    permissions: ["admin", "user"],
+    permissions: deriveBaselineRoles({
+      packRoles: (knowledge.pack as { roles?: string[] } | null)?.roles ?? null,
+      sector: knowledge.nicheSector,
+      modules,
+    }).roles,
     userFlows: [
       "Visitante → Landing → Signup",
       "Signup → Login → Dashboard",
     ],
   };
 }
+
 
 // ────────────────────────────────────────────────────────────────────────
 // Agente 5 — Frontend: ADAPTADOR do estágio oficial (project-pipeline).

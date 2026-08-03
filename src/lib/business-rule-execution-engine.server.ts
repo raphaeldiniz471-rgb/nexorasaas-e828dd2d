@@ -39,7 +39,7 @@ export type ExecutableAction =
  * `saas_entity_defs`, tratada como projeção persistida de regras).
  */
 export type RuntimeSideEffect =
-  | { id: string; kind: "record_finance"; entityKey: string; direction: "in" | "out"; amountField: string; descField?: string }
+  | { id: string; kind: "record_finance"; entityKey: string; direction: "in" | "out"; amountField: string; descField?: string; status: string }
   | { id: string; kind: "adjust_stock"; entityKey: string; targetEntity: string; delta: "increment" | "decrement"; sourceField: string; qtyField?: string }
   | { id: string; kind: "append_history"; entityKey: string; targetEntity: string; refField: string }
   | { id: string; kind: "generate_image"; entityKey: string; targetField: string }

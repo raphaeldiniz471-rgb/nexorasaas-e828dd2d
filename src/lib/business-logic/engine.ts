@@ -42,7 +42,7 @@ export type AutomationDef = {
   on: "create" | "update" | "delete";
   effects: Array<
     | { kind: "adjust_stock"; entity: string; delta: "decrement" | "increment"; sourceField: string; qtyField?: string }
-    | { kind: "record_finance"; direction: "in" | "out"; amountField: string; descField?: string }
+    | { kind: "record_finance"; direction: "in" | "out"; amountField: string; descField?: string; status: string }
     | { kind: "refresh_kpi"; kpi: string }
     | { kind: "generate_image"; targetField: string }
     | { kind: "append_history"; entity: string; refField: string }

@@ -8,9 +8,281 @@ export const Route = createFileRoute('/')({
 });
 
 function Index() {
-  const instruction = `Execute esta instrucao no projeto: Agora eu acrescentaria uma exigência final para impedir que a auditoria seja concluída apenas com verificações estáticas:
-A resposta à pergunta central só poderá ser considerada "SIM" se houver evidências obtidas por execução real do sistema. Não basta o código compilar ou as auditorias estáticas passarem. A Nexora deverá demonstrar, na prática, a geração completa de projetos em múltiplos cenários, utilizando exclusivamente os cérebros nativos. Caso qualquer fluxo falhe, produza projetos incompletos ou apresente perda de qualidade em relação ao comportamento esperado, a resposta obrigatoriamente será "NÃO", acompanhada da causa-raiz, impacto e plano de correção.
-Essa condição evita uma certificação baseada apenas em análise do código e exige comprovação por comportamento real do Criador de Projetos.`;
+  const instruction = `AUDITORIA FORENSE MÁXIMA — CERTIFICAÇÃO REAL DO CRIADOR DE PROJETOS NEXORA
+
+MODO OBRIGATÓRIO:
+- READ-ONLY.
+- NÃO alterar nenhum arquivo.
+- NÃO criar código.
+- NÃO corrigir problemas.
+- NÃO mascarar erros.
+- NÃO assumir que algo funciona.
+- Basear todas as conclusões em evidências obtidas por execução real.
+
+OBJETIVO
+
+Responder apenas uma pergunta:
+
+"Após a remoção de todas as IAs externas, a Nexora continua capaz de criar qualquer projeto com a mesma qualidade, inteligência, criatividade, profundidade e funcionalidades utilizando exclusivamente seus cérebros e motores nativos?"
+
+Se a resposta for NÃO, identificar exatamente o motivo.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+FASE 1 — ARQUITETURA
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Mapear completamente:
+
+- todos os cérebros
+- todos os motores
+- todos os pipelines
+- todos os agentes
+- todos os gates
+- todas as auditorias
+- todas as fontes de verdade
+- todos os contratos
+- todas as dependências
+
+Informar quais realmente executam código e quais estão apenas declarados.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+FASE 2 — DEPENDÊNCIAS EXTERNAS
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Verificar se existe qualquer dependência de:
+
+- OpenAI
+- Anthropic
+- Gemini
+- Claude
+- DeepSeek
+- Grok
+- Mistral
+- HuggingFace
+- Ollama
+- APIs HTTP
+- SDKs
+- gateways
+- wrappers
+- fallbacks
+- variáveis de ambiente
+- chamadas REST
+- WebSocket
+- streaming
+- modelos externos
+
+Encontrar inclusive referências indiretas.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+FASE 3 — EXECUÇÃO REAL
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Executar o pipeline completo.
+
+Documento Mestre
+
+↓
+
+Arquitetura
+
+↓
+
+Feature Engine
+
+↓
+
+Business Runtime
+
+↓
+
+Database
+
+↓
+
+Frontend
+
+↓
+
+Role Experience
+
+↓
+
+Creative Brain
+
+↓
+
+UI Composer
+
+↓
+
+Renderer
+
+↓
+
+Preview
+
+↓
+
+Publicação
+
+Nenhuma etapa pode ser ignorada.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+FASE 4 — GERAÇÃO DE PROJETOS
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Gerar projetos reais.
+
+No mínimo:
+
+- site institucional
+- landing page
+- blog
+- portfólio
+- barbearia
+- clínica
+- restaurante
+- academia
+- escola
+- imobiliária
+- pet shop
+- CRM
+- ERP
+- financeiro
+- RH
+- marketplace
+- sistema personalizado
+
+Verificar:
+
+- qualidade
+- design
+- UX
+- UI
+- banco
+- regras
+- dashboards
+- CRUD
+- permissões
+- preview
+- publicação
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+FASE 5 — CÉREBROS
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Auditar todos.
+
+Responder:
+
+- realmente executa?
+- conhecimento suficiente?
+- gera decisões?
+- está sendo utilizado?
+- foi substituído por stub?
+- depende de outro cérebro?
+- ficou órfão?
+- é redundante?
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+FASE 6 — QUALIDADE
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Verificar:
+
+- aparência premium
+- criatividade
+- AI Look
+- repetição
+- templates
+- identidade visual
+- landing
+- hero
+- CTA
+- dashboard
+- componentes
+- tipografia
+- cores
+- experiência
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+FASE 7 — ROBUSTEZ
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Encontrar:
+
+- código morto
+- contratos quebrados
+- duplicações
+- fallbacks
+- bypasses
+- mocks
+- stubs
+- código nunca executado
+- motores órfãos
+- cérebros sem uso
+- risco de regressão
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+FASE 8 — CERTIFICAÇÃO
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Responder obrigatoriamente:
+
+1. O sistema realmente funciona sem qualquer IA externa?
+
+2. O sistema perdeu alguma capacidade?
+
+3. Existe alguma funcionalidade degradada?
+
+4. Existe algum fluxo incompleto?
+
+5. Existe algum cérebro que não está sendo utilizado?
+
+6. Existe alguma dependência escondida?
+
+7. Existe alguma geração inferior à versão anterior?
+
+8. O sistema realmente consegue criar qualquer projeto?
+
+9. O sistema está pronto para produção?
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+RELATÓRIO FINAL
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Entregar:
+
+- nota geral (0–100)
+- nota por cérebro
+- nota por motor
+- nota por pipeline
+- nota da criatividade
+- nota do design
+- nota dos sites
+- nota dos SaaS
+- nota dos sistemas
+- nota da robustez
+- nota da escalabilidade
+
+Listar:
+
+- todos os problemas encontrados
+- todas as causas-raiz
+- impacto
+- prioridade
+- arquivos envolvidos
+- evidências
+
+VEREDITO FINAL:
+
+✅ APROVADO PARA PRODUÇÃO
+
+ou
+
+❌ NÃO APROVADO PARA PRODUÇÃO
+
+A resposta só poderá ser "APROVADO" se houver evidências obtidas por execução real do sistema demonstrando que a Nexora cria projetos completos, sem qualquer dependência de IA externa e sem perda de qualidade ou funcionalidade.`;
 
   return (
     <div className="min-h-screen bg-black text-white p-6 md:p-12 space-y-12 overflow-x-hidden">

@@ -43,7 +43,7 @@ const BASE_CHAINS: Record<TaskType, ChainEntry[]> = {
   complex: [
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
     { provider: "openai", model: "gpt-4o" },
-    { provider: "gemini", model: "gemini-2.5-pro" },
+    { provider: "gemini", model: "gemini-2.5-flash" },
   ],
 };
 

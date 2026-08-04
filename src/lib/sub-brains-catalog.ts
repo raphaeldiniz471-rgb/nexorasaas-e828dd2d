@@ -21,7 +21,7 @@ export const SUB_BRAINS: SubBrain[] = [
     flows: ["Prompt → IntentionParser → EntityBuilder → StateEngine → SystemSpec → Render"],
     services: ["ai_builder_projects", "ai_builder_versions", "system_specs", "published_sites"],
     apis: ["OpenAI", "Gemini", "Anthropic", "Lovable AI Gateway"],
-    ai: ["GPT-4/5", "Gemini 2.5", "Claude Sonnet"],
+    ai: ["GPT-4/5", "Claude Sonnet"],
     modules: ["system-spec", "site-brain", "ui-composer"],
   },
   {

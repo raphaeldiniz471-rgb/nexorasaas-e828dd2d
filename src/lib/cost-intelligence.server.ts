@@ -12,7 +12,7 @@ const PRICE_TABLE: Record<string, { in: number; out: number }> = {
   "google/gemini-3-flash-preview": { in: 0.15, out: 0.6 },
   "google/gemini-3.5-flash": { in: 0.3, out: 1.2 },
   "google/gemini-3.1-pro-preview": { in: 1.25, out: 5.0 },
-  "google/gemini-2.5-pro": { in: 1.25, out: 5.0 },
+  
   "google/gemini-2.5-flash": { in: 0.15, out: 0.6 },
   "google/gemini-2.5-flash-lite": { in: 0.05, out: 0.2 },
   "openai/gpt-5": { in: 5, out: 20 },

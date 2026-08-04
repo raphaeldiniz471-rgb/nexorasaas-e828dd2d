@@ -1,83 +1,108 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: AUDITORIA FORENSE — RASTREAMENTO DAS CHAMADAS PARA IA EXTERNA NO CRIADOR DE PROJETOS
+ * Execute esta instrucao no projeto: AUDITORIA FORENSE MÁXIMA — MAPEAMENTO COMPLETO DAS DEPENDÊNCIAS DE IA EXTERNA DA NEXORA
  * 
- * Objetivo:
- * Descobrir exatamente onde o fluxo de criação da Nexora chama uma IA externa (OpenAI, Anthropic ou qualquer outro provedor).
+ * MODO:
+ * - READ-ONLY.
+ * - NÃO alterar nenhum arquivo.
+ * - NÃO corrigir nenhum código.
+ * - NÃO remover nenhuma dependência.
+ * - Apenas descobrir, comprovar e responder com evidências reais.
  * 
- * IMPORTANTE
- * Esta auditoria não deve remover nada.
- * Ela deve apenas identificar toda a cadeia de execução e comprovar onde ocorre cada chamada.
- * É proibido concluir apenas porque encontrou imports ou SDKs.
- * A auditoria deve rastrear a execução real.
+ * OBJETIVO
+ * Responder definitivamente:
+ * 1. Onde exatamente a IA externa é chamada?
+ * 2. Por que ela é chamada?
+ * 3. O que ela recebe?
+ * 4. O que ela devolve?
+ * 5. Quem consome esse retorno?
+ * 6. Essa chamada é realmente necessária?
+ * 7. Existe um motor nativo equivalente?
+ * 8. O sistema consegue funcionar sem essa chamada?
  * 
- * ---
- * FASE 1 — Encontrar todos os pontos de entrada
- * Localizar todas as funções que podem iniciar uma chamada para IA externa.
- * Investigar:
- * ai-gateway.server.ts
- * gateway.server.ts
- * nexora-core.server.ts
- * ai-builder.functions.ts
- * system-spec
- * project-pipeline
- * dispatchProjectPipeline
- * runSaasPipeline
- * runSitePipeline
- * createProject
- * createSite
- * createSaas
- * createLanding
- * qualquer wrapper
- * qualquer adapter
- * qualquer helper
+ * As respostas devem ser baseadas em execução real e análise do código.
  * 
- * ---
- * FASE 2 — Rastrear quem chama essas funções
- * Para cada função encontrada descobrir:
- * quem chama
- * em qual arquivo
- * em qual função
- * em qual etapa do pipeline
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 1 — CALL GRAPH COMPLETO
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * Construir o grafo completo de chamadas do Criador de Projetos.
+ * Iniciar em: Usuário -> Chat de criação -> Classificação -> Entrevista -> Documento Mestre -> Niche Intelligence -> Project Architect -> Feature Engine -> Business Runtime -> Database Intelligence -> Frontend Engine -> Role Experience -> Creative Brain -> Quality Brain -> UI Composer -> Renderer -> Preview -> Publicação
  * 
- * Gerar o call graph completo.
- * Exemplo:
- * Chat -> createProject() -> dispatchProjectPipeline() -> runSaasPipeline() -> systemSpec() -> aiGateway.generate() -> OpenAI
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 2 — IA EXTERNA
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * Encontrar toda chamada para: OpenAI, Anthropic, Gemini, Claude, OpenRouter, Together, Mistral, DeepSeek, Cohere, HuggingFace, qualquer provider/gateway/adapter/SDK/endpoint HTTP/wrapper/helper.
  * 
- * ---
- * FASE 3 — Rastrear o fluxo inteiro
- * Percorrer completamente:
- * Usuário -> Chat de criação -> Classificação -> Entrevista -> Documento Mestre -> Niche Intelligence -> Project Architect -> Feature Engine -> Business Runtime -> Database Intelligence -> Frontend Engine -> Role Experience -> Creative Brain -> Quality Brain -> UI Composer -> Renderer -> Preview -> Publicação
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 3 — PARA CADA CHAMADA
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * Responder: arquivo, função, linha, quem chamou, quem foi chamado, provider, endpoint, payload enviado, resposta recebida, tempo de execução, cérebro responsável, etapa do pipeline.
  * 
- * Para cada etapa responder: existe chamada para IA externa? SIM ou NÃO
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 4 — SYSTEM SPEC
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * Responder: generateSystemSpec usa IA? SIM ou NÃO.
+ * Se SIM: Por quê? O que a IA gera? O Documento Mestre depende dela? Ela interpreta o prompt, gera módulos, páginas, entidades, banco, regras, arquitetura?
+ * Quais partes poderiam ser produzidas pelos motores internos?
  * 
- * ---
- * FASE 4 — Para cada chamada encontrada
- * Informar obrigatoriamente:
- * arquivo, função, linha, quem chamou, quem foi chamado, qual IA externa, qual provider, qual SDK, qual endpoint, qual payload enviado, qual retorno esperado, finalidade da chamada.
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 5 — DOCUMENTO MESTRE
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * Responder: O Documento Mestre é totalmente nativo? Ou depende da IA? A IA cria o Documento Mestre? Ou apenas o complementa?
+ * Se remover a IA: O Documento Mestre continua funcionando? SIM ou NÃO. Justificar.
  * 
- * ---
- * FASE 5 — Cadeia completa
- * Montar o fluxo completo até chegar à IA.
- * Exemplo: Usuário -> Chat -> Documento Mestre -> systemSpec() -> aiGateway.generate() -> OpenAI
- * ou Creative Brain -> resolveContent() -> Anthropic
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 6 — CREATIVE BRAIN
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * Responder: O Creative Brain chama IA? Onde? Para quê? O que envia/recebe?
+ * A IA gera: layout, cores, tipografia, copy, componentes, hero, CTA, branding ou apenas refinamento?
+ * Sem IA ele funciona? Existe motor interno equivalente?
  * 
- * ---
- * FASE 6 — Confirmar se realmente executa
- * Não basta existir código. Comprovar se aquela função realmente é executada durante: criação de Site, Landing Page, Blog, Portfólio, CRM, ERP, SaaS.
- * Se não executar, marcar como: NÃO UTILIZADO.
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 7 — QUALITY BRAIN
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * Responder: O Quality Brain chama IA? Auditoria? Correção? Validação? Scoring?
+ * Sem IA ele continua funcionando? Quais regras são determinísticas? Quais dependem do LLM?
  * 
- * ---
- * FASE 7 — Resultado Final
- * Gerar uma tabela: Etapa | IA externa? | Arquivo | Função | Executada?
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 8 — TODOS OS CÉREBROS
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * Analisar: Niche Intelligence, Project Architect, Feature Engine, Business Runtime, Database Intelligence, Frontend Engine, Role Experience, Creative Brain, Quality Brain, UI Composer, Renderer.
+ * Responder para cada: Usa IA? SIM ou NÃO. Se SIM: qual função, arquivo e motivo.
  * 
- * ---
- * FASE 8 — Veredito
- * Responder apenas:
- * Quantas chamadas reais existem. Onde elas acontecem. Qual cérebro faz a chamada. Qual etapa do pipeline dispara a chamada. Qual provedor é utilizado. Qual arquivo deverá ser alterado para eliminar aquela dependência.
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 9 — SUBSTITUIÇÃO NATIVA
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * Para cada chamada encontrada responder: Ela pode ser substituída pelos motores internos? SIM ou NÃO.
+ * Se SIM: Por qual cérebro? Qual contrato/informação/lógica já existe? O que ainda falta?
  * 
- * Não modificar nenhum arquivo. Não remover nada. Apenas mapear e comprovar, por execução real, exatamente onde a IA externa é chamada durante o fluxo de criação da Nexora.
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 10 — NECESSIDADE REAL
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * Responder: A IA está sendo usada porque: A) não existe implementação nativa B) atalho C) legado D) redundante E) indispensável.
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 11 — DEPENDÊNCIA REAL
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * Classificar: CRÍTICA, ALTA, MÉDIA, BAIXA, DESNECESSÁRIA.
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 12 — MAPA FINAL
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * Gerar tabela: Etapa | Função | Arquivo | IA utilizada | Motivo | Pode remover/substituir? | Motor nativo equivalente | Impacto.
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * VEREDITO FINAL
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * Responder obrigatoriamente:
+ * 1. Quantas chamadas reais existem?
+ * 2. Onde acontecem?
+ * 3. Quais cérebros dependem?
+ * 4. Quais partes são 100% nativas?
+ * 5. Quais partes dependem de IA?
+ * 6. O que impede a soberania técnica completa?
+ * 7. Qual o plano técnico para eliminar cada dependência?
  */
 
 

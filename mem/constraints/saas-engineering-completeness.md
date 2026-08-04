@@ -13,7 +13,7 @@ Proibido:
 
 Obrigatório em cada projeto:
 - Frontend + backend + banco + APIs + auth + integrações + regras + painel admin + área cliente + testes + docs, cada linha escrita.
-- Stack quando aplicável: TypeScript, React, TanStack Start, Tailwind, shadcn/ui, PostgreSQL (Supabase), Drizzle/Prisma, REST, JWT, Redis, Docker, Stripe, Mercado Pago, OpenAI/Gemini/Anthropic, webhooks, cache, filas, monitoramento, logs, auditoria.
+- Stack quando aplicável: TypeScript, React, TanStack Start, Tailwind, shadcn/ui, PostgreSQL (Supabase), Drizzle/Prisma, REST, JWT, Redis, Docker, Stripe, Mercado Pago, OpenAI/Anthropic, webhooks, cache, filas, monitoramento, logs, auditoria.
 - Arquitetura modular, multi-tenant quando o nicho exigir, lazy loading, code splitting.
 - Migrations + GRANTs + RLS em toda tabela pública; seeds determinísticos via entity-seed-generator quando IA não devolve seed.records.
 

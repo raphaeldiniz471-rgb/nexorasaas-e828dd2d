@@ -35,7 +35,6 @@ const CATALOG: { group: string; items: ProviderDef[] }[] = [
     group: "Inteligência Artificial",
     items: [
       { id: "openai", name: "OpenAI", category: "IA", logo: "openai", color: "412991", fields: [{ key: "api_key", label: "API Key", secret: true }] },
-      { id: "gemini", name: "Gemini", category: "IA", logo: "googlegemini", color: "8E75B2", fields: [{ key: "api_key", label: "API Key", secret: true }] },
       { id: "claude", name: "Claude", category: "IA", logo: "anthropic", color: "D97757", fields: [{ key: "api_key", label: "API Key", secret: true }] },
     ],
   },

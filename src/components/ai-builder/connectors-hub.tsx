@@ -30,7 +30,6 @@ const LOGO_MAP: Record<string, { slug: string; color: string }> = {
   clerk: { slug: "clerk", color: "6C47FF" },
   auth0: { slug: "auth0", color: "EB5424" },
   openai: { slug: "openai", color: "ffffff" },
-  gemini: { slug: "googlegemini", color: "8E75B2" },
   anthropic: { slug: "anthropic", color: "D97757" },
   grok: { slug: "x", color: "ffffff" },
   deepseek: { slug: "deepseek", color: "4D6BFE" },

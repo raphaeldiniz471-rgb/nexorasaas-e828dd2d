@@ -43,7 +43,6 @@ export const CONNECTORS: Connector[] = [
 
   // ========== IA ==========
   { id: "openai", name: "OpenAI", category: "IA", plan: "free", description: "GPT, embeddings e DALL·E.", fields: APIKEY },
-  { id: "gemini", name: "Gemini", category: "IA", plan: "free", description: "Modelos multimodais do Google.", fields: APIKEY },
   { id: "anthropic", name: "Claude", category: "IA", plan: "pro", description: "Claude da Anthropic.", fields: APIKEY },
   { id: "grok", name: "Grok", category: "IA", plan: "pro", description: "Modelo da xAI.", fields: APIKEY },
   { id: "deepseek", name: "DeepSeek", category: "IA", plan: "pro", description: "Reasoning e código.", fields: APIKEY },

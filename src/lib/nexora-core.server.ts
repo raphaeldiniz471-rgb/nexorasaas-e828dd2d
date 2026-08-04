@@ -2,7 +2,7 @@
  * Núcleo de IA da Nexora — interface única de inteligência.
  *
  * Nenhum módulo do app (Editor Inteligente, etc.) deve conhecer provedores
- * externos (OpenAI, Gemini, Anthropic, Lovable) ou SDKs de terceiros.
+ * externos (OpenAI, Anthropic) ou SDKs de terceiros.
  * Toda comunicação de IA deve passar por `nexoraCore.plan(...)`.
  *
  * Internamente o núcleo pode escolher diferentes modelos — isso é totalmente

@@ -67,12 +67,12 @@ const IA_CENTRAL: SubBrain = {
   id: "ia",
   name: "IA Central",
   icon: Brain,
-  objective: "Roteia chamadas entre OpenAI, Gemini, Anthropic e Lovable AI para todos os subcérebros.",
+  objective: "Roteia chamadas entre OpenAI e Anthropic para todos os subcérebros.",
   responsibilities: ["Selecionar modelo", "Balancear custo/latência", "Fallback multi-provedor"],
   flows: ["subcérebro → gateway → provider → resposta"],
   services: ["ai_gateway_calls", "nexora_brain_ai_toggles"],
-  apis: ["OpenAI", "Gemini", "Anthropic", "Lovable AI"],
-  ai: ["gpt", "gemini", "claude"],
+  apis: ["OpenAI", "Anthropic"],
+  ai: ["gpt", "claude"],
   modules: ["ai/gateway", "nexora-brain"],
 };
 

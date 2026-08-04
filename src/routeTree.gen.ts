@@ -19,12 +19,12 @@ import { Route as AreaRouteImport } from './routes/area'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
 import { Route as SaasUsersRouteImport } from './routes/saas.users'
 import { Route as SaasLoginRouteImport } from './routes/saas.login'
 import { Route as SaasInviteRouteImport } from './routes/saas.invite'
 import { Route as SaasForgotPasswordRouteImport } from './routes/saas.forgot-password'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
-import { Route as OwnerAuditRouteImport } from './routes/owner/audit'
 import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
@@ -50,7 +50,6 @@ import { Route as AuthenticatedCreditosRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
 import { Route as AuthenticatedBibliotecaRouteImport } from './routes/_authenticated/biblioteca'
 import { Route as AuthenticatedApiKeysRouteImport } from './routes/_authenticated/api-keys'
-import { Route as AuthenticatedAiBuilderRouteImport } from './routes/_authenticated/ai-builder'
 import { Route as AuthenticatedCrmRouteRouteImport } from './routes/_authenticated/crm/route'
 import { Route as AuthenticatedWhatsappIndexRouteImport } from './routes/_authenticated/whatsapp/index'
 import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
@@ -141,6 +140,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SysProjectIdRoute = SysProjectIdRouteImport.update({
+  id: '/sys/$projectId',
+  path: '/sys/$projectId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SaasUsersRoute = SaasUsersRouteImport.update({
   id: '/saas/users',
   path: '/saas/users',
@@ -164,11 +168,6 @@ const SaasForgotPasswordRoute = SaasForgotPasswordRouteImport.update({
 const SSlugRoute = SSlugRouteImport.update({
   id: '/s/$slug',
   path: '/s/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OwnerAuditRoute = OwnerAuditRouteImport.update({
-  id: '/owner/audit',
-  path: '/owner/audit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ObrigadoQueueIdRoute = ObrigadoQueueIdRouteImport.update({
@@ -298,11 +297,6 @@ const AuthenticatedBibliotecaRoute = AuthenticatedBibliotecaRouteImport.update({
 const AuthenticatedApiKeysRoute = AuthenticatedApiKeysRouteImport.update({
   id: '/api-keys',
   path: '/api-keys',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedAiBuilderRoute = AuthenticatedAiBuilderRouteImport.update({
-  id: '/ai-builder',
-  path: '/ai-builder',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedCrmRouteRoute = AuthenticatedCrmRouteRouteImport.update({
@@ -547,7 +541,6 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/crm': typeof AuthenticatedCrmRouteRouteWithChildren
-  '/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/api-keys': typeof AuthenticatedApiKeysRoute
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
@@ -573,12 +566,12 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
-  '/owner/audit': typeof OwnerAuditRoute
   '/s/$slug': typeof SSlugRoute
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
   '/saas/invite': typeof SaasInviteRoute
   '/saas/login': typeof SaasLoginRoute
   '/saas/users': typeof SaasUsersRoute
+  '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
@@ -629,7 +622,6 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/api-keys': typeof AuthenticatedApiKeysRoute
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
@@ -655,12 +647,12 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
-  '/owner/audit': typeof OwnerAuditRoute
   '/s/$slug': typeof SSlugRoute
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
   '/saas/invite': typeof SaasInviteRoute
   '/saas/login': typeof SaasLoginRoute
   '/saas/users': typeof SaasUsersRoute
+  '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
@@ -714,7 +706,6 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/crm': typeof AuthenticatedCrmRouteRouteWithChildren
-  '/_authenticated/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/_authenticated/api-keys': typeof AuthenticatedApiKeysRoute
   '/_authenticated/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
@@ -740,12 +731,12 @@ export interface FileRoutesById {
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
-  '/owner/audit': typeof OwnerAuditRoute
   '/s/$slug': typeof SSlugRoute
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
   '/saas/invite': typeof SaasInviteRoute
   '/saas/login': typeof SaasLoginRoute
   '/saas/users': typeof SaasUsersRoute
+  '/sys/$projectId': typeof SysProjectIdRoute
   '/_authenticated/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/_authenticated/crm/kanban': typeof AuthenticatedCrmKanbanRoute
@@ -799,7 +790,6 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/crm'
-    | '/ai-builder'
     | '/api-keys'
     | '/biblioteca'
     | '/configuracoes'
@@ -825,12 +815,12 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/confirm'
     | '/obrigado/$queueId'
-    | '/owner/audit'
     | '/s/$slug'
     | '/saas/forgot-password'
     | '/saas/invite'
     | '/saas/login'
     | '/saas/users'
+    | '/sys/$projectId'
     | '/configuracoes/whatsapp'
     | '/crm/clientes'
     | '/crm/kanban'
@@ -881,7 +871,6 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
-    | '/ai-builder'
     | '/api-keys'
     | '/biblioteca'
     | '/configuracoes'
@@ -907,12 +896,12 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/confirm'
     | '/obrigado/$queueId'
-    | '/owner/audit'
     | '/s/$slug'
     | '/saas/forgot-password'
     | '/saas/invite'
     | '/saas/login'
     | '/saas/users'
+    | '/sys/$projectId'
     | '/configuracoes/whatsapp'
     | '/crm/clientes'
     | '/crm/kanban'
@@ -965,7 +954,6 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/_authenticated/crm'
-    | '/_authenticated/ai-builder'
     | '/_authenticated/api-keys'
     | '/_authenticated/biblioteca'
     | '/_authenticated/configuracoes'
@@ -991,12 +979,12 @@ export interface FileRouteTypes {
     | '/auth_/callback'
     | '/auth_/confirm'
     | '/obrigado/$queueId'
-    | '/owner/audit'
     | '/s/$slug'
     | '/saas/forgot-password'
     | '/saas/invite'
     | '/saas/login'
     | '/saas/users'
+    | '/sys/$projectId'
     | '/_authenticated/configuracoes/whatsapp'
     | '/_authenticated/crm/clientes'
     | '/_authenticated/crm/kanban'
@@ -1052,12 +1040,12 @@ export interface RootRouteChildren {
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
   ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
-  OwnerAuditRoute: typeof OwnerAuditRoute
   SSlugRoute: typeof SSlugRoute
   SaasForgotPasswordRoute: typeof SaasForgotPasswordRoute
   SaasInviteRoute: typeof SaasInviteRoute
   SaasLoginRoute: typeof SaasLoginRoute
   SaasUsersRoute: typeof SaasUsersRoute
+  SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicHooksBrainArchitectureManagerRoute: typeof ApiPublicHooksBrainArchitectureManagerRoute
@@ -1163,6 +1151,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sys/$projectId': {
+      id: '/sys/$projectId'
+      path: '/sys/$projectId'
+      fullPath: '/sys/$projectId'
+      preLoaderRoute: typeof SysProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/saas/users': {
       id: '/saas/users'
       path: '/saas/users'
@@ -1196,13 +1191,6 @@ declare module '@tanstack/react-router' {
       path: '/s/$slug'
       fullPath: '/s/$slug'
       preLoaderRoute: typeof SSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/owner/audit': {
-      id: '/owner/audit'
-      path: '/owner/audit'
-      fullPath: '/owner/audit'
-      preLoaderRoute: typeof OwnerAuditRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/obrigado/$queueId': {
@@ -1378,13 +1366,6 @@ declare module '@tanstack/react-router' {
       path: '/api-keys'
       fullPath: '/api-keys'
       preLoaderRoute: typeof AuthenticatedApiKeysRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/ai-builder': {
-      id: '/_authenticated/ai-builder'
-      path: '/ai-builder'
-      fullPath: '/ai-builder'
-      preLoaderRoute: typeof AuthenticatedAiBuilderRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/crm': {
@@ -1717,7 +1698,6 @@ const AuthenticatedOwnerRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCrmRouteRoute: typeof AuthenticatedCrmRouteRouteWithChildren
-  AuthenticatedAiBuilderRoute: typeof AuthenticatedAiBuilderRoute
   AuthenticatedApiKeysRoute: typeof AuthenticatedApiKeysRoute
   AuthenticatedBibliotecaRoute: typeof AuthenticatedBibliotecaRoute
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRouteWithChildren
@@ -1746,7 +1726,6 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCrmRouteRoute: AuthenticatedCrmRouteRouteWithChildren,
-  AuthenticatedAiBuilderRoute: AuthenticatedAiBuilderRoute,
   AuthenticatedApiKeysRoute: AuthenticatedApiKeysRoute,
   AuthenticatedBibliotecaRoute: AuthenticatedBibliotecaRoute,
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRouteWithChildren,
@@ -1790,12 +1769,12 @@ const rootRouteChildren: RootRouteChildren = {
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,
   ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,
-  OwnerAuditRoute: OwnerAuditRoute,
   SSlugRoute: SSlugRoute,
   SaasForgotPasswordRoute: SaasForgotPasswordRoute,
   SaasInviteRoute: SaasInviteRoute,
   SaasLoginRoute: SaasLoginRoute,
   SaasUsersRoute: SaasUsersRoute,
+  SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicHooksBrainArchitectureManagerRoute:

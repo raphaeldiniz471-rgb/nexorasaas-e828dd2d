@@ -1,130 +1,83 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: AUDITORIA FORENSE DE SOBERANIA TÉCNICA — CERTIFICAÇÃO DEFINITIVA DA NEXORA
+ * Execute esta instrucao no projeto: AUDITORIA FORENSE — RASTREAMENTO DAS CHAMADAS PARA IA EXTERNA NO CRIADOR DE PROJETOS
  * 
- * MODO DE EXECUÇÃO:
- * - READ-ONLY durante a auditoria.
- * - Não alterar nenhum arquivo até que todas as evidências sejam coletadas.
- * - Não assumir que algo foi removido apenas porque existe uma diretriz permanente.
- * - Todas as conclusões devem ser baseadas em evidências obtidas por análise técnica e execução real.
+ * Objetivo:
+ * Descobrir exatamente onde o fluxo de criação da Nexora chama uma IA externa (OpenAI, Anthropic ou qualquer outro provedor).
  * 
- * OBJETIVO
+ * IMPORTANTE
+ * Esta auditoria não deve remover nada.
+ * Ela deve apenas identificar toda a cadeia de execução e comprovar onde ocorre cada chamada.
+ * É proibido concluir apenas porque encontrou imports ou SDKs.
+ * A auditoria deve rastrear a execução real.
  * 
- * Responder apenas uma pergunta:
+ * ---
+ * FASE 1 — Encontrar todos os pontos de entrada
+ * Localizar todas as funções que podem iniciar uma chamada para IA externa.
+ * Investigar:
+ * ai-gateway.server.ts
+ * gateway.server.ts
+ * nexora-core.server.ts
+ * ai-builder.functions.ts
+ * system-spec
+ * project-pipeline
+ * dispatchProjectPipeline
+ * runSaasPipeline
+ * runSitePipeline
+ * createProject
+ * createSite
+ * createSaas
+ * createLanding
+ * qualquer wrapper
+ * qualquer adapter
+ * qualquer helper
  * 
- * "É possível comprovar, com evidências técnicas, que o fluxo de criação de projetos da Nexora não depende mais de nenhuma IA externa em nenhuma etapa de execução?"
+ * ---
+ * FASE 2 — Rastrear quem chama essas funções
+ * Para cada função encontrada descobrir:
+ * quem chama
+ * em qual arquivo
+ * em qual função
+ * em qual etapa do pipeline
  * 
- * A resposta deverá ser obrigatoriamente "SIM" ou "NÃO".
+ * Gerar o call graph completo.
+ * Exemplo:
+ * Chat -> createProject() -> dispatchProjectPipeline() -> runSaasPipeline() -> systemSpec() -> aiGateway.generate() -> OpenAI
  * 
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * FASE 1 — MAPEAMENTO COMPLETO
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * ---
+ * FASE 3 — Rastrear o fluxo inteiro
+ * Percorrer completamente:
+ * Usuário -> Chat de criação -> Classificação -> Entrevista -> Documento Mestre -> Niche Intelligence -> Project Architect -> Feature Engine -> Business Runtime -> Database Intelligence -> Frontend Engine -> Role Experience -> Creative Brain -> Quality Brain -> UI Composer -> Renderer -> Preview -> Publicação
  * 
- * Mapear todo o fluxo de criação:
+ * Para cada etapa responder: existe chamada para IA externa? SIM ou NÃO
  * 
- * Documento Mestre
- * ↓
- * Arquitetura
- * ↓
- * Product Reasoning
- * ↓
- * Feature Engine
- * ↓
- * Business Runtime
- * ↓
- * Database
- * ↓
- * Frontend
- * ↓
- * Role Experience
- * ↓
- * Creative Brain
- * ↓
- * Quality Brain
- * ↓
- * UI Composer
- * ↓
- * Renderer
- * ↓
- * Preview
- * ↓
- * Publicação
+ * ---
+ * FASE 4 — Para cada chamada encontrada
+ * Informar obrigatoriamente:
+ * arquivo, função, linha, quem chamou, quem foi chamado, qual IA externa, qual provider, qual SDK, qual endpoint, qual payload enviado, qual retorno esperado, finalidade da chamada.
  * 
- * Listar todos os arquivos, motores, cérebros e funções executadas.
+ * ---
+ * FASE 5 — Cadeia completa
+ * Montar o fluxo completo até chegar à IA.
+ * Exemplo: Usuário -> Chat -> Documento Mestre -> systemSpec() -> aiGateway.generate() -> OpenAI
+ * ou Creative Brain -> resolveContent() -> Anthropic
  * 
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * FASE 2 — BUSCA FORENSE
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * ---
+ * FASE 6 — Confirmar se realmente executa
+ * Não basta existir código. Comprovar se aquela função realmente é executada durante: criação de Site, Landing Page, Blog, Portfólio, CRM, ERP, SaaS.
+ * Se não executar, marcar como: NÃO UTILIZADO.
  * 
- * Procurar absolutamente qualquer referência executável para IA externa.
+ * ---
+ * FASE 7 — Resultado Final
+ * Gerar uma tabela: Etapa | IA externa? | Arquivo | Função | Executada?
  * 
- * Incluindo:
- * - OpenAI, Anthropic, Gemini, Claude, Grok, DeepSeek, Mistral, OpenRouter, Together, Cohere, HuggingFace, Ollama, LM Studio
+ * ---
+ * FASE 8 — Veredito
+ * Responder apenas:
+ * Quantas chamadas reais existem. Onde elas acontecem. Qual cérebro faz a chamada. Qual etapa do pipeline dispara a chamada. Qual provedor é utilizado. Qual arquivo deverá ser alterado para eliminar aquela dependência.
  * 
- * Também procurar:
- * - SDKs, wrappers, gateways, providers, adapters, endpoints HTTP, fetch, axios, generateText, streamText, chat.completions, responses, embeddings, AI SDK, variáveis de ambiente, retries, circuit breakers, fallbacks, imports indiretos
- * 
- * Listar todas as ocorrências encontradas.
- * 
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * FASE 3 — EXECUÇÃO REAL
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * 
- * Executar o fluxo completo de criação de projetos.
- * Gerar pelo menos: Site institucional, Landing Page, Blog, Portfólio, Loja Virtual, CRM, ERP, SaaS, Dashboard, Sistema Personalizado.
- * Durante a execução monitorar todas as chamadas realizadas.
- * Confirmar se existe qualquer tentativa de comunicação com serviços externos de IA.
- * 
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * FASE 4 — MONITORAMENTO
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * 
- * Verificar durante a execução: chamadas HTTP, chamadas HTTPS, APIs, SDKs, Providers, WebSocket, Streaming, Serviços externos.
- * Caso exista qualquer comunicação externa, registrar: arquivo, função, linha, motivo, impacto.
- * 
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * FASE 5 — VALIDAÇÃO FUNCIONAL
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * 
- * Confirmar que continuam funcionando: Documento Mestre, Arquitetura, Banco, Frontend, Backend, Dashboards, CRUD, UX, UI, Preview, Publicação.
- * Sem degradação funcional.
- * 
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * FASE 6 — BUSCA RESIDUAL
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * 
- * Executar busca completa por: openai, anthropic, gemini, google, claude, ai-sdk, provider, gateway, generateText, streamText, chat.completions, responses, embeddings, createOpenAI, createAnthropic, createGoogleGenerativeAI.
- * Separar: ocorrências executáveis, ocorrências históricas, documentação, comentários, migrações antigas.
- * 
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * FASE 7 — CERTIFICAÇÃO
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * 
- * Responder obrigatoriamente:
- * 1. Existe alguma IA externa sendo utilizada?
- * 2. Existe alguma dependência indireta?
- * 3. Existe algum fallback oculto?
- * 4. Existe algum SDK executável?
- * 5. Existe algum endpoint de IA externa?
- * 6. O Criador de Projetos funciona integralmente sem IA externa?
- * 7. Todos os cérebros operam apenas com motores internos?
- * 8. O sistema realmente alcançou Soberania Técnica?
- * 
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * VEREDITO FINAL
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * 
- * Responder apenas uma das opções:
- * 
- * ✅ SIM — A Nexora opera com soberania técnica completa. Não existe nenhuma dependência executável de IA externa em todo o fluxo de criação de projetos. A conclusão é baseada em evidências obtidas por execução real.
- * 
- * ou
- * 
- * ❌ NÃO — Ainda existem dependências de IA externa.
- * Nesse caso, listar obrigatoriamente: todas as dependências encontradas; arquivo, função e linha; impacto; causa-raiz; plano de remoção.
- * 
- * É proibido emitir um relatório positivo sem comprovação obtida por execução real do sistema. A existência de diretrizes, documentação, memórias ou regras permanentes não constitui evidência suficiente de soberania técnica.
+ * Não modificar nenhum arquivo. Não remover nada. Apenas mapear e comprovar, por execução real, exatamente onde a IA externa é chamada durante o fluxo de criação da Nexora.
  */
 
 

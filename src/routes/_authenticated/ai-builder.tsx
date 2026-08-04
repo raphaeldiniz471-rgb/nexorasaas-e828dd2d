@@ -50,7 +50,7 @@ function AIBuilderPage() {
   };
 
   if (isBuilding) {
-    return <BuildCinematic onDone={() => setIsBuilding(false)} />;
+    return <BuildCinematic open={isBuilding} step={buildMutation.isPending ? 2 : 7} onExit={() => setIsBuilding(false)} />;
   }
 
   const ChatContent = (

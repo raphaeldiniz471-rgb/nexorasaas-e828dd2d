@@ -105,7 +105,7 @@ export function buildSiteMasterAnswers(prompt: string): MasterAnswers {
     logins: pre.logins?.length ? pre.logins : ["E-mail e senha"],
     loginFeatures: pre.loginFeatures ?? [],
     hasLanding: true,
-    landingPages: pre.landingPages?.length ? pre.landingPages : PAGES_BY_KIND[kind],
+    landingPages: Array.from(new Set([...(pre.landingPages ?? []), ...PAGES_BY_KIND[kind]])),
     landingExtras: pre.landingExtras?.length
       ? pre.landingExtras
       : ["Formulário de contato", "Depoimentos", "FAQ", "CTA fixo", "SEO otimizado", "Responsividade"],

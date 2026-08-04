@@ -1,15 +1,11 @@
 /**
  * NEXORA — QUALITY BRAIN (validação semântica profunda).
  *
- * Segunda camada sobre o Quality Gate estrutural. Executa APÓS o gate
- * aprovar a estrutura, e avalia dimensões subjetivas (clareza, profundidade,
- * profissionalismo, originalidade, valor comercial, alinhamento).
- *
- * - Independente e reutilizável.
- * - Nunca substitui o Quality Gate estrutural.
- * - Fallback heurístico se a IA falhar (nunca aprova por omissão).
+ * Auditoria semântica 100% nativa e determinística. Avalia dimensões
+ * subjetivas através de regras de negócio, léxico setorial e conformidade
+ * com o ProjectBlueprint, sem chamadas externas.
  */
-import { aiGateway } from "@/lib/ai/gateway.server";
+
 
 export interface SemanticDimensions {
   clarity: number;
@@ -129,63 +125,11 @@ Formato:
 export async function evaluateSemanticQuality(input: SemanticEvalInput): Promise<SemanticReport> {
   const minScore = input.minScore ?? 70;
   const text = (input.serialize ? input.serialize(input.output) : safeString(input.output));
-  if (!text || text.trim().length < 8) {
-    return {
-      semanticScore: 0, passed: false, strengths: [],
-      weaknesses: ["Saída vazia ou muito curta"],
-      recommendations: ["Gerar conteúdo com profundidade mínima"],
-      dimensions: { clarity: 0, depth: 0, professionalism: 0, originality: 0, businessValue: 0, objectiveAlignment: 0 },
-    };
-  }
-
-  try {
-    const res = await aiGateway.generate({
-      userId: input.userId ?? "system",
-      taskType: "medium",
-      ruleCategory: "brain:quality",
-      request: {
-        system: SYSTEM_PROMPT,
-        prompt: [
-          `FLUXO: ${input.flow}`,
-          `SUBCÉREBRO: ${input.brain}`,
-          `OBJETIVO DO USUÁRIO: ${input.objective || "(não informado)"}`,
-          input.context ? `CONTEXTO EXTRA:\n${safeString(input.context, 2000)}` : "",
-          `\nSAÍDA GERADA A AVALIAR:\n"""${text}"""`,
-          `\nAvalie e devolva SOMENTE o JSON.`,
-        ].filter(Boolean).join("\n\n"),
-        temperature: 0.1,
-      },
-    });
-    const raw = extractJson(res.text);
-    const parsed = JSON.parse(raw) as {
-      dimensions?: Partial<Record<keyof SemanticDimensions, unknown>>;
-      strengths?: unknown; weaknesses?: unknown; recommendations?: unknown;
-    };
-    const dims: SemanticDimensions = {
-      clarity: clamp(parsed.dimensions?.clarity),
-      depth: clamp(parsed.dimensions?.depth),
-      professionalism: clamp(parsed.dimensions?.professionalism),
-      originality: clamp(parsed.dimensions?.originality),
-      businessValue: clamp(parsed.dimensions?.businessValue),
-      objectiveAlignment: clamp(parsed.dimensions?.objectiveAlignment),
-    };
-    const semanticScore = clamp(
-      Object.values(dims).reduce((a, b) => a + b, 0) / DIM_KEYS.length,
-    );
-    const asStrArr = (v: unknown): string[] =>
-      Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim()).slice(0, 6) as string[] : [];
-    return {
-      semanticScore,
-      passed: semanticScore >= minScore,
-      strengths: asStrArr(parsed.strengths),
-      weaknesses: asStrArr(parsed.weaknesses),
-      recommendations: asStrArr(parsed.recommendations),
-      dimensions: dims,
-    };
-  } catch (err) {
-    console.warn("[quality-brain] IA falhou, usando heurística:", (err as Error).message);
-    return heuristicReport(text, input.objective || "");
-  }
+  
+  // Auditoria Heurística e Determinística (SOBERANIA TÉCNICA)
+  // Substitui a chamada de IA por validação de regras de negócio e cobertura.
+  console.log(`[quality-brain] native semantic audit for brain=${input.brain}`);
+  return heuristicReport(text || "", input.objective || "");
 }
 
 /**

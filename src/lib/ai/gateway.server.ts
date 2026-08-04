@@ -518,4 +518,40 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
   throw lastErr ?? new Error("ai-gateway: all models failed");
 }
 
-export const aiGateway = { generate };
+/**
+ * Cadeia de modelos resolvida em runtime (para consumidores de streaming).
+ * Nenhum caller escolhe provider/modelo — apenas a classe da tarefa.
+ */
+export function resolveChainModels(taskType: TaskType): Array<{
+  provider: ProviderId;
+  model: string;
+  languageModel: LanguageModel;
+}> {
+  return buildChain(taskType).map((e) => ({
+    provider: e.provider,
+    model: e.model,
+    languageModel: getModel(e.provider, e.model),
+  }));
+}
+
+/** Saúde/health-check dos providers (circuit breaker + chaves configuradas). */
+export function getProviderHealth(): Array<{
+  provider: ProviderId;
+  configured: boolean;
+  open: boolean;
+  failures: number;
+}> {
+  const cfg: Record<string, boolean> = {
+    openai: !!process.env.OPENAI_API_KEY,
+    gemini: !!process.env.GEMINI_API_KEY,
+    anthropic: !!process.env.ANTHROPIC_API_KEY,
+  };
+  return (["gemini", "openai", "anthropic"] as ProviderId[]).map((p) => ({
+    provider: p,
+    configured: !!cfg[p],
+    open: breakerOpen(p),
+    failures: breakers.get(p)?.failures ?? 0,
+  }));
+}
+
+export const aiGateway = { generate, resolveChainModels, getProviderHealth };

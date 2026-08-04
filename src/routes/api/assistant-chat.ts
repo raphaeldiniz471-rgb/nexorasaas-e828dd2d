@@ -1,9 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { convertToModelMessages, streamText, type LanguageModel, type UIMessage } from "ai";
+import { convertToModelMessages, streamText, type UIMessage } from "ai";
 import { createClient } from "@supabase/supabase-js";
-import { createAnthropic } from "@ai-sdk/anthropic";
-import { createOpenAI } from "@ai-sdk/openai";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { resolveChainModels } from "@/lib/ai/gateway.server";
 import type { Database } from "@/integrations/supabase/types";
 
 function createAuthenticatedClient(token: string) {
@@ -37,17 +35,21 @@ async function buildContext(token: string) {
   };
 }
 
-function pickModel(): LanguageModel {
-  if (process.env.GEMINI_API_KEY) {
-    return createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY })("gemini-2.5-flash");
+/** Streaming com fallback automático entre providers do AI Router. */
+async function streamWithFallback(system: string, messages: Awaited<ReturnType<typeof convertToModelMessages>>) {
+  const chain = resolveChainModels("simple");
+  let lastErr: unknown;
+  for (const entry of chain) {
+    try {
+      const result = streamText({ model: entry.languageModel, system, messages });
+      await result.warnings; // dispara a requisição: falha aqui => próximo provider
+      return result;
+    } catch (err) {
+      lastErr = err;
+      console.error(`[assistant-chat] ${entry.provider}/${entry.model} falhou:`, (err as Error)?.message);
+    }
   }
-  if (process.env.OPENAI_API_KEY) {
-    return createOpenAI({ apiKey: process.env.OPENAI_API_KEY })("gpt-4o-mini");
-  }
-  if (process.env.ANTHROPIC_API_KEY) {
-    return createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY })("claude-3-5-haiku-20241022");
-  }
-  throw new Error("[NEXORA] Nenhuma chave de IA configurada.");
+  throw lastErr ?? new Error("[NEXORA] Nenhum provider de IA disponível.");
 }
 
 export const Route = createFileRoute("/api/assistant-chat")({
@@ -89,11 +91,7 @@ ${JSON.stringify(snapshot, null, 2)}`;
 
         const modelMessages = await convertToModelMessages(messages);
 
-        const result = streamText({
-          model: pickModel(),
-          system,
-          messages: modelMessages,
-        });
+        const result = await streamWithFallback(system, modelMessages);
 
         return result.toUIMessageStreamResponse({ originalMessages: messages });
       },

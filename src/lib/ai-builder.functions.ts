@@ -1,20 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
-
-/**
- * NEXORA — AI BUILDER FUNCTIONS (Soberania)
- */
-
-export const startProjectPipeline = createServerFn({ method: "POST" })
-  .inputValidator((d: any) => d)
-  .handler(async () => {
-    throw new Error("Pipeline de construção via IA externa desativado.");
-  });
-
-export const getProjectStatus = createServerFn({ method: "GET" })
-  .inputValidator((d: any) => d)
-  .handler(async () => ({ status: "blocked", logs: [] }));
-
-export const checkDiscoveryStatus = createServerFn({ method: "GET" })
-  .inputValidator((d: any) => d)
-  .handler(async () => ({ complete: false }));
+export const getProject = createServerFn({ method: "GET" }).handler(async () => ({}));
+export const saveVisualEdit = createServerFn({ method: "POST" }).handler(async () => ({}));
+export const startProjectPipeline = createServerFn({ method: "POST" }).handler(async () => { throw new Error("IA_BLOCKED"); });
+export const getProjectStatus = createServerFn({ method: "GET" }).handler(async () => ({ status: "blocked" }));
+export const checkDiscoveryStatus = createServerFn({ method: "GET" }).handler(async () => ({ complete: false }));

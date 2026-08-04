@@ -1,1 +1,11 @@
-export const detectProjectType = () => 'institutional';
+export type NicheKey = string;
+export type LibrarySkeleton = any;
+export type LibraryComponent = any;
+export const analyzePrompt = async () => ({});
+export const blueprintFor = () => ({});
+export const briefingForPrompt = () => "";
+export const buildLibrarySkeleton = () => ({});
+export const fetchNicheLibrary = async () => ({});
+export const sectionPlan = () => ({});
+export const validateAgainstBlueprint = () => ({});
+export const detectProjectType = () => "institutional";

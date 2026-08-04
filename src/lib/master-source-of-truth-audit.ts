@@ -38,7 +38,6 @@ const ALLOWLIST = new Set<string>([
   "src/lib/niche-library-auditor.ts",
   "src/lib/project-blueprint-resolver.ts",
   "src/lib/project-creator-diagnostic.ts",
-  "src/lib/project-pipeline.server.ts",
   "src/lib/project-quality-gate.server.ts",
   "src/lib/system-blueprint.server.ts",
   "src/lib/system-spec-local-engine.server.ts",

@@ -68,7 +68,6 @@ const RAW_WHITELIST = new Set<string>([
   "src/lib/frontend-single-source-gate.server.ts",
   "src/lib/ai-orchestration-engine.server.ts",
   "src/lib/ui-composer.server.ts",
-  "src/lib/orchestrator-state-machine.ts",
   "src/lib/niche-library.server.ts",
   "src/lib/niche-library-extended.server.ts",
   "src/lib/niche-library-auditor.ts",

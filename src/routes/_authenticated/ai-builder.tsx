@@ -12,27 +12,31 @@ import { startProjectPipeline, getProject } from "@/lib/ai-builder.functions";
 import { BuildCinematic } from "@/components/ai-builder/build-cinematic";
 import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
 
-export const Route = createFileRoute("/_authenticated/ai-builder" as any)({
+export const Route = createFileRoute("/_authenticated/ai-builder")({
+  validateSearch: (s: Record<string, unknown>) => ({ project: (s.project as string) || undefined }),
   component: AIBuilderPage,
 });
 
 function AIBuilderPage() {
   const navigate = useNavigate();
-  const search = useSearch({ from: "/_authenticated/ai-builder" as any }) as any;
-  const projectId = search.project;
+  const { project: projectId } = useSearch({ from: "/_authenticated/ai-builder" });
 
   const [prompt, setPrompt] = useState("");
   const [isBuilding, setIsBuilding] = useState(false);
   const [pane, setPane] = useState<1 | 2>(1);
 
+  const fetchProject = useServerFn(getProject);
+  const runPipeline = useServerFn(startProjectPipeline);
+
   const projectQuery = useQuery({
     queryKey: ["project", projectId],
-    queryFn: () => useServerFn(getProject)({ data: { id: projectId } }),
+    queryFn: () => fetchProject({ data: { id: projectId } }),
     enabled: !!projectId,
   });
 
   const buildMutation = useMutation({
-    mutationFn: useServerFn(startProjectPipeline),
+    mutationFn: (vars: { data: { prompt: string } }) => runPipeline(vars),
+
     onSuccess: (data: any) => {
       setIsBuilding(true);
       if (data.projectId && !projectId) {

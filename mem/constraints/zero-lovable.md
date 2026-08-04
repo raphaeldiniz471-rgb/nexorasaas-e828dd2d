@@ -10,7 +10,7 @@ PROIBIDO em runtime de produção:
 - Qualquer chamada que consuma créditos Lovable
 
 OBRIGATÓRIO:
-- Gateway próprio Nexora roteando OpenAI / Gemini (Google AI Studio direto) / Anthropic via chaves da Nexora (OPENAI_API_KEY, GEMINI_API_KEY, ANTHROPIC_API_KEY)
+- Gateway próprio Nexora roteando OpenAI / Anthropic via chaves da Nexora (OPENAI_API_KEY, ANTHROPIC_API_KEY). PROIBIDO Google/Gemini.
 - Geração de imagens via provider externo (OpenAI Images / Replicate / Stability)
 - Banco/auth/hosting podem permanecer enquanto desacoplados; substituíveis
 

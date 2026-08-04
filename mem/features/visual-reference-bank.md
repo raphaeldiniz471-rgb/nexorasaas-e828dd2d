@@ -15,7 +15,7 @@ inspire cada geração sem jamais copiar.
 - Tabela `public.nexora_visual_references` (RLS: admin gerencia, service_role total).
 - Bucket privado `nexora-visual-refs` (uploads administrativos).
 - Motor: `src/lib/visual-reference-bank.server.ts`
-  - `analyzeReference(url)` — analisa via Lovable AI (Gemini) e retorna
+  - `analyzeReference(url)` — analisa via Nexora AI Gateway e retorna
     categoria, nicho, device, paleta, tags, quality_score e diversity_hash.
   - `ingestReference({ imageUrl, source, hintNiche })` — quality gate
     (score ≥ 0.75, sem "amateur/cluttered/broken") + checagem de diversidade

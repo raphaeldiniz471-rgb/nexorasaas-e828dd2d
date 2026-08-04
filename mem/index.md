@@ -1,7 +1,7 @@
 # Project Memory
 
 ## Core
-Nexora = infra 100% própria. PROIBIDO usar Lovable AI Gateway, LOVABLE_API_KEY, AI Actions, agentes Lovable, ou qualquer recurso que consuma créditos Lovable em runtime. Toda IA deve passar por providers externos (OpenAI/Gemini/Anthropic/etc.) com chaves da Nexora.
+Nexora = infra 100% própria. PROIBIDO usar Lovable AI Gateway, LOVABLE_API_KEY, AI Actions, agentes Lovable, ou qualquer recurso que consuma créditos Lovable em runtime. Toda IA deve passar por providers externos (OpenAI/Anthropic/etc.) com chaves da Nexora. PROIBIDO qualquer modelo Google/Gemini.
 Lovable é apenas ferramenta de dev — código deve rodar sem ele em produção.
 Idioma: português. Edições mínimas, sem reconstruções.
 Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em PT-BR; nomes internos (entity/field/state/slug/role) em snake_case inglês.

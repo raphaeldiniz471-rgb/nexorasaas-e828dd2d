@@ -91,11 +91,7 @@ ${JSON.stringify(snapshot, null, 2)}`;
 
         const modelMessages = await convertToModelMessages(messages);
 
-        const result = streamText({
-          model: pickModel(),
-          system,
-          messages: modelMessages,
-        });
+        const result = await streamWithFallback(system, modelMessages);
 
         return result.toUIMessageStreamResponse({ originalMessages: messages });
       },

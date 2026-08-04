@@ -589,15 +589,20 @@ export function BuilderPage() {
     const projectAlreadyHasSystem = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
     const isFirstGeneration = !activeId || (!projectAlreadyHasSystem && versionsCount === 0);
     if (isFirstGeneration) {
-      // MODO AUTÔNOMO — se o prompt já entrega categoria + sinais de funcionalidades/módulos,
-      // pula o briefing e vai direto para a geração.
       const inferred = inferPipelineCategory(t);
+      // SITES (site, landing, blog, portfólio, página de vendas, e-commerce simples):
+      // sem entrevista — o Documento Mestre é preenchido automaticamente pelo prompt.
+      if (!requiresDiscoveryInterview(t)) {
+        await runSend(t, inferred, true);
+        return;
+      }
       // SaaS SEMPRE passa pelo Discovery Wizard obrigatório — nenhum atalho autônomo.
       if (inferred === "saas") {
         setWizardPrompt(t);
         setWizardOpen(true);
         return;
       }
+
       // Demais categorias: briefing padrão, com atalho autônomo para prompts densos.
       const featureSignals = /(m[óo]dulos?|funcionalidades?|clientes?|usu[áa]rios?|produtos?|pedidos?|vendas?|financeiro|agenda|relat[óo]rios?|dashboard|crm|estoque|leads?|assinaturas?|planos?|checkout|carrinho|login|cadastro|permiss[õo]es?)/gi;
       const signalHits = (t.match(featureSignals) || []).length;

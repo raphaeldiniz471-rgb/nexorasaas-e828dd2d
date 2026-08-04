@@ -28,7 +28,9 @@ import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
+import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
 import { Route as AuthenticatedSaudeSaasRouteImport } from './routes/_authenticated/saude-saas'
+import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 import { Route as AuthenticatedProjetosRouteImport } from './routes/_authenticated/projetos'
 import { Route as AuthenticatedPortfolioRouteImport } from './routes/_authenticated/portfolio'
@@ -36,20 +38,26 @@ import { Route as AuthenticatedPlanosRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedPipelineMonitorRouteImport } from './routes/_authenticated/pipeline-monitor'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedPagamentosRouteImport } from './routes/_authenticated/pagamentos'
+import { Route as AuthenticatedOwnerCoreRouteImport } from './routes/_authenticated/owner-core'
 import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
 import { Route as AuthenticatedOperacoesRouteImport } from './routes/_authenticated/operacoes'
 import { Route as AuthenticatedNexoraBrainRouteImport } from './routes/_authenticated/nexora-brain'
 import { Route as AuthenticatedMeusSitesRouteImport } from './routes/_authenticated/meus-sites'
+import { Route as AuthenticatedMensagensRouteImport } from './routes/_authenticated/mensagens'
 import { Route as AuthenticatedInteligenciaRouteImport } from './routes/_authenticated/inteligencia'
 import { Route as AuthenticatedIaRouteImport } from './routes/_authenticated/ia'
 import { Route as AuthenticatedFinancasRouteImport } from './routes/_authenticated/financas'
 import { Route as AuthenticatedDominiosRouteImport } from './routes/_authenticated/dominios'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCursosRouteImport } from './routes/_authenticated/cursos'
+import { Route as AuthenticatedCriativosRouteImport } from './routes/_authenticated/criativos'
 import { Route as AuthenticatedCreditosRouteImport } from './routes/_authenticated/creditos'
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
 import { Route as AuthenticatedBibliotecaRouteImport } from './routes/_authenticated/biblioteca'
+import { Route as AuthenticatedAssistenteRouteImport } from './routes/_authenticated/assistente'
 import { Route as AuthenticatedApiKeysRouteImport } from './routes/_authenticated/api-keys'
+import { Route as AuthenticatedAiBuilderRouteImport } from './routes/_authenticated/ai-builder'
+import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
 import { Route as AuthenticatedCrmRouteRouteImport } from './routes/_authenticated/crm/route'
 import { Route as AuthenticatedWhatsappIndexRouteImport } from './routes/_authenticated/whatsapp/index'
 import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
@@ -66,6 +74,7 @@ import { Route as ApiPublicV1CreativeRouteImport } from './routes/api/public/v1/
 import { Route as ApiPublicV1AccountRouteImport } from './routes/api/public/v1/account'
 import { Route as ApiPublicSystemBundleProjectIdRouteImport } from './routes/api/public/system-bundle.$projectId'
 import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/public/preview.$projectId'
+import { Route as ApiPublicHooksVisualReferenceTickRouteImport } from './routes/api/public/hooks/visual-reference-tick'
 import { Route as ApiPublicHooksPerfMetricsRouteImport } from './routes/api/public/hooks/perf-metrics'
 import { Route as ApiPublicHooksCreativeJobsReaperRouteImport } from './routes/api/public/hooks/creative-jobs-reaper'
 import { Route as ApiPublicHooksBrainVerticalSelectRouteImport } from './routes/api/public/hooks/brain-vertical-select'
@@ -185,11 +194,22 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAssistantChatRoute = ApiAssistantChatRouteImport.update({
+  id: '/api/assistant-chat',
+  path: '/api/assistant-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedSaudeSaasRoute = AuthenticatedSaudeSaasRouteImport.update({
   id: '/saude-saas',
   path: '/saude-saas',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSaudeNexoraRoute =
+  AuthenticatedSaudeNexoraRouteImport.update({
+    id: '/saude-nexora',
+    path: '/saude-nexora',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedRelatoriosRoute = AuthenticatedRelatoriosRouteImport.update({
   id: '/relatorios',
   path: '/relatorios',
@@ -226,6 +246,11 @@ const AuthenticatedPagamentosRoute = AuthenticatedPagamentosRouteImport.update({
   path: '/pagamentos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedOwnerCoreRoute = AuthenticatedOwnerCoreRouteImport.update({
+  id: '/owner-core',
+  path: '/owner-core',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedOwnerRoute = AuthenticatedOwnerRouteImport.update({
   id: '/owner',
   path: '/owner',
@@ -245,6 +270,11 @@ const AuthenticatedNexoraBrainRoute =
 const AuthenticatedMeusSitesRoute = AuthenticatedMeusSitesRouteImport.update({
   id: '/meus-sites',
   path: '/meus-sites',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMensagensRoute = AuthenticatedMensagensRouteImport.update({
+  id: '/mensagens',
+  path: '/mensagens',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedInteligenciaRoute =
@@ -278,6 +308,11 @@ const AuthenticatedCursosRoute = AuthenticatedCursosRouteImport.update({
   path: '/cursos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCriativosRoute = AuthenticatedCriativosRouteImport.update({
+  id: '/criativos',
+  path: '/criativos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCreditosRoute = AuthenticatedCreditosRouteImport.update({
   id: '/creditos',
   path: '/creditos',
@@ -294,11 +329,27 @@ const AuthenticatedBibliotecaRoute = AuthenticatedBibliotecaRouteImport.update({
   path: '/biblioteca',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAssistenteRoute = AuthenticatedAssistenteRouteImport.update({
+  id: '/assistente',
+  path: '/assistente',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedApiKeysRoute = AuthenticatedApiKeysRouteImport.update({
   id: '/api-keys',
   path: '/api-keys',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAiBuilderRoute = AuthenticatedAiBuilderRouteImport.update({
+  id: '/ai-builder',
+  path: '/ai-builder',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAgendamentosRoute =
+  AuthenticatedAgendamentosRouteImport.update({
+    id: '/agendamentos',
+    path: '/agendamentos',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCrmRouteRoute = AuthenticatedCrmRouteRouteImport.update({
   id: '/crm',
   path: '/crm',
@@ -384,6 +435,12 @@ const ApiPublicPreviewProjectIdRoute =
   ApiPublicPreviewProjectIdRouteImport.update({
     id: '/api/public/preview/$projectId',
     path: '/api/public/preview/$projectId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksVisualReferenceTickRoute =
+  ApiPublicHooksVisualReferenceTickRouteImport.update({
+    id: '/api/public/hooks/visual-reference-tick',
+    path: '/api/public/hooks/visual-reference-tick',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicHooksPerfMetricsRoute =
@@ -541,20 +598,26 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/crm': typeof AuthenticatedCrmRouteRouteWithChildren
+  '/agendamentos': typeof AuthenticatedAgendamentosRoute
+  '/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/api-keys': typeof AuthenticatedApiKeysRoute
+  '/assistente': typeof AuthenticatedAssistenteRoute
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
   '/creditos': typeof AuthenticatedCreditosRoute
+  '/criativos': typeof AuthenticatedCriativosRoute
   '/cursos': typeof AuthenticatedCursosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/dominios': typeof AuthenticatedDominiosRoute
   '/financas': typeof AuthenticatedFinancasRoute
   '/ia': typeof AuthenticatedIaRoute
   '/inteligencia': typeof AuthenticatedInteligenciaRoute
+  '/mensagens': typeof AuthenticatedMensagensRoute
   '/meus-sites': typeof AuthenticatedMeusSitesRoute
   '/nexora-brain': typeof AuthenticatedNexoraBrainRoute
   '/operacoes': typeof AuthenticatedOperacoesRoute
   '/owner': typeof AuthenticatedOwnerRouteWithChildren
+  '/owner-core': typeof AuthenticatedOwnerCoreRoute
   '/pagamentos': typeof AuthenticatedPagamentosRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/pipeline-monitor': typeof AuthenticatedPipelineMonitorRoute
@@ -562,7 +625,9 @@ export interface FileRoutesByFullPath {
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/projetos': typeof AuthenticatedProjetosRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/saude-saas': typeof AuthenticatedSaudeSaasRoute
+  '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
@@ -594,6 +659,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/brain-vertical-select': typeof ApiPublicHooksBrainVerticalSelectRoute
   '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
+  '/api/public/hooks/visual-reference-tick': typeof ApiPublicHooksVisualReferenceTickRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/v1/account': typeof ApiPublicV1AccountRoute
@@ -622,20 +688,26 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/agendamentos': typeof AuthenticatedAgendamentosRoute
+  '/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/api-keys': typeof AuthenticatedApiKeysRoute
+  '/assistente': typeof AuthenticatedAssistenteRoute
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
   '/creditos': typeof AuthenticatedCreditosRoute
+  '/criativos': typeof AuthenticatedCriativosRoute
   '/cursos': typeof AuthenticatedCursosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/dominios': typeof AuthenticatedDominiosRoute
   '/financas': typeof AuthenticatedFinancasRoute
   '/ia': typeof AuthenticatedIaRoute
   '/inteligencia': typeof AuthenticatedInteligenciaRoute
+  '/mensagens': typeof AuthenticatedMensagensRoute
   '/meus-sites': typeof AuthenticatedMeusSitesRoute
   '/nexora-brain': typeof AuthenticatedNexoraBrainRoute
   '/operacoes': typeof AuthenticatedOperacoesRoute
   '/owner': typeof AuthenticatedOwnerRouteWithChildren
+  '/owner-core': typeof AuthenticatedOwnerCoreRoute
   '/pagamentos': typeof AuthenticatedPagamentosRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/pipeline-monitor': typeof AuthenticatedPipelineMonitorRoute
@@ -643,7 +715,9 @@ export interface FileRoutesByTo {
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/projetos': typeof AuthenticatedProjetosRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/saude-saas': typeof AuthenticatedSaudeSaasRoute
+  '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
@@ -675,6 +749,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/brain-vertical-select': typeof ApiPublicHooksBrainVerticalSelectRoute
   '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
+  '/api/public/hooks/visual-reference-tick': typeof ApiPublicHooksVisualReferenceTickRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/v1/account': typeof ApiPublicV1AccountRoute
@@ -706,20 +781,26 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/crm': typeof AuthenticatedCrmRouteRouteWithChildren
+  '/_authenticated/agendamentos': typeof AuthenticatedAgendamentosRoute
+  '/_authenticated/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/_authenticated/api-keys': typeof AuthenticatedApiKeysRoute
+  '/_authenticated/assistente': typeof AuthenticatedAssistenteRoute
   '/_authenticated/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
   '/_authenticated/creditos': typeof AuthenticatedCreditosRoute
+  '/_authenticated/criativos': typeof AuthenticatedCriativosRoute
   '/_authenticated/cursos': typeof AuthenticatedCursosRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/dominios': typeof AuthenticatedDominiosRoute
   '/_authenticated/financas': typeof AuthenticatedFinancasRoute
   '/_authenticated/ia': typeof AuthenticatedIaRoute
   '/_authenticated/inteligencia': typeof AuthenticatedInteligenciaRoute
+  '/_authenticated/mensagens': typeof AuthenticatedMensagensRoute
   '/_authenticated/meus-sites': typeof AuthenticatedMeusSitesRoute
   '/_authenticated/nexora-brain': typeof AuthenticatedNexoraBrainRoute
   '/_authenticated/operacoes': typeof AuthenticatedOperacoesRoute
   '/_authenticated/owner': typeof AuthenticatedOwnerRouteWithChildren
+  '/_authenticated/owner-core': typeof AuthenticatedOwnerCoreRoute
   '/_authenticated/pagamentos': typeof AuthenticatedPagamentosRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/pipeline-monitor': typeof AuthenticatedPipelineMonitorRoute
@@ -727,7 +808,9 @@ export interface FileRoutesById {
   '/_authenticated/portfolio': typeof AuthenticatedPortfolioRoute
   '/_authenticated/projetos': typeof AuthenticatedProjetosRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/_authenticated/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/_authenticated/saude-saas': typeof AuthenticatedSaudeSaasRoute
+  '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
@@ -759,6 +842,7 @@ export interface FileRoutesById {
   '/api/public/hooks/brain-vertical-select': typeof ApiPublicHooksBrainVerticalSelectRoute
   '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
+  '/api/public/hooks/visual-reference-tick': typeof ApiPublicHooksVisualReferenceTickRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/v1/account': typeof ApiPublicV1AccountRoute
@@ -790,20 +874,26 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/crm'
+    | '/agendamentos'
+    | '/ai-builder'
     | '/api-keys'
+    | '/assistente'
     | '/biblioteca'
     | '/configuracoes'
     | '/creditos'
+    | '/criativos'
     | '/cursos'
     | '/dashboard'
     | '/dominios'
     | '/financas'
     | '/ia'
     | '/inteligencia'
+    | '/mensagens'
     | '/meus-sites'
     | '/nexora-brain'
     | '/operacoes'
     | '/owner'
+    | '/owner-core'
     | '/pagamentos'
     | '/perfil'
     | '/pipeline-monitor'
@@ -811,7 +901,9 @@ export interface FileRouteTypes {
     | '/portfolio'
     | '/projetos'
     | '/relatorios'
+    | '/saude-nexora'
     | '/saude-saas'
+    | '/api/assistant-chat'
     | '/auth/callback'
     | '/auth/confirm'
     | '/obrigado/$queueId'
@@ -843,6 +935,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-vertical-select'
     | '/api/public/hooks/creative-jobs-reaper'
     | '/api/public/hooks/perf-metrics'
+    | '/api/public/hooks/visual-reference-tick'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
     | '/api/public/v1/account'
@@ -871,20 +964,26 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/agendamentos'
+    | '/ai-builder'
     | '/api-keys'
+    | '/assistente'
     | '/biblioteca'
     | '/configuracoes'
     | '/creditos'
+    | '/criativos'
     | '/cursos'
     | '/dashboard'
     | '/dominios'
     | '/financas'
     | '/ia'
     | '/inteligencia'
+    | '/mensagens'
     | '/meus-sites'
     | '/nexora-brain'
     | '/operacoes'
     | '/owner'
+    | '/owner-core'
     | '/pagamentos'
     | '/perfil'
     | '/pipeline-monitor'
@@ -892,7 +991,9 @@ export interface FileRouteTypes {
     | '/portfolio'
     | '/projetos'
     | '/relatorios'
+    | '/saude-nexora'
     | '/saude-saas'
+    | '/api/assistant-chat'
     | '/auth/callback'
     | '/auth/confirm'
     | '/obrigado/$queueId'
@@ -924,6 +1025,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-vertical-select'
     | '/api/public/hooks/creative-jobs-reaper'
     | '/api/public/hooks/perf-metrics'
+    | '/api/public/hooks/visual-reference-tick'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
     | '/api/public/v1/account'
@@ -954,20 +1056,26 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/_authenticated/crm'
+    | '/_authenticated/agendamentos'
+    | '/_authenticated/ai-builder'
     | '/_authenticated/api-keys'
+    | '/_authenticated/assistente'
     | '/_authenticated/biblioteca'
     | '/_authenticated/configuracoes'
     | '/_authenticated/creditos'
+    | '/_authenticated/criativos'
     | '/_authenticated/cursos'
     | '/_authenticated/dashboard'
     | '/_authenticated/dominios'
     | '/_authenticated/financas'
     | '/_authenticated/ia'
     | '/_authenticated/inteligencia'
+    | '/_authenticated/mensagens'
     | '/_authenticated/meus-sites'
     | '/_authenticated/nexora-brain'
     | '/_authenticated/operacoes'
     | '/_authenticated/owner'
+    | '/_authenticated/owner-core'
     | '/_authenticated/pagamentos'
     | '/_authenticated/perfil'
     | '/_authenticated/pipeline-monitor'
@@ -975,7 +1083,9 @@ export interface FileRouteTypes {
     | '/_authenticated/portfolio'
     | '/_authenticated/projetos'
     | '/_authenticated/relatorios'
+    | '/_authenticated/saude-nexora'
     | '/_authenticated/saude-saas'
+    | '/api/assistant-chat'
     | '/auth_/callback'
     | '/auth_/confirm'
     | '/obrigado/$queueId'
@@ -1007,6 +1117,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-vertical-select'
     | '/api/public/hooks/creative-jobs-reaper'
     | '/api/public/hooks/perf-metrics'
+    | '/api/public/hooks/visual-reference-tick'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
     | '/api/public/v1/account'
@@ -1037,6 +1148,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ApiAssistantChatRoute: typeof ApiAssistantChatRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
   ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
@@ -1060,6 +1172,7 @@ export interface RootRouteChildren {
   ApiPublicHooksBrainVerticalSelectRoute: typeof ApiPublicHooksBrainVerticalSelectRoute
   ApiPublicHooksCreativeJobsReaperRoute: typeof ApiPublicHooksCreativeJobsReaperRoute
   ApiPublicHooksPerfMetricsRoute: typeof ApiPublicHooksPerfMetricsRoute
+  ApiPublicHooksVisualReferenceTickRoute: typeof ApiPublicHooksVisualReferenceTickRoute
   ApiPublicPreviewProjectIdRoute: typeof ApiPublicPreviewProjectIdRoute
   ApiPublicSystemBundleProjectIdRoute: typeof ApiPublicSystemBundleProjectIdRoute
   ApiPublicV1AccountRoute: typeof ApiPublicV1AccountRoute
@@ -1214,11 +1327,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/assistant-chat': {
+      id: '/api/assistant-chat'
+      path: '/api/assistant-chat'
+      fullPath: '/api/assistant-chat'
+      preLoaderRoute: typeof ApiAssistantChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/saude-saas': {
       id: '/_authenticated/saude-saas'
       path: '/saude-saas'
       fullPath: '/saude-saas'
       preLoaderRoute: typeof AuthenticatedSaudeSaasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/saude-nexora': {
+      id: '/_authenticated/saude-nexora'
+      path: '/saude-nexora'
+      fullPath: '/saude-nexora'
+      preLoaderRoute: typeof AuthenticatedSaudeNexoraRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/relatorios': {
@@ -1270,6 +1397,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPagamentosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/owner-core': {
+      id: '/_authenticated/owner-core'
+      path: '/owner-core'
+      fullPath: '/owner-core'
+      preLoaderRoute: typeof AuthenticatedOwnerCoreRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/owner': {
       id: '/_authenticated/owner'
       path: '/owner'
@@ -1296,6 +1430,13 @@ declare module '@tanstack/react-router' {
       path: '/meus-sites'
       fullPath: '/meus-sites'
       preLoaderRoute: typeof AuthenticatedMeusSitesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/mensagens': {
+      id: '/_authenticated/mensagens'
+      path: '/mensagens'
+      fullPath: '/mensagens'
+      preLoaderRoute: typeof AuthenticatedMensagensRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/inteligencia': {
@@ -1340,6 +1481,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCursosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/criativos': {
+      id: '/_authenticated/criativos'
+      path: '/criativos'
+      fullPath: '/criativos'
+      preLoaderRoute: typeof AuthenticatedCriativosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/creditos': {
       id: '/_authenticated/creditos'
       path: '/creditos'
@@ -1361,11 +1509,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBibliotecaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/assistente': {
+      id: '/_authenticated/assistente'
+      path: '/assistente'
+      fullPath: '/assistente'
+      preLoaderRoute: typeof AuthenticatedAssistenteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/api-keys': {
       id: '/_authenticated/api-keys'
       path: '/api-keys'
       fullPath: '/api-keys'
       preLoaderRoute: typeof AuthenticatedApiKeysRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ai-builder': {
+      id: '/_authenticated/ai-builder'
+      path: '/ai-builder'
+      fullPath: '/ai-builder'
+      preLoaderRoute: typeof AuthenticatedAiBuilderRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/agendamentos': {
+      id: '/_authenticated/agendamentos'
+      path: '/agendamentos'
+      fullPath: '/agendamentos'
+      preLoaderRoute: typeof AuthenticatedAgendamentosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/crm': {
@@ -1478,6 +1647,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/preview/$projectId'
       fullPath: '/api/public/preview/$projectId'
       preLoaderRoute: typeof ApiPublicPreviewProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/visual-reference-tick': {
+      id: '/api/public/hooks/visual-reference-tick'
+      path: '/api/public/hooks/visual-reference-tick'
+      fullPath: '/api/public/hooks/visual-reference-tick'
+      preLoaderRoute: typeof ApiPublicHooksVisualReferenceTickRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/perf-metrics': {
@@ -1698,20 +1874,26 @@ const AuthenticatedOwnerRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCrmRouteRoute: typeof AuthenticatedCrmRouteRouteWithChildren
+  AuthenticatedAgendamentosRoute: typeof AuthenticatedAgendamentosRoute
+  AuthenticatedAiBuilderRoute: typeof AuthenticatedAiBuilderRoute
   AuthenticatedApiKeysRoute: typeof AuthenticatedApiKeysRoute
+  AuthenticatedAssistenteRoute: typeof AuthenticatedAssistenteRoute
   AuthenticatedBibliotecaRoute: typeof AuthenticatedBibliotecaRoute
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRouteWithChildren
   AuthenticatedCreditosRoute: typeof AuthenticatedCreditosRoute
+  AuthenticatedCriativosRoute: typeof AuthenticatedCriativosRoute
   AuthenticatedCursosRoute: typeof AuthenticatedCursosRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDominiosRoute: typeof AuthenticatedDominiosRoute
   AuthenticatedFinancasRoute: typeof AuthenticatedFinancasRoute
   AuthenticatedIaRoute: typeof AuthenticatedIaRoute
   AuthenticatedInteligenciaRoute: typeof AuthenticatedInteligenciaRoute
+  AuthenticatedMensagensRoute: typeof AuthenticatedMensagensRoute
   AuthenticatedMeusSitesRoute: typeof AuthenticatedMeusSitesRoute
   AuthenticatedNexoraBrainRoute: typeof AuthenticatedNexoraBrainRoute
   AuthenticatedOperacoesRoute: typeof AuthenticatedOperacoesRoute
   AuthenticatedOwnerRoute: typeof AuthenticatedOwnerRouteWithChildren
+  AuthenticatedOwnerCoreRoute: typeof AuthenticatedOwnerCoreRoute
   AuthenticatedPagamentosRoute: typeof AuthenticatedPagamentosRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedPipelineMonitorRoute: typeof AuthenticatedPipelineMonitorRoute
@@ -1719,6 +1901,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPortfolioRoute: typeof AuthenticatedPortfolioRoute
   AuthenticatedProjetosRoute: typeof AuthenticatedProjetosRoute
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
+  AuthenticatedSaudeNexoraRoute: typeof AuthenticatedSaudeNexoraRoute
   AuthenticatedSaudeSaasRoute: typeof AuthenticatedSaudeSaasRoute
   AuthenticatedWhatsappTemplatesRoute: typeof AuthenticatedWhatsappTemplatesRoute
   AuthenticatedWhatsappIndexRoute: typeof AuthenticatedWhatsappIndexRoute
@@ -1726,20 +1909,26 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCrmRouteRoute: AuthenticatedCrmRouteRouteWithChildren,
+  AuthenticatedAgendamentosRoute: AuthenticatedAgendamentosRoute,
+  AuthenticatedAiBuilderRoute: AuthenticatedAiBuilderRoute,
   AuthenticatedApiKeysRoute: AuthenticatedApiKeysRoute,
+  AuthenticatedAssistenteRoute: AuthenticatedAssistenteRoute,
   AuthenticatedBibliotecaRoute: AuthenticatedBibliotecaRoute,
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRouteWithChildren,
   AuthenticatedCreditosRoute: AuthenticatedCreditosRoute,
+  AuthenticatedCriativosRoute: AuthenticatedCriativosRoute,
   AuthenticatedCursosRoute: AuthenticatedCursosRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDominiosRoute: AuthenticatedDominiosRoute,
   AuthenticatedFinancasRoute: AuthenticatedFinancasRoute,
   AuthenticatedIaRoute: AuthenticatedIaRoute,
   AuthenticatedInteligenciaRoute: AuthenticatedInteligenciaRoute,
+  AuthenticatedMensagensRoute: AuthenticatedMensagensRoute,
   AuthenticatedMeusSitesRoute: AuthenticatedMeusSitesRoute,
   AuthenticatedNexoraBrainRoute: AuthenticatedNexoraBrainRoute,
   AuthenticatedOperacoesRoute: AuthenticatedOperacoesRoute,
   AuthenticatedOwnerRoute: AuthenticatedOwnerRouteWithChildren,
+  AuthenticatedOwnerCoreRoute: AuthenticatedOwnerCoreRoute,
   AuthenticatedPagamentosRoute: AuthenticatedPagamentosRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedPipelineMonitorRoute: AuthenticatedPipelineMonitorRoute,
@@ -1747,6 +1936,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPortfolioRoute: AuthenticatedPortfolioRoute,
   AuthenticatedProjetosRoute: AuthenticatedProjetosRoute,
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
+  AuthenticatedSaudeNexoraRoute: AuthenticatedSaudeNexoraRoute,
   AuthenticatedSaudeSaasRoute: AuthenticatedSaudeSaasRoute,
   AuthenticatedWhatsappTemplatesRoute: AuthenticatedWhatsappTemplatesRoute,
   AuthenticatedWhatsappIndexRoute: AuthenticatedWhatsappIndexRoute,
@@ -1766,6 +1956,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ApiAssistantChatRoute: ApiAssistantChatRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,
   ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,
@@ -1793,6 +1984,8 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicHooksBrainVerticalSelectRoute,
   ApiPublicHooksCreativeJobsReaperRoute: ApiPublicHooksCreativeJobsReaperRoute,
   ApiPublicHooksPerfMetricsRoute: ApiPublicHooksPerfMetricsRoute,
+  ApiPublicHooksVisualReferenceTickRoute:
+    ApiPublicHooksVisualReferenceTickRoute,
   ApiPublicPreviewProjectIdRoute: ApiPublicPreviewProjectIdRoute,
   ApiPublicSystemBundleProjectIdRoute: ApiPublicSystemBundleProjectIdRoute,
   ApiPublicV1AccountRoute: ApiPublicV1AccountRoute,

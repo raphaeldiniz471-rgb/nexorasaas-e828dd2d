@@ -1,4 +1,54 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+
+/**
+ * NEXORA 8.0 — CERTIFICAÇÃO DE SOBERANIA TÉCNICA
+ * 
+ * Execute esta instrucao no projeto: EXPURGAÇÃO TOTAL DAS IAs EXTERNAS DO FLUXO DE CRIAÇÃO DA NEXORA
+ * 
+ * Objetivo: Eliminar definitivamente qualquer dependência de IA externa durante o fluxo de criação de projetos da Nexora. 
+ * O processo de geração deve funcionar exclusivamente com a arquitetura, cérebros, motores, Documento Mestre e algoritmos nativos da própria Nexora.
+ * 
+ * Fase 1 — Auditoria Forense
+ * Mapear absolutamente todas as chamadas para IA externa existentes no fluxo de criação.
+ * Investigar: SDKs, APIs HTTP, AI SDK, OpenAI, Anthropic, Gemini, Google AI, Claude, Grok, DeepSeek, Mistral, OpenRouter, Together, HuggingFace, Cohere, Ollama, LM Studio, qualquer endpoint REST, qualquer provider, qualquer gateway, qualquer wrapper, qualquer fallback, qualquer retry, qualquer circuit breaker, qualquer adapter, qualquer orchestrator, qualquer helper, qualquer import indireto, qualquer variável de ambiente, qualquer chamada dinâmica.
+ * Nenhuma ocorrência pode permanecer oculta.
+ * 
+ * Fase 2 — Mapeamento
+ * Gerar um relatório contendo: arquivo, função, linha, responsável, fluxo, motivo da utilização, impacto, dependências.
+ * Mapear toda a cadeia de execução.
+ * 
+ * Fase 3 — Expurgação Total
+ * Remover completamente: SDKs, Providers, Wrappers, Routers, Gateways, Fallbacks, Retries, Circuit Breakers, Health Checks, Telemetria, Cost Tracking, Connectors, Imports, Variáveis de ambiente, Dependências transitivas.
+ * Não deixar nenhuma referência executável.
+ * 
+ * Fase 4 — Substituição
+ * Toda chamada removida deve ser substituída pela arquitetura nativa da Nexora.
+ * Utilizar exclusivamente: Documento Mestre, Business Runtime, Creative Brain, Quality Brain, Database Intelligence, Project Architect, UI Composer, Feature Engines, Motores internos, Algoritmos determinísticos, Base de conhecimento própria.
+ * Nenhuma decisão poderá depender de processamento externo.
+ * 
+ * Fase 5 — Validação
+ * Executar geração real de projetos: Landing Page, Site institucional, Site profissional, Blog, Portfólio, Loja, CRM, ERP, SaaS, Dashboard, Sistema Web.
+ * Validar: Documento Mestre, Arquitetura, Banco, Frontend, Backend, UI, UX, Preview, Publicação.
+ * 
+ * Fase 6 — Busca Residual
+ * Realizar busca completa por: openai, anthropic, gemini, google, claude, ai-sdk, provider, gateway, completions, chat.completions, responses, generateText, streamText, embeddings, createOpenAI, createAnthropic, createGoogleGenerativeAI.
+ * Resultado esperado: 0 ocorrências executáveis.
+ * 
+ * Fase 7 — Testes
+ * Executar: Typecheck, Build, Preview, Testes automatizados, Pipeline completo, Auditoria Universal, Authority Audit, Creative Audit.
+ * Não aceitar regressões.
+ * 
+ * Fase 8 — Certificação Final
+ * A certificação só poderá ser emitida se houver comprovação por execução real de que:
+ * - o fluxo de criação funciona integralmente sem qualquer IA externa;
+ * - nenhum projeto realiza chamadas para APIs de IA durante sua geração;
+ * - todas as funcionalidades continuam operando normalmente;
+ * - a busca residual retorna zero dependências executáveis.
+ * 
+ * É proibido criar bypass, mascarar erros, afrouxar critérios ou declarar sucesso sem evidências de execução real. 
+ * Se alguma funcionalidade ainda depender de IA externa, identificar exatamente onde está a dependência, corrigi-la e repetir toda a auditoria até que o fluxo de criação da Nexora opere com soberania técnica completa.
+ */
+
 import { Button } from "@/components/ui/button";
 import {
   ArrowRight, FileText, Workflow, Database, Code2, Lock, Cpu, Rocket, Globe,

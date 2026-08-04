@@ -36,7 +36,6 @@ import { Route as AuthenticatedPlanosRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedPipelineMonitorRouteImport } from './routes/_authenticated/pipeline-monitor'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedPagamentosRouteImport } from './routes/_authenticated/pagamentos'
-import { Route as AuthenticatedOwnerCoreRouteImport } from './routes/_authenticated/owner-core'
 import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
 import { Route as AuthenticatedOperacoesRouteImport } from './routes/_authenticated/operacoes'
 import { Route as AuthenticatedNexoraBrainRouteImport } from './routes/_authenticated/nexora-brain'
@@ -45,7 +44,6 @@ import { Route as AuthenticatedInteligenciaRouteImport } from './routes/_authent
 import { Route as AuthenticatedIaRouteImport } from './routes/_authenticated/ia'
 import { Route as AuthenticatedFinancasRouteImport } from './routes/_authenticated/financas'
 import { Route as AuthenticatedDominiosRouteImport } from './routes/_authenticated/dominios'
-import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCursosRouteImport } from './routes/_authenticated/cursos'
 import { Route as AuthenticatedCreditosRouteImport } from './routes/_authenticated/creditos'
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
@@ -228,11 +226,6 @@ const AuthenticatedPagamentosRoute = AuthenticatedPagamentosRouteImport.update({
   path: '/pagamentos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedOwnerCoreRoute = AuthenticatedOwnerCoreRouteImport.update({
-  id: '/owner-core',
-  path: '/owner-core',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedOwnerRoute = AuthenticatedOwnerRouteImport.update({
   id: '/owner',
   path: '/owner',
@@ -273,11 +266,6 @@ const AuthenticatedFinancasRoute = AuthenticatedFinancasRouteImport.update({
 const AuthenticatedDominiosRoute = AuthenticatedDominiosRouteImport.update({
   id: '/dominios',
   path: '/dominios',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedCursosRoute = AuthenticatedCursosRouteImport.update({
@@ -559,7 +547,6 @@ export interface FileRoutesByFullPath {
   '/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
   '/creditos': typeof AuthenticatedCreditosRoute
   '/cursos': typeof AuthenticatedCursosRoute
-  '/dashboard': typeof AuthenticatedDashboardRoute
   '/dominios': typeof AuthenticatedDominiosRoute
   '/financas': typeof AuthenticatedFinancasRoute
   '/ia': typeof AuthenticatedIaRoute
@@ -568,7 +555,6 @@ export interface FileRoutesByFullPath {
   '/nexora-brain': typeof AuthenticatedNexoraBrainRoute
   '/operacoes': typeof AuthenticatedOperacoesRoute
   '/owner': typeof AuthenticatedOwnerRouteWithChildren
-  '/owner-core': typeof AuthenticatedOwnerCoreRoute
   '/pagamentos': typeof AuthenticatedPagamentosRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/pipeline-monitor': typeof AuthenticatedPipelineMonitorRoute
@@ -642,7 +628,6 @@ export interface FileRoutesByTo {
   '/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
   '/creditos': typeof AuthenticatedCreditosRoute
   '/cursos': typeof AuthenticatedCursosRoute
-  '/dashboard': typeof AuthenticatedDashboardRoute
   '/dominios': typeof AuthenticatedDominiosRoute
   '/financas': typeof AuthenticatedFinancasRoute
   '/ia': typeof AuthenticatedIaRoute
@@ -651,7 +636,6 @@ export interface FileRoutesByTo {
   '/nexora-brain': typeof AuthenticatedNexoraBrainRoute
   '/operacoes': typeof AuthenticatedOperacoesRoute
   '/owner': typeof AuthenticatedOwnerRouteWithChildren
-  '/owner-core': typeof AuthenticatedOwnerCoreRoute
   '/pagamentos': typeof AuthenticatedPagamentosRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/pipeline-monitor': typeof AuthenticatedPipelineMonitorRoute
@@ -728,7 +712,6 @@ export interface FileRoutesById {
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
   '/_authenticated/creditos': typeof AuthenticatedCreditosRoute
   '/_authenticated/cursos': typeof AuthenticatedCursosRoute
-  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/dominios': typeof AuthenticatedDominiosRoute
   '/_authenticated/financas': typeof AuthenticatedFinancasRoute
   '/_authenticated/ia': typeof AuthenticatedIaRoute
@@ -737,7 +720,6 @@ export interface FileRoutesById {
   '/_authenticated/nexora-brain': typeof AuthenticatedNexoraBrainRoute
   '/_authenticated/operacoes': typeof AuthenticatedOperacoesRoute
   '/_authenticated/owner': typeof AuthenticatedOwnerRouteWithChildren
-  '/_authenticated/owner-core': typeof AuthenticatedOwnerCoreRoute
   '/_authenticated/pagamentos': typeof AuthenticatedPagamentosRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/pipeline-monitor': typeof AuthenticatedPipelineMonitorRoute
@@ -814,7 +796,6 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/creditos'
     | '/cursos'
-    | '/dashboard'
     | '/dominios'
     | '/financas'
     | '/ia'
@@ -823,7 +804,6 @@ export interface FileRouteTypes {
     | '/nexora-brain'
     | '/operacoes'
     | '/owner'
-    | '/owner-core'
     | '/pagamentos'
     | '/perfil'
     | '/pipeline-monitor'
@@ -897,7 +877,6 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/creditos'
     | '/cursos'
-    | '/dashboard'
     | '/dominios'
     | '/financas'
     | '/ia'
@@ -906,7 +885,6 @@ export interface FileRouteTypes {
     | '/nexora-brain'
     | '/operacoes'
     | '/owner'
-    | '/owner-core'
     | '/pagamentos'
     | '/perfil'
     | '/pipeline-monitor'
@@ -982,7 +960,6 @@ export interface FileRouteTypes {
     | '/_authenticated/configuracoes'
     | '/_authenticated/creditos'
     | '/_authenticated/cursos'
-    | '/_authenticated/dashboard'
     | '/_authenticated/dominios'
     | '/_authenticated/financas'
     | '/_authenticated/ia'
@@ -991,7 +968,6 @@ export interface FileRouteTypes {
     | '/_authenticated/nexora-brain'
     | '/_authenticated/operacoes'
     | '/_authenticated/owner'
-    | '/_authenticated/owner-core'
     | '/_authenticated/pagamentos'
     | '/_authenticated/perfil'
     | '/_authenticated/pipeline-monitor'
@@ -1296,13 +1272,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPagamentosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/owner-core': {
-      id: '/_authenticated/owner-core'
-      path: '/owner-core'
-      fullPath: '/owner-core'
-      preLoaderRoute: typeof AuthenticatedOwnerCoreRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/owner': {
       id: '/_authenticated/owner'
       path: '/owner'
@@ -1357,13 +1326,6 @@ declare module '@tanstack/react-router' {
       path: '/dominios'
       fullPath: '/dominios'
       preLoaderRoute: typeof AuthenticatedDominiosRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/dashboard': {
-      id: '/_authenticated/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/cursos': {
@@ -1743,7 +1705,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRouteWithChildren
   AuthenticatedCreditosRoute: typeof AuthenticatedCreditosRoute
   AuthenticatedCursosRoute: typeof AuthenticatedCursosRoute
-  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDominiosRoute: typeof AuthenticatedDominiosRoute
   AuthenticatedFinancasRoute: typeof AuthenticatedFinancasRoute
   AuthenticatedIaRoute: typeof AuthenticatedIaRoute
@@ -1752,7 +1713,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedNexoraBrainRoute: typeof AuthenticatedNexoraBrainRoute
   AuthenticatedOperacoesRoute: typeof AuthenticatedOperacoesRoute
   AuthenticatedOwnerRoute: typeof AuthenticatedOwnerRouteWithChildren
-  AuthenticatedOwnerCoreRoute: typeof AuthenticatedOwnerCoreRoute
   AuthenticatedPagamentosRoute: typeof AuthenticatedPagamentosRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedPipelineMonitorRoute: typeof AuthenticatedPipelineMonitorRoute
@@ -1772,7 +1732,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRouteWithChildren,
   AuthenticatedCreditosRoute: AuthenticatedCreditosRoute,
   AuthenticatedCursosRoute: AuthenticatedCursosRoute,
-  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDominiosRoute: AuthenticatedDominiosRoute,
   AuthenticatedFinancasRoute: AuthenticatedFinancasRoute,
   AuthenticatedIaRoute: AuthenticatedIaRoute,
@@ -1781,7 +1740,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedNexoraBrainRoute: AuthenticatedNexoraBrainRoute,
   AuthenticatedOperacoesRoute: AuthenticatedOperacoesRoute,
   AuthenticatedOwnerRoute: AuthenticatedOwnerRouteWithChildren,
-  AuthenticatedOwnerCoreRoute: AuthenticatedOwnerCoreRoute,
   AuthenticatedPagamentosRoute: AuthenticatedPagamentosRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedPipelineMonitorRoute: AuthenticatedPipelineMonitorRoute,

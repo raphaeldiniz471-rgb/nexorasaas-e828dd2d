@@ -85,6 +85,8 @@ import { saveWizardMasterDocument } from "@/lib/master-document.functions";
 import { proposeEdit, confirmEdit, discardEdit } from "@/lib/editor.functions";
 import { orchestrateEdit } from "@/lib/edit-orchestrator-brain.functions";
 import { inferPipelineCategory, isSystemCategory, pipelineRouter } from "@/lib/pipeline-router";
+import { requiresDiscoveryInterview } from "@/lib/project-intent-classifier";
+import { buildSiteMasterAnswers } from "@/lib/site-auto-master";
 import {
   publishProject,
   getProjectPublication,
@@ -496,7 +498,7 @@ export function BuilderPage() {
     if (focusInput) setTimeout(() => inputRef.current?.focus(), 100);
   };
 
-  const runSend = async (text: string, overrideCategory?: string | null) => {
+  const runSend = async (text: string, overrideCategory?: string | null, autoMaster = false) => {
     const t = text.trim();
     if (!t || sending) return;
     let projectId = activeId;
@@ -520,6 +522,20 @@ export function BuilderPage() {
       setCategoryGate({ open: true, prompt: t, projectId });
       return;
     }
+
+    // SITE FLOW — Documento Mestre preenchido automaticamente pelo prompt
+    // (sem entrevista). Sistemas complexos continuam usando o Discovery Wizard.
+    if (autoMaster && projectId) {
+      try {
+        await saveMasterFn({
+          data: { projectId, answers: buildSiteMasterAnswers(t) as unknown as Record<string, unknown> },
+        });
+      } catch (e) {
+        console.error("[master-document] falha no preenchimento automático do site", e);
+      }
+    }
+
+
 
     setInput("");
     setSending(true);
@@ -573,15 +589,20 @@ export function BuilderPage() {
     const projectAlreadyHasSystem = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
     const isFirstGeneration = !activeId || (!projectAlreadyHasSystem && versionsCount === 0);
     if (isFirstGeneration) {
-      // MODO AUTÔNOMO — se o prompt já entrega categoria + sinais de funcionalidades/módulos,
-      // pula o briefing e vai direto para a geração.
       const inferred = inferPipelineCategory(t);
+      // SITES (site, landing, blog, portfólio, página de vendas, e-commerce simples):
+      // sem entrevista — o Documento Mestre é preenchido automaticamente pelo prompt.
+      if (!requiresDiscoveryInterview(t)) {
+        await runSend(t, inferred, true);
+        return;
+      }
       // SaaS SEMPRE passa pelo Discovery Wizard obrigatório — nenhum atalho autônomo.
       if (inferred === "saas") {
         setWizardPrompt(t);
         setWizardOpen(true);
         return;
       }
+
       // Demais categorias: briefing padrão, com atalho autônomo para prompts densos.
       const featureSignals = /(m[óo]dulos?|funcionalidades?|clientes?|usu[áa]rios?|produtos?|pedidos?|vendas?|financeiro|agenda|relat[óo]rios?|dashboard|crm|estoque|leads?|assinaturas?|planos?|checkout|carrinho|login|cadastro|permiss[õo]es?)/gi;
       const signalHits = (t.match(featureSignals) || []).length;

@@ -57,7 +57,7 @@ const RULES: { intent: ProjectIntent; regex: RegExp }[] = [
   {
     intent: "web",
     regex:
-      /\b(site|website|web\s?site|landing\s*page|landing|one\s*page|onepage|hotsite|portf[óo]lio|p[áa]gina\s+de\s+vendas?|carta\s+de\s+vendas?|vsl|e-?book|infoproduto|p[áa]gina\s+(institucional|empresarial|[úu]nica)|site\s+(institucional|empresarial|da\s+empresa)|apresenta[çc][ãa]o\s+da\s+empresa|presen[çc]a\s+online)\b/i,
+      /\b(site|website|web\s?site|landing\s*page|landing|one\s*page|onepage|hotsite|portf[óo]lio|blog|p[áa]gina\s+de\s+vendas?|carta\s+de\s+vendas?|vsl|e-?book|infoproduto|p[áa]gina\s+(institucional|empresarial|[úu]nica)|site\s+(institucional|empresarial|da\s+empresa)|apresenta[çc][ãa]o\s+da\s+empresa|presen[çc]a\s+online)\b/i,
   },
 ];
 
@@ -69,4 +69,29 @@ export function classifyProjectIntent(prompt: string): ProjectIntent | null {
     if (regex.test(text)) return intent;
   }
   return null;
+}
+
+/**
+ * Intenções que NÃO exigem entrevista (Documento Mestre é preenchido
+ * automaticamente a partir do prompt): sites, landings, blogs, portfólios,
+ * páginas de vendas e e-commerce simples.
+ */
+const NO_INTERVIEW_INTENTS: ProjectIntent[] = ["web", "ecommerce"];
+
+/** Sinais de complexidade que forçam entrevista mesmo em e-commerce. */
+const COMPLEXITY_RX =
+  /\b(multi[-\s]*tenant|assinaturas?|planos?\s+(mensa|de\s+assinatura)|permiss[õo]es|perfis\s+de\s+usu[áa]rio|painel\s+administrativo|erp|crm|integra[çc][ãa]o\s+fiscal|estoque\s+multi|marketplace)\b/i;
+
+/** Decide se o projeto exige o Discovery Wizard (sistemas complexos). */
+export function requiresDiscoveryInterview(prompt: string): boolean {
+  const intent = classifyProjectIntent(prompt);
+  if (!intent) return true;
+  if (!NO_INTERVIEW_INTENTS.includes(intent)) return true;
+  if (intent === "ecommerce" && COMPLEXITY_RX.test(prompt || "")) return true;
+  return false;
+}
+
+/** Verdadeiro quando o projeto é um site tradicional (fluxo direto por prompt). */
+export function isSiteIntent(prompt: string): boolean {
+  return !requiresDiscoveryInterview(prompt);
 }

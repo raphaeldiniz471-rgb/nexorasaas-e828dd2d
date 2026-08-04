@@ -80,8 +80,8 @@ export const QUALITY_PROFILES: Record<QualityProfileName, QualityProfile> = {
 
 /** Mapa fluxo → perfil. Fluxos não listados caem em "normal". */
 export const FLOW_PROFILE: Record<string, QualityProfileName> = {
-  "system-spec": "critical",
-  "system-blueprint": "critical",
+  "system-spec": "normal", // Migrado para normal pois agora é 100% nativo/auditado estruturalmente
+  "system-blueprint": "normal",
   "ai-builder": "high",
   creatives: "high",
   assistant: "normal",

@@ -1,14 +1,10 @@
 /**
  * NEXORA — DATA-FIRST ORCHESTRATOR (server-only).
  *
- * Substitui o fluxo "IA → páginas" pelo fluxo:
- *   PROMPT → IntentionParser → EntityBuilder → StateEngine → SystemSpec(JSON)
- *
- * O SystemSpec é o manifesto canônico do SISTEMA (não do site). O frontend
- * passa a interpretar entidades/estados/dados em vez de renderizar HTML estático.
+ * Gera o SystemSpec determinística e automaticamente através do motor
+ * nativo, eliminando dependências de IA externa no fluxo de especificação.
  */
 import { z } from "zod";
-import { aiGateway } from "@/lib/ai/gateway.server";
 import { TASTE_SKILLS_DIRECTIVE } from "@/lib/taste-skills";
 import { runWithQualityGate, evaluateSystemSpec, QualityGateFailure, logQualityFallback, buildSemanticRetryDirective } from "./quality-gate.server";
 
@@ -195,80 +191,8 @@ function extractJson(text: string): string {
 function assertPromptDomainSpec(_spec: SystemSpec, _prompt: string) { /* noop */ }
 
 
-async function callLLM(prompt: string, userId: string, extra = "", niche?: string): Promise<SystemSpec> {
-  let parseError: string | null = null;
-  console.log(`[niche-trace] system-spec.callLLM(in) :: nicheSentToLLM=${niche ?? "-"}`);
-  try {
-    const gate = await runWithQualityGate<SystemSpec>({
-      flow: "system-spec",
-      userId,
-      minScore: 70,
-      maxAttempts: 2,
-      meta: { hasExtra: !!extra, niche: niche ?? null },
-      semantic: {
-        brain: "project-creator",
-        objective: prompt.slice(0, 800),
-        context: extra ? extra.slice(0, 1500) : undefined,
-        serialize: (s) => {
-          const spec = s as SystemSpec;
-          const ents = (spec.entities ?? []).map((e) => e.name).join(", ");
-          const mods = (spec.modules ?? []).map((m) => m.name).join(", ");
-          const pgs = (spec.pages ?? []).map((p) => `${p.slug}:${p.title}`).join(" | ");
-          return `type=${spec.systemType}\ngoal=${spec.intention?.goal ?? ""}\naudience=${spec.intention?.audience ?? ""}\nniche=${spec.intention?.niche ?? ""}\nentities=[${ents}]\nmodules=[${mods}]\npages=[${pgs}]`;
-        },
-      },
-      generate: async (attempt, previous) => {
-        parseError = null;
-        const prevIssues = previous?.report.issues.map((i) => i.message).join("; ") ?? "";
-        const semDir = previous?.semantic ? "\n\n" + buildSemanticRetryDirective(previous.semantic) : "";
-        const reinforcement = previous
-          ? `\n\nATENÇÃO: geração anterior REPROVADA (score ${previous.report.score}). Corrija: ${prevIssues}.${semDir}`
-          : "";
-        const res = await aiGateway.generate({
-          userId,
-          taskType: "complex",
-          ruleCategory: "brain:projects",
-          brainName: "project-creator",
-          flow: "saas-generation",
-          // R31 — isolamento de memória por nicho: cross-niche retrieval proibido.
-          niche,
-          useMemory: true,
-          request: {
-            system: SYSTEM_PROMPT + (extra ? `\n\n${extra}` : "") + reinforcement,
-            prompt: `PROMPT DO USUÁRIO:\n"""${prompt}"""\n\nATENÇÃO CRÍTICA: se o PROMPT contiver o bloco "═══ BRIEFING DO CLIENTE ═══", cada linha é uma RESTRIÇÃO OBRIGATÓRIA. Nome do negócio, paleta, funcionalidades, áreas/seções, público, objetivo, estilo, destaques e produtos informados pelo cliente DEVEM aparecer literalmente no SystemSpec (intention, entities, seed, pages, navigation, modules). Cada funcionalidade/área listada vira página, módulo ou seção real. PROIBIDO ignorar, substituir por genéricos ou inventar itens que o cliente não pediu.${niche ? `\n\nNICHO DO PROJETO: ${niche}. Use exclusivamente entidades/módulos/seed compatíveis com este nicho. PROIBIDO reutilizar exemplares de outros nichos.` : ""} Devolva apenas o JSON do SystemSpec.`,
-            temperature: 0.2,
-          },
-        });
-        const raw = extractJson(res.text);
-        try {
-          const parsed = JSON.parse(raw);
-          return SystemSpecSchema.parse(parsed);
-        } catch (e) {
-          parseError = (e as Error).message;
-          // sentinela — evaluate converte em issue INVALID_JSON e permite retry.
-          return {} as SystemSpec;
-        }
-      },
-      evaluate: (spec) => {
-        if (parseError) {
-          return {
-            score: 0,
-            passed: false,
-            issues: [{ code: "INVALID_JSON", message: `JSON inválido da IA: ${parseError}`, weight: 100 }],
-          };
-        }
-        return evaluateSystemSpec(spec as unknown as Parameters<typeof evaluateSystemSpec>[0]);
-      },
-    });
-    console.log(`[niche-trace] system-spec.callLLM(out) :: specNiche=${(gate.output as SystemSpec).intention?.niche ?? "-"} entities=[${((gate.output as SystemSpec).entities ?? []).map((e) => e.name).join(",")}]`);
-    return gate.output;
-  } catch (err) {
-    if (err instanceof QualityGateFailure) {
-      throw new Error(`SYSTEM_SPEC_QUALITY_GATE_FAILED: score ${err.report.score} após ${err.attempts} tentativa(s)`);
-    }
-    throw err;
-  }
-}
+// callLLM() removido em conformidade com a SOBERANIA TÉCNICA NEXORA.
+// Todas as gerações agora são realizadas pelo specification-engine.server.ts.
 
 export async function generateSystemSpec(
   prompt: string,
@@ -323,64 +247,34 @@ export async function generateSystemSpec(
     let retryDirective = "";
     const MAX_ATTEMPTS = 2;
 
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-      const { PROJECT_CREATOR_DIRECTIVE } = await import("./project-creator-directive");
-      const extra = [
-        category ? `CATEGORIA: ${category}` : "",
-        PROJECT_CREATOR_DIRECTIVE,
-        blueprintDirective,
-        learnDirective,
-        retryDirective,
-      ].filter(Boolean).join("\n\n");
+    // Geração 100% Nativa e Determinística via specification-engine.
+    const { runSpecificationEngine } = await import("./specification-engine.server");
+    composed = await runSpecificationEngine(prompt, userId, projectBlueprint, category);
+    
+    assertPromptDomainSpec(composed, prompt);
+    const verdict = validateSystemSpec(composed);
+    if (!verdict.ok) throw new Error("SYSTEM_SPEC_INVALID_STRUCTURE");
 
-      const aiSpec = await callLLM(prompt, userId, extra, projectBlueprint.nicho ?? undefined);
-      const merged: SystemSpec = {
-        ...aiSpec,
-        systemType: aiSpec.systemType,
-        intention: aiSpec.intention,
+    if (!pack) return composed;
 
-        entities: aiSpec.entities ?? [],
-        states: aiSpec.states ?? [],
-        flows: aiSpec.flows ?? [],
-        modules: aiSpec.modules ?? [],
-        pages: aiSpec.pages ?? [],
-        routes: aiSpec.routes ?? [],
-        components: aiSpec.components ?? [],
-        navigation: aiSpec.navigation ?? [],
-        roles: aiSpec.roles ?? [],
-        permissions: aiSpec.permissions ?? [],
-      };
-      if (blueprint) (merged as unknown as { blueprint?: unknown }).blueprint = blueprint;
-      assertPromptDomainSpec(merged, prompt);
-      const verdict = validateSystemSpec(merged);
-      if (!verdict.ok) throw new Error("SYSTEM_SPEC_INVALID_STRUCTURE");
+    const rawValidation = validateSpecAgainstNiche(
+      composed as unknown as Parameters<typeof validateSpecAgainstNiche>[0],
+      pack,
+    );
+    const semanticGaps = rawValidation.gaps.filter(
+      (g) => !/^(Landing '\/' ausente|Login ausente|Cadastro ausente|Dashboard)/i.test(g),
+    );
+    lastValidation = { ...rawValidation, gaps: semanticGaps, ok: semanticGaps.length === 0 };
+    (composed as any).nicheValidation = lastValidation;
 
-      // NENHUMA composição aqui. A materialização de UI é exclusiva do
-      // estágio oficial `runOfficialUiCompositionStage` (project-pipeline).
-      composed = merged;
-
-      if (!pack) return composed;
-
-      const rawValidation = validateSpecAgainstNiche(
-        merged as unknown as Parameters<typeof validateSpecAgainstNiche>[0],
-        pack,
-      );
-      // Camadas (landing/login/signup/dashboard) só existem após o estágio
-      // oficial de composição — não são lacunas semânticas do spec.
-      const semanticGaps = rawValidation.gaps.filter(
-        (g) => !/^(Landing '\/' ausente|Login ausente|Cadastro ausente|Dashboard)/i.test(g),
-      );
-      lastValidation = { ...rawValidation, gaps: semanticGaps, ok: semanticGaps.length === 0 };
-      (composed as unknown as { nicheValidation?: unknown }).nicheValidation = lastValidation;
-
-      if (lastValidation.ok) {
-        console.log(`[system-spec] niche ok (${pack.key}) attempt=${attempt}`);
-        return composed;
-      }
-
-      console.warn(`[system-spec] niche gaps attempt=${attempt} (${pack.key}, score=${lastValidation.score.toFixed(2)}):`, lastValidation.gaps.join(" | "));
-      if (attempt < MAX_ATTEMPTS) retryDirective = validationToRetryDirective(lastValidation, pack);
+    if (lastValidation.ok) {
+      console.log(`[system-spec] niche ok (${pack.key}) native-engine`);
+      return composed;
     }
+    
+    // Em caso de gaps de nicho no motor nativo, registramos mas não tentamos retry via LLM.
+    console.warn(`[system-spec] native niche gaps (${pack.key}):`, lastValidation.gaps.join(" | "));
+
 
     if (lastValidation && !lastValidation.ok && pack) {
       try {

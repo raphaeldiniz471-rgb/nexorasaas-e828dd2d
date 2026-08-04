@@ -10,7 +10,6 @@
  */
 
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
-const ANALYSIS_MODEL = "google/gemini-3-flash-preview";
 const IMAGE_MODEL = "openai/gpt-image-2";
 const BUCKET = "nexora-visual-refs";
 const MIN_QUALITY = 0.75;

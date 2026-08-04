@@ -31,11 +31,13 @@ export interface OrchestratorRecommendation {
  * Mapa referencial de modelos por complexidade. Somente recomendação:
  * o gateway continua respeitando o modelo já configurado no fluxo.
  */
+// Nenhum cérebro conhece nomes de modelos. Só a classe de tarefa; o AI Router
+// (src/lib/ai/gateway.server.ts) escolhe o provider/modelo em runtime.
 const MODEL_BY_COMPLEXITY: Record<Complexity, string> = {
-  low: "google/gemini-3.1-flash-lite",
-  medium: "google/gemini-3-flash-preview",
-  high: "google/gemini-3.5-flash",
-  critical: "google/gemini-3.1-pro-preview",
+  low: "auto:simple",
+  medium: "auto:medium",
+  high: "auto:medium",
+  critical: "auto:complex",
 };
 
 const PROFILE_BY_COMPLEXITY: Record<Complexity, QualityProfileName> = {

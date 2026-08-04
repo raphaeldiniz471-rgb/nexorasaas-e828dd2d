@@ -19,7 +19,6 @@ import { Route as AreaRouteImport } from './routes/area'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
 import { Route as SaasUsersRouteImport } from './routes/saas.users'
 import { Route as SaasLoginRouteImport } from './routes/saas.login'
 import { Route as SaasInviteRouteImport } from './routes/saas.invite'
@@ -138,11 +137,6 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SysProjectIdRoute = SysProjectIdRouteImport.update({
-  id: '/sys/$projectId',
-  path: '/sys/$projectId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SaasUsersRoute = SaasUsersRouteImport.update({
@@ -571,7 +565,6 @@ export interface FileRoutesByFullPath {
   '/saas/invite': typeof SaasInviteRoute
   '/saas/login': typeof SaasLoginRoute
   '/saas/users': typeof SaasUsersRoute
-  '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
@@ -652,7 +645,6 @@ export interface FileRoutesByTo {
   '/saas/invite': typeof SaasInviteRoute
   '/saas/login': typeof SaasLoginRoute
   '/saas/users': typeof SaasUsersRoute
-  '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
@@ -736,7 +728,6 @@ export interface FileRoutesById {
   '/saas/invite': typeof SaasInviteRoute
   '/saas/login': typeof SaasLoginRoute
   '/saas/users': typeof SaasUsersRoute
-  '/sys/$projectId': typeof SysProjectIdRoute
   '/_authenticated/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/_authenticated/crm/kanban': typeof AuthenticatedCrmKanbanRoute
@@ -820,7 +811,6 @@ export interface FileRouteTypes {
     | '/saas/invite'
     | '/saas/login'
     | '/saas/users'
-    | '/sys/$projectId'
     | '/configuracoes/whatsapp'
     | '/crm/clientes'
     | '/crm/kanban'
@@ -901,7 +891,6 @@ export interface FileRouteTypes {
     | '/saas/invite'
     | '/saas/login'
     | '/saas/users'
-    | '/sys/$projectId'
     | '/configuracoes/whatsapp'
     | '/crm/clientes'
     | '/crm/kanban'
@@ -984,7 +973,6 @@ export interface FileRouteTypes {
     | '/saas/invite'
     | '/saas/login'
     | '/saas/users'
-    | '/sys/$projectId'
     | '/_authenticated/configuracoes/whatsapp'
     | '/_authenticated/crm/clientes'
     | '/_authenticated/crm/kanban'
@@ -1045,7 +1033,6 @@ export interface RootRouteChildren {
   SaasInviteRoute: typeof SaasInviteRoute
   SaasLoginRoute: typeof SaasLoginRoute
   SaasUsersRoute: typeof SaasUsersRoute
-  SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicHooksBrainArchitectureManagerRoute: typeof ApiPublicHooksBrainArchitectureManagerRoute
@@ -1149,13 +1136,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sys/$projectId': {
-      id: '/sys/$projectId'
-      path: '/sys/$projectId'
-      fullPath: '/sys/$projectId'
-      preLoaderRoute: typeof SysProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/saas/users': {
@@ -1774,7 +1754,6 @@ const rootRouteChildren: RootRouteChildren = {
   SaasInviteRoute: SaasInviteRoute,
   SaasLoginRoute: SaasLoginRoute,
   SaasUsersRoute: SaasUsersRoute,
-  SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicHooksBrainArchitectureManagerRoute:

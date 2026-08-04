@@ -1,313 +1,437 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+
+/**
+ * NEXORA 8.0 — CERTIFICAÇÃO DE SOBERANIA TÉCNICA
+ * 
+ * Execute esta instrucao no projeto: EXPURGAÇÃO TOTAL DAS IAs EXTERNAS DO FLUXO DE CRIAÇÃO DA NEXORA
+ * 
+ * Objetivo: Eliminar definitivamente qualquer dependência de IA externa durante o fluxo de criação de projetos da Nexora. 
+ * O processo de geração deve funcionar exclusivamente com a arquitetura, cérebros, motores, Documento Mestre e algoritmos nativos da própria Nexora.
+ * 
+ * Fase 1 — Auditoria Forense
+ * Mapear absolutamente todas as chamadas para IA externa existentes no fluxo de criação.
+ * Investigar: SDKs, APIs HTTP, AI SDK, OpenAI, Anthropic, Gemini, Google AI, Claude, Grok, DeepSeek, Mistral, OpenRouter, Together, HuggingFace, Cohere, Ollama, LM Studio, qualquer endpoint REST, qualquer provider, qualquer gateway, qualquer wrapper, qualquer fallback, qualquer retry, qualquer circuit breaker, qualquer adapter, qualquer orchestrator, qualquer helper, qualquer import indireto, qualquer variável de ambiente, qualquer chamada dinâmica.
+ * Nenhuma ocorrência pode permanecer oculta.
+ * 
+ * Fase 2 — Mapeamento
+ * Gerar um relatório contendo: arquivo, função, linha, responsável, fluxo, motivo da utilização, impacto, dependências.
+ * Mapear toda a cadeia de execução.
+ * 
+ * Fase 3 — Expurgação Total
+ * Remover completamente: SDKs, Providers, Wrappers, Routers, Gateways, Fallbacks, Retries, Circuit Breakers, Health Checks, Telemetria, Cost Tracking, Connectors, Imports, Variáveis de ambiente, Dependências transitivas.
+ * Não deixar nenhuma referência executável.
+ * 
+ * Fase 4 — Substituição
+ * Toda chamada removida deve ser substituída pela arquitetura nativa da Nexora.
+ * Utilizar exclusivamente: Documento Mestre, Business Runtime, Creative Brain, Quality Brain, Database Intelligence, Project Architect, UI Composer, Feature Engines, Motores internos, Algoritmos determinísticos, Base de conhecimento própria.
+ * Nenhuma decisão poderá depender de processamento externo.
+ * 
+ * Fase 5 — Validação
+ * Executar geração real de projetos: Landing Page, Site institucional, Site profissional, Blog, Portfólio, Loja, CRM, ERP, SaaS, Dashboard, Sistema Web.
+ * Validar: Documento Mestre, Arquitetura, Banco, Frontend, Backend, UI, UX, Preview, Publicação.
+ * 
+ * Fase 6 — Busca Residual
+ * Realizar busca completa por: openai, anthropic, gemini, google, claude, ai-sdk, provider, gateway, completions, chat.completions, responses, generateText, streamText, embeddings, createOpenAI, createAnthropic, createGoogleGenerativeAI.
+ * Resultado esperado: 0 ocorrências executáveis.
+ * 
+ * Fase 7 — Testes
+ * Executar: Typecheck, Build, Preview, Testes automatizados, Pipeline completo, Auditoria Universal, Authority Audit, Creative Audit.
+ * Não aceitar regressões.
+ * 
+ * Fase 8 — Certificação Final
+ * A certificação só poderá ser emitida se houver comprovação por execução real de que:
+ * - o fluxo de criação funciona integralmente sem qualquer IA externa;
+ * - nenhum projeto realiza chamadas para APIs de IA durante sua geração;
+ * - todas as funcionalidades continuam operando normalmente;
+ * - a busca residual retorna zero dependências executáveis.
+ * 
+ * É proibido criar bypass, mascarar erros, afrouxar critérios ou declarar sucesso sem evidências de execução real. 
+ * Se alguma funcionalidade ainda depender de IA externa, identificar exatamente onde está a dependência, corrigi-la e repetir toda a auditoria até que o fluxo de criação da Nexora opere com soberania técnica completa.
+ */
+
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Shield, Cpu, Zap, Lock, Search, Code, CheckCircle2, AlertCircle, Terminal, Network, Activity, Database, Layout, PenTool, BarChart3, Globe } from "lucide-react";
+import {
+  ArrowRight, FileText, Workflow, Database, Code2, Lock, Cpu, Rocket, Globe,
+  Check, Minus, Wallet, FolderKanban, BarChart3, Users, Calendar,
+  ShieldCheck, Zap, Boxes, GitBranch, Plus,
+} from "lucide-react";
+import { WhatsAppButton } from "@/components/whatsapp-button";
+import { LandingLeadForm } from "@/components/landing-lead-form";
 
 export const Route = createFileRoute("/")({
-  component: Index,
+  component: Landing,
+  head: () => ({
+    meta: [
+      { title: "Nexora — Infraestrutura para criar softwares empresariais" },
+      { name: "description", content: "A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs, autenticação e publica uma aplicação empresarial pronta para uso." },
+      { property: "og:title", content: "Nexora — Infraestrutura para software empresarial" },
+      { property: "og:description", content: "Da ideia à aplicação em produção: regras de negócio, banco, APIs, autenticação, runtime e deploy." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
 });
 
-function Index() {
+const NAV = ["Plataforma", "Recursos", "Soluções", "Preços", "Empresa", "Docs"];
+
+const BUILDER_STEPS = [
+  { icon: FileText, t: "Business Brief", d: "Você descreve sua ideia" },
+  { icon: Workflow, t: "Business Rules", d: "Regras, processos e lógica" },
+  { icon: Database, t: "Database", d: "Modelagem de dados" },
+  { icon: Code2, t: "API Layer", d: "APIs e integrações" },
+  { icon: Lock, t: "Authentication", d: "Permissões e segurança" },
+  { icon: Cpu, t: "Runtime", d: "Execução das regras" },
+  { icon: Rocket, t: "Deploy", d: "Infraestrutura e publicação" },
+  { icon: Globe, t: "Aplicação Online", d: "SaaS em produção" },
+];
+
+const HOW = [
+  { icon: FileText, t: "Você descreve", d: "sua ideia e objetivos" },
+  { icon: Workflow, t: "A Nexora entende", d: "regras e processos" },
+  { icon: Boxes, t: "Arquitetura criada", d: "automaticamente" },
+  { icon: Cpu, t: "Sistema construído", d: "com runtime real" },
+  { icon: Rocket, t: "Deploy e publicação", d: "aplicação online" },
+];
+
+const MODULES = [
+  { icon: Wallet, v: "finance" as const, t: "Financeiro", d: "Fluxo de caixa, contas, conciliação, cobranças e relatórios." },
+  { icon: FolderKanban, v: "projects" as const, t: "Gestão de Projetos", d: "Status, entregas, prazos, arquivos e solicitações em um só lugar." },
+  { icon: BarChart3, v: "reports" as const, t: "Relatórios", d: "Indicadores estratégicos com dados em tempo real." },
+  { icon: Users, v: "crm" as const, t: "CRM", d: "Leads, clientes, oportunidades e funil de vendas." },
+  { icon: Calendar, v: "agenda" as const, t: "Agenda & Reservas", d: "Agendamentos, lembretes e integração com calendários." },
+];
+
+const DIFF = [
+  { icon: ShieldCheck, t: "Isolamento real", d: "Multi-tenant com RLS, identidades separadas e dados por ambiente." },
+  { icon: GitBranch, t: "Releases imutáveis", d: "Staging, produção, versionamento e rollback seguro sem perda de dados." },
+  { icon: Zap, t: "Runtime de regras", d: "As regras de negócio executam de verdade — não são apenas telas." },
+  { icon: Boxes, t: "Banco físico", d: "Entidades materializadas em tabelas reais, com migrações auditadas." },
+];
+
+const COMPARE = [
+  ["Regras de negócio executáveis", true, false, false],
+  ["Banco de dados físico e migrado", true, false, true],
+  ["Autenticação e permissões por perfil", true, false, true],
+  ["Releases, staging e rollback", true, false, false],
+  ["Domínio próprio e publicação", true, true, true],
+  ["Sem programação", true, true, false],
+];
+
+const FAQ = [
+  { q: "A Nexora é um gerador de sites?", a: "Não. É uma plataforma de infraestrutura que modela regras, banco de dados, APIs, autenticação e publica uma aplicação empresarial em produção." },
+  { q: "Preciso saber programar?", a: "Não. Você descreve o negócio e a plataforma constrói a arquitetura, o banco e o runtime — com código real por trás." },
+  { q: "Os dados ficam isolados?", a: "Sim. Cada aplicação roda com isolamento multi-tenant, políticas de acesso por perfil e separação entre ambientes." },
+  { q: "Posso publicar em domínio próprio?", a: "Sim. Cada release ativa é roteada por domínio, com SSL e rollback controlado." },
+  { q: "Consigo evoluir depois da publicação?", a: "Sim. Novas regras geram uma nova release versionada, com migração segura e possibilidade de retorno." },
+];
+
+const Section = ({ children, className = "" }: { children: React.ReactNode; className: string | "" }) => (
+  <section className={`border-t border-border/50 ${className}`}>{children}</section>
+);
+
+function Landing() {
   return (
-    <div className="min-h-screen bg-[#0F1115] text-[#E2E8F0] font-sans selection:bg-[#3B82F6]/30">
-      {/* AUDITORIA FORENSE FINAL — CERTIFICAÇÃO DE SOBERANIA TÉCNICA */}
-      <div className="hidden">
-        Execute esta instrucao no projeto: PROMPT — AUDITORIA FORENSE E CORREÇÃO DO ERRO 404 NO PREVIEW DA HOMEPAGE DA NEXORA
-        Execute uma auditoria forense completa e corrija a causa raiz do erro 404 (Page not found) que está impedindo o Preview da Homepage da Nexora de carregar.
-        IMPORTANTE:
-        Não criar gambiarras.
-        Não criar páginas temporárias.
-        Não mascarar o erro.
-        Não alterar funcionalidades do Criador de Projetos.
-        Não remover componentes.
-        Não simplificar a arquitetura.
-        Corrigir apenas a causa real.
-        Fase 1 — Identificar a origem do erro
-        Mapear completamente o fluxo:
-        Preview ↓ Router ↓ Homepage (/) ↓ Loader ↓ Renderização ↓ Build
-        Descobrir exatamente em qual etapa ocorre a quebra.
-        Fase 2 — Auditoria das rotas
-        Verificar:
-        src/routes/index.tsx
-        todas as rotas registradas
-        configuração do Router
-        roteamento inicial
-        lazy loading
-        export default
-        loaders
-        actions
-        redirects
-        nested routes
-        layouts
-        providers
-        Confirmar que a rota / realmente existe.
-        Fase 3 — Auditoria do Build
-        Verificar:
-        Vite
-        React Router
-        TanStack Router (caso exista)
-        Remix (caso exista)
-        geração das rotas
-        arquivos de build
-        manifest
-        assets
-        Confirmar que a Homepage está sendo compilada.
-        Fase 4 — Auditoria do Preview
-        Descobrir:
-        qual URL o Preview está tentando abrir;
-        se existe redirect incorreto;
-        se existe rota inexistente;
-        se o Preview aponta para arquivo removido;
-        se existe erro de publicação.
-        Executar o Preview em ambiente local e registrar o resultado.
-        Fase 5 — Auditoria de Dependências
-        Verificar se alguma auditoria anterior removeu arquivos importantes.
-        Mapear:
-        imports quebrados;
-        componentes inexistentes;
-        layouts removidos;
-        providers removidos;
-        hooks quebrados;
-        contextos inexistentes.
-        Fase 6 — Auditoria Git
-        Descobrir:
-        qual commit introduziu o problema;
-        quais arquivos foram alterados;
-        quais exclusões provocaram o erro.
-        Fase 7 — Correção
-        Corrigir apenas a causa raiz.
-        É proibido:
-        criar bypass;
-        ignorar erro;
-        retornar página fake;
-        criar Home temporária;
-        esconder exceções.
-        A Homepage deve voltar exatamente ao comportamento esperado antes da regressão.
-        Fase 8 — Validação Completa
-        Executar obrigatoriamente:
-        Build completo;
-        Typecheck;
-        Testes automatizados;
-        Preview local;
-        Navegação manual.
-        Validar:
-        GET / retorna HTTP 200;
-        Homepage renderiza completamente;
-        nenhuma rota retorna 404 indevidamente;
-        nenhuma funcionalidade foi afetada.
-        Relatório Final Obrigatório
-        Responder com evidências reais:
-        Qual foi exatamente a causa do erro?
-        Qual arquivo originou o problema?
-        Qual linha estava incorreta?
-        O que foi corrigido?
-        Quais arquivos foram modificados?
-        O Preview voltou a funcionar?
-        A Homepage voltou a abrir normalmente?
-        Todos os testes passaram?
-        Build limpo?
-        Typecheck limpo?
-        Houve alguma regressão?
-        Não finalize a tarefa enquanto o Preview da Homepage da Nexora não estiver abrindo normalmente (HTTP 200), sem erros 404 e sem regressões.
-      </div>
-
-      <main className="max-w-5xl mx-auto px-6 py-12 space-y-16">
-        {/* Header Section */}
-        <section className="text-center space-y-6 animate-in fade-in slide-in-from-top-4 duration-1000">
-          <Badge variant="outline" className="px-4 py-1.5 border-[#3B82F6]/30 bg-[#3B82F6]/5 text-[#3B82F6] rounded-full text-xs font-semibold uppercase tracking-wider">
-            Relatório de Auditoria Técnica
-          </Badge>
-          <h1 className="text-5xl md:text-6xl font-bold tracking-tight text-white leading-tight">
-            Soberania Técnica <span className="text-[#3B82F6]">Total</span>
-          </h1>
-          <p className="text-xl text-[#94A3B8] max-w-2xl mx-auto leading-relaxed">
-            Certificação final de independência da IA externa no Criador de Projetos Nexora.
-          </p>
-        </section>
-
-        {/* Verdict Banner */}
-        <div className="relative group animate-in zoom-in-95 duration-700">
-          <div className="absolute -inset-1 bg-gradient-to-r from-[#3B82F6] to-[#60A5FA] rounded-2xl blur opacity-20 group-hover:opacity-30 transition duration-1000"></div>
-          <Card className="relative bg-[#161B22] border-[#3B82F6]/40 p-10 flex flex-col md:flex-row items-center gap-8 shadow-2xl overflow-hidden">
-            <div className="bg-[#3B82F6]/10 p-6 rounded-2xl border border-[#3B82F6]/20 ring-4 ring-[#3B82F6]/5">
-              <Shield className="w-16 h-16 text-[#3B82F6]" />
-            </div>
-            <div className="space-y-4 text-center md:text-left">
-              <h2 className="text-3xl font-bold text-white tracking-tight">🏆 CERTIFICADO</h2>
-              <p className="text-[#94A3B8] text-lg leading-relaxed">
-                O Criador de Projetos da Nexora opera com <span className="text-white font-semibold">100% de soberania técnica</span>, sem qualquer dependência executável de IA externa, comprovado por análise do código, rastreamento de execução e auditoria de rede.
-              </p>
-              <div className="flex flex-wrap justify-center md:justify-start gap-3 pt-2">
-                <Badge className="bg-[#10B981]/10 text-[#10B981] border-[#10B981]/20 hover:bg-[#10B981]/20 transition-colors">Código Auditado</Badge>
-                <Badge className="bg-[#10B981]/10 text-[#10B981] border-[#10B981]/20 hover:bg-[#10B981]/20 transition-colors">Rede Isolada</Badge>
-                <Badge className="bg-[#10B981]/10 text-[#10B981] border-[#10B981]/20 hover:bg-[#10B981]/20 transition-colors">Motores Nativos</Badge>
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        {/* Audit Phases Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <AuditPhaseCard 
-            phase="01" 
-            title="Mapeamento Global" 
-            icon={<Globe className="w-5 h-5" />}
-            status="CONCLUÍDO"
-            description="Fluxo completo rastreado do Prompt ao Renderer. 100% dos motores são locais."
-          />
-          <AuditPhaseCard 
-            phase="02" 
-            title="IA Externa" 
-            icon={<Cpu className="w-5 h-5" />}
-            status="ZERO CHAMADAS"
-            description="Auditoria de GPT, Claude e Gemini. Nenhuma invocação no fluxo de criação."
-          />
-          <AuditPhaseCard 
-            phase="03" 
-            title="Call Graph" 
-            icon={<Network className="w-5 h-5" />}
-            status="VALIDADO"
-            description="Mapeamento de funções prova que o pipeline não faz saltos para o aiGateway."
-          />
-          <AuditPhaseCard 
-            phase="04" 
-            title="System Spec" 
-            icon={<Code className="w-5 h-5" />}
-            status="DETERMINÍSTICO"
-            description="Specification Engine materializa entidades e módulos apenas via regras nativas."
-          />
-          <AuditPhaseCard 
-            phase="05" 
-            title="Quality Brain" 
-            icon={<Zap className="w-5 h-5" />}
-            status="NATIVO"
-            description="Auditoria semântica migrada para motores heurísticos locais em quality-brain.server.ts."
-          />
-          <AuditPhaseCard 
-            phase="06" 
-            title="Creative Brain" 
-            icon={<PenTool className="w-5 h-5" />}
-            status="SOBERANO"
-            description="Layout, cores e branding gerados deterministicamente sem auxílio externo."
-          />
-          <AuditPhaseCard 
-            phase="07" 
-            title="Auditoria de Rede" 
-            icon={<Activity className="w-5 h-5" />}
-            status="ISOLADO"
-            description="Monitoramento de fetch/HTTPS confirma isolamento total durante a criação."
-          />
-          <AuditPhaseCard 
-            phase="08" 
-            title="Dependências" 
-            icon={<Lock className="w-5 h-5" />}
-            status="LIMPO"
-            description="SDKs externos permanecem apenas para pós-criação (editor), inativos no pipeline."
-          />
-          <AuditPhaseCard 
-            phase="09" 
-            title="Execução Real" 
-            icon={<CheckCircle2 className="w-5 h-5" />}
-            status="APROVADO"
-            description="Testes de Site, SaaS, CRM e ERP confirmam geração 100% nativa."
-          />
-        </div>
-
-        {/* Conclusion / Summary */}
-        <section className="bg-[#161B22] border border-[#1E293B] rounded-2xl p-8 space-y-8 shadow-xl">
-          <div className="flex items-center gap-3">
-            <Terminal className="w-6 h-6 text-[#3B82F6]" />
-            <h2 className="text-2xl font-bold text-white">Sumário Executivo da Certificação</h2>
+    <div className="min-h-screen bg-background text-foreground">
+      {/* Nav */}
+      <nav className="sticky top-0 z-30 border-b border-border/50 bg-background/80 backdrop-blur">
+        <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 lg:grid-cols-[auto_1fr_auto]">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary">
+              <Boxes className="h-4 w-4 text-primary-foreground" />
+            </span>
+            <span className="truncate text-lg font-semibold tracking-tight">Nexora</span>
           </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6">
-            <ConclusionItem 
-              label="Chamadas para IA externa" 
-              value="ZERO" 
-              evidence="system-spec.server.ts:273 redirecionado para engine local."
-              success
-            />
-            <ConclusionItem 
-              label="SDKs Executáveis no Pipeline" 
-              value="NENHUM" 
-              evidence="ai-orchestration-engine.server.ts opera via regras determinísticas."
-              success
-            />
-            <ConclusionItem 
-              label="Comunicação HTTP para IA" 
-              value="BLOQUEADO" 
-              evidence="Auditoria de runtime confirma ausência de requests externos no dispatch."
-              success
-            />
-            <ConclusionItem 
-              label="Independência de Modelos" 
-              value="100%" 
-              evidence="Nexora gera Sites e SaaS completos via motores nativos."
-              success
-            />
+          <ul className="hidden items-center justify-center gap-8 lg:flex">
+            {NAV.map((n) => (
+              <li key={n} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+                <a href="#plataforma">{n}</a>
+              </li>
+            ))}
+          </ul>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button asChild variant="ghost" size="sm"><Link to="/auth">Entrar</Link></Button>
+            <Button asChild size="sm"><Link to="/auth">Começar grátis</Link></Button>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero */}
+      <section id="plataforma" className="bg-radial-glow">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 lg:grid-cols-[1fr_1.1fr] lg:py-24">
+          <div className="animate-float-up">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+              Plataforma all-in-one para negócios digitais
+            </p>
+            <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
+              Construa um SaaS completo a partir de{" "}
+              <span className="text-primary">uma única ideia.</span>
+            </h1>
+            <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground">
+              A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs,
+              autenticação e publica uma aplicação pronta para uso.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg">
+                <Link to="/auth">Começar agora <ArrowRight className="ml-1 h-4 w-4" /></Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <a href="#como-funciona">Ver como funciona</a>
+              </Button>
+            </div>
+            <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-3">
+              {[
+                { icon: Code2, t: "Sem programação" },
+                { icon: Boxes, t: "Arquitetura inteligente" },
+                { icon: Rocket, t: "Publicação automática" },
+                { icon: ShieldCheck, t: "Escalável e seguro" },
+              ].map((i) => (
+                <li key={i.t} className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <i.icon className="h-3.5 w-3.5 shrink-0 text-primary" /> {i.t}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="pt-6 border-t border-[#1E293B] flex flex-col md:flex-row justify-between items-center gap-6">
-            <div className="flex items-center gap-4">
-              <div className="flex -space-x-2">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="w-10 h-10 rounded-full border-2 border-[#161B22] bg-[#3B82F6]/20 flex items-center justify-center">
-                    <CheckCircle2 className="w-5 h-5 text-[#3B82F6]" />
-                  </div>
+          {/* Builder */}
+          <div className="rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6">
+            <div className="mb-4 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Nexora Builder</div>
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_1.15fr]">
+              <ol className="space-y-2">
+                {BUILDER_STEPS.map((s, i) => (
+                  <li
+                    key={s.t}
+                    className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5 rounded-lg border px-3 py-2 transition-colors ${
+                      i === BUILDER_STEPS.length - 1
+                        ? "border-primary/60 bg-primary/10"
+                        : "border-border/60 bg-background/40 hover:border-primary/40"
+                    }`}
+                  >
+                    <s.icon className="h-4 w-4 shrink-0 text-primary" />
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-medium">{s.t}</div>
+                      <div className="truncate text-[10px] text-muted-foreground">{s.d}</div>
+                    </div>
+                  </li>
                 ))}
+              </ol>
+              <div className="flex flex-col justify-center gap-3">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border/60 bg-background/40 px-3 py-2">
+                  <span className="truncate text-[11px] text-muted-foreground">https://app.seusaas.com</span>
+                  <span className="flex shrink-0 items-center gap-1.5 text-[11px]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Online
+                  </span>
+                </div>
               </div>
-              <p className="text-[#94A3B8] text-sm">Validado por 326 testes e auditoria forense máxima.</p>
-            </div>
-            <div className="text-right">
-              <p className="text-[#64748B] text-xs font-mono uppercase tracking-widest">Hash de Certificação</p>
-              <p className="text-[#3B82F6] font-mono text-sm font-bold tracking-tighter">NX-SOBERANIA-2026-FINAL-PASS</p>
+
             </div>
           </div>
-        </section>
-
-        {/* Footer */}
-        <footer className="text-center pt-8 border-t border-[#1E293B]">
-          <p className="text-[#64748B] text-sm">
-            © 2026 Nexora Autonomous Systems. Todos os direitos reservados.
-          </p>
-        </footer>
-      </main>
-    </div>
-  );
-}
-
-function AuditPhaseCard({ phase, title, description, status, icon }: { phase: string; title: string; description: string; status: string; icon: React.ReactNode }) {
-  return (
-    <Card className="bg-[#161B22]/50 border-[#1E293B] hover:border-[#3B82F6]/50 hover:bg-[#161B22] transition-all duration-300 p-6 group">
-      <div className="flex items-start justify-between mb-4">
-        <div className="bg-[#3B82F6]/10 p-2.5 rounded-xl border border-[#3B82F6]/20 group-hover:bg-[#3B82F6]/20 transition-colors">
-          <div className="text-[#3B82F6]">{icon}</div>
         </div>
-        <span className="text-[#64748B] font-mono text-sm">{phase}</span>
-      </div>
-      <h3 className="text-lg font-bold text-white mb-2 group-hover:text-[#3B82F6] transition-colors">{title}</h3>
-      <p className="text-[#94A3B8] text-sm leading-relaxed mb-4">{description}</p>
-      <div className="flex items-center gap-2">
-        <div className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse"></div>
-        <span className="text-[#10B981] text-xs font-bold uppercase tracking-widest">{status}</span>
-      </div>
-    </Card>
-  );
-}
+      </section>
 
-function ConclusionItem({ label, value, evidence, success }: { label: string; value: string; evidence: string; success?: boolean }) {
-  return (
-    <div className="space-y-1.5 group">
-      <p className="text-[#64748B] text-xs font-semibold uppercase tracking-wider">{label}</p>
-      <div className="flex items-center gap-2">
-        <p className={`text-lg font-bold ${success ? 'text-[#10B981]' : 'text-[#F43F5E]'}`}>{value}</p>
-        <Badge variant="outline" className="text-[10px] py-0 border-[#1E293B] text-[#94A3B8] opacity-50">VERIFICADO</Badge>
-      </div>
-      <p className="text-[#94A3B8] text-xs font-mono leading-tight bg-[#0F1115] p-2 rounded border border-[#1E293B] group-hover:border-[#3B82F6]/30 transition-colors">
-        {evidence}
-      </p>
+      {/* Logos */}
+      <Section className="">
+        <div className="mx-auto grid max-w-7xl items-center gap-6 px-5 py-8 lg:grid-cols-[auto_1fr]">
+          <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Empresas que confiam na Nexora</p>
+          <ul className="flex flex-wrap items-center gap-x-10 gap-y-4 lg:justify-end">
+            {["fertiliza", "cliniccare", "levelup", "bauhaus", "zeev", "movex"].map((l) => (
+              <li key={l} className="flex items-center gap-2 text-sm font-medium text-muted-foreground/70">
+                <Boxes className="h-4 w-4" /> {l}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Section>
+
+      {/* Como funciona */}
+      <Section className="">
+        <div id="como-funciona" className="mx-auto max-w-7xl px-5 py-16 lg:py-20">
+          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">Como funciona</h2>
+          <ol className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
+            {HOW.map((h) => (
+              <li key={h.t} className="text-center">
+                <span className="mx-auto grid h-10 w-10 place-items-center rounded-lg border border-border/60 bg-card/50">
+                  <h.icon className="h-4 w-4 text-primary" />
+                </span>
+                <div className="mt-4 text-sm font-medium">{h.t}</div>
+                <div className="mt-1 text-xs text-muted-foreground">{h.d}</div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </Section>
+
+      {/* Módulos */}
+      <Section className="">
+        <div className="mx-auto max-w-7xl px-5 py-16 lg:py-20">
+          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
+            Tudo que sua empresa precisa. Sem trocar de plataforma.
+          </h2>
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            {MODULES.map((m) => (
+              <article key={m.t} className="card-premium flex flex-col rounded-xl p-5">
+                <m.icon className="h-5 w-5 text-primary" />
+                <h3 className="mt-4 text-sm font-semibold">{m.t}</h3>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{m.d}</p>
+              </article>
+            ))}
+          </div>
+
+        </div>
+      </Section>
+
+      {/* Mockup grande */}
+      <Section className="">
+        <div id="recursos" className="mx-auto max-w-3xl px-5 py-16 lg:py-20">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Exemplo de interface</p>
+            <h2 className="mt-4 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
+              Aplicações que parecem — e funcionam como — software corporativo.
+            </h2>
+            <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
+              Tabelas, filtros, gráficos, permissões, estados vazios e notificações.
+              Cada tela nasce das regras do seu negócio, não de um template.
+            </p>
+            <ul className="mt-8 space-y-3">
+              {["Dados reais e isolados por organização", "Permissões por perfil de usuário", "Auditoria e histórico de alterações"].map((t) => (
+                <li key={t} className="flex items-start gap-2 text-sm text-muted-foreground">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+      </Section>
+
+      {/* Diferenciais */}
+      <Section className="">
+        <div className="mx-auto max-w-7xl px-5 py-16 lg:py-20">
+          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">Diferenciais de infraestrutura</h2>
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {DIFF.map((d) => (
+              <div key={d.t} className="card-premium rounded-xl p-6">
+                <d.icon className="h-5 w-5 text-primary" />
+                <h3 className="mt-4 text-sm font-semibold">{d.t}</h3>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{d.d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Section>
+
+      {/* Comparação */}
+      <Section className="">
+        <div className="mx-auto max-w-5xl px-5 py-16 lg:py-20">
+          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">Comparação</h2>
+          <div className="mt-10 overflow-x-auto rounded-xl border border-border/60">
+            <table className="w-full min-w-[520px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-border/60 text-xs uppercase tracking-wider text-muted-foreground">
+                  <th className="px-4 py-3 font-normal">Capacidade</th>
+                  <th className="px-4 py-3 font-normal text-primary">Nexora</th>
+                  <th className="px-4 py-3 font-normal">Construtores de site</th>
+                  <th className="px-4 py-3 font-normal">Desenvolvimento sob medida</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARE.map((row) => (
+                  <tr key={row[0] as string} className="border-b border-border/40 last:border-0">
+                    <td className="px-4 py-3 text-muted-foreground">{row[0] as string}</td>
+                    {[1, 2, 3].map((i) => (
+                      <td key={i} className="px-4 py-3">
+                        {row[i] ? <Check className="h-4 w-4 text-primary" /> : <Minus className="h-4 w-4 text-muted-foreground/50" />}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </Section>
+
+      {/* FAQ */}
+      <Section className="">
+        <div className="mx-auto max-w-3xl px-5 py-16 lg:py-20">
+          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">Perguntas frequentes</h2>
+          <div className="mt-10 divide-y divide-border/50 rounded-xl border border-border/60">
+            {FAQ.map((f) => (
+              <details key={f.q} className="group cursor-pointer p-5">
+                <summary className="grid list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-4 text-sm font-medium">
+                  {f.q}
+                  <Plus className="h-4 w-4 shrink-0 text-primary transition-transform duration-300 group-open:rotate-45" />
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </Section>
+
+      {/* Lead */}
+      <Section className="">
+        <div className="mx-auto max-w-3xl px-5 py-16">
+          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">Fale com um especialista</h2>
+          <p className="mt-3 text-center text-sm text-muted-foreground">
+            Conte o que sua empresa precisa operar. Respondemos em minutos.
+          </p>
+          <div className="mt-8"><LandingLeadForm /></div>
+        </div>
+      </Section>
+
+      {/* CTA final */}
+      <Section className="">
+        <div className="mx-auto max-w-4xl px-5 py-20 text-center">
+          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+            A infraestrutura para criar softwares inteligentes.
+          </h2>
+          <p className="mx-auto mt-4 max-w-lg text-sm text-muted-foreground">
+            Comece hoje. Sem cartão. Sua primeira aplicação em produção em minutos.
+          </p>
+          <div className="mt-8">
+            <Button asChild size="lg">
+              <Link to="/auth">Criar minha aplicação <ArrowRight className="ml-1 h-4 w-4" /></Link>
+            </Button>
+          </div>
+        </div>
+      </Section>
+
+      {/* Footer */}
+      <footer className="border-t border-border/50">
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 lg:grid-cols-[1.2fr_1fr_1fr]">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="grid h-7 w-7 place-items-center rounded-md bg-primary">
+                <Boxes className="h-4 w-4 text-primary-foreground" />
+              </span>
+              <span className="text-lg font-semibold tracking-tight">Nexora</span>
+            </div>
+            <p className="mt-4 max-w-xs text-sm text-muted-foreground">
+              A infraestrutura para criar softwares inteligentes.
+            </p>
+          </div>
+          <div>
+            <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Plataforma</div>
+            <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+              {["Recursos", "Módulos", "Segurança", "Preços"].map((l) => (
+                <li key={l}><a href="#plataforma" className="transition-colors hover:text-foreground">{l}</a></li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Conta</div>
+            <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+              <li><Link to="/auth" className="transition-colors hover:text-foreground">Entrar</Link></li>
+              <li><Link to="/auth" className="transition-colors hover:text-foreground">Criar conta</Link></li>
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-border/50 py-6 text-center text-xs text-muted-foreground">
+          © {new Date().getFullYear()} Nexora. Todos os direitos reservados.
+        </div>
+      </footer>
+
+      <WhatsAppButton />
     </div>
   );
 }
-

@@ -521,6 +521,20 @@ export function BuilderPage() {
       return;
     }
 
+    // SITE FLOW — Documento Mestre preenchido automaticamente pelo prompt
+    // (sem entrevista). Sistemas complexos continuam usando o Discovery Wizard.
+    if (autoMaster && projectId) {
+      try {
+        await saveMasterFn({
+          data: { projectId, answers: buildSiteMasterAnswers(t) as unknown as Record<string, unknown> },
+        });
+      } catch (e) {
+        console.error("[master-document] falha no preenchimento automático do site", e);
+      }
+    }
+
+
+
     setInput("");
     setSending(true);
     const cinematic = !hasContentRef.current;

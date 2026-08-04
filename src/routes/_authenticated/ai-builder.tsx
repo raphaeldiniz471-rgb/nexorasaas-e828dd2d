@@ -496,7 +496,7 @@ export function BuilderPage() {
     if (focusInput) setTimeout(() => inputRef.current?.focus(), 100);
   };
 
-  const runSend = async (text: string, overrideCategory?: string | null) => {
+  const runSend = async (text: string, overrideCategory?: string | null, autoMaster = false) => {
     const t = text.trim();
     if (!t || sending) return;
     let projectId = activeId;

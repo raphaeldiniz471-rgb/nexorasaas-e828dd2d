@@ -66,7 +66,6 @@ import { Route as ApiPublicV1CreativeRouteImport } from './routes/api/public/v1/
 import { Route as ApiPublicV1AccountRouteImport } from './routes/api/public/v1/account'
 import { Route as ApiPublicSystemBundleProjectIdRouteImport } from './routes/api/public/system-bundle.$projectId'
 import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/public/preview.$projectId'
-import { Route as ApiPublicHooksVisualReferenceTickRouteImport } from './routes/api/public/hooks/visual-reference-tick'
 import { Route as ApiPublicHooksPerfMetricsRouteImport } from './routes/api/public/hooks/perf-metrics'
 import { Route as ApiPublicHooksCreativeJobsReaperRouteImport } from './routes/api/public/hooks/creative-jobs-reaper'
 import { Route as ApiPublicHooksBrainVerticalSelectRouteImport } from './routes/api/public/hooks/brain-vertical-select'
@@ -387,12 +386,6 @@ const ApiPublicPreviewProjectIdRoute =
     path: '/api/public/preview/$projectId',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicHooksVisualReferenceTickRoute =
-  ApiPublicHooksVisualReferenceTickRouteImport.update({
-    id: '/api/public/hooks/visual-reference-tick',
-    path: '/api/public/hooks/visual-reference-tick',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPublicHooksPerfMetricsRoute =
   ApiPublicHooksPerfMetricsRouteImport.update({
     id: '/api/public/hooks/perf-metrics',
@@ -601,7 +594,6 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/brain-vertical-select': typeof ApiPublicHooksBrainVerticalSelectRoute
   '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
-  '/api/public/hooks/visual-reference-tick': typeof ApiPublicHooksVisualReferenceTickRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/v1/account': typeof ApiPublicV1AccountRoute
@@ -683,7 +675,6 @@ export interface FileRoutesByTo {
   '/api/public/hooks/brain-vertical-select': typeof ApiPublicHooksBrainVerticalSelectRoute
   '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
-  '/api/public/hooks/visual-reference-tick': typeof ApiPublicHooksVisualReferenceTickRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/v1/account': typeof ApiPublicV1AccountRoute
@@ -768,7 +759,6 @@ export interface FileRoutesById {
   '/api/public/hooks/brain-vertical-select': typeof ApiPublicHooksBrainVerticalSelectRoute
   '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
-  '/api/public/hooks/visual-reference-tick': typeof ApiPublicHooksVisualReferenceTickRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
   '/api/public/system-bundle/$projectId': typeof ApiPublicSystemBundleProjectIdRoute
   '/api/public/v1/account': typeof ApiPublicV1AccountRoute
@@ -853,7 +843,6 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-vertical-select'
     | '/api/public/hooks/creative-jobs-reaper'
     | '/api/public/hooks/perf-metrics'
-    | '/api/public/hooks/visual-reference-tick'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
     | '/api/public/v1/account'
@@ -935,7 +924,6 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-vertical-select'
     | '/api/public/hooks/creative-jobs-reaper'
     | '/api/public/hooks/perf-metrics'
-    | '/api/public/hooks/visual-reference-tick'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
     | '/api/public/v1/account'
@@ -1019,7 +1007,6 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-vertical-select'
     | '/api/public/hooks/creative-jobs-reaper'
     | '/api/public/hooks/perf-metrics'
-    | '/api/public/hooks/visual-reference-tick'
     | '/api/public/preview/$projectId'
     | '/api/public/system-bundle/$projectId'
     | '/api/public/v1/account'
@@ -1073,7 +1060,6 @@ export interface RootRouteChildren {
   ApiPublicHooksBrainVerticalSelectRoute: typeof ApiPublicHooksBrainVerticalSelectRoute
   ApiPublicHooksCreativeJobsReaperRoute: typeof ApiPublicHooksCreativeJobsReaperRoute
   ApiPublicHooksPerfMetricsRoute: typeof ApiPublicHooksPerfMetricsRoute
-  ApiPublicHooksVisualReferenceTickRoute: typeof ApiPublicHooksVisualReferenceTickRoute
   ApiPublicPreviewProjectIdRoute: typeof ApiPublicPreviewProjectIdRoute
   ApiPublicSystemBundleProjectIdRoute: typeof ApiPublicSystemBundleProjectIdRoute
   ApiPublicV1AccountRoute: typeof ApiPublicV1AccountRoute
@@ -1494,13 +1480,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPreviewProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/hooks/visual-reference-tick': {
-      id: '/api/public/hooks/visual-reference-tick'
-      path: '/api/public/hooks/visual-reference-tick'
-      fullPath: '/api/public/hooks/visual-reference-tick'
-      preLoaderRoute: typeof ApiPublicHooksVisualReferenceTickRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/hooks/perf-metrics': {
       id: '/api/public/hooks/perf-metrics'
       path: '/api/public/hooks/perf-metrics'
@@ -1814,8 +1793,6 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicHooksBrainVerticalSelectRoute,
   ApiPublicHooksCreativeJobsReaperRoute: ApiPublicHooksCreativeJobsReaperRoute,
   ApiPublicHooksPerfMetricsRoute: ApiPublicHooksPerfMetricsRoute,
-  ApiPublicHooksVisualReferenceTickRoute:
-    ApiPublicHooksVisualReferenceTickRoute,
   ApiPublicPreviewProjectIdRoute: ApiPublicPreviewProjectIdRoute,
   ApiPublicSystemBundleProjectIdRoute: ApiPublicSystemBundleProjectIdRoute,
   ApiPublicV1AccountRoute: ApiPublicV1AccountRoute,

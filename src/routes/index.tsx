@@ -8,10 +8,9 @@ export const Route = createFileRoute('/')({
 });
 
 function Index() {
-  const instruction = `Execute esta instrucao no projeto: A auditoria deve responder objetivamente à seguinte pergunta:
-Após a remoção de todas as IAs externas, o Criador de Projetos da Nexora continua capaz de gerar, do início ao fim, projetos completos (sites, landing pages, blogs, SaaS, CRM, ERP e demais sistemas) com a mesma qualidade, profundidade, criatividade e funcionalidades de antes, utilizando exclusivamente os cérebros e motores nativos da Nexora, sem qualquer dependência externa?
-Caso a resposta seja NÃO, identifique exatamente quais funcionalidades, conhecimentos, capacidades ou fluxos foram perdidos, degradados ou ainda dependem de IA externa, apontando a causa-raiz, o impacto e a correção necessária.
-Não finalize a auditoria enquanto essa pergunta não puder ser respondida com evidências obtidas por execução real do sistema, e não apenas por análise estática do código.`;
+  const instruction = `Execute esta instrucao no projeto: Agora eu acrescentaria uma exigência final para impedir que a auditoria seja concluída apenas com verificações estáticas:
+A resposta à pergunta central só poderá ser considerada "SIM" se houver evidências obtidas por execução real do sistema. Não basta o código compilar ou as auditorias estáticas passarem. A Nexora deverá demonstrar, na prática, a geração completa de projetos em múltiplos cenários, utilizando exclusivamente os cérebros nativos. Caso qualquer fluxo falhe, produza projetos incompletos ou apresente perda de qualidade em relação ao comportamento esperado, a resposta obrigatoriamente será "NÃO", acompanhada da causa-raiz, impacto e plano de correção.
+Essa condição evita uma certificação baseada apenas em análise do código e exige comprovação por comportamento real do Criador de Projetos.`;
 
   return (
     <div className="min-h-screen bg-black text-white p-6 md:p-12 space-y-12 overflow-x-hidden">

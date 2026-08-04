@@ -71,22 +71,20 @@ function requireKey(): string {
 }
 
 /**
- * Analisa uma imagem via Lovable AI Gateway e retorna metadados estruturados.
+ * Analisa uma imagem via AI Router da Nexora (provider/modelo escolhidos em
+ * runtime, com fallback automático) e retorna metadados estruturados.
  */
 export async function analyzeReference(imageUrl: string): Promise<AnalysisResult> {
-  const key = requireKey();
-  const res = await fetch(`${GATEWAY}/chat/completions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
-    body: JSON.stringify({
-      model: ANALYSIS_MODEL,
-      response_format: { type: "json_object" },
+  const { aiGateway } = await import("@/lib/ai/gateway.server");
+  const result = await aiGateway.generate({
+    taskType: "medium",
+    rateLimit: false,
+    useMemory: false,
+    flow: "visual_reference_analysis",
+    request: {
+      system:
+        "Você é um curador sênior de UI/UX. Analise a imagem e retorne SOMENTE JSON válido no schema pedido. Seja rigoroso na avaliação de qualidade profissional (0..1).",
       messages: [
-        {
-          role: "system",
-          content:
-            "Você é um curador sênior de UI/UX. Analise a imagem e retorne SOMENTE JSON válido no schema pedido. Seja rigoroso na avaliação de qualidade profissional (0..1).",
-        },
         {
           role: "user",
           content: [
@@ -111,20 +109,15 @@ export async function analyzeReference(imageUrl: string): Promise<AnalysisResult
 }
 Reprove (quality_score < 0.6) imagens com baixa resolução, aparência amadora, poluição visual ou componentes mal organizados.`,
             },
-            { type: "image_url", image_url: { url: imageUrl } },
+            { type: "image", image: new URL(imageUrl) },
           ],
         },
       ],
-    }),
+    } as never,
   });
 
-  if (!res.ok) {
-    const t = await res.text().catch(() => "");
-    throw new Error(`analyzeReference failed ${res.status}: ${t.slice(0, 200)}`);
-  }
-  const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-  const raw = json.choices?.[0]?.message?.content ?? "{}";
-  const parsed = JSON.parse(raw) as AnalysisResult;
+  const raw = (result.text ?? "{}").replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  const parsed = JSON.parse(raw || "{}") as AnalysisResult;
   // Normalização defensiva
   parsed.tags = (parsed.tags ?? []).slice(0, 12).map((t) => String(t).toLowerCase());
   parsed.palette = (parsed.palette ?? []).slice(0, 8);

@@ -1,0 +1,1 @@
+DELETE FROM public.nexora_brain_ai_toggles WHERE provider IN ('gemini','lovable');

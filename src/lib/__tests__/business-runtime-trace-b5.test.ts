@@ -13,7 +13,7 @@ const rule: ExecutableRule = {
   result: "order created",
   effects: ["automation:notify_admin"],
   sideEffects: [
-    { id: "sfx-fin-1", kind: "record_finance", entityKey: "orders", direction: "in", amountField: "amount" },
+    { id: "sfx-fin-1", kind: "record_finance", entityKey: "orders", direction: "in", amountField: "amount", status: "confirmed" },
     { id: "sfx-kpi-1", kind: "refresh_kpi", entityKey: "orders", kpi: "revenue" },
   ],
   origin: "master_document",

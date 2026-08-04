@@ -29,7 +29,7 @@ function rule(overrides: Partial<ExecutableRule>): ExecutableRule {
   } as ExecutableRule;
 }
 
-const financeSfx: RuntimeSideEffect = { id: "sfx1", kind: "record_finance", entityKey: "pedido", direction: "in", amountField: "total" };
+const financeSfx: RuntimeSideEffect = { id: "sfx1", kind: "record_finance", entityKey: "pedido", direction: "in", amountField: "total", status: "confirmed" };
 
 test("RuntimeDecision transporta sideEffects + trace completa", () => {
   const rt = createBusinessRuntime({

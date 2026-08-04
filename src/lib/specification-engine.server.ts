@@ -18,7 +18,8 @@ export async function runSpecificationEngine(
   
   // O engine local já possui a lógica de materialização baseada em módulos, 
   // entidades e nicho do blueprint.
-  const spec = await generateSystemSpecLocal(prompt, userId, category, blueprint);
+  // Corrigindo assinatura: (prompt, category?, blueprint?)
+  const spec = generateSystemSpecLocal(prompt, category, blueprint);
   
   // Garantimos que o blueprint original seja preservado no spec
   if (blueprint) {
@@ -27,3 +28,4 @@ export async function runSpecificationEngine(
   
   return spec;
 }
+

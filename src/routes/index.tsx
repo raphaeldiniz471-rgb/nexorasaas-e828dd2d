@@ -1,53 +1,132 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * NEXORA 8.0 — CERTIFICAÇÃO DE SOBERANIA TÉCNICA
+ * Execute esta instrucao no projeto: AUDITORIA FORENSE DE SOBERANIA TÉCNICA — CERTIFICAÇÃO DEFINITIVA DA NEXORA
  * 
- * Execute esta instrucao no projeto: EXPURGAÇÃO TOTAL DAS IAs EXTERNAS DO FLUXO DE CRIAÇÃO DA NEXORA
+ * MODO DE EXECUÇÃO:
+ * - READ-ONLY durante a auditoria.
+ * - Não alterar nenhum arquivo até que todas as evidências sejam coletadas.
+ * - Não assumir que algo foi removido apenas porque existe uma diretriz permanente.
+ * - Todas as conclusões devem ser baseadas em evidências obtidas por análise técnica e execução real.
  * 
- * Objetivo: Eliminar definitivamente qualquer dependência de IA externa durante o fluxo de criação de projetos da Nexora. 
- * O processo de geração deve funcionar exclusivamente com a arquitetura, cérebros, motores, Documento Mestre e algoritmos nativos da própria Nexora.
+ * OBJETIVO
  * 
- * Fase 1 — Auditoria Forense
- * Mapear absolutamente todas as chamadas para IA externa existentes no fluxo de criação.
- * Investigar: SDKs, APIs HTTP, AI SDK, OpenAI, Anthropic, Gemini, Google AI, Claude, Grok, DeepSeek, Mistral, OpenRouter, Together, HuggingFace, Cohere, Ollama, LM Studio, qualquer endpoint REST, qualquer provider, qualquer gateway, qualquer wrapper, qualquer fallback, qualquer retry, qualquer circuit breaker, qualquer adapter, qualquer orchestrator, qualquer helper, qualquer import indireto, qualquer variável de ambiente, qualquer chamada dinâmica.
- * Nenhuma ocorrência pode permanecer oculta.
+ * Responder apenas uma pergunta:
  * 
- * Fase 2 — Mapeamento
- * Gerar um relatório contendo: arquivo, função, linha, responsável, fluxo, motivo da utilização, impacto, dependências.
- * Mapear toda a cadeia de execução.
+ * "É possível comprovar, com evidências técnicas, que o fluxo de criação de projetos da Nexora não depende mais de nenhuma IA externa em nenhuma etapa de execução?"
  * 
- * Fase 3 — Expurgação Total
- * Remover completamente: SDKs, Providers, Wrappers, Routers, Gateways, Fallbacks, Retries, Circuit Breakers, Health Checks, Telemetria, Cost Tracking, Connectors, Imports, Variáveis de ambiente, Dependências transitivas.
- * Não deixar nenhuma referência executável.
+ * A resposta deverá ser obrigatoriamente "SIM" ou "NÃO".
  * 
- * Fase 4 — Substituição
- * Toda chamada removida deve ser substituída pela arquitetura nativa da Nexora.
- * Utilizar exclusivamente: Documento Mestre, Business Runtime, Creative Brain, Quality Brain, Database Intelligence, Project Architect, UI Composer, Feature Engines, Motores internos, Algoritmos determinísticos, Base de conhecimento própria.
- * Nenhuma decisão poderá depender de processamento externo.
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 1 — MAPEAMENTO COMPLETO
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * 
- * Fase 5 — Validação
- * Executar geração real de projetos: Landing Page, Site institucional, Site profissional, Blog, Portfólio, Loja, CRM, ERP, SaaS, Dashboard, Sistema Web.
- * Validar: Documento Mestre, Arquitetura, Banco, Frontend, Backend, UI, UX, Preview, Publicação.
+ * Mapear todo o fluxo de criação:
  * 
- * Fase 6 — Busca Residual
- * Realizar busca completa por: openai, anthropic, gemini, google, claude, ai-sdk, provider, gateway, completions, chat.completions, responses, generateText, streamText, embeddings, createOpenAI, createAnthropic, createGoogleGenerativeAI.
- * Resultado esperado: 0 ocorrências executáveis.
+ * Documento Mestre
+ * ↓
+ * Arquitetura
+ * ↓
+ * Product Reasoning
+ * ↓
+ * Feature Engine
+ * ↓
+ * Business Runtime
+ * ↓
+ * Database
+ * ↓
+ * Frontend
+ * ↓
+ * Role Experience
+ * ↓
+ * Creative Brain
+ * ↓
+ * Quality Brain
+ * ↓
+ * UI Composer
+ * ↓
+ * Renderer
+ * ↓
+ * Preview
+ * ↓
+ * Publicação
  * 
- * Fase 7 — Testes
- * Executar: Typecheck, Build, Preview, Testes automatizados, Pipeline completo, Auditoria Universal, Authority Audit, Creative Audit.
- * Não aceitar regressões.
+ * Listar todos os arquivos, motores, cérebros e funções executadas.
  * 
- * Fase 8 — Certificação Final
- * A certificação só poderá ser emitida se houver comprovação por execução real de que:
- * - o fluxo de criação funciona integralmente sem qualquer IA externa;
- * - nenhum projeto realiza chamadas para APIs de IA durante sua geração;
- * - todas as funcionalidades continuam operando normalmente;
- * - a busca residual retorna zero dependências executáveis.
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 2 — BUSCA FORENSE
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * 
- * É proibido criar bypass, mascarar erros, afrouxar critérios ou declarar sucesso sem evidências de execução real. 
- * Se alguma funcionalidade ainda depender de IA externa, identificar exatamente onde está a dependência, corrigi-la e repetir toda a auditoria até que o fluxo de criação da Nexora opere com soberania técnica completa.
+ * Procurar absolutamente qualquer referência executável para IA externa.
+ * 
+ * Incluindo:
+ * - OpenAI, Anthropic, Gemini, Claude, Grok, DeepSeek, Mistral, OpenRouter, Together, Cohere, HuggingFace, Ollama, LM Studio
+ * 
+ * Também procurar:
+ * - SDKs, wrappers, gateways, providers, adapters, endpoints HTTP, fetch, axios, generateText, streamText, chat.completions, responses, embeddings, AI SDK, variáveis de ambiente, retries, circuit breakers, fallbacks, imports indiretos
+ * 
+ * Listar todas as ocorrências encontradas.
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 3 — EXECUÇÃO REAL
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * 
+ * Executar o fluxo completo de criação de projetos.
+ * Gerar pelo menos: Site institucional, Landing Page, Blog, Portfólio, Loja Virtual, CRM, ERP, SaaS, Dashboard, Sistema Personalizado.
+ * Durante a execução monitorar todas as chamadas realizadas.
+ * Confirmar se existe qualquer tentativa de comunicação com serviços externos de IA.
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 4 — MONITORAMENTO
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * 
+ * Verificar durante a execução: chamadas HTTP, chamadas HTTPS, APIs, SDKs, Providers, WebSocket, Streaming, Serviços externos.
+ * Caso exista qualquer comunicação externa, registrar: arquivo, função, linha, motivo, impacto.
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 5 — VALIDAÇÃO FUNCIONAL
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * 
+ * Confirmar que continuam funcionando: Documento Mestre, Arquitetura, Banco, Frontend, Backend, Dashboards, CRUD, UX, UI, Preview, Publicação.
+ * Sem degradação funcional.
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 6 — BUSCA RESIDUAL
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * 
+ * Executar busca completa por: openai, anthropic, gemini, google, claude, ai-sdk, provider, gateway, generateText, streamText, chat.completions, responses, embeddings, createOpenAI, createAnthropic, createGoogleGenerativeAI.
+ * Separar: ocorrências executáveis, ocorrências históricas, documentação, comentários, migrações antigas.
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * FASE 7 — CERTIFICAÇÃO
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * 
+ * Responder obrigatoriamente:
+ * 1. Existe alguma IA externa sendo utilizada?
+ * 2. Existe alguma dependência indireta?
+ * 3. Existe algum fallback oculto?
+ * 4. Existe algum SDK executável?
+ * 5. Existe algum endpoint de IA externa?
+ * 6. O Criador de Projetos funciona integralmente sem IA externa?
+ * 7. Todos os cérebros operam apenas com motores internos?
+ * 8. O sistema realmente alcançou Soberania Técnica?
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * VEREDITO FINAL
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * 
+ * Responder apenas uma das opções:
+ * 
+ * ✅ SIM — A Nexora opera com soberania técnica completa. Não existe nenhuma dependência executável de IA externa em todo o fluxo de criação de projetos. A conclusão é baseada em evidências obtidas por execução real.
+ * 
+ * ou
+ * 
+ * ❌ NÃO — Ainda existem dependências de IA externa.
+ * Nesse caso, listar obrigatoriamente: todas as dependências encontradas; arquivo, função e linha; impacto; causa-raiz; plano de remoção.
+ * 
+ * É proibido emitir um relatório positivo sem comprovação obtida por execução real do sistema. A existência de diretrizes, documentação, memórias ou regras permanentes não constitui evidência suficiente de soberania técnica.
  */
+
 
 import { Button } from "@/components/ui/button";
 import {

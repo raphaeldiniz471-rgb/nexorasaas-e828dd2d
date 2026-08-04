@@ -3,7 +3,7 @@ import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { ShieldCheck, AlertCircle, FileText, CheckCircle2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 
-export const Route = createFileRoute('/')({
+export const Route = createFileRoute('/owner/audit')({
   component: Index,
 });
 

@@ -24,6 +24,7 @@ import { Route as SaasLoginRouteImport } from './routes/saas.login'
 import { Route as SaasInviteRouteImport } from './routes/saas.invite'
 import { Route as SaasForgotPasswordRouteImport } from './routes/saas.forgot-password'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
+import { Route as OwnerAuditRouteImport } from './routes/owner/audit'
 import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
@@ -162,6 +163,11 @@ const SaasForgotPasswordRoute = SaasForgotPasswordRouteImport.update({
 const SSlugRoute = SSlugRouteImport.update({
   id: '/s/$slug',
   path: '/s/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerAuditRoute = OwnerAuditRouteImport.update({
+  id: '/owner/audit',
+  path: '/owner/audit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ObrigadoQueueIdRoute = ObrigadoQueueIdRouteImport.update({
@@ -560,6 +566,7 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
+  '/owner/audit': typeof OwnerAuditRoute
   '/s/$slug': typeof SSlugRoute
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
   '/saas/invite': typeof SaasInviteRoute
@@ -640,6 +647,7 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
+  '/owner/audit': typeof OwnerAuditRoute
   '/s/$slug': typeof SSlugRoute
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
   '/saas/invite': typeof SaasInviteRoute
@@ -723,6 +731,7 @@ export interface FileRoutesById {
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
+  '/owner/audit': typeof OwnerAuditRoute
   '/s/$slug': typeof SSlugRoute
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
   '/saas/invite': typeof SaasInviteRoute
@@ -806,6 +815,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/confirm'
     | '/obrigado/$queueId'
+    | '/owner/audit'
     | '/s/$slug'
     | '/saas/forgot-password'
     | '/saas/invite'
@@ -886,6 +896,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/confirm'
     | '/obrigado/$queueId'
+    | '/owner/audit'
     | '/s/$slug'
     | '/saas/forgot-password'
     | '/saas/invite'
@@ -968,6 +979,7 @@ export interface FileRouteTypes {
     | '/auth_/callback'
     | '/auth_/confirm'
     | '/obrigado/$queueId'
+    | '/owner/audit'
     | '/s/$slug'
     | '/saas/forgot-password'
     | '/saas/invite'
@@ -1028,6 +1040,7 @@ export interface RootRouteChildren {
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
   ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
+  OwnerAuditRoute: typeof OwnerAuditRoute
   SSlugRoute: typeof SSlugRoute
   SaasForgotPasswordRoute: typeof SaasForgotPasswordRoute
   SaasInviteRoute: typeof SaasInviteRoute
@@ -1171,6 +1184,13 @@ declare module '@tanstack/react-router' {
       path: '/s/$slug'
       fullPath: '/s/$slug'
       preLoaderRoute: typeof SSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/audit': {
+      id: '/owner/audit'
+      path: '/owner/audit'
+      fullPath: '/owner/audit'
+      preLoaderRoute: typeof OwnerAuditRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/obrigado/$queueId': {
@@ -1749,6 +1769,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,
   ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,
+  OwnerAuditRoute: OwnerAuditRoute,
   SSlugRoute: SSlugRoute,
   SaasForgotPasswordRoute: SaasForgotPasswordRoute,
   SaasInviteRoute: SaasInviteRoute,
@@ -1796,3 +1817,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

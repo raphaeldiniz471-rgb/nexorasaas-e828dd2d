@@ -3,10 +3,9 @@
  * 
  * BLOQUEIO DEFINITIVO: O uso de IAs externas (OpenAI, Anthropic, etc.) 
  * está TERMINANTEMENTE PROIBIDO.
- * 
- * Este arquivo substitui o gateway externo por uma falha de sistema segura
- * até que as implementações de IA interna sejam concluídas.
  */
+
+export type TaskType = "simple" | "medium" | "complex";
 
 export class ExternalAiBlockedError extends Error {
   constructor(feature: string) {
@@ -15,13 +14,23 @@ export class ExternalAiBlockedError extends Error {
   }
 }
 
+export interface GenerateResult {
+  text: string;
+  output?: any;
+  provider: string;
+  model: string;
+  attempts: number;
+  latencyMs: number;
+  raw: any;
+}
+
 export const aiGateway = {
-  generate: async (opts: { flow: string }) => {
-    throw new ExternalAiBlockedError(opts.flow);
+  generate: async (opts: any): Promise<GenerateResult> => {
+    throw new ExternalAiBlockedError(opts?.flow ?? "unknown");
   }
 };
 
-export function resolveChainModels() {
+export function resolveChainModels(_taskType?: TaskType): any[] {
   return [];
 }
 

@@ -1111,7 +1111,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       );
     };
 
-    // Nexora AI Gateway — infra própria (OpenAI/Gemini/Claude), zero dependência do Lovable.
+    // Nexora AI Gateway — infra própria (OpenAI/Claude), zero dependência do Lovable.
     const { aiGateway } = await import("@/lib/ai/gateway.server");
     const taskType =
       intent === "premium" || intent === "full"

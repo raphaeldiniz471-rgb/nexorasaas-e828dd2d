@@ -4,7 +4,7 @@
  * Toda chamada de IA do app deve passar por `aiGateway.generate(...)`.
  * Recursos:
  *  - Roteamento por taskType (simple | medium | complex)
- *  - Fallback multi-provider: Gemini → OpenAI → Claude (quando chave configurada)
+ *  - Fallback multi-provider: OpenAI → Claude (quando chave configurada)
  *  - Retry com backoff em erros transientes (5xx/429/timeout)
  *  - Cache opcional em memória (TTL configurável)
  *  - Rate limit por usuário (token bucket em memória)
@@ -14,36 +14,32 @@
 import { generateText, type LanguageModel } from "ai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 
 
 type GenerateTextReturn = Awaited<ReturnType<typeof generateText>>;
 
 export type TaskType = "simple" | "medium" | "complex";
-export type ProviderId = "lovable" | "openai" | "gemini" | "anthropic";
+export type ProviderId = "openai" | "anthropic";
 
 export interface ChainEntry {
   provider: ProviderId;
   model: string;
 }
 
-// Nexora — independente: OpenAI + Gemini + Anthropic com chaves próprias da Nexora.
+// Nexora — independente: OpenAI + Anthropic com chaves próprias da Nexora.
 // Lovable AI Gateway permanece PROIBIDO (mem://constraints/zero-lovable).
 const BASE_CHAINS: Record<TaskType, ChainEntry[]> = {
   simple: [
-    { provider: "gemini", model: "gemini-2.5-flash" },
     { provider: "openai", model: "gpt-4o-mini" },
     { provider: "anthropic", model: "claude-3-5-haiku-20241022" },
   ],
   medium: [
-    { provider: "gemini", model: "gemini-2.5-flash" },
     { provider: "openai", model: "gpt-4o-mini" },
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
   ],
   complex: [
     { provider: "anthropic", model: "claude-3-5-sonnet-20241022" },
     { provider: "openai", model: "gpt-4o" },
-    { provider: "gemini", model: "gemini-2.5-flash" },
   ],
 };
 
@@ -71,27 +67,24 @@ const registeredBrains = new Set<string>();
 function buildChain(taskType: TaskType): ChainEntry[] {
   const hasAnthropic = !!process.env.ANTHROPIC_API_KEY;
   const hasOpenAI = !!process.env.OPENAI_API_KEY;
-  const hasGemini = !!process.env.GEMINI_API_KEY;
   const filtered = BASE_CHAINS[taskType].filter((e) => {
     if (breakerOpen(e.provider)) return false;
     if (e.provider === "anthropic") return hasAnthropic;
     if (e.provider === "openai") return hasOpenAI;
-    if (e.provider === "gemini") return hasGemini;
     return false;
   });
   if (filtered.length) return filtered;
   // Fallback: se todos os breakers estão abertos, força reset para permitir recuperação.
-  const anyKey = hasAnthropic || hasOpenAI || hasGemini;
+  const anyKey = hasAnthropic || hasOpenAI;
   if (anyKey) {
     breakers.clear();
     return BASE_CHAINS[taskType].filter((e) =>
       (e.provider === "anthropic" && hasAnthropic) ||
-      (e.provider === "openai" && hasOpenAI) ||
-      (e.provider === "gemini" && hasGemini),
+      (e.provider === "openai" && hasOpenAI),
     );
   }
   throw new Error(
-    "[NEXORA] Nenhuma chave de IA configurada. Cadastre OPENAI_API_KEY, GEMINI_API_KEY ou ANTHROPIC_API_KEY.",
+    "[NEXORA] Nenhuma chave de IA configurada. Cadastre OPENAI_API_KEY ou ANTHROPIC_API_KEY.",
   );
 }
 
@@ -119,12 +112,7 @@ function getModel(provider: ProviderId, model: string): LanguageModel {
     if (!key) throw new Error("OPENAI_API_KEY missing");
     return createOpenAI({ apiKey: key })(model);
   }
-  if (provider === "gemini") {
-    const key = process.env.GEMINI_API_KEY;
-    if (!key) throw new Error("GEMINI_API_KEY missing");
-    return createGoogleGenerativeAI({ apiKey: key })(model);
-  }
-  throw new Error(`[NEXORA] provider ${provider} desativado (Lovable AI proibido).`);
+  throw new Error(`[NEXORA] provider ${provider} não suportado.`);
 }
 
 
@@ -543,10 +531,9 @@ export function getProviderHealth(): Array<{
 }> {
   const cfg: Record<string, boolean> = {
     openai: !!process.env.OPENAI_API_KEY,
-    gemini: !!process.env.GEMINI_API_KEY,
     anthropic: !!process.env.ANTHROPIC_API_KEY,
   };
-  return (["gemini", "openai", "anthropic"] as ProviderId[]).map((p) => ({
+  return (["openai", "anthropic"] as ProviderId[]).map((p) => ({
     provider: p,
     configured: !!cfg[p],
     open: breakerOpen(p),

@@ -679,7 +679,7 @@ function AITab() {
   const { toggles, stats } = q.data!;
   const statByProv: Record<string, any> = Object.fromEntries(stats.map((s: any) => [s.provider, s]));
   return (
-    <Panel title="Inteligências Conectadas" subtitle="OpenAI, Gemini e outros modelos" icon={Cpu}>
+    <Panel title="Inteligências Conectadas" subtitle="OpenAI, Anthropic e outros modelos" icon={Cpu}>
       <div className="grid gap-3 sm:grid-cols-2">
         {toggles.map((t: any) => {
           const s = statByProv[t.provider] ?? { calls: 0, fails: 0, avgLatency: 0, cost: 0 };

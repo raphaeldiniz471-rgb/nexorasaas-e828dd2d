@@ -1,9 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { convertToModelMessages, streamText, type LanguageModel, type UIMessage } from "ai";
+import { convertToModelMessages, streamText, type UIMessage } from "ai";
 import { createClient } from "@supabase/supabase-js";
-import { createAnthropic } from "@ai-sdk/anthropic";
-import { createOpenAI } from "@ai-sdk/openai";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { resolveChainModels } from "@/lib/ai/gateway.server";
 import type { Database } from "@/integrations/supabase/types";
 
 function createAuthenticatedClient(token: string) {

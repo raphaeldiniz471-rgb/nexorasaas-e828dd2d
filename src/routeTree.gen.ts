@@ -28,7 +28,6 @@ import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
-import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
 import { Route as AuthenticatedSaudeSaasRouteImport } from './routes/_authenticated/saude-saas'
 import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
@@ -192,11 +191,6 @@ const AuthConfirmRoute = AuthConfirmRouteImport.update({
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth_/callback',
   path: '/auth/callback',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAssistantChatRoute = ApiAssistantChatRouteImport.update({
-  id: '/api/assistant-chat',
-  path: '/api/assistant-chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedSaudeSaasRoute = AuthenticatedSaudeSaasRouteImport.update({
@@ -627,7 +621,6 @@ export interface FileRoutesByFullPath {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/saude-saas': typeof AuthenticatedSaudeSaasRoute
-  '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
@@ -717,7 +710,6 @@ export interface FileRoutesByTo {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/saude-saas': typeof AuthenticatedSaudeSaasRoute
-  '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
@@ -810,7 +802,6 @@ export interface FileRoutesById {
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/_authenticated/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/_authenticated/saude-saas': typeof AuthenticatedSaudeSaasRoute
-  '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
@@ -903,7 +894,6 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/saude-nexora'
     | '/saude-saas'
-    | '/api/assistant-chat'
     | '/auth/callback'
     | '/auth/confirm'
     | '/obrigado/$queueId'
@@ -993,7 +983,6 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/saude-nexora'
     | '/saude-saas'
-    | '/api/assistant-chat'
     | '/auth/callback'
     | '/auth/confirm'
     | '/obrigado/$queueId'
@@ -1085,7 +1074,6 @@ export interface FileRouteTypes {
     | '/_authenticated/relatorios'
     | '/_authenticated/saude-nexora'
     | '/_authenticated/saude-saas'
-    | '/api/assistant-chat'
     | '/auth_/callback'
     | '/auth_/confirm'
     | '/obrigado/$queueId'
@@ -1148,7 +1136,6 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  ApiAssistantChatRoute: typeof ApiAssistantChatRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
   ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
@@ -1325,13 +1312,6 @@ declare module '@tanstack/react-router' {
       path: '/auth/callback'
       fullPath: '/auth/callback'
       preLoaderRoute: typeof AuthCallbackRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/assistant-chat': {
-      id: '/api/assistant-chat'
-      path: '/api/assistant-chat'
-      fullPath: '/api/assistant-chat'
-      preLoaderRoute: typeof ApiAssistantChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/saude-saas': {
@@ -1956,7 +1936,6 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
-  ApiAssistantChatRoute: ApiAssistantChatRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,
   ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,
@@ -2010,13 +1989,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

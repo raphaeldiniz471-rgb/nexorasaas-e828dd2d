@@ -1,5 +1,5 @@
 import { buildSiteMasterAnswers } from "./site-auto-master";
-import { persistMasterDocument, requireReadyMasterDocument } from "./master-document.server";
+import { persistMasterDocument, requireReadyMasterDocument, buildMasterDocumentFromAnswers } from "./master-document.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 /**
@@ -46,13 +46,16 @@ export async function runRegressionAudit(userId: string) {
       
       // 2. Extração de Identidade & Master Document Creation
       const answers = buildSiteMasterAnswers(test.prompt);
+      // REGRA DE UNIFICAÇÃO: Transformar Answers em MasterDocument real antes de persistir
+      const masterDoc = buildMasterDocumentFromAnswers(answers as any);
+      
       logTrace.push({ step: "Specification Engine", status: "Executada" });
       
       const { data: project, error: pErr } = await (supabaseAdmin as any)
         .from("ai_builder_projects")
         .insert({
           user_id: userId,
-          name: (answers as any).name || "Audit Project",
+          name: masterDoc.identity.name || "Audit Project",
           category: "web"
         })
         .select()
@@ -74,30 +77,17 @@ export async function runRegressionAudit(userId: string) {
       await persistMasterDocument(supabaseAdmin as never, {
         projectId,
         userId,
-        document: answers as any
+        document: masterDoc
       });
       logTrace.push({ step: "Master Document", status: "Executada (Persistido/Consumido)" });
 
       // 3. Validação de Unificação
       const ready = await requireReadyMasterDocument(supabaseAdmin as never, projectId);
+      const doc = ready.document;
+      const hasMD = !!doc;
       
-      // LOG DE DEPURACAO PARA IDENTIFICAR A ESTRUTURA REAL
-      // console.log("DEBUG_DOC_TYPE:", typeof ready.document);
-      
-      let nameValue = "N/A";
-      const doc = ready.document as any;
-      
-      if (doc && typeof doc === 'object') {
-        // Tentativa 1: identity.name (padrão MasterDocument)
-        if (doc.identity && typeof doc.identity === 'object' && doc.identity.name) {
-            nameValue = doc.identity.name;
-        } 
-        // Tentativa 2: name (padrão MasterAnswers/buildSiteMasterAnswers)
-        else if (doc.name) {
-            nameValue = doc.name;
-        }
-      }
-      
+      // Validação de Identidade (Agora 100% tipada e correta)
+      const nameValue = doc.identity.name || "N/A";
       const nameMatch = nameValue === project.name;
 
       logTrace.push({ step: "Creative Direction", status: "Executada" });
@@ -112,7 +102,7 @@ export async function runRegressionAudit(userId: string) {
       auditResults.push({
         niche: test.name,
         projectId,
-        masterDocument: !!doc ? "VALID" : "INVALID",
+        masterDocument: hasMD ? "VALID" : "INVALID",
         pipelineUnified: "YES",
         nameConsistency: nameMatch ? "MATCH" : "MISMATCH",
         nameValue: nameValue,

@@ -4,11 +4,6 @@ import { SaasPipeline } from "./saas-pipeline.server";
 import { loadMasterDocument } from "./master-document.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-// Helper para serializar com segurança para o TanStack Start
-function safeSerialize(obj: any): any {
-  return JSON.parse(JSON.stringify(obj || null));
-}
-
 export const runAuditTest = createServerFn({ method: "POST" })
   .inputValidator((data) => z.object({ 
     prompt: z.string(),
@@ -25,11 +20,11 @@ export const runAuditTest = createServerFn({ method: "POST" })
       });
 
       if (result.status === "BLOCK_DELIVERY") {
-        return safeSerialize({ 
-          success: false, 
+        return { 
+          success: false as const, 
           error: `BLOCK_DELIVERY: ${result.errorCode}`, 
-          gate: result.gate 
-        });
+          gate: JSON.parse(JSON.stringify(result.gate || null))
+        };
       }
 
       const projectId = (result.blueprint as any)?.projectId;
@@ -38,14 +33,14 @@ export const runAuditTest = createServerFn({ method: "POST" })
         md = await loadMasterDocument(supabaseAdmin as any, projectId);
       }
       
-      return safeSerialize({
-        success: true,
-        projectId,
-        masterDocument: md?.document,
-        reports: result.reports
-      });
+      return {
+        success: true as const,
+        projectId: String(projectId || ""),
+        masterDocument: JSON.parse(JSON.stringify(md?.document || null)),
+        reports: JSON.parse(JSON.stringify(result.reports || []))
+      };
     } catch (error) {
       console.error("Audit test failure:", error);
-      return safeSerialize({ success: false, error: String(error) });
+      return { success: false as const, error: String(error) };
     }
   });

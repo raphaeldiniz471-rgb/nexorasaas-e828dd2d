@@ -1265,6 +1265,14 @@ function AppDownloadTab() {
             <HardDriveDownload className="h-5 w-5" />
             Baixar para Desktop
           </Button>
+          <Button variant="outline" className="flex-1 gap-2 border-cyan-400/30 text-cyan-400 hover:bg-cyan-400/10 py-6" onClick={() => {
+            const link = 'https://nexora.app/download/backend-nexora-latest.exe';
+            navigator.clipboard.writeText(link);
+            alert('Link copiado! Por favor, cole no chat do Lovable para facilitar sua instalação.');
+          }}>
+            <MessageSquare className="h-5 w-5" />
+            Link para Chat
+          </Button>
         </div>
         <div className="text-[10px] uppercase tracking-widest text-slate-600">
           Versão 2.4.0 • Build Estável

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Faça 1 aplicativo só para o acesso do dono e meda o link para baixar o nome deve ser backend nexora
+ * Execute esta instrucao no projeto: Eu quero o link no chat do lovable para instalar
  */
 
 

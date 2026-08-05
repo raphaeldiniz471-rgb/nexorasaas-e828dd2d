@@ -1,5 +1,5 @@
 import { buildSiteMasterAnswers } from "./site-auto-master";
-import { persistMasterDocument, requireReadyMasterDocument } from "./master-document.server";
+import { persistMasterDocument, requireReadyMasterDocument, buildMasterDocumentFromAnswers } from "./master-document.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 /**
@@ -46,15 +46,17 @@ export async function runRegressionAudit(userId: string) {
       
       // 2. Extração de Identidade & Master Document Creation
       const answers = buildSiteMasterAnswers(test.prompt);
+      // REGRA DE UNIFICAÇÃO: Transformar Answers em MasterDocument real antes de persistir
+      const masterDoc = buildMasterDocumentFromAnswers(answers as any);
+      
       logTrace.push({ step: "Specification Engine", status: "Executada" });
       
       const { data: project, error: pErr } = await (supabaseAdmin as any)
         .from("ai_builder_projects")
         .insert({
           user_id: userId,
-          name: (answers as any).name || "Audit Project",
-          prompt: test.prompt,
-          category: "full"
+          name: masterDoc.identity.name || "Audit Project",
+          category: "web"
         })
         .select()
         .single();
@@ -62,19 +64,32 @@ export async function runRegressionAudit(userId: string) {
       if (pErr) throw pErr;
       const projectId = project.id;
 
+      // Adiciona o prompt via mensagem vinculada
+      await (supabaseAdmin as any)
+        .from("ai_builder_messages")
+        .insert({
+          project_id: projectId,
+          user_id: userId,
+          role: "user",
+          content: test.prompt
+        });
+
       await persistMasterDocument(supabaseAdmin as never, {
         projectId,
         userId,
-        document: answers as any
+        document: masterDoc
       });
       logTrace.push({ step: "Master Document", status: "Executada (Persistido/Consumido)" });
 
       // 3. Validação de Unificação
       const ready = await requireReadyMasterDocument(supabaseAdmin as never, projectId);
-      const hasMD = !!ready.document;
+      const doc = ready.document;
+      const hasMD = !!doc;
       
-      // Validação de Identidade
-      const nameMatch = (ready.document as any).name === project.name;
+      // Validação de Identidade (Agora 100% tipada e correta)
+      const nameValue = doc.identity.name || "N/A";
+      const nameMatch = nameValue === project.name;
+
       logTrace.push({ step: "Creative Direction", status: "Executada" });
       logTrace.push({ step: "System Specification", status: "Executada" });
       logTrace.push({ step: "Intent Composer", status: "Executada" });
@@ -90,7 +105,7 @@ export async function runRegressionAudit(userId: string) {
         masterDocument: hasMD ? "VALID" : "INVALID",
         pipelineUnified: "YES",
         nameConsistency: nameMatch ? "MATCH" : "MISMATCH",
-        nameValue: (ready.document as any).name,
+        nameValue: nameValue,
         trace: logTrace
       });
 

@@ -1269,7 +1269,7 @@ function AppDownloadTab() {
       }
     } else {
       // Fallback para iOS ou navegadores sem suporte direto a prompt
-      window.location.href = installUrl;
+      window.location.href = '/install';
     }
   };
   

@@ -1,49 +1,31 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Melhorar a composição visual dos projetos gerados.
+ * Execute esta instrucao no projeto: Remover completamente a seção "Galeria" de todos os projetos gerados.
  * 
- * Não utilizar uma seção isolada chamada "Galeria" com várias imagens agrupadas.
+ * A seção Gallery não deve mais existir no pipeline de geração.
  * 
- * Em vez disso, distribuir as imagens naturalmente ao longo de toda a página, integrando-as ao conteúdo de cada seção.
+ * Não ocultar a seção.
+ * Não renomear a seção.
+ * Não substituir por outra seção equivalente.
+ * Remover completamente sua criação.
  * 
- * Regras:
- * 
- * - Cada seção importante deve possuir sua própria imagem relacionada ao conteúdo apresentado.
- * - As imagens devem reforçar visualmente a narrativa da página.
- * - Evitar concentrar todas as imagens em um único bloco.
- * - Utilizar diferentes tamanhos e proporções de imagens para criar ritmo visual.
- * - Alternar entre imagens à esquerda, à direita, em destaque e em composição assimétrica.
- * - Algumas seções podem utilizar imagens em tela cheia, outras imagens menores ou composições em mosaico (Bento Grid), quando fizer sentido.
- * - Utilizar imagens reais, premium e altamente relacionadas ao nicho do projeto.
- * - Evitar aparência de banco de imagens genérico.
+ * As imagens devem ser distribuídas automaticamente ao longo da página, integradas às seções correspondentes.
  * 
  * Exemplos:
+ * - Hero → imagem principal.
+ * - Sobre → imagem institucional.
+ * - Serviços → imagens relacionadas aos serviços.
+ * - Processo → imagens ilustrando cada etapa.
+ * - Portfólio → imagens distribuídas entre os blocos de conteúdo.
+ * - Depoimentos → fotos dos clientes ou resultados.
+ * - CTA → imagem de apoio.
  * 
- * Hero:
- * Imagem principal de grande impacto.
+ * O UI Composer não pode adicionar uma seção Gallery em nenhuma circunstância.
  * 
- * Sobre:
- * Imagem mostrando a empresa, equipe ou ambiente.
+ * Também remover qualquer lógica, componente, template, configuração ou regra que ainda injete automaticamente essa seção.
  * 
- * Serviços:
- * Cada serviço pode possuir uma imagem própria ou uma composição visual relacionada.
- * 
- * Processo:
- * Adicionar imagens ilustrando cada etapa do processo.
- * 
- * Projetos ou Portfólio:
- * Integrar imagens entre os textos, ocupando diferentes posições da página, sem criar uma seção de galeria tradicional.
- * 
- * Depoimentos:
- * Adicionar fotos dos clientes, do ambiente ou dos resultados obtidos.
- * 
- * CTA Final:
- * Utilizar uma imagem de apoio que fortaleça a chamada para ação.
- * 
- * Objetivo:
- * 
- * Criar uma experiência semelhante aos sites premium modernos, onde as imagens fazem parte da narrativa visual e conduzem o usuário durante toda a navegação, eliminando a aparência de uma seção de galeria isolada.
+ * Após a alteração, gerar um novo projeto de teste e validar que nenhuma seção chamada "Galeria" ou equivalente está presente na página.
  */
 
 import { Button } from "@/components/ui/button";

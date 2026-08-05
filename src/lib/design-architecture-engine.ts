@@ -15,7 +15,7 @@
 
 export type ArchNarrative = readonly (
   | "benefits" | "features" | "how-it-works" | "testimonials" | "pricing" | "faq"
-  | "metrics" | "gallery" | "integrations" | "timeline" | "cta"
+  | "metrics" | "integrations" | "timeline" | "cta"
 )[];
 
 export type Architecture = {
@@ -79,7 +79,7 @@ export const ARCHITECTURES: readonly Architecture[] = [
     designLanguage: "minimal", rhythm: "airy", typeScale: "display", radius: "lg", motion: "smooth", grid: "single",
     hero: "centered", nav: "floating-pill", header: "transparent", footer: "minimal", card: "borderless",
     form: "stacked", table: "clean", chart: "area-first", conversion: "premium",
-    narrative: ["features", "benefits", "gallery", "testimonials", "pricing"],
+    narrative: ["features", "benefits", "testimonials", "pricing"],
     omit: ["faq"],
     dashboard: { kpi: "top", lead: "chart", density: "focused" },
   },
@@ -136,7 +136,7 @@ export const ARCHITECTURES: readonly Architecture[] = [
     designLanguage: "luxury", rhythm: "airy", typeScale: "editorial", radius: "none", motion: "smooth", grid: "asymmetric",
     hero: "immersive", nav: "top-minimal", header: "transparent", footer: "editorial", card: "borderless",
     form: "floating-label", table: "clean", chart: "donut-first", conversion: "premium",
-    narrative: ["gallery", "benefits", "testimonials", "features", "pricing"],
+    narrative: ["benefits", "testimonials", "features", "pricing"],
     omit: ["how-it-works", "faq"],
     dashboard: { kpi: "inline", lead: "cards", density: "focused" },
   },
@@ -155,7 +155,7 @@ export const ARCHITECTURES: readonly Architecture[] = [
     designLanguage: "commerce", rhythm: "compact", typeScale: "utility", radius: "lg", motion: "smooth", grid: "cards-4",
     hero: "product-shot", nav: "top-mega", header: "elevated", footer: "sitemap", card: "elevated",
     form: "inline", table: "cardified", chart: "bar-first", conversion: "proof",
-    narrative: ["gallery", "features", "metrics", "testimonials", "how-it-works", "pricing"],
+    narrative: ["features", "metrics", "testimonials", "how-it-works", "pricing"],
     dashboard: { kpi: "top", lead: "cards", density: "rich" },
   },
   {
@@ -183,7 +183,7 @@ export const ARCHITECTURES: readonly Architecture[] = [
     designLanguage: "expressive", rhythm: "airy", typeScale: "display", radius: "none", motion: "kinetic", grid: "masonry",
     hero: "immersive", nav: "floating-pill", header: "transparent", footer: "editorial", card: "brutal",
     form: "floating-label", table: "cardified", chart: "donut-first", conversion: "proof",
-    narrative: ["gallery", "features", "testimonials", "benefits", "pricing"],
+    narrative: ["features", "testimonials", "benefits", "pricing"],
     omit: ["faq", "how-it-works"],
     dashboard: { kpi: "inline", lead: "cards", density: "focused" },
   },
@@ -249,7 +249,7 @@ export const ARCHITECTURES: readonly Architecture[] = [
     designLanguage: "expressive", rhythm: "airy", typeScale: "display", radius: "pill", motion: "smooth", grid: "masonry",
     hero: "immersive", nav: "top-minimal", header: "transparent", footer: "cta-band", card: "elevated",
     form: "stacked", table: "cardified", chart: "donut-first", conversion: "urgency",
-    narrative: ["gallery", "benefits", "testimonials", "how-it-works", "pricing", "faq"],
+    narrative: ["benefits", "testimonials", "how-it-works", "pricing", "faq"],
     dashboard: { kpi: "top", lead: "calendar", density: "standard" },
   },
 ];

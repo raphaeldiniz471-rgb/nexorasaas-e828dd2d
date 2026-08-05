@@ -360,7 +360,7 @@ export function faqFromIntent(i: ProjectIntent): string[] | undefined {
  * do nome da entidade e dos módulos do Documento Mestre.
  */
 export type CrudLayout =
-  | "agenda" | "board" | "map" | "gallery" | "timeline" | "wizard" | "cards" | "table" | "ops";
+  | "agenda" | "board" | "map" | "timeline" | "wizard" | "cards" | "table" | "ops";
 
 export function crudLayoutFor(entity: string, i?: ProjectIntent | null): { layout: CrudLayout; why: string } {
   const v = `${entity} ${(i?.modules ?? []).join(" ")}`.toLowerCase();
@@ -372,7 +372,7 @@ export function crudLayoutFor(entity: string, i?: ProjectIntent | null): { layou
   if (/im[óo]ve|entrega|rota|unidade|filial|endere[çc]o|local/.test(e))
     return { layout: "map", why: "entidade tem dimensão geográfica" };
   if (/produto|card[áa]pio|prato|servi[çc]o|pe[çc]a|item|cat[áa]logo|foto/.test(e))
-    return { layout: "gallery", why: "entidade é vitrine/catálogo visual" };
+    return { layout: "cards", why: "entidade é vitrine/catálogo visual - usando layout de cartões em vez de galeria" };
   if (/prontu[áa]rio|hist[óo]ric|evolu|vacina|log|auditor|manuten/.test(e))
     return { layout: "timeline", why: "entidade é cronológica e acumulativa" };
   if (/matr[íi]cula|contrato|cadastro|onboarding|admiss|inscri/.test(e))
@@ -404,8 +404,6 @@ export function crudBlocks(
       return [B("page-header", title), B("kanban", `Fluxo de ${title.toLowerCase()}`), B("filters", "Refinar visão", false), B("form", newLabel)];
     case "map":
       return [B("page-header", title), B("map", `Distribuição de ${title.toLowerCase()}`), B("cards", `${title} em destaque`), B("table", title)];
-    case "gallery":
-      return [B("page-header", title), B("gallery", `Catálogo de ${title.toLowerCase()}`), B("filters", "Refinar catálogo", false), B("form", newLabel)];
     case "timeline":
       return [B("page-header", title), B("timeline", `Histórico de ${title.toLowerCase()}`), B("table", `Registros de ${title.toLowerCase()}`), B("form", newLabel)];
     case "wizard":

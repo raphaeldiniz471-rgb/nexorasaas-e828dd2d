@@ -82,8 +82,9 @@ export async function runRegressionAudit(userId: string) {
       const ready = await requireReadyMasterDocument(supabaseAdmin as never, projectId);
       const hasMD = !!ready.document;
       
-      // Validação de Identidade
+      // Validação de Identidade (Acessando a raiz conforme buildSiteMasterAnswers)
       const nameMatch = (ready.document as any).name === project.name;
+      const nameValue = (ready.document as any).name;
       logTrace.push({ step: "Creative Direction", status: "Executada" });
       logTrace.push({ step: "System Specification", status: "Executada" });
       logTrace.push({ step: "Intent Composer", status: "Executada" });

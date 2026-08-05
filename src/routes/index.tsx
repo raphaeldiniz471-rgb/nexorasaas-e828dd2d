@@ -1,22 +1,31 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-/**
- * Execute esta instrucao no projeto: A remoção da seção "Galeria" foi materializada com uma Regra Global de Rejeição no UI Composer.
- * 
- * Objetivo:
- * Garantir que NENHUM projeto institucional gerado pela Nexora contenha uma seção "Galeria" ou qualquer componente equivalente.
- * 
- * Regra Global Aplicada (src/lib/ui-composer.server.ts):
- * "Nenhum site institucional gerado pela Nexora pode conter uma seção exclusiva para exibição de imagens."
- * 
- * Caso algum motor tente criar esse tipo de seção, ela será automaticamente filtrada na materialização final do contrato R24.
- * 
- * Correções definitivas realizadas:
- * 1. Filtro bloqueante no materializador final (UiComposer).
- * 2. Remoção do componente de galeria no fallback do AI Builder (ai-builder.functions.ts).
- * 3. Expurgo de "gallery" do taxonomista de arquitetura visual (design-architecture-engine.ts).
- * 4. Renomeação de "Galeria" para "Destaque" nos metadados de imagens pesquisadas.
- */
+ /**
+  * Execute esta instrucao no projeto: Melhorar a composição visual dos projetos gerados após a remoção da seção "Galeria".
+  * 
+  * Objetivo:
+  * A página não pode parecer vazia ou simples. A remoção da Galeria deve ser compensada por uma distribuição mais rica de elementos visuais ao longo de todo o site.
+  * 
+  * Diretrizes:
+  * - Aumentar a riqueza visual das seções existentes.
+  * - Integrar imagens premium diretamente nas seções de conteúdo.
+  * - Utilizar composições assimétricas e editoriais.
+  * - Variar constantemente os layouts entre as seções.
+  * - Criar ritmo visual utilizando diferentes proporções de imagens e blocos.
+  * - Utilizar imagens em tela cheia quando fizer sentido.
+  * - Inserir blocos de destaque entre as seções para quebrar a linearidade.
+  * - Alternar conteúdo e imagem (imagem à esquerda, depois à direita, depois em destaque).
+  * - Adicionar elementos visuais como números, estatísticas, citações, cards de destaque e blocos de autoridade para preencher os espaços deixados pela antiga galeria.
+  * - Evitar longas sequências compostas apenas por texto.
+  * 
+  * Cada seção deve possuir identidade própria e uma composição diferente das demais.
+  * 
+  * Os sites devem transmitir sensação de projeto desenvolvido por uma agência premium, com alto impacto visual durante toda a navegação.
+  * 
+  * É proibido compensar a remoção criando outra seção semelhante à Galeria.
+  * 
+  * O objetivo é enriquecer toda a experiência visual da página, distribuindo o conteúdo e as imagens de forma inteligente e natural.
+  */
 
 import { Button } from "@/components/ui/button";
 import {

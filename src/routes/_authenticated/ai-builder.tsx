@@ -528,7 +528,7 @@ export function BuilderPage() {
     if (autoMaster && projectId) {
       try {
         await saveMasterFn({
-          data: { projectId, answers: buildSiteMasterAnswers(t) as unknown as Record<string, unknown> },
+          data: { projectId, answers: buildSiteMasterAnswers(t) as unknown as Record<string, unknown>, sourcePrompt: t },
         });
       } catch (e) {
         console.error("[master-document] falha no preenchimento automático do site", e);
@@ -1791,7 +1791,7 @@ export function BuilderPage() {
             // Persiste Documento Mestre ANTES da geração. Fonte oficial da verdade.
             if (activeId) {
               try {
-                const res = await saveMasterFn({ data: { projectId: activeId, answers: answers as unknown as Record<string, unknown> } });
+                const res = await saveMasterFn({ data: { projectId: activeId, answers: answers as unknown as Record<string, unknown>, sourcePrompt: wizardPrompt } });
                 if (!res.valid) {
                   const msgs = (res.issues ?? []).filter((i) => i.severity === "error").map((i) => `• ${i.message}`).join("\n");
                   alert(`Documento Mestre inválido. Corrija antes de gerar:\n\n${msgs || "Preencha todos os campos obrigatórios."}`);

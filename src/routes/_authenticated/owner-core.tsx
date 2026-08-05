@@ -217,12 +217,7 @@ function OwnerCoreShell() {
           >
             {navOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
-          <Badge className="bg-cyan-500/10 text-cyan-300 border-cyan-500/30 gap-1">
-            <ShieldCheck className="h-3 w-3" /> OWNER_ROOT
-          </Badge>
-          <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] text-emerald-400/80 font-mono uppercase tracking-widest">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> live
-          </span>
+          {/* Badge removido conforme solicitação do dono */}
           <div className="ml-auto text-[10px] uppercase tracking-[0.25em] text-slate-500">Centro de Comando</div>
         </header>
 

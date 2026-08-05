@@ -859,7 +859,13 @@ function landingFromIntent(
     },
   }) as Section;
 
-  return [hero, ...body, { kind: "footer", title: "", props: { variant: arch.footer } } as Section].map(withArch);
+  // Regra Global: Nenhum site institucional pode conter seção exclusiva para imagens.
+  const institutionalSections = [hero, ...body, { kind: "footer", title: "", props: { variant: arch.footer } } as Section];
+  const filteredSections = institutionalSections.filter((s) => 
+    !["gallery", "galeria", "image-gallery", "photo-gallery", "media-gallery", "masonry-gallery", "image-grid", "photo-grid"].includes(((s as { kind: string }).kind || "").toLowerCase())
+  );
+
+  return filteredSections.map(withArch);
 }
 
 function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null, seed = "", frontendDashboard?: FrontendDashboardManifest | null, modules?: Array<{ name: string; label?: string; entities?: string[] }>, brief?: LandingBrief | null, intent?: ProjectIntent | null): Section[] {

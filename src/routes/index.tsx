@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Eu quero o link no chat do lovable para instalar
+ * Execute esta instrucao no projeto: O link para instalar está bugado deve ser para instalar no celular e deve ser com o mesmo domínio mynexora.org
  */
 
 

@@ -1248,34 +1248,44 @@ function BackupsTab() {
 }
 
 function AppDownloadTab() {
+  const installUrl = "https://mynexora.org/install";
+  
   return (
-    <Panel title="Backend Nexora" subtitle="Download do Aplicativo do Proprietário" icon={HardDriveDownload}>
+    <Panel title="Backend Nexora" subtitle="Instalação do Aplicativo do Proprietário" icon={HardDriveDownload}>
       <Card className="p-8 bg-black/60 border-white/5 text-center flex flex-col items-center gap-6">
         <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 grid place-items-center ring-1 ring-cyan-400/30">
           <Brain className="h-8 w-8 text-cyan-300" />
         </div>
         <div className="max-w-md">
-          <h3 className="text-xl font-semibold text-slate-100 mb-2">Backend Nexora Pro</h3>
+          <h3 className="text-xl font-semibold text-slate-100 mb-2">Backend Nexora Mobile</h3>
           <p className="text-sm text-slate-400">
-            Acesse o centro de comando diretamente do seu dispositivo. Controle o cérebro, monitore subcérebros e gerencie seu SaaS com total autonomia.
+            Acesse o centro de comando diretamente do seu celular. Controle o cérebro, monitore subcérebros e gerencie seu SaaS com total autonomia e mobilidade.
           </p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
-          <Button className="flex-1 gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold py-6" onClick={() => window.open('https://nexora.app/download/backend-nexora-latest.exe', '_blank')}>
-            <HardDriveDownload className="h-5 w-5" />
-            Baixar para Desktop
-          </Button>
-          <Button variant="outline" className="flex-1 gap-2 border-cyan-400/30 text-cyan-400 hover:bg-cyan-400/10 py-6" onClick={() => {
-            const link = 'https://nexora.app/download/backend-nexora-latest.exe';
-            navigator.clipboard.writeText(link);
-            alert('Link copiado! Por favor, cole no chat do Lovable para facilitar sua instalação.');
-          }}>
-            <MessageSquare className="h-5 w-5" />
-            Link para Chat
+        <div className="flex flex-col gap-4 w-full max-w-sm">
+          <div className="p-4 bg-white/5 rounded-xl border border-white/10 flex flex-col items-center gap-3">
+            <div className="text-[10px] uppercase tracking-widest text-cyan-400/60 font-bold">Link de Instalação Mobile</div>
+            <div className="text-sm font-mono text-slate-300 break-all select-all p-2 bg-black/40 rounded border border-white/5 w-full">
+              {installUrl}
+            </div>
+            <Button 
+              className="w-full gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold" 
+              onClick={() => {
+                navigator.clipboard.writeText(installUrl);
+              }}
+            >
+              <Copy className="h-4 w-4" />
+              Copiar Link
+            </Button>
+          </div>
+          
+          <Button variant="outline" className="gap-2 border-cyan-400/30 text-cyan-400 hover:bg-cyan-400/10" onClick={() => window.open(installUrl, '_blank')}>
+            <Rocket className="h-4 w-4" />
+            Abrir Página de Instalação
           </Button>
         </div>
         <div className="text-[10px] uppercase tracking-widest text-slate-600">
-          Versão 2.4.0 • Build Estável
+          Versão Mobile 1.0.0 • Domínio mynexora.org
         </div>
       </Card>
     </Panel>

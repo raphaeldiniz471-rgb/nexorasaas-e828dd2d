@@ -86,8 +86,8 @@ const CATEGORY_BLUEPRINTS: Record<ProjectCategory, Partial<ProjectBlueprint>> = 
 export function detectCategory(prompt: string): ProjectCategory {
   const intent = classifyProjectIntent(prompt);
   if (!intent) return "web";
-  // Blueprint resolver não possui chassi "ecommerce" próprio — cai no chassi SaaS.
-  if (intent === "ecommerce") return "saas";
+  // Blueprint resolver unificado: todos os tipos transacionais ou complexos seguem o chassi SaaS
+  if (intent === "ecommerce" || intent === "app" || intent === "internal") return "saas";
   return intent;
 }
 

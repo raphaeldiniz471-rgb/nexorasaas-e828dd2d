@@ -62,7 +62,8 @@ function firstSentence(prompt: string, max = 180): string {
 }
 
 function inferName(prompt: string, fallback: string): string {
-  const m = (prompt || "").match(/(?:chamad[ao]|nome[:\s]+|empresa\s+|para\s+a\s+)["“]?([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\w\sÁÉÍÓÚÂÊÔÃÕÇáéíóúâêôãõç&.-]{2,40})["”]?/);
+  // Melhoria do motor de extração: identifica nomes naturalmente
+  const m = (prompt || "").match(/(?:chamad[ao]|nome[:\s]+|empresa\s+|para\s+a\s+|site\s+para\s+a?\s+|marca\s+|projeto\s+|profissional\s+|produto\s+|serviço\s+)["“]?([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\w\sÁÉÍÓÚÂÊÔÃÕÇáéíóúâêôãõç&.-]{2,40})["”]?/i);
   return (m?.[1] || "").trim() || fallback;
 }
 

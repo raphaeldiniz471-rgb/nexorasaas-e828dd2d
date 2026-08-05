@@ -1,30 +1,34 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
  /**
-  * Execute esta instrucao no projeto: Melhorar a composição visual dos projetos gerados após a remoção da seção "Galeria".
+  * Execute esta instrucao no projeto: UNIFICAR DEFINITIVAMENTE O PIPELINE DE GERAÇÃO DA NEXORA
   * 
-  * Objetivo:
-  * A página não pode parecer vazia ou simples. A remoção da Galeria deve ser compensada por uma distribuição mais rica de elementos visuais ao longo de todo o site.
+  * Esta implementação deve eliminar qualquer divergência entre os fluxos de geração de SaaS, Sites Institucionais, Landing Pages, E-commerce e demais categorias.
+  * O objetivo é que TODA geração da Nexora utilize exatamente a mesma arquitetura técnica, tendo o Documento Mestre como única fonte de verdade (Single Source of Truth).
   * 
-  * Diretrizes:
-  * - Aumentar a riqueza visual das seções existentes.
-  * - Integrar imagens premium diretamente nas seções de conteúdo.
-  * - Utilizar composições assimétricas e editoriais.
-  * - Variar constantemente os layouts entre as seções.
-  * - Criar ritmo visual utilizando diferentes proporções de imagens e blocos.
-  * - Utilizar imagens em tela cheia quando fizer sentido.
-  * - Inserir blocos de destaque entre as seções para quebrar a linearidade.
-  * - Alternar conteúdo e imagem (imagem à esquerda, depois à direita, depois em destaque).
-  * - Adicionar elementos visuais como números, estatísticas, citações, cards de destaque e blocos de autoridade para preencher os espaços deixados pela antiga galeria.
-  * - Evitar longas sequências compostas apenas por texto.
+  * OBJETIVO
+  * Eliminar completamente os pipelines legados e qualquer bypass existente.
+  * Todo projeto criado pela Nexora deve obrigatoriamente seguir o mesmo fluxo de geração.
+  * Não deve existir exceção para categorias como "web", "landing", "site simples" ou "e-commerce".
   * 
-  * Cada seção deve possuir identidade própria e uma composição diferente das demais.
+  * ARQUITETURA OBRIGATÓRIA
+  * Todo projeto deve obrigatoriamente executar:
+  * Prompt do usuário → Extração de identidade → Specification Engine → Creative Direction → Master Document → System Specification → Intent Composer → UI Composer → Component Intelligence → Design Architecture Engine → Motion Engine → Render Engine → Preview.
   * 
-  * Os sites devem transmitir sensação de projeto desenvolvido por uma agência premium, com alto impacto visual durante toda a navegação.
+  * MASTER DOCUMENT
+  * O Documento Mestre passa a ser obrigatório para qualquer tipo de projeto.
+  * Nunca permitir geração direta através do prompt bruto.
+  * Caso o Documento Mestre não exista, interromper a geração e registrar erro técnico.
   * 
-  * É proibido compensar a remoção criando outra seção semelhante à Galeria.
+  * SYSTEM SPECIFICATION
+  * Eliminar qualquer regra que limite o uso do System Specification apenas para projetos SaaS.
   * 
-  * O objetivo é enriquecer toda a experiência visual da página, distribuindo o conteúdo e as imagens de forma inteligente e natural.
+  * NOME DO PROJETO
+  * O nome informado pelo usuário passa a ser uma informação obrigatória.
+  * Persistir exatamente o mesmo nome em todas as etapas do pipeline.
+  * 
+  * EXTRAÇÃO DE IDENTIDADE
+  * Melhorar o motor de extração para identificar automaticamente nomes de empresas, marcas, profissionais, produtos e serviços em linguagem natural.
   */
 
 import { Button } from "@/components/ui/button";

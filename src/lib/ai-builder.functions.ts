@@ -270,15 +270,12 @@ export function classifyIntent(message: string, hasVersion: boolean): Intent {
   const m = message.toLowerCase();
   if (/(vendas|convers[ãa]o|copy|otimiza[çc][ãa]o|analisar p[áa]gina|pontos fracos)/i.test(m))
     return "sales";
-  if (
-    /(3d|cinematogr|hiper[- ]?realista|anima[çc][õo]es complexas|premium avan[çc]ad|alto n[íi]vel|marketplace|erp|crm|portal|dashboard|aplica[çc][ãa]o web|sistema administrativo|[áa]rea de membros)/i.test(
-      m,
-    )
-  )
-    return "premium";
+  
+  // UNIFICADO: Qualquer pedido de criação (site, landing, saas, ecommerce) cai em "full"
+  // para disparar o pipeline oficial completo através do ai-builder.tsx
   if (
     !hasVersion ||
-    /(criar site|landing page completa|site completo|saas completo|institucional completo|do zero)/i.test(
+    /(criar|gerar|construir|fazer|novo|completo|site|landing|saas|ecommerce|loja|institucional|portf[óo]lio|blog|sistema|app|aplicativo|plataforma|dashboard)/i.test(
       m,
     )
   )

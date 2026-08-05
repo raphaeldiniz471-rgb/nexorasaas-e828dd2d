@@ -686,9 +686,9 @@ export function BuilderPage() {
   const rawProjectName = detail.data?.project?.name?.trim();
   const projectLabel = !activeId
     ? "Criar Novo Site"
-    : rawProjectName && !rawProjectName.toLowerCase().includes("novo site")
+    : rawProjectName && !["novo projeto", "projeto", "novo site", "untitled", "new project", "default project", "website"].includes(rawProjectName.toLowerCase())
       ? rawProjectName
-      : "Novo projeto";
+      : "Projeto Nexora";
   const progressPct = Math.min(100, Math.round((messages.length / 12) * 100));
   const vps = VIEWPORTS[device];
 

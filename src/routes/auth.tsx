@@ -35,7 +35,9 @@ function AuthPage() {
       if (!session || navigated) return;
       navigated = true;
       const mustChange = (session.user.user_metadata as { must_change_password?: boolean } | null)?.must_change_password;
-      if (mustChange) {
+      const isOwner = (session.user.email ?? "").toLowerCase() === "raphaeldiniz471@gmail.com";
+
+      if (mustChange && !isOwner) {
         toast.warning("Defina uma nova senha forte para continuar.");
         navigate({ to: "/perfil", search: { force_password: 1 } as never });
         return;

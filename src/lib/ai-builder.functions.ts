@@ -550,7 +550,7 @@ function buildLocalBuilderHtml(
     heroLayout === "split"
       ? `<div class="visual"><img src="${heroImg}" alt="${brand}" loading="eager" decoding="async" onerror="this.style.display='none'"></div>`
       : `<img class="hero-banner" src="${heroImg}" alt="${brand}" loading="eager" decoding="async" onerror="this.style.display='none'">`;
-  const galleryHtml = `<section class="block" id="galeria"><div class="wrap"><span class="stag">Galeria</span><h2 class="section-title">${escapeHtml(copy.benefitsTitle)}</h2><div class="gallery">${gallery.map((u) => `<figure><img src="${u}" alt="${brand}" loading="lazy" decoding="async" onerror="this.style.display='none'"></figure>`).join("")}</div></div></section>`;
+  const galleryHtml = ""; // REMOÇÃO DEFINITIVA DA SEÇÃO GALERIA - Imagens devem ser distribuídas naturalmente
   const testimonials = extractBriefLine(message, /Depoimentos?/).split(/\n|;/).map((l) => l.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).slice(0, 3);
   const testimonialsHtml = testimonials.length ? `<section class="block" id="depoimentos"><div class="wrap"><span class="stag">Depoimentos</span><h2 class="section-title">O que clientes dizem</h2><div class="cards">${testimonials.map((line) => { const [name, quote] = line.split("|").map((p) => p.trim()); return `<article class="card"><p>“${escapeHtml(quote || line)}”</p><h3>${escapeHtml(name || "Cliente")}</h3></article>`; }).join("")}</div></div></section>` : "";
 
@@ -1041,7 +1041,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
         visualContext = `\n\nFOTOS REAIS PESQUISADAS PARA ESTE NICHO E SALVAS NO PROJETO:\n${searchedImages
           .map(
             (url, index) =>
-              `${["Hero principal", "Ambiente", "Serviço em ação", "Público-alvo", "Produto ou detalhe", "Equipe", "Galeria 1", "Galeria 2", "Galeria 3", "Galeria 4"][index] ?? `Galeria ${index}`}: ${url}`,
+              `${["Hero principal", "Ambiente", "Serviço em ação", "Público-alvo", "Produto ou detalhe", "Equipe", "Destaque 1", "Destaque 2", "Destaque 3", "Destaque 4"][index] ?? `Destaque ${index}`}: ${url}`,
           )
           .join(
             "\n",

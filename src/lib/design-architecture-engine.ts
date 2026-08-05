@@ -395,7 +395,7 @@ const ROLE_OPTIONS: Record<string, readonly string[]> = {
   pricing: ["pricing", "plans", "subscriptions"],
   faq: ["faq"],
   metrics: ["metrics", "stats", "kpis"],
-  gallery: ["gallery", "media", "category-grid", "product-grid"],
+  gallery: ["media", "category-grid", "product-grid"],
   integrations: ["integrations", "api", "settings"],
   timeline: ["timeline", "stepper"],
   cta: ["cta", "cta-final"],

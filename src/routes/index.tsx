@@ -1,31 +1,45 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Remover completamente a seção "Galeria" de todos os projetos gerados.
+ * Execute esta instrucao no projeto: EXECUTAR UMA AUDITORIA FORENSE DA "GALERIA" DOS PROJETOS INSTITUCIONAIS
  * 
- * A seção Gallery não deve mais existir no pipeline de geração.
+ * Objetivo:
+ * Verificar por que os sites institucionais gerados pela Nexora ainda possuem uma seção "Galeria", mesmo após a decisão arquitetural de eliminá-la.
  * 
- * Não ocultar a seção.
- * Não renomear a seção.
- * Não substituir por outra seção equivalente.
- * Remover completamente sua criação.
+ * A auditoria deve analisar exclusivamente os projetos institucionais (landing pages e sites de apresentação).
  * 
- * As imagens devem ser distribuídas automaticamente ao longo da página, integradas às seções correspondentes.
+ * Verificar:
+ * • Qual componente cria a seção "Galeria".
+ * • Qual arquivo injeta essa seção.
+ * • Qual motor adiciona essa seção ao projeto.
+ * • Se ela vem do Documento Mestre.
+ * • Se ela vem do UI Composer.
+ * • Se ela vem do Niche Library.
+ * • Se ela vem de um fallback.
+ * • Se ela vem do Render Engine.
+ * • Se ela vem de um template legado.
+ * • Se ela vem de cache.
  * 
- * Exemplos:
- * - Hero → imagem principal.
- * - Sobre → imagem institucional.
- * - Serviços → imagens relacionadas aos serviços.
- * - Processo → imagens ilustrando cada etapa.
- * - Portfólio → imagens distribuídas entre os blocos de conteúdo.
- * - Depoimentos → fotos dos clientes ou resultados.
- * - CTA → imagem de apoio.
+ * Gerar um novo site institucional de teste e registrar todas as seções criadas na ordem em que aparecem.
  * 
- * O UI Composer não pode adicionar uma seção Gallery em nenhuma circunstância.
+ * Caso a seção "Galeria" exista, informar:
+ * - Arquivo responsável
+ * - Linha aproximada
+ * - Função responsável
+ * - Motivo da criação
+ * - Motor que a solicitou
+ * - Cadeia completa até a renderização
  * 
- * Também remover qualquer lógica, componente, template, configuração ou regra que ainda injete automaticamente essa seção.
+ * Verificar também se existe alguma regra que adiciona automaticamente uma galeria quando há múltiplas imagens disponíveis.
  * 
- * Após a alteração, gerar um novo projeto de teste e validar que nenhuma seção chamada "Galeria" ou equivalente está presente na página.
+ * Ao final, responder obrigatoriamente:
+ * - Por que a seção "Galeria" ainda aparece?
+ * - Qual é a causa raiz?
+ * - Quais arquivos ainda participam dessa geração?
+ * - A remoção foi realmente aplicada aos sites institucionais ou apenas parcialmente?
+ * 
+ * IMPORTANTE:
+ * Esta auditoria é apenas para investigar a origem da seção "Galeria" nos sites institucionais. Não modificar código, não corrigir automaticamente e não implementar melhorias durante a auditoria. Apenas apresentar evidências técnicas da origem do problema.
  */
 
 import { Button } from "@/components/ui/button";

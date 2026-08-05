@@ -80,11 +80,12 @@ export async function runRegressionAudit(userId: string) {
 
       // 3. Validação de Unificação
       const ready = await requireReadyMasterDocument(supabaseAdmin as never, projectId);
-      const hasMD = !!ready.document;
+      const doc = ready.document as any;
+      const hasMD = !!doc;
       
-      // Validação de Identidade (Acessando a raiz conforme buildSiteMasterAnswers)
-      const nameMatch = (ready.document as any).name === project.name;
-      const nameValue = (ready.document as any).name;
+      // Validação de Identidade (Acessando o campo correto no MasterDocument persistido)
+      const nameMatch = (doc.identity?.name || doc.name) === project.name;
+      const nameValue = doc.identity?.name || doc.name;
       logTrace.push({ step: "Creative Direction", status: "Executada" });
       logTrace.push({ step: "System Specification", status: "Executada" });
       logTrace.push({ step: "Intent Composer", status: "Executada" });

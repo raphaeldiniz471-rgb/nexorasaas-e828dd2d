@@ -4,6 +4,11 @@ import { SaasPipeline } from "./saas-pipeline.server";
 import { loadMasterDocument } from "./master-document.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
+// Helper para serializar com segurança para o TanStack Start
+function safeSerialize(obj: any): any {
+  return JSON.parse(JSON.stringify(obj || null));
+}
+
 export const runAuditTest = createServerFn({ method: "POST" })
   .inputValidator((data) => z.object({ 
     prompt: z.string(),
@@ -13,36 +18,34 @@ export const runAuditTest = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     try {
       // Usamos o pipeline real para gerar o projeto baseado no prompt
-      const result = await SaasPipeline.runSaasPipeline({
-        prompt: data.prompt,
+      const result = await SaasPipeline.runSaasPipeline(data.prompt, {
+        projectId: `audit-${Date.now()}`,
         name: data.name,
-        niche: data.niche,
-        options: { forceFull: true }
+        niche: data.niche
       });
 
       if (result.status === "BLOCK_DELIVERY") {
-        return { success: false, error: `BLOCK_DELIVERY: ${result.errorCode}`, gate: result.gate };
+        return safeSerialize({ 
+          success: false, 
+          error: `BLOCK_DELIVERY: ${result.errorCode}`, 
+          gate: result.gate 
+        });
       }
 
-      // Recuperamos o MasterDocument materializado para auditoria
-      // Nota: O pipeline pode não retornar o projectId diretamente se for uma simulação pura, 
-      // mas aqui assumimos que ele persistiu ou gerou um identificador no blueprint.
-      const projectId = result.blueprint?.projectId;
-      
+      const projectId = (result.blueprint as any)?.projectId;
       let md = null;
       if (projectId) {
-        md = await loadMasterDocument(supabaseAdmin, projectId);
+        md = await loadMasterDocument(supabaseAdmin as any, projectId);
       }
       
-      return {
+      return safeSerialize({
         success: true,
         projectId,
         masterDocument: md?.document,
-        visualIntent: md?.document?.ui?.intent,
         reports: result.reports
-      };
+      });
     } catch (error) {
       console.error("Audit test failure:", error);
-      return { success: false, error: String(error) };
+      return safeSerialize({ success: false, error: String(error) });
     }
   });

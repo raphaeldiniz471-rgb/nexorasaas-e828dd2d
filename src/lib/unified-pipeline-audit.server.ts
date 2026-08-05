@@ -53,7 +53,6 @@ export async function runRegressionAudit(userId: string) {
         .insert({
           user_id: userId,
           name: (answers as any).name || "Audit Project",
-          prompt: test.prompt,
           category: "full"
         })
         .select()
@@ -61,6 +60,16 @@ export async function runRegressionAudit(userId: string) {
       
       if (pErr) throw pErr;
       const projectId = project.id;
+
+      // Adiciona o prompt via mensagem vinculada, já que a coluna prompt não existe no projeto
+      await (supabaseAdmin as any)
+        .from("ai_builder_messages")
+        .insert({
+          project_id: projectId,
+          user_id: userId,
+          role: "user",
+          content: test.prompt
+        });
 
       await persistMasterDocument(supabaseAdmin as never, {
         projectId,

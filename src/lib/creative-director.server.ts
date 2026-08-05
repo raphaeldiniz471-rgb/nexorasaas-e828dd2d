@@ -59,7 +59,7 @@ export async function runCreativeDirection(
   masterDocument: any,
   niche: string
 ): Promise<CreativeBlueprint> {
-  const brandName = masterDocument.identity.name || "Projeto";
+  const brandName = masterDocument.identity.name || "Projeto Sem Nome";
   const goal = masterDocument.identity.goal || "Não informado";
   const audience = masterDocument.identity.audience || "Não informado";
   const description = masterDocument.identity.description || "Não informado";

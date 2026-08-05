@@ -45,20 +45,24 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       content: data.prompt,
     });
 
-    // ── DOCUMENTO MESTRE: fonte oficial da verdade para SaaS ─────────────
-    // Carrega e trava o documento antes da geração. Injeta no spec como
-    // `masterDocument` para todos os cérebros consultarem.
+    // ── DOCUMENTO MESTRE: fonte oficial da verdade (Single Source of Truth) ─────
+    // O Master Document é obrigatório para QUALQUER projeto na arquitetura unificada.
     let masterDoc: unknown = null;
     let releaseMasterDocumentLock: (() => Promise<void>) | null = null;
-    if (data.category === "saas") {
+    {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { requireReadyMasterDocument, lockMasterDocument, unlockMasterDocument } = await import("./master-document.server");
-      const ready = await requireReadyMasterDocument(supabaseAdmin as never, data.projectId);
-      masterDoc = ready.document;
-      await lockMasterDocument(supabaseAdmin as never, data.projectId);
-      releaseMasterDocumentLock = async () => {
-        await unlockMasterDocument(supabaseAdmin as never, data.projectId, "ready");
-      };
+      try {
+        const ready = await requireReadyMasterDocument(supabaseAdmin as never, data.projectId);
+        masterDoc = ready.document;
+        await lockMasterDocument(supabaseAdmin as never, data.projectId);
+        releaseMasterDocumentLock = async () => {
+          await unlockMasterDocument(supabaseAdmin as never, data.projectId, "ready");
+        };
+      } catch (e) {
+        console.error("[system-spec] MASTER_DOCUMENT_REQUIRED:", (e as Error).message);
+        throw new Error(`MASTER_DOCUMENT_REQUIRED: Todo projeto deve possuir um Documento Mestre válido antes da materialização.`);
+      }
     }
 
     try {

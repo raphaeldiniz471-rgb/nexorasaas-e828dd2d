@@ -16,6 +16,8 @@ import {
 const answersSchema = z.object({
   projectId: z.string().uuid(),
   answers: z.record(z.string(), z.unknown()),
+  /** ORIGINAL_USER_PROMPT — prompt integral do usuário. */
+  sourcePrompt: z.string().optional(),
 });
 
 /** Persiste as respostas do Wizard como Documento Mestre versionado. */

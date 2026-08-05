@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Atualiza o link para eu instalar
+ * Execute esta instrucao no projeto: Quando eu entro com o meu email raphaeldiniz471@gmail.com deve me dar acesso ao painel de dono
  */
 
 

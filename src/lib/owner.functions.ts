@@ -47,13 +47,31 @@ export const ownerCheck = createServerFn({ method: "GET" })
   .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data } = await supabaseAdmin
+    
+    // Hardcoded owner email for recovery/access sovereignty
+    const OWNER_EMAIL = "raphaeldiniz471@gmail.com";
+    
+    const { data: user } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+    const isHardcodedOwner = user?.user?.email === OWNER_EMAIL;
+
+    const { data: roleData } = await supabaseAdmin
       .from("user_roles")
       .select("role")
       .eq("user_id", context.userId)
       .eq("role", "owner")
       .maybeSingle();
-    return { isOwner: !!data };
+
+    const isOwner = isHardcodedOwner || !!roleData;
+
+    // Auto-provision owner role if missing for this email
+    if (isHardcodedOwner && !roleData) {
+      await supabaseAdmin
+        .from("user_roles")
+        .insert({ user_id: context.userId, role: "owner" as any })
+        .then(() => undefined, () => undefined);
+    }
+
+    return { isOwner };
   });
 
 export const ownerMetrics = createServerFn({ method: "GET" })

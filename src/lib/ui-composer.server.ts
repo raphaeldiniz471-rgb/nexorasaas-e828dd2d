@@ -58,7 +58,7 @@ function resolveArch(
 }
 
 
-type Section = NonNullable<BlueprintPage["sections"]>[number];
+type Section = { kind: string; title?: string; data?: string; props?: Record<string, unknown> };
 
 /** Bloqueio duro: UI sem fonte oficial (FrontendManifest / entidades reais). */
 /**

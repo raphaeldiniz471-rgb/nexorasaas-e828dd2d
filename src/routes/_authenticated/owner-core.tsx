@@ -45,6 +45,7 @@ type ViewKey =
   | "crm" | "crm.templates"
   | "projects" | "creatives"
   | "db.backend"
+  | "app.download"
   | "rules.global" | "rules.area"
   | "analytics"
   | "logs.performance"
@@ -75,6 +76,7 @@ const NAV: NavNode[] = [
     { key: "rules.global", label: "Regras Globais", icon: ShieldCheck },
     { key: "rules.area", label: "Regras por Área", icon: ScrollText },
   ]},
+  { key: "app.download", label: "Baixar App Nexora", icon: HardDriveDownload },
 
   { key: "analytics", label: "Analytics", icon: BarChart3 },
   { key: "logs.performance", label: "Logs", icon: ScrollText, children: [
@@ -235,6 +237,7 @@ function OwnerCoreShell() {
           {view === "projects" && <BuilderPage />}
           {view === "creatives" && <CriativosPage />}
           {view === "db.backend" && <OwnerDatabaseBrowser />}
+          {view === "app.download" && <AppDownloadTab />}
           {view === "rules.global" && <KnowledgeTab scope="global" />}
           {view === "rules.area" && <KnowledgeTab scope="area" />}
           {view === "analytics" && <EvolutionTab />}
@@ -1241,5 +1244,32 @@ function BackupsTab() {
         </Card>
       </Panel>
     </>
+  );
+}
+
+function AppDownloadTab() {
+  return (
+    <Panel title="Backend Nexora" subtitle="Download do Aplicativo do Proprietário" icon={HardDriveDownload}>
+      <Card className="p-8 bg-black/60 border-white/5 text-center flex flex-col items-center gap-6">
+        <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 grid place-items-center ring-1 ring-cyan-400/30">
+          <Brain className="h-8 w-8 text-cyan-300" />
+        </div>
+        <div className="max-w-md">
+          <h3 className="text-xl font-semibold text-slate-100 mb-2">Backend Nexora Pro</h3>
+          <p className="text-sm text-slate-400">
+            Acesse o centro de comando diretamente do seu dispositivo. Controle o cérebro, monitore subcérebros e gerencie seu SaaS com total autonomia.
+          </p>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
+          <Button className="flex-1 gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold py-6" onClick={() => window.open('https://nexora.app/download/backend-nexora-latest.exe', '_blank')}>
+            <HardDriveDownload className="h-5 w-5" />
+            Baixar para Desktop
+          </Button>
+        </div>
+        <div className="text-[10px] uppercase tracking-widest text-slate-600">
+          Versão 2.4.0 • Build Estável
+        </div>
+      </Card>
+    </Panel>
   );
 }

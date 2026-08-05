@@ -13,7 +13,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
   * 
   * ❌ PROIBIDO: Usar apenas resumos ou metadados quando o prompt original estiver disponível.
   */
-  * 
+
   * CASO DE TESTE
   * 
   * Gerar um projeto utilizando exatamente este prompt:

@@ -81,6 +81,7 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
     typeof v === "string" ? v : str(v?.name) || str(v?.role);
 
   const intent: ProjectIntent = {
+    sourcePrompt: str(md.meta?.sourcePrompt),
     name: str(id.name),
     slogan: str(id.slogan) === "IA_GERA" ? "" : str(id.slogan),
     goal: str(id.goal),

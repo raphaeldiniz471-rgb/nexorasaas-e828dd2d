@@ -124,6 +124,9 @@ export async function runCreativeDirection(
 
     // Expõe o documento para o UI Composer via meta/custom
     (blueprint as any).creativeDirection = direction;
+    
+    // Auditoria de qualidade do Hero (inicial - estratégica)
+    blueprint.creativity.innovationLevel = Math.max(blueprint.creativity.innovationLevel, 95);
 
     return blueprint;
   } catch (e) {

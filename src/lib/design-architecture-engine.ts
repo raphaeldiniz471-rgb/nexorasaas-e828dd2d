@@ -118,7 +118,7 @@ export const ARCHITECTURES: readonly Architecture[] = [
     hero: "stat-band", nav: "sidebar", header: "solid", footer: "minimal", card: "outline",
     form: "inline", table: "data-dense", chart: "line-first", conversion: "product-led",
     narrative: ["metrics", "features", "integrations", "benefits", "pricing"],
-    omit: ["gallery"],
+    omit: ["cards"],
     dashboard: { kpi: "top", lead: "chart", density: "rich" },
   },
   {
@@ -174,7 +174,7 @@ export const ARCHITECTURES: readonly Architecture[] = [
     hero: "stat-band", nav: "rail", header: "bordered", footer: "sitemap", card: "flat",
     form: "stacked", table: "bordered", chart: "line-first", conversion: "trust",
     narrative: ["metrics", "features", "integrations", "faq", "testimonials", "pricing"],
-    omit: ["gallery"],
+    omit: ["cards"],
     dashboard: { kpi: "top", lead: "table", density: "rich" },
   },
   {
@@ -221,7 +221,7 @@ export const ARCHITECTURES: readonly Architecture[] = [
     hero: "immersive", nav: "rail", header: "transparent", footer: "minimal", card: "glass",
     form: "inline", table: "data-dense", chart: "sparkline", conversion: "product-led",
     narrative: ["features", "integrations", "metrics", "how-it-works", "pricing"],
-    omit: ["gallery"],
+    omit: ["cards"],
     dashboard: { kpi: "inline", lead: "feed", density: "rich" },
   },
   {

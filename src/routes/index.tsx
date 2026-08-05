@@ -1,8 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Está vindo essa mensagem Use o menu do navegador para instalar.
- * Menu ⋮ → Instalar app quando eu clico em Instalar mais quando eu clico deve só instalar
+ * Execute esta instrucao no projeto: O aplicativo está bugado ele tem que dar acesso ao painel de dono e tem não ter nada haver com o outro aplicativo instalado chamado nexora
  */
 
 

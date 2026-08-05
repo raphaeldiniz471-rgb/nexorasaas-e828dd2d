@@ -86,17 +86,17 @@ export async function runCreativeDirection(
     }
   \`;
 
-  const result = await generate({
-    taskType: "complex",
-    brainName: "Creative Director",
-    flow: "creative_direction",
-    request: {
-      system: "Você é o Diretor Criativo da Nexora. Sua saída é a lei visual para o UI Composer.",
-      prompt
-    }
-  });
-
   try {
+    const result = await generate({
+      taskType: "complex",
+      brainName: "Creative Director",
+      flow: "creative_direction",
+      request: {
+        system: "Você é o Diretor Criativo da Nexora. Sua saída é a lei visual para o UI Composer.",
+        prompt: prompt.trim()
+      }
+    });
+
     const direction = JSON.parse(result.text) as CreativeDirectionDocument;
     
     // Injeta as decisões no blueprint

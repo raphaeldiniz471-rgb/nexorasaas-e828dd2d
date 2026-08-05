@@ -1,53 +1,213 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
  /**
-  * Execute esta instrucao no projeto: EXECUTAR UMA AUDITORIA FORENSE DE CONSUMO DO PROMPT ORIGINAL
+  * Execute esta instrucao no projeto: 🚨 AUDITORIA FORENSE — NÃO IMPLEMENTAR NADA
   * 
-  * Esta auditoria NÃO deve implementar novas funcionalidades.
-  * Esta auditoria NÃO deve modificar nenhum arquivo.
+  * ATENÇÃO:
   * 
-  * O objetivo é comprovar que o prompt original do usuário (meta.sourcePrompt) não está apenas armazenado no Documento Mestre, mas é efetivamente utilizado como principal fonte de decisão por todos os motores da Nexora.
+  * Esta NÃO é uma solicitação para criar funcionalidades.
+  * Esta NÃO é uma solicitação para alterar código.
+  * Esta NÃO é uma solicitação para corrigir problemas.
+  * Esta NÃO é uma solicitação para refatorar o pipeline.
   * 
-  * =================================================================
+  * O único objetivo é AUDITAR o comportamento REAL do sistema durante a execução.
   * 
-  * OBJETIVO
-  * Validar que o campo `meta.sourcePrompt` influencia diretamente todas as decisões de geração do projeto.
-  * Não basta confirmar que ele existe.
-  * É obrigatório comprovar que ele é consumido durante toda a execução do pipeline.
+  * ==================================================================
   * 
-  * =================================================================
+  * OBJETIVO DA AUDITORIA
+  * 
+  * Descobrir se o Documento Mestre realmente utiliza o prompt completo do usuário para gerar os projetos.
+  * 
+  * Suspeita:
+  * 
+  * O campo sourcePrompt pode estar sendo salvo corretamente, mas os motores da Nexora podem estar ignorando esse campo e utilizando apenas um resumo, metadados ou informações simplificadas.
+  * 
+  * Quero descobrir se isso realmente está acontecendo.
+  * 
+  * ==================================================================
+  * 
+  * NÃO MODIFICAR ABSOLUTAMENTE NADA
+  * 
+  * Durante esta auditoria é PROIBIDO:
+  * 
+  * ❌ alterar código
+  * ❌ criar arquivos
+  * ❌ modificar funções
+  * ❌ otimizar pipeline
+  * ❌ implementar melhorias
+  * ❌ corrigir bugs
+  * ❌ atualizar motores
+  * ❌ alterar Documento Mestre
+  * ❌ alterar Creative Director
+  * ❌ alterar UI Composer
+  * 
+  * Apenas INVESTIGAR.
+  * 
+  * ==================================================================
   * 
   * CASO DE TESTE
-  * Utilizar um prompt propositalmente complexo e altamente específico.
-  * Exemplo: "Crie um site institucional para Studio Prime Arquitetura. O site deve possuir estilo editorial, minimalista, sofisticado, inspirado em Apple e Framer, utilizar branco, preto e dourado fosco, Hero cinematográfico, layouts assimétricos, imagens distribuídas pela página, animações discretas, tipografia premium, foco em arquitetura contemporânea e aparência de agência internacional."
-  * Executar a geração completa.
   * 
-  * =================================================================
+  * Gerar um projeto utilizando exatamente este prompt:
   * 
-  * AUDITORIA POR MOTOR
-  * Para cada motor abaixo registrar exatamente quais informações foram lidas do campo meta.sourcePrompt:
+  * "Crie um site institucional para Studio Prime Arquitetura. O site deve possuir estilo editorial, minimalista, sofisticado, inspirado em Apple, Framer e Linear. Utilizar branco, preto e dourado fosco. Hero cinematográfico. Layouts assimétricos. Tipografia premium. Imagens distribuídas pela página. Alto uso de espaço em branco. Aparência de agência internacional."
   * 
-  * IDENTITY DISCOVERY: Nome, Segmento, Objetivo, Marca, Público.
-  * CREATIVE DIRECTOR: Frases que influenciaram a direção, palavras que definiram o estilo visual, personalidade e narrativa.
-  * MASTER DOCUMENT: Integridade, tamanho preservado, zero reescrita.
-  * SYSTEM SPECIFICATION: Atributos derivados (cores, tipografia, hero, layout, tom, CTA, arquitetura).
-  * INTENT COMPOSER: Decisões tomadas utilizando o prompt original.
-  * UI COMPOSER: Justificativa de cada seção baseada em trechos do prompt.
-  * COMPONENT INTELLIGENCE: Layouts escolhidos (prompt vs defaults).
-  * DESIGN ARCHITECTURE ENGINE: Elementos visuais (Assimetria, Editorial, Minimalismo, Luxo, Spacing).
-  * HERO ENGINE: Evidência de criação solicitada vs padrão.
-  * MOTION ENGINE: Animações derivadas do prompt vs presets.
-  * IMAGE DIRECTION: Prompts de imagens derivados do sourcePrompt.
-  * RENDER ENGINE: Recebimento do sourcePrompt vs MD resumido.
+  * NÃO alterar esse prompt.
   * 
-  * =================================================================
+  * ==================================================================
+  * 
+  * DURANTE A EXECUÇÃO
+  * 
+  * Registrar TUDO.
+  * 
+  * Quero saber exatamente o que acontece em cada etapa.
+  * 
+  * ==================================================================
+  * 
+  * VERIFICAR O DOCUMENTO MESTRE
+  * 
+  * Responder:
+  * 
+  * O prompt completo foi salvo?
+  * SIM ou NÃO.
+  * 
+  * Mostrar exatamente o conteúdo salvo.
+  * 
+  * ==================================================================
+  * 
+  * VERIFICAR O CREATIVE DIRECTOR
+  * 
+  * Responder:
+  * 
+  * O Creative Director leu o sourcePrompt?
+  * SIM ou NÃO.
+  * 
+  * Se SIM:
+  * Mostrar quais trechos foram utilizados.
+  * 
+  * Se NÃO:
+  * Informar qual informação ele utilizou no lugar.
+  * 
+  * ==================================================================
+  * 
+  * VERIFICAR O SYSTEM SPECIFICATION
+  * 
+  * Responder:
+  * 
+  * Ele utilizou o sourcePrompt?
+  * SIM ou NÃO.
+  * 
+  * Mostrar exatamente quais campos foram derivados do prompt.
+  * 
+  * ==================================================================
+  * 
+  * VERIFICAR O INTENT COMPOSER
+  * 
+  * Responder:
+  * 
+  * Ele utilizou o sourcePrompt?
+  * SIM ou NÃO.
+  * 
+  * Se NÃO,
+  * mostrar de onde vieram as informações.
+  * 
+  * ==================================================================
+  * 
+  * VERIFICAR O UI COMPOSER
+  * 
+  * Responder:
+  * 
+  * Cada seção criada deve informar sua origem.
+  * 
+  * Exemplo:
+  * Hero
+  * Origem:
+  * sourcePrompt
+  * ou
+  * Master Document resumido
+  * ou
+  * Template
+  * ou
+  * Fallback
+  * ou
+  * Preset
+  * 
+  * Fazer isso para TODAS as seções.
+  * 
+  * ==================================================================
+  * 
+  * VERIFICAR O HERO
+  * 
+  * Responder:
+  * 
+  * Por que o Hero ficou daquele jeito?
+  * Mostrar qual informação foi utilizada.
+  * Não responder genericamente.
+  * 
+  * ==================================================================
+  * 
+  * VERIFICAR AS IMAGENS
+  * 
+  * Responder:
+  * 
+  * Os prompts das imagens vieram do sourcePrompt?
+  * SIM ou NÃO.
+  * 
+  * Mostrar exatamente o trecho utilizado.
+  * 
+  * ==================================================================
+  * 
+  * VERIFICAR O CONTEÚDO
+  * 
+  * Responder:
+  * 
+  * Os textos vieram do sourcePrompt?
+  * SIM ou NÃO.
+  * 
+  * Se NÃO,
+  * mostrar de onde vieram.
+  * 
+  * ==================================================================
+  * 
+  * VERIFICAR O RESULTADO FINAL
+  * 
+  * Comparar:
+  * PROMPT ORIGINAL
+  * ↓
+  * DOCUMENTO MESTRE
+  * ↓
+  * CREATIVE DIRECTION
+  * ↓
+  * SYSTEM SPECIFICATION
+  * ↓
+  * UI COMPOSER
+  * ↓
+  * SITE GERADO
+  * 
+  * Mostrar exatamente quais informações do prompt desapareceram durante o pipeline.
+  * 
+  * ==================================================================
   * 
   * RELATÓRIO FINAL
-  * NEXORA SOURCE PROMPT CONSUMPTION REPORT
-  * Responder obrigatoriamente se o sourcePrompt foi consumido por todos os motores e onde houveram falhas ou perdas de intenção.
   * 
-  * CRITÉRIO DE APROVAÇÃO
-  * A auditoria somente será aprovada quando for comprovado que todos os motores da Nexora utilizam o `meta.sourcePrompt` como fonte ativa de decisão.
+  * Responder obrigatoriamente:
+  * 
+  * 1. O sourcePrompt foi apenas armazenado ou realmente utilizado?
+  * 2. Qual motor ignorou o sourcePrompt?
+  * 3. Qual motor utilizou apenas resumo?
+  * 4. Qual motor utilizou presets?
+  * 5. Qual motor utilizou fallback?
+  * 6. Qual motor utilizou template?
+  * 7. Qual motor realmente leu o sourcePrompt?
+  * 8. Em qual etapa as informações do prompt foram perdidas?
+  * 9. Existe alguma etapa onde o sourcePrompt deixa de ser utilizado?
+  * 10. O site final representa fielmente o prompt original?
+  * 
+  * IMPORTANTE:
+  * 
+  * Não escrever que "está funcionando" sem apresentar evidências.
+  * Para cada resposta, apresentar logs, arquivos, funções e provas técnicas.
+  * 
+  * Esta é uma AUDITORIA DE EXECUÇÃO, não uma implementação.
   */
 
 import { Button } from "@/components/ui/button";

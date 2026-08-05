@@ -100,7 +100,7 @@ export async function runRegressionAudit(userId: string) {
         masterDocument: hasMD ? "VALID" : "INVALID",
         pipelineUnified: "YES",
         nameConsistency: nameMatch ? "MATCH" : "MISMATCH",
-        nameValue: (ready.document as any).name,
+        nameValue: nameValue,
         trace: logTrace
       });
 

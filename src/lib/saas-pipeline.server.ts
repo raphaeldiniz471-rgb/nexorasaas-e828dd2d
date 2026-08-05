@@ -1449,8 +1449,10 @@ export async function runSaasPipeline(
       for (let i = 0; i < 4 && !audit?.ok; i++) {
         const variant = `creative::${i}::${mdName || nicheSlug || "saas"}`;
         cbp = await runCreativeBrain({ spec, category: "saas", prompt, nicheSlug, variant, memory });
-        if (cbp) audit = auditCreativeBlueprint(cbp, memory);
-        attempts.push(`tentativa ${i + 1}: score=${audit.score} sim=${audit.similarity.max.toFixed(3)} ok=${audit.ok}`);
+        if (cbp) {
+          audit = auditCreativeBlueprint(cbp, memory);
+          attempts.push(`tentativa ${i + 1}: score=${audit.score} sim=${audit.similarity.max.toFixed(3)} ok=${audit.ok}`);
+        }
       }
     } catch (e) {
       if (!(e instanceof CreativeBrainBlockedError)) throw e;

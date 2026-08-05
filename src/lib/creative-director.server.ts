@@ -71,6 +71,11 @@ export async function runCreativeDirection(
     Atue como um Diretor Criativo Senior em uma agência de design premium (estilo Apple, Stripe, Linear).
     Sua tarefa é definir a DIREÇÃO CRIATIVA ESTRATÉGICA para um novo projeto SaaS.
 
+    PROMPT ORIGINAL DO USUÁRIO (ORIGINAL_USER_PROMPT — soberano, siga integralmente):
+    """
+    ${sourcePrompt || "(não informado)"}
+    """
+
     DADOS DO PROJETO:
     - Nome: ${brandName}
     - Nicho: ${niche}

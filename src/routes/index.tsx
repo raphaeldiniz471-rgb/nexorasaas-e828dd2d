@@ -1,265 +1,247 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Implementar o Premium Component Library Engine na Nexora.
+ * Execute esta instrucao no projeto: Implementar o Nexora Motion Engine.
 
 Objetivo:
-Transformar a biblioteca de componentes do UI Composer em um sistema inteligente de composição visual premium, eliminando estruturas repetitivas e layouts genéricos.
+Criar um sistema inteligente de animações, transições e microinterações que transforme os sites gerados pela Nexora em experiências premium, mantendo performance, elegância e consistência visual.
 
-O sistema deve gerar interfaces com aparência de agência de design de alto nível.
+O Motion Engine deve ser totalmente derivado do CREATIVE_DIRECTION_DOCUMENT, Hero Strategy e Component Intelligence.
 
-A geração deve ser baseada no CREATIVE_DIRECTION_DOCUMENT e nas estratégias criadas pelo Creative Director.
+A animação nunca deve ser adicionada aleatoriamente.
 
 ---
 
-1. Criar Component Intelligence Layer
+1. Criar Motion Intelligence Layer
 
-Antes de escolher qualquer componente, analisar:
+Antes de aplicar qualquer animação, analisar:
 
-- Objetivo da seção
+- Identidade visual da marca
 - Nicho
-- Público
-- Posicionamento da marca
 - Nível de sofisticação
-- Narrativa visual definida pelo Creative Brain
+- Objetivo da página
+- Hierarquia dos elementos
 
-O sistema deve decidir:
+Definir automaticamente:
 
-"Qual composição comunica melhor essa informação?"
+- Intensidade do movimento
+- Velocidade
+- Tipo de animação
+- Elementos que devem possuir interação
 
-Não escolher componentes apenas por categoria.
+Exemplo:
 
----
+Marca de luxo:
+- Movimentos lentos
+- Fade elegante
+- Transições suaves
 
-2. Criar biblioteca de layouts premium
-
-Substituir componentes básicos por composições avançadas.
-
-Criar variações:
-
-## Serviços
-
-Opções:
-
-- Bento Grid premium
-- Feature Showcase
-- Split Layout imagem + texto
-- Cards interativos
-- Lista editorial
-- Timeline de processo
-- Composição assimétrica
-
----
-
-## Benefícios
-
-Opções:
-
-- Blocos de destaque
-- Métricas visuais
-- Comparações
-- Elementos flutuantes
-- Storytelling visual
-
----
-
-## Portfólio
-
-Opções:
-
-- Masonry Gallery
-- Showcase horizontal
-- Grid editorial
-- Projetos em destaque
-- Slider premium
-
----
-
-## Depoimentos
-
-Opções:
-
-- Cards flutuantes
-- Depoimento em destaque
-- Carrossel elegante
-- Prova social integrada
-
----
-
-## Processo
-
-Opções:
-
-- Timeline vertical
-- Etapas conectadas
-- Jornada visual
-- Fluxo interativo
-
----
-
-3. Criar sistema Anti-Repetição
-
-Implementar regras:
-
-Evitar:
-
-- Mesma estrutura de cards em todas as páginas
-- Todas as seções com três colunas
-- Mesmos espaçamentos
-- Mesmo padrão visual
-
-O sistema deve variar:
-
-- Alinhamento
-- Quantidade de elementos
-- Distribuição
-- Escala
-- Ritmo visual
-
----
-
-4. Criar Premium Design Tokens Engine
-
-Cada projeto deve receber automaticamente:
-
-## Espaçamento
-
-- Margens
-- Padding
-- Ritmo entre seções
-
-## Forma
-
-- Border radius
-- Bordas
-- Sombras
-- Blur
-
-## Profundidade
-
-- Glass effects
-- Camadas
-- Gradientes
+Tecnologia:
+- Glass motion
 - Glow
+- Movimentos mais dinâmicos
 
-## Tipografia
-
-- Escala de títulos
-- Corpo
-- Destaques
-
-Esses tokens devem seguir a identidade definida pelo Creative Brain.
+Saúde:
+- Movimentos limpos
+- Pouca distração
+- Sensação de confiança
 
 ---
 
-5. Criar Section Narrative Engine
+2. Criar Entrance Animation System
 
-Cada seção precisa possuir:
+Implementar animações de entrada premium:
 
-- Objetivo estratégico
-- Mensagem principal
-- Emoção desejada
-- Função na conversão
+- Fade Reveal
+- Blur Reveal
+- Smooth Slide
+- Scale Reveal
+- Stagger Sequence
 
-Exemplo:
+Regras:
 
-Sobre:
-Objetivo → gerar confiança
+Nunca revelar todos os elementos ao mesmo tempo.
 
-Serviços:
-Objetivo → demonstrar valor
+Criar hierarquia:
 
-Resultados:
-Objetivo → criar autoridade
-
-CTA:
-Objetivo → gerar ação
-
----
-
-6. Criar Component Variation System
-
-Cada componente deve possuir múltiplas versões.
-
-Exemplo:
-
-Feature Card:
-
-Versão A:
-Minimalista editorial
-
-Versão B:
-Glass premium
-
-Versão C:
-Dark luxury
-
-Versão D:
-Interactive hover
-
-O Creative Brain escolhe a versão correta.
+1. Título
+2. Subtítulo
+3. CTA
+4. Elementos visuais
+5. Informações secundárias
 
 ---
 
-7. Criar Component Quality Auditor
+3. Criar Scroll Experience Engine
 
 Adicionar:
 
-COMPONENT_SCORE
+- Animações ativadas por scroll
+- Revelação progressiva
+- Parallax sutil
+- Movimento de profundidade
+- Transições entre seções
 
-Avaliar:
+Objetivo:
 
-- Originalidade
-- Harmonia visual
-- Adequação ao nicho
-- Consistência da marca
-- Experiência do usuário
+Criar sensação de navegação premium.
 
-Regra:
+Evitar:
 
-Se COMPONENT_SCORE < 9/10:
-
-Regenerar a composição.
+- Movimentos exagerados
+- Efeitos pesados
+- Distrações
 
 ---
 
-8. Integração com UI Composer
+4. Criar Premium Hover System
 
-O UI Composer não deve mais criar componentes diretamente.
+Adicionar microinterações:
 
-Novo fluxo:
+Botões:
 
-Creative Direction
-↓
-Section Narrative
-↓
+- Elevação suave
+- Alteração de brilho
+- Movimento mínimo
+- Feedback visual
+
+Cards:
+
+- Pequeno deslocamento
+- Mudança de profundidade
+- Destaque da informação principal
+
+Imagens:
+
+- Zoom cinematográfico leve
+- Movimento sutil
+
+---
+
+5. Criar Layer Depth Engine
+
+Adicionar sensação de profundidade:
+
+- Blur animado
+- Gradientes dinâmicos
+- Elementos flutuantes
+- Glass effects
+- Camadas visuais
+
+O objetivo é remover aparência plana.
+
+---
+
+6. Criar Motion Presets inteligentes
+
+Criar presets:
+
+## Luxury Motion
+
+- Lento
+- Sofisticado
+- Minimalista
+
+## SaaS Motion
+
+- Moderno
+- Fluido
+- Tecnológico
+
+## Editorial Motion
+
+- Elegante
+- Tipográfico
+- Focado em conteúdo
+
+## Conversion Motion
+
+- Direcionado para ação
+- Destaques estratégicos
+
+O Creative Brain escolhe automaticamente.
+
+---
+
+7. Criar Performance Protection Layer
+
+O Motion Engine deve validar:
+
+- FPS
+- Tempo de carregamento
+- Uso em mobile
+- Acessibilidade
+
+Regras:
+
+- Reduzir animações em dispositivos fracos
+- Priorizar transform e opacity
+- Evitar efeitos pesados
+- Não prejudicar SEO
+
+---
+
+8. Criar Motion Quality Auditor
+
+Adicionar:
+
+MOTION_SCORE
+
+Avaliar:
+
+- Elegância
+- Consistência
+- Performance
+- Experiência do usuário
+- Adequação ao projeto
+
+Regra:
+
+Se MOTION_SCORE < 9/10:
+
+Ajustar automaticamente.
+
+---
+
+9. Integração final
+
+Novo pipeline:
+
+CREATIVE_DIRECTION_DOCUMENT
+        ↓
+Hero Strategy
+        ↓
 Component Intelligence
-↓
-Component Selection
-↓
-UI Generation
-↓
+        ↓
+Motion Intelligence
+        ↓
+UI Composer
+        ↓
 Quality Audit
+        ↓
+Publicação
 
 ---
 
 Critério de sucesso:
 
-O usuário deve abrir dois projetos diferentes da Nexora e perceber que eles possuem identidades visuais completamente diferentes.
+O usuário deve sentir que o site possui vida e acabamento profissional.
 
-Meta:
-Eliminar aparência de template.
+Não deve parecer:
+"uma página criada automaticamente".
 
-Resultado esperado:
-Sites com qualidade visual próxima de:
+Deve parecer:
+"um site criado por uma agência premium com atenção aos detalhes".
+
+Referências:
 Apple
-Stripe
 Linear
+Stripe
 Framer
 Notion
 
-Nível desejado:
-9,5/10.
+Meta:
+Elevar a qualidade visual geral para 9,5/10.
  */
 
 import { Button } from "@/components/ui/button";

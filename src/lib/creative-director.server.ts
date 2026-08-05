@@ -50,6 +50,7 @@ export type CreativeDirectionDocument = {
     effects: { glow: boolean; glass: boolean; depth: string };
   };
   animation_direction: string;
+  motion_score: number;
   conversion_strategy: string;
 };
 

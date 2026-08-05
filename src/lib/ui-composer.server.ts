@@ -21,6 +21,8 @@ import { runHeroIntelligence, type HeroStrategy } from "./ui/hero-intelligence.s
 import { auditHeroQuality } from "./ui/hero-quality-auditor.server";
 import { runComponentIntelligence, type ComponentStrategy } from "./ui/component-intelligence.server";
 import { auditComponentQuality } from "./ui/component-quality-auditor.server";
+import { runMotionIntelligence, type MotionStrategy } from "./ui/motion-intelligence.server";
+import { auditMotionQuality } from "./ui/motion-quality-auditor.server";
 import {
   getActiveCreativeBlueprint, setActiveCreativeBlueprint, getCreativeBlueprintFromSpec,
   activeLandingOrder, activeHeroCopy,

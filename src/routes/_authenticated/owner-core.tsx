@@ -1249,7 +1249,7 @@ function BackupsTab() {
 
 function AppDownloadTab() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const installUrl = typeof window !== "undefined" ? `${window.location.origin}/_authenticated/owner-core` : "";
+  const installUrl = typeof window !== "undefined" ? `${window.location.origin}/install` : "";
   
   useEffect(() => {
     const handler = (e: any) => {

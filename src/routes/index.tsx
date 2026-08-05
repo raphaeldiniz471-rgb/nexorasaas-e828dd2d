@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Defina uma nova senha forte para continuar. esse aviso tem que parar de aparecer quando eu entro na conta do dono
+ * Execute esta instrucao no projeto: Faça 1 aplicativo só para o acesso do dono e meda o link para baixar o nome deve ser backend nexora
  */
 
 

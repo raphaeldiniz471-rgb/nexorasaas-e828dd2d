@@ -1,14 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: EXECUTAR UMA AUDITORIA FORENSE DA "GALERIA" DOS PROJETOS INSTITUCIONAIS
+ * Execute esta instrucao no projeto: Faça UMA AUDITORIA FORENSE DA "GALERIA" DOS PROJETOS INSTITUCIONAIS
  * 
  * Objetivo:
+ * 
  * Verificar por que os sites institucionais gerados pela Nexora ainda possuem uma seção "Galeria", mesmo após a decisão arquitetural de eliminá-la.
  * 
  * A auditoria deve analisar exclusivamente os projetos institucionais (landing pages e sites de apresentação).
  * 
  * Verificar:
+ * 
  * • Qual componente cria a seção "Galeria".
  * • Qual arquivo injeta essa seção.
  * • Qual motor adiciona essa seção ao projeto.
@@ -23,6 +25,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
  * Gerar um novo site institucional de teste e registrar todas as seções criadas na ordem em que aparecem.
  * 
  * Caso a seção "Galeria" exista, informar:
+ * 
  * - Arquivo responsável
  * - Linha aproximada
  * - Função responsável
@@ -33,12 +36,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
  * Verificar também se existe alguma regra que adiciona automaticamente uma galeria quando há múltiplas imagens disponíveis.
  * 
  * Ao final, responder obrigatoriamente:
+ * 
  * - Por que a seção "Galeria" ainda aparece?
  * - Qual é a causa raiz?
  * - Quais arquivos ainda participam dessa geração?
  * - A remoção foi realmente aplicada aos sites institucionais ou apenas parcialmente?
  * 
  * IMPORTANTE:
+ * 
  * Esta auditoria é apenas para investigar a origem da seção "Galeria" nos sites institucionais. Não modificar código, não corrigir automaticamente e não implementar melhorias durante a auditoria. Apenas apresentar evidências técnicas da origem do problema.
  */
 

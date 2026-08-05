@@ -640,6 +640,8 @@ function dashboardFromContext(
  * "cara de template" mesmo com entrevistas completamente diferentes.
  */
 export type LandingBrief = {
+  /** ORIGINAL_USER_PROMPT — prompt integral do usuário. */
+  sourcePrompt: string;
   name: string; slogan: string; goal: string; problem: string;
   audience: string; description: string; modules: string[];
   automations: string[]; ai: string[]; integrations: string[];

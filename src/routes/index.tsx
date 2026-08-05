@@ -1,156 +1,49 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: EXECUTAR UMA AUDITORIA VISUAL REAL COMPLETA
+ * Execute esta instrucao no projeto: Melhorar a composição visual dos projetos gerados.
  * 
- * Esta solicitação NÃO é para implementar um novo sistema, criar novas funcionalidades ou modificar a arquitetura da Nexora.
+ * Não utilizar uma seção isolada chamada "Galeria" com várias imagens agrupadas.
  * 
- * O objetivo é EXCLUSIVAMENTE EXECUTAR uma auditoria completa utilizando todas as funcionalidades que já existem na plataforma.
+ * Em vez disso, distribuir as imagens naturalmente ao longo de toda a página, integrando-as ao conteúdo de cada seção.
  * 
- * A auditoria deve validar, através de testes práticos e projetos reais, se a Nexora realmente entrega o nível de qualidade esperado.
+ * Regras:
  * 
- * =================================================================
+ * - Cada seção importante deve possuir sua própria imagem relacionada ao conteúdo apresentado.
+ * - As imagens devem reforçar visualmente a narrativa da página.
+ * - Evitar concentrar todas as imagens em um único bloco.
+ * - Utilizar diferentes tamanhos e proporções de imagens para criar ritmo visual.
+ * - Alternar entre imagens à esquerda, à direita, em destaque e em composição assimétrica.
+ * - Algumas seções podem utilizar imagens em tela cheia, outras imagens menores ou composições em mosaico (Bento Grid), quando fizer sentido.
+ * - Utilizar imagens reais, premium e altamente relacionadas ao nicho do projeto.
+ * - Evitar aparência de banco de imagens genérico.
  * 
- * OBJETIVO DA AUDITORIA
+ * Exemplos:
  * 
- * Executar uma auditoria prática para verificar:
+ * Hero:
+ * Imagem principal de grande impacto.
  * 
- * • Se o Creative Brain está funcionando corretamente.
- * • Se o Hero Cinematográfico está gerando impacto visual.
- * • Se o Premium Component Library está evitando templates.
- * • Se o Motion Engine está funcionando.
- * • Se o Global Quality Auditor está avaliando corretamente.
- * • Se os projetos realmente possuem aparência de agência premium.
+ * Sobre:
+ * Imagem mostrando a empresa, equipe ou ambiente.
  * 
- * Esta auditoria deve analisar o RESULTADO FINAL dos projetos, e não apenas os processos internos.
+ * Serviços:
+ * Cada serviço pode possuir uma imagem própria ou uma composição visual relacionada.
  * 
- * =================================================================
+ * Processo:
+ * Adicionar imagens ilustrando cada etapa do processo.
  * 
- * GERAÇÃO DOS PROJETOS PARA AUDITORIA
+ * Projetos ou Portfólio:
+ * Integrar imagens entre os textos, ocupando diferentes posições da página, sem criar uma seção de galeria tradicional.
  * 
- * Gerar 100 projetos completos utilizando exatamente o pipeline atual da Nexora.
+ * Depoimentos:
+ * Adicionar fotos dos clientes, do ambiente ou dos resultados obtidos.
  * 
- * Não alterar nenhum motor.
+ * CTA Final:
+ * Utilizar uma imagem de apoio que fortaleça a chamada para ação.
  * 
- * Não modificar nenhuma regra.
+ * Objetivo:
  * 
- * Não implementar nenhuma melhoria durante a auditoria.
- * 
- * Apenas utilizar a versão atual da plataforma.
- * 
- * Distribuição:
- * 
- * • 20 Barbearias
- * • 20 Clínicas Estéticas
- * • 20 Restaurantes
- * • 20 SaaS
- * • 20 E-commerces
- * 
- * =================================================================
- * 
- * PUBLICAÇÃO DOS PROJETOS
- * 
- * Após gerar cada projeto:
- * 
- * Publicar automaticamente.
- * 
- * Registrar:
- * 
- * • Nome do projeto
- * • Categoria
- * • Status
- * • URL de Preview
- * • URL Pública (quando disponível)
- * 
- * Todos os links devem aparecer no relatório final da auditoria para acesso e inspeção.
- * 
- * =================================================================
- * 
- * VALIDAÇÃO VISUAL
- * 
- * Após publicar os projetos:
- * 
- * Executar uma análise crítica em cada projeto.
- * 
- * Responder para cada um:
- * 
- * • Parece um site feito por uma agência premium?
- * • Parece um template?
- * • O Hero chama atenção?
- * • O layout é original?
- * • A identidade visual é própria?
- * • Os componentes são variados?
- * • O conteúdo é específico do nicho?
- * • O CTA convence?
- * • O site transmite confiança?
- * • As animações agregam valor?
- * • O mobile mantém qualidade?
- * 
- * Todas as respostas devem possuir justificativa técnica.
- * 
- * =================================================================
- * 
- * ANÁLISE DE REPETIÇÃO
- * 
- * Comparar automaticamente os 100 projetos.
- * 
- * Verificar:
- * 
- * • Heroes repetidos
- * • Layouts repetidos
- * • Componentes repetidos
- * • Estruturas semelhantes
- * • Paletas muito parecidas
- * • Tipografia semelhante
- * • Narrativa semelhante
- * 
- * Apontar exatamente quais projetos possuem semelhanças.
- * 
- * =================================================================
- * 
- * RELATÓRIO FINAL DA AUDITORIA
- * 
- * Gerar o documento:
- * 
- * NEXORA VISUAL AUDIT REPORT
- * 
- * O relatório deve conter:
- * 
- * • Quantidade de projetos gerados
- * • Quantidade de projetos publicados
- * • URLs dos projetos publicados
- * • Média das notas
- * • Média por categoria
- * • Ranking dos melhores projetos
- * • Ranking dos piores projetos
- * • Principais falhas encontradas
- * • Principais acertos encontrados
- * • Componentes mais repetidos
- * • Motores que apresentaram melhor desempenho
- * • Motores que precisam de evolução
- * 
- * =================================================================
- * 
- * CRITÉRIOS DE APROVAÇÃO
- * 
- * A auditoria somente será considerada aprovada se:
- * 
- * • Média Geral ≥ 9,2
- * • Pelo menos 90% dos projetos tiverem nota ≥ 9,0
- * • Menos de 5% apresentarem aparência de template
- * • Os links publicados estiverem funcionando
- * • Não existirem erros críticos de renderização
- * • A diversidade visual for alta
- * 
- * Caso qualquer critério não seja atingido:
- * 
- * NÃO corrigir automaticamente.
- * 
- * Apenas registrar detalhadamente todas as falhas encontradas e indicar exatamente quais motores precisam ser melhorados para uma nova rodada de auditoria.
- * 
- * IMPORTANTE:
- * 
- * Esta solicitação é exclusivamente para EXECUTAR UMA AUDITORIA COMPLETA da versão atual da Nexora. Não implementar novas funcionalidades, não alterar código e não modificar o comportamento da plataforma durante a auditoria.
+ * Criar uma experiência semelhante aos sites premium modernos, onde as imagens fazem parte da narrativa visual e conduzem o usuário durante toda a navegação, eliminando a aparência de uma seção de galeria isolada.
  */
 
 import { Button } from "@/components/ui/button";

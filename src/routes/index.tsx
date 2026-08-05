@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Tem que ser um Web aplicativo do painel de dono aonde eu controlo a nexora
+ * Execute esta instrucao no projeto: Me passa o link para eu instalar
  */
 
 

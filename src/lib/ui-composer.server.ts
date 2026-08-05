@@ -806,11 +806,26 @@ function landingFromIntent(
     return s;
   });
 
-  // Imagem do miolo em UMA seção de solução (ritmo visual, sem empilhar).
-  const midIdx = body.findIndex((s: Section) => ["features", "how-it-works", "benefits"].includes((s as { kind: string }).kind));
-  if (midIdx >= 0 && images.features) {
-    (body[midIdx] as unknown as { props: Record<string, unknown> }).props.image = images.features;
-  }
+  // DISTRIBUIÇÃO NATURAL DE IMAGENS (Ritmo Narrativo)
+  // Em vez de uma seção de galeria, distribuímos as imagens do nicho
+  // ao longo das seções principais para criar uma narrativa visual fluida.
+  const sectionsToImage = body.filter((s: Section) => 
+    ["features", "how-it-works", "benefits", "about", "servicos"].includes((s as { kind: string }).kind)
+  );
+
+  // Imagens disponíveis (exceto hero)
+  const availableImages = [images.benefits, images.features, images.about].filter(Boolean);
+  
+  sectionsToImage.forEach((s: Section, i: number) => {
+    const img = availableImages[i % availableImages.length];
+    if (img) {
+      (s as unknown as { props: Record<string, unknown> }).props.image = img;
+      // Alternar alinhamento para ritmo visual se a arquitetura permitir
+      if (!((s as unknown as { props: Record<string, unknown> }).props.imageAlignment)) {
+        (s as unknown as { props: Record<string, unknown> }).props.imageAlignment = i % 2 === 0 ? "right" : "left";
+      }
+    }
+  });
 
   // Contrato MARKETING (R24): se o briefing não gerou evidência para um papel
   // obrigatório, ele é criado com justificativa de contrato — nunca com copy

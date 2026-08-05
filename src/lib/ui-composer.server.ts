@@ -22,6 +22,7 @@ import {
   activeLandingOrder, activeHeroCopy,
 } from "./creative-blueprint";
 import { applyCreativeDesign } from "./creative-design-bridge";
+import type { CreativeDirectionDocument } from "./creative-director.server";
 
 /**
  * Erro lançado quando o UI Composer tenta tomar uma decisão criativa
@@ -57,7 +58,7 @@ function resolveArch(
 }
 
 
-type Section = NonNullable<BlueprintPage["sections"]>[number];
+type Section = { kind: string; title?: string; data?: string; props?: Record<string, unknown> };
 
 /** Bloqueio duro: UI sem fonte oficial (FrontendManifest / entidades reais). */
 /**
@@ -692,14 +693,24 @@ function landingFromIntent(
   }));
 
 
-  const toSection = (b: UiBlock, zone: string): Section => ({
-    kind: b.kind, title: b.title,
-    props: {
-      zone, why: b.why, evidence: b.evidence,
-      ...(b.items?.length ? { items: b.items } : {}),
-      ...(b.props ?? {}),
-    },
-  } as unknown as Section);
+  const activeCreative = getActiveCreativeBlueprint();
+  const direction = (activeCreative as any)?.creativeDirection as CreativeDirectionDocument | undefined;
+
+  const toSection = (b: UiBlock, zone: string): Section => {
+    // Evolução: Propósito estratégico da seção via Creative Director
+    const purpose = direction?.section_purpose[b.kind.toLowerCase()] || b.why;
+    
+    return {
+      kind: b.kind, title: b.title,
+      props: {
+        zone, why: purpose, evidence: b.evidence,
+        ...(b.items?.length ? { items: b.items } : {}),
+        ...(b.props ?? {}),
+        // Injeção de Direção de Imagem se disponível
+        ...(direction?.image_direction ? { imageDirection: direction.image_direction } : {})
+      }
+    };
+  };
 
   // EXECUTOR PURO — com Creative Blueprint ativo, os blocos, a ordem das
   // seções e a copy do hero vêm CONGELADOS do Creative Brain.
@@ -1272,8 +1283,22 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     ?? activeCreative?.projectSeed
     ?? `${cat}|${spec.intention?.business ?? ""}|${spec.intention?.goal ?? ""}|${entities.join(",")}`;
   const landingBrief = landingBriefFromMaster(spec);
+  // Evolução: Injeção de Direção Criativa no Intent
+  const direction = (activeCreative as any)?.creativeDirection as CreativeDirectionDocument | undefined;
+  
   // Documento Mestre = fonte da UI (landing, auth, CRUD, microcopy).
   const projectIntent = buildProjectIntent(spec);
+  
+  if (projectIntent && direction) {
+    // Aplicar regras de Layout Strategy do Creative Director
+    if (direction.layout_strategy.bento_layouts) {
+      (projectIntent as any).layoutStrategy = "bento";
+    }
+    if (direction.layout_strategy.asymmetric_elements) {
+      (projectIntent as any).asymmetric = true;
+    }
+  }
+
   const socialProofSeed = `${niche?.slug ?? cat}|${(spec.intention?.goal ?? "").slice(0, 80)}|${(spec.intention?.summary ?? "").slice(0, 80)}|${entities.slice(0, 3).join(",")}|${variantNonce}`;
   const enriched = pages.map((p) =>
     (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed, frontendDashboard, spec.modules, landingBrief, projectIntent) },

@@ -29,6 +29,8 @@ import type { RoleExperienceManifest } from "./role-experience-engine.server";
 import type { CreativeMemoryEntry } from "./creative-memory.server";
 import { creativeSimilarity } from "./creative-memory.server";
 import { creativeFingerprint } from "./creative-blueprint";
+import { runCreativeDirection } from "./creative-director.server";
+import { extractMasterDocument } from "./master-document-accessors";
 
 export class CreativeBrainBlockedError extends Error {
   readonly code = "CREATIVE_BRAIN_BLOCKED";
@@ -71,11 +73,18 @@ const MAX_SALT = 12;
  * já criado no mesmo nicho, o cérebro re-decide com um sal determinístico
  * até encontrar um vetor criativo próprio (nunca aleatório).
  */
-export function runCreativeBrain(input: CreativeBrainInput): CreativeBlueprint {
+export async function runCreativeBrain(input: CreativeBrainInput): Promise<CreativeBlueprint> {
   let best: CreativeBlueprint | null = null;
   let bestSim = 1;
   for (let salt = 0; salt < MAX_SALT; salt++) {
-    const bp = composeCreativeBlueprint(input, salt);
+    let bp = composeCreativeBlueprint(input, salt);
+    
+    // Novo fluxo: Direção Criativa Estratégica
+    const md = extractMasterDocument(input.spec);
+    if (md) {
+      bp = await runCreativeDirection(bp, md, input.nicheSlug || "SaaS");
+    }
+
     const sim = (input.memory ?? []).reduce(
       (m, e) => Math.max(m, creativeSimilarity(creativeFingerprint(bp), e.fingerprint)), 0);
     if (sim < bestSim) { best = bp; bestSim = sim; }

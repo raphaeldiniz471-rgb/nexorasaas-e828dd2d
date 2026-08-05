@@ -1,30 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: RESTAURAÇÃO DA HOMEPAGE DA NEXORA (SEM PERDER AS ATUALIZAÇÕES DO SISTEMA)
+ * Execute esta instrucao no projeto: Implementar uma evolução completa do Creative Brain da Nexora.
  * 
- * Quero restaurar a Homepage da Nexora para o mesmo design premium que existia antes das auditorias e das alterações de soberania técnica, porém mantendo 100% de todas as evoluções do sistema, do Criador de Projetos e da arquitetura interna.
+ * Objetivo:
+ * Transformar o Creative Brain de um gerador estrutural de páginas em um Diretor Criativo de IA capaz de definir uma direção visual única antes da geração do projeto.
  * 
- * Objetivo
- * Não quero voltar o projeto inteiro para uma versão antiga.
- * Quero apenas recuperar a experiência visual da Homepage.
- * O sistema interno deve permanecer exatamente como está hoje.
+ * A geração não deve mais iniciar criando componentes diretamente.
  * 
- * Regras obrigatórias
- * NÃO fazer rollback do projeto.
- * NÃO perder nenhuma funcionalidade nova.
- * NÃO alterar o Criador de Projetos.
- * NÃO alterar os cérebros nativos.
- * NÃO alterar o Documento Mestre.
- * NÃO alterar o pipeline de geração.
- * NÃO alterar banco de dados.
- * NÃO alterar autenticação.
- * NÃO alterar Preview.
- * NÃO alterar Publish.
- * NÃO alterar Renderer.
- * NÃO alterar o Builder.
+ * Novo fluxo obrigatório:
+ * 1. Análise estratégica do projeto
+ * 2. Criar camada Brand Intelligence
+ * 3. Criar Design Narrative
+ * 4. Criar Layout Strategy
+ * 5. Criar Image Direction
+ * 6. Criar regras de diferenciação
+ * 7. Saída obrigatória: CREATIVE_DIRECTION_DOCUMENT
  * 
- * Apenas restaurar a Homepage.
+ * O UI Composer deve consumir esse documento como única fonte para gerar a interface.
  */
 
 import { Button } from "@/components/ui/button";

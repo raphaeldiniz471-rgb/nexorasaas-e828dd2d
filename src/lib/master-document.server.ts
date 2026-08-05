@@ -233,7 +233,7 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
     integrations,
     features: { modules: arr(a.modules), custom: s(a.customModules) },
     rules: { automations: arr(a.automations), ai: arr(a.aiFeatures) },
-    meta: { createdBy: "wizard", sourceVersion: 1 },
+    meta: { createdBy: "wizard", sourceVersion: 1, sourcePrompt: s(a.sourcePrompt) },
   };
   // Parser Universal: converte 100% dos campos do Wizard em StructuredFields.
   try {

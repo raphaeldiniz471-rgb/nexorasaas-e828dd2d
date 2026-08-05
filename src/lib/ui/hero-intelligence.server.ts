@@ -3,7 +3,7 @@
  * 
  * Define a estratégia visual e o conceito do Hero baseado no Creative Direction Document.
  */
-import type { CreativeDirectionDocument } from "./creative-director.server";
+import type { CreativeDirectionDocument } from "../creative-director.server";
 
 export type HeroConcept = "cinematic" | "editorial" | "product" | "conversion";
 

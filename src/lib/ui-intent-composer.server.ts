@@ -372,7 +372,7 @@ export function crudLayoutFor(entity: string, i?: ProjectIntent | null): { layou
   if (/im[óo]ve|entrega|rota|unidade|filial|endere[çc]o|local/.test(e))
     return { layout: "map", why: "entidade tem dimensão geográfica" };
   if (/produto|card[áa]pio|prato|servi[çc]o|pe[çc]a|item|cat[áa]logo|foto/.test(e))
-    return { layout: "cards", why: "entidade é vitrine/catálogo visual - usando layout de cartões em vez de galeria" };
+    return { layout: "cards", why: "entidade é vitrine/catálogo visual — distribuição natural integrada ao conteúdo" };
   if (/prontu[áa]rio|hist[óo]ric|evolu|vacina|log|auditor|manuten/.test(e))
     return { layout: "timeline", why: "entidade é cronológica e acumulativa" };
   if (/matr[íi]cula|contrato|cadastro|onboarding|admiss|inscri/.test(e))

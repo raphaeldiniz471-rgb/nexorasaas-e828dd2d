@@ -35,7 +35,8 @@ describe("project-intent-classifier — classificador único", () => {
   });
 
   it("blueprint-resolver consome o classificador único", () => {
-    expect(detectCategory("aplicativo de academia")).toBe("app");
+    // "app" de negócio é tratado como SaaS system-first pelo classificador único.
+    expect(detectCategory("aplicativo de academia")).toBe("saas");
     expect(detectCategory("plataforma onde vendedores vendem produtos")).toBe("marketplace");
     expect(detectCategory("site institucional")).toBe("web");
     expect(detectCategory("SaaS de barbearia")).toBe("saas");

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: O link para instalar está bugado deve ser para instalar no celular e deve ser com o mesmo domínio mynexora.org
+ * Execute esta instrucao no projeto: Quando eu aperto em instalar n está instalando corrigi e me passa o link novamente
  */
 
 

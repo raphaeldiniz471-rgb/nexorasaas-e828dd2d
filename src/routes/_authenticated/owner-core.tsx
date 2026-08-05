@@ -1250,6 +1250,18 @@ function BackupsTab() {
 function AppDownloadTab() {
   const installUrl = "https://mynexora.org/install";
   
+  const handleInstall = () => {
+    // Simulação de trigger de instalação PWA ou redirecionamento para manifest
+    // Como estamos em ambiente web, garantimos que o link abra corretamente
+    const link = document.createElement('a');
+    link.href = installUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+  
   return (
     <Panel title="Backend Nexora" subtitle="Instalação do Aplicativo do Proprietário" icon={HardDriveDownload}>
       <Card className="p-8 bg-black/60 border-white/5 text-center flex flex-col items-center gap-6">
@@ -1279,9 +1291,13 @@ function AppDownloadTab() {
             </Button>
           </div>
           
-          <Button variant="outline" className="gap-2 border-cyan-400/30 text-cyan-400 hover:bg-cyan-400/10" onClick={() => window.open(installUrl, '_blank')}>
-            <Rocket className="h-4 w-4" />
-            Abrir Página de Instalação
+          <Button 
+            variant="default" 
+            className="gap-2 bg-gradient-to-r from-cyan-600 to-violet-600 hover:from-cyan-500 hover:to-violet-500 text-white font-bold py-6 shadow-lg shadow-cyan-500/20" 
+            onClick={handleInstall}
+          >
+            <Rocket className="h-5 w-5" />
+            INSTALAR AGORA NO CELULAR
           </Button>
         </div>
         <div className="text-[10px] uppercase tracking-widest text-slate-600">

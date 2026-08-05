@@ -67,6 +67,7 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
       dashboards?: Array<string | { name?: string; role?: string }>;
       landing?: { enabled?: boolean; elements?: string[] };
       branding?: { styles?: string[]; palette?: string; typography?: string };
+      meta?: { sourcePrompt?: string | null };
     };
     entities?: Array<{ name: string }>;
     frontend?: { dashboards?: Array<{ widgets?: Array<{ kind: string; label?: string }> }> };

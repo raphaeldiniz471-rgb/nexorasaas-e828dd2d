@@ -693,6 +693,7 @@ function landingFromIntent(
   }));
 
 
+  const activeCreative = getActiveCreativeBlueprint();
   const direction = (activeCreative as any)?.creativeDirection as CreativeDirectionDocument | undefined;
 
   const toSection = (b: UiBlock, zone: string): Section => {
@@ -710,8 +711,6 @@ function landingFromIntent(
       }
     };
   };
-    },
-  } as unknown as Section);
 
   // EXECUTOR PURO — com Creative Blueprint ativo, os blocos, a ordem das
   // seções e a copy do hero vêm CONGELADOS do Creative Brain.

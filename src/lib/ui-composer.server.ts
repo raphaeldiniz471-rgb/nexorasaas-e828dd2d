@@ -1013,6 +1013,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     // ARCHITECTURE DECISION ENGINE — a narrativa, o conjunto de seções, o
     // hero, a navegação e o estilo dos componentes nascem da ARQUITETURA
     // decidida para este projeto (nunca de um layout padrão).
+    const prompt = brief?.sourcePrompt?.toLowerCase() || "";
     const { arch, tokens } = resolveArch("landing.legacy.architecture", () => ({
       arch: decideArchitecture({
         niche: niche?.slug, label: nicheLabel || niche?.label, entities,
@@ -1021,6 +1022,12 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       }).arch,
       seed: `${seed}|${brief?.name ?? ""}|${nicheLabel ?? ""}`,
     }));
+
+    // SOBERANIA DO PROMPT: Ajuste forçado de grid baseado em termos literais do usuário
+    if (prompt.includes("bento")) arch.grid = "bento";
+    else if (prompt.includes("assimétrico") || prompt.includes("asymmetric")) arch.grid = "asymmetric";
+    else if (prompt.includes("minimal")) arch.grid = "single";
+
 
 
     heroProps.variant = `${arch.hero}|${arch.id}|${heroHeadline}|${seed}`;

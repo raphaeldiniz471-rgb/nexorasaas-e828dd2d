@@ -47,16 +47,23 @@ export function runMotionIntelligence(
 ): MotionStrategy {
   const personality = direction.brand_identity.personality.toLowerCase();
   const sophistication = direction.brand_identity.sophistication_level.toLowerCase();
+  const prompt = (direction.source_prompt || "").toLowerCase();
   
   // 1. Definir Preset Base
   let preset: MotionPreset = "saas";
-  if (sophistication === "high" || personality.includes("luxury") || personality.includes("premium")) {
+  
+  // SOBERANIA DO PROMPT: Nuances de animação e velocidade
+  const isLuxuryPrompt = prompt.includes("sofisticado") || prompt.includes("luxury") || prompt.includes("premium");
+  const isEditorialPrompt = prompt.includes("editorial") || prompt.includes("suave") || prompt.includes("negative space");
+
+  if (isLuxuryPrompt || sophistication === "high" || personality.includes("luxury") || personality.includes("premium")) {
     preset = "luxury";
-  } else if (direction.typography_system.editorial_feel) {
+  } else if (isEditorialPrompt || direction.typography_system.editorial_feel) {
     preset = "editorial";
-  } else if (direction.conversion_strategy.includes("action")) {
+  } else if (direction.conversion_strategy.includes("action") || prompt.includes("ação") || prompt.includes("rápido")) {
     preset = "conversion";
   }
+
 
   // 2. Mapear estratégias por preset
   const presets: Record<MotionPreset, MotionStrategy> = {

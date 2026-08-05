@@ -21,17 +21,23 @@ export type HeroStrategy = {
 export function runHeroIntelligence(direction: CreativeDirectionDocument): HeroStrategy {
   const personality = direction.brand_identity.personality.toLowerCase();
   const designStyle = direction.brand_identity.design_style.toLowerCase();
+  const prompt = (direction.source_prompt || "").toLowerCase();
   
   // 1. Definir Conceito Principal
   let concept: HeroConcept = "product"; // Default para SaaS
   
-  if (personality.includes("premium") || personality.includes("luxo") || direction.brand_identity.sophistication_level === "high") {
+  // SOBERANIA DO PROMPT: Consulta direta a termos literais do usuário
+  const isPremiumPrompt = prompt.includes("cinematográfico") || prompt.includes("sophisticated") || prompt.includes("sofisticado") || prompt.includes("premium");
+  const isEditorialPrompt = prompt.includes("editorial") || prompt.includes("revista") || prompt.includes("negativo");
+
+  if (isPremiumPrompt || personality.includes("premium") || personality.includes("luxo") || direction.brand_identity.sophistication_level === "high") {
     concept = "cinematic";
-  } else if (designStyle.includes("editorial") || direction.typography_system.editorial_feel) {
+  } else if (isEditorialPrompt || designStyle.includes("editorial") || direction.typography_system.editorial_feel) {
     concept = "editorial";
   } else if (direction.conversion_strategy.includes("venda") || direction.conversion_strategy.includes("direta")) {
     concept = "conversion";
   }
+
 
   // 2. Definir Estratégia de Camadas e Composição
   const strategies: Record<HeroConcept, HeroStrategy> = {

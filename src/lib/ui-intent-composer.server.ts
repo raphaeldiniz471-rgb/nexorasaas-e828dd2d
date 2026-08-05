@@ -369,23 +369,35 @@ export type CrudLayout =
 export function crudLayoutFor(entity: string, i?: ProjectIntent | null): { layout: CrudLayout; why: string } {
   const v = `${entity} ${(i?.modules ?? []).join(" ")}`.toLowerCase();
   const e = entity.toLowerCase();
-  if (/agend|consulta|reserva|sess[aã]o|aula|visita|hor[áa]rio|evento|checkin/.test(e))
+  const prompt = (i?.sourcePrompt ?? "").toLowerCase();
+
+  // SOBERANIA DO PROMPT: Decisão direta baseada em termos literais do usuário
+  if (prompt.includes("calendário") || prompt.includes("agenda") || /agend|consulta|reserva|sess[aã]o|aula|visita|hor[áa]rio|evento|checkin/.test(e))
     return { layout: "agenda", why: "entidade é temporal: agendamento/ocupação por horário" };
-  if (/lead|neg[óo]cio|oportunidade|proposta|pipeline|pedido|ordem|ticket|processo|etapa/.test(e))
+  
+  if (prompt.includes("funil") || prompt.includes("quadro") || prompt.includes("pipeline") || /lead|neg[óo]cio|oportunidade|proposta|pipeline|pedido|ordem|ticket|processo|etapa/.test(e))
     return { layout: "board", why: "entidade avança por estágios — quadro é a leitura natural" };
-  if (/im[óo]ve|entrega|rota|unidade|filial|endere[çc]o|local/.test(e))
+  
+  if (prompt.includes("mapa") || prompt.includes("geográfico") || /im[óo]ve|entrega|rota|unidade|filial|endere[çc]o|local/.test(e))
     return { layout: "map", why: "entidade tem dimensão geográfica" };
-  if (/produto|card[áa]pio|prato|servi[çc]o|pe[çc]a|item|cat[áa]logo|foto/.test(e))
+  
+  if (prompt.includes("catálogo") || prompt.includes("vitrine") || /produto|card[áa]pio|prato|servi[çc]o|pe[çc]a|item|cat[áa]logo|foto/.test(e))
     return { layout: "cards", why: "entidade é vitrine/catálogo visual — distribuição natural integrada ao conteúdo" };
-  if (/prontu[áa]rio|hist[óo]ric|evolu|vacina|log|auditor|manuten/.test(e))
+  
+  if (prompt.includes("histórico") || prompt.includes("linha do tempo") || /prontu[áa]rio|hist[óo]ric|evolu|vacina|log|auditor|manuten/.test(e))
     return { layout: "timeline", why: "entidade é cronológica e acumulativa" };
-  if (/matr[íi]cula|contrato|cadastro|onboarding|admiss|inscri/.test(e))
+  
+  if (prompt.includes("passo a passo") || prompt.includes("etapas") || /matr[íi]cula|contrato|cadastro|onboarding|admiss|inscri/.test(e))
     return { layout: "wizard", why: "entidade nasce de um processo em etapas" };
-  if (/aluno|paciente|cliente|pet|tutor|h[óo]spede|colaborador|funcion[áa]rio|usu[áa]rio|membro/.test(e))
+  
+  if (prompt.includes("pessoas") || prompt.includes("clientes") || /aluno|paciente|cliente|pet|tutor|h[óo]spede|colaborador|funcion[áa]rio|usu[áa]rio|membro/.test(e))
     return { layout: "cards", why: "entidade é pessoa: ficha e panorama antes da tabela" };
-  if (/fatura|pagamento|lan[çc]amento|conta|financ|receita|despesa|estoque|invent/.test(v))
+  
+  if (prompt.includes("financeiro") || prompt.includes("fluxo") || /fatura|pagamento|lan[çc]amento|conta|financ|receita|despesa|estoque|invent/.test(v))
     return { layout: "ops", why: "entidade é operacional-financeira: números antes da lista" };
+  
   return { layout: "table", why: "entidade tabular sem semântica especializada" };
+
 }
 
 /** Sections do CRUD conforme o layout escolhido para a entidade. */

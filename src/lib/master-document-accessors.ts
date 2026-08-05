@@ -22,6 +22,8 @@ export function assertMasterDocument(md: Md | null | undefined, agent: string): 
 
 // -- Acessors puros --------------------------------------------------------
 
+/** ORIGINAL_USER_PROMPT — prompt integral do usuário (fonte soberana). */
+export const getSourcePrompt = (m: Md) => m.meta?.sourcePrompt ?? "";
 export const getName = (m: Md) => m.identity.name ?? "";
 export const getSlogan = (m: Md) => m.identity.slogan ?? "";
 export const getNiche = (m: Md) => m.identity.niche ?? m.identity.type ?? "";

@@ -256,6 +256,8 @@ export function auditMasterDocument(doc: MasterDocument): AuditReport {
   const err = (path: string, message: string) => issues.push({ severity: "error", path, message });
   const warn = (path: string, message: string) => issues.push({ severity: "warn", path, message });
 
+  // SOBERANIA DO PROMPT — ORIGINAL_USER_PROMPT é artefato obrigatório.
+  if (!doc.meta?.sourcePrompt) err("meta.sourcePrompt", "ORIGINAL_USER_PROMPT ausente: o prompt integral do usuário é obrigatório.");
   if (!doc.identity.name) err("identity.name", "Nome do projeto é obrigatório.");
   if (!doc.identity.type && !doc.identity.niche) err("identity.type", "Tipo/nicho do sistema é obrigatório.");
   if (!doc.identity.goal) warn("identity.goal", "Objetivo do projeto ausente.");

@@ -814,7 +814,7 @@ function landingFromIntent(
   );
 
   // Imagens disponíveis (exceto hero)
-  const availableImages = [images.benefits, images.features, images.about].filter(Boolean);
+  const availableImages = [images.benefits, images.features].filter(Boolean);
   
   sectionsToImage.forEach((s: Section, i: number) => {
     const img = availableImages[i % availableImages.length];

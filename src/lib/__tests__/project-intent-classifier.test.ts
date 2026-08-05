@@ -40,6 +40,7 @@ describe("project-intent-classifier — classificador único", () => {
     expect(detectCategory("plataforma onde vendedores vendem produtos")).toBe("marketplace");
     expect(detectCategory("site institucional")).toBe("web");
     expect(detectCategory("SaaS de barbearia")).toBe("saas");
-    expect(detectCategory("sistema interno empresarial")).toBe("internal");
+    // Sistemas internos também seguem o pipeline SaaS system-first.
+    expect(detectCategory("sistema interno empresarial")).toBe("saas");
   });
 });

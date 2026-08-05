@@ -17,6 +17,8 @@ import { pickNicheImages } from "./site-image-search.server";
 import { generateNicheTestimonials } from "./testimonials-generator";
 import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture, type Architecture } from "./design-architecture-engine";
 import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
+import { runHeroIntelligence, type HeroStrategy } from "./ui/hero-intelligence.server";
+import { auditHeroQuality } from "./ui/hero-quality-auditor.server";
 import {
   getActiveCreativeBlueprint, setActiveCreativeBlueprint, getCreativeBlueprintFromSpec,
   activeLandingOrder, activeHeroCopy,
@@ -728,22 +730,55 @@ function landingFromIntent(
   }
 
   const bpHero = activeHeroCopy();
+  
+  // NEXORA — HERO CINEMATOGRÁFICO ENGINE (Injeção de Inteligência)
+  let heroProps: Record<string, any> = {
+    zone: "hero", arch: tokens,
+    variant: cbp?.landing.hero.variant || `${arch.hero}|${arch.id}|${intent.name}`,
+    subtitle: bpHero?.subheadline || heroCopy(intent).sub,
+    why: "promessa central = objetivo declarado na entrevista",
+    evidence: heroCopy(intent).evidence,
+    primaryCta: { label: cbp?.landing.cta.primary || cta.primary, href: "/signup" },
+    secondaryCta: { label: cbp?.landing.cta.secondary || cta.secondary, href: "/login" },
+    ...(images.hero ? { image: images.hero } : {}),
+  };
+
+  if (direction) {
+    const heroStrategy = runHeroIntelligence(direction);
+    const augmentedImagePrompt = `${direction.image_direction.niche_specific_prompt}, ${heroStrategy.image_prompt_augmentation}`;
+    
+    heroProps = {
+      ...heroProps,
+      strategy: heroStrategy,
+      direction: direction,
+      image_direction: {
+        ...direction.image_direction,
+        augmented_prompt: augmentedImagePrompt
+      },
+      motion: direction.animation_direction,
+      layout_strategy: direction.layout_strategy
+    };
+
+    // Auditoria de Qualidade Hero
+    const heroScore = auditHeroQuality(heroStrategy, direction, { 
+      headline: (bpHero?.headline || heroCopy(intent).headline || page.title),
+      subheadline: heroProps.subtitle
+    });
+    
+    heroProps.hero_score = heroScore.total;
+    heroProps.quality_audit = heroScore;
+    
+    if (heroScore.total < 9.0) {
+      heroProps.composition_boost = true;
+    }
+  }
+
   const hero = {
     kind: "hero",
     title: (slug === "planos" || slug === "pricing")
       ? (intent.business ? `Planos para ${stripDot(intent.business).toLowerCase()}` : `Planos do ${intent.name || "sistema"}`)
       : (bpHero?.headline || heroCopy(intent).headline || page.title),
-    props: {
-      zone: "hero", arch: tokens,
-      variant: cbp?.landing.hero.variant || `${arch.hero}|${arch.id}|${intent.name}`,
-      subtitle: bpHero?.subheadline || heroCopy(intent).sub,
-      why: "promessa central = objetivo declarado na entrevista",
-      evidence: heroCopy(intent).evidence,
-      primaryCta: { label: cbp?.landing.cta.primary || cta.primary, href: "/signup" },
-      secondaryCta: { label: cbp?.landing.cta.secondary || cta.secondary, href: "/login" },
-      ...(images.hero ? { image: images.hero } : {}),
-    },
-
+    props: heroProps,
   } as unknown as Section;
 
   const zoneOf = (kind: string) =>

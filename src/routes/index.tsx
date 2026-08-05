@@ -1,23 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Implementar uma evolução completa do Creative Brain da Nexora.
- * 
- * Objetivo:
- * Transformar o Creative Brain de um gerador estrutural de páginas em um Diretor Criativo de IA capaz de definir uma direção visual única antes da geração do projeto.
- * 
- * A geração não deve mais iniciar criando componentes diretamente.
- * 
- * Novo fluxo obrigatório:
- * 1. Análise estratégica do projeto
- * 2. Criar camada Brand Intelligence
- * 3. Criar Design Narrative
- * 4. Criar Layout Strategy
- * 5. Criar Image Direction
- * 6. Criar regras de diferenciação
- * 7. Saída obrigatória: CREATIVE_DIRECTION_DOCUMENT
- * 
- * O UI Composer deve consumir esse documento como única fonte para gerar a interface.
+ * Execute esta instrucao no projeto: PROMPT — AUDITORIA FORENSE E CORREÇÃO DO ERRO 404 NO PREVIEW DA HOMEPAGE DA NEXORA...
  */
 
 import { Button } from "@/components/ui/button";

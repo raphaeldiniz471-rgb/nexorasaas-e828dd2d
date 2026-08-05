@@ -53,7 +53,7 @@ export async function runRegressionAudit(userId: string) {
         .insert({
           user_id: userId,
           name: (answers as any).name || "Audit Project",
-          category: "full"
+          category: "web"
         })
         .select()
         .single();

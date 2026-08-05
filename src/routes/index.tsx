@@ -1,49 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
  /**
-  * Execute esta instrucao no projeto: 🚨 AUDITORIA FORENSE — NÃO IMPLEMENTAR NADA
+  * Execute esta instrucao no projeto: IMPLEMENTAÇÃO ESTRUTURAL — RESTAURAR A SOBERANIA DO PROMPT EM TODO O PIPELINE DA NEXORA
   * 
-  * ATENÇÃO:
+  * 🚨 OBJETIVO: ELIMINAR A "CASCATA DE RESUMO".
   * 
-  * Esta NÃO é uma solicitação para criar funcionalidades.
-  * Esta NÃO é uma solicitação para alterar código.
-  * Esta NÃO é uma solicitação para corrigir problemas.
-  * Esta NÃO é uma solicitação para refatorar o pipeline.
+  * O prompt original (`meta.sourcePrompt`) deve ser a fonte de decisão ATIVA em todos os estágios:
+  * 1. Creative Director: Deve extrair nuances não capturadas por metadados.
+  * 2. UI Composer / Intent: Deve usar o prompt para justificar layouts não-convencionais.
+  * 3. Motores de Inteligência (Hero, Component, Motion): Devem receber o prompt integral.
+  * 4. Image Search: Deve buscar termos visuais descritos literalmente pelo usuário.
   * 
-  * O único objetivo é AUDITAR o comportamento REAL do sistema durante a execução.
-  * 
-  * ==================================================================
-  * 
-  * OBJETIVO DA AUDITORIA
-  * 
-  * Descobrir se o Documento Mestre realmente utiliza o prompt completo do usuário para gerar os projetos.
-  * 
-  * Suspeita:
-  * 
-  * O campo sourcePrompt pode estar sendo salvo corretamente, mas os motores da Nexora podem estar ignorando esse campo e utilizando apenas um resumo, metadados ou informações simplificadas.
-  * 
-  * Quero descobrir se isso realmente está acontecendo.
-  * 
-  * ==================================================================
-  * 
-  * NÃO MODIFICAR ABSOLUTAMENTE NADA
-  * 
-  * Durante esta auditoria é PROIBIDO:
-  * 
-  * ❌ alterar código
-  * ❌ criar arquivos
-  * ❌ modificar funções
-  * ❌ otimizar pipeline
-  * ❌ implementar melhorias
-  * ❌ corrigir bugs
-  * ❌ atualizar motores
-  * ❌ alterar Documento Mestre
-  * ❌ alterar Creative Director
-  * ❌ alterar UI Composer
-  * 
-  * Apenas INVESTIGAR.
-  * 
-  * ==================================================================
+  * ❌ PROIBIDO: Usar apenas resumos ou metadados quando o prompt original estiver disponível.
+  */
   * 
   * CASO DE TESTE
   * 

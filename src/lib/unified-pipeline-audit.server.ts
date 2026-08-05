@@ -31,7 +31,7 @@ export async function runUnifiedPipelineAudit(userId: string) {
     
     try {
       // 1. Criar projeto
-      const { data: project, error: pErr } = await supabaseAdmin
+      const { data: project, error: pErr } = await (supabaseAdmin as any)
         .from("ai_builder_projects")
         .insert({
           user_id: userId,

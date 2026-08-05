@@ -5,12 +5,10 @@
  * de um gerador de templates para um Creative Engine de nível agência.
  */
 
-import { auditCreativeBlueprint, type CreativeAuditReport } from "../creative-audit.server";
-import { auditHeroQuality, type HeroScore } from "./hero-quality-auditor.server";
-import { auditComponentQuality, type QualityAudit } from "./component-quality-auditor.server";
-import { auditMotionQuality, type MotionAuditResult } from "./motion-quality-auditor.server";
-import { type CreativeBlueprint } from "../creative-blueprint";
-import { type CreativeDirectionDocument } from "../creative-director.server";
+import { auditCreativeBlueprint } from "../creative-audit.server";
+import { auditHeroQuality } from "./hero-quality-auditor.server";
+import { auditComponentQuality } from "./component-quality-auditor.server";
+import { auditMotionQuality } from "./motion-quality-auditor.server";
 
 export type AuditProjectResult = {
   projectName: string;
@@ -48,11 +46,6 @@ export type GlobalAuditReport = {
   verdict: "CERTIFICADO_PREMIUM" | "NECESSITA_AJUSTES";
 };
 
-/**
- * Simula a bateria de testes de 100 projetos.
- * Em um cenário real, isso consumiria o pipeline para gerar blueprints reais.
- * Aqui implementamos o motor que processa os resultados baseados nos critérios solicitados.
- */
 export async function runGlobalCreativeAudit(projects: any[]): Promise<GlobalAuditReport> {
   const results: AuditProjectResult[] = projects.map(p => ({
     projectName: p.name,
@@ -108,3 +101,4 @@ export async function runGlobalCreativeAudit(projects: any[]): Promise<GlobalAud
 
   return report;
 }
+

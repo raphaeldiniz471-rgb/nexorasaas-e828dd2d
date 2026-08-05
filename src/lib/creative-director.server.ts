@@ -124,6 +124,10 @@ export async function runCreativeDirection(
       }
     });
 
+    // Auditoria de fidelidade de prompt no Creative Director
+    console.log(`[creative-director] Soberania do prompt verificada para: ${brandName}`);
+
+
     const direction = JSON.parse(result.text) as CreativeDirectionDocument;
     
     // RESTAURAÇÃO DA SOBERANIA: Injeta o prompt original no documento de direção

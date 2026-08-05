@@ -1,46 +1,29 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
  /**
-  * Execute esta instrucao no projeto: EXECUTAR UMA AUDITORIA FORENSE DE REGRESSÃO DO PIPELINE UNIFICADO DA NEXORA
+  * Execute esta instrucao no projeto: EXECUTAR AGORA A AUDITORIA FORENSE DE REGRESSÃO DO PIPELINE UNIFICADO
   * 
-  * Esta auditoria NÃO deve implementar melhorias.
-  * Esta auditoria NÃO deve modificar nenhum arquivo.
-  * O objetivo é validar, com evidências técnicas, que a unificação do pipeline foi realmente aplicada e que não existe mais nenhum fluxo legado ativo.
+  * Não implementar nenhuma nova funcionalidade.
+  * Não modificar nenhum arquivo.
+  * Executar a auditoria completa utilizando o motor `unified-pipeline-audit.server.ts`.
   * 
-  * =================================================================
-  * 
-  * OBJETIVO
-  * Comprovar que TODOS os projetos da Nexora utilizam exatamente o mesmo pipeline de geração, tendo o Documento Mestre como única fonte de verdade (Single Source of Truth).
-  * A auditoria deve validar a execução real do sistema, e não apenas verificar a existência do código.
+  * Objetivo: Validar o comportamento REAL da Nexora em execução.
   * 
   * =================================================================
   * 
-  * PROJETOS DE TESTE
-  * Gerar automaticamente projetos completos para os seguintes nichos:
-  * • Barbearia, Clínica Estética, Restaurante, Petshop, Academia, Advogado, Dentista, Psicólogo, Imobiliária, Hotel, Agência, Arquitetura, SaaS CRM, Plataforma IA, Landing Page, E-commerce, Portfólio, Blog, Consultoria, Escola Online.
-  * 
-  * Todos devem ser gerados do zero.
+  * EXECUTAR A AUDITORIA
+  * Gerar automaticamente os 20 projetos de teste definidos.
+  * Registrar: Pipeline, MD Created/Consumed, Creative Direction, System Spec, UI Composer, Component Intel, Motion, Render e Preview.
   * 
   * =================================================================
   * 
-  * VALIDAÇÃO DO PIPELINE
-  * Para cada projeto registrar obrigatoriamente todas as etapas executadas:
-  * Prompt -> Identity Discovery -> Specification Engine -> Master Document -> Creative Direction -> System Specification -> Intent Composer -> UI Composer -> Component Intelligence -> Design Architecture Engine -> Motion Engine -> Render Engine -> Preview -> Publicação.
+  * VALIDAR
+  * ✓ Nome preservado, ✓ MD utilizado, ✓ Zero bypass/fallback/legado, ✓ Zero seções proibidas, ✓ Estrutura coerente, ✓ Publicação e Preview OK.
   * 
   * =================================================================
   * 
-  * VALIDAÇÃO DO DOCUMENTO MESTRE
-  * Confirmar para todos os projetos: Created, Persisted, Consumed, UI Composer, Render Engine, Creative Direction, System Specification.
-  * 
-  * =================================================================
-  * 
-  * VALIDAÇÃO DA IDENTIDADE
-  * Nome informado -> Nome detectado -> Nome MD -> Nome Banco -> Nome Preview -> Nome Publicação -> Nome Domínio.
-  * 
-  * =================================================================
-  * 
-  * RELATÓRIO FINAL
-  * Gerar: NEXORA UNIFIED PIPELINE REGRESSION REPORT.
+  * PUBLICAÇÃO E RELATÓRIO
+  * Publicar projetos e gerar: NEXORA UNIFIED PIPELINE EXECUTION REPORT com logs reais, taxa de sucesso e evidências concretas.
   */
 
 import { Button } from "@/components/ui/button";

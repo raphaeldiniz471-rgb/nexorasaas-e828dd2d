@@ -23,7 +23,7 @@ export const runAuditTest = createServerFn({ method: "POST" })
         return { 
           success: false as const, 
           error: `BLOCK_DELIVERY: ${result.errorCode}`, 
-          gate: JSON.parse(JSON.stringify(result.gate || null))
+          gate: JSON.parse(JSON.stringify(result.gate || { ok: false, errors: [] }))
         };
       }
 

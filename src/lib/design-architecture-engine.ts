@@ -15,7 +15,7 @@
 
 export type ArchNarrative = readonly (
   | "benefits" | "features" | "how-it-works" | "testimonials" | "pricing" | "faq"
-  | "metrics" | "gallery" | "integrations" | "timeline" | "cta"
+  | "metrics" | "integrations" | "timeline" | "cta"
 )[];
 
 export type Architecture = {

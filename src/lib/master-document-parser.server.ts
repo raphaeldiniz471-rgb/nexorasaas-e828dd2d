@@ -47,6 +47,7 @@ type FieldRule = {
 
 const FIELD_RULES: Record<keyof Required<MasterAnswers>, FieldRule> = {
   // Identidade
+  sourcePrompt:    { category: "identity", label: "Prompt original do usuário", type: "text" },
   name:            { category: "identity", label: "Nome do SaaS", type: "string" },
   sloganMode:      { category: "identity", label: "Modo do slogan", type: "enum" },
   slogan:          { category: "identity", label: "Slogan", type: "string" },

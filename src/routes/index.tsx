@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Transfira esses 20 projetos para a conta do dono
+ * Execute esta instrucao no projeto: Quando eu entro com a conta do dono vem um aviso no top quero que pare de aparecer ele
  */
 
 

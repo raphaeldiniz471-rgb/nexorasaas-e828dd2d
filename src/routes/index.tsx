@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Quando eu entro com a conta do dono vem um aviso no top quero que pare de aparecer ele
+ * Execute esta instrucao no projeto: Defina uma nova senha forte para continuar. esse aviso tem que parar de aparecer quando eu entro na conta do dono
  */
 
 

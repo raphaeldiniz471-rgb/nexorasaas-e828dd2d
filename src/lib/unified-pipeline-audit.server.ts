@@ -86,10 +86,11 @@ export async function runRegressionAudit(userId: string) {
       // Validação de Identidade (Acesso seguro sem usar encadeamento opcional problemático em tipos dinâmicos)
       let nameValue = "N/A";
       if (doc) {
-        if (doc.identity && doc.identity.name) {
-          nameValue = doc.identity.name;
-        } else if (doc.name) {
-          nameValue = doc.name;
+        const d = doc as any;
+        if (d["identity"] && d["identity"]["name"]) {
+          nameValue = d["identity"]["name"];
+        } else if (d["name"]) {
+          nameValue = d["name"];
         }
       }
       

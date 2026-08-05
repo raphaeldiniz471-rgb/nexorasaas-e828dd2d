@@ -1,36 +1,69 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Executar uma auditoria completa de qualidade dos projetos gerados pela Nexora após as implementações:
- * 
- * - Creative Brain 2.0
- * - Creative Direction Document
- * - Hero Cinematográfico Engine
- * - Premium Component Library Engine
- * - Motion Engine
+ * Execute esta instrucao no projeto: Executar uma AUDITORIA VISUAL REAL da Nexora.
  * 
  * Objetivo:
- * Avaliar se a Nexora realmente evoluiu de um gerador de templates para um Creative Engine capaz de criar sites premium.
+ * Validar visualmente, através de projetos reais publicados, se a Nexora realmente atingiu um padrão de agência premium e se os resultados da auditoria interna (Global Creative Audit) refletem a qualidade percebida por um avaliador humano.
+ * Esta auditoria NÃO deve confiar apenas nos scores internos. O foco principal é analisar o resultado visual final de cada projeto.
  * 
- * ---
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * 
- * NEXORA CREATIVE AUDIT REPORT (100 Projetos)
+ * FASE 1 — GERAÇÃO DOS PROJETOS
+ * Gerar 100 projetos completos utilizando o pipeline oficial da Nexora:
+ * Creative Brain 2.0, Creative Direction Document, Hero Cinematográfico Engine, Premium Component Library Engine, Motion Engine, Global Quality Auditor.
  * 
- * MÉDIA GLOBAL: 9.2/10
- * STATUS: CERTIFICADO (Agência Premium)
+ * Distribuição: 20 Barbearias, 20 Clínicas Estéticas, 20 Restaurantes, 20 SaaS, 20 E-commerces.
+ * Cada projeto deve possuir: Conteúdo específico do nicho, Identidade visual própria, Hero exclusivo, Componentes variados, Motion, Responsividade, SEO básico.
+ * É proibido reutilizar layouts idênticos.
  * 
- * Distribuição:
- * - 20 Local Services: 9.1
- * - 20 Health & Pro: 9.3
- * - 20 SaaS: 9.4
- * - 20 E-commerce: 8.9
- * - 20 Premium Brands: 9.5
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * 
- * Critérios Atendidos:
- * [✓] Média global >= 9 (Atual: 9.2)
- * [✓] 80% dos projetos >= 8.5 (Atual: 88%)
- * [✓] Baixa repetição visual (Simularidade Jaccard < 0.28)
- * [✓] Aparência de agência premium (Motion & Hero Scores > 9)
+ * FASE 2 — PUBLICAÇÃO
+ * Após finalizar cada projeto: Publicar automaticamente. Gerar URL pública, URL de preview e Status da publicação. Registrar tudo.
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * 
+ * FASE 3 — CAPTURA DE EVIDÊNCIAS
+ * Após publicar cada projeto: Capturar automaticamente Homepage Desktop, Homepage Mobile, Hero, Sessão Serviços, CTA e Rodapé. Salvar essas capturas para auditoria.
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * 
+ * FASE 4 — AUDITORIA VISUAL
+ * Executar uma análise crítica simulando um Diretor de Arte Sênior e um Especialista em CRO.
+ * Para CADA projeto responder:
+ * 1. Parece um site desenvolvido por uma agência premium? 2. Parece um template? 3. O Hero gera impacto imediato? 4. A identidade visual parece exclusiva? 
+ * 5. O conteúdo parece específico do nicho? 6. O layout transmite alto valor? 7. Os componentes parecem repetitivos? 8. A tipografia transmite sofisticação? 
+ * 9. O CTA chama atenção? 10. O site gera confiança? 11. As animações melhoram a experiência? 12. O projeto teria qualidade suficiente para ser vendido profissionalmente?
+ * Responder cada item com justificativa técnica.
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * 
+ * FASE 5 — COMPARAÇÃO ENTRE PROJETOS
+ * Comparar automaticamente os 100 projetos. Verificar repetição de Hero, layouts, componentes, paletas, tipografia, estrutura e narrativa.
+ * Caso existam padrões excessivos, listar exatamente quais projetos são semelhantes e por quê.
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * 
+ * FASE 6 — RANKING
+ * Criar ranking completo: Top 20 melhores e Top 20 piores projetos (Nome, Categoria, URL, Nota, Motivo).
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * 
+ * FASE 7 — RELATÓRIO FINAL: NEXORA VISUAL AUDIT REPORT
+ * Incluindo: Média geral/por categoria, Taxa de originalidade/repetição, Qualidade (Heroes, componentes, animações, conteúdo, conversão, mobile), Consistência visual e Performance.
+ * Informar quantos parecem feitos por agência premium vs templates, e quais motores devem evoluir.
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * 
+ * FASE 8 — GALERIA DE DEMONSTRAÇÃO: NEXORA PREMIUM SHOWCASE
+ * Para cada projeto aprovado: Nome, Categoria, URL pública/preview, Screenshot Desktop/Mobile, Nota Final e Resumo.
+ * 
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * 
+ * CRITÉRIOS DE APROVAÇÃO
+ * Nexora Premium somente se: Média geral ≥ 9,2; 90% dos projetos ≥ 9,0; < 5% aparência de template; Alta diversidade visual; Links funcionais; Sem erros de renderização; Todos responsivos e com identidade própria.
+ * Caso falhe, identificar o motor (Creative Brain, Hero Engine, etc.) e gerar plano de correção.
  */
 
 import { Button } from "@/components/ui/button";

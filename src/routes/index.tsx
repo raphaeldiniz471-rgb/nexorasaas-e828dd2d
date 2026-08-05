@@ -1,29 +1,53 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
  /**
-  * Execute esta instrucao no projeto: EXECUTAR AGORA A AUDITORIA FORENSE DE REGRESSÃO DO PIPELINE UNIFICADO
+  * Execute esta instrucao no projeto: EXECUTAR UMA AUDITORIA FORENSE DE CONSUMO DO PROMPT ORIGINAL
   * 
-  * Não implementar nenhuma nova funcionalidade.
-  * Não modificar nenhum arquivo.
-  * Executar a auditoria completa utilizando o motor `unified-pipeline-audit.server.ts`.
+  * Esta auditoria NÃO deve implementar novas funcionalidades.
+  * Esta auditoria NÃO deve modificar nenhum arquivo.
   * 
-  * Objetivo: Validar o comportamento REAL da Nexora em execução.
-  * 
-  * =================================================================
-  * 
-  * EXECUTAR A AUDITORIA
-  * Gerar automaticamente os 20 projetos de teste definidos.
-  * Registrar: Pipeline, MD Created/Consumed, Creative Direction, System Spec, UI Composer, Component Intel, Motion, Render e Preview.
+  * O objetivo é comprovar que o prompt original do usuário (meta.sourcePrompt) não está apenas armazenado no Documento Mestre, mas é efetivamente utilizado como principal fonte de decisão por todos os motores da Nexora.
   * 
   * =================================================================
   * 
-  * VALIDAR
-  * ✓ Nome preservado, ✓ MD utilizado, ✓ Zero bypass/fallback/legado, ✓ Zero seções proibidas, ✓ Estrutura coerente, ✓ Publicação e Preview OK.
+  * OBJETIVO
+  * Validar que o campo `meta.sourcePrompt` influencia diretamente todas as decisões de geração do projeto.
+  * Não basta confirmar que ele existe.
+  * É obrigatório comprovar que ele é consumido durante toda a execução do pipeline.
   * 
   * =================================================================
   * 
-  * PUBLICAÇÃO E RELATÓRIO
-  * Publicar projetos e gerar: NEXORA UNIFIED PIPELINE EXECUTION REPORT com logs reais, taxa de sucesso e evidências concretas.
+  * CASO DE TESTE
+  * Utilizar um prompt propositalmente complexo e altamente específico.
+  * Exemplo: "Crie um site institucional para Studio Prime Arquitetura. O site deve possuir estilo editorial, minimalista, sofisticado, inspirado em Apple e Framer, utilizar branco, preto e dourado fosco, Hero cinematográfico, layouts assimétricos, imagens distribuídas pela página, animações discretas, tipografia premium, foco em arquitetura contemporânea e aparência de agência internacional."
+  * Executar a geração completa.
+  * 
+  * =================================================================
+  * 
+  * AUDITORIA POR MOTOR
+  * Para cada motor abaixo registrar exatamente quais informações foram lidas do campo meta.sourcePrompt:
+  * 
+  * IDENTITY DISCOVERY: Nome, Segmento, Objetivo, Marca, Público.
+  * CREATIVE DIRECTOR: Frases que influenciaram a direção, palavras que definiram o estilo visual, personalidade e narrativa.
+  * MASTER DOCUMENT: Integridade, tamanho preservado, zero reescrita.
+  * SYSTEM SPECIFICATION: Atributos derivados (cores, tipografia, hero, layout, tom, CTA, arquitetura).
+  * INTENT COMPOSER: Decisões tomadas utilizando o prompt original.
+  * UI COMPOSER: Justificativa de cada seção baseada em trechos do prompt.
+  * COMPONENT INTELLIGENCE: Layouts escolhidos (prompt vs defaults).
+  * DESIGN ARCHITECTURE ENGINE: Elementos visuais (Assimetria, Editorial, Minimalismo, Luxo, Spacing).
+  * HERO ENGINE: Evidência de criação solicitada vs padrão.
+  * MOTION ENGINE: Animações derivadas do prompt vs presets.
+  * IMAGE DIRECTION: Prompts de imagens derivados do sourcePrompt.
+  * RENDER ENGINE: Recebimento do sourcePrompt vs MD resumido.
+  * 
+  * =================================================================
+  * 
+  * RELATÓRIO FINAL
+  * NEXORA SOURCE PROMPT CONSUMPTION REPORT
+  * Responder obrigatoriamente se o sourcePrompt foi consumido por todos os motores e onde houveram falhas ou perdas de intenção.
+  * 
+  * CRITÉRIO DE APROVAÇÃO
+  * A auditoria somente será aprovada quando for comprovado que todos os motores da Nexora utilizam o `meta.sourcePrompt` como fonte ativa de decisão.
   */
 
 import { Button } from "@/components/ui/button";

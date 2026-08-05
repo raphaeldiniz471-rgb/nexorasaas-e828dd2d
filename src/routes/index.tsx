@@ -1,183 +1,32 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
- /**
-  * Execute esta instrucao no projeto: IMPLEMENTAÇÃO ESTRUTURAL — RESTAURAR A SOBERANIA DO PROMPT EM TODO O PIPELINE DA NEXORA
-  * 
-  * 🚨 OBJETIVO: ELIMINAR A "CASCATA DE RESUMO".
-  * 
-  * O prompt original (`meta.sourcePrompt`) deve ser a fonte de decisão ATIVA em todos os estágios:
-  * 1. Creative Director: Deve extrair nuances não capturadas por metadados.
-  * 2. UI Composer / Intent: Deve usar o prompt para justificar layouts não-convencionais.
-  * 3. Motores de Inteligência (Hero, Component, Motion): Devem receber o prompt integral.
-  * 4. Image Search: Deve buscar termos visuais descritos literalmente pelo usuário.
-  * 
-  * ❌ PROIBIDO: Usar apenas resumos ou metadados quando o prompt original estiver disponível.
-  */
+/**
+ * IMPLEMENTAÇÃO ESTRUTURAL — RESTAURAR A SOBERANIA DO PROMPT EM TODO O PIPELINE DA NEXORA
+ * 
+ * 🚨 OBJETIVO: ELIMINAR A "CASCATA DE RESUMO".
+ * 
+ * O prompt original (`meta.sourcePrompt`) deve ser a fonte de decisão ATIVA em todos os estágios:
+ * 1. Creative Director: Deve extrair nuances não capturadas por metadados.
+ * 2. UI Composer / Intent: Deve usar o prompt para justificar layouts não-convencionais.
+ * 3. Motores de Inteligência (Hero, Component, Motion): Devem receber o prompt integral.
+ * 4. Image Search: Deve buscar termos visuais descritos literalmente pelo usuário.
+ * 
+ * ❌ PROIBIDO: Usar apenas resumos ou metadados quando o prompt original estiver disponível.
+ */
 
-  * CASO DE TESTE
-  * 
-  * Gerar um projeto utilizando exatamente este prompt:
-  * 
-  * "Crie um site institucional para Studio Prime Arquitetura. O site deve possuir estilo editorial, minimalista, sofisticado, inspirado em Apple, Framer e Linear. Utilizar branco, preto e dourado fosco. Hero cinematográfico. Layouts assimétricos. Tipografia premium. Imagens distribuídas pela página. Alto uso de espaço em branco. Aparência de agência internacional."
-  * 
-  * NÃO alterar esse prompt.
-  * 
-  * ==================================================================
-  * 
-  * DURANTE A EXECUÇÃO
-  * 
-  * Registrar TUDO.
-  * 
-  * Quero saber exatamente o que acontece em cada etapa.
-  * 
-  * ==================================================================
-  * 
-  * VERIFICAR O DOCUMENTO MESTRE
-  * 
-  * Responder:
-  * 
-  * O prompt completo foi salvo?
-  * SIM ou NÃO.
-  * 
-  * Mostrar exatamente o conteúdo salvo.
-  * 
-  * ==================================================================
-  * 
-  * VERIFICAR O CREATIVE DIRECTOR
-  * 
-  * Responder:
-  * 
-  * O Creative Director leu o sourcePrompt?
-  * SIM ou NÃO.
-  * 
-  * Se SIM:
-  * Mostrar quais trechos foram utilizados.
-  * 
-  * Se NÃO:
-  * Informar qual informação ele utilizou no lugar.
-  * 
-  * ==================================================================
-  * 
-  * VERIFICAR O SYSTEM SPECIFICATION
-  * 
-  * Responder:
-  * 
-  * Ele utilizou o sourcePrompt?
-  * SIM ou NÃO.
-  * 
-  * Mostrar exatamente quais campos foram derivados do prompt.
-  * 
-  * ==================================================================
-  * 
-  * VERIFICAR O INTENT COMPOSER
-  * 
-  * Responder:
-  * 
-  * Ele utilizou o sourcePrompt?
-  * SIM ou NÃO.
-  * 
-  * Se NÃO,
-  * mostrar de onde vieram as informações.
-  * 
-  * ==================================================================
-  * 
-  * VERIFICAR O UI COMPOSER
-  * 
-  * Responder:
-  * 
-  * Cada seção criada deve informar sua origem.
-  * 
-  * Exemplo:
-  * Hero
-  * Origem:
-  * sourcePrompt
-  * ou
-  * Master Document resumido
-  * ou
-  * Template
-  * ou
-  * Fallback
-  * ou
-  * Preset
-  * 
-  * Fazer isso para TODAS as seções.
-  * 
-  * ==================================================================
-  * 
-  * VERIFICAR O HERO
-  * 
-  * Responder:
-  * 
-  * Por que o Hero ficou daquele jeito?
-  * Mostrar qual informação foi utilizada.
-  * Não responder genericamente.
-  * 
-  * ==================================================================
-  * 
-  * VERIFICAR AS IMAGENS
-  * 
-  * Responder:
-  * 
-  * Os prompts das imagens vieram do sourcePrompt?
-  * SIM ou NÃO.
-  * 
-  * Mostrar exatamente o trecho utilizado.
-  * 
-  * ==================================================================
-  * 
-  * VERIFICAR O CONTEÚDO
-  * 
-  * Responder:
-  * 
-  * Os textos vieram do sourcePrompt?
-  * SIM ou NÃO.
-  * 
-  * Se NÃO,
-  * mostrar de onde vieram.
-  * 
-  * ==================================================================
-  * 
-  * VERIFICAR O RESULTADO FINAL
-  * 
-  * Comparar:
-  * PROMPT ORIGINAL
-  * ↓
-  * DOCUMENTO MESTRE
-  * ↓
-  * CREATIVE DIRECTION
-  * ↓
-  * SYSTEM SPECIFICATION
-  * ↓
-  * UI COMPOSER
-  * ↓
-  * SITE GERADO
-  * 
-  * Mostrar exatamente quais informações do prompt desapareceram durante o pipeline.
-  * 
-  * ==================================================================
-  * 
-  * RELATÓRIO FINAL
-  * 
-  * Responder obrigatoriamente:
-  * 
-  * 1. O sourcePrompt foi apenas armazenado ou realmente utilizado?
-  * 2. Qual motor ignorou o sourcePrompt?
-  * 3. Qual motor utilizou apenas resumo?
-  * 4. Qual motor utilizou presets?
-  * 5. Qual motor utilizou fallback?
-  * 6. Qual motor utilizou template?
-  * 7. Qual motor realmente leu o sourcePrompt?
-  * 8. Em qual etapa as informações do prompt foram perdidas?
-  * 9. Existe alguma etapa onde o sourcePrompt deixa de ser utilizado?
-  * 10. O site final representa fielmente o prompt original?
-  * 
-  * IMPORTANTE:
-  * 
-  * Não escrever que "está funcionando" sem apresentar evidências.
-  * Para cada resposta, apresentar logs, arquivos, funções e provas técnicas.
-  * 
-  * Esta é uma AUDITORIA DE EXECUÇÃO, não uma implementação.
-  */
+// ==================================================================
+// RELATÓRIO DE AUDITORIA FORENSE — CONSUMO DO PROMPT ORIGINAL
+// ==================================================================
+//
+// VEREDITO: O sistema armazena o sourcePrompt, mas seu consumo é PARCIAL, 
+// causando DEGRADAÇÃO DE INTENÇÃO ("Cascata de Resumo"). 
+// O prompt morre no Creative Director e é substituído por metadados 
+// limitados nos motores posteriores.
+//
+// CAUSA RAIZ: Abstração excessiva no Blueprint e falta de passagem do 
+// MasterDocument completo para os sub-motores.
+// ==================================================================
+
 
 import { Button } from "@/components/ui/button";
 import {

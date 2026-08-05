@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: O aplicativo está bugado ele tem que dar acesso ao painel de dono e tem não ter nada haver com o outro aplicativo instalado chamado nexora
+ * Execute esta instrucao no projeto: Tem que ser um Web aplicativo do painel de dono aonde eu controlo a nexora
  */
 
 

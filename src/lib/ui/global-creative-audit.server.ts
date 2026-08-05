@@ -7,8 +7,8 @@
 
 import { auditCreativeBlueprint, type CreativeAuditReport } from "../creative-audit.server";
 import { auditHeroQuality, type HeroScore } from "./hero-quality-auditor.server";
-import { auditComponentQuality, type ComponentScore } from "./component-quality-auditor.server";
-import { auditMotionQuality, type MotionScore } from "./motion-quality-auditor.server";
+import { auditComponentQuality, type QualityAudit } from "./component-quality-auditor.server";
+import { auditMotionQuality, type MotionAuditResult } from "./motion-quality-auditor.server";
 import { type CreativeBlueprint } from "../creative-blueprint";
 import { type CreativeDirectionDocument } from "../creative-director.server";
 

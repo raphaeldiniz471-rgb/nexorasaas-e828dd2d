@@ -1,31 +1,107 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * IMPLEMENTAÇÃO ESTRUTURAL — RESTAURAR A SOBERANIA DO PROMPT EM TODO O PIPELINE DA NEXORA
+ * Execute esta instrucao no projeto: 🚨 AUDITORIA VISUAL REAL — VALIDAÇÃO DA SOBERANIA DO PROMPT
  * 
- * 🚨 OBJETIVO: ELIMINAR A "CASCATA DE RESUMO".
+ * ATENÇÃO.
  * 
- * O prompt original (`meta.sourcePrompt`) deve ser a fonte de decisão ATIVA em todos os estágios:
- * 1. Creative Director: Deve extrair nuances não capturadas por metadados.
- * 2. UI Composer / Intent: Deve usar o prompt para justificar layouts não-convencionais.
- * 3. Motores de Inteligência (Hero, Component, Motion): Devem receber o prompt integral.
- * 4. Image Search: Deve buscar termos visuais descritos literalmente pelo usuário.
+ * Esta é uma AUDITORIA.
  * 
- * ❌ PROIBIDO: Usar apenas resumos ou metadados quando o prompt original estiver disponível.
+ * NÃO implementar nenhuma funcionalidade.
+ * NÃO alterar nenhum arquivo.
+ * NÃO editar código.
+ * NÃO refatorar motores.
+ * NÃO criar componentes.
+ * NÃO otimizar o pipeline.
+ * NÃO responder "implementado".
+ * NÃO responder "alterações aplicadas".
+ * 
+ * O objetivo desta tarefa é SOMENTE VALIDAR se a implementação realmente funciona durante a geração dos projetos.
+ * 
+ * ==================================================================
+ * 
+ * OBJETIVO DA AUDITORIA
+ * 
+ * Comprovar, através de testes reais, que a restauração da soberania do prompt está funcionando na prática.
+ * Não quero uma análise teórica.
+ * Não quero uma inspeção do código.
+ * Quero evidências obtidas pela geração real de projetos.
+ * 
+ * ==================================================================
+ * 
+ * EXECUTAR TESTES REAIS
+ * 
+ * Gerar automaticamente 20 projetos completamente diferentes.
+ * Cada projeto deve possuir um prompt extremamente específico.
+ * 
+ * Exemplos:
+ * • Site editorial inspirado na Apple.
+ * • Site estilo Framer.
+ * • Site estilo Linear.
+ * • Site escuro com glassmorphism.
+ * • Site minimalista.
+ * • Site cinematográfico.
+ * • Site luxuoso.
+ * • Site brutalista.
+ * • Site com Bento Grid.
+ * • Site com layouts assimétricos.
+ * • Site premium para arquitetura.
+ * • Site premium para clínica.
+ * • Site premium para restaurante.
+ * • Site premium para SaaS.
+ * • Site premium para hotel.
+ * • Site premium para imobiliária.
+ * • Site premium para academia.
+ * • Site premium para advogado.
+ * • Site premium para agência.
+ * • Site premium para e-commerce.
+ * 
+ * Todos os prompts devem conter características visuais muito diferentes entre si.
+ * 
+ * ==================================================================
+ * 
+ * VALIDAR O RESULTADO VISUAL
+ * 
+ * Para cada projeto responder:
+ * 1. O resultado respeitou o prompt original? SIM ou NÃO. Justifique.
+ * 2. O Hero ficou realmente diferente dos outros projetos? SIM ou NÃO.
+ * 3. Os layouts respeitaram o estilo solicitado? SIM ou NÃO.
+ * 4. O estilo visual ficou coerente com o prompt? SIM ou NÃO.
+ * 5. As imagens seguiram o estilo solicitado? SIM ou NÃO.
+ * 6. As animações combinaram com a identidade visual? SIM ou NÃO.
+ * 7. A tipografia respeitou o prompt? SIM ou NÃO.
+ * 8. A paleta de cores respeitou o prompt? SIM ou NÃO.
+ * 9. O projeto parece exclusivo? SIM ou NÃO.
+ * 10. Ainda parece um template? SIM ou NÃO. Se SIM, explicar por quê.
+ * 
+ * ==================================================================
+ * 
+ * COMPARAÇÃO ENTRE PROJETOS
+ * 
+ * Responder:
+ * • Quantos ficaram visualmente muito parecidos?
+ * • Quantos possuem identidade própria?
+ * • Quantos parecem templates?
+ * • Quantos realmente parecem desenvolvidos por uma agência premium?
+ * 
+ * ==================================================================
+ * 
+ * IDENTIFICAR PERDA DE INTENÇÃO
+ * 
+ * Para cada projeto verificar se alguma instrução do prompt foi ignorada (ex: "Layout editorial" -> Layout padrão). Registrar a perda.
+ * 
+ * ==================================================================
+ * 
+ * RELATÓRIO FINAL
+ * 
+ * Gerar o documento: NEXORA VISUAL PROMPT FIDELITY AUDIT REPORT
+ * 
+ * IMPORTANTE
+ * Não implementar nenhuma correção.
+ * Não modificar nenhum arquivo.
+ * Não alterar o código.
+ * Apenas executar a auditoria, gerar os projetos de teste, analisar os resultados reais e apresentar evidências concretas.
  */
-
-// ==================================================================
-// RELATÓRIO DE AUDITORIA FORENSE — CONSUMO DO PROMPT ORIGINAL
-// ==================================================================
-//
-// VEREDITO: O sistema armazena o sourcePrompt, mas seu consumo é PARCIAL, 
-// causando DEGRADAÇÃO DE INTENÇÃO ("Cascata de Resumo"). 
-// O prompt morre no Creative Director e é substituído por metadados 
-// limitados nos motores posteriores.
-//
-// CAUSA RAIZ: Abstração excessiva no Blueprint e falta de passagem do 
-// MasterDocument completo para os sub-motores.
-// ==================================================================
 
 
 import { Button } from "@/components/ui/button";

@@ -17,6 +17,8 @@ import { canonicalJsonStringify } from "./canonical-json";
 // ---------------------------------------------------------------------------
 
 export type MasterAnswers = {
+  /** ORIGINAL_USER_PROMPT — prompt integral do usuário (nunca resumido). */
+  sourcePrompt?: string;
   name?: string;
   sloganMode?: string;
   slogan?: string;

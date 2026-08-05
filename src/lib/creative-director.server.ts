@@ -53,16 +53,22 @@ export async function runCreativeDirection(
   masterDocument: any,
   niche: string
 ): Promise<CreativeBlueprint> {
-  const prompt = \`
+  const brandName = masterDocument.identity.name || "Projeto";
+  const goal = masterDocument.identity.goal || "Não informado";
+  const audience = masterDocument.identity.audience || "Não informado";
+  const description = masterDocument.identity.description || "Não informado";
+
+  const systemPrompt = "Você é o Diretor Criativo da Nexora. Sua saída é a lei visual para o UI Composer.";
+  const prompt = `
     Atue como um Diretor Criativo Senior em uma agência de design premium (estilo Apple, Stripe, Linear).
     Sua tarefa é definir a DIREÇÃO CRIATIVA ESTRATÉGICA para um novo projeto SaaS.
 
     DADOS DO PROJETO:
-    - Nome: \${masterDocument.identity.name}
-    - Nicho: \${niche}
-    - Objetivo: \${masterDocument.identity.goal}
-    - Público-alvo: \${masterDocument.identity.audience}
-    - Descrição: \${masterDocument.identity.description}
+    - Nome: ${brandName}
+    - Nicho: ${niche}
+    - Objetivo: ${goal}
+    - Público-alvo: ${audience}
+    - Descrição: ${description}
 
     DIRETRIZES OBRIGATÓRIAS:
     - Defina uma personalidade visual única.
@@ -84,7 +90,7 @@ export async function runCreativeDirection(
       "animation_direction": "",
       "conversion_strategy": ""
     }
-  \`;
+  `.trim();
 
   try {
     const result = await generate({
@@ -92,8 +98,8 @@ export async function runCreativeDirection(
       brainName: "Creative Director",
       flow: "creative_direction",
       request: {
-        system: "Você é o Diretor Criativo da Nexora. Sua saída é a lei visual para o UI Composer.",
-        prompt: prompt.trim()
+        system: systemPrompt,
+        prompt: prompt
       }
     });
 
@@ -102,9 +108,9 @@ export async function runCreativeDirection(
     // Injeta as decisões no blueprint
     writeCreative(blueprint, "creative_director", "creativity", {
       exclusiveElements: [
-        \`direction:personality:\${direction.brand_identity.personality}\`,
-        \`direction:layout:\${direction.layout_strategy.structure}\`,
-        \`direction:style:\${direction.brand_identity.design_style}\`
+        `direction:personality:${direction.brand_identity.personality}`,
+        `direction:layout:${direction.layout_strategy.structure}`,
+        `direction:style:${direction.brand_identity.design_style}`
       ],
       innovationLevel: 95
     });
@@ -113,7 +119,7 @@ export async function runCreativeDirection(
     blueprint.contributions.push({
       brain: "creative_director",
       sections: ["creativity", "branding", "ui"],
-      notes: [\`Direção Criativa: \${direction.brand_identity.emotion}\`]
+      notes: [`Direção Criativa: ${direction.brand_identity.emotion}`]
     });
 
     // Expõe o documento para o UI Composer via meta/custom

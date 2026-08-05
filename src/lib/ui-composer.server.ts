@@ -433,7 +433,7 @@ function operationalWidgets(vocab: string, entities: string[], rnd: () => number
     push(pick(["crm-pipeline", "kanban"], rnd), "Fluxo em andamento", ent(/lead|neg[óo]cio|proposta|processo|pedido/));
   }
   if (/im[óo]vel|imovei|quarto|mesa|sala|unidade|local/.test(v)) {
-    push(pick(["map", "gallery", "cards"], rnd), "Ocupação e disponibilidade", ent(/im[óo]ve|quarto|mesa|sala|unidade/));
+    push(pick(["map", "cards"], rnd), "Ocupação e disponibilidade", ent(/im[óo]ve|quarto|mesa|sala|unidade/));
   }
   if (/fatura|lan[çc]amento|conta|pagamento|financ|receita|cobran/.test(v)) {
     push("metrics", "Saúde financeira", ent(/fatura|conta|lan[çc]|pagamento/));
@@ -495,7 +495,7 @@ function composeDashboard(
   // Bloco-líder definido pela arquitetura (board, agenda, tabela, feed...).
   const leadRe: Record<string, RegExp> = {
     chart: /^chart-/, table: /^(table|list)$/, board: /^(kanban|crm-pipeline)$/,
-    calendar: /^(calendar|agenda)$/, feed: /^(activity-feed|notifications|logs|audit)$/, cards: /^(cards|gallery|profile)$/,
+    calendar: /^(calendar|agenda)$/, feed: /^(activity-feed|notifications|logs|audit)$/, cards: /^(cards|profile)$/,
   };
   const leadIdx = body.findIndex((s) => leadRe[arch.dashboard.lead]?.test((s as { kind: string }).kind));
   if (leadIdx > 0) body.unshift(...body.splice(leadIdx, 1));
@@ -1030,13 +1030,12 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       testimonials: testimonialsSec,
       pricing: pricingSec,
       faq: faqSec,
-      gallery: { kind: "gallery", title: galleryTitle, props: { zone: "solution" } } as Section,
+      cards: { kind: "cards", title: galleryTitle, props: { zone: "solution" } } as Section,
       integrations: { kind: "integrations", title: integrationsTitle, props: { zone: "solution" } } as Section,
       timeline: { kind: "timeline", title: timelineTitle, props: { zone: "solution" } } as Section,
       metrics: { kind: "metrics", title: metricsTitle, props: { zone: "transformation" } } as Section,
       cta: { kind: "cta", title: midCtaTitle, props: { zone: "solution", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: secondaryLabel, href: "/login" } } } as Section,
       stats: { kind: "stats", title: metricsTitle, props: { zone: "transformation" } } as Section,
-      cards: { kind: "cards", title: galleryTitle, props: { zone: "solution" } } as Section,
       media: { kind: "media", title: timelineTitle, props: { zone: "solution" } } as Section,
       map: { kind: "map", title: "Onde a plataforma atua", props: { zone: "solution" } } as Section,
     };
@@ -1048,7 +1047,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const CORE_ROLES = ["benefits", "features", "how-it-works", "testimonials", "pricing", "faq"];
     const keptCore = new Set(CORE_ROLES);
 
-    const EXTRA_POOL = ["metrics", "gallery", "integrations", "timeline", "cta", "stats", "cards", "media", "map"];
+    const EXTRA_POOL = ["metrics", "integrations", "timeline", "cta", "stats", "cards", "media", "map"];
     const extraBudget = 2 + Math.floor(rnd() * 4); // 2..5 blocos extras
     const keptExtras = new Set(shuffled(EXTRA_POOL, rnd).slice(0, extraBudget));
 

@@ -404,8 +404,6 @@ export function crudBlocks(
       return [B("page-header", title), B("kanban", `Fluxo de ${title.toLowerCase()}`), B("filters", "Refinar visão", false), B("form", newLabel)];
     case "map":
       return [B("page-header", title), B("map", `Distribuição de ${title.toLowerCase()}`), B("cards", `${title} em destaque`), B("table", title)];
-    
-      return [B("page-header", title), B("gallery", `Catálogo de ${title.toLowerCase()}`), B("filters", "Refinar catálogo", false), B("form", newLabel)];
     case "timeline":
       return [B("page-header", title), B("timeline", `Histórico de ${title.toLowerCase()}`), B("table", `Registros de ${title.toLowerCase()}`), B("form", newLabel)];
     case "wizard":

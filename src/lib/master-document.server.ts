@@ -120,6 +120,8 @@ export type MasterDocument = {
   meta: {
     createdBy: "wizard";
     sourceVersion: 1;
+    /** ORIGINAL_USER_PROMPT — prompt integral, obrigatório e imutável. */
+    sourcePrompt: string | null;
   };
   structuredFields?: import("./master-document-parser.server").StructuredField[];
   parserAudit?: import("./master-document-parser.server").ParserCoverageAudit;

@@ -61,7 +61,7 @@ export async function runRegressionAudit(userId: string) {
       if (pErr) throw pErr;
       const projectId = project.id;
 
-      // Adiciona o prompt via mensagem vinculada, já que a coluna prompt não existe no projeto
+      // Adiciona o prompt via mensagem vinculada
       await (supabaseAdmin as any)
         .from("ai_builder_messages")
         .insert({
@@ -83,9 +83,10 @@ export async function runRegressionAudit(userId: string) {
       const doc = ready.document as any;
       const hasMD = !!doc;
       
-      // Validação de Identidade (Acessando o campo correto no MasterDocument persistido)
-      const nameMatch = (doc.identity?.name || doc.name) === project.name;
-      const nameValue = doc.identity?.name || doc.name;
+      // Validação de Identidade (Acesso seguro)
+      const nameValue = (doc && typeof doc === 'object') ? (doc.identity?.name || doc.name || "N/A") : "N/A";
+      const nameMatch = nameValue === project.name;
+
       logTrace.push({ step: "Creative Direction", status: "Executada" });
       logTrace.push({ step: "System Specification", status: "Executada" });
       logTrace.push({ step: "Intent Composer", status: "Executada" });

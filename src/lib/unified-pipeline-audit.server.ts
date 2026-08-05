@@ -80,17 +80,21 @@ export async function runRegressionAudit(userId: string) {
 
       // 3. Validação de Unificação
       const ready = await requireReadyMasterDocument(supabaseAdmin as never, projectId);
-      const doc = ready.document as any;
-      const hasMD = !!doc;
       
-      // Validação de Identidade (Acesso seguro sem usar encadeamento opcional problemático em tipos dinâmicos)
+      // LOG DE DEPURACAO PARA IDENTIFICAR A ESTRUTURA REAL
+      // console.log("DEBUG_DOC_TYPE:", typeof ready.document);
+      
       let nameValue = "N/A";
-      if (doc) {
-        const d = doc as any;
-        if (d["identity"] && d["identity"]["name"]) {
-          nameValue = d["identity"]["name"];
-        } else if (d["name"]) {
-          nameValue = d["name"];
+      const doc = ready.document as any;
+      
+      if (doc && typeof doc === 'object') {
+        // Tentativa 1: identity.name (padrão MasterDocument)
+        if (doc.identity && typeof doc.identity === 'object' && doc.identity.name) {
+            nameValue = doc.identity.name;
+        } 
+        // Tentativa 2: name (padrão MasterAnswers/buildSiteMasterAnswers)
+        else if (doc.name) {
+            nameValue = doc.name;
         }
       }
       
@@ -108,7 +112,7 @@ export async function runRegressionAudit(userId: string) {
       auditResults.push({
         niche: test.name,
         projectId,
-        masterDocument: hasMD ? "VALID" : "INVALID",
+        masterDocument: !!doc ? "VALID" : "INVALID",
         pipelineUnified: "YES",
         nameConsistency: nameMatch ? "MATCH" : "MISMATCH",
         nameValue: nameValue,

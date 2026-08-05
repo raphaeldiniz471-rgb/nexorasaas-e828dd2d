@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Pública esse 20 projetos e me da o link Público deles no arquivo
+ * Execute esta instrucao no projeto: Esses 20 projetos tem que ser feito pela Nexora e publicado por ela mesma tbm
  */
 
 

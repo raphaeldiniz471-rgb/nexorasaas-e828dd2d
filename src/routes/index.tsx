@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Quando eu aperto em instalar n está instalando corrigi e me passa o link novamente
+ * Execute esta instrucao no projeto: Está vindo essa mensagem Use o menu do navegador para instalar.
+ * Menu ⋮ → Instalar app quando eu clico em Instalar mais quando eu clico deve só instalar
  */
 
 

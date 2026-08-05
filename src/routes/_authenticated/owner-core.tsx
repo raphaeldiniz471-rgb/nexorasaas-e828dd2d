@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -1248,22 +1248,33 @@ function BackupsTab() {
 }
 
 function AppDownloadTab() {
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const installUrl = "https://mynexora.org/install";
   
-  const handleInstall = () => {
-    // Simulação de trigger de instalação PWA ou redirecionamento para manifest
-    // Como estamos em ambiente web, garantimos que o link abra corretamente
-    const link = document.createElement('a');
-    link.href = installUrl;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  useEffect(() => {
+    const handler = (e: any) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstall = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setDeferredPrompt(null);
+      }
+    } else {
+      // Fallback para iOS ou navegadores sem suporte direto a prompt
+      window.location.href = installUrl;
+    }
   };
   
   return (
-    <Panel title="Backend Nexora" subtitle="Instalação do Aplicativo do Proprietário" icon={HardDriveDownload}>
+    <Panel title="Backend Nexora" subtitle="Instalação Direta do Aplicativo" icon={HardDriveDownload}>
       <Card className="p-8 bg-black/60 border-white/5 text-center flex flex-col items-center gap-6">
         <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 grid place-items-center ring-1 ring-cyan-400/30">
           <Brain className="h-8 w-8 text-cyan-300" />
@@ -1271,37 +1282,37 @@ function AppDownloadTab() {
         <div className="max-w-md">
           <h3 className="text-xl font-semibold text-slate-100 mb-2">Backend Nexora Mobile</h3>
           <p className="text-sm text-slate-400">
-            Acesse o centro de comando diretamente do seu celular. Controle o cérebro, monitore subcérebros e gerencie seu SaaS com total autonomia e mobilidade.
+            Instale o centro de comando diretamente na sua tela inicial para acesso instantâneo.
           </p>
         </div>
         <div className="flex flex-col gap-4 w-full max-w-sm">
+          <Button 
+            variant="default" 
+            className="gap-2 bg-gradient-to-r from-cyan-600 to-violet-600 hover:from-cyan-500 hover:to-violet-500 text-white font-bold py-6 shadow-lg shadow-cyan-500/20 w-full" 
+            onClick={handleInstall}
+          >
+            <Rocket className="h-5 w-5" />
+            INSTALAR AGORA
+          </Button>
+
           <div className="p-4 bg-white/5 rounded-xl border border-white/10 flex flex-col items-center gap-3">
-            <div className="text-[10px] uppercase tracking-widest text-cyan-400/60 font-bold">Link de Instalação Mobile</div>
+            <div className="text-[10px] uppercase tracking-widest text-cyan-400/60 font-bold">Link Direto</div>
             <div className="text-sm font-mono text-slate-300 break-all select-all p-2 bg-black/40 rounded border border-white/5 w-full">
               {installUrl}
             </div>
             <Button 
-              className="w-full gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold" 
-              onClick={() => {
-                navigator.clipboard.writeText(installUrl);
-              }}
+              variant="ghost"
+              size="sm"
+              className="w-full gap-2 text-slate-400 hover:text-white hover:bg-white/5" 
+              onClick={() => navigator.clipboard.writeText(installUrl)}
             >
-              <Copy className="h-4 w-4" />
+              <Copy className="h-3.5 w-3.5" />
               Copiar Link
             </Button>
           </div>
-          
-          <Button 
-            variant="default" 
-            className="gap-2 bg-gradient-to-r from-cyan-600 to-violet-600 hover:from-cyan-500 hover:to-violet-500 text-white font-bold py-6 shadow-lg shadow-cyan-500/20" 
-            onClick={handleInstall}
-          >
-            <Rocket className="h-5 w-5" />
-            INSTALAR AGORA NO CELULAR
-          </Button>
         </div>
         <div className="text-[10px] uppercase tracking-widest text-slate-600">
-          Versão Mobile 1.0.0 • Domínio mynexora.org
+          Tecnologia PWA • Domínio mynexora.org
         </div>
       </Card>
     </Panel>

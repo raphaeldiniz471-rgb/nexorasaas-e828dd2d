@@ -17,6 +17,8 @@ import { canonicalJsonStringify } from "./canonical-json";
 // ---------------------------------------------------------------------------
 
 export type MasterAnswers = {
+  /** ORIGINAL_USER_PROMPT — prompt integral do usuário (nunca resumido). */
+  sourcePrompt?: string;
   name?: string;
   sloganMode?: string;
   slogan?: string;
@@ -118,6 +120,8 @@ export type MasterDocument = {
   meta: {
     createdBy: "wizard";
     sourceVersion: 1;
+    /** ORIGINAL_USER_PROMPT — prompt integral, obrigatório e imutável. */
+    sourcePrompt: string | null;
   };
   structuredFields?: import("./master-document-parser.server").StructuredField[];
   parserAudit?: import("./master-document-parser.server").ParserCoverageAudit;
@@ -229,7 +233,7 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
     integrations,
     features: { modules: arr(a.modules), custom: s(a.customModules) },
     rules: { automations: arr(a.automations), ai: arr(a.aiFeatures) },
-    meta: { createdBy: "wizard", sourceVersion: 1 },
+    meta: { createdBy: "wizard", sourceVersion: 1, sourcePrompt: s(a.sourcePrompt) },
   };
   // Parser Universal: converte 100% dos campos do Wizard em StructuredFields.
   try {
@@ -252,6 +256,8 @@ export function auditMasterDocument(doc: MasterDocument): AuditReport {
   const err = (path: string, message: string) => issues.push({ severity: "error", path, message });
   const warn = (path: string, message: string) => issues.push({ severity: "warn", path, message });
 
+  // SOBERANIA DO PROMPT — ORIGINAL_USER_PROMPT é artefato obrigatório.
+  if (!doc.meta?.sourcePrompt) err("meta.sourcePrompt", "ORIGINAL_USER_PROMPT ausente: o prompt integral do usuário é obrigatório.");
   if (!doc.identity.name) err("identity.name", "Nome do projeto é obrigatório.");
   if (!doc.identity.type && !doc.identity.niche) err("identity.type", "Tipo/nicho do sistema é obrigatório.");
   if (!doc.identity.goal) warn("identity.goal", "Objetivo do projeto ausente.");

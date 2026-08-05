@@ -78,6 +78,8 @@ export function buildSiteMasterAnswers(prompt: string): MasterAnswers {
   const roles = ["Administrador"];
   const answers: MasterAnswers = {
     ...pre,
+    // SOBERANIA DO PROMPT: texto integral, sem resumo ou reescrita.
+    sourcePrompt: prompt,
     name: (pre.name as string) || inferName(prompt, TYPE_LABEL[kind]),
     sloganMode: "ai",
     description: (pre.description as string) || firstSentence(prompt, 400),

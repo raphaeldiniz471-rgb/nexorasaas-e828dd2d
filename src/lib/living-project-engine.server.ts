@@ -471,9 +471,13 @@ export async function analyzeProjectImpact(
   admin: AdminClient,
   input: { projectId: string; answers: MasterAnswers },
 ): Promise<{ diff: LivingDiff; impact: LivingImpact; nextDocumentValid: boolean }> {
-  const nextDoc = buildMasterDocumentFromAnswers(input.answers);
+  const current0 = await loadMasterDocument(admin as never, input.projectId);
+  const nextDoc = buildMasterDocumentFromAnswers({
+    ...input.answers,
+    sourcePrompt: input.answers.sourcePrompt || (current0?.document.meta?.sourcePrompt ?? ""),
+  });
   const audit = auditMasterDocument(nextDoc);
-  const current = await loadMasterDocument(admin as never, input.projectId);
+  const current = current0;
   const diff = computeMasterDiff(current?.document ?? null, nextDoc);
   // Usa arquitetura atual (do spec) para mapear módulos afetados
   const { data: proj } = (await admin
@@ -499,9 +503,13 @@ export async function applyLivingUpdate(
   admin: AdminClient,
   input: { projectId: string; userId: string; answers: MasterAnswers },
 ): Promise<LivingUpdateResult> {
-  const nextDoc = buildMasterDocumentFromAnswers(input.answers);
+  const current0 = await loadMasterDocument(admin as never, input.projectId);
+  const nextDoc = buildMasterDocumentFromAnswers({
+    ...input.answers,
+    sourcePrompt: input.answers.sourcePrompt || (current0?.document.meta?.sourcePrompt ?? ""),
+  });
   const audit = auditMasterDocument(nextDoc);
-  const current = await loadMasterDocument(admin as never, input.projectId);
+  const current = current0;
   const diff = computeMasterDiff(current?.document ?? null, nextDoc);
 
   if (diff.changedDomains.length === 0) {

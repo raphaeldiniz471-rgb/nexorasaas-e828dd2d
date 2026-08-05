@@ -63,11 +63,18 @@ export async function runCreativeDirection(
   const goal = masterDocument.identity.goal || "Não informado";
   const audience = masterDocument.identity.audience || "Não informado";
   const description = masterDocument.identity.description || "Não informado";
+  // SOBERANIA DO PROMPT — texto integral do usuário, nunca resumido.
+  const sourcePrompt = String(masterDocument.meta?.sourcePrompt ?? "").trim();
 
   const systemPrompt = "Você é o Diretor Criativo da Nexora. Sua saída é a lei visual para o UI Composer.";
   const prompt = `
     Atue como um Diretor Criativo Senior em uma agência de design premium (estilo Apple, Stripe, Linear).
     Sua tarefa é definir a DIREÇÃO CRIATIVA ESTRATÉGICA para um novo projeto SaaS.
+
+    PROMPT ORIGINAL DO USUÁRIO (ORIGINAL_USER_PROMPT — soberano, siga integralmente):
+    """
+    ${sourcePrompt || "(não informado)"}
+    """
 
     DADOS DO PROJETO:
     - Nome: ${brandName}

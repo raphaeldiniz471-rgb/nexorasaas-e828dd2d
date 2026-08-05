@@ -16,6 +16,8 @@ import {
 const answersSchema = z.object({
   projectId: z.string().uuid(),
   answers: z.record(z.string(), z.unknown()),
+  /** ORIGINAL_USER_PROMPT — prompt integral do usuário. */
+  sourcePrompt: z.string().optional(),
 });
 
 /** Persiste as respostas do Wizard como Documento Mestre versionado. */
@@ -34,7 +36,11 @@ export const saveWizardMasterDocument = createServerFn({ method: "POST" })
     if (projErr) throw projErr;
     if (!proj) throw new Error("PROJECT_NOT_FOUND");
 
-    const document = buildMasterDocumentFromAnswers(data.answers as MasterAnswers);
+    const answers = data.answers as MasterAnswers;
+    // SOBERANIA DO PROMPT: preserva o prompt integral no Documento Mestre.
+    const sourcePrompt = (answers.sourcePrompt ?? data.sourcePrompt ?? "").trim();
+    if (!sourcePrompt) throw new Error("ORIGINAL_USER_PROMPT_REQUIRED");
+    const document = buildMasterDocumentFromAnswers({ ...answers, sourcePrompt });
     const res = await persistMasterDocument(supabaseAdmin as never, {
       projectId: data.projectId,
       userId: context.userId,

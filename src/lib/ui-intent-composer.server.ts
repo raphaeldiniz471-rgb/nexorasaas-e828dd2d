@@ -11,6 +11,8 @@
 export type UiEvidence = { field: string; value: string };
 
 export type ProjectIntent = {
+  /** ORIGINAL_USER_PROMPT — prompt integral do usuário. */
+  sourcePrompt: string;
   name: string;
   slogan: string;
   goal: string;
@@ -65,6 +67,7 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
       dashboards?: Array<string | { name?: string; role?: string }>;
       landing?: { enabled?: boolean; elements?: string[] };
       branding?: { styles?: string[]; palette?: string; typography?: string };
+      meta?: { sourcePrompt?: string | null };
     };
     entities?: Array<{ name: string }>;
     frontend?: { dashboards?: Array<{ widgets?: Array<{ kind: string; label?: string }> }> };
@@ -78,6 +81,7 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
     typeof v === "string" ? v : str(v?.name) || str(v?.role);
 
   const intent: ProjectIntent = {
+    sourcePrompt: str(md.meta?.sourcePrompt),
     name: str(id.name),
     slogan: str(id.slogan) === "IA_GERA" ? "" : str(id.slogan),
     goal: str(id.goal),

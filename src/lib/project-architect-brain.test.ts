@@ -15,7 +15,7 @@ function master(roles: string[], dashboards: Array<{ name: string; kpis: string[
     },
     database: { features: [] }, integrations: [],
     features: { modules: ["Agenda", "Pacientes", "Financeiro"], custom: null },
-    rules: { automations: [], ai: [] }, meta: { createdBy: "wizard", sourceVersion: 1 },
+    rules: { automations: [], ai: [] }, meta: { createdBy: "wizard", sourceVersion: 1, sourcePrompt: "prompt de teste" },
   };
 }
 

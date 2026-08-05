@@ -640,6 +640,8 @@ function dashboardFromContext(
  * "cara de template" mesmo com entrevistas completamente diferentes.
  */
 export type LandingBrief = {
+  /** ORIGINAL_USER_PROMPT — prompt integral do usuário. */
+  sourcePrompt: string;
   name: string; slogan: string; goal: string; problem: string;
   audience: string; description: string; modules: string[];
   automations: string[]; ai: string[]; integrations: string[];
@@ -647,12 +649,13 @@ export type LandingBrief = {
 
 export function landingBriefFromMaster(spec: unknown): LandingBrief | null {
   const md = (spec as { masterDocument?: Record<string, unknown> } | null)?.masterDocument as
-    | { identity?: Record<string, unknown>; features?: { modules?: string[] }; rules?: { automations?: string[]; ai?: string[] }; integrations?: Array<{ service?: string }> }
+    | { identity?: Record<string, unknown>; features?: { modules?: string[] }; rules?: { automations?: string[]; ai?: string[] }; integrations?: Array<{ service?: string }>; meta?: { sourcePrompt?: string | null } }
     | undefined;
   if (!md?.identity) return null;
   const id = md.identity as Record<string, string | null>;
   const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   const brief: LandingBrief = {
+    sourcePrompt: str(md.meta?.sourcePrompt),
     name: str(id.name),
     slogan: str(id.slogan) === "IA_GERA" ? "" : str(id.slogan),
     goal: str(id.goal),

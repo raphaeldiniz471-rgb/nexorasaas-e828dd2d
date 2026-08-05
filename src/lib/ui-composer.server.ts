@@ -706,12 +706,7 @@ function landingFromIntent(
     // Evolução: Propósito estratégico da seção via Creative Director
     const purpose = direction?.section_purpose[b.kind.toLowerCase()] || b.why;
     
-  // Regra Global: Nenhum site institucional pode conter seção exclusiva para imagens.
-  const sections = (p.sections ?? []).filter((s) => 
-    !["gallery", "galeria", "image-gallery", "photo-gallery", "media-gallery", "masonry-gallery", "image-grid", "photo-grid"].includes((s.kind || "").toLowerCase())
-  );
-  
-  return {
+    return {
       kind: b.kind, title: b.title,
       props: {
         zone, why: purpose, evidence: b.evidence,

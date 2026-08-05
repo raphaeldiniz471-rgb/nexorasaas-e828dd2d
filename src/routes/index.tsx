@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Me passa o link para eu instalar
+ * Execute esta instrucao no projeto: Atualiza o link para eu instalar
  */
 
 

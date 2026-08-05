@@ -1249,7 +1249,7 @@ function BackupsTab() {
 
 function AppDownloadTab() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const installUrl = typeof window !== "undefined" ? `${window.location.origin}/_authenticated/owner-core` : "";
+  const installUrl = typeof window !== "undefined" ? `${window.location.origin}/install` : "";
   
   useEffect(() => {
     const handler = (e: any) => {
@@ -1269,7 +1269,7 @@ function AppDownloadTab() {
       }
     } else {
       // Fallback para iOS ou navegadores sem suporte direto a prompt
-      window.location.href = installUrl;
+      window.location.href = '/install';
     }
   };
   

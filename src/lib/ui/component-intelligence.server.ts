@@ -26,13 +26,17 @@ export function runComponentIntelligence(
 ): ComponentStrategy {
   const soph = direction.brand_identity.sophistication_level;
   const style = direction.brand_identity.design_style.toLowerCase();
+  const prompt = (direction.source_prompt || "").toLowerCase();
   const purpose = direction.section_purpose[sectionKind] || "Comunicar valor";
 
   // 1. Decidir Variação Visual (Tokens Engine Integration)
   let variation: ComponentStrategy["variation"] = "minimal";
-  if (soph === "high" || style.includes("luxury")) variation = "dark";
-  else if (style.includes("glass") || style.includes("modern")) variation = "glass";
-  else if (style.includes("interactive")) variation = "interactive";
+  
+  // SOBERANIA DO PROMPT: Instruções literais sobre aparência (ex: glassmorphism, dark)
+  if (prompt.includes("escuro") || prompt.includes("dark") || soph === "high" || style.includes("luxury")) variation = "dark";
+  else if (prompt.includes("vidro") || prompt.includes("glass") || style.includes("glass") || style.includes("modern")) variation = "glass";
+  else if (prompt.includes("interativo") || prompt.includes("animated") || style.includes("interactive")) variation = "interactive";
+
 
   // 2. Decidir Composição por Categoria e Contexto
   let composition: ComponentComposition = "interactive-cards"; // Fallback
@@ -40,8 +44,9 @@ export function runComponentIntelligence(
   switch (sectionKind) {
     case "features":
     case "servicos":
-      if (direction.layout_strategy.bento_layouts) composition = "bento-grid";
-      else if (direction.layout_strategy.asymmetric_elements) composition = "asymmetric-composition";
+      // SOBERANIA DO PROMPT: Prioridade para tipos de layout descritos pelo usuário
+      if (prompt.includes("bento") || direction.layout_strategy.bento_layouts) composition = "bento-grid";
+      else if (prompt.includes("assimétrico") || prompt.includes("asymmetric") || direction.layout_strategy.asymmetric_elements) composition = "asymmetric-composition";
       else composition = "feature-showcase";
       break;
 
@@ -51,13 +56,15 @@ export function runComponentIntelligence(
 
     case "portfolio":
     case "galeria":
-      composition = style.includes("editorial") ? "masonry-gallery" : "horizontal-showcase";
+      // SOBERANIA DO PROMPT: Decisão editorial literal
+      composition = (prompt.includes("editorial") || style.includes("editorial")) ? "masonry-gallery" : "horizontal-showcase";
       break;
 
     case "processo":
     case "como-funciona":
       composition = "process-timeline";
       break;
+
       
     case "testimonials":
     case "depoimentos":

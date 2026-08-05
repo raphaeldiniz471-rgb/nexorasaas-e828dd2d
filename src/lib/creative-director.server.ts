@@ -9,6 +9,8 @@ import { writeCreative, type CreativeBlueprint } from "./creative-blueprint";
 import { generate } from "./ai/gateway.server";
 
 export type CreativeDirectionDocument = {
+  /** SOBERANIA DO PROMPT — preserva a intenção original para motores downstream. */
+  source_prompt?: string;
   brand_identity: {
     personality: string;
     design_style: string;
@@ -53,6 +55,7 @@ export type CreativeDirectionDocument = {
   motion_score: number;
   conversion_strategy: string;
 };
+
 
 export async function runCreativeDirection(
   blueprint: CreativeBlueprint,
@@ -122,6 +125,12 @@ export async function runCreativeDirection(
     });
 
     const direction = JSON.parse(result.text) as CreativeDirectionDocument;
+    
+    // RESTAURAÇÃO DA SOBERANIA: Injeta o prompt original no documento de direção
+    // para que motores como Hero Intelligence e Component Intelligence possam
+    // consultá-lo diretamente, eliminando a "Cascata de Resumo".
+    direction.source_prompt = sourcePrompt;
+
     
     // Injeta as decisões no blueprint
     writeCreative(blueprint, "creative_director", "creativity", {

@@ -1249,7 +1249,7 @@ function BackupsTab() {
 
 function AppDownloadTab() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const installUrl = "https://mynexora.org/_authenticated/owner-core";
+  const installUrl = `${window.location.origin}/_authenticated/owner-core`;
   
   useEffect(() => {
     const handler = (e: any) => {

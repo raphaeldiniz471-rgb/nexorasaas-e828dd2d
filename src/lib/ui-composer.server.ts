@@ -19,6 +19,8 @@ import { decideArchitecture, architectureTokens, architectureKind, personalizeAr
 import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
 import { runHeroIntelligence, type HeroStrategy } from "./ui/hero-intelligence.server";
 import { auditHeroQuality } from "./ui/hero-quality-auditor.server";
+import { runComponentIntelligence, type ComponentStrategy } from "./ui/component-intelligence.server";
+import { auditComponentQuality } from "./ui/component-quality-auditor.server";
 import {
   getActiveCreativeBlueprint, setActiveCreativeBlueprint, getCreativeBlueprintFromSpec,
   activeLandingOrder, activeHeroCopy,

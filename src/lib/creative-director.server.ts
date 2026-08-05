@@ -44,6 +44,11 @@ export type CreativeDirectionDocument = {
     bento_layouts: boolean;
   };
   section_purpose: Record<string, string>;
+  design_tokens: {
+    spacing: { section_gap: string; rhythm: string };
+    radius: string;
+    effects: { glow: boolean; glass: boolean; depth: string };
+  };
   animation_direction: string;
   conversion_strategy: string;
 };
@@ -87,6 +92,11 @@ export async function runCreativeDirection(
       "image_direction": { "type": "", "framing": "", "lighting": "", "photographic_style": "", "niche_specific_prompt": "" },
       "layout_strategy": { "structure": "", "spacing_rhythm": "", "asymmetric_elements": true, "bento_layouts": true },
       "section_purpose": { "hero": "", "features": "", "testimonials": "", "cta": "" },
+      "design_tokens": {
+        "spacing": { "section_gap": "large", "rhythm": "spacious" },
+        "radius": "xl",
+        "effects": { "glow": true, "glass": true, "depth": "high" }
+      },
       "animation_direction": "",
       "conversion_strategy": ""
     }

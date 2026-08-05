@@ -1,7 +1,265 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: PROMPT — AUDITORIA FORENSE E CORREÇÃO DO ERRO 404 NO PREVIEW DA HOMEPAGE DA NEXORA...
+ * Execute esta instrucao no projeto: Implementar o Premium Component Library Engine na Nexora.
+
+Objetivo:
+Transformar a biblioteca de componentes do UI Composer em um sistema inteligente de composição visual premium, eliminando estruturas repetitivas e layouts genéricos.
+
+O sistema deve gerar interfaces com aparência de agência de design de alto nível.
+
+A geração deve ser baseada no CREATIVE_DIRECTION_DOCUMENT e nas estratégias criadas pelo Creative Director.
+
+---
+
+1. Criar Component Intelligence Layer
+
+Antes de escolher qualquer componente, analisar:
+
+- Objetivo da seção
+- Nicho
+- Público
+- Posicionamento da marca
+- Nível de sofisticação
+- Narrativa visual definida pelo Creative Brain
+
+O sistema deve decidir:
+
+"Qual composição comunica melhor essa informação?"
+
+Não escolher componentes apenas por categoria.
+
+---
+
+2. Criar biblioteca de layouts premium
+
+Substituir componentes básicos por composições avançadas.
+
+Criar variações:
+
+## Serviços
+
+Opções:
+
+- Bento Grid premium
+- Feature Showcase
+- Split Layout imagem + texto
+- Cards interativos
+- Lista editorial
+- Timeline de processo
+- Composição assimétrica
+
+---
+
+## Benefícios
+
+Opções:
+
+- Blocos de destaque
+- Métricas visuais
+- Comparações
+- Elementos flutuantes
+- Storytelling visual
+
+---
+
+## Portfólio
+
+Opções:
+
+- Masonry Gallery
+- Showcase horizontal
+- Grid editorial
+- Projetos em destaque
+- Slider premium
+
+---
+
+## Depoimentos
+
+Opções:
+
+- Cards flutuantes
+- Depoimento em destaque
+- Carrossel elegante
+- Prova social integrada
+
+---
+
+## Processo
+
+Opções:
+
+- Timeline vertical
+- Etapas conectadas
+- Jornada visual
+- Fluxo interativo
+
+---
+
+3. Criar sistema Anti-Repetição
+
+Implementar regras:
+
+Evitar:
+
+- Mesma estrutura de cards em todas as páginas
+- Todas as seções com três colunas
+- Mesmos espaçamentos
+- Mesmo padrão visual
+
+O sistema deve variar:
+
+- Alinhamento
+- Quantidade de elementos
+- Distribuição
+- Escala
+- Ritmo visual
+
+---
+
+4. Criar Premium Design Tokens Engine
+
+Cada projeto deve receber automaticamente:
+
+## Espaçamento
+
+- Margens
+- Padding
+- Ritmo entre seções
+
+## Forma
+
+- Border radius
+- Bordas
+- Sombras
+- Blur
+
+## Profundidade
+
+- Glass effects
+- Camadas
+- Gradientes
+- Glow
+
+## Tipografia
+
+- Escala de títulos
+- Corpo
+- Destaques
+
+Esses tokens devem seguir a identidade definida pelo Creative Brain.
+
+---
+
+5. Criar Section Narrative Engine
+
+Cada seção precisa possuir:
+
+- Objetivo estratégico
+- Mensagem principal
+- Emoção desejada
+- Função na conversão
+
+Exemplo:
+
+Sobre:
+Objetivo → gerar confiança
+
+Serviços:
+Objetivo → demonstrar valor
+
+Resultados:
+Objetivo → criar autoridade
+
+CTA:
+Objetivo → gerar ação
+
+---
+
+6. Criar Component Variation System
+
+Cada componente deve possuir múltiplas versões.
+
+Exemplo:
+
+Feature Card:
+
+Versão A:
+Minimalista editorial
+
+Versão B:
+Glass premium
+
+Versão C:
+Dark luxury
+
+Versão D:
+Interactive hover
+
+O Creative Brain escolhe a versão correta.
+
+---
+
+7. Criar Component Quality Auditor
+
+Adicionar:
+
+COMPONENT_SCORE
+
+Avaliar:
+
+- Originalidade
+- Harmonia visual
+- Adequação ao nicho
+- Consistência da marca
+- Experiência do usuário
+
+Regra:
+
+Se COMPONENT_SCORE < 9/10:
+
+Regenerar a composição.
+
+---
+
+8. Integração com UI Composer
+
+O UI Composer não deve mais criar componentes diretamente.
+
+Novo fluxo:
+
+Creative Direction
+↓
+Section Narrative
+↓
+Component Intelligence
+↓
+Component Selection
+↓
+UI Generation
+↓
+Quality Audit
+
+---
+
+Critério de sucesso:
+
+O usuário deve abrir dois projetos diferentes da Nexora e perceber que eles possuem identidades visuais completamente diferentes.
+
+Meta:
+Eliminar aparência de template.
+
+Resultado esperado:
+Sites com qualidade visual próxima de:
+Apple
+Stripe
+Linear
+Framer
+Notion
+
+Nível desejado:
+9,5/10.
  */
 
 import { Button } from "@/components/ui/button";

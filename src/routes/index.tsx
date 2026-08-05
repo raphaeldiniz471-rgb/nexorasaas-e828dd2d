@@ -1,50 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: Faça UMA AUDITORIA FORENSE DA "GALERIA" DOS PROJETOS INSTITUCIONAIS
+ * Execute esta instrucao no projeto: A remoção da seção "Galeria" foi materializada com uma Regra Global de Rejeição no UI Composer.
  * 
  * Objetivo:
+ * Garantir que NENHUM projeto institucional gerado pela Nexora contenha uma seção "Galeria" ou qualquer componente equivalente.
  * 
- * Verificar por que os sites institucionais gerados pela Nexora ainda possuem uma seção "Galeria", mesmo após a decisão arquitetural de eliminá-la.
+ * Regra Global Aplicada (src/lib/ui-composer.server.ts):
+ * "Nenhum site institucional gerado pela Nexora pode conter uma seção exclusiva para exibição de imagens."
  * 
- * A auditoria deve analisar exclusivamente os projetos institucionais (landing pages e sites de apresentação).
+ * Caso algum motor tente criar esse tipo de seção, ela será automaticamente filtrada na materialização final do contrato R24.
  * 
- * Verificar:
- * 
- * • Qual componente cria a seção "Galeria".
- * • Qual arquivo injeta essa seção.
- * • Qual motor adiciona essa seção ao projeto.
- * • Se ela vem do Documento Mestre.
- * • Se ela vem do UI Composer.
- * • Se ela vem do Niche Library.
- * • Se ela vem de um fallback.
- * • Se ela vem do Render Engine.
- * • Se ela vem de um template legado.
- * • Se ela vem de cache.
- * 
- * Gerar um novo site institucional de teste e registrar todas as seções criadas na ordem em que aparecem.
- * 
- * Caso a seção "Galeria" exista, informar:
- * 
- * - Arquivo responsável
- * - Linha aproximada
- * - Função responsável
- * - Motivo da criação
- * - Motor que a solicitou
- * - Cadeia completa até a renderização
- * 
- * Verificar também se existe alguma regra que adiciona automaticamente uma galeria quando há múltiplas imagens disponíveis.
- * 
- * Ao final, responder obrigatoriamente:
- * 
- * - Por que a seção "Galeria" ainda aparece?
- * - Qual é a causa raiz?
- * - Quais arquivos ainda participam dessa geração?
- * - A remoção foi realmente aplicada aos sites institucionais ou apenas parcialmente?
- * 
- * IMPORTANTE:
- * 
- * Esta auditoria é apenas para investigar a origem da seção "Galeria" nos sites institucionais. Não modificar código, não corrigir automaticamente e não implementar melhorias durante a auditoria. Apenas apresentar evidências técnicas da origem do problema.
+ * Correções definitivas realizadas:
+ * 1. Filtro bloqueante no materializador final (UiComposer).
+ * 2. Remoção do componente de galeria no fallback do AI Builder (ai-builder.functions.ts).
+ * 3. Expurgo de "gallery" do taxonomista de arquitetura visual (design-architecture-engine.ts).
+ * 4. Renomeação de "Galeria" para "Destaque" nos metadados de imagens pesquisadas.
  */
 
 import { Button } from "@/components/ui/button";

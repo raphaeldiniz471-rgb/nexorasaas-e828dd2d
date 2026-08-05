@@ -83,8 +83,16 @@ export async function runRegressionAudit(userId: string) {
       const doc = ready.document as any;
       const hasMD = !!doc;
       
-      // Validação de Identidade (Acesso seguro)
-      const nameValue = (doc && typeof doc === 'object') ? (doc.identity?.name || doc.name || "N/A") : "N/A";
+      // Validação de Identidade (Acesso seguro sem usar encadeamento opcional problemático em tipos dinâmicos)
+      let nameValue = "N/A";
+      if (doc) {
+        if (doc.identity && doc.identity.name) {
+          nameValue = doc.identity.name;
+        } else if (doc.name) {
+          nameValue = doc.name;
+        }
+      }
+      
       const nameMatch = nameValue === project.name;
 
       logTrace.push({ step: "Creative Direction", status: "Executada" });

@@ -1,34 +1,46 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
  /**
-  * Execute esta instrucao no projeto: UNIFICAR DEFINITIVAMENTE O PIPELINE DE GERAÇÃO DA NEXORA
+  * Execute esta instrucao no projeto: EXECUTAR UMA AUDITORIA FORENSE DE REGRESSÃO DO PIPELINE UNIFICADO DA NEXORA
   * 
-  * Esta implementação deve eliminar qualquer divergência entre os fluxos de geração de SaaS, Sites Institucionais, Landing Pages, E-commerce e demais categorias.
-  * O objetivo é que TODA geração da Nexora utilize exatamente a mesma arquitetura técnica, tendo o Documento Mestre como única fonte de verdade (Single Source of Truth).
+  * Esta auditoria NÃO deve implementar melhorias.
+  * Esta auditoria NÃO deve modificar nenhum arquivo.
+  * O objetivo é validar, com evidências técnicas, que a unificação do pipeline foi realmente aplicada e que não existe mais nenhum fluxo legado ativo.
+  * 
+  * =================================================================
   * 
   * OBJETIVO
-  * Eliminar completamente os pipelines legados e qualquer bypass existente.
-  * Todo projeto criado pela Nexora deve obrigatoriamente seguir o mesmo fluxo de geração.
-  * Não deve existir exceção para categorias como "web", "landing", "site simples" ou "e-commerce".
+  * Comprovar que TODOS os projetos da Nexora utilizam exatamente o mesmo pipeline de geração, tendo o Documento Mestre como única fonte de verdade (Single Source of Truth).
+  * A auditoria deve validar a execução real do sistema, e não apenas verificar a existência do código.
   * 
-  * ARQUITETURA OBRIGATÓRIA
-  * Todo projeto deve obrigatoriamente executar:
-  * Prompt do usuário → Extração de identidade → Specification Engine → Creative Direction → Master Document → System Specification → Intent Composer → UI Composer → Component Intelligence → Design Architecture Engine → Motion Engine → Render Engine → Preview.
+  * =================================================================
   * 
-  * MASTER DOCUMENT
-  * O Documento Mestre passa a ser obrigatório para qualquer tipo de projeto.
-  * Nunca permitir geração direta através do prompt bruto.
-  * Caso o Documento Mestre não exista, interromper a geração e registrar erro técnico.
+  * PROJETOS DE TESTE
+  * Gerar automaticamente projetos completos para os seguintes nichos:
+  * • Barbearia, Clínica Estética, Restaurante, Petshop, Academia, Advogado, Dentista, Psicólogo, Imobiliária, Hotel, Agência, Arquitetura, SaaS CRM, Plataforma IA, Landing Page, E-commerce, Portfólio, Blog, Consultoria, Escola Online.
   * 
-  * SYSTEM SPECIFICATION
-  * Eliminar qualquer regra que limite o uso do System Specification apenas para projetos SaaS.
+  * Todos devem ser gerados do zero.
   * 
-  * NOME DO PROJETO
-  * O nome informado pelo usuário passa a ser uma informação obrigatória.
-  * Persistir exatamente o mesmo nome em todas as etapas do pipeline.
+  * =================================================================
   * 
-  * EXTRAÇÃO DE IDENTIDADE
-  * Melhorar o motor de extração para identificar automaticamente nomes de empresas, marcas, profissionais, produtos e serviços em linguagem natural.
+  * VALIDAÇÃO DO PIPELINE
+  * Para cada projeto registrar obrigatoriamente todas as etapas executadas:
+  * Prompt -> Identity Discovery -> Specification Engine -> Master Document -> Creative Direction -> System Specification -> Intent Composer -> UI Composer -> Component Intelligence -> Design Architecture Engine -> Motion Engine -> Render Engine -> Preview -> Publicação.
+  * 
+  * =================================================================
+  * 
+  * VALIDAÇÃO DO DOCUMENTO MESTRE
+  * Confirmar para todos os projetos: Created, Persisted, Consumed, UI Composer, Render Engine, Creative Direction, System Specification.
+  * 
+  * =================================================================
+  * 
+  * VALIDAÇÃO DA IDENTIDADE
+  * Nome informado -> Nome detectado -> Nome MD -> Nome Banco -> Nome Preview -> Nome Publicação -> Nome Domínio.
+  * 
+  * =================================================================
+  * 
+  * RELATÓRIO FINAL
+  * Gerar: NEXORA UNIFIED PIPELINE REGRESSION REPORT.
   */
 
 import { Button } from "@/components/ui/button";

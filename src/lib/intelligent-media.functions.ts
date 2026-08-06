@@ -155,9 +155,9 @@ export const replaceProjectImages = createServerFn({ method: "POST" })
     // Pegar a versão atual (HTML)
     const { data: version, error: verErr } = await supabaseAdmin
       .from("ai_builder_versions")
-      .select("id, html")
+      .select("id, html, version_number")
       .eq("project_id", data.projectId)
-      .order("created_at", { ascending: false })
+      .order("version_number", { ascending: false })
       .limit(1)
       .single();
 
@@ -170,9 +170,6 @@ export const replaceProjectImages = createServerFn({ method: "POST" })
       const escapedOld = data.oldUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const re = new RegExp(escapedOld, 'g');
       html = html.replace(re, data.newUrl);
-    } else if (data.mode === "section" && data.sectionId) {
-      // TODO: Implementar substituição por seção (parse DOM -> find section -> replace in fragment -> serialize)
-      // Por agora, vamos focar na global que é o requisito principal
     }
 
     // Salvar nova versão
@@ -181,8 +178,9 @@ export const replaceProjectImages = createServerFn({ method: "POST" })
       .insert({
         project_id: data.projectId,
         user_id: context.userId,
+        version_number: (version.version_number ?? 0) + 1,
         html: html,
-        message: "Substituição de imagem via Biblioteca Inteligente",
+        prompt: "Substituição de imagem via Biblioteca Inteligente",
       });
 
     if (saveErr) throw saveErr;

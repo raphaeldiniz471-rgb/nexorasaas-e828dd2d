@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
-import { generate } from "@/lib/ai/gateway.server";
 
 export type NexoraImage = {
   url: string;
@@ -122,37 +121,24 @@ export const getIntelligentSuggestions = createServerFn({ method: "GET" })
       });
     }
 
-    // 2. Tentar IA para diversidade real se tiver prompt
+    // 2. Tentar Motor Local para diversidade real se tiver prompt
     if (prompt && suggestions.length < 20) {
-      try {
-        const aiResponse = await generate({
-          taskType: "simple",
-          brainName: "Media Librarian",
-          flow: "image_search",
-          request: {
-            system: "Retorne 15 termos de busca (queries) para o Unsplash que resultem em imagens profissionais e VARIADAS para o nicho fornecido. Retorne apenas um array JSON de strings.",
-            prompt: `Nicho: ${niche}\nPrompt: ${prompt}`,
-          },
-        });
-        const aiQueries = JSON.parse(aiResponse.text) as string[];
+      const localQueries = selectedTerms.sort(() => 0.5 - Math.random()).slice(0, 15);
+      
+      for (let i = 0; i < localQueries.length; i++) {
+        const q = localQueries[i];
+        const photoId = photoPool[i % photoPool.length];
+        const url = `https://images.unsplash.com/photo-${photoId}?w=1200&q=80&auto=format&fit=crop&sig=local-${i}-${data.projectId.substring(0, 8)}&q_search=${encodeURIComponent(q)}`;
         
-        for (let i = 0; i < aiQueries.length; i++) {
-          const q = aiQueries[i];
-          const photoId = photoPool[i % photoPool.length];
-          const url = `https://images.unsplash.com/photo-${photoId}?w=1200&q=80&auto=format&fit=crop&sig=ai-${i}-${data.projectId.substring(0, 8)}&q_search=${encodeURIComponent(q)}`;
-          
-          if (!usedIds.has(url)) {
-            suggestions.push({
-              url,
-              description: q,
-              category: "Recomendado",
-              tags: q.split(" "),
-            });
-            usedIds.add(url);
-          }
+        if (!usedIds.has(url)) {
+          suggestions.push({
+            url,
+            description: q.charAt(0).toUpperCase() + q.slice(1),
+            category: "Recomendado",
+            tags: [niche, ...q.split(" ")],
+          });
+          usedIds.add(url);
         }
-      } catch (e) {
-        console.error("AI Media fail:", e);
       }
     }
 
@@ -203,25 +189,29 @@ export const addImageAsSection = createServerFn({ method: "POST" })
     const md = await loadMasterDocument(supabaseAdmin as never, data.projectId);
     const niche = md?.document?.identity?.niche || "business";
     const company = md?.document?.identity?.name || "Nossa Empresa";
-    const prompt = md?.document?.meta?.sourcePrompt || "";
+    const sourcePrompt = md?.document?.meta?.sourcePrompt || "";
 
-    // IA para gerar conteúdo contextual
-    const aiResponse = await generate({
-      taskType: "simple",
-      brainName: "Copywriter Premium",
-      flow: "section_content",
-      request: {
-        system: `Você é um Copywriter Senior. Gere um título curto e impactante e um parágrafo descritivo para uma nova seção de um site do nicho "${niche}". A empresa se chama "${company}". O objetivo do site é: "${prompt}". Retorne apenas um JSON com as chaves "title" e "description".`,
-        prompt: `Imagem selecionada: ${data.imageUrl}`,
-      },
-    });
+    // [NEXORA_SOVEREIGNTY] Motor de Cópia Local - Zero dependência de IA Externa
+    // Gera textos baseados exclusivamente no Documento Mestre e Source Prompt
+    const generateInternalContent = (niche: string, company: string, prompt: string) => {
+      const nichePrefixes: Record<string, string[]> = {
+        barbearia: ["O melhor corte", "Estilo e Tradição", "Barba Impecável", "Excelência Masculina"],
+        clinica: ["Cuidado especializado", "Sua Saúde em Foco", "Bem-estar Garantido", "Tecnologia e Saúde"],
+        saas: ["Sua produtividade em alta", "Tecnologia que Transforma", "Gestão Inteligente", "O futuro do seu negócio"],
+        default: ["Excelência garantida", "Qualidade em cada detalhe", "Transformando seu negócio", "A solução que você precisa"]
+      };
 
-    let content = { title: "Excelência em cada detalhe", description: "Proporcionamos a melhor experiência para você e seu negócio com qualidade garantida." };
-    try {
-      content = JSON.parse(aiResponse.text);
-    } catch (e) {
-      console.error("AI Copy fail:", e);
-    }
+      const titles = nichePrefixes[niche.toLowerCase()] || nichePrefixes.default;
+      const title = titles[Math.floor(Math.random() * titles.length)];
+      
+      // Constrói descrição baseada no objetivo (prompt) se disponível
+      const descBase = prompt.length > 20 ? prompt.substring(0, 80) + "..." : "Proporcionamos a melhor experiência para você e seu negócio com qualidade garantida.";
+      const description = `${company} traz para você: ${descBase} Focado em resultados e na satisfação total de nossos clientes.`;
+
+      return { title, description };
+    };
+
+    const content = generateInternalContent(niche, company, sourcePrompt);
 
     const { data: version, error: verErr } = await supabaseAdmin
       .from("ai_builder_versions")

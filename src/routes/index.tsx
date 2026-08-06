@@ -1,34 +1,48 @@
-// Execute esta instrucao no projeto: Ainda está vindo essa mensagem Falha ao adicionar seção resolva agora
+// Execute esta instrucao no projeto: Remover completamente a dependência da API Anthropic na funcionalidade "Adicionar ao Projeto".
 /*
-Execute uma AUDITORIA FORENSE COMPLETA na funcionalidade "Adicionar ao Projeto" da Biblioteca de Mídia da Nexora.
+A Nexora NÃO deve depender de nenhuma IA externa para criar uma nova seção quando o usuário clicar em "Adicionar ao Projeto".
 
-Objetivo: descobrir exatamente por que a funcionalidade está falhando e aplicar a correção definitiva, sem soluções temporárias, mocks ou fallbacks.
+Toda a inteligência necessária já existe dentro da própria Nexora através do:
+- Documento Mestre
+- Source Prompt
+- Creative Direction
+- System Specification
+- Project Blueprint
+- Estrutura atual do projeto
+- Nicho identificado
+- Nome da empresa
+- Seções já existentes
+- Identidade visual do projeto
 
-Fase 1 – Reprodução do erro
-Simule o fluxo completo:
-1. Abrir um projeto.
-2. Acessar a aba Mídia.
-3. Selecionar uma imagem da Biblioteca Nexora.
-4. Clicar em Adicionar ao Projeto.
+Esses documentos devem ser suficientes para gerar automaticamente uma nova seção coerente.
 
-Registrar exatamente em qual etapa ocorre a falha.
+Fluxo esperado:
+1. Usuário abre a aba Mídia.
+2. Seleciona uma imagem.
+3. Clica em "Adicionar ao Projeto".
+4. A Nexora cria automaticamente uma nova seção utilizando exclusivamente os dados internos do projeto.
+5. A nova seção deve conter:
+   - imagem selecionada;
+   - título coerente com o restante do site;
+   - subtítulo;
+   - texto descritivo;
+   - botão CTA quando fizer sentido.
 
-Fase 2 – Rastrear todo o fluxo
-Auditar cada etapa: clique, evento, função, estado, banco, preview, editor, árvore de componentes, renderização.
+Os textos devem ser gerados pela própria Nexora analisando o Documento Mestre e a estrutura das demais seções.
+Não chamar Anthropic. Não chamar OpenAI. Não chamar nenhuma IA externa.
+Toda a geração deve ser feita localmente utilizando os documentos estruturados que a Nexora já possui.
 
-Fase 3 – Descobrir a causa raiz
-Identificar precisamente: qual função falhou, qual arquivo, linha, variável, retorno, exceção, estado, sincronização, banco, engine.
+Após criar a seção:
+- adicionar automaticamente ao projeto;
+- salvar no banco de dados;
+- atualizar imediatamente o Preview;
+- atualizar a árvore de componentes;
+- permitir edição completa na aba Editor do Site.
 
-Fase 4 – Verificar persistência
-Confirmar que a seção é salva, possui ID único, entra na estrutura, aparece no banco, preview e editor, e permanece após refresh/publish.
-
-Fase 5 – Aplicar a correção definitiva
-Corrigir na origem, remover lógica quebrada, manter compatibilidade com Undo/Redo e publicação.
-
-Fase 6 – Auditoria de regressão
-Testes automáticos (30+), adicionar imagem, criar seção, editar, salvar, refresh, publicar.
-
-Relatório obrigatório: Causa raiz, arquivo, função, linha, correção, resultado dos testes.
+Auditoria final:
+- Nenhuma chamada externa (Anthropic/OpenAI) realizada.
+- Seção criada via motor interno.
+- Funcionalidade operacional 100% offline (local).
 */
 
 import { createFileRoute, Link } from "@tanstack/react-router";

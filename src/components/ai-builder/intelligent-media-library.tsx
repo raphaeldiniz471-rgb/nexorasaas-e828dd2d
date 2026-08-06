@@ -182,14 +182,27 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
 
         <TabsContent value="library" className="flex-1 overflow-y-auto mt-0">
           {suggestions.isLoading ? (
-            <div className="flex h-60 items-center justify-center">
+            <div className="flex flex-col h-60 items-center justify-center gap-4">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <p className="text-xs text-muted-foreground animate-pulse">Auditando e carregando biblioteca inteligente...</p>
+            </div>
+          ) : filteredLibrary.length === 0 ? (
+            <div className="flex flex-col h-60 items-center justify-center text-center p-8 border-2 border-dashed rounded-xl">
+              <X className="h-10 w-10 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold">Nenhuma imagem encontrada</h3>
+              <p className="text-sm text-muted-foreground max-w-xs">
+                Não conseguimos carregar imagens para o nicho "{suggestions.data?.niche}". 
+                Verifique sua conexão ou tente outro termo de busca.
+              </p>
+              <Button variant="outline" className="mt-4" onClick={() => suggestions.refetch()}>
+                Tentar Novamente
+              </Button>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
               {filteredLibrary.map((img, i) => (
                 <ImageCard 
-                  key={i} 
+                  key={`${img.url}-${i}`} 
                   img={img} 
                   onPreview={() => { setSelectedImage(img); setPreviewOpen(true); }}
                   onReplace={() => { setSelectedImage(img); setReplaceDialogOpen(true); }}

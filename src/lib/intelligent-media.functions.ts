@@ -209,7 +209,7 @@ export const replaceProjectImages = createServerFn({ method: "POST" })
         project_id: data.projectId,
         html: newHtml,
         version_number: (version.version_number || 0) + 1,
-        created_by: context.userId,
+        user_id: context.userId,
       });
 
     if (insErr) throw insErr;

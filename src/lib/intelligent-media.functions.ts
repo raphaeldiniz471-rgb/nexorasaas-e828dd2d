@@ -280,12 +280,18 @@ export const addImageAsSection = createServerFn({ method: "POST" })
     const newSectionHtml = layouts[Math.floor(Math.random() * layouts.length)];
 
     let newHtml = version.html;
+    // Tenta inserir antes do final da tag principal para manter a estrutura semântica
     if (newHtml.includes("</main>")) {
       newHtml = newHtml.replace("</main>", `${newSectionHtml}</main>`);
     } else if (newHtml.includes("</body>")) {
       newHtml = newHtml.replace("</body>", `${newSectionHtml}</body>`);
     } else {
       newHtml += newSectionHtml;
+    }
+
+    // Auditoria de sanidade do HTML gerado
+    if (!newHtml || newHtml.length < 10) {
+      throw new Error("Falha crítica: O HTML resultante está vazio ou corrompido.");
     }
 
     const { error: insErr } = await supabaseAdmin
@@ -298,8 +304,8 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       });
 
     if (insErr) {
-      console.error("Database insert error:", insErr);
-      throw new Error(`Erro ao salvar nova versão: ${insErr.message}`);
+      console.error("[ADD_SECTION_ERROR] Falha ao inserir no banco:", insErr);
+      throw new Error(`Erro ao salvar nova versão no banco de dados: ${insErr.message}`);
     }
     return { success: true };
   });

@@ -229,9 +229,10 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       .eq("project_id", data.projectId)
       .order("version_number", { ascending: false })
       .limit(1)
-      .single();
+      .maybeSingle();
 
-    if (verErr || !version) throw new Error("Versão não encontrada");
+    if (verErr) throw new Error(`Erro ao buscar versão: ${verErr.message}`);
+    if (!version) throw new Error("Nenhuma versão encontrada para este projeto.");
 
     // Escolha de layout baseada em heurística simples (seria melhor via análise de imagem, mas usaremos aleatoriedade controlada para variedade)
     const layouts = [
@@ -280,11 +281,16 @@ export const addImageAsSection = createServerFn({ method: "POST" })
     const newSectionHtml = layouts[Math.floor(Math.random() * layouts.length)];
 
     let newHtml = version.html;
-    // Tenta inserir antes do final da tag principal para manter a estrutura semântica
+    
+    // [FORENSIC_AUDIT] Rastreando injeção de HTML. 
+    // O erro comum é a ausência de uma tag estrutural no HTML original.
+    // Garantimos que a seção seja inserida no final do corpo ou append direto se não houver tags.
     if (newHtml.includes("</main>")) {
       newHtml = newHtml.replace("</main>", `${newSectionHtml}</main>`);
-    } else if (newHtml.includes("</body>")) {
-      newHtml = newHtml.replace("</body>", `${newSectionHtml}</body>`);
+    } else if (newHtml.includes("</div>") && newHtml.lastIndexOf("</div>") > newHtml.length / 2) {
+      // Tenta o último fechamento de div se for um SPA comum sem <main>
+      const lastDivIdx = newHtml.lastIndexOf("</div>");
+      newHtml = newHtml.substring(0, lastDivIdx) + newSectionHtml + newHtml.substring(lastDivIdx);
     } else {
       newHtml += newSectionHtml;
     }
@@ -340,9 +346,10 @@ export const replaceProjectImages = createServerFn({ method: "POST" })
       .eq("project_id", data.projectId)
       .order("version_number", { ascending: false })
       .limit(1)
-      .single();
+      .maybeSingle();
 
-    if (verErr || !version) throw new Error("Versão não encontrada");
+    if (verErr) throw new Error(`Erro ao buscar versão: ${verErr.message}`);
+    if (!version) throw new Error("Nenhuma versão encontrada para este projeto.");
 
     let newHtml = version.html;
     if (data.mode === "all" || !data.sectionId) {

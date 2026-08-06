@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: As imagens na biblioteca de mídias não estão aparecendo veja o pq e resolva
+ * Execute esta instrucao no projeto: Atualiza pq não está mostrando as imagens
  */
 
 

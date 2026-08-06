@@ -230,11 +230,12 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       console.log(`[intelligent-media] System Spec não encontrado. Disparando Pipeline Oficial...`);
       const { generateAndPersistSystem } = await import("./system-spec.functions");
       // Chamada direta da Server Function (API oficial TanStack Start v1)
+      // O inputValidator em system-spec.functions agora normaliza labels de UI (ex: "Site institucional" -> "web")
       await generateAndPersistSystem({
         data: {
           projectId: data.projectId,
           prompt: md.meta.sourcePrompt || "Gerar projeto completo",
-          category: (md.identity.niche || "saas") as any
+          category: md.identity.type || md.identity.niche || "saas"
         }
       });
       

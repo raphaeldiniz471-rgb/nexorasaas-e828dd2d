@@ -47,12 +47,12 @@ const MODULES_BY_KIND: Record<SiteKind, string[]> = {
 };
 
 const TYPE_LABEL: Record<SiteKind, string> = {
-  landing: "Landing page",
-  institucional: "Site institucional",
-  portfolio: "Portfólio",
-  blog: "Blog",
-  ecommerce: "E-commerce simples",
-  vendas: "Página de vendas",
+  landing: "web",
+  institucional: "web",
+  portfolio: "web",
+  blog: "web",
+  ecommerce: "ecommerce",
+  vendas: "web",
 };
 
 function firstSentence(prompt: string, max = 180): string {
@@ -83,7 +83,7 @@ export function buildSiteMasterAnswers(prompt: string): MasterAnswers {
     name: (pre.name as string) || inferName(prompt, TYPE_LABEL[kind]),
     sloganMode: "ai",
     description: (pre.description as string) || firstSentence(prompt, 400),
-    goal: (pre.goal as string) || `Converter visitantes em contatos qualificados através de um ${TYPE_LABEL[kind].toLowerCase()} profissional.`,
+    goal: (pre.goal as string) || `Converter visitantes em contatos qualificados através de uma presença digital profissional.`,
     problem: (pre.problem as string) || "Ausência de presença online profissional que gere credibilidade e contatos.",
     audience: (pre.audience as string) || "Clientes potenciais do negócio na região de atuação.",
     languages: pre.languages?.length ? pre.languages : ["Português"],

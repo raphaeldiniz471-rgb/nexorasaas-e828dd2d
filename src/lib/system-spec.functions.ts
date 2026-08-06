@@ -30,13 +30,30 @@ async function safeInsertBuilderMessage(
 /** Gera SystemSpec a partir do prompt + projeto + categoria (obrigatória) e persiste tudo. */
 export const generateAndPersistSystem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) =>
-    z.object({
+  .inputValidator((d: any) => {
+    // NORMALIZAÇÃO: Converte labels de UI amigáveis para valores do enum oficial
+    const normalize = (val: string): SystemCategory => {
+      const v = String(val || "").toLowerCase().trim();
+      if (v.includes("institucional") || v.includes("landing") || v.includes("web")) return "web";
+      if (v.includes("ecommerce") || v.includes("loja") || v.includes("venda")) return "ecommerce";
+      if (v.includes("saas") || v.includes("plataforma")) return "saas";
+      if (v.includes("dashboard") || v.includes("painel")) return "dashboard";
+      if (v.includes("marketplace")) return "marketplace";
+      if (v.includes("interno") || v.includes("internal")) return "internal";
+      return "saas"; // fallback seguro
+    };
+
+    const raw = z.object({
       projectId: uuid,
       prompt: z.string().min(3),
-      category: z.enum(SYSTEM_CATEGORIES),
-    }).parse(d),
-  )
+      category: z.string(),
+    }).parse(d);
+
+    return {
+      ...raw,
+      category: normalize(raw.category),
+    };
+  })
   .handler(async ({ data, context }) => {
     await safeInsertBuilderMessage(context.supabase as never, {
       projectId: data.projectId,

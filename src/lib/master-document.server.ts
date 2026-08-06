@@ -1,3 +1,5 @@
+import { SYSTEM_CATEGORIES, type SystemCategory } from "./system-spec.functions";
+
 /**
  * NEXORA — Documento Mestre do Projeto (Project Blueprint) — server-only.
  *
@@ -198,7 +200,17 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
     identity: {
       name: s(a.name),
       slogan: a.sloganMode === "existing" ? s(a.slogan) : a.sloganMode === "ai" ? "IA_GERA" : null,
-      type: s(a.systemType === "Outro" ? a.systemTypeCustom : a.systemType),
+      type: (() => {
+        const val = s(a.systemType === "Outro" ? a.systemTypeCustom : a.systemType) || "";
+        const v = val.toLowerCase().trim();
+        if (v.includes("institucional") || v.includes("landing") || v.includes("web")) return "web";
+        if (v.includes("ecommerce") || v.includes("loja") || v.includes("venda")) return "ecommerce";
+        if (v.includes("saas") || v.includes("plataforma")) return "saas";
+        if (v.includes("dashboard") || v.includes("painel")) return "dashboard";
+        if (v.includes("marketplace")) return "marketplace";
+        if (v.includes("interno") || v.includes("internal")) return "internal";
+        return (SYSTEM_CATEGORIES as unknown as string[]).includes(v) ? v : "saas";
+      })(),
       niche: inferNiche(a),
       goal: s(a.goal),
       problem: s(a.problem),

@@ -203,6 +203,8 @@ export const addImageAsSection = createServerFn({ method: "POST" })
     const md = await loadMasterDocument(supabaseAdmin as never, data.projectId);
     const niche = md?.document?.identity?.niche || "business";
     const company = md?.document?.identity?.name || "Nossa Empresa";
+    const sourcePrompt = md?.document?.meta?.sourcePrompt || "";
+
     // [NEXORA_SOVEREIGNTY] Motor de Cópia Local - Zero dependência de IA Externa
     // Gera textos baseados exclusivamente no Documento Mestre e Source Prompt
     const generateInternalContent = (niche: string, company: string, prompt: string) => {
@@ -223,7 +225,7 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       return { title, description };
     };
 
-    const content = generateInternalContent(niche, company, prompt);
+    const content = generateInternalContent(niche, company, sourcePrompt);
 
     const { data: version, error: verErr } = await supabaseAdmin
       .from("ai_builder_versions")

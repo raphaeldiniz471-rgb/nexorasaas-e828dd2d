@@ -47,12 +47,12 @@ const MODULES_BY_KIND: Record<SiteKind, string[]> = {
 };
 
 const TYPE_LABEL: Record<SiteKind, string> = {
-  landing: "Landing page",
-  institucional: "Site institucional",
-  portfolio: "Portfólio",
-  blog: "Blog",
-  ecommerce: "E-commerce simples",
-  vendas: "Página de vendas",
+  landing: "web",
+  institucional: "web",
+  portfolio: "web",
+  blog: "web",
+  ecommerce: "ecommerce",
+  vendas: "web",
 };
 
 function firstSentence(prompt: string, max = 180): string {

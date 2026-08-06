@@ -114,12 +114,22 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
 
   const handleAddAsSection = async (imgUrl: string) => {
     const toastId = toast.loading("Adicionando nova seção...");
+    console.log("[FORENSIC_AUDIT] Iniciando handleAddAsSection para:", imgUrl);
     try {
-      await addAsSectionFn({ data: { projectId, imageUrl: imgUrl } });
+      const result = await addAsSectionFn({ data: { projectId, imageUrl: imgUrl } });
+      console.log("[FORENSIC_AUDIT] Resultado da adição:", result);
       toast.success("Nova seção adicionada com sucesso!", { id: toastId });
-      qc.invalidateQueries({ queryKey: ["ai-builder-project", projectId] });
-    } catch (e) {
-      toast.error("Falha ao adicionar seção", { id: toastId });
+      
+      // Força a atualização do cache do projeto para refletir a nova seção
+      await qc.invalidateQueries({ queryKey: ["ai-builder-project", projectId] });
+      await qc.refetchQueries({ queryKey: ["ai-builder-project", projectId] });
+    } catch (e: any) {
+      console.error("[FORENSIC_AUDIT] Erro capturado no componente:", e);
+      const errorMessage = e.message || "Erro desconhecido ao processar a seção";
+      toast.error(`Falha ao adicionar seção: ${errorMessage}`, { 
+        id: toastId,
+        description: "Verifique o console para detalhes técnicos." 
+      });
     }
   };
 

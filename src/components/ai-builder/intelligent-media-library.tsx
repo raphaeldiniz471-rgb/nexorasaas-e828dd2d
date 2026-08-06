@@ -39,7 +39,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { listSiteMedia, uploadSiteMedia, deleteSiteMedia } from "@/lib/site-media.functions";
-import { getIntelligentSuggestions, replaceProjectImages, type NexoraImage } from "@/lib/intelligent-media.functions";
+import { getIntelligentSuggestions, replaceProjectImages, addImageAsSection, type NexoraImage } from "@/lib/intelligent-media.functions";
+
 
 export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
@@ -56,6 +57,8 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
   const uploadFn = useServerFn(uploadSiteMedia);
   const deleteFn = useServerFn(deleteSiteMedia);
   const replaceFn = useServerFn(replaceProjectImages);
+  const addAsSectionFn = useServerFn(addImageAsSection);
+
 
   const suggestions = useQuery({
     queryKey: ["intelligent-media", projectId],
@@ -109,7 +112,19 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
     }
   };
 
+  const handleAddAsSection = async (imgUrl: string) => {
+    const toastId = toast.loading("Adicionando nova seção...");
+    try {
+      await addAsSectionFn({ data: { projectId, imageUrl: imgUrl } });
+      toast.success("Nova seção adicionada com sucesso!", { id: toastId });
+      qc.invalidateQueries({ queryKey: ["ai-builder-project", projectId] });
+    } catch (e) {
+      toast.error("Falha ao adicionar seção", { id: toastId });
+    }
+  };
+
   const filteredLibrary = (suggestions.data?.suggestions ?? []).filter((img) => {
+
     const matchesSearch = img.description.toLowerCase().includes(search.toLowerCase()) || 
                           img.tags.some(t => t.toLowerCase().includes(search.toLowerCase()));
     const matchesFilter = filter === "All" || img.category === filter || img.tags.includes(filter);
@@ -206,6 +221,8 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
                   img={img} 
                   onPreview={() => { setSelectedImage(img); setPreviewOpen(true); }}
                   onReplace={() => { setSelectedImage(img); setReplaceDialogOpen(true); }}
+                  onAddAsSection={() => handleAddAsSection(img.url)}
+
                 />
               ))}
             </div>
@@ -326,12 +343,14 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
   );
 }
 
-function ImageCard({ img, onPreview, onReplace, onDelete }: { 
+function ImageCard({ img, onPreview, onReplace, onAddAsSection, onDelete }: { 
   img: any; 
   onPreview: () => void; 
   onReplace: () => void;
+  onAddAsSection?: () => void;
   onDelete?: () => void;
 }) {
+
   return (
     <div className="group relative overflow-hidden rounded-xl border bg-card transition-all hover:shadow-lg hover:border-primary/50">
       <div className="aspect-[4/3] w-full bg-muted overflow-hidden">
@@ -343,7 +362,13 @@ function ImageCard({ img, onPreview, onReplace, onDelete }: {
           <Button size="icon" className="h-8 w-8 rounded-full" onClick={onReplace} title="Substituir">
             <Replace className="h-4 w-4" />
           </Button>
+          {onAddAsSection && (
+            <Button size="icon" variant="secondary" className="h-8 w-8 rounded-full bg-primary/90 text-primary-foreground hover:bg-primary" onClick={onAddAsSection} title="Adicionar como Nova Seção">
+              <Plus className="h-4 w-4" />
+            </Button>
+          )}
           {onDelete && (
+
             <Button size="icon" variant="destructive" className="h-8 w-8 rounded-full" onClick={onDelete} title="Excluir">
               <Trash2 className="h-4 w-4" />
             </Button>

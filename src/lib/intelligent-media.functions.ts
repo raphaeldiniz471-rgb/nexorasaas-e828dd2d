@@ -297,7 +297,10 @@ export const addImageAsSection = createServerFn({ method: "POST" })
         user_id: context.userId,
       });
 
-    if (insErr) throw insErr;
+    if (insErr) {
+      console.error("Database insert error:", insErr);
+      throw new Error(`Erro ao salvar nova versão: ${insErr.message}`);
+    }
     return { success: true };
   });
 

@@ -1,4 +1,4 @@
-// Execute esta instrucao no projeto: Prompt – Implementar "Adicionar ao Projeto" na Biblioteca de Mídia da Nexora.
+// Execute esta instrucao no projeto: Está dando falha ao adicionar a seção resolva
 /*
 Implemente uma funcionalidade completa para que o botão "Adicionar ao Projeto" da Biblioteca Nexora não apenas insira a imagem, mas crie automaticamente uma nova seção profissional no site.
 

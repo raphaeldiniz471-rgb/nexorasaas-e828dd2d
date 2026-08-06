@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { getProject, saveVisualEdit } from "@/lib/ai-builder.functions";
 import { listSiteMedia, uploadSiteMedia, deleteSiteMedia } from "@/lib/site-media.functions";
+import { IntelligentMediaLibrary } from "@/components/ai-builder/intelligent-media-library";
 import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
 
 type Tab = "editor" | "paginas" | "estilos" | "midia" | "seo";
@@ -154,7 +155,7 @@ export function SiteWorkspace({
         {tab === "editor" && <EditorTab html={html} onSave={persist} saving={saving} />}
         {tab === "paginas" && <PagesTab html={html} onSave={persist} />}
         {tab === "estilos" && <StylesTab html={html} onSave={persist} />}
-        {tab === "midia" && <MediaTab />}
+        {tab === "midia" && <IntelligentMediaLibrary projectId={projectId} />}
         {tab === "seo" && <SeoTab html={html} onSave={persist} />}
       </div>
     </div>

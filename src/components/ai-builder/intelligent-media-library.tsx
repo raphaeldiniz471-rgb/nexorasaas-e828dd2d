@@ -327,7 +327,7 @@ function ImageCard({ img, onPreview, onReplace, onDelete }: {
           <Button size="icon" variant="secondary" className="h-8 w-8 rounded-full" onClick={onPreview} title="Visualizar">
             <Eye className="h-4 w-4" />
           </Button>
-          <Button size="icon" variant="primary" className="h-8 w-8 rounded-full" onClick={onReplace} title="Substituir">
+          <Button size="icon" className="h-8 w-8 rounded-full" onClick={onReplace} title="Substituir">
             <Replace className="h-4 w-4" />
           </Button>
           {onDelete && (

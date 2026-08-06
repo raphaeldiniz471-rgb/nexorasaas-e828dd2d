@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
-import { generate } from "@/lib/ai/gateway.server";
 
 export type NexoraImage = {
   url: string;
@@ -122,37 +121,24 @@ export const getIntelligentSuggestions = createServerFn({ method: "GET" })
       });
     }
 
-    // 2. Tentar IA para diversidade real se tiver prompt
+    // 2. Tentar Motor Local para diversidade real se tiver prompt
     if (prompt && suggestions.length < 20) {
-      try {
-        const aiResponse = await generate({
-          taskType: "simple",
-          brainName: "Media Librarian",
-          flow: "image_search",
-          request: {
-            system: "Retorne 15 termos de busca (queries) para o Unsplash que resultem em imagens profissionais e VARIADAS para o nicho fornecido. Retorne apenas um array JSON de strings.",
-            prompt: `Nicho: ${niche}\nPrompt: ${prompt}`,
-          },
-        });
-        const aiQueries = JSON.parse(aiResponse.text) as string[];
+      const localQueries = selectedTerms.sort(() => 0.5 - Math.random()).slice(0, 15);
+      
+      for (let i = 0; i < localQueries.length; i++) {
+        const q = localQueries[i];
+        const photoId = photoPool[i % photoPool.length];
+        const url = `https://images.unsplash.com/photo-${photoId}?w=1200&q=80&auto=format&fit=crop&sig=local-${i}-${data.projectId.substring(0, 8)}&q_search=${encodeURIComponent(q)}`;
         
-        for (let i = 0; i < aiQueries.length; i++) {
-          const q = aiQueries[i];
-          const photoId = photoPool[i % photoPool.length];
-          const url = `https://images.unsplash.com/photo-${photoId}?w=1200&q=80&auto=format&fit=crop&sig=ai-${i}-${data.projectId.substring(0, 8)}&q_search=${encodeURIComponent(q)}`;
-          
-          if (!usedIds.has(url)) {
-            suggestions.push({
-              url,
-              description: q,
-              category: "Recomendado",
-              tags: q.split(" "),
-            });
-            usedIds.add(url);
-          }
+        if (!usedIds.has(url)) {
+          suggestions.push({
+            url,
+            description: q.charAt(0).toUpperCase() + q.slice(1),
+            category: "Recomendado",
+            tags: [niche, ...q.split(" ")],
+          });
+          usedIds.add(url);
         }
-      } catch (e) {
-        console.error("AI Media fail:", e);
       }
     }
 

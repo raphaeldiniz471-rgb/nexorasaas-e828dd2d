@@ -83,7 +83,7 @@ export function buildSiteMasterAnswers(prompt: string): MasterAnswers {
     name: (pre.name as string) || inferName(prompt, TYPE_LABEL[kind]),
     sloganMode: "ai",
     description: (pre.description as string) || firstSentence(prompt, 400),
-    goal: (pre.goal as string) || `Converter visitantes em contatos qualificados através de um ${TYPE_LABEL[kind].toLowerCase()} profissional.`,
+    goal: (pre.goal as string) || `Converter visitantes em contatos qualificados através de uma presença digital profissional.`,
     problem: (pre.problem as string) || "Ausência de presença online profissional que gere credibilidade e contatos.",
     audience: (pre.audience as string) || "Clientes potenciais do negócio na região de atuação.",
     languages: pre.languages?.length ? pre.languages : ["Português"],

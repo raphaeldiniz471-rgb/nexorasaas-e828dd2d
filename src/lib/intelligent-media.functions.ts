@@ -229,11 +229,13 @@ export const addImageAsSection = createServerFn({ method: "POST" })
     if (!specRow) {
       console.log(`[intelligent-media] System Spec não encontrado. Disparando Pipeline Oficial...`);
       const { generateAndPersistSystem } = await import("./system-spec.functions");
-      // @ts-ignore - bypass server-side caller structure
-      await generateAndPersistSystem.callServer({
-        projectId: data.projectId,
-        prompt: md.meta.sourcePrompt || "Gerar projeto completo",
-        category: (md.identity.niche || "saas") as any
+      // Chamada direta da Server Function (API oficial TanStack Start v1)
+      await generateAndPersistSystem({
+        data: {
+          projectId: data.projectId,
+          prompt: md.meta.sourcePrompt || "Gerar projeto completo",
+          category: (md.identity.niche || "saas") as any
+        }
       });
       
       const { data: newSpec } = await supabaseAdmin

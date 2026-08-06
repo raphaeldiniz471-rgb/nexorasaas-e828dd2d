@@ -1,4 +1,115 @@
-// Execute esta instrucao no projeto: Está dando falha ao adicionar a seção resolva
+// Execute esta instrucao no projeto: Prompt – Auditoria Forense Completa da função "Adicionar ao Projeto" (Descobrir a causa raiz e corrigir definitivamente)
+
+Execute uma AUDITORIA FORENSE COMPLETA na funcionalidade "Adicionar ao Projeto" da Biblioteca de Mídia da Nexora.
+
+Objetivo: descobrir exatamente por que a funcionalidade está falhando e aplicar a correção definitiva, sem soluções temporárias, mocks ou fallbacks.
+
+Fase 1 – Reprodução do erro
+
+Simule o fluxo completo:
+1. Abrir um projeto.
+2. Acessar a aba Mídia.
+3. Selecionar uma imagem da Biblioteca Nexora.
+4. Clicar em Adicionar ao Projeto.
+
+Registrar exatamente em qual etapa ocorre a falha.
+
+---
+Fase 2 – Rastrear todo o fluxo
+
+Auditar cada etapa:
+clique do botão
+evento disparado
+função chamada
+estado da aplicação
+atualização do React
+comunicação entre componentes
+criação da nova seção
+gravação no banco
+atualização do Preview
+atualização do Editor
+atualização da árvore de componentes
+renderização da nova seção
+
+Nenhuma etapa pode ficar sem validação.
+
+---
+Fase 3 – Descobrir a causa raiz
+
+Identificar precisamente:
+qual função falhou;
+qual arquivo é responsável;
+em qual linha ocorre o problema;
+qual variável possui valor incorreto;
+se existe retorno antecipado (return);
+se existe exceção silenciosa (try/catch);
+se existe condição que bloqueia a criação da seção;
+se existe problema de estado (React);
+se existe problema de sincronização;
+se existe problema no banco;
+se existe problema no Render Engine;
+se existe problema no UI Composer;
+se existe problema na árvore de componentes.
+
+Não parar até encontrar a causa raiz.
+
+---
+Fase 4 – Verificar persistência
+
+Confirmar que ao adicionar a seção:
+ela é salva corretamente;
+possui ID único;
+entra na estrutura do projeto;
+aparece no banco;
+aparece no Preview;
+aparece no Editor;
+permanece após atualizar a página;
+permanece após publicar.
+
+---
+Fase 5 – Aplicar a correção definitiva
+
+Após identificar a causa raiz:
+corrigir o problema diretamente na origem;
+remover qualquer lógica quebrada;
+eliminar código legado relacionado;
+evitar soluções paliativas;
+manter compatibilidade com Undo/Redo;
+manter compatibilidade com publicação;
+manter compatibilidade com projetos existentes.
+
+---
+Fase 6 – Auditoria de regressão
+
+Após a correção, executar testes automáticos.
+Criar pelo menos 30 testes completos.
+Em cada teste:
+adicionar imagem;
+criar nova seção;
+editar texto;
+editar imagem;
+salvar;
+atualizar a página;
+publicar;
+abrir novamente.
+
+Todos devem funcionar.
+
+---
+Relatório obrigatório
+
+Ao finalizar, gerar um relatório contendo:
+Causa raiz encontrada.
+Arquivo responsável.
+Função responsável.
+Linha aproximada do problema.
+Motivo técnico da falha.
+Correção aplicada.
+Arquivos modificados.
+Resultado dos 30 testes.
+Confirmação de que a funcionalidade está 100% operacional.
+
+Importante: esta auditoria deve descobrir e corrigir a causa raiz do problema. Não encerrar a execução enquanto a função "Adicionar ao Projeto" não estiver funcionando completamente em todas as etapas do fluxo.
 /*
 Implemente uma funcionalidade completa para que o botão "Adicionar ao Projeto" da Biblioteca Nexora não apenas insira a imagem, mas crie automaticamente uma nova seção profissional no site.
 

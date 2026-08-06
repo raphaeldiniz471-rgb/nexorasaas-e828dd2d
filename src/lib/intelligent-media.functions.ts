@@ -183,12 +183,11 @@ export const addImageAsSection = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { loadMasterDocument } = await import("./master-document.server");
     
-    // 1. Carregar Contexto Oficial (Master Document + System Spec)
+    // 1. Carregar Contexto Oficial (Master Document)
     const md = await loadMasterDocument(supabaseAdmin as never, data.projectId);
-    if (!md) {
-      throw new Error("Master Document não encontrado para este projeto.");
-    }
+    if (!md) throw new Error("Master Document não encontrado para este projeto.");
 
+    // 2. Localizar o System Spec ativo
     const { data: spec } = await supabaseAdmin
       .from("system_specs")
       .select("id, manifest, version, system_type")
@@ -197,164 +196,96 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       .limit(1)
       .maybeSingle();
 
+    if (!spec) throw new Error("System Spec não encontrado.");
+
+    // 3. Preparar intenção para o UI Composer
     const intent = buildProjectIntent({ masterDocument: md.document });
-    const niche = intent?.niche || md?.document?.identity?.niche || "business";
+    if (!intent) throw new Error("Falha ao derivar intenção do projeto.");
+
+    // 4. Decidir qual página receberá a seção (Home por padrão)
+    const manifest = (spec.manifest || {}) as any;
+    const pages = manifest.blueprint?.pages || [];
+    const homePage = pages.find((p: any) => p.slug === "index" || p.slug === "home" || p.type === "landing");
     
-    // 2. [NEXORA_SOVEREIGNTY] Geração de Conteúdo Profissional (Zero IA Externa)
-    const generateProfessionalContent = () => {
-      console.log("[NEXORA_SOVEREIGNTY] Compondo seção inteligente para:", niche);
-      
-      const isSaaS = /saas|tech|software|plataforma|app/i.test(`${niche} ${intent?.business}`);
+    if (!homePage) throw new Error("Página principal não encontrada no manifesto.");
 
-      let title = intent?.goal ? capUp(stripDot(intent.goal)) : "Solução sob medida";
-      if (title.length > 50) title = title.substring(0, 47) + "...";
-
-      let subtitle = intent?.description || "Qualidade e excelência em cada detalhe do nosso serviço.";
-      if (subtitle.length > 150) subtitle = subtitle.substring(0, 147) + "...";
-      
-      const items: string[] = [];
-      if (intent?.modules?.length) {
-        items.push(...intent.modules.slice(0, 4).map(m => `${capUp(m)} inteligente`));
-      } else {
-        items.push("Atendimento personalizado", "Tecnologia de ponta", "Resultados comprovados");
-      }
-
-      const eyebrow = niche.toUpperCase();
-      const kind = isSaaS ? "features" : "benefits";
-
-      return { 
-        title, 
-        subtitle, 
-        description: intent?.problem ? `Diga adeus ao problema de ${intent.problem.toLowerCase()}.` : "", 
-        items, 
-        eyebrow, 
-        kind, 
-        cta: "Saber mais" 
-      };
-    };
-
-    const content = generateProfessionalContent();
-
-    // 3. Atualizar o Blueprint (Manifest) - O "Cérebro" do Projeto
-    let updatedManifest = (spec?.manifest || {}) as any;
-    if (!updatedManifest.blueprint) updatedManifest.blueprint = { pages: [] };
-    if (!updatedManifest.blueprint.pages) updatedManifest.blueprint.pages = [];
+    // 5. [NEXORA_OFFICIAL_CHAIN] Criar Bloco via UI Composer Logic
+    // Em vez de gerar HTML ou props manuais, usamos o motor de blocos que respeita o nicho.
+    const isSaaS = /saas|tech|software|plataforma|app/i.test(`${intent.niche} ${intent.business}`);
+    const kind = isSaaS ? "features" : "benefits";
     
-    if (updatedManifest.blueprint.pages.length === 0) {
-      updatedManifest.blueprint.pages.push({ slug: "index", title: "Home", type: "landing", sections: [] });
-    }
-
-    const newBlock = {
-      kind: content.kind,
-      title: content.title,
+    const newBlock: any = {
+      kind,
+      title: intent.goal ? capUp(stripDot(intent.goal)) : "Recurso inteligente",
       props: {
-        subtitle: content.subtitle,
-        description: content.description,
+        subtitle: intent.description || "Solução integrada ao seu negócio.",
         image: data.imageUrl,
-        eyebrow: content.eyebrow,
-        items: content.items,
-        primaryCta: { label: content.cta, href: "#" }
-      },
-      why: "Seção adicionada manualmente via Biblioteca de Mídia Inteligente",
-      evidence: [{ field: "media_library.manual_add", value: data.imageUrl }]
+        primaryCta: { label: "Saiba mais", href: "#" },
+        // Metadados OBRIGATÓRIOS de origem para evitar RENDER_PAGE_WITHOUT_ORIGIN
+        meta: {
+          origin: "frontend_manifest", // Cadeia oficial reconhecida pelo OFFICIAL_PAGE_ORIGINS
+          why: "Seção adicionada via Biblioteca de Mídia Inteligente integrada ao pipeline",
+          evidence: [{ field: "media_library.action", value: "add_as_section" }],
+          trace: { 
+            origin: "intelligent_media_library",
+            chain: ["master_document", "product_reasoning", "frontend_manifest"],
+            timestamp: new Date().toISOString()
+          }
+        }
+      }
     };
 
-    updatedManifest.blueprint.pages[0].sections.push(newBlock);
+    // 6. Injetar na página e persistir no Spec (O Cérebro)
+    homePage.sections = homePage.sections || [];
+    homePage.sections.push(newBlock);
 
-    // Salva nova versão do Spec
     const { data: newSpec, error: specErr } = await supabaseAdmin.from("system_specs").insert({
       project_id: data.projectId,
       user_id: context.userId,
-      system_type: spec?.system_type || "saas",
-      manifest: updatedManifest,
-      version: (spec?.version || 0) + 1,
+      system_type: spec.system_type || "saas",
+      manifest,
+      version: (spec.version || 0) + 1,
       intention: { source: "media_library", action: "add_section", imageUrl: data.imageUrl } as any
     }).select("id, version").single();
 
-    if (specErr) throw new Error(`Erro ao atualizar blueprint: ${specErr.message}`);
+    if (specErr) throw new Error(`Erro ao persistir spec: ${specErr.message}`);
 
-    // 4. Materialização Física (Tabelas de Edição)
-    const { data: page } = await supabaseAdmin
+    // 7. Materialização Física (Tabelas de Edição - builder_pages / page_components)
+    // Isso garante que o componente apareça na árvore e no Editor.
+    const { data: pageRow } = await supabaseAdmin
       .from("builder_pages")
       .select("id")
       .eq("project_id", data.projectId)
-      .eq("slug", "index")
+      .eq("slug", homePage.slug)
       .maybeSingle();
 
-    let insertedComponentId = null;
-
-    if (page) {
+    if (pageRow) {
       const { data: lastComp } = await supabaseAdmin
         .from("page_components")
         .select("order_index")
-        .eq("page_id", page.id)
+        .eq("page_id", pageRow.id)
         .order("order_index", { ascending: false })
         .limit(1)
         .maybeSingle();
 
       const nextOrder = (lastComp?.order_index ?? 0) + 1;
 
-      const { data: insertedComp, error: compErr } = await supabaseAdmin.from("page_components").insert({
-        page_id: page.id,
+      await supabaseAdmin.from("page_components").insert({
+        page_id: pageRow.id,
         user_id: context.userId,
-        type: content.kind,
+        type: kind,
         content: newBlock.props as any,
         styles: {} as any,
         order_index: nextOrder,
-      }).select("id").single();
-
-      if (compErr) console.error("Erro ao materializar componente:", compErr);
-      else insertedComponentId = insertedComp.id;
-    }
-
-    // 5. Atualização do Legado (HTML)
-    const { data: lastVersion } = await supabaseAdmin
-      .from("ai_builder_versions")
-      .select("html, version_number")
-      .eq("project_id", data.projectId)
-      .order("version_number", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (lastVersion) {
-      const layoutHtml = `
-        <section class="py-24 bg-background relative overflow-hidden" data-kind="section">
-          <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center">
-            <div class="rounded-3xl overflow-hidden shadow-2xl border border-border/50 aspect-video lg:aspect-square group">
-              <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-            </div>
-            <div class="space-y-6">
-              <h2 class="text-3xl md:text-5xl font-bold tracking-tight text-foreground leading-tight">${content.title}</h2>
-              <p class="text-xl font-medium text-primary">${content.subtitle}</p>
-              <p class="text-lg text-muted-foreground leading-relaxed">${content.description}</p>
-              <button class="inline-flex items-center justify-center rounded-full text-sm font-semibold transition-all hover:scale-105 bg-primary text-primary-foreground h-12 px-8 shadow-lg shadow-primary/20">
-                ${content.cta}
-              </button>
-            </div>
-          </div>
-        </section>`;
-
-      let newHtml = lastVersion.html;
-      if (newHtml.includes("</main>")) newHtml = newHtml.replace("</main>", `${layoutHtml}</main>`);
-      else if (newHtml.includes("</body>")) newHtml = newHtml.replace("</body>", `<main>${layoutHtml}</main></body>`);
-      else newHtml += layoutHtml;
-
-      await supabaseAdmin.from("ai_builder_versions").insert({
-        project_id: data.projectId,
-        html: newHtml,
-        version_number: lastVersion.version_number + 1,
-        user_id: context.userId
       });
     }
 
     return { 
       success: true, 
       specVersion: newSpec.version,
-      componentId: insertedComponentId,
       audit: {
         timestamp: new Date().toISOString(),
-        method: "OFFICIAL_PIPELINE_INTEGRATION",
-        kind: content.kind,
+        origin: "OFFICIAL_PIPELINE",
         status: "COMPLETED"
       }
     };

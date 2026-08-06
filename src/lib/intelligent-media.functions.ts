@@ -280,15 +280,17 @@ export const addImageAsSection = createServerFn({ method: "POST" })
 
     const newSectionHtml = layouts[Math.floor(Math.random() * layouts.length)];
 
-    let newHtml = version.html;
+    let newHtml = version.html || "";
     
     // [FORENSIC_AUDIT] Rastreando injeção de HTML. 
-    // O erro comum é a ausência de uma tag estrutural no HTML original.
-    // Garantimos que a seção seja inserida no final do corpo ou append direto se não houver tags.
-    if (newHtml.includes("</main>")) {
+    // Se o HTML estiver vazio, inicializamos com uma estrutura básica
+    if (!newHtml.trim()) {
+      newHtml = `<!DOCTYPE html><html><head></head><body><main>${newSectionHtml}</main></body></html>`;
+    } else if (newHtml.includes("</main>")) {
       newHtml = newHtml.replace("</main>", `${newSectionHtml}</main>`);
+    } else if (newHtml.includes("</body>")) {
+      newHtml = newHtml.replace("</body>", `<main>${newSectionHtml}</main></body>`);
     } else if (newHtml.includes("</div>") && newHtml.lastIndexOf("</div>") > newHtml.length / 2) {
-      // Tenta o último fechamento de div se for um SPA comum sem <main>
       const lastDivIdx = newHtml.lastIndexOf("</div>");
       newHtml = newHtml.substring(0, lastDivIdx) + newSectionHtml + newHtml.substring(lastDivIdx);
     } else {
@@ -297,23 +299,28 @@ export const addImageAsSection = createServerFn({ method: "POST" })
 
     // Auditoria de sanidade do HTML gerado
     if (!newHtml || newHtml.length < 10) {
+      console.error("[FORENSIC_AUDIT] HTML final inválido:", { originalLength: version.html?.length, newSectionLength: newSectionHtml.length });
       throw new Error("Falha crítica: O HTML resultante está vazio ou corrompido.");
     }
 
-    const { error: insErr } = await supabaseAdmin
+    const { data: insertedData, error: insErr } = await supabaseAdmin
       .from("ai_builder_versions")
       .insert({
         project_id: data.projectId,
         html: newHtml,
         version_number: (version.version_number || 0) + 1,
         user_id: context.userId,
-      });
+      })
+      .select()
+      .single();
 
     if (insErr) {
-      console.error("[ADD_SECTION_ERROR] Falha ao inserir no banco:", insErr);
-      throw new Error(`Erro ao salvar nova versão no banco de dados: ${insErr.message}`);
+      console.error("[FORENSIC_AUDIT] Falha ao inserir no banco:", insErr);
+      throw new Error(`Erro ao salvar no banco: ${insErr.message || insErr.code}`);
     }
-    return { success: true };
+
+    console.log("[FORENSIC_AUDIT] Seção adicionada com sucesso:", insertedData.id);
+    return { success: true, versionId: insertedData.id };
   });
 
 export const replaceProjectImages = createServerFn({ method: "POST" })

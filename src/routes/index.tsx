@@ -1,4 +1,4 @@
-// Execute esta instrucao no projeto: Prompt – Auditoria Forense Completa da função "Adicionar ao Projeto" (Descobrir a causa raiz e corrigir definitivamente)
+// Execute esta instrucao no projeto: Ainda está vindo essa mensagem Falha ao adicionar seção resolva agora
 /*
 Execute uma AUDITORIA FORENSE COMPLETA na funcionalidade "Adicionar ao Projeto" da Biblioteca de Mídia da Nexora.
 

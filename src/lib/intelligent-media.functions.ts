@@ -203,25 +203,27 @@ export const addImageAsSection = createServerFn({ method: "POST" })
     const md = await loadMasterDocument(supabaseAdmin as never, data.projectId);
     const niche = md?.document?.identity?.niche || "business";
     const company = md?.document?.identity?.name || "Nossa Empresa";
-    const prompt = md?.document?.meta?.sourcePrompt || "";
+    // [NEXORA_SOVEREIGNTY] Motor de Cópia Local - Zero dependência de IA Externa
+    // Gera textos baseados exclusivamente no Documento Mestre e Source Prompt
+    const generateInternalContent = (niche: string, company: string, prompt: string) => {
+      const nichePrefixes: Record<string, string[]> = {
+        barbearia: ["O melhor corte", "Estilo e Tradição", "Barba Impecável", "Excelência Masculina"],
+        clinica: ["Cuidado especializado", "Sua Saúde em Foco", "Bem-estar Garantido", "Tecnologia e Saúde"],
+        saas: ["Sua produtividade em alta", "Tecnologia que Transforma", "Gestão Inteligente", "O futuro do seu negócio"],
+        default: ["Excelência garantida", "Qualidade em cada detalhe", "Transformando seu negócio", "A solução que você precisa"]
+      };
 
-    // IA para gerar conteúdo contextual
-    const aiResponse = await generate({
-      taskType: "simple",
-      brainName: "Copywriter Premium",
-      flow: "section_content",
-      request: {
-        system: `Você é um Copywriter Senior. Gere um título curto e impactante e um parágrafo descritivo para uma nova seção de um site do nicho "${niche}". A empresa se chama "${company}". O objetivo do site é: "${prompt}". Retorne apenas um JSON com as chaves "title" e "description".`,
-        prompt: `Imagem selecionada: ${data.imageUrl}`,
-      },
-    });
+      const titles = nichePrefixes[niche.toLowerCase()] || nichePrefixes.default;
+      const title = titles[Math.floor(Math.random() * titles.length)];
+      
+      // Constrói descrição baseada no objetivo (prompt) se disponível
+      const descBase = prompt.length > 20 ? prompt.substring(0, 80) + "..." : "Proporcionamos a melhor experiência para você e seu negócio com qualidade garantida.";
+      const description = `${company} traz para você: ${descBase} Focado em resultados e na satisfação total de nossos clientes.`;
 
-    let content = { title: "Excelência em cada detalhe", description: "Proporcionamos a melhor experiência para você e seu negócio com qualidade garantida." };
-    try {
-      content = JSON.parse(aiResponse.text);
-    } catch (e) {
-      console.error("AI Copy fail:", e);
-    }
+      return { title, description };
+    };
+
+    const content = generateInternalContent(niche, company, prompt);
 
     const { data: version, error: verErr } = await supabaseAdmin
       .from("ai_builder_versions")

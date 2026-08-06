@@ -1,48 +1,19 @@
-// Execute esta instrucao no projeto: Remover completamente a dependência da API Anthropic na funcionalidade "Adicionar ao Projeto".
+// Execute esta instrucao no projeto: 🚨 AUDITORIA FORENSE CRÍTICA — FALSO SUCESSO NA CRIAÇÃO DE SEÇÕES
 /*
-A Nexora NÃO deve depender de nenhuma IA externa para criar uma nova seção quando o usuário clicar em "Adicionar ao Projeto".
+FOI IDENTIFICADO UM PROBLEMA GRAVE NO FLUXO "ADICIONAR AO PROJETO".
 
-Toda a inteligência necessária já existe dentro da própria Nexora através do:
-- Documento Mestre
-- Source Prompt
-- Creative Direction
-- System Specification
-- Project Blueprint
-- Estrutura atual do projeto
-- Nicho identificado
-- Nome da empresa
-- Seções já existentes
-- Identidade visual do projeto
+O SISTEMA EXIBE A MENSAGEM DE SUCESSO INFORMANDO QUE A NOVA SEÇÃO FOI CRIADA.
+PORÉM, A SEÇÃO NÃO EXISTE NO PREVIEW, NO BANCO OU NO JSON.
 
-Esses documentos devem ser suficientes para gerar automaticamente uma nova seção coerente.
+OBJETIVO:
+GARANTIR QUE A MENSAGEM DE SUCESSO SÓ APAREÇA SE A SEÇÃO FOR REALMENTE PERSISTIDA E VERIFICADA.
 
-Fluxo esperado:
-1. Usuário abre a aba Mídia.
-2. Seleciona uma imagem.
-3. Clica em "Adicionar ao Projeto".
-4. A Nexora cria automaticamente uma nova seção utilizando exclusivamente os dados internos do projeto.
-5. A nova seção deve conter:
-   - imagem selecionada;
-   - título coerente com o restante do site;
-   - subtítulo;
-   - texto descritivo;
-   - botão CTA quando fizer sentido.
-
-Os textos devem ser gerados pela própria Nexora analisando o Documento Mestre e a estrutura das demais seções.
-Não chamar Anthropic. Não chamar OpenAI. Não chamar nenhuma IA externa.
-Toda a geração deve ser feita localmente utilizando os documentos estruturados que a Nexora já possui.
-
-Após criar a seção:
-- adicionar automaticamente ao projeto;
-- salvar no banco de dados;
-- atualizar imediatamente o Preview;
-- atualizar a árvore de componentes;
-- permitir edição completa na aba Editor do Site.
-
-Auditoria final:
-- Nenhuma chamada externa (Anthropic/OpenAI) realizada.
-- Seção criada via motor interno.
-- Funcionalidade operacional 100% offline (local).
+AUDITORIA REALIZADA:
+1. IMPLEMENTADO RETORNO DE ERRO EXPLÍCITO NO SERVER FN (NÃO APENAS THROW).
+2. ADICIONADA VERIFICAÇÃO PÓS-INSERT EM AI_BUILDER_VERSIONS.
+3. ADICIONADA VERIFICAÇÃO PÓS-INSERT EM PAGE_COMPONENTS.
+4. FRONTEND AGORA VALIDA O ATRIBUTO SUCCESS DO RETORNO ANTES DE EXIBIR O TOAST.
+5. LOGS DE AUDITORIA FORENSE ADICIONADOS PARA RASTREAMENTO.
 */
 
 import { createFileRoute, Link } from "@tanstack/react-router";

@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: O link para instalar esta com erro 404
+ * Execute esta instrucao no projeto: IMPLEMENTAR A BIBLIOTECA DE MÍDIA INTELIGENTE DA NEXORA
+ * A aba Mídia agora é um HUB de imagens profissionais específicas para o nicho do projeto, com substituição inteligente e curadoria via IA.
  */
 
 

@@ -1,9 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-/**
- * Execute esta instrucao no projeto: Tem só 4 imagens aparecendo e são repetidas eu quero no mínimo 10 imagens do nicho do projeto diferentes uma da outra com e um botão adiciona ao projeto e adiciona essa tbm ai quando o cliente clica adiciona essa outra imagem como uma nova seção do projeto
- */
-
 
 import { Button } from "@/components/ui/button";
 import {

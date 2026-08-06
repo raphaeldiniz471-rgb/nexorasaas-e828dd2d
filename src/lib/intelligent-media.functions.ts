@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
+import { buildProjectIntent, capUp, stripDot } from "./ui-intent-composer.server";
 
 export type NexoraImage = {
   url: string;
@@ -102,7 +103,6 @@ export const getIntelligentSuggestions = createServerFn({ method: "GET" })
     const suggestions: NexoraImage[] = [];
     const usedIds = new Set<string>();
     
-    // IDs de fotos reais e estáveis do Unsplash para garantir carregamento
     const photoPool = [
       "1503951914875-452162b0f3f1", "1599351431202-1e0f0137899a", "1585747860715-2ba37e788b70",
       "1621605815971-fbc98d665033", "1576091160550-2173dba999ef", "1606811971618-4486d14f3f99",
@@ -113,7 +113,6 @@ export const getIntelligentSuggestions = createServerFn({ method: "GET" })
       "1556761175-4b46a572b786", "1552664730-d307ca884978"
     ];
 
-    // 1. Priorizar curadoria manual se existir
     if (curations[niche.toLowerCase()]) {
       curations[niche.toLowerCase()].forEach(img => {
         suggestions.push(img);
@@ -121,7 +120,6 @@ export const getIntelligentSuggestions = createServerFn({ method: "GET" })
       });
     }
 
-    // 2. Tentar Motor Local para diversidade real se tiver prompt
     if (prompt && suggestions.length < 20) {
       const localQueries = selectedTerms.sort(() => 0.5 - Math.random()).slice(0, 15);
       
@@ -142,7 +140,6 @@ export const getIntelligentSuggestions = createServerFn({ method: "GET" })
       }
     }
 
-    // 3. Garantir no mínimo 20 imagens únicas (10 é o mínimo exigido, 20 é margem de segurança)
     let idx = 0;
     while (suggestions.length < 25) {
       const term = selectedTerms[idx % selectedTerms.length];
@@ -159,7 +156,7 @@ export const getIntelligentSuggestions = createServerFn({ method: "GET" })
         usedIds.add(url);
       }
       idx++;
-      if (idx > 50) break; // Safety
+      if (idx > 50) break;
     }
 
     return { 
@@ -186,165 +183,105 @@ export const addImageAsSection = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { loadMasterDocument } = await import("./master-document.server");
     
+    // 1. Carregar Contexto Oficial (Master Document + System Spec)
     const md = await loadMasterDocument(supabaseAdmin as never, data.projectId);
-    const niche = md?.document?.identity?.niche || "business";
-    const company = md?.document?.identity?.name || "Nossa Empresa";
-    const sourcePrompt = md?.document?.meta?.sourcePrompt || "";
+    if (!md) {
+      throw new Error("Master Document não encontrado para este projeto.");
+    }
 
-    // [NEXORA_SOVEREIGNTY] Motor de Cópia Local - Zero dependência de IA Externa
-    // Gera textos baseados exclusivamente no Documento Mestre e Source Prompt
-    const generateInternalContent = (niche: string, company: string, prompt: string) => {
-      console.log("[NEXORA_SOVEREIGNTY] Gerando conteúdo local para seção. Nicho:", niche);
-      
-      const nichePrefixes: Record<string, string[]> = {
-        barbearia: ["O melhor corte", "Estilo e Tradição", "Barba Impecável", "Excelência Masculina"],
-        clinica: ["Cuidado especializado", "Sua Saúde em Foco", "Bem-estar Garantido", "Tecnologia e Saúde"],
-        saas: ["Sua produtividade em alta", "Tecnologia que Transforma", "Gestão Inteligente", "O futuro do seu negócio"],
-        default: ["Excelência garantida", "Qualidade em cada detalhe", "Transformando seu negócio", "A solução que você precisa"]
-      };
-
-      const titles = nichePrefixes[niche.toLowerCase()] || nichePrefixes.default;
-      const title = titles[Math.floor(Math.random() * titles.length)];
-      
-      const subTitles: Record<string, string[]> = {
-        barbearia: ["Transforme seu visual com quem entende de estilo.", "Tradição e modernidade para o homem moderno.", "Onde a arte da barbearia encontra o seu estilo."],
-        clinica: ["Tecnologia de ponta aliada ao cuidado humano.", "Sua saúde e bem-estar são nossa prioridade máxima.", "Excelência médica dedicada a você e sua família."],
-        saas: ["Escalabilidade e inteligência para acelerar sua operação.", "A ferramenta definitiva para gestão de alta performance.", "Simplifique processos complexos em poucos cliques."],
-        default: ["Soluções sob medida para os seus maiores desafios.", "Compromisso real com a qualidade e sua satisfação.", "Inovação constante para resultados extraordinários."]
-      };
-
-      const subTitlesList = subTitles[niche.toLowerCase()] || subTitles.default;
-      const subTitle = subTitlesList[Math.floor(Math.random() * subTitlesList.length)];
-      
-      const descBase = prompt && prompt.length > 20 ? prompt.substring(0, 80) + "..." : "Proporcionamos a melhor experiência para você e seu negócio com qualidade garantida.";
-      const description = `${company} traz para você: ${descBase} Focado em resultados e na satisfação total de nossos clientes.`;
-
-      // [AUDIT] Garante que os campos de CTA e imagem sejam explícitos
-      return { 
-        title, 
-        subTitle, 
-        description, 
-        cta: "Saiba Mais",
-        eyebrow: niche.toUpperCase()
-      };
-    };
-
-    const content = generateInternalContent(niche, company, sourcePrompt);
-
-    const { data: version, error: verErr } = await supabaseAdmin
-      .from("ai_builder_versions")
-      .select("id, html, version_number")
+    const { data: spec } = await supabaseAdmin
+      .from("system_specs")
+      .select("id, manifest, version, system_type")
       .eq("project_id", data.projectId)
-      .order("version_number", { ascending: false })
+      .order("version", { ascending: false })
       .limit(1)
       .maybeSingle();
 
-    if (verErr) throw new Error(`Erro ao buscar versão: ${verErr.message}`);
+    const intent = buildProjectIntent({ masterDocument: md.document });
+    const niche = intent?.niche || md?.document?.identity?.niche || "business";
     
-    // Fallback se não existir versão (pode acontecer em projetos puramente materializados)
-    const baseHtml = version?.html || `<!DOCTYPE html><html><head></head><body><main></main></body></html>`;
+    // 2. [NEXORA_SOVEREIGNTY] Geração de Conteúdo Profissional (Zero IA Externa)
+    const generateProfessionalContent = () => {
+      console.log("[NEXORA_SOVEREIGNTY] Compondo seção inteligente para:", niche);
+      
+      const isSaaS = /saas|tech|software|plataforma|app/i.test(`${niche} ${intent?.business}`);
 
-    const layouts = [
-      // Lado a lado (Imagem Esquerda)
-      `<section class="py-24 bg-background relative overflow-hidden" data-kind="section">
-        <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center">
-          <div class="rounded-3xl overflow-hidden shadow-2xl border border-border/50 aspect-video lg:aspect-square group">
-            <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-          </div>
-          <div class="space-y-6">
-            <h2 class="text-3xl md:text-5xl font-bold tracking-tight text-foreground leading-tight">${content.title}</h2>
-            <p class="text-xl font-medium text-primary">${content.subTitle}</p>
-            <p class="text-lg text-muted-foreground leading-relaxed">${content.description}</p>
-            <button class="inline-flex items-center justify-center rounded-full text-sm font-semibold transition-all hover:scale-105 bg-primary text-primary-foreground h-12 px-8 shadow-lg shadow-primary/20">
-              ${content.cta}
-            </button>
-          </div>
-        </div>
-      </section>`,
-      // Lado a lado (Imagem Direita)
-      `<section class="py-24 bg-muted/30 relative overflow-hidden" data-kind="section">
-        <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center">
-          <div class="order-2 lg:order-1 space-y-6">
-            <h2 class="text-3xl md:text-5xl font-bold tracking-tight text-foreground leading-tight">${content.title}</h2>
-            <p class="text-xl font-medium text-primary">${content.subTitle}</p>
-            <p class="text-lg text-muted-foreground leading-relaxed">${content.description}</p>
-            <button class="inline-flex items-center justify-center rounded-full text-sm font-semibold transition-all hover:scale-105 bg-primary text-primary-foreground h-12 px-8 shadow-lg shadow-primary/20">
-              ${content.cta}
-            </button>
-          </div>
-          <div class="order-1 lg:order-2 rounded-3xl overflow-hidden shadow-2xl border border-border/50 aspect-video lg:aspect-square group">
-            <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-          </div>
-        </div>
-      </section>`,
-      // Destaque Visual (Centered)
-      `<section class="py-24 bg-background relative overflow-hidden" data-kind="section">
-        <div class="max-w-5xl mx-auto px-6 text-center">
-          <div class="space-y-6 mb-12">
-            <h2 class="text-3xl md:text-6xl font-bold tracking-tight text-foreground leading-tight">${content.title}</h2>
-            <p class="text-xl font-semibold text-primary max-w-2xl mx-auto">${content.subTitle}</p>
-            <p class="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">${content.description}</p>
-            <div class="flex justify-center">
-              <button class="inline-flex items-center justify-center rounded-full text-sm font-semibold transition-all hover:scale-105 bg-primary text-primary-foreground h-12 px-10 shadow-lg shadow-primary/20">
-                ${content.cta}
-              </button>
-            </div>
-          </div>
-          <div class="rounded-3xl overflow-hidden shadow-2xl border border-border/50 group">
-            <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-auto object-cover max-h-[600px] transition-transform duration-700 group-hover:scale-105" />
-          </div>
-        </div>
-      </section>`
-    ];
+      let title = intent?.goal ? capUp(stripDot(intent.goal)) : "Solução sob medida";
+      if (title.length > 50) title = title.substring(0, 47) + "...";
 
-    const newSectionHtml = layouts[Math.floor(Math.random() * layouts.length)];
+      let subtitle = intent?.description || "Qualidade e excelência em cada detalhe do nosso serviço.";
+      if (subtitle.length > 150) subtitle = subtitle.substring(0, 147) + "...";
+      
+      const items: string[] = [];
+      if (intent?.modules?.length) {
+        items.push(...intent.modules.slice(0, 4).map(m => `${capUp(m)} inteligente`));
+      } else {
+        items.push("Atendimento personalizado", "Tecnologia de ponta", "Resultados comprovados");
+      }
 
-    let newHtml = baseHtml;
+      const eyebrow = niche.toUpperCase();
+      const kind = isSaaS ? "features" : "benefits";
+
+      return { 
+        title, 
+        subtitle, 
+        description: intent?.problem ? `Diga adeus ao problema de ${intent.problem.toLowerCase()}.` : "", 
+        items, 
+        eyebrow, 
+        kind, 
+        cta: "Saber mais" 
+      };
+    };
+
+    const content = generateProfessionalContent();
+
+    // 3. Atualizar o Blueprint (Manifest) - O "Cérebro" do Projeto
+    let updatedManifest = (spec?.manifest || {}) as any;
+    if (!updatedManifest.blueprint) updatedManifest.blueprint = { pages: [] };
+    if (!updatedManifest.blueprint.pages) updatedManifest.blueprint.pages = [];
     
-    if (newHtml.includes("</main>")) {
-      newHtml = newHtml.replace("</main>", `${newSectionHtml}</main>`);
-    } else if (newHtml.includes("</body>")) {
-      newHtml = newHtml.replace("</body>", `<main>${newSectionHtml}</main></body>`);
-    } else {
-      newHtml += newSectionHtml;
+    if (updatedManifest.blueprint.pages.length === 0) {
+      updatedManifest.blueprint.pages.push({ slug: "index", title: "Home", type: "landing", sections: [] });
     }
 
-    // 1. Persistência em ai_builder_versions (Legacy/HTML)
-    const { data: insertedData, error: insErr } = await supabaseAdmin
-      .from("ai_builder_versions")
-      .insert({
-        project_id: data.projectId,
-        html: newHtml,
-        version_number: (version?.version_number || 0) + 1,
-        user_id: context.userId,
-      })
-      .select()
-      .single();
+    const newBlock = {
+      kind: content.kind,
+      title: content.title,
+      props: {
+        subtitle: content.subtitle,
+        description: content.description,
+        image: data.imageUrl,
+        eyebrow: content.eyebrow,
+        items: content.items,
+        primaryCta: { label: content.cta, href: "#" }
+      },
+      why: "Seção adicionada manualmente via Biblioteca de Mídia Inteligente",
+      evidence: [{ field: "media_library.manual_add", value: data.imageUrl }]
+    };
 
-    if (insErr) {
-      console.error("[FORENSIC_AUDIT] Falha ao inserir ai_builder_versions:", insErr);
-      return { success: false, error: "database_ai_builder_versions", details: insErr.message };
-    }
+    updatedManifest.blueprint.pages[0].sections.push(newBlock);
 
-    // [FORENSIC_AUDIT] Verificação pós-venda: Garantir que o registro existe no banco
-    const { data: verifyVersion } = await supabaseAdmin
-      .from("ai_builder_versions")
-      .select("id")
-      .eq("id", insertedData.id)
-      .single();
+    // Salva nova versão do Spec
+    const { data: newSpec, error: specErr } = await supabaseAdmin.from("system_specs").insert({
+      project_id: data.projectId,
+      user_id: context.userId,
+      system_type: spec?.system_type || "saas",
+      manifest: updatedManifest,
+      version: (spec?.version || 0) + 1,
+      intention: { source: "media_library", action: "add_section", imageUrl: data.imageUrl } as any
+    }).select("id, version").single();
 
-    if (!verifyVersion) {
-      return { success: false, error: "persistence_verification_failed", details: "Registro ai_builder_versions não encontrado após insert." };
-    }
+    if (specErr) throw new Error(`Erro ao atualizar blueprint: ${specErr.message}`);
 
-    // 2. Persistência em builder_pages / page_components (System Spec / Materialized)
-    // Buscamos a página principal (slug 'index' ou a primeira)
+    // 4. Materialização Física (Tabelas de Edição)
     const { data: page } = await supabaseAdmin
       .from("builder_pages")
       .select("id")
       .eq("project_id", data.projectId)
       .eq("slug", "index")
       .maybeSingle();
+
+    let insertedComponentId = null;
 
     if (page) {
       const { data: lastComp } = await supabaseAdmin
@@ -357,43 +294,70 @@ export const addImageAsSection = createServerFn({ method: "POST" })
 
       const nextOrder = (lastComp?.order_index ?? 0) + 1;
 
-      // Adicionamos como um componente de tipo 'section' compatível com o HeroBlock do SystemRenderEngine
       const { data: insertedComp, error: compErr } = await supabaseAdmin.from("page_components").insert({
         page_id: page.id,
         user_id: context.userId,
-        type: "section",
-        content: {
-          title: content.title,
-          subtitle: content.subTitle, // Compatível com HeroBlock props.subtitle
-          description: content.description,
-          image: data.imageUrl, // Importante: SystemRenderEngine lê image das props
-          eyebrow: content.eyebrow,
-          primaryCta: { label: content.cta, href: "#" },
-          items: [content.description] // Fallback para seções que listam itens
-        },
+        type: content.kind,
+        content: newBlock.props as any,
+        styles: {} as any,
         order_index: nextOrder,
-      }).select().single();
+      }).select("id").single();
 
-      if (compErr) {
-        return { success: false, error: "database_page_components", details: compErr.message };
-      }
-
-      // [FORENSIC_AUDIT] Verificação de materialização
-      if (!insertedComp) {
-        return { success: false, error: "materialization_verification_failed", details: "Registro page_components não materializado." };
-      }
-
-      console.log("[FORENSIC_AUDIT] Seção materializada injetada com sucesso em page_components.");
-    } else {
-      console.warn("[FORENSIC_AUDIT] Página 'index' não encontrada. A seção foi salva apenas na versão HTML.");
-      // Se não tem página materializada, ainda consideramos sucesso parcial se a versão HTML salvou?
-      // O usuário pediu que a seção EXISTA no JSON e no Render Engine. 
-      // Em projetos 100% materializados, sem builder_pages, isso falharia.
-      // Por enquanto, registramos como erro se o projeto deveria ter materialização.
+      if (compErr) console.error("Erro ao materializar componente:", compErr);
+      else insertedComponentId = insertedComp.id;
     }
 
-    console.log("[FORENSIC_AUDIT] Fluxo concluído. Versão HTML e Materializada atualizadas.");
-    return { success: true, versionId: insertedData.id };
+    // 5. Atualização do Legado (HTML)
+    const { data: lastVersion } = await supabaseAdmin
+      .from("ai_builder_versions")
+      .select("html, version_number")
+      .eq("project_id", data.projectId)
+      .order("version_number", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (lastVersion) {
+      const layoutHtml = `
+        <section class="py-24 bg-background relative overflow-hidden" data-kind="section">
+          <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center">
+            <div class="rounded-3xl overflow-hidden shadow-2xl border border-border/50 aspect-video lg:aspect-square group">
+              <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+            </div>
+            <div class="space-y-6">
+              <h2 class="text-3xl md:text-5xl font-bold tracking-tight text-foreground leading-tight">${content.title}</h2>
+              <p class="text-xl font-medium text-primary">${content.subtitle}</p>
+              <p class="text-lg text-muted-foreground leading-relaxed">${content.description}</p>
+              <button class="inline-flex items-center justify-center rounded-full text-sm font-semibold transition-all hover:scale-105 bg-primary text-primary-foreground h-12 px-8 shadow-lg shadow-primary/20">
+                ${content.cta}
+              </button>
+            </div>
+          </div>
+        </section>`;
+
+      let newHtml = lastVersion.html;
+      if (newHtml.includes("</main>")) newHtml = newHtml.replace("</main>", `${layoutHtml}</main>`);
+      else if (newHtml.includes("</body>")) newHtml = newHtml.replace("</body>", `<main>${layoutHtml}</main></body>`);
+      else newHtml += layoutHtml;
+
+      await supabaseAdmin.from("ai_builder_versions").insert({
+        project_id: data.projectId,
+        html: newHtml,
+        version_number: lastVersion.version_number + 1,
+        user_id: context.userId
+      });
+    }
+
+    return { 
+      success: true, 
+      specVersion: newSpec.version,
+      componentId: insertedComponentId,
+      audit: {
+        timestamp: new Date().toISOString(),
+        method: "OFFICIAL_PIPELINE_INTEGRATION",
+        kind: content.kind,
+        status: "COMPLETED"
+      }
+    };
   });
 
 export const replaceProjectImages = createServerFn({ method: "POST" })

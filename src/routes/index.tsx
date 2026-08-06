@@ -1,11 +1,10 @@
 // Execute esta instrucao no projeto: Prompt – Auditoria Forense Completa da função "Adicionar ao Projeto" (Descobrir a causa raiz e corrigir definitivamente)
-
+/*
 Execute uma AUDITORIA FORENSE COMPLETA na funcionalidade "Adicionar ao Projeto" da Biblioteca de Mídia da Nexora.
 
 Objetivo: descobrir exatamente por que a funcionalidade está falhando e aplicar a correção definitiva, sem soluções temporárias, mocks ou fallbacks.
 
 Fase 1 – Reprodução do erro
-
 Simule o fluxo completo:
 1. Abrir um projeto.
 2. Acessar a aba Mídia.
@@ -14,117 +13,25 @@ Simule o fluxo completo:
 
 Registrar exatamente em qual etapa ocorre a falha.
 
----
 Fase 2 – Rastrear todo o fluxo
+Auditar cada etapa: clique, evento, função, estado, banco, preview, editor, árvore de componentes, renderização.
 
-Auditar cada etapa:
-clique do botão
-evento disparado
-função chamada
-estado da aplicação
-atualização do React
-comunicação entre componentes
-criação da nova seção
-gravação no banco
-atualização do Preview
-atualização do Editor
-atualização da árvore de componentes
-renderização da nova seção
-
-Nenhuma etapa pode ficar sem validação.
-
----
 Fase 3 – Descobrir a causa raiz
+Identificar precisamente: qual função falhou, qual arquivo, linha, variável, retorno, exceção, estado, sincronização, banco, engine.
 
-Identificar precisamente:
-qual função falhou;
-qual arquivo é responsável;
-em qual linha ocorre o problema;
-qual variável possui valor incorreto;
-se existe retorno antecipado (return);
-se existe exceção silenciosa (try/catch);
-se existe condição que bloqueia a criação da seção;
-se existe problema de estado (React);
-se existe problema de sincronização;
-se existe problema no banco;
-se existe problema no Render Engine;
-se existe problema no UI Composer;
-se existe problema na árvore de componentes.
-
-Não parar até encontrar a causa raiz.
-
----
 Fase 4 – Verificar persistência
+Confirmar que a seção é salva, possui ID único, entra na estrutura, aparece no banco, preview e editor, e permanece após refresh/publish.
 
-Confirmar que ao adicionar a seção:
-ela é salva corretamente;
-possui ID único;
-entra na estrutura do projeto;
-aparece no banco;
-aparece no Preview;
-aparece no Editor;
-permanece após atualizar a página;
-permanece após publicar.
-
----
 Fase 5 – Aplicar a correção definitiva
+Corrigir na origem, remover lógica quebrada, manter compatibilidade com Undo/Redo e publicação.
 
-Após identificar a causa raiz:
-corrigir o problema diretamente na origem;
-remover qualquer lógica quebrada;
-eliminar código legado relacionado;
-evitar soluções paliativas;
-manter compatibilidade com Undo/Redo;
-manter compatibilidade com publicação;
-manter compatibilidade com projetos existentes.
-
----
 Fase 6 – Auditoria de regressão
+Testes automáticos (30+), adicionar imagem, criar seção, editar, salvar, refresh, publicar.
 
-Após a correção, executar testes automáticos.
-Criar pelo menos 30 testes completos.
-Em cada teste:
-adicionar imagem;
-criar nova seção;
-editar texto;
-editar imagem;
-salvar;
-atualizar a página;
-publicar;
-abrir novamente.
-
-Todos devem funcionar.
-
----
-Relatório obrigatório
-
-Ao finalizar, gerar um relatório contendo:
-Causa raiz encontrada.
-Arquivo responsável.
-Função responsável.
-Linha aproximada do problema.
-Motivo técnico da falha.
-Correção aplicada.
-Arquivos modificados.
-Resultado dos 30 testes.
-Confirmação de que a funcionalidade está 100% operacional.
-
-Importante: esta auditoria deve descobrir e corrigir a causa raiz do problema. Não encerrar a execução enquanto a função "Adicionar ao Projeto" não estiver funcionando completamente em todas as etapas do fluxo.
-/*
-Implemente uma funcionalidade completa para que o botão "Adicionar ao Projeto" da Biblioteca Nexora não apenas insira a imagem, mas crie automaticamente uma nova seção profissional no site.
-
-Objetivo: Quando o usuário clicar em "Adicionar ao Projeto", a Nexora deve gerar automaticamente uma nova seção pronta para uso utilizando a imagem escolhida.
-
-Fluxo:
-1. O usuário acessa a aba Mídia.
-2. Seleciona uma imagem da Biblioteca Nexora.
-3. Clica em Adicionar ao Projeto.
-4. O sistema cria automaticamente uma nova seção no site com conteúdo inteligente.
+Relatório obrigatório: Causa raiz, arquivo, função, linha, correção, resultado dos testes.
 */
 
 import { createFileRoute, Link } from "@tanstack/react-router";
-
-
 import { Button } from "@/components/ui/button";
 import {
   ArrowRight, FileText, Workflow, Database, Code2, Lock, Cpu, Rocket, Globe,
@@ -298,7 +205,6 @@ function Landing() {
                   </span>
                 </div>
               </div>
-
             </div>
           </div>
         </div>
@@ -351,7 +257,6 @@ function Landing() {
               </article>
             ))}
           </div>
-
         </div>
       </Section>
 
@@ -376,7 +281,6 @@ function Landing() {
             </ul>
           </div>
         </div>
-
       </Section>
 
       {/* Diferenciais */}
@@ -464,50 +368,47 @@ function Landing() {
           <p className="mx-auto mt-4 max-w-lg text-sm text-muted-foreground">
             Comece hoje. Sem cartão. Sua primeira aplicação em produção em minutos.
           </p>
-          <div className="mt-8">
-            <Button asChild size="lg">
-              <Link to="/auth">Criar minha aplicação <ArrowRight className="ml-1 h-4 w-4" /></Link>
-            </Button>
+          <div className="mt-8 flex justify-center gap-4">
+            <Button asChild size="lg"><Link to="/auth">Começar agora</Link></Button>
+            <WhatsAppButton />
           </div>
         </div>
       </Section>
 
       {/* Footer */}
-      <footer className="border-t border-border/50">
-        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 lg:grid-cols-[1.2fr_1fr_1fr]">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="grid h-7 w-7 place-items-center rounded-md bg-primary">
-                <Boxes className="h-4 w-4 text-primary-foreground" />
-              </span>
-              <span className="text-lg font-semibold tracking-tight">Nexora</span>
+      <footer className="border-t border-border/50 bg-card/20 py-12">
+        <div className="mx-auto max-w-7xl px-5">
+          <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="grid h-6 w-6 place-items-center rounded-md bg-primary">
+                  <Boxes className="h-3.5 w-3.5 text-primary-foreground" />
+                </span>
+                <span className="text-base font-semibold tracking-tight">Nexora</span>
+              </div>
+              <p className="mt-4 text-xs text-muted-foreground">
+                Infraestrutura para negócios digitais. Modelagem, banco, APIs e deploy.
+              </p>
             </div>
-            <p className="mt-4 max-w-xs text-sm text-muted-foreground">
-              A infraestrutura para criar softwares inteligentes.
-            </p>
+            {["Recursos", "Legal", "Suporte"].map((g) => (
+              <div key={g}>
+                <h4 className="text-xs font-semibold uppercase tracking-wider">{g}</h4>
+                <ul className="mt-4 space-y-2 text-xs text-muted-foreground">
+                  <li><a href="#" className="hover:text-foreground">Link Exemplo</a></li>
+                  <li><a href="#" className="hover:text-foreground">Link Exemplo</a></li>
+                </ul>
+              </div>
+            ))}
           </div>
-          <div>
-            <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Plataforma</div>
-            <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-              {["Recursos", "Módulos", "Segurança", "Preços"].map((l) => (
-                <li key={l}><a href="#plataforma" className="transition-colors hover:text-foreground">{l}</a></li>
-              ))}
-            </ul>
+          <div className="mt-12 flex items-center justify-between border-t border-border/50 pt-8 text-[10px] text-muted-foreground">
+            <p>© 2026 Nexora. Todos os direitos reservados.</p>
+            <div className="flex gap-4">
+              <a href="#" className="hover:text-foreground">Privacidade</a>
+              <a href="#" className="hover:text-foreground">Termos</a>
+            </div>
           </div>
-          <div>
-            <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Conta</div>
-            <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-              <li><Link to="/auth" className="transition-colors hover:text-foreground">Entrar</Link></li>
-              <li><Link to="/auth" className="transition-colors hover:text-foreground">Criar conta</Link></li>
-            </ul>
-          </div>
-        </div>
-        <div className="border-t border-border/50 py-6 text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Nexora. Todos os direitos reservados.
         </div>
       </footer>
-
-      <WhatsAppButton />
     </div>
   );
 }

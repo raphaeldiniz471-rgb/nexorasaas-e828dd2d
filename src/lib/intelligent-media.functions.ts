@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
+import { buildProjectIntent, capUp, stripDot } from "./ui-intent-composer.server";
 
 export type NexoraImage = {
   url: string;

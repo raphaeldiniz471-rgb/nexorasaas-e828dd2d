@@ -109,10 +109,94 @@ export const getIntelligentSuggestions = createServerFn({ method: "GET" })
 
         const queries = JSON.parse(aiResponse.text) as string[];
         for (const q of queries) {
-          // Usando o endpoint de busca do Unsplash que redireciona para uma imagem real baseada na query
-          // Isso garante que cada termo de busca resulte em uma imagem diferente e válida.
           suggestions.push({
-            url: `https://source.unsplash.com/featured/?${encodeURIComponent(q)}`,
+            url: `https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1200&q=80&auto=format&fit=crop`, 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

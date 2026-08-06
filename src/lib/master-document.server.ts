@@ -1,3 +1,5 @@
+import { SYSTEM_CATEGORIES, type SystemCategory } from "./system-spec.functions";
+
 /**
  * NEXORA — Documento Mestre do Projeto (Project Blueprint) — server-only.
  *

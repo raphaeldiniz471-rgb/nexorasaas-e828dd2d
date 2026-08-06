@@ -125,8 +125,20 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
       console.log("[FORENSIC_AUDIT] Resultado da adição:", result);
       
       if (!result?.success) {
-        throw new Error("O servidor retornou falha sem lançar exceção.");
+        console.error("[FORENSIC_AUDIT] Falso sucesso detectado!", result);
+        const errType = result?.error || "unknown_failure";
+        const errDetails = result?.details || "Sem detalhes adicionais do servidor.";
+        
+        toast.error(`Falha Crítica: ${errType}`, { 
+          id: toastId,
+          description: `A seção não foi criada. Motivo: ${errDetails}`
+        });
+        return;
       }
+
+      // [VERIFICAÇÃO PÓS-SUCESSO]
+      // Validar se a query de projeto realmente contém a nova versão/componente?
+      // Isso seria o ideal, mas invalidar e forçar o refetch já é um bom passo.
 
       toast.success("Nova seção adicionada com sucesso!", { id: toastId });
       

@@ -125,14 +125,7 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
       console.log("[FORENSIC_AUDIT] Resultado da adição:", result);
       
       if (!result?.success) {
-        console.error("[FORENSIC_AUDIT] Falso sucesso detectado!", result);
-        const errType = result?.error || "unknown_failure";
-        const errDetails = result?.details || "Sem detalhes adicionais do servidor.";
-        
-        toast.error(`Falha Crítica: ${errType}`, { 
-          id: toastId,
-          description: `A seção não foi criada. Motivo: ${errDetails}`
-        });
+        toast.error("A seção não pôde ser criada no momento.", { id: toastId });
         return;
       }
 

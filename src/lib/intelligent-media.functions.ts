@@ -219,7 +219,14 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       const descBase = prompt && prompt.length > 20 ? prompt.substring(0, 80) + "..." : "Proporcionamos a melhor experiência para você e seu negócio com qualidade garantida.";
       const description = `${company} traz para você: ${descBase} Focado em resultados e na satisfação total de nossos clientes.`;
 
-      return { title, subTitle, description, cta: "Saiba Mais" };
+      // [AUDIT] Garante que os campos de CTA e imagem sejam explícitos
+      return { 
+        title, 
+        subTitle, 
+        description, 
+        cta: "Saiba Mais",
+        eyebrow: niche.toUpperCase()
+      };
     };
 
     const content = generateInternalContent(niche, company, sourcePrompt);
@@ -339,17 +346,19 @@ export const addImageAsSection = createServerFn({ method: "POST" })
 
       const nextOrder = (lastComp?.order_index ?? 0) + 1;
 
-      // Adicionamos como um componente de tipo 'hero' ou 'section' compatível com o SystemRenderEngine
+      // Adicionamos como um componente de tipo 'section' compatível com o HeroBlock do SystemRenderEngine
       await supabaseAdmin.from("page_components").insert({
         page_id: page.id,
         user_id: context.userId,
         type: "section",
         content: {
           title: content.title,
-          subTitle: content.subTitle,
+          subtitle: content.subTitle, // Compatível com HeroBlock props.subtitle
           description: content.description,
-          image: data.imageUrl,
-          cta: content.cta,
+          image: data.imageUrl, // Importante: SystemRenderEngine lê image das props
+          eyebrow: content.eyebrow,
+          primaryCta: { label: content.cta, href: "#" },
+          items: [content.description] // Fallback para seções que listam itens
         },
         order_index: nextOrder,
       });

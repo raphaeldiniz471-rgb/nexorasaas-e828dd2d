@@ -350,6 +350,8 @@ function ImageCard({ img, onPreview, onReplace, onAddAsSection, onDelete }: {
   onAddAsSection?: () => void;
   onDelete?: () => void;
 }) {
+  const [showReplaceOptions, setShowReplaceOptions] = useState(false);
+
 
   return (
     <div className="group relative overflow-hidden rounded-xl border bg-card transition-all hover:shadow-lg hover:border-primary/50">
@@ -377,11 +379,26 @@ function ImageCard({ img, onPreview, onReplace, onAddAsSection, onDelete }: {
       </div>
       <div className="p-3">
         <div className="truncate text-xs font-medium mb-1">{img.description}</div>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-1 mb-2">
           <Badge variant="outline" className="text-[9px] py-0 h-4 border-muted-foreground/30">{img.category}</Badge>
-          <Button variant="ghost" size="icon" className="h-5 w-5 text-muted-foreground hover:text-primary">
-            <Star className="h-3 w-3" />
-          </Button>
+          <div className="flex gap-1">
+             <Button 
+              variant="outline" 
+              size="sm" 
+              className="h-6 px-1.5 text-[9px] gap-1"
+              onClick={onAddAsSection}
+            >
+              <Plus className="h-3 w-3" /> Adicionar
+            </Button>
+            <Button 
+              variant="secondary" 
+              size="sm" 
+              className="h-6 px-1.5 text-[9px] gap-1"
+              onClick={onReplace}
+            >
+              <Replace className="h-3 w-3" /> Substituir
+            </Button>
+          </div>
         </div>
       </div>
     </div>

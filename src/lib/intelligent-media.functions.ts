@@ -229,8 +229,8 @@ export const addImageAsSection = createServerFn({ method: "POST" })
     if (!specRow) {
       console.log(`[intelligent-media] System Spec não encontrado. Disparando Pipeline Oficial...`);
       const { generateAndPersistSystem } = await import("./system-spec.functions");
-      // @ts-ignore - bypass type mismatch for generateAndPersistSystem call
-      await generateAndPersistSystem({
+      // @ts-ignore - bypass server-side caller structure
+      await generateAndPersistSystem.callServer({
         projectId: data.projectId,
         prompt: md.meta.sourcePrompt || "Gerar projeto completo",
         category: (md.identity.niche || "saas") as any

@@ -1,4 +1,16 @@
-// Execute esta instrucao no projeto: As imagens não estão carregando não estão carregando resolva
+// Execute esta instrucao no projeto: Prompt – Implementar "Adicionar ao Projeto" na Biblioteca de Mídia da Nexora.
+/*
+Implemente uma funcionalidade completa para que o botão "Adicionar ao Projeto" da Biblioteca Nexora não apenas insira a imagem, mas crie automaticamente uma nova seção profissional no site.
+
+Objetivo: Quando o usuário clicar em "Adicionar ao Projeto", a Nexora deve gerar automaticamente uma nova seção pronta para uso utilizando a imagem escolhida.
+
+Fluxo:
+1. O usuário acessa a aba Mídia.
+2. Seleciona uma imagem da Biblioteca Nexora.
+3. Clica em Adicionar ao Projeto.
+4. O sistema cria automaticamente uma nova seção no site com conteúdo inteligente.
+*/
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 

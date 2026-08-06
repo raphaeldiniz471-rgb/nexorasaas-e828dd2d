@@ -198,7 +198,31 @@ export const addImageAsSection = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { loadMasterDocument } = await import("./master-document.server");
     
+    const md = await loadMasterDocument(supabaseAdmin as never, data.projectId);
+    const niche = md?.document?.identity?.niche || "business";
+    const company = md?.document?.identity?.name || "Nossa Empresa";
+    const prompt = md?.document?.meta?.sourcePrompt || "";
+
+    // IA para gerar conteúdo contextual
+    const aiResponse = await generate({
+      taskType: "simple",
+      brainName: "Copywriter Premium",
+      flow: "section_content",
+      request: {
+        system: `Você é um Copywriter Senior. Gere um título curto e impactante e um parágrafo descritivo para uma nova seção de um site do nicho "${niche}". A empresa se chama "${company}". O objetivo do site é: "${prompt}". Retorne apenas um JSON com as chaves "title" e "description".`,
+        prompt: `Imagem selecionada: ${data.imageUrl}`,
+      },
+    });
+
+    let content = { title: "Excelência em cada detalhe", description: "Proporcionamos a melhor experiência para você e seu negócio com qualidade garantida." };
+    try {
+      content = JSON.parse(aiResponse.text);
+    } catch (e) {
+      console.error("AI Copy fail:", e);
+    }
+
     const { data: version, error: verErr } = await supabaseAdmin
       .from("ai_builder_versions")
       .select("id, html, version_number")
@@ -209,14 +233,51 @@ export const addImageAsSection = createServerFn({ method: "POST" })
 
     if (verErr || !version) throw new Error("Versão não encontrada");
 
-    const newSectionHtml = `
-<section class="py-20 bg-muted/30">
-  <div class="max-w-7xl mx-auto px-6">
-    <div class="rounded-3xl overflow-hidden shadow-2xl border border-border/50">
-      <img src="${data.imageUrl}" alt="Added Section Image" class="w-full h-auto object-cover max-h-[600px]" />
-    </div>
-  </div>
-</section>`;
+    // Escolha de layout baseada em heurística simples (seria melhor via análise de imagem, mas usaremos aleatoriedade controlada para variedade)
+    const layouts = [
+      // Lado a lado (Imagem Esquerda)
+      `<section class="py-24 bg-background">
+        <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center">
+          <div class="rounded-3xl overflow-hidden shadow-2xl border border-border/50 aspect-video lg:aspect-square">
+            <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-full object-cover" />
+          </div>
+          <div>
+            <h2 class="text-3xl md:text-4xl font-bold tracking-tight mb-6">${content.title}</h2>
+            <p class="text-lg text-muted-foreground leading-relaxed mb-8">${content.description}</p>
+            <button class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
+              Saiba Mais
+            </button>
+          </div>
+        </div>
+      </section>`,
+      // Lado a lado (Imagem Direita)
+      `<section class="py-24 bg-muted/30">
+        <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center">
+          <div class="order-2 lg:order-1">
+            <h2 class="text-3xl md:text-4xl font-bold tracking-tight mb-6">${content.title}</h2>
+            <p class="text-lg text-muted-foreground leading-relaxed mb-8">${content.description}</p>
+            <button class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
+              Começar Agora
+            </button>
+          </div>
+          <div class="order-1 lg:order-2 rounded-3xl overflow-hidden shadow-2xl border border-border/50 aspect-video lg:aspect-square">
+            <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-full object-cover" />
+          </div>
+        </div>
+      </section>`,
+      // Destaque Visual (Centered)
+      `<section class="py-24 bg-background overflow-hidden">
+        <div class="max-w-5xl mx-auto px-6 text-center">
+          <h2 class="text-3xl md:text-5xl font-bold tracking-tight mb-8">${content.title}</h2>
+          <p class="text-xl text-muted-foreground mb-12 max-w-2xl mx-auto">${content.description}</p>
+          <div class="rounded-3xl overflow-hidden shadow-2xl border border-border/50">
+            <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-auto object-cover max-h-[500px]" />
+          </div>
+        </div>
+      </section>`
+    ];
+
+    const newSectionHtml = layouts[Math.floor(Math.random() * layouts.length)];
 
     let newHtml = version.html;
     if (newHtml.includes("</main>")) {

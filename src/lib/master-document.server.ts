@@ -201,7 +201,7 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
       name: s(a.name),
       slogan: a.sloganMode === "existing" ? s(a.slogan) : a.sloganMode === "ai" ? "IA_GERA" : null,
       type: (() => {
-        const val = s(a.systemType === "Outro" ? a.systemTypeCustom : a.systemType);
+        const val = s(a.systemType === "Outro" ? a.systemTypeCustom : a.systemType) || "";
         const v = val.toLowerCase().trim();
         if (v.includes("institucional") || v.includes("landing") || v.includes("web")) return "web";
         if (v.includes("ecommerce") || v.includes("loja") || v.includes("venda")) return "ecommerce";

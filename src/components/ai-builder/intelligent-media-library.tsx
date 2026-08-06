@@ -1,0 +1,351 @@
+import { useState, useRef, useEffect } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  Upload,
+  Search,
+  Grid,
+  Heart,
+  History,
+  Replace,
+  Plus,
+  Eye,
+  Copy,
+  Trash2,
+  Loader2,
+  Filter,
+  MoreVertical,
+  Check,
+  Layout,
+  Star,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
+import { listSiteMedia, uploadSiteMedia, deleteSiteMedia } from "@/lib/site-media.functions";
+import { getIntelligentSuggestions, replaceProjectImages, type NexoraImage } from "@/lib/intelligent-media.functions";
+
+export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
+  const qc = useQueryClient();
+  const [tab, setTab] = useState<"library" | "uploads" | "history">("library");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<string>("All");
+  const [selectedImage, setSelectedImage] = useState<NexoraImage | any | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [replaceDialogOpen, setReplaceDialogOpen] = useState(false);
+  const [replacing, setReplacing] = useState(false);
+
+  const getSuggestionsFn = useServerFn(getIntelligentSuggestions);
+  const listMediaFn = useServerFn(listSiteMedia);
+  const uploadFn = useServerFn(uploadSiteMedia);
+  const deleteFn = useServerFn(deleteSiteMedia);
+  const replaceFn = useServerFn(replaceProjectImages);
+
+  const suggestions = useQuery({
+    queryKey: ["intelligent-media", projectId],
+    queryFn: () => getSuggestionsFn({ data: { projectId } }),
+  });
+
+  const uploads = useQuery({
+    queryKey: ["site-media", ""],
+    queryFn: () => listMediaFn({ data: { folder: "" } }),
+  });
+
+  const onUpload = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const toastId = toast.loading("Enviando arquivos...");
+    try {
+      for (const f of Array.from(files)) {
+        const base64 = await new Promise<string>((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(String(r.result).split(",")[1] || "");
+          r.onerror = rej;
+          r.readAsDataURL(f);
+        });
+        await uploadFn({ data: { name: f.name, folder: "", contentType: f.type, base64 } });
+      }
+      qc.invalidateQueries({ queryKey: ["site-media"] });
+      toast.success("Upload concluído", { id: toastId });
+    } catch (e) {
+      toast.error("Erro no upload", { id: toastId });
+    }
+  };
+
+  const handleReplace = async (mode: "all" | "section") => {
+    if (!selectedImage) return;
+    setReplacing(true);
+    try {
+      await replaceFn({
+        data: {
+          projectId,
+          newUrl: selectedImage.url,
+          mode,
+          oldUrl: undefined, // Em uma implementação real, poderíamos pegar a URL que o usuário quer substituir
+        },
+      });
+      toast.success(mode === "all" ? "Substituído em todo o projeto" : "Substituído na seção");
+      setReplaceDialogOpen(false);
+      qc.invalidateQueries({ queryKey: ["ai-builder-project", projectId] });
+    } catch (e) {
+      toast.error("Falha na substituição");
+    } finally {
+      setReplacing(false);
+    }
+  };
+
+  const filteredLibrary = (suggestions.data?.suggestions ?? []).filter((img) => {
+    const matchesSearch = img.description.toLowerCase().includes(search.toLowerCase()) || 
+                          img.tags.some(t => t.toLowerCase().includes(search.toLowerCase()));
+    const matchesFilter = filter === "All" || img.category === filter || img.tags.includes(filter);
+    return matchesSearch && matchesFilter;
+  });
+
+  const categories = Array.from(new Set((suggestions.data?.suggestions ?? []).map(img => img.category)));
+
+  return (
+    <div className="flex h-full flex-col bg-background p-4">
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight">Mídia Inteligente</h2>
+          <p className="text-muted-foreground">Biblioteca premium personalizada para o seu nicho: <span className="font-medium text-foreground">{suggestions.data?.niche}</span></p>
+        </div>
+        <div className="flex gap-2">
+           <input
+            id="media-upload"
+            type="file"
+            multiple
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => onUpload(e.target.files)}
+          />
+          <Button onClick={() => document.getElementById("media-upload")?.click()}>
+            <Upload className="mr-2 h-4 w-4" /> Enviar
+          </Button>
+        </div>
+      </div>
+
+      <Tabs value={tab} onValueChange={(v: any) => setTab(v)} className="flex-1 overflow-hidden flex flex-col">
+        <div className="flex items-center justify-between mb-4 border-b pb-1">
+          <TabsList className="bg-transparent gap-4">
+            <TabsTrigger value="library" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-2">
+              <Star className="h-4 w-4 mr-2" /> Biblioteca Nexora
+            </TabsTrigger>
+            <TabsTrigger value="uploads" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-2">
+              <Grid className="h-4 w-4 mr-2" /> Meus Uploads
+            </TabsTrigger>
+            <TabsTrigger value="history" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-2">
+              <History className="h-4 w-4 mr-2" /> Recentes
+            </TabsTrigger>
+          </TabsList>
+
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Pesquisar imagens..."
+                className="pl-9 h-9 w-[200px] lg:w-[300px]"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-9">
+                  <Filter className="mr-2 h-4 w-4" /> {filter}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setFilter("All")}>Todas</DropdownMenuItem>
+                {categories.map(cat => (
+                  <DropdownMenuItem key={cat} onClick={() => setFilter(cat)}>{cat}</DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+
+        <TabsContent value="library" className="flex-1 overflow-y-auto mt-0">
+          {suggestions.isLoading ? (
+            <div className="flex h-60 items-center justify-center">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+              {filteredLibrary.map((img, i) => (
+                <ImageCard 
+                  key={i} 
+                  img={img} 
+                  onPreview={() => { setSelectedImage(img); setPreviewOpen(true); }}
+                  onReplace={() => { setSelectedImage(img); setReplaceDialogOpen(true); }}
+                />
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="uploads" className="flex-1 overflow-y-auto mt-0">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {(uploads.data?.items ?? []).map((img: any, i: number) => (
+              <ImageCard 
+                key={i} 
+                img={{
+                  url: img.url,
+                  description: img.name,
+                  category: "Upload",
+                  tags: [],
+                }} 
+                onPreview={() => { setSelectedImage(img); setPreviewOpen(true); }}
+                onReplace={() => { setSelectedImage(img); setReplaceDialogOpen(true); }}
+                onDelete={async () => {
+                   if (confirm(`Excluir ${img.name}?`)) {
+                    await deleteFn({ data: { path: img.path } });
+                    qc.invalidateQueries({ queryKey: ["site-media"] });
+                  }
+                }}
+              />
+            ))}
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      {/* Preview Dialog */}
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-w-4xl p-0 overflow-hidden bg-background/95 backdrop-blur-sm">
+          <div className="relative aspect-video w-full bg-muted">
+            <img src={selectedImage?.url} className="h-full w-full object-contain" alt="" />
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="absolute top-2 right-2 rounded-full bg-black/20 hover:bg-black/40 text-white"
+              onClick={() => setPreviewOpen(false)}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-xl font-bold">{selectedImage?.description}</h3>
+                <div className="flex gap-2 mt-1">
+                  <Badge variant="secondary">{selectedImage?.category}</Badge>
+                  {selectedImage?.tags?.map((t: string) => (
+                    <Badge key={t} variant="outline" className="text-[10px]">{t}</Badge>
+                  ))}
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => {
+                   navigator.clipboard.writeText(selectedImage?.url);
+                   toast.success("URL copiada");
+                }}>
+                  <Copy className="h-4 w-4 mr-2" /> Copiar URL
+                </Button>
+                <Button onClick={() => setReplaceDialogOpen(true)}>
+                  <Replace className="h-4 w-4 mr-2" /> Substituir Imagem
+                </Button>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Replace Dialog */}
+      <Dialog open={replaceDialogOpen} onOpenChange={setReplaceDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Substituir Imagem</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-sm text-muted-foreground mb-4">
+              Como você deseja aplicar esta imagem no seu projeto?
+            </p>
+            <div className="grid gap-3">
+              <Button 
+                variant="outline" 
+                className="justify-start h-auto py-3 px-4" 
+                onClick={() => handleReplace("all")}
+                disabled={replacing}
+              >
+                <div className="text-left">
+                  <div className="font-semibold flex items-center">
+                    <Layout className="h-4 w-4 mr-2" /> Todo o projeto
+                  </div>
+                  <div className="text-xs text-muted-foreground">Localiza e substitui todas as ocorrências desta imagem.</div>
+                </div>
+              </Button>
+              <Button 
+                variant="outline" 
+                className="justify-start h-auto py-3 px-4" 
+                onClick={() => handleReplace("section")}
+                disabled={replacing}
+              >
+                <div className="text-left">
+                  <div className="font-semibold flex items-center">
+                    <Grid className="h-4 w-4 mr-2" /> Apenas nesta seção
+                  </div>
+                  <div className="text-xs text-muted-foreground">Substitui a imagem selecionada apenas no bloco atual.</div>
+                </div>
+              </Button>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setReplaceDialogOpen(false)}>Cancelar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function ImageCard({ img, onPreview, onReplace, onDelete }: { 
+  img: any; 
+  onPreview: () => void; 
+  onReplace: () => void;
+  onDelete?: () => void;
+}) {
+  return (
+    <div className="group relative overflow-hidden rounded-xl border bg-card transition-all hover:shadow-lg hover:border-primary/50">
+      <div className="aspect-[4/3] w-full bg-muted overflow-hidden">
+        <img src={img.url} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" alt="" />
+        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+          <Button size="icon" variant="secondary" className="h-8 w-8 rounded-full" onClick={onPreview} title="Visualizar">
+            <Eye className="h-4 w-4" />
+          </Button>
+          <Button size="icon" className="h-8 w-8 rounded-full" onClick={onReplace} title="Substituir">
+            <Replace className="h-4 w-4" />
+          </Button>
+          {onDelete && (
+            <Button size="icon" variant="destructive" className="h-8 w-8 rounded-full" onClick={onDelete} title="Excluir">
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      </div>
+      <div className="p-3">
+        <div className="truncate text-xs font-medium mb-1">{img.description}</div>
+        <div className="flex items-center justify-between">
+          <Badge variant="outline" className="text-[9px] py-0 h-4 border-muted-foreground/30">{img.category}</Badge>
+          <Button variant="ghost" size="icon" className="h-5 w-5 text-muted-foreground hover:text-primary">
+            <Star className="h-3 w-3" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

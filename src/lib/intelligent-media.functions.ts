@@ -229,9 +229,10 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       .eq("project_id", data.projectId)
       .order("version_number", { ascending: false })
       .limit(1)
-      .single();
+      .maybeSingle();
 
-    if (verErr || !version) throw new Error("Versão não encontrada");
+    if (verErr) throw new Error(`Erro ao buscar versão: ${verErr.message}`);
+    if (!version) throw new Error("Nenhuma versão encontrada para este projeto.");
 
     // Escolha de layout baseada em heurística simples (seria melhor via análise de imagem, mas usaremos aleatoriedade controlada para variedade)
     const layouts = [
@@ -345,9 +346,10 @@ export const replaceProjectImages = createServerFn({ method: "POST" })
       .eq("project_id", data.projectId)
       .order("version_number", { ascending: false })
       .limit(1)
-      .single();
+      .maybeSingle();
 
-    if (verErr || !version) throw new Error("Versão não encontrada");
+    if (verErr) throw new Error(`Erro ao buscar versão: ${verErr.message}`);
+    if (!version) throw new Error("Nenhuma versão encontrada para este projeto.");
 
     let newHtml = version.html;
     if (data.mode === "all" || !data.sectionId) {

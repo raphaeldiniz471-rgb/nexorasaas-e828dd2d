@@ -1,8 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 /**
- * Execute esta instrucao no projeto: IMPLEMENTAR A BIBLIOTECA DE MÍDIA INTELIGENTE DA NEXORA
- * A aba Mídia agora é um HUB de imagens profissionais específicas para o nicho do projeto, com substituição inteligente e curadoria via IA.
+ * Execute esta instrucao no projeto: As imagens na biblioteca de mídias não estão aparecendo veja o pq e resolva
  */
 
 

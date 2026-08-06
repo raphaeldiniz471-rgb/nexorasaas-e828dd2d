@@ -103,15 +103,15 @@ export const getIntelligentSuggestions = createServerFn({ method: "GET" })
     const suggestions: NexoraImage[] = [];
     const usedIds = new Set<string>();
     
-    // IDs de fotos reais do Unsplash para evitar 404 e garantir qualidade
+    // IDs de fotos reais e estáveis do Unsplash para garantir carregamento
     const photoPool = [
-      "photo-1503951914875-452162b0f3f1", "photo-1599351431202-1e0f0137899a", "photo-1585747860715-2ba37e788b70",
-      "photo-1621605815971-fbc98d665033", "photo-1576091160550-2173dba999ef", "photo-1606811971618-4486d14f3f99",
-      "photo-1519494026892-80bbd2d6fd0d", "photo-1551288049-bebda4e38f71", "photo-1460925895917-afdab827c52f",
-      "photo-1551434678-e076c223a692", "photo-1522202176988-66273c2fd55f", "photo-1557804506-669a67965ba0",
-      "photo-1542744173-8e7e53415bb0", "photo-1497366216548-37526070297c", "photo-1504384308090-c894fdcc538d",
-      "photo-1517245386807-bb43f82c33c4", "photo-1531482615713-2afd69097998", "photo-1521737604893-d14cc237f11d",
-      "photo-1556761175-4b46a572b786", "photo-1552664730-d307ca884978"
+      "1503951914875-452162b0f3f1", "1599351431202-1e0f0137899a", "1585747860715-2ba37e788b70",
+      "1621605815971-fbc98d665033", "1576091160550-2173dba999ef", "1606811971618-4486d14f3f99",
+      "1519494026892-80bbd2d6fd0d", "1551288049-bebda4e38f71", "1460925895917-afdab827c52f",
+      "1551434678-e076c223a692", "1522202176988-66273c2fd55f", "1557804506-669a67965ba0",
+      "1542744173-8e7e53415bb0", "1497366216548-37526070297c", "1504384308090-c894fdcc538d",
+      "1517245386807-bb43f82c33c4", "1531482615713-2afd69097998", "1521737604893-d14cc237f11d",
+      "1556761175-4b46a572b786", "1552664730-d307ca884978"
     ];
 
     // 1. Priorizar curadoria manual se existir
@@ -139,7 +139,7 @@ export const getIntelligentSuggestions = createServerFn({ method: "GET" })
         for (let i = 0; i < aiQueries.length; i++) {
           const q = aiQueries[i];
           const photoId = photoPool[i % photoPool.length];
-          const url = `https://images.unsplash.com/photo-${photoId}?w=1200&q=80&auto=format&fit=crop&q_search=${encodeURIComponent(q)}&sig=ai-${i}-${data.projectId.substring(0, 8)}`;
+          const url = `https://images.unsplash.com/photo-${photoId}?w=1200&q=80&auto=format&fit=crop&sig=ai-${i}-${data.projectId.substring(0, 8)}&q_search=${encodeURIComponent(q)}`;
           
           if (!usedIds.has(url)) {
             suggestions.push({
@@ -161,7 +161,7 @@ export const getIntelligentSuggestions = createServerFn({ method: "GET" })
     while (suggestions.length < 25) {
       const term = selectedTerms[idx % selectedTerms.length];
       const photoId = photoPool[(idx + suggestions.length) % photoPool.length];
-      const url = `https://images.unsplash.com/photo-${photoId}?w=1200&q=80&auto=format&fit=crop&q_niche=${encodeURIComponent(term)}&sig=fix-${idx}-${data.projectId.substring(0, 8)}`;
+      const url = `https://images.unsplash.com/photo-${photoId}?w=1200&q=80&auto=format&fit=crop&sig=fix-${idx}-${data.projectId.substring(0, 8)}&q_niche=${encodeURIComponent(term)}`;
       
       if (!usedIds.has(url)) {
         suggestions.push({

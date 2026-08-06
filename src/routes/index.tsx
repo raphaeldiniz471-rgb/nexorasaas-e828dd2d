@@ -1,3 +1,4 @@
+// Execute esta instrucao no projeto: As imagens não estão carregando não estão carregando resolva
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 

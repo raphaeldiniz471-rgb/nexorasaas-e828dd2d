@@ -206,11 +206,20 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       const titles = nichePrefixes[niche.toLowerCase()] || nichePrefixes.default;
       const title = titles[Math.floor(Math.random() * titles.length)];
       
-      // Constrói descrição baseada no objetivo (prompt) se disponível
+      const subTitles: Record<string, string[]> = {
+        barbearia: ["Transforme seu visual com quem entende de estilo.", "Tradição e modernidade para o homem moderno.", "Onde a arte da barbearia encontra o seu estilo."],
+        clinica: ["Tecnologia de ponta aliada ao cuidado humano.", "Sua saúde e bem-estar são nossa prioridade máxima.", "Excelência médica dedicada a você e sua família."],
+        saas: ["Escalabilidade e inteligência para acelerar sua operação.", "A ferramenta definitiva para gestão de alta performance.", "Simplifique processos complexos em poucos cliques."],
+        default: ["Soluções sob medida para os seus maiores desafios.", "Compromisso real com a qualidade e sua satisfação.", "Inovação constante para resultados extraordinários."]
+      };
+
+      const subTitlesList = subTitles[niche.toLowerCase()] || subTitles.default;
+      const subTitle = subTitlesList[Math.floor(Math.random() * subTitlesList.length)];
+      
       const descBase = prompt && prompt.length > 20 ? prompt.substring(0, 80) + "..." : "Proporcionamos a melhor experiência para você e seu negócio com qualidade garantida.";
       const description = `${company} traz para você: ${descBase} Focado em resultados e na satisfação total de nossos clientes.`;
 
-      return { title, description };
+      return { title, subTitle, description, cta: "Saiba Mais" };
     };
 
     const content = generateInternalContent(niche, company, sourcePrompt);
@@ -235,10 +244,11 @@ export const addImageAsSection = createServerFn({ method: "POST" })
             <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-full object-cover" />
           </div>
           <div>
-            <h2 class="text-3xl md:text-4xl font-bold tracking-tight mb-6">${content.title}</h2>
+            <h2 class="text-3xl md:text-4xl font-bold tracking-tight mb-4">${content.title}</h2>
+            <p class="text-xl font-medium text-primary mb-6">${content.subTitle}</p>
             <p class="text-lg text-muted-foreground leading-relaxed mb-8">${content.description}</p>
             <button class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
-              Saiba Mais
+              ${content.cta}
             </button>
           </div>
         </div>
@@ -247,10 +257,11 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       `<section class="py-24 bg-muted/30">
         <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center">
           <div class="order-2 lg:order-1">
-            <h2 class="text-3xl md:text-4xl font-bold tracking-tight mb-6">${content.title}</h2>
+            <h2 class="text-3xl md:text-4xl font-bold tracking-tight mb-4">${content.title}</h2>
+            <p class="text-xl font-medium text-primary mb-6">${content.subTitle}</p>
             <p class="text-lg text-muted-foreground leading-relaxed mb-8">${content.description}</p>
             <button class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
-              Começar Agora
+              ${content.cta}
             </button>
           </div>
           <div class="order-1 lg:order-2 rounded-3xl overflow-hidden shadow-2xl border border-border/50 aspect-video lg:aspect-square">
@@ -261,7 +272,8 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       // Destaque Visual (Centered)
       `<section class="py-24 bg-background overflow-hidden">
         <div class="max-w-5xl mx-auto px-6 text-center">
-          <h2 class="text-3xl md:text-5xl font-bold tracking-tight mb-8">${content.title}</h2>
+          <h2 class="text-3xl md:text-5xl font-bold tracking-tight mb-4">${content.title}</h2>
+          <p class="text-xl font-semibold text-primary mb-6">${content.subTitle}</p>
           <p class="text-xl text-muted-foreground mb-12 max-w-2xl mx-auto">${content.description}</p>
           <div class="rounded-3xl overflow-hidden shadow-2xl border border-border/50">
             <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-auto object-cover max-h-[500px]" />

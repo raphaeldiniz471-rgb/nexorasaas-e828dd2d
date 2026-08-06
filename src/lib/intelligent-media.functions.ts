@@ -110,8 +110,7 @@ export const getIntelligentSuggestions = createServerFn({ method: "GET" })
         const queries = JSON.parse(aiResponse.text) as string[];
         for (const q of queries) {
           suggestions.push({
-            url: `https://images.unsplash.com/photo-${Math.random().toString(36).substring(7)}?w=1200&q=80&auto=format&fit=crop&q=${encodeURIComponent(q)}`, // Hacky Unsplash Source emulation
-            url_real: `https://source.unsplash.com/featured/?${encodeURIComponent(q)}`, // Usando o source oficial
+            url: `https://images.unsplash.com/photo-${Math.random().toString(36).substring(7)}?w=1200&q=80&auto=format&fit=crop&q=${encodeURIComponent(q)}`, 
             description: q,
             category: "Sugestão IA",
             tags: q.split(" "),

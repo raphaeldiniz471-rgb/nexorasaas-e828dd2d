@@ -188,7 +188,7 @@ export const addImageAsSection = createServerFn({ method: "POST" })
     if (!md) throw new Error("Master Document não encontrado para este projeto.");
 
     // 2. Localizar o System Spec ativo
-    const { data: spec } = await supabaseAdmin
+    let { data: spec } = await supabaseAdmin
       .from("system_specs")
       .select("id, manifest, version, system_type")
       .eq("project_id", data.projectId)
@@ -196,7 +196,60 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       .limit(1)
       .maybeSingle();
 
-    if (!spec) throw new Error("System Spec não encontrado.");
+    // 2.1 Recuperação Automática: Se não existir System Spec, gera um novo a partir do Master Document
+    if (!spec) {
+      console.log(`[intelligent-media] System Spec não encontrado para o projeto ${data.projectId}. Iniciando recuperação automática...`);
+      const { generateSystemSpec } = await import("./system-spec.server");
+      const { provisionSaaSTenant } = await import("./saas-tenant-provisioning.server");
+      const { dispatchProjectPipeline } = await import("./project-pipeline-dispatcher.server");
+      const { materializeProjectPages } = await import("./materialize-project.server");
+
+      const prompt = md.document.meta.sourcePrompt || `Projeto para ${md.document.identity.name}`;
+      const category = (md.document.identity.niche || "saas") as any;
+
+      // Provisionar Tenant (obrigatório para a arquitetura)
+      const tenant = await provisionSaaSTenant({
+        supabase: supabaseAdmin as never,
+        projectId: data.projectId,
+        ownerId: context.userId,
+        projectName: md.document.identity.name || "Projeto Nexora",
+      });
+
+      // Gerar Spec Base
+      const generatedSpec = await generateSystemSpec(prompt, context.userId, category);
+      (generatedSpec as any).masterDocument = md.document;
+      (generatedSpec as any).tenantProvisioning = tenant;
+
+      // Rodar Pipeline (Composition)
+      const dispatched = dispatchProjectPipeline(prompt, generatedSpec, category, context.userId);
+      const outcome = await dispatched.outcome;
+      const finalSpec = (outcome as { spec?: Record<string, unknown> }).spec;
+      if (finalSpec && typeof finalSpec === "object") {
+        Object.assign(generatedSpec as any, finalSpec);
+      }
+
+      // Persistir o novo System Spec
+      const { data: specRow, error: specErr } = await supabaseAdmin
+        .from("system_specs")
+        .insert({
+          project_id: data.projectId,
+          user_id: context.userId,
+          system_type: generatedSpec.systemType,
+          manifest: generatedSpec as any,
+          version: 1,
+          intention: { source: "recovery", action: "intelligent_media_auto_repair" } as any
+        })
+        .select("id, manifest, version, system_type")
+        .single();
+
+      if (specErr || !specRow) throw new Error(`Falha crítica na recuperação do System Spec: ${specErr?.message}`);
+
+      // Materializar páginas físicas
+      await materializeProjectPages(supabaseAdmin as never, data.projectId, context.userId);
+      
+      spec = specRow;
+      console.log(`[intelligent-media] System Spec recuperado e materializado com sucesso (versão 1).`);
+    }
 
     // 3. Preparar intenção para o UI Composer
     const intent = buildProjectIntent({ masterDocument: md.document });

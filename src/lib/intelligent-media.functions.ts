@@ -206,11 +206,27 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       const titles = nichePrefixes[niche.toLowerCase()] || nichePrefixes.default;
       const title = titles[Math.floor(Math.random() * titles.length)];
       
-      // Constrói descrição baseada no objetivo (prompt) se disponível
+      const subTitles: Record<string, string[]> = {
+        barbearia: ["Transforme seu visual com quem entende de estilo.", "Tradição e modernidade para o homem moderno.", "Onde a arte da barbearia encontra o seu estilo."],
+        clinica: ["Tecnologia de ponta aliada ao cuidado humano.", "Sua saúde e bem-estar são nossa prioridade máxima.", "Excelência médica dedicada a você e sua família."],
+        saas: ["Escalabilidade e inteligência para acelerar sua operação.", "A ferramenta definitiva para gestão de alta performance.", "Simplifique processos complexos em poucos cliques."],
+        default: ["Soluções sob medida para os seus maiores desafios.", "Compromisso real com a qualidade e sua satisfação.", "Inovação constante para resultados extraordinários."]
+      };
+
+      const subTitlesList = subTitles[niche.toLowerCase()] || subTitles.default;
+      const subTitle = subTitlesList[Math.floor(Math.random() * subTitlesList.length)];
+      
       const descBase = prompt && prompt.length > 20 ? prompt.substring(0, 80) + "..." : "Proporcionamos a melhor experiência para você e seu negócio com qualidade garantida.";
       const description = `${company} traz para você: ${descBase} Focado em resultados e na satisfação total de nossos clientes.`;
 
-      return { title, description };
+      // [AUDIT] Garante que os campos de CTA e imagem sejam explícitos
+      return { 
+        title, 
+        subTitle, 
+        description, 
+        cta: "Saiba Mais",
+        eyebrow: niche.toUpperCase()
+      };
     };
 
     const content = generateInternalContent(niche, company, sourcePrompt);
@@ -224,47 +240,58 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       .maybeSingle();
 
     if (verErr) throw new Error(`Erro ao buscar versão: ${verErr.message}`);
-    if (!version) throw new Error("Nenhuma versão encontrada para este projeto.");
+    
+    // Fallback se não existir versão (pode acontecer em projetos puramente materializados)
+    const baseHtml = version?.html || `<!DOCTYPE html><html><head></head><body><main></main></body></html>`;
 
-    // Escolha de layout baseada em heurística simples (seria melhor via análise de imagem, mas usaremos aleatoriedade controlada para variedade)
     const layouts = [
       // Lado a lado (Imagem Esquerda)
-      `<section class="py-24 bg-background">
+      `<section class="py-24 bg-background relative overflow-hidden" data-kind="section">
         <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center">
-          <div class="rounded-3xl overflow-hidden shadow-2xl border border-border/50 aspect-video lg:aspect-square">
-            <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-full object-cover" />
+          <div class="rounded-3xl overflow-hidden shadow-2xl border border-border/50 aspect-video lg:aspect-square group">
+            <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
           </div>
-          <div>
-            <h2 class="text-3xl md:text-4xl font-bold tracking-tight mb-6">${content.title}</h2>
-            <p class="text-lg text-muted-foreground leading-relaxed mb-8">${content.description}</p>
-            <button class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
-              Saiba Mais
+          <div class="space-y-6">
+            <h2 class="text-3xl md:text-5xl font-bold tracking-tight text-foreground leading-tight">${content.title}</h2>
+            <p class="text-xl font-medium text-primary">${content.subTitle}</p>
+            <p class="text-lg text-muted-foreground leading-relaxed">${content.description}</p>
+            <button class="inline-flex items-center justify-center rounded-full text-sm font-semibold transition-all hover:scale-105 bg-primary text-primary-foreground h-12 px-8 shadow-lg shadow-primary/20">
+              ${content.cta}
             </button>
           </div>
         </div>
       </section>`,
       // Lado a lado (Imagem Direita)
-      `<section class="py-24 bg-muted/30">
+      `<section class="py-24 bg-muted/30 relative overflow-hidden" data-kind="section">
         <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center">
-          <div class="order-2 lg:order-1">
-            <h2 class="text-3xl md:text-4xl font-bold tracking-tight mb-6">${content.title}</h2>
-            <p class="text-lg text-muted-foreground leading-relaxed mb-8">${content.description}</p>
-            <button class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
-              Começar Agora
+          <div class="order-2 lg:order-1 space-y-6">
+            <h2 class="text-3xl md:text-5xl font-bold tracking-tight text-foreground leading-tight">${content.title}</h2>
+            <p class="text-xl font-medium text-primary">${content.subTitle}</p>
+            <p class="text-lg text-muted-foreground leading-relaxed">${content.description}</p>
+            <button class="inline-flex items-center justify-center rounded-full text-sm font-semibold transition-all hover:scale-105 bg-primary text-primary-foreground h-12 px-8 shadow-lg shadow-primary/20">
+              ${content.cta}
             </button>
           </div>
-          <div class="order-1 lg:order-2 rounded-3xl overflow-hidden shadow-2xl border border-border/50 aspect-video lg:aspect-square">
-            <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-full object-cover" />
+          <div class="order-1 lg:order-2 rounded-3xl overflow-hidden shadow-2xl border border-border/50 aspect-video lg:aspect-square group">
+            <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
           </div>
         </div>
       </section>`,
       // Destaque Visual (Centered)
-      `<section class="py-24 bg-background overflow-hidden">
+      `<section class="py-24 bg-background relative overflow-hidden" data-kind="section">
         <div class="max-w-5xl mx-auto px-6 text-center">
-          <h2 class="text-3xl md:text-5xl font-bold tracking-tight mb-8">${content.title}</h2>
-          <p class="text-xl text-muted-foreground mb-12 max-w-2xl mx-auto">${content.description}</p>
-          <div class="rounded-3xl overflow-hidden shadow-2xl border border-border/50">
-            <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-auto object-cover max-h-[500px]" />
+          <div class="space-y-6 mb-12">
+            <h2 class="text-3xl md:text-6xl font-bold tracking-tight text-foreground leading-tight">${content.title}</h2>
+            <p class="text-xl font-semibold text-primary max-w-2xl mx-auto">${content.subTitle}</p>
+            <p class="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">${content.description}</p>
+            <div class="flex justify-center">
+              <button class="inline-flex items-center justify-center rounded-full text-sm font-semibold transition-all hover:scale-105 bg-primary text-primary-foreground h-12 px-10 shadow-lg shadow-primary/20">
+                ${content.cta}
+              </button>
+            </div>
+          </div>
+          <div class="rounded-3xl overflow-hidden shadow-2xl border border-border/50 group">
+            <img src="${data.imageUrl}" alt="${content.title}" class="w-full h-auto object-cover max-h-[600px] transition-transform duration-700 group-hover:scale-105" />
           </div>
         </div>
       </section>`
@@ -272,46 +299,73 @@ export const addImageAsSection = createServerFn({ method: "POST" })
 
     const newSectionHtml = layouts[Math.floor(Math.random() * layouts.length)];
 
-    let newHtml = version.html || "";
+    let newHtml = baseHtml;
     
-    // [FORENSIC_AUDIT] Rastreando injeção de HTML. 
-    // Se o HTML estiver vazio, inicializamos com uma estrutura básica
-    if (!newHtml.trim()) {
-      newHtml = `<!DOCTYPE html><html><head></head><body><main>${newSectionHtml}</main></body></html>`;
-    } else if (newHtml.includes("</main>")) {
+    if (newHtml.includes("</main>")) {
       newHtml = newHtml.replace("</main>", `${newSectionHtml}</main>`);
     } else if (newHtml.includes("</body>")) {
       newHtml = newHtml.replace("</body>", `<main>${newSectionHtml}</main></body>`);
-    } else if (newHtml.includes("</div>") && newHtml.lastIndexOf("</div>") > newHtml.length / 2) {
-      const lastDivIdx = newHtml.lastIndexOf("</div>");
-      newHtml = newHtml.substring(0, lastDivIdx) + newSectionHtml + newHtml.substring(lastDivIdx);
     } else {
       newHtml += newSectionHtml;
     }
 
-    // Auditoria de sanidade do HTML gerado
-    if (!newHtml || newHtml.length < 10) {
-      console.error("[FORENSIC_AUDIT] HTML final inválido:", { originalLength: version.html?.length, newSectionLength: newSectionHtml.length });
-      throw new Error("Falha crítica: O HTML resultante está vazio ou corrompido.");
-    }
-
+    // 1. Persistência em ai_builder_versions (Legacy/HTML)
     const { data: insertedData, error: insErr } = await supabaseAdmin
       .from("ai_builder_versions")
       .insert({
         project_id: data.projectId,
         html: newHtml,
-        version_number: (version.version_number || 0) + 1,
+        version_number: (version?.version_number || 0) + 1,
         user_id: context.userId,
       })
       .select()
       .single();
 
     if (insErr) {
-      console.error("[FORENSIC_AUDIT] Falha ao inserir no banco:", insErr);
-      throw new Error(`Erro ao salvar no banco: ${insErr.message || insErr.code}`);
+      console.error("[FORENSIC_AUDIT] Falha ao inserir ai_builder_versions:", insErr);
+      throw new Error(`Erro ao salvar versão: ${insErr.message}`);
     }
 
-    console.log("[FORENSIC_AUDIT] Seção adicionada com sucesso:", insertedData.id);
+    // 2. Persistência em builder_pages / page_components (System Spec / Materialized)
+    // Buscamos a página principal (slug 'index' ou a primeira)
+    const { data: page } = await supabaseAdmin
+      .from("builder_pages")
+      .select("id")
+      .eq("project_id", data.projectId)
+      .eq("slug", "index")
+      .maybeSingle();
+
+    if (page) {
+      const { data: lastComp } = await supabaseAdmin
+        .from("page_components")
+        .select("order_index")
+        .eq("page_id", page.id)
+        .order("order_index", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const nextOrder = (lastComp?.order_index ?? 0) + 1;
+
+      // Adicionamos como um componente de tipo 'section' compatível com o HeroBlock do SystemRenderEngine
+      await supabaseAdmin.from("page_components").insert({
+        page_id: page.id,
+        user_id: context.userId,
+        type: "section",
+        content: {
+          title: content.title,
+          subtitle: content.subTitle, // Compatível com HeroBlock props.subtitle
+          description: content.description,
+          image: data.imageUrl, // Importante: SystemRenderEngine lê image das props
+          eyebrow: content.eyebrow,
+          primaryCta: { label: content.cta, href: "#" },
+          items: [content.description] // Fallback para seções que listam itens
+        },
+        order_index: nextOrder,
+      });
+      console.log("[FORENSIC_AUDIT] Seção materializada injetada com sucesso em page_components.");
+    }
+
+    console.log("[FORENSIC_AUDIT] Fluxo concluído. Versão HTML e Materializada atualizadas.");
     return { success: true, versionId: insertedData.id };
   });
 

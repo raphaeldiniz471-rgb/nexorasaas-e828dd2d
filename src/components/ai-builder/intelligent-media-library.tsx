@@ -132,7 +132,9 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
       
       // Força a atualização do cache do projeto para refletir a nova seção
       await qc.invalidateQueries({ queryKey: ["ai-builder-project", projectId] });
+      await qc.invalidateQueries({ queryKey: ["active-system-spec", projectId] });
       await qc.refetchQueries({ queryKey: ["ai-builder-project", projectId] });
+      await qc.refetchQueries({ queryKey: ["active-system-spec", projectId] });
     } catch (e: any) {
       console.error("[FORENSIC_AUDIT] Erro capturado no componente:", e);
       const errorMessage = e.message || "Erro desconhecido ao processar a seção";

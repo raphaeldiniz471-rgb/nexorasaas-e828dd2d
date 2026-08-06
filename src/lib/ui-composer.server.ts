@@ -79,6 +79,7 @@ export const OFFICIAL_PAGE_ORIGINS = new Set([
   "frontend_manifest",
   "role_experience_manifest",
   "r24_contract_layer",
+  "intelligent_media_library",
 ]);
 
 export type PageOriginAudit = {

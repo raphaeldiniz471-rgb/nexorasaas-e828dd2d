@@ -212,7 +212,7 @@ function hideBrokenImage(e: React.SyntheticEvent<HTMLImageElement>) {
  * meta.origin + meta.trace + meta.why + meta.evidence.
  * O Renderer nunca completa nem infere esses metadados.
  */
-function auditRenderPageOrigins(pages: Array<{ slug: string; meta?: Record<string, unknown> }>): string[] {
+function auditRenderPageOrigins(pages: Array<{ slug: string; meta?: Record<string, unknown>; sections?: Array<{ props?: { meta?: Record<string, unknown> } }> }>): string[] {
   const violations: string[] = [];
   for (const p of pages) {
     const meta = (p.meta ?? {}) as Record<string, unknown>;
@@ -222,6 +222,16 @@ function auditRenderPageOrigins(pages: Array<{ slug: string; meta?: Record<strin
     if (typeof meta.why !== "string" || !meta.why.trim()) missing.push("why");
     if (!Array.isArray(meta.evidence) || meta.evidence.length === 0) missing.push("evidence");
     if (missing.length) violations.push(`página "${p.slug}" sem ${missing.join(", ")}`);
+
+    // Auditoria de seções injetadas dinamicamente
+    if (p.sections) {
+      p.sections.forEach((s, idx) => {
+        const sMeta = s.props?.meta;
+        if (sMeta) {
+          if (typeof sMeta.origin !== "string" || !sMeta.origin.trim()) violations.push(`seção ${idx} da página "${p.slug}" sem meta.origin`);
+        }
+      });
+    }
   }
   return violations;
 }

@@ -194,6 +194,8 @@ export const addImageAsSection = createServerFn({ method: "POST" })
     // [NEXORA_SOVEREIGNTY] Motor de Cópia Local - Zero dependência de IA Externa
     // Gera textos baseados exclusivamente no Documento Mestre e Source Prompt
     const generateInternalContent = (niche: string, company: string, prompt: string) => {
+      console.log("[NEXORA_SOVEREIGNTY] Gerando conteúdo local para seção. Nicho:", niche);
+      
       const nichePrefixes: Record<string, string[]> = {
         barbearia: ["O melhor corte", "Estilo e Tradição", "Barba Impecável", "Excelência Masculina"],
         clinica: ["Cuidado especializado", "Sua Saúde em Foco", "Bem-estar Garantido", "Tecnologia e Saúde"],
@@ -205,7 +207,7 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       const title = titles[Math.floor(Math.random() * titles.length)];
       
       // Constrói descrição baseada no objetivo (prompt) se disponível
-      const descBase = prompt.length > 20 ? prompt.substring(0, 80) + "..." : "Proporcionamos a melhor experiência para você e seu negócio com qualidade garantida.";
+      const descBase = prompt && prompt.length > 20 ? prompt.substring(0, 80) + "..." : "Proporcionamos a melhor experiência para você e seu negócio com qualidade garantida.";
       const description = `${company} traz para você: ${descBase} Focado em resultados e na satisfação total de nossos clientes.`;
 
       return { title, description };

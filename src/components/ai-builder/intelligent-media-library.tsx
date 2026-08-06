@@ -40,6 +40,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { listSiteMedia, uploadSiteMedia, deleteSiteMedia } from "@/lib/site-media.functions";
 import { getIntelligentSuggestions, replaceProjectImages, addImageAsSection, type NexoraImage } from "@/lib/intelligent-media.functions";
+import { auditExternalAiCalls } from "@/lib/forensic-audit";
 
 
 export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
@@ -115,9 +116,18 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
   const handleAddAsSection = async (imgUrl: string) => {
     const toastId = toast.loading("Adicionando nova seção...");
     console.log("[FORENSIC_AUDIT] Iniciando handleAddAsSection para:", imgUrl);
+    
+    // Inicia auditoria de rede no frontend
+    await auditExternalAiCalls();
+    
     try {
       const result = await addAsSectionFn({ data: { projectId, imageUrl: imgUrl } });
       console.log("[FORENSIC_AUDIT] Resultado da adição:", result);
+      
+      if (!result?.success) {
+        throw new Error("O servidor retornou falha sem lançar exceção.");
+      }
+
       toast.success("Nova seção adicionada com sucesso!", { id: toastId });
       
       // Força a atualização do cache do projeto para refletir a nova seção
@@ -126,10 +136,18 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
     } catch (e: any) {
       console.error("[FORENSIC_AUDIT] Erro capturado no componente:", e);
       const errorMessage = e.message || "Erro desconhecido ao processar a seção";
-      toast.error(`Falha ao adicionar seção: ${errorMessage}`, { 
-        id: toastId,
-        description: "Verifique o console para detalhes técnicos." 
-      });
+      
+      if (errorMessage.includes("Anthropic") || errorMessage.includes("credit balance")) {
+        toast.error("🚨 FALHA NA SOBERANIA: Chamada à Anthropic detectada!", {
+          id: toastId,
+          description: "A auditoria forense bloqueou ou detectou uma chamada externa proibida."
+        });
+      } else {
+        toast.error(`Falha ao adicionar seção: ${errorMessage}`, { 
+          id: toastId,
+          description: "Verifique o console para detalhes técnicos." 
+        });
+      }
     }
   };
 

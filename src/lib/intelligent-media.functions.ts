@@ -183,12 +183,42 @@ export const addImageAsSection = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { loadMasterDocument } = await import("./master-document.server");
     
-    // 1. Carregar Contexto Oficial (Master Document)
-    const md = await loadMasterDocument(supabaseAdmin as never, data.projectId);
-    if (!md) throw new Error("Master Document não encontrado para este projeto.");
+    // 1. CARREGAMENTO CANÔNICO: MASTER DOCUMENT
+    let mdRow = await loadMasterDocument(supabaseAdmin as never, data.projectId);
+    
+    // 2. AUTO-RECOVERY: Se não houver Master Document, o projeto está quebrado
+    if (!mdRow) {
+      console.warn(`[intelligent-media] Master Document ausente para o projeto ${data.projectId}. Tentando reconstrução de emergência...`);
+      const { data: proj } = await supabaseAdmin
+        .from("ai_builder_projects")
+        .select("name, category")
+        .eq("id", data.projectId)
+        .single();
+      
+      const { persistMasterDocument, buildMasterDocumentFromAnswers } = await import("./master-document.server");
+      // Reconstroi o mínimo para o pipeline rodar
+      const answers = {
+        name: proj?.name || "Projeto Nexora",
+        sourcePrompt: `Projeto ${proj?.category || "SaaS"} para ${proj?.name || "negócio"}`,
+        systemType: proj?.category || "saas",
+        roles: ["administrador"],
+        roleAuthConfigs: { administrador: { method: "email" } },
+        modules: ["dashboard"],
+        hasLanding: true
+      };
+      await persistMasterDocument(supabaseAdmin as never, {
+        projectId: data.projectId,
+        userId: context.userId,
+        document: buildMasterDocumentFromAnswers(answers as any)
+      });
+      mdRow = await loadMasterDocument(supabaseAdmin as never, data.projectId);
+      if (!mdRow) throw new Error("AUTO_RECOVERY_FAILED: Não foi possível reconstruir o Master Document.");
+    }
 
-    // 2. Localizar o System Spec ativo
-    let { data: spec } = await supabaseAdmin
+    const md = mdRow.document;
+
+    // 3. AUTO-RECOVERY: SYSTEM SPEC (O CÉREBRO)
+    let { data: specRow } = await supabaseAdmin
       .from("system_specs")
       .select("id, manifest, version, system_type")
       .eq("project_id", data.projectId)
@@ -196,127 +226,102 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       .limit(1)
       .maybeSingle();
 
-    // 2.1 Recuperação Automática: Se não existir System Spec, gera um novo a partir do Master Document
-    if (!spec) {
-      console.log(`[intelligent-media] System Spec não encontrado para o projeto ${data.projectId}. Iniciando recuperação automática...`);
-      const { generateSystemSpec } = await import("./system-spec.server");
-      const { provisionSaaSTenant } = await import("./saas-tenant-provisioning.server");
-      const { dispatchProjectPipeline } = await import("./project-pipeline-dispatcher.server");
-      const { materializeProjectPages } = await import("./materialize-project.server");
-
-      const prompt = md.document.meta.sourcePrompt || `Projeto para ${md.document.identity.name}`;
-      const category = (md.document.identity.niche || "saas") as any;
-
-      // Provisionar Tenant (obrigatório para a arquitetura)
-      const tenant = await provisionSaaSTenant({
-        supabase: supabaseAdmin as never,
+    if (!specRow) {
+      console.log(`[intelligent-media] System Spec não encontrado. Disparando Pipeline Oficial...`);
+      const { generateAndPersistSystem } = await import("./system-spec.functions");
+      // @ts-ignore - bypass server-side caller structure
+      await generateAndPersistSystem.callServer({
         projectId: data.projectId,
-        ownerId: context.userId,
-        projectName: md.document.identity.name || "Projeto Nexora",
+        prompt: md.meta.sourcePrompt || "Gerar projeto completo",
+        category: (md.identity.niche || "saas") as any
       });
-
-      // Gerar Spec Base
-      const generatedSpec = await generateSystemSpec(prompt, context.userId, category);
-      (generatedSpec as any).masterDocument = md.document;
-      (generatedSpec as any).tenantProvisioning = tenant;
-
-      // Rodar Pipeline (Composition)
-      const dispatched = dispatchProjectPipeline(prompt, generatedSpec, category, context.userId);
-      const outcome = await dispatched.outcome;
-      const finalSpec = (outcome as { spec?: Record<string, unknown> }).spec;
-      if (finalSpec && typeof finalSpec === "object") {
-        Object.assign(generatedSpec as any, finalSpec);
-      }
-
-      // Persistir o novo System Spec
-      const { data: specRow, error: specErr } = await supabaseAdmin
-        .from("system_specs")
-        .insert({
-          project_id: data.projectId,
-          user_id: context.userId,
-          system_type: generatedSpec.systemType,
-          manifest: generatedSpec as any,
-          version: 1,
-          intention: { source: "recovery", action: "intelligent_media_auto_repair" } as any
-        })
-        .select("id, manifest, version, system_type")
-        .single();
-
-      if (specErr || !specRow) throw new Error(`Falha crítica na recuperação do System Spec: ${specErr?.message}`);
-
-      // Materializar páginas físicas
-      await materializeProjectPages(supabaseAdmin as never, data.projectId, context.userId);
       
-      spec = specRow;
-      console.log(`[intelligent-media] System Spec recuperado e materializado com sucesso (versão 1).`);
+      const { data: newSpec } = await supabaseAdmin
+        .from("system_specs")
+        .select("id, manifest, version, system_type")
+        .eq("project_id", data.projectId)
+        .order("version", { ascending: false })
+        .limit(1)
+        .single();
+      specRow = newSpec;
     }
 
-    // 3. Preparar intenção para o UI Composer
-    const intent = buildProjectIntent({ masterDocument: md.document });
-    if (!intent) throw new Error("Falha ao derivar intenção do projeto.");
+    if (!specRow) throw new Error("SYSTEM_SPEC_RECOVERY_FAILED");
 
-    // 4. Decidir qual página receberá a seção (Home por padrão)
-    const manifest = (spec.manifest || {}) as any;
+    // 4. LOCALIZAR PÁGINA PRINCIPAL NO MANIFESTO
+    const manifest = (specRow.manifest || {}) as any;
     const pages = manifest.blueprint?.pages || [];
-    const homePage = pages.find((p: any) => p.slug === "index" || p.slug === "home" || p.type === "landing");
+    let homePage = pages.find((p: any) => p.slug === "index" || p.slug === "home" || p.type === "landing" || p.slug === "");
     
-    if (!homePage) throw new Error("Página principal não encontrada no manifesto.");
+    // 5. AUTO-RECOVERY: PÁGINA PRINCIPAL
+    if (!homePage) {
+      console.warn(`[intelligent-media] Home Page não encontrada no manifesto. Reconstruindo landing...`);
+      const { runOfficialUiCompositionStage } = await import("./project-pipeline.server");
+      const updatedManifest = runOfficialUiCompositionStage(manifest, specRow.system_type || "saas", undefined, `repair::${Date.now()}`);
+      manifest.blueprint = updatedManifest.blueprint;
+      homePage = manifest.blueprint?.pages?.find((p: any) => p.slug === "index" || p.slug === "home" || p.type === "landing" || p.slug === "");
+    }
 
-    // 5. [NEXORA_OFFICIAL_CHAIN] Criar Bloco via UI Composer Logic
-    // Em vez de gerar HTML ou props manuais, usamos o motor de blocos que respeita o nicho.
+    if (!homePage) throw new Error("HOME_PAGE_RECOVERY_FAILED");
+
+    // 6. PIPELINE OFICIAL DE CONTEÚDO (Sem IA externa)
+    const intent = buildProjectIntent(specRow.manifest);
+    if (!intent) throw new Error("INTENT_DERIVATION_FAILED: O System Spec não possui substância suficiente.");
+
     const isSaaS = /saas|tech|software|plataforma|app/i.test(`${intent.niche} ${intent.business}`);
     const kind = isSaaS ? "features" : "benefits";
     
     const newBlock: any = {
       kind,
-      title: intent.goal ? capUp(stripDot(intent.goal)) : "Recurso inteligente",
+      title: intent.goal ? capUp(stripDot(intent.goal)) : "Solução Inteligente",
       props: {
-        subtitle: intent.description || "Solução integrada ao seu negócio.",
+        subtitle: intent.description || "Inovação integrada à sua operação.",
         image: data.imageUrl,
         primaryCta: { label: "Saiba mais", href: "#" },
-        // Metadados OBRIGATÓRIOS de origem para evitar RENDER_PAGE_WITHOUT_ORIGIN
         meta: {
-          origin: "frontend_manifest", // Cadeia oficial reconhecida pelo OFFICIAL_PAGE_ORIGINS
-          why: "Seção adicionada via Biblioteca de Mídia Inteligente integrada ao pipeline",
+          origin: "intelligent_media_library",
+          why: "Nova seção injetada via Biblioteca Inteligente seguindo o pipeline oficial",
           evidence: [{ field: "media_library.action", value: "add_as_section" }],
           trace: { 
             origin: "intelligent_media_library",
-            chain: ["master_document", "product_reasoning", "frontend_manifest"],
+            chain: ["master_document", "system_spec", "ui_intent_composer", "materialize_project"],
             timestamp: new Date().toISOString()
           }
         }
       }
     };
 
-    // 6. Injetar na página e persistir no Spec (O Cérebro)
+    // 7. PERSISTÊNCIA NO CÉREBRO (SYSTEM SPECS)
     homePage.sections = homePage.sections || [];
     homePage.sections.push(newBlock);
 
-    const { data: newSpec, error: specErr } = await supabaseAdmin.from("system_specs").insert({
+    const { data: finalSpec, error: finalErr } = await supabaseAdmin.from("system_specs").insert({
       project_id: data.projectId,
       user_id: context.userId,
-      system_type: spec.system_type || "saas",
+      system_type: specRow.system_type || "saas",
       manifest,
-      version: (spec.version || 0) + 1,
+      version: (specRow.version || 0) + 1,
       intention: { source: "media_library", action: "add_section", imageUrl: data.imageUrl } as any
     }).select("id, version").single();
 
-    if (specErr) throw new Error(`Erro ao persistir spec: ${specErr.message}`);
+    if (finalErr) throw new Error(`PERSISTENCE_FAILED: ${finalErr.message}`);
 
-    // 7. Materialização Física (Tabelas de Edição - builder_pages / page_components)
-    // Isso garante que o componente apareça na árvore e no Editor.
-    const { data: pageRow } = await supabaseAdmin
+    // 8. MATERIALIZAÇÃO FÍSICA (BUILDER_PAGES / PAGE_COMPONENTS)
+    const { materializeProjectPages } = await import("./materialize-project.server");
+    const { data: builderPage } = await supabaseAdmin
       .from("builder_pages")
       .select("id")
       .eq("project_id", data.projectId)
       .eq("slug", homePage.slug)
       .maybeSingle();
 
-    if (pageRow) {
+    if (!builderPage) {
+      await materializeProjectPages(supabaseAdmin as never, data.projectId, context.userId);
+    } else {
       const { data: lastComp } = await supabaseAdmin
         .from("page_components")
         .select("order_index")
-        .eq("page_id", pageRow.id)
+        .eq("page_id", builderPage.id)
         .order("order_index", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -324,21 +329,23 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       const nextOrder = (lastComp?.order_index ?? 0) + 1;
 
       await supabaseAdmin.from("page_components").insert({
-        page_id: pageRow.id,
+        page_id: builderPage.id,
         user_id: context.userId,
         type: kind,
         content: newBlock.props as any,
         styles: {} as any,
         order_index: nextOrder,
-      });
+        meta: newBlock.props.meta as any
+      } as any);
     }
 
     return { 
       success: true, 
-      specVersion: newSpec.version,
+      specVersion: finalSpec.version,
       audit: {
         timestamp: new Date().toISOString(),
-        origin: "OFFICIAL_PIPELINE",
+        origin: "NEXORA_OFFICIAL_PIPELINE",
+        recovery: specRow ? "none" : "full_spec_regeneration",
         status: "COMPLETED"
       }
     };

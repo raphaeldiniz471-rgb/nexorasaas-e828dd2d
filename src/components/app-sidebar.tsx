@@ -37,7 +37,8 @@ const bottomItems = [
 ] as const;
 
 export function AppSidebar() {
-  const { t } = useTranslation();
+  const items = useItems();
+  const bottomItems = useBottomItems();
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const routerState = useRouterState();

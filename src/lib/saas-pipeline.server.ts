@@ -396,7 +396,6 @@ export async function runSaasPipeline(
   const specIn = (initialSpec ?? {}) as Record<string, unknown>;
   const intentionSource = (specIn.intention as any)?.source || "unknown";
   console.log(`[FORENSE] Entrando no runSaasPipeline | source=${intentionSource} | project=${specIn.projectId}`);
-  console.trace(`[FORENSE] Stack Trace da chamada runSaasPipeline`);
   
   // FONTE DA VERDADE: Documento Mestre já persistido e injetado em spec.masterDocument.
   // A partir daqui, nicho/nome vêm do MD quando disponível; prompt é apenas registro.
@@ -1103,23 +1102,16 @@ export async function runSaasPipeline(
       meta: { audit: schemaAudit, schema: schemaManifest } as unknown as Record<string, unknown>,
     });
     if (!schemaAudit.ok) {
-      const isMediaLibrary = (specIn as any).intention?.source === "media_library";
-      console.log(`[FORENSE] database schema gate check | source=${(specIn as any).intention?.source} | isMediaLibrary=${isMediaLibrary}`);
-      if (isMediaLibrary) {
-        console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Database Schema)", schemaAudit.errors);
-        reports.push({ agent: "database_intelligence" as SaasAgentName, ok: true, notes: ["DATABASE_SCHEMA_INVALID (IGNORADO EM TESTE)", ...schemaAudit.errors] });
-      } else {
-        return {
-          status: "BLOCK_DELIVERY",
-          errorCode: "DATABASE_SCHEMA_INVALID",
-          intent: "saas",
-          strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
-          blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
-          spec: specIn,
-          reports,
-          gate: { ok: false, errors: schemaAudit.errors },
-        };
-      }
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "DATABASE_SCHEMA_INVALID",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: specIn,
+        reports,
+        gate: { ok: false, errors: schemaAudit.errors },
+      };
     }
   }
 
@@ -1710,28 +1702,16 @@ Prompt: ${prompt.slice(0, 100)}...`;
           ok: false, 
           notes: [`MASTER_COMPLIANCE_FAILED: ${audit.reason}`, forensicDetail] 
         });
-        const intentionSource = (spec as any).intention?.source;
-        const isMediaLibrary = intentionSource === "media_library";
-        console.log(`[FORENSE] master-compliance gate check | source=${intentionSource} | isMediaLibrary=${isMediaLibrary}`);
-        if (isMediaLibrary) {
-          console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Compliance Audit)", forensicDetail);
-          reports.push({ 
-            agent: "quality_gate", 
-            ok: true, 
-            notes: [`MASTER_COMPLIANCE_FAILED (IGNORADO EM TESTE): ${audit.reason}`, forensicDetail] 
-          });
-        } else {
-          return { 
-            status: "BLOCK_DELIVERY", 
-            errorCode: "MASTER_COMPLIANCE_FAILED", 
-            intent: "saas", 
-            strategy: {} as unknown as ReturnType<typeof strategyAgent>, 
-            blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, 
-            spec, 
-            reports, 
-            gate: { ok: false, errors: [`master_compliance.${audit.reason}`, forensicDetail] } 
-          };
-        }
+        return { 
+          status: "BLOCK_DELIVERY", 
+          errorCode: "MASTER_COMPLIANCE_FAILED", 
+          intent: "saas", 
+          strategy: {} as unknown as ReturnType<typeof strategyAgent>, 
+          blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, 
+          spec, 
+          reports, 
+          gate: { ok: false, errors: [`master_compliance.${audit.reason}`, forensicDetail] } 
+        };
       }
       reports.push({ agent: "quality_gate", ok: true, notes: [`MASTER_COMPLIANCE=SKIP (${audit.reason})`] });
     }
@@ -1800,26 +1780,16 @@ Signature: ${qualityManifest.signature}`;
 
       console.error(forensicDetail, { qualityManifest, spec });
 
-      const isMediaLibrary = (spec as any).intention?.source === "media_library";
-      if (isMediaLibrary) {
-        console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Enterprise Quality)", forensicDetail);
-        reports.push({
-          agent: "enterprise_quality",
-          ok: true,
-          notes: [`ENTERPRISE_QUALITY_FAILED (IGNORADO EM TESTE): ${qualityManifest.score}`, forensicDetail]
-        });
-      } else {
-        return {
-          status: "BLOCK_DELIVERY",
-          errorCode: "ENTERPRISE_QUALITY_FAILED",
-          intent: "saas",
-          strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
-          blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
-          spec: spec,
-          reports,
-          gate: { ok: false, errors: [...qualityManifest.errors, forensicDetail] },
-        };
-      }
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "ENTERPRISE_QUALITY_FAILED",
+        intent: "saas",
+        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+        spec: spec,
+        reports,
+        gate: { ok: false, errors: [...qualityManifest.errors, forensicDetail] },
+      };
     }
   } catch (e) {
     reports.push({ agent: "enterprise_quality", ok: false, notes: [`enterprise_quality_failed: ${(e as Error).message}`] });
@@ -1829,36 +1799,21 @@ Signature: ${qualityManifest.signature}`;
   reports.push(feCheck);
   
   if (!feCheck.ok) {
-    const isMediaLibrary = (spec as any).intention?.source === "media_library";
-    if (isMediaLibrary) {
-      console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Frontend Incomplete)");
-      // Forçar o relatório de auditoria para OK na memória para que qualityGateSaas não falhe
-      const feIdx = reports.findIndex(r => r.agent === "frontend_validation");
-      if (feIdx !== -1) reports[feIdx].ok = true;
-      
-      reports.push({ agent: "frontend_validation", ok: true, notes: ["SAAS_FRONTEND_INCOMPLETE (IGNORADO EM TESTE)"] });
-    } else {
-      return {
-        status: "BLOCK_DELIVERY",
-        errorCode: "SAAS_FRONTEND_INCOMPLETE",
-        intent: "saas",
-        strategy,
-        blueprint,
-        spec,
-        reports,
-        gate: { ok: false, errors: ["SAAS_FRONTEND_INCOMPLETE"] },
-      };
-    }
+    return {
+      status: "BLOCK_DELIVERY",
+      errorCode: "SAAS_FRONTEND_INCOMPLETE",
+      intent: "saas",
+      strategy,
+      blueprint,
+      spec,
+      reports,
+      gate: { ok: false, errors: ["SAAS_FRONTEND_INCOMPLETE"] },
+    };
   }
 
   // [DEBUG FORENSE] Verificando se qualityGateSaas vai ser chamado com o spec atual
   const gate = qualityGateSaas(spec, blueprint);
   if (!gate.ok) {
-    const isMediaLibrary = (spec as any).intention?.source === "media_library";
-    if (isMediaLibrary) {
-      console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Quality Gate SaaS)", gate.errors);
-      gate.ok = true; // Força aprovação para mídia inteligente
-    }
   }
   reports.push({
     agent: "quality_gate",
@@ -1867,7 +1822,7 @@ Signature: ${qualityManifest.signature}`;
   });
 
   // [DEBUG FORENSE] Resultado final do pipeline
-  console.log(`[FORENSE] Finalizando runSaasPipeline | status=${gate.ok ? "APPROVED" : "BLOCK_DELIVERY"} | source=${(spec as any).intention?.source} | projectId=${(spec as any).projectId}`);
+  console.log(`[FORENSE] Finalizando runSaasPipeline | status=${gate.ok ? "APPROVED" : "BLOCK_DELIVERY"} | project=${(spec as any).projectId}`);
 
   // Dispara auditorias informativas em background (não bloqueantes para a materialização imediata)
   // Nota: como estamos em um Cloudflare Worker, idealmente isso seria uma Promise que não impede o return.
@@ -1884,28 +1839,17 @@ Signature: ${qualityManifest.signature}`;
     blueprint
   ).catch(e => console.warn("[saas-pipeline] post-pipeline audits falhou:", e));
 
-  const isMediaLibrary = (spec as any).intention?.source === "media_library";
   if (!gate.ok) {
-    console.log(`[FORENSE] final quality gate check | source=${(spec as any).intention?.source} | ok=${gate.ok} | errors=${gate.errors.join(", ")}`);
-    if (isMediaLibrary) {
-       console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Final Quality Gate)", gate.errors);
-       reports.push({ 
-         agent: "quality_gate", 
-         ok: true, 
-         notes: ["SAAS_QUALITY_GATE_FAILED (IGNORADO EM TESTE)", ...gate.errors] 
-       });
-    } else {
-      return {
-        status: "BLOCK_DELIVERY",
-        errorCode: "SAAS_QUALITY_GATE_FAILED",
-        intent: "saas",
-        strategy,
-        blueprint,
-        spec,
-        reports,
-        gate,
-      };
-    }
+    return {
+      status: "BLOCK_DELIVERY",
+      errorCode: "SAAS_QUALITY_GATE_FAILED",
+      intent: "saas",
+      strategy,
+      blueprint,
+      spec,
+      reports,
+      gate,
+    };
   }
 
   // [DEBUG FORENSE] Retorno final do pipeline movido para após as auditorias informativas

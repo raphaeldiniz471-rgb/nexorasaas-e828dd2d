@@ -3,7 +3,7 @@ import { GlobalSettingsButton } from "@/components/global-settings-button";
 
 export function DashboardHeader({ user }: { user: any }) {
   return (
-    <header className="h-20 flex items-center justify-between px-8 border-b border-white/5 bg-black/40 backdrop-blur-2xl sticky top-0 z-30">
+    <header className="h-20 flex items-center justify-between gap-3 px-4 sm:px-8 border-b border-white/5 bg-black/40 backdrop-blur-2xl sticky top-0 z-30">
       <div className="flex items-center gap-6 flex-1">
         <div className="relative w-full max-w-xl">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
@@ -39,11 +39,11 @@ export function DashboardHeader({ user }: { user: any }) {
 
         <button className="flex items-center gap-3 hover:opacity-80 transition-opacity">
           <div className="flex flex-col items-end leading-none">
-            <span className="text-sm font-bold text-white">{user?.full_name || "João Silva"}</span>
-            <span className="text-[10px] text-violet-400 font-bold uppercase tracking-widest mt-0.5">Pro</span>
+            <span className="text-sm font-bold text-white">{user?.full_name || user?.email || ""}</span>
+            <span className="text-[10px] text-violet-400 font-bold uppercase tracking-widest mt-0.5">{user?.plan === "pro" ? "Pro" : "Free"}</span>
           </div>
           <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-violet-500 to-blue-500 border-2 border-white/10 shadow-lg p-0.5">
-             <div className="w-full h-full rounded-lg bg-cover bg-center" style={{ backgroundImage: 'url(https://i.pravatar.cc/150?u=joao)' }} />
+             <div className="w-full h-full rounded-lg bg-cover bg-center" style={user?.avatar_url ? { backgroundImage: `url(${user.avatar_url})` } : undefined}>{!user?.avatar_url && <span className="w-full h-full grid place-items-center text-xs font-black text-white">{(user?.full_name || user?.email || "N").slice(0,1).toUpperCase()}</span>}</div>
           </div>
           <ChevronDown className="h-4 w-4 text-gray-500" />
         </button>

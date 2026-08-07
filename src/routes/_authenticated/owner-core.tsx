@@ -120,7 +120,7 @@ function OwnerCorePage() {
   return <OwnerCoreShell projectId={projectId} />;
 }
 
-function OwnerCoreShell() {
+function OwnerCoreShell({ projectId }: { projectId?: string }) {
   const [view, setView] = useState<ViewKey>("brain");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({ brain: true });
   const [navOpen, setNavOpen] = useState(false);

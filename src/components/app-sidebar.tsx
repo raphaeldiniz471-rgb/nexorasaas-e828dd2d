@@ -66,20 +66,21 @@ export function AppSidebar() {
 
 
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader className="border-b border-border/40">
-        <Link to="/dashboard" className="flex items-center gap-2 px-2 py-2">
-          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-accent grid place-items-center">
-            <Sparkles className="h-4 w-4 text-primary-foreground" />
+    <Sidebar collapsible="icon" className="border-r border-border/40 bg-card/30 backdrop-blur-xl">
+      <SidebarHeader className="h-16 border-b border-border/40 px-6 flex items-center">
+        <Link to="/dashboard" className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-violet-600 to-blue-600 shadow-lg shadow-violet-900/20 grid place-items-center shrink-0">
+            <img src="/lovable-uploads/fox-icon.png" alt="Nexora" className="h-8 w-8 object-contain" onError={(e) => {
+              e.currentTarget.style.display = 'none';
+              e.currentTarget.parentElement!.innerHTML = '<span class="text-xl">🦊</span>';
+            }} />
           </div>
-          <div className="flex flex-1 items-center justify-between">
-            {!collapsed && (
-              <div className="flex flex-col leading-none">
-                <span className="font-bold text-base tracking-tight">Nexora</span>
-                <span className="text-[10px] text-muted-foreground">SaaS Platform</span>
-              </div>
-            )}
-          </div>
+          {!collapsed && (
+            <div className="flex flex-col leading-none">
+              <span className="font-bold text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-white/60">Nexora</span>
+              <span className="text-[10px] text-muted-foreground/60 font-medium uppercase tracking-wider">IA Engine</span>
+            </div>
+          )}
         </Link>
       </SidebarHeader>
 
@@ -90,10 +91,14 @@ export function AppSidebar() {
             <SidebarMenu>
               {items.map((item: any) => (
                 <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton asChild isActive={isActive(item.url)}>
-                    <Link to={item.url} className="flex items-center gap-2">
-                      <item.icon className="h-4 w-4" />
-                      {!collapsed && <span className="flex-1">{item.title}</span>}
+                  <SidebarMenuButton 
+                    asChild 
+                    isActive={isActive(item.url)}
+                    className="h-11 px-4 rounded-xl hover:bg-violet-500/5 active:scale-95 transition-all"
+                  >
+                    <Link to={item.url} className="flex items-center gap-3">
+                      <item.icon className={`h-4.5 w-4.5 ${isActive(item.url) ? 'text-violet-400' : 'text-muted-foreground'}`} />
+                      {!collapsed && <span className={`text-sm font-medium ${isActive(item.url) ? 'text-foreground' : 'text-muted-foreground'}`}>{item.title}</span>}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

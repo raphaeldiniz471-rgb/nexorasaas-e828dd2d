@@ -130,10 +130,15 @@
   --border: oklch(1 0 0 / 15%);
   --input: oklch(1 0 0 / 20%);
 }
+
+@layer utilities {
+  .bg-grid-fine {
+    background-image:
       linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
       linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
     background-size: 48px 48px;
   }
+
   .bg-radial-glow {
     background: radial-gradient(ellipse at top left, rgba(37, 99, 235, 0.14), transparent 55%);
   }

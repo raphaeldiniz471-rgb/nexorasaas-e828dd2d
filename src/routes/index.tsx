@@ -1,5 +1,5 @@
 /*
-Execute esta instrucao no projeto: No painel de dono quando eu clico em voltar para o SaaS deve voltar para o dashboard principal da nexora
+Execute esta instrucao no projeto: Restauração total do último dashboard mais mantenha as novas funções e as antigas funções.
 */
 
 import { createFileRoute, Link } from "@tanstack/react-router";

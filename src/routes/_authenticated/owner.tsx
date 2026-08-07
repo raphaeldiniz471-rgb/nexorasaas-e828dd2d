@@ -129,11 +129,7 @@ function OwnerShell({ projectId }: { projectId?: string }) {
             <button 
               onClick={() => {
                 sessionStorage.removeItem("nx_owner_unlocked");
-                if (projectId) {
-                  window.location.href = `/dashboard?projectId=${projectId}`;
-                } else {
-                  window.location.href = "/dashboard";
-                }
+                window.location.href = "/dashboard";
               }}
               className="p-1.5 rounded-md hover:bg-white/5 text-white/40 hover:text-white transition-colors"
               title="Voltar para o SaaS"
@@ -179,11 +175,7 @@ function OwnerShell({ projectId }: { projectId?: string }) {
             <button 
               onClick={() => {
                 sessionStorage.removeItem("nx_owner_unlocked");
-                if (projectId) {
-                  window.location.href = `/dashboard?projectId=${projectId}`;
-                } else {
-                  window.location.href = "/dashboard";
-                }
+                window.location.href = "/dashboard";
               }}
               className="p-1.5 shrink-0 rounded-md bg-white/5 text-white/40"
             >

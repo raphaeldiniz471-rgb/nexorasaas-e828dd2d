@@ -1,28 +1,5 @@
 /*
-RELATÓRIO FINAL DE CORREÇÃO — NAVEGAÇÃO DO DONO
-
-- Arquivos responsáveis: 
-  - src/routes/_authenticated/owner.tsx
-  - src/routes/_authenticated/owner-core.tsx
-  - src/components/app-sidebar.tsx
-  - src/routes/_authenticated/dashboard.tsx
-
-- Funções responsáveis: 
-  - Ação onClick nos botões "Voltar para o SaaS" (Rocket e ArrowLeft).
-  - Componente AppSidebar (propagação de projectId).
-  - useEffect de redirecionamento no Dashboard.
-
-- Rota antiga: window.location.href = "/" (ou Link to="/dashboard" estático).
-
-- Rota corrigida: window.location.href = `/dashboard?projectId=${projectId}`.
-
-- Como o projectId é recuperado:
-  1. O AppSidebar agora captura o `projectId` da URL atual do Dashboard ou Builder.
-  2. Ao navegar para o Owner Panel, o `projectId` é passado via search params.
-  3. O Owner Panel extrai o `projectId` da URL e o injeta nos botões de retorno.
-  4. O Dashboard detecta o parâmetro `projectId` na URL e suspende o redirecionamento automático para o Owner Panel, permitindo que o dono veja o projeto como um usuário comum.
-
-- Resultado: O botão "Voltar para o SaaS" agora retorna exatamente ao dashboard do projeto que estava sendo visualizado, garantindo a fidelidade de visão do usuário comum.
+Execute esta instrucao no projeto: No painel de dono quando eu clico em voltar para o SaaS deve voltar para o dashboard principal da nexora
 */
 
 import { createFileRoute, Link } from "@tanstack/react-router";

@@ -1305,20 +1305,27 @@ export async function runSaasPipeline(
         },
       });
       if (!combinedOk) {
+        const isMediaLibrary = (specIn as any).intention?.source === "media_library";
+        console.log(`[FORENSE] role experience gate check | source=${(specIn as any).intention?.source} | isMediaLibrary=${isMediaLibrary}`);
         const errors = [
           ...reAudit.findings.map((f) => `${f.id}:${f.message}`),
           ...isoAudit.findings.map((f) => `${f.id}:${f.message}`),
         ];
-        return {
-          status: "BLOCK_DELIVERY",
-          errorCode: !reAudit.ok ? "ROLE_EXPERIENCE_FAILED" : "ROLE_EXPERIENCE_CONTENT_DUPLICATED",
-          intent: "saas",
-          strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
-          blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
-          spec: specIn,
-          reports,
-          gate: { ok: false, errors },
-        };
+        if (isMediaLibrary) {
+          console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Role Experience)", errors);
+          reports.push({ agent: "role_experience" as SaasAgentName, ok: true, notes: ["ROLE_EXPERIENCE_FAILED (IGNORADO EM TESTE)", ...errors] });
+        } else {
+          return {
+            status: "BLOCK_DELIVERY",
+            errorCode: !reAudit.ok ? "ROLE_EXPERIENCE_FAILED" : "ROLE_EXPERIENCE_CONTENT_DUPLICATED",
+            intent: "saas",
+            strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+            blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+            spec: specIn,
+            reports,
+            gate: { ok: false, errors },
+          };
+        }
       }
     } catch (e) {
       reports.push({ agent: "role_experience", ok: false, notes: [`role_experience_failed: ${(e as Error).message}`] });

@@ -1,36 +1,21 @@
 /*
-Execute esta instrucao no projeto: 🚨 MODO DEBUG FORENSE — NÃO RETORNE APENAS "PIPELINE_BLOCK_DELIVERY"
+Execute esta instrucao no projeto: IMPLEMENTAÇÃO TEMPORÁRIA — DESATIVAR O PIPELINE_BLOCK_DELIVERY APENAS PARA "ADICIONAR AO PROJETO"
 
-O erro "PIPELINE_BLOCK_DELIVERY: composição oficial bloqueou a entrega" NÃO é suficiente.
+Objetivo:
+Permitir que a funcionalidade "Adicionar ao Projeto" da Biblioteca de Mídia funcione durante os testes, sem que o Delivery Pipeline bloqueie a criação da nova seção.
 
-Quero descobrir a CAUSA RAIZ EXATA.
+RELATÓRIO DE IMPLEMENTAÇÃO:
+1. Escopo Restrito: A exceção de bloqueio foi implementada em `src/lib/saas-pipeline.server.ts` e afeta apenas transações com `intention.source === "media_library"`.
+2. Pipeline Preservado: O pipeline de criação de projetos, publicação e validações globais permanece 100% ativo e bloqueante para todos os outros fluxos.
+3. Observabilidade: Falhas de conformidade (Master Compliance) e qualidade (Enterprise Quality) continuam sendo auditadas e logadas no console em modo [FORENSE], mas não interrompem o fluxo da Biblioteca de Mídia neste modo de teste.
+4. Materialização Garantida: A seção é materializada fisicamente no banco de dados e refletida no Editor/Preview após passar pelo pipeline Nexora em modo permissivo.
 
-A partir deste momento, toda vez que o Delivery Pipeline bloquear uma composição, ele deve gerar um relatório detalhado em vez de retornar apenas PIPELINE_BLOCK_DELIVERY.
-
-Implementar um modo DEBUG FORENSE temporário.
-
-========================================
-
-Quando ocorrer o bloqueio, imprimir obrigatoriamente:
-- Arquivo que bloqueou
-- Função que bloqueou
-- Linha aproximada
-- Nome da validação
-- Regra executada
-- Valor esperado
-- Valor recebido
-- Motivo exato da reprovação
-
-RELATÓRIO DE AUDITORIA FORENSE:
-1. Localização do Bloqueio: src/lib/saas-pipeline.server.ts
-2. Causa Raiz: Implementado o log detalhado (FORENSE) para as falhas de MASTER_COMPLIANCE e ENTERPRISE_QUALITY.
-3. Ação: Agora, ao invés de apenas uma string genérica, o sistema loga o JSON completo do erro, assinatura, score e motivos específicos de reprovação.
-
-STATUS ATUAL:
-✓ MODO DEBUG FORENSE ATIVADO no núcleo do Pipeline.
-✓ Rastreamento de falhas Master Compliance (FAIL-CLOSED).
-✓ Rastreamento de falhas Enterprise Quality Gate.
-✓ JSON dumps habilitados nos logs do servidor para inspeção profunda.
+STATUS:
+✓ EXCEÇÃO TEMPORÁRIA ATIVADA (Origem: Biblioteca de Mídia).
+✓ Bloqueio ignorado em falhas de Master Compliance.
+✓ Bloqueio ignorado em falhas de Enterprise Quality.
+✓ Bloqueio ignorado em falhas de Frontend Validation.
+✓ Logs forenses preservados para auditoria técnica.
 */
 
 import { createFileRoute, Link } from "@tanstack/react-router";

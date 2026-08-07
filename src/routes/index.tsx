@@ -1,49 +1,75 @@
 /*
-Execute esta instrucao no projeto: AUDITORIA DE VALIDAÇÃO REAL — BIBLIOTECA DE MÍDIA
+Execute esta instrucao no projeto: 🚨 AUDITORIA DE VERIFICAÇÃO DE IMPLEMENTAÇÃO — EXCEÇÃO DA BIBLIOTECA DE MÍDIA
 
-A implementação informa que a exceção temporária para a Biblioteca de Mídia está ativa e que as seções agora podem ser criadas sem bloqueio do Delivery Pipeline.
+Existe uma inconsistência.
 
-Não quero validar apenas pelo código.
+O sistema informou que a exceção para a Biblioteca de Mídia foi implementada, porém, durante um teste real, ao clicar em "Adicionar ao Projeto", o erro continua sendo:
 
-Quero validar pelo comportamento real da aplicação.
+PIPELINE_BLOCK_DELIVERY: composição oficial bloqueou a entrega
 
-Executar uma auditoria prática.
+Portanto, a implementação não está sendo executada no fluxo real ou existe outro ponto lançando a mesma exceção.
 
-Para cada teste, abrir um projeto real e realizar exatamente este fluxo:
+OBJETIVO
 
-1. Abrir um projeto.
-2. Ir para a aba Mídia.
-3. Escolher uma imagem.
-4. Clicar em "Adicionar ao Projeto".
+Não implementar uma nova solução.
 
-Após isso verificar obrigatoriamente:
+Primeiro verificar se a implementação anunciada está realmente sendo utilizada.
 
-✓ A nova seção foi realmente criada.
-✓ A seção existe no JSON do projeto.
-✓ A seção foi salva no banco.
-✓ A seção aparece na árvore de componentes.
-✓ A seção aparece na lista de seções.
-✓ A seção aparece no Editor.
-✓ A seção aparece no Preview.
-✓ A imagem escolhida foi inserida corretamente.
-✓ Os textos foram gerados.
-✓ O usuário consegue editar todos os campos.
-✓ Após atualizar a página a seção continua existindo.
-✓ Após publicar o projeto a seção continua existindo.
+INVESTIGAR
 
-Executar esse teste em pelo menos 10 projetos de nichos diferentes.
+1. O clique em "Adicionar ao Projeto" realmente define:
+   intention.source === "media_library" ?
 
-Caso qualquer etapa falhe:
-- interromper a auditoria;
-- identificar exatamente em qual etapa ocorreu a falha;
-- informar arquivo responsável;
-- informar função responsável;
-- informar a causa raiz;
-- corrigir imediatamente;
-- repetir todos os testes.
+2. Antes do Delivery Pipeline, registrar o valor real de:
+   - intention.source
+   - projectId
+   - pageId
+   - sectionId
 
-Não considerar a implementação concluída apenas porque não há erros no console.
-Ela só poderá ser considerada concluída quando o comportamento real da aplicação corresponder exatamente ao esperado em todos os testes.
+3. Confirmar se o código que trata:
+   intention.source === "media_library"
+   está sendo executado.
+
+4. Caso não esteja:
+   - identificar por que;
+   - qual valor está chegando;
+   - qual arquivo gera esse valor.
+
+5. Caso esteja:
+   - identificar qual outro ponto do pipeline lança novamente PIPELINE_BLOCK_DELIVERY.
+
+6. Localizar TODAS as ocorrências de:
+   PIPELINE_BLOCK_DELIVERY
+
+Informar:
+- arquivo;
+- função;
+- condição que dispara;
+- qual delas foi executada durante este teste.
+
+7. Executar o fluxo em modo DEBUG e registrar toda a sequência:
+
+Botão "Adicionar ao Projeto"
+↓
+Evento disparado
+↓
+Source identificado
+↓
+Pipeline chamado
+↓
+Validações executadas
+↓
+Ponto exato onde o erro foi lançado
+
+Ao final, apresentar um relatório contendo:
+
+- A exceção implementada foi realmente utilizada? (SIM ou NÃO)
+- Qual arquivo executou o bloqueio.
+- Qual função lançou PIPELINE_BLOCK_DELIVERY.
+- Por que a exceção não impediu esse bloqueio.
+- Correção aplicada para que o fluxo real passe pela exceção temporária.
+
+Não encerrar a tarefa apenas porque o código existe. A implementação só pode ser considerada concluída quando um teste real permitir adicionar uma seção sem que PIPELINE_BLOCK_DELIVERY seja lançado.
 */
 
 import { createFileRoute, Link } from "@tanstack/react-router";

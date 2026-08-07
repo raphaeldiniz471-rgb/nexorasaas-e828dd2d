@@ -1,3 +1,4 @@
+import { FOX_ICON_URL, FOX_URL } from "@/lib/brand";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
@@ -63,7 +64,7 @@ export function AppSidebar() {
             whileHover={{ scale: 1.05 }}
             className="h-10 w-10 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 shadow-xl shadow-violet-900/20 grid place-items-center"
           >
-            <img src="/lovable-uploads/fox-icon.png" alt="Nexora" className="h-8 w-8 object-contain" />
+            <img src={FOX_ICON_URL} alt="Nexora" className="h-8 w-8 object-contain" />
           </motion.div>
           {!collapsed && (
             <div className="flex flex-col leading-tight">
@@ -103,7 +104,7 @@ export function AppSidebar() {
                     <div className="text-sm font-bold text-white mb-2">Potencialize ainda mais sua produtividade</div>
                     <Button variant="outline" className="w-full mt-4 rounded-xl bg-white/5 border-white/10 text-xs font-bold hover:bg-white/10 transition-all">Ver planos →</Button>
                  </div>
-                 <img src="/lovable-uploads/fox-icon.png" className="absolute -right-4 -bottom-4 w-20 h-20 opacity-20 group-hover:scale-110 transition-transform" />
+                 <img src={FOX_ICON_URL} className="absolute -right-4 -bottom-4 w-20 h-20 opacity-20 group-hover:scale-110 transition-transform" />
               </div>
            </div>
         )}

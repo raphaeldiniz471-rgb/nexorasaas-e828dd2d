@@ -1,3 +1,4 @@
+import { FOX_ICON_URL, FOX_URL } from "@/lib/brand";
 import { motion } from "framer-motion";
 import { Link } from "@tanstack/react-router";
 
@@ -36,7 +37,7 @@ export function RecentProjects({ projects }: { projects: any[] }) {
                     />
                    ) : (
                      <div className="w-full h-full flex items-center justify-center text-violet-500/20">
-                        <img src="/lovable-uploads/fox-icon.png" className="w-16 h-16 opacity-20" />
+                        <img src={FOX_ICON_URL} className="w-16 h-16 opacity-20" />
                      </div>
                    )}
                    <div className="absolute inset-0 bg-gradient-to-t from-[#0f0c1a] via-transparent to-transparent" />

@@ -1,3 +1,4 @@
+import { FOX_ICON_URL, FOX_URL } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -142,7 +143,7 @@ function Dashboard() {
                  </div>
               </div>
               <div className="mt-auto pointer-events-none relative z-10 translate-y-12 translate-x-12 opacity-90 scale-110">
-                 <img src="/lovable-uploads/fox-icon.png" className="w-[450px] drop-shadow-[0_0_80px_rgba(139,92,246,0.4)]" />
+                 <img src={FOX_URL} className="w-[450px] drop-shadow-[0_0_80px_rgba(139,92,246,0.4)]" />
               </div>
            </div>
         </div>
@@ -183,7 +184,7 @@ function NexoraFox({ className }: { className?: string }) {
       transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
       className={className}
     >
-      <img src="/lovable-uploads/fox-icon.png" alt="Fox" className="w-full h-full object-contain" />
+      <img src={FOX_ICON_URL} alt="Fox" className="w-full h-full object-contain" />
     </motion.div>
   );
 }

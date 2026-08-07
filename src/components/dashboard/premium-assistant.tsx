@@ -1,3 +1,4 @@
+import { FOX_ICON_URL, FOX_URL } from "@/lib/brand";
 import { useState, useRef, useEffect, lazy, Suspense } from "react";
 import { Bot, X, Loader2, Send, User, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -81,7 +82,7 @@ function NexoraFox({ className }: { className?: string }) {
       transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
       className={className}
     >
-      <img src="/lovable-uploads/fox-icon.png" alt="Fox" className="w-full h-full object-contain" onError={(e) => {
+      <img src={FOX_ICON_URL} alt="Fox" className="w-full h-full object-contain" onError={(e) => {
         // Fallback to emoji if asset missing
         e.currentTarget.style.display = 'none';
         e.currentTarget.parentElement!.innerHTML = '<span class="text-2xl">🦊</span>';

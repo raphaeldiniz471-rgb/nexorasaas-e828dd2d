@@ -145,7 +145,7 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[180px] flex-1">
+          <div className="relative min-w-0 sm:min-w-[180px] flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
             <Input
               value={q} onChange={e => setQ(e.target.value)}

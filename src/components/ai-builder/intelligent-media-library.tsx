@@ -209,7 +209,7 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Pesquisar imagens..."
-                className="pl-9 h-9 w-[200px] lg:w-[300px]"
+                className="pl-9 h-9 w-full sm:w-[200px] lg:w-[300px]"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />

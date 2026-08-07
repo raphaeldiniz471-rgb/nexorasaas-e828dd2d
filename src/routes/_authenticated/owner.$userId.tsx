@@ -44,7 +44,7 @@ function OwnerUserPage() {
           <div className="h-16 w-16 rounded-full bg-gradient-to-br from-primary/30 to-accent/30 grid place-items-center overflow-hidden ring-1 ring-white/10">
             {u.profile?.avatar_url ? <img src={u.profile.avatar_url} alt="" className="h-full w-full object-cover" /> : <UserIcon className="h-7 w-7 text-muted-foreground" />}
           </div>
-          <div className="flex-1 min-w-[220px]">
+          <div className="flex-1 min-w-0 sm:min-w-[220px]">
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-semibold">{u.profile?.full_name || u.email || "Sem nome"}</h1>
               <Badge variant={u.role === "owner" ? "default" : u.role === "admin" ? "outline" : "secondary"}>

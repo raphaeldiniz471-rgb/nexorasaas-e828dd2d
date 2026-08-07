@@ -128,7 +128,7 @@ export function BusinessCrud({
             setPage(1);
           }}
           placeholder="Buscar…"
-          className="flex-1 min-w-[180px] rounded-md border bg-background px-3 py-1.5 text-sm"
+          className="flex-1 min-w-0 sm:min-w-[180px] rounded-md border bg-background px-3 py-1.5 text-sm"
         />
         <select
           value={status}

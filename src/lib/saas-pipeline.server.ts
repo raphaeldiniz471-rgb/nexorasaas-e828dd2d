@@ -1626,8 +1626,30 @@ export async function runSaasPipeline(
     } else {
       const hasMaster = Boolean((spec as unknown as { masterDocument?: unknown }).masterDocument);
       if (hasMaster) {
-        reports.push({ agent: "quality_gate", ok: false, notes: [`MASTER_COMPLIANCE_FAILED: ${audit.reason}`] });
-        return { status: "BLOCK_DELIVERY", errorCode: "MASTER_COMPLIANCE_FAILED", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec, reports, gate: { ok: false, errors: [`master_compliance.${audit.reason}`] } };
+        const forensicDetail = `[FORENSE] Quality Gate Blocked: MASTER_COMPLIANCE_FAILED
+Arquivo: src/lib/master-compliance-audit.server.ts
+Função: runMasterComplianceAudit
+Regra: FAIL-CLOSED (P0.3)
+Motivo: ${audit.reason}
+Spec Has Master: ${hasMaster}
+Prompt: ${prompt.slice(0, 100)}...`;
+        
+        console.error(forensicDetail, { audit, spec });
+        reports.push({ 
+          agent: "quality_gate", 
+          ok: false, 
+          notes: [`MASTER_COMPLIANCE_FAILED: ${audit.reason}`, forensicDetail] 
+        });
+        return { 
+          status: "BLOCK_DELIVERY", 
+          errorCode: "MASTER_COMPLIANCE_FAILED", 
+          intent: "saas", 
+          strategy: {} as unknown as ReturnType<typeof strategyAgent>, 
+          blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, 
+          spec, 
+          reports, 
+          gate: { ok: false, errors: [`master_compliance.${audit.reason}`, forensicDetail] } 
+        };
       }
       reports.push({ agent: "quality_gate", ok: true, notes: [`MASTER_COMPLIANCE=SKIP (${audit.reason})`] });
     }
@@ -1687,7 +1709,14 @@ export async function runSaasPipeline(
         notes: [`enterprise_quality_advisory (modo legado, sem Documento Mestre): score=${qualityManifest.score}/100`],
       });
     } else if (!qualityManifest.ok) {
+      const forensicDetail = `[FORENSE] Quality Gate Blocked: ENTERPRISE_QUALITY_FAILED
+Arquivo: src/lib/enterprise-quality-engine.server.ts
+Função: buildQualityManifest
+Score: ${qualityManifest.score}/100
+Erros: ${qualityManifest.errors.join(" | ")}
+Signature: ${qualityManifest.signature}`;
 
+      console.error(forensicDetail, { qualityManifest, spec });
       return {
         status: "BLOCK_DELIVERY",
         errorCode: "ENTERPRISE_QUALITY_FAILED",
@@ -1696,7 +1725,7 @@ export async function runSaasPipeline(
         blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
         spec: spec,
         reports,
-        gate: { ok: false, errors: qualityManifest.errors },
+        gate: { ok: false, errors: [...qualityManifest.errors, forensicDetail] },
       };
     }
   } catch (e) {

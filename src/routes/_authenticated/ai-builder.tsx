@@ -612,7 +612,7 @@ export function BuilderPage() {
         setWizardOpen(true);
         return;
       }
-      await runSend(t, inferred);
+      await runSend(t, inferred, true);
       return;
     }
     // Projeto já existe com spec → Edit Orchestrator Brain (muta page_components/builder_pages).
@@ -1816,7 +1816,7 @@ export function BuilderPage() {
           onFinish={async (briefing) => {
             tracePreview("BriefingWizard:finish", { projectId: activeId, mobilePane });
             setWizardOpen(false);
-            await runSend(`${wizardPrompt}${briefing}`, inferPipelineCategory(wizardPrompt));
+            await runSend(`${wizardPrompt}${briefing}`, inferPipelineCategory(wizardPrompt), true);
             setWizardPrompt("");
           }}
         />

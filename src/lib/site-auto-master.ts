@@ -55,6 +55,16 @@ const TYPE_LABEL: Record<SiteKind, string> = {
   vendas: "web",
 };
 
+// Rótulo amigável usado APENAS como fallback do nome da marca (nunca "web").
+const NAME_LABEL: Record<SiteKind, string> = {
+  landing: "Landing page",
+  institucional: "Site institucional",
+  portfolio: "Portfólio",
+  blog: "Blog",
+  ecommerce: "Loja online",
+  vendas: "Página de vendas",
+};
+
 function firstSentence(prompt: string, max = 180): string {
   const t = (prompt || "").replace(/\s+/g, " ").trim();
   const cut = t.split(/[.!?\n]/)[0] ?? t;
@@ -80,7 +90,7 @@ export function buildSiteMasterAnswers(prompt: string): MasterAnswers {
     ...pre,
     // SOBERANIA DO PROMPT: texto integral, sem resumo ou reescrita.
     sourcePrompt: prompt,
-    name: (pre.name as string) || inferName(prompt, TYPE_LABEL[kind]),
+    name: (pre.name as string) || inferName(prompt, NAME_LABEL[kind]),
     sloganMode: "ai",
     description: (pre.description as string) || firstSentence(prompt, 400),
     goal: (pre.goal as string) || `Converter visitantes em contatos qualificados através de uma presença digital profissional.`,

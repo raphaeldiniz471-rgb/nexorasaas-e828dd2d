@@ -95,6 +95,7 @@ const NAV: NavNode[] = [
 
 function OwnerCorePage() {
   const navigate = useNavigate();
+  const { projectId } = Route.useSearch();
   const check = useQuery({ queryKey: ["owner-check"], queryFn: useServerFn(ownerCheck) });
 
   if (check.isLoading) {

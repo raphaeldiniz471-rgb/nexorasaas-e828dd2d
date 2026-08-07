@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { SettingsProvider } from "@/components/settings-provider";
 
 import appCss from "../styles.css?url";
 
@@ -118,7 +119,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" className="theme-black dark">
       <head>
         <HeadContent />
         <ManifestLink />
@@ -157,8 +158,10 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
-      <Toaster richColors closeButton position="top-right" />
+      <SettingsProvider>
+        <Outlet />
+        <Toaster richColors closeButton position="top-right" />
+      </SettingsProvider>
     </QueryClientProvider>
   );
 }

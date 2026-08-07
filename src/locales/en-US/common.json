@@ -1,0 +1,28 @@
+{
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "theme": "Theme",
+    "themes": {
+      "white": "White",
+      "black": "Black",
+      "blue": "Blue"
+    }
+  },
+  "dashboard": { "title": "Dashboard" },
+  "sidebar": {
+    "platform": "Platform",
+    "finance": "Finance",
+    "payments": "Payments",
+    "appointments": "Appointments",
+    "messages": "Messages",
+    "ai_builder": "AI Builder",
+    "creatives": "AI Creatives",
+    "assistant": "Nexora Assistant",
+    "courses": "Courses",
+    "credits": "Credits",
+    "plans": "Plans",
+    "profile": "Profile",
+    "logout": "Logout"
+  }
+}

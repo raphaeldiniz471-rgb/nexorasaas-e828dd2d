@@ -13,29 +13,31 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useWaNotifications } from "@/hooks/use-wa-notifications";
 import { Badge } from "@/components/ui/badge";
-
-const items = [
-  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Finanças", url: "/financas", icon: Wallet },
-  { title: "Central de Pagamentos", url: "/pagamentos", icon: CreditCard },
-  { title: "Agendamentos", url: "/agendamentos", icon: Calendar },
-  { title: "Mensagens", url: "/mensagens", icon: MessageSquare },
-  { title: "Criador IA", url: "/ai-builder", icon: Rocket },
-  { title: "Criativos IA", url: "/criativos", icon: Film },
-  { title: "Assistente Nexora", url: "/assistente", icon: Bot },
-  { title: "Cursos", url: "/cursos", icon: GraduationCap },
-] as const;
-
-
-const bottomItems = [
-  { title: "Créditos Nexora", url: "/creditos", icon: Zap },
-  { title: "Planos", url: "/planos", icon: Sparkles },
-  { title: "Perfil", url: "/perfil", icon: User },
-  { title: "Configurações", url: "/configuracoes", icon: Settings },
-] as const;
+import { GlobalSettingsButton } from "@/components/global-settings-button";
+import { useTranslation } from "@/hooks/use-translation";
 
 export function AppSidebar() {
+  const { t } = useTranslation();
   const { state } = useSidebar();
+
+  const items = [
+    { title: t("sidebar.dashboard") || "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+    { title: t("sidebar.finance"), url: "/financas", icon: Wallet },
+    { title: t("sidebar.payments"), url: "/pagamentos", icon: CreditCard },
+    { title: t("sidebar.appointments"), url: "/agendamentos", icon: Calendar },
+    { title: t("sidebar.messages"), url: "/mensagens", icon: MessageSquare },
+    { title: t("sidebar.ai_builder"), url: "/ai-builder", icon: Rocket },
+    { title: t("sidebar.creatives"), url: "/criativos", icon: Film },
+    { title: t("sidebar.assistant"), url: "/assistente", icon: Bot },
+    { title: t("sidebar.courses"), url: "/cursos", icon: GraduationCap },
+  ];
+
+  const bottomItems = [
+    { title: t("sidebar.credits"), url: "/creditos", icon: Zap },
+    { title: t("sidebar.plans"), url: "/planos", icon: Sparkles },
+    { title: t("sidebar.profile"), url: "/perfil", icon: User },
+    { title: t("settings.title"), url: "/configuracoes", icon: Settings },
+  ];
   const collapsed = state === "collapsed";
   const routerState = useRouterState();
   const pathname = routerState.location.pathname;
@@ -71,21 +73,24 @@ export function AppSidebar() {
           <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-accent grid place-items-center">
             <Sparkles className="h-4 w-4 text-primary-foreground" />
           </div>
-          {!collapsed && (
-            <div className="flex flex-col leading-none">
-              <span className="font-bold text-base tracking-tight">Nexora</span>
-              <span className="text-[10px] text-muted-foreground">SaaS Platform</span>
-            </div>
-          )}
+          <div className="flex flex-1 items-center justify-between">
+            {!collapsed && (
+              <div className="flex flex-col leading-none">
+                <span className="font-bold text-base tracking-tight">Nexora</span>
+                <span className="text-[10px] text-muted-foreground">SaaS Platform</span>
+              </div>
+            )}
+            <GlobalSettingsButton />
+          </div>
         </Link>
       </SidebarHeader>
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Plataforma</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("dashboard.title")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {items.map((item) => (
+              {items.map((item: any) => (
                 <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton asChild isActive={isActive(item.url)}>
                     <Link to={item.url} className="flex items-center gap-2">
@@ -157,7 +162,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>Conta</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {bottomItems.map((item) => (
+              {bottomItems.map((item: any) => (
                 <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton asChild isActive={isActive(item.url)}>
                     <Link to={item.url} className="flex items-center gap-2">

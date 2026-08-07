@@ -167,7 +167,13 @@ function OwnerShell() {
         </aside>
 
         <div className="flex-1 min-w-0">
-          <div className="md:hidden border-b border-white/5 p-2 overflow-x-auto">
+          <div className="md:hidden border-b border-white/5 p-2 overflow-x-auto flex items-center gap-2">
+            <button 
+              onClick={() => navigate({ to: "/" })}
+              className="p-1.5 shrink-0 rounded-md bg-white/5 text-white/40"
+            >
+              <Rocket className="h-4 w-4" />
+            </button>
             <div className="flex gap-1 w-max">
               {NAV.map((n) => {
                 const active = section === n.key;

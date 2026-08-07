@@ -17,37 +17,38 @@ export function DashboardStats({ data }: { data: any }) {
   const stats: StatProps[] = [
     {
       label: "Projetos",
-      value: data.projectsCount || 12,
+      value: data.projectsCount ?? 0,
       subValue: "Ativos",
       icon: Folder,
       color: "text-violet-400",
-      chartData: [{ v: 10 }, { v: 15 }, { v: 12 }, { v: 20 }, { v: 18 }, { v: 25 }, { v: 22 }],
+      chartData: data.projectsSeries?.length ? data.projectsSeries : undefined,
     },
     {
       label: "Créditos",
-      value: (data.credits || 8420).toLocaleString("pt-BR"),
+      value: (data.credits ?? 0).toLocaleString("pt-BR"),
       subValue: "Disponíveis",
       icon: Sparkles,
       color: "text-amber-400",
-      progress: 84,
+      progress: data.creditsPercent ?? 0,
     },
     {
       label: "Uso da IA",
-      value: `${data.aiUsage || 65}%`,
+      value: `${data.aiUsage ?? 0}%`,
       subValue: "Este mês",
       icon: Cpu,
       color: "text-sky-400",
-      trend: { value: "↑ 24%", positive: true },
+      trend: data.aiTrend ? { value: data.aiTrend, positive: true } : undefined,
     },
     {
       label: "Economia gerada",
-      value: `R$ ${data.savings?.toLocaleString("pt-BR") || "12.540"}`,
+      value: `R$ ${(data.savings ?? 0).toLocaleString("pt-BR")}`,
       subValue: "Este mês",
       icon: Wallet,
       color: "text-emerald-400",
-      trend: { value: "↑ 18%", positive: true },
+      trend: data.savingsTrend ? { value: data.savingsTrend, positive: (data.savings ?? 0) >= 0 } : undefined,
     },
   ];
+
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

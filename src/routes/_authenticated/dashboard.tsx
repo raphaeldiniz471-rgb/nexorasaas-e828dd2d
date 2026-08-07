@@ -1,3 +1,4 @@
+import { FOX_ICON_URL, FOX_URL } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -57,6 +58,30 @@ function Dashboard() {
     },
   });
 
+  const { data: credits } = useQuery({
+    queryKey: ["dashboard-credits"],
+    queryFn: async () => {
+      const { data } = await supabase.from("nexora_credits").select("*").maybeSingle();
+      return data;
+    },
+  });
+
+  const { data: allProjects = [] } = useQuery({
+    queryKey: ["dashboard-projects-all"],
+    queryFn: async () => {
+      const { data } = await supabase.from("ai_builder_projects").select("id, created_at").order("created_at");
+      return data ?? [];
+    },
+  });
+
+  const { data: aiCalls = [] } = useQuery({
+    queryKey: ["dashboard-ai-calls"],
+    queryFn: async () => {
+      const { data } = await supabase.from("ai_gateway_calls").select("id, created_at").order("created_at");
+      return data ?? [];
+    },
+  });
+
   const income = transactions.filter((t) => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
   const expense = transactions.filter((t) => t.type === "expense").reduce((s, t) => s + Number(t.amount), 0);
   
@@ -69,10 +94,33 @@ function Dashboard() {
   });
   const chartData = Array.from(byDate.values());
 
+  const daily = Number((credits as any)?.daily_balance ?? 0);
+  const bonus = Number((credits as any)?.bonus_balance ?? 0);
+  const totalCredits = daily + bonus;
+  const dailyLimit = profile?.plan === "pro" ? 20 : 10;
+
+  // Série real de projetos criados por dia (últimos pontos)
+  const projSeries = (() => {
+    const m = new Map<string, number>();
+    allProjects.forEach((p: any) => {
+      const k = String(p.created_at).slice(0, 10);
+      m.set(k, (m.get(k) ?? 0) + 1);
+    });
+    return Array.from(m.entries()).sort().slice(-7).map(([, v]) => ({ v }));
+  })();
+
+  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
+  const callsThisMonth = aiCalls.filter((c: any) => new Date(c.created_at).getTime() >= monthStart).length;
+  const aiUsage = totalCredits + callsThisMonth > 0
+    ? Math.min(100, Math.round((callsThisMonth / Math.max(callsThisMonth + totalCredits, 1)) * 100))
+    : 0;
+
   const statsData = {
-    projectsCount: projects.length,
-    credits: 8420,
-    aiUsage: 65,
+    projectsCount: allProjects.length,
+    projectsSeries: projSeries,
+    credits: totalCredits,
+    creditsPercent: Math.min(100, Math.round((daily / dailyLimit) * 100)),
+    aiUsage,
     savings: income - expense,
   };
 
@@ -80,35 +128,27 @@ function Dashboard() {
     <div className="min-h-screen bg-[#050505] text-white selection:bg-violet-500/30 font-sans">
       <DashboardHeader user={profile} />
       
-      <main className="max-w-[1600px] mx-auto p-10 space-y-12">
+      <main className="max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-10 space-y-8 lg:space-y-12">
         <header className="flex justify-between items-end">
           <div className="space-y-2">
             <motion.h1 
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
-              className="text-5xl font-black tracking-tight text-white"
+              className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white"
             >
-              Olá, {profile?.firstName || "João"} 👋
+              Olá, {profile?.firstName || ""} 👋
             </motion.h1>
             <motion.p 
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.1 }}
-              className="text-xl text-gray-500 font-medium"
+              className="text-base sm:text-xl text-gray-500 font-medium"
             >
               O que vamos criar hoje?
             </motion.p>
           </div>
-          
-          <div className="hidden lg:flex items-center gap-4">
-             <div className="flex -space-x-3">
-                {[1,2,3,4].map(i => (
-                   <div key={i} className="h-10 w-10 rounded-full border-2 border-[#050505] bg-gray-800 bg-cover bg-center" style={{ backgroundImage: `url(https://i.pravatar.cc/100?u=${i})` }} />
-                ))}
-             </div>
-             <div className="text-sm font-bold text-gray-500">Equipe online</div>
-          </div>
         </header>
+
 
         <ActionCards />
 
@@ -142,7 +182,7 @@ function Dashboard() {
                  </div>
               </div>
               <div className="mt-auto pointer-events-none relative z-10 translate-y-12 translate-x-12 opacity-90 scale-110">
-                 <img src="/lovable-uploads/fox-icon.png" className="w-[450px] drop-shadow-[0_0_80px_rgba(139,92,246,0.4)]" />
+                 <img src={FOX_URL} className="w-[450px] drop-shadow-[0_0_80px_rgba(139,92,246,0.4)]" />
               </div>
            </div>
         </div>
@@ -183,7 +223,7 @@ function NexoraFox({ className }: { className?: string }) {
       transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
       className={className}
     >
-      <img src="/lovable-uploads/fox-icon.png" alt="Fox" className="w-full h-full object-contain" />
+      <img src={FOX_ICON_URL} alt="Fox" className="w-full h-full object-contain" />
     </motion.div>
   );
 }

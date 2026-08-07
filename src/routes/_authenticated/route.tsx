@@ -34,17 +34,8 @@ function AuthedLayout() {
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-background">
         <AppSidebar />
-        <SidebarInset className="flex-1">
-          <header className="h-14 flex items-center gap-3 border-b border-border/40 px-4 sticky top-0 z-20 bg-background/80 backdrop-blur">
-            <SidebarTrigger />
-            <div className="text-sm text-muted-foreground">Nexora</div>
-            <div className="ml-auto flex items-center gap-2">
-              <GlobalSettingsButton />
-            </div>
-          </header>
-          <main className="flex-1 p-3 sm:p-4 md:p-6 overflow-x-hidden">
-            <Outlet />
-          </main>
+        <SidebarInset className="flex-1 bg-background">
+          <Outlet />
         </SidebarInset>
       </div>
     </SidebarProvider>

@@ -201,8 +201,20 @@ function OwnerCoreShell() {
         </ScrollArea>
 
         <div className="p-2 border-t border-white/5 space-y-1">
-          <Button variant="ghost" size="sm" asChild className="w-full justify-start text-slate-400 hover:text-slate-100 hover:bg-white/5">
-            <Link to="/dashboard"><ArrowLeft className="h-4 w-4 mr-2" /> Voltar ao SaaS</Link>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="w-full justify-start text-slate-400 hover:text-slate-100 hover:bg-white/5"
+            onClick={() => {
+              const lastProject = localStorage.getItem("nx_last_project_id");
+              if (lastProject) {
+                window.location.href = `/dashboard?projectId=${lastProject}`;
+              } else {
+                window.location.href = "/dashboard";
+              }
+            }}
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" /> Voltar ao SaaS
           </Button>
           <Button variant="ghost" size="sm" onClick={signOut} className="w-full justify-start text-slate-400 hover:text-slate-100 hover:bg-white/5">
             <LogOut className="h-4 w-4 mr-2" /> Sair

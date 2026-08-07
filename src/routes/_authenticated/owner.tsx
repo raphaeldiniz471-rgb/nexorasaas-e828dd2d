@@ -127,8 +127,13 @@ function OwnerShell() {
             </div>
             <button 
               onClick={() => {
+                const lastProject = localStorage.getItem("nx_last_project_id");
                 sessionStorage.removeItem("nx_owner_unlocked");
-                window.location.href = "/";
+                if (lastProject) {
+                  window.location.href = `/dashboard?projectId=${lastProject}`;
+                } else {
+                  window.location.href = "/dashboard";
+                }
               }}
               className="p-1.5 rounded-md hover:bg-white/5 text-white/40 hover:text-white transition-colors"
               title="Voltar para o SaaS"
@@ -173,8 +178,13 @@ function OwnerShell() {
           <div className="md:hidden border-b border-white/5 p-2 overflow-x-auto flex items-center gap-2">
             <button 
               onClick={() => {
+                const lastProject = localStorage.getItem("nx_last_project_id");
                 sessionStorage.removeItem("nx_owner_unlocked");
-                window.location.href = "/";
+                if (lastProject) {
+                  window.location.href = `/dashboard?projectId=${lastProject}`;
+                } else {
+                  window.location.href = "/dashboard";
+                }
               }}
               className="p-1.5 shrink-0 rounded-md bg-white/5 text-white/40"
             >

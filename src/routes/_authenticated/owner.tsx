@@ -126,7 +126,10 @@ function OwnerShell() {
               <div className="text-sm font-semibold tracking-wide">Nexora Owner</div>
             </div>
             <button 
-              onClick={() => navigate({ to: "/" })}
+              onClick={() => {
+                sessionStorage.removeItem("nx_owner_unlocked");
+                window.location.href = "/";
+              }}
               className="p-1.5 rounded-md hover:bg-white/5 text-white/40 hover:text-white transition-colors"
               title="Voltar para o SaaS"
             >
@@ -169,7 +172,10 @@ function OwnerShell() {
         <div className="flex-1 min-w-0">
           <div className="md:hidden border-b border-white/5 p-2 overflow-x-auto flex items-center gap-2">
             <button 
-              onClick={() => navigate({ to: "/" })}
+              onClick={() => {
+                sessionStorage.removeItem("nx_owner_unlocked");
+                window.location.href = "/";
+              }}
               className="p-1.5 shrink-0 rounded-md bg-white/5 text-white/40"
             >
               <Rocket className="h-4 w-4" />

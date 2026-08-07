@@ -1,5 +1,61 @@
 /*
-Execute esta instrucao no projeto: O botão de voltar para o SaaS dentro do painel de dono não esta voltando para o SaaS fora do painel de dono resolva
+Execute esta instrucao no projeto: 🚨 CORREÇÃO DE NAVEGAÇÃO — BOTÃO "VOLTAR PARA O SAAS"
+
+Existe um problema de navegação.
+
+Quando estou no Painel do Dono (Owner/Admin Panel) e clico em **"Voltar para o SaaS"**, o sistema NÃO retorna para a interface principal do SaaS utilizada pelos usuários comuns.
+
+OBJETIVO
+
+Corrigir definitivamente esse fluxo de navegação.
+
+REQUISITOS
+
+1. O botão "Voltar para o SaaS" deve sempre redirecionar para a interface principal do SaaS do projeto atual.
+
+2. Não deve permanecer em nenhuma rota administrativa.
+
+3. Não deve abrir Dashboard Admin, Owner Panel ou qualquer tela de administração.
+
+4. O usuário deve visualizar exatamente a mesma interface que um usuário comum teria ao acessar o SaaS.
+
+5. Preservar:
+- projeto atual;
+- sessão;
+- autenticação;
+- permissões;
+- estado da aplicação.
+
+6. Identificar qual rota está sendo utilizada atualmente pelo botão.
+
+7. Corrigir caso esteja apontando para:
+- rota incorreta;
+- rota administrativa;
+- projeto inexistente;
+- ID incorreto;
+- slug incorreto.
+
+8. Validar os seguintes cenários:
+
+✓ Dono → Voltar para SaaS.
+✓ Admin → Voltar para SaaS.
+✓ Usuário comum.
+✓ Projeto publicado.
+✓ Projeto em edição.
+
+Em todos os casos, o destino deve ser a interface pública/operacional do SaaS correspondente ao projeto.
+
+9. Remover qualquer fallback que redirecione para páginas administrativas.
+
+RELATÓRIO FINAL
+
+Informar:
+
+- Arquivo onde estava o erro.
+- Função responsável pela navegação.
+- Rota antiga.
+- Rota corrigida.
+- Confirmar que o botão agora sempre abre o SaaS do projeto atual, exatamente como visto pelos usuários comuns.
 */
 
 import { createFileRoute, Link } from "@tanstack/react-router";

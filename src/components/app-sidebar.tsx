@@ -13,6 +13,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useWaNotifications } from "@/hooks/use-wa-notifications";
 import { Badge } from "@/components/ui/badge";
+import { GlobalSettingsButton } from "@/components/global-settings-button";
+import { useTranslation } from "@/hooks/use-translation";
 
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
@@ -35,6 +37,7 @@ const bottomItems = [
 ] as const;
 
 export function AppSidebar() {
+  const { t } = useTranslation();
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const routerState = useRouterState();
@@ -71,18 +74,21 @@ export function AppSidebar() {
           <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-accent grid place-items-center">
             <Sparkles className="h-4 w-4 text-primary-foreground" />
           </div>
-          {!collapsed && (
-            <div className="flex flex-col leading-none">
-              <span className="font-bold text-base tracking-tight">Nexora</span>
-              <span className="text-[10px] text-muted-foreground">SaaS Platform</span>
-            </div>
-          )}
+          <div className="flex flex-1 items-center justify-between">
+            {!collapsed && (
+              <div className="flex flex-col leading-none">
+                <span className="font-bold text-base tracking-tight">Nexora</span>
+                <span className="text-[10px] text-muted-foreground">SaaS Platform</span>
+              </div>
+            )}
+            <GlobalSettingsButton />
+          </div>
         </Link>
       </SidebarHeader>
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Plataforma</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("dashboard.title")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {items.map((item) => (

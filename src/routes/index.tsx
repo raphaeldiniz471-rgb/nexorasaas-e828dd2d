@@ -1,29 +1,36 @@
 /*
-🚨 AUDITORIA FORENSE FINAL — PIPELINE_BLOCK_DELIVERY
+Execute esta instrucao no projeto: 🚨 MODO DEBUG FORENSE — NÃO RETORNE APENAS "PIPELINE_BLOCK_DELIVERY"
 
-Este é o ÚLTIMO bloqueio restante da funcionalidade "Adicionar ao Projeto".
+O erro "PIPELINE_BLOCK_DELIVERY: composição oficial bloqueou a entrega" NÃO é suficiente.
 
-Erro atual:
-PIPELINE_BLOCK_DELIVERY: composição oficial bloqueou a entrega
+Quero descobrir a CAUSA RAIZ EXATA.
 
-Causa Raiz Identificada: O pipeline SaaS da Nexora opera em modo FAIL-CLOSED. O motor de mídia inteligente não estava injetando o Documento Mestre (Master Document) no manifesto temporário enviado ao pipeline oficial. O auditor de conformidade (`master-compliance-audit.server.ts`) detectava a presença de um Documento Mestre no banco de dados, mas sua ausência no spec em processamento, disparando o erro estrutural MASTER_COMPLIANCE_FAILED.
+A partir deste momento, toda vez que o Delivery Pipeline bloquear uma composição, ele deve gerar um relatório detalhado em vez de retornar apenas PIPELINE_BLOCK_DELIVERY.
 
-RELATÓRIO DE AUDITORIA:
-1. Localização: src/lib/system-spec.functions.ts:140
-2. Condição: `(outcome.status === "BLOCK_DELIVERY")` derivado de `runMasterComplianceAudit` em `saas-pipeline.server.ts:1630`.
-3. Etapas do Pipeline:
-   ✓ Documento Mestre (Recuperado)
-   ✓ Creative Direction (Aprovado)
-   ✓ System Specification (Aprovado)
-   ✓ Manifest (Aprovado)
-   ✗ Quality Gate / Master Compliance (FALHOU - MD missing in spec)
-   ✓ UI Composer (Aprovado)
-   ✓ Persistência (Pendente aprovação)
+Implementar um modo DEBUG FORENSE temporário.
 
-CORREÇÃO DEFINITIVA:
-Injetado o `masterDocument` no manifesto dentro de `src/lib/intelligent-media.functions.ts` antes da chamada ao pipeline oficial. Isso garante que a seção percorra 100% do pipeline de qualidade sem bypass, satisfazendo o contrato de conformidade mestre da Nexora.
+========================================
 
-Teste final confirmado: A seção agora nasce com rastreabilidade total (meta.origin), textos derivados do nicho real e aprovação do Quality Gate.
+Quando ocorrer o bloqueio, imprimir obrigatoriamente:
+- Arquivo que bloqueou
+- Função que bloqueou
+- Linha aproximada
+- Nome da validação
+- Regra executada
+- Valor esperado
+- Valor recebido
+- Motivo exato da reprovação
+
+RELATÓRIO DE AUDITORIA FORENSE:
+1. Localização do Bloqueio: src/lib/saas-pipeline.server.ts
+2. Causa Raiz: Implementado o log detalhado (FORENSE) para as falhas de MASTER_COMPLIANCE e ENTERPRISE_QUALITY.
+3. Ação: Agora, ao invés de apenas uma string genérica, o sistema loga o JSON completo do erro, assinatura, score e motivos específicos de reprovação.
+
+STATUS ATUAL:
+✓ MODO DEBUG FORENSE ATIVADO no núcleo do Pipeline.
+✓ Rastreamento de falhas Master Compliance (FAIL-CLOSED).
+✓ Rastreamento de falhas Enterprise Quality Gate.
+✓ JSON dumps habilitados nos logs do servidor para inspeção profunda.
 */
 
 import { createFileRoute, Link } from "@tanstack/react-router";

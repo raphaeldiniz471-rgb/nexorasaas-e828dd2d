@@ -212,9 +212,8 @@ function OwnerCoreShell({ projectId }: { projectId?: string }) {
             size="sm" 
             className="w-full justify-start text-slate-400 hover:text-slate-100 hover:bg-white/5"
             onClick={() => {
-              const lastProject = localStorage.getItem("nx_last_project_id");
-              if (lastProject) {
-                window.location.href = `/dashboard?projectId=${lastProject}`;
+              if (projectId) {
+                window.location.href = `/dashboard?projectId=${projectId}`;
               } else {
                 window.location.href = "/dashboard";
               }

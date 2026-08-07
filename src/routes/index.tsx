@@ -1,3 +1,124 @@
+/*
+Execute esta instrucao no projeto: # IMPLEMENTAÇÃO OBRIGATÓRIA — NOVO DASHBOARD DA NEXORA
+
+## ATENÇÃO
+
+O design da imagem de referência NÃO é uma inspiração.
+
+O design da imagem de referência É O MODELO OFICIAL que deve ser seguido.
+
+Implemente o dashboard reproduzindo o layout da referência com fidelidade máxima.
+
+Não altere o conceito visual.
+
+Não crie um layout diferente.
+
+Não tente reinterpretar o design.
+
+Não simplifique componentes.
+
+Não reorganize os elementos por conta própria.
+
+Não substitua o estilo por outro.
+
+O objetivo é que o resultado seja visualmente quase idêntico ao dashboard da imagem, mudando apenas os conteúdos para refletirem os dados reais da conta do usuário.
+
+## FIDELIDADE VISUAL
+
+Siga 100% da estrutura apresentada na imagem:
+
+- Mesma organização dos elementos.
+- Mesma hierarquia visual.
+- Mesmo espaçamento.
+- Mesmo alinhamento.
+- Mesmo tamanho dos cards.
+- Mesmo posicionamento da sidebar.
+- Mesmo posicionamento do header.
+- Mesmo posicionamento da IA.
+- Mesmo posicionamento da raposa.
+- Mesmo tamanho da área principal.
+- Mesmo fluxo de leitura.
+- Mesmo nível de sofisticação.
+
+Não invente novos layouts.
+
+Não mude proporções.
+
+Não troque a disposição dos componentes.
+
+## IDENTIDADE VISUAL
+
+A identidade da Nexora deve permanecer exatamente no padrão aprovado:
+
+- Tema escuro premium.
+- Roxo como cor principal.
+- Preto profundo.
+- Glassmorphism suave.
+- Bordas arredondadas.
+- Glow roxo discreto.
+- Sombras elegantes.
+- Tipografia premium.
+- Aparência de SaaS de nível mundial.
+
+Inspirado em Apple, Linear, Framer, Stripe, OpenAI e Arc Browser.
+
+Nunca utilizar aparência de painel administrativo comum.
+
+## COMPONENTES
+
+Todos os componentes existentes devem continuar funcionando exatamente como hoje.
+
+A alteração é exclusivamente visual.
+
+Toda lógica já existente deve permanecer intacta.
+
+Nenhuma funcionalidade pode ser removida.
+
+Nenhuma funcionalidade pode deixar de funcionar.
+
+## DADOS
+
+Todos os números exibidos devem ser carregados automaticamente do Supabase.
+
+Jamais utilizar dados fictícios.
+
+Jamais utilizar valores fixos.
+
+Cada usuário deve visualizar apenas as informações da própria conta.
+
+O dashboard deve se adaptar automaticamente ao plano, aos créditos, aos projetos, aos sites, aos criativos, ao histórico, às estatísticas e ao uso real daquele usuário.
+
+## RAPOSA DA NEXORA
+
+A raposa roxa é parte central da identidade visual.
+
+Ela deve aparecer exatamente como no design de referência.
+
+Não substituir por outro personagem.
+
+Não remover.
+
+Ela representa a IA da Nexora.
+
+## RESPONSIVIDADE
+
+O mesmo design deve ser adaptado para:
+
+- Desktop
+- Tablet
+- Mobile
+
+Sem alterar a identidade visual.
+
+Sem perder qualidade.
+
+Sem quebrar o layout.
+
+## RESULTADO ESPERADO
+
+Ao finalizar, o usuário deve olhar para o dashboard e reconhecer imediatamente o design da imagem de referência, percebendo que ele foi implementado com fidelidade máxima, enquanto todas as funcionalidades, integrações e dados reais da Nexora continuam funcionando normalmente.
+*/
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/hooks/use-translation";

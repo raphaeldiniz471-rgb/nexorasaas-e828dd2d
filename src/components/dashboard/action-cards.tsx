@@ -1,4 +1,4 @@
-import { Brain, Globe, Palette, Film, Code, ArrowRight } from "lucide-react";
+import { Globe, Brain, Palette, Film, Code } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 
@@ -12,7 +12,7 @@ const ACTIONS = [
 
 export function ActionCards() {
   return (
-    <div className="flex flex-wrap gap-3">
+    <div className="flex flex-wrap gap-4">
       {ACTIONS.map((action, i) => (
         <motion.div
           key={action.id}
@@ -22,12 +22,12 @@ export function ActionCards() {
         >
           <Link
             to={action.to}
-            className="group flex items-center gap-3 px-4 py-2.5 rounded-2xl border border-border/40 bg-card/40 hover:bg-card/60 hover:border-violet-500/40 transition-all active:scale-95"
+            className="group flex items-center gap-4 px-6 py-3.5 rounded-[24px] border border-white/5 bg-[#0f0c1a]/60 backdrop-blur-xl hover:bg-[#1a162d]/80 hover:border-violet-500/40 transition-all active:scale-95 shadow-xl"
           >
-            <div className={`h-8 w-8 rounded-lg grid place-items-center ${action.bg} ${action.color} group-hover:scale-110 transition`}>
-              <action.icon className="h-4 w-4" />
+            <div className={`h-10 w-10 rounded-2xl grid place-items-center ${action.bg} ${action.color} group-hover:scale-110 transition-transform shadow-lg border border-white/5`}>
+              <action.icon className="h-5 w-5" />
             </div>
-            <span className="text-sm font-semibold whitespace-nowrap">{action.label}</span>
+            <span className="text-sm font-bold text-white tracking-tight">{action.label}</span>
           </Link>
         </motion.div>
       ))}

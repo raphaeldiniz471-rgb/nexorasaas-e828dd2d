@@ -132,7 +132,11 @@ export function AppSidebar() {
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild isActive={isActive("/owner-core")}>
-                    <Link to="/owner-core" className="flex items-center gap-2">
+                    <Link 
+                      to="/owner-core" 
+                      search={search.projectId ? { projectId: search.projectId } : undefined}
+                      className="flex items-center gap-2"
+                    >
                       <Crown className="h-4 w-4 text-amber-300" />
                       {!collapsed && <span>🧠 Owner Core</span>}
                     </Link>

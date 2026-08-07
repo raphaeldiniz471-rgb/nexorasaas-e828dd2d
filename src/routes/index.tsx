@@ -1,5 +1,5 @@
 /*
-Execute esta instrucao no projeto: O novo dashboard premium da Nexora foi implementado com sucesso seguindo o layout aprovado, integrando dados reais do Supabase e mantendo todas as funcionalidades existentes.
+Implementação do design da Homepage Nexora premium.
 */
 
 import { createFileRoute, Link } from "@tanstack/react-router";

@@ -114,6 +114,7 @@ function OwnerPanel() {
 }
 
 function OwnerShell() {
+  const navigate = useNavigate();
   const [section, setSection] = useState<SectionKey>("overview");
   return (
     <div className="-m-3 sm:-m-4 md:-m-6 min-h-[calc(100dvh-3.5rem)] bg-[#0a0a0f] text-white">

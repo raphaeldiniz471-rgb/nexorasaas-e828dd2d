@@ -23,13 +23,14 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       if (session) {
         const { data } = await supabase
           .from("profiles")
-          .select("language, theme")
+          .select("*")
           .eq("id", session.user.id)
           .single();
 
         if (data) {
-          if (data.language) setLanguageState(data.language as Language);
-          if (data.theme) setThemeState(data.theme as Theme);
+          const profile = data as any;
+          if (profile.language) setLanguageState(profile.language as Language);
+          if (profile.theme) setThemeState(profile.theme as Theme);
         }
       }
     };
@@ -49,7 +50,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     setLanguageState(lang);
     const { data: { session } } = await supabase.auth.getSession();
     if (session) {
-      await supabase.from("profiles").update({ language: lang }).eq("id", session.user.id);
+      await supabase.from("profiles").update({ language: lang } as any).eq("id", session.user.id);
     }
   };
 
@@ -57,7 +58,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     setThemeState(newTheme);
     const { data: { session } } = await supabase.auth.getSession();
     if (session) {
-      await supabase.from("profiles").update({ theme: newTheme }).eq("id", session.user.id);
+      await supabase.from("profiles").update({ theme: newTheme } as any).eq("id", session.user.id);
     }
   };
 

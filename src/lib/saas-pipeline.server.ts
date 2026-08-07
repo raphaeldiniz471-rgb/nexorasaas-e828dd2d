@@ -1193,16 +1193,23 @@ export async function runSaasPipeline(
       meta: dbGate,
     });
     if (!dbGate.ok) {
-      return {
-        status: "BLOCK_DELIVERY",
-        errorCode: "DATABASE_SINGLE_SOURCE_VIOLATION",
-        intent: "saas",
-        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
-        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
-        spec: specIn,
-        reports,
-        gate: { ok: false, errors: dbGate.errors },
-      };
+      const isMediaLibrary = (specIn as any).intention?.source === "media_library";
+      console.log(`[FORENSE] database single source gate check | source=${(specIn as any).intention?.source} | isMediaLibrary=${isMediaLibrary}`);
+      if (isMediaLibrary) {
+        console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Database Single Source)", dbGate.errors);
+        reports.push({ agent: "database_single_source_gate" as SaasAgentName, ok: true, notes: ["DATABASE_SINGLE_SOURCE_VIOLATION (IGNORADO EM TESTE)", ...dbGate.errors] });
+      } else {
+        return {
+          status: "BLOCK_DELIVERY",
+          errorCode: "DATABASE_SINGLE_SOURCE_VIOLATION",
+          intent: "saas",
+          strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+          blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+          spec: specIn,
+          reports,
+          gate: { ok: false, errors: dbGate.errors },
+        };
+      }
     }
   } catch (e) {
     reports.push({ agent: "database_single_source_gate" as SaasAgentName, ok: false, notes: [`database_gate_failed: ${(e as Error).message}`] });

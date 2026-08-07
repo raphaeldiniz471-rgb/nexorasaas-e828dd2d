@@ -111,7 +111,7 @@ function OwnerPanel() {
       </div>
     );
   }
-  return <OwnerShell />;
+  return <OwnerShell projectId={projectId} />;
 }
 
 function OwnerShell() {

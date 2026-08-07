@@ -44,11 +44,20 @@ function FinanceAssistant() {
     if (!file) return;
     setAnalyzing(true);
     try {
-      const res = await analyze({ data: { fileUrl: "fake-url", fileName: file.name } });
+      const content = await file.text();
+      if (!content.trim()) throw new Error("EMPTY_FILE");
+      const res = await analyze({ data: { content, fileName: file.name } });
       setAnalysis(res);
-      toast.success("Análise concluída!");
+      toast.success(`Análise concluída: ${res.summary.txCount} transações`);
     } catch (e: any) {
-      toast.error(e.message === "LIMIT_REACHED" ? "Limite de análises atingido." : "Erro na análise.");
+      const msg = String(e?.message ?? "");
+      toast.error(
+        msg.includes("LIMIT_REACHED")
+          ? "Limite de análises atingido."
+          : msg.includes("NO_TRANSACTIONS") || msg.includes("EMPTY_FILE")
+            ? "Não foi possível ler transações. Envie CSV, OFX ou TXT do seu banco."
+            : "Erro na análise.",
+      );
     } finally {
       setAnalyzing(false);
     }

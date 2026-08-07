@@ -65,8 +65,8 @@ export const getFinanceHistory = createServerFn({ method: "GET" })
 
 export const analyzeFinanceFile = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
-  .inputValidator((d: { fileUrl: string; fileName: string }) => z.object({
-    fileUrl: z.string(),
+  .inputValidator((d: { content: string; fileName: string }) => z.object({
+    content: z.string().min(1).max(4_000_000),
     fileName: z.string(),
   }).parse(d))
   .handler(async ({ data, context }) => {
@@ -82,105 +82,32 @@ export const analyzeFinanceFile = createServerFn({ method: "POST" })
     if (usageError) throw usageError;
     const currentUsedCount = usage?.used_count ?? 0;
     const currentTotalLimit = usage?.total_limit ?? 1;
+    if (currentUsedCount >= currentTotalLimit) throw new Error("LIMIT_REACHED");
 
-    if (currentUsedCount >= currentTotalLimit) {
-      throw new Error("LIMIT_REACHED");
-    }
+    // 2. Parsear e analisar o arquivo real
+    const { parseStatement, analyzeTransactions } = await import("@/lib/finance-parser.server");
+    const txs = parseStatement(data.content);
+    if (txs.length === 0) throw new Error("NO_TRANSACTIONS");
+    const analyzed = analyzeTransactions(txs);
+    const { period, ...result } = analyzed;
 
-    // 2. Criar registro de análise
-    const { data: analysis, error: createError } = await supabase
-      .from("finance_analyses")
-      .insert({
-        user_id: userId,
-        file_url: data.fileUrl,
-        file_name: data.fileName,
-        status: "processing"
-      })
-      .select()
-      .single();
+    // 3. Detectar banco pelo conteúdo
+    const head = data.content.slice(0, 4000).toLowerCase();
+    const bank =
+      ["nubank", "itau", "itaú", "bradesco", "santander", "banco do brasil", "caixa", "inter", "c6", "picpay", "mercado pago", "sicoob", "sicredi", "btg"]
+        .find((b) => head.includes(b)) ?? null;
 
+    // 4. Persistir análise
+    const { error: createError } = await supabase.from("finance_analyses").insert({
+      user_id: userId,
+      file_url: data.fileName,
+      file_name: data.fileName,
+      status: "completed",
+      analysis_result: JSON.parse(JSON.stringify(result)),
+      bank_name: bank,
+      period,
+    });
     if (createError) throw createError;
-
-    // 3. Simular processamento de IA (Em um cenário real, isso seria uma chamada para um LLM)
-    // Para o MVP, vamos gerar dados simulados baseados em um "extrato" fictício
-    // Em uma iteração futura, integraríamos com um parser de PDF/CSV + GPT-4o
-    
-    await new Promise(resolve => setTimeout(resolve, 3000)); // Simula tempo de análise
-
-    const result: FinanceAnalysisResult = {
-      summary: {
-        totalSpent: 4250.80,
-        totalReceived: 6500.00,
-        balance: 2249.20,
-        txCount: 48,
-        dailyAvg: 141.69,
-        weeklyAvg: 991.85,
-        monthlyAvg: 4250.80
-      },
-      categories: [
-        { name: "Alimentação", value: 1200.50, percentage: 28.2 },
-        { name: "Moradia", value: 1500.00, percentage: 35.3 },
-        { name: "Transporte", value: 450.30, percentage: 10.6 },
-        { name: "Saúde", value: 300.00, percentage: 7.1 },
-        { name: "Lazer", value: 500.00, percentage: 11.8 },
-        { name: "Outros", value: 300.00, percentage: 7.0 }
-      ],
-      establishments: [
-        { name: "iFood", total: 450.00, count: 12, avg: 37.50 },
-        { name: "Uber", total: 320.00, count: 15, avg: 21.33 },
-        { name: "Pão de Açúcar", total: 850.00, count: 4, avg: 212.50 },
-        { name: "Netflix", total: 55.90, count: 1, avg: 55.90 }
-      ],
-      paymentMethods: [
-        { name: "PIX", value: 1500.00, percentage: 35.3 },
-        { name: "Cartão de Crédito", value: 2500.00, percentage: 58.8 },
-        { name: "Boleto", value: 250.80, percentage: 5.9 }
-      ],
-      timeline: [
-        { date: "2026-08-01", amount: 150.00 },
-        { date: "2026-08-05", amount: 1200.00 },
-        { date: "2026-08-10", amount: 45.00 },
-        { date: "2026-08-15", amount: 800.00 },
-        { date: "2026-08-20", amount: 300.00 },
-        { date: "2026-08-25", amount: 150.00 },
-        { date: "2026-08-30", amount: 1605.80 }
-      ],
-      maioresCompras: [
-        { date: "2026-08-05", establishment: "Aluguel", value: 1500.00 },
-        { date: "2026-08-30", establishment: "Apple Store", value: 1200.00 },
-        { date: "2026-08-15", establishment: "Supermercado", value: 450.00 }
-      ],
-      gastosRecorrentes: [
-        { name: "Netflix", value: 55.90, frequency: "Mensal" },
-        { name: "Spotify", value: 21.90, frequency: "Mensal" },
-        { name: "Academia", value: 119.90, frequency: "Mensal" }
-      ],
-      insights: {
-        positives: [
-          "Você economizou 15% a mais que no mês passado.",
-          "Sua reserva de emergência está crescendo de forma constante."
-        ],
-        negatives: [
-          "Seus gastos com Delivery (iFood) representam 10% do seu orçamento.",
-          "Grande parte dos seus gastos estão concentrados no cartão de crédito (58%)."
-        ],
-        suggestions: [
-          "Se reduzir o iFood em 30%, você economiza R$ 135,00 por mês.",
-          "Considere cancelar assinaturas que você não utiliza há mais de 3 meses."
-        ]
-      }
-    };
-
-    // 4. Atualizar análise com resultado e status completed
-    await supabase
-      .from("finance_analyses")
-      .update({
-        status: "completed",
-        analysis_result: result,
-        bank_name: "Nubank", // Extraído ficticiamente
-        period: "Agosto 2026"
-      })
-      .eq("id", analysis.id);
 
     // 5. Incrementar uso
     await supabase
@@ -188,5 +115,5 @@ export const analyzeFinanceFile = createServerFn({ method: "POST" })
       .update({ used_count: currentUsedCount + 1 })
       .eq("user_id", userId);
 
-    return result;
+    return { ...result, period } as FinanceAnalysisResult & { period: string };
   });

@@ -7,11 +7,10 @@ const VALID_CATEGORIES = new Set<string>(["global", ...SUB_BRAINS.map((b) => `br
 
 
 async function ensureOwner(userId: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
-    .from("user_roles").select("role").eq("user_id", userId).eq("role", "owner").maybeSingle();
-  if (!data) throw new Error("OWNER_ONLY");
+  const { assertOwnerAccess } = await import("@/lib/owner-guard.server");
+  await assertOwnerAccess(userId);
 }
+
 
 async function logHistory(actorId: string, event: string, title: string, description?: string, metadata: Record<string, unknown> = {}) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

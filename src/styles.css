@@ -98,6 +98,38 @@
   }
   .bg-grid {
     background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+}
+
+/* Custom Themes */
+:root.theme-white {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(0.985 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.546 0.215 262);
+  --secondary: oklch(0.95 0 0);
+  --muted: oklch(0.95 0 0);
+  --muted-foreground: oklch(0.4 0 0);
+  --border: oklch(0.9 0 0);
+  --input: oklch(0.9 0 0);
+}
+
+:root.theme-blue {
+  --background: oklch(0.15 0.05 250);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.18 0.06 250);
+  --card-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.6 0.15 250);
+  --secondary: oklch(0.2 0.08 250);
+  --border: oklch(1 0 0 / 15%);
+  --input: oklch(1 0 0 / 20%);
+}
       linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
       linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
     background-size: 48px 48px;

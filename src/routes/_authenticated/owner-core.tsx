@@ -117,7 +117,7 @@ function OwnerCorePage() {
       </div>
     );
   }
-  return <OwnerCoreShell />;
+  return <OwnerCoreShell projectId={projectId} />;
 }
 
 function OwnerCoreShell() {

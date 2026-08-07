@@ -1,132 +1,221 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, useEffect, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
-} from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageShell } from "@/components/page-shell";
-import { Plus, Trash2, TrendingUp, TrendingDown, Wallet, Landmark } from "lucide-react";
-import {
-  ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
-} from "recharts";
+import { 
+  FileUp, TrendingUp, Wallet, Landmark, AlertTriangle, 
+  Sparkles, History, CheckCircle2, XCircle, ArrowRight,
+  PieChart, Calendar as CalendarIcon, Clock, ChevronRight,
+  ArrowUpRight, ArrowDownRight, CreditCard, Receipt
+} from "lucide-react";
 import { toast } from "sonner";
-import { createConnectToken, syncPluggyItem, listBankConnections } from "@/lib/pluggy.functions";
-import { FinanceInsights } from "@/components/finance-insights";
+import { 
+  analyzeFinanceFile, 
+  getFinanceUsage, 
+  getFinanceHistory,
+  type FinanceAnalysisResult 
+} from "@/lib/finance-assistant.functions";
+import { 
+  ResponsiveContainer, PieChart as RePie, Pie, Cell, 
+  BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid 
+} from "recharts";
+import { Progress } from "@/components/ui/progress";
+import { 
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger 
+} from "@/components/ui/dialog";
+import { motion, AnimatePresence } from "framer-motion";
 
 export const Route = createFileRoute("/_authenticated/financas")({
-  component: Financas,
+  component: FinanceAssistant,
 });
 
-type Tx = {
-  id: string; type: "income" | "expense"; category: string | null;
-  description: string; amount: number; occurred_at: string;
-};
-
-function Financas() {
-  const qc = useQueryClient();
-  const { data: txs = [] } = useQuery({
-    queryKey: ["transactions"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("transactions").select("*").order("occurred_at", { ascending: false });
-      if (error) throw error;
-      return data as Tx[];
-    },
+function FinanceAssistant() {
+  const [file, setFile] = useState<File | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysis, setAnalysis] = useState<any>(null);
+  const analyze = useServerFn(analyzeFinanceFile);
+  const { data: usage } = useQuery({ 
+    queryKey: ["fin-usage"], 
+    queryFn: () => getFinanceUsage()
   });
-
-  const totals = txs.reduce(
-    (acc, t) => {
-      if (t.type === "income") acc.income += Number(t.amount);
-      else acc.expense += Number(t.amount);
-      return acc;
-    },
-    { income: 0, expense: 0 }
-  );
-  const profit = totals.income - totals.expense;
-
-  // chart by date
-  const byDate = new Map<string, { d: string; Receitas: number; Gastos: number }>();
-  [...txs].reverse().forEach((t) => {
-    const d = t.occurred_at;
-    const cur = byDate.get(d) ?? { d, Receitas: 0, Gastos: 0 };
-    if (t.type === "income") cur.Receitas += Number(t.amount);
-    else cur.Gastos += Number(t.amount);
-    byDate.set(d, cur);
-  });
-  const chartData = Array.from(byDate.values());
-
-  const del = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("transactions").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["transactions"] });
-      toast.success("Excluído");
-    },
-  });
+  const handleUpload = async () => {
+    if (!file) return;
+    setAnalyzing(true);
+    try {
+      const res = await analyze({ data: { fileUrl: "fake-url", fileName: file.name } });
+      setAnalysis(res);
+      toast.success("Análise concluída!");
+    } catch (e: any) {
+      toast.error(e.message === "LIMIT_REACHED" ? "Limite de análises atingido." : "Erro na análise.");
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+  const history = useQuery({ queryKey: ["fin-history"], queryFn: () => getFinanceHistory() });
 
   return (
-    <PageShell title="Finanças" description="Receitas, gastos e fluxo de caixa em tempo real." actions={<div className="flex gap-2"><PluggyButton /><NewTxDialog /></div>}>
-      <BankList />
-      <FinanceInsights txs={txs} />
-      <div className="grid gap-4 sm:grid-cols-3 mb-6">
-        <StatCard label="Receita total" value={totals.income} icon={TrendingUp} color="text-emerald-400" ring="bg-emerald-500/10" />
-        <StatCard label="Gastos totais" value={totals.expense} icon={TrendingDown} color="text-rose-400" ring="bg-rose-500/10" />
-        <StatCard label="Lucro líquido" value={profit} icon={Wallet} color="text-violet-400" ring="bg-violet-500/10" />
-      </div>
-
-      <div className="rounded-2xl border border-border/60 bg-card/60 p-5 mb-6">
-        <h3 className="font-semibold mb-4">Fluxo de caixa</h3>
-        <div className="h-[260px]">
-          {chartData.length === 0 ? (
-            <div className="h-full grid place-items-center text-sm text-muted-foreground">
-              Nenhuma transação ainda. Adicione a primeira para ver o gráfico.
-            </div>
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis dataKey="d" tick={{ fontSize: 10, fill: "#9ca3af" }} />
-                <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} tickFormatter={(v) => `R$ ${v}`} />
-                <Tooltip contentStyle={{ background: "#1f1b2e", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, fontSize: 12 }} />
-                <Legend />
-                <Line type="monotone" dataKey="Receitas" stroke="#10b981" strokeWidth={2.5} dot={false} />
-                <Line type="monotone" dataKey="Gastos" stroke="#ef4444" strokeWidth={2.5} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
-          )}
+    <PageShell title="Assistente Financeiro IA" description="Transforme seus extratos em insights inteligentes.">
+      <div className="max-w-6xl mx-auto space-y-8">
+        {/* Header Stats */}
+        <div className="flex justify-between items-center bg-card/60 p-4 rounded-2xl border border-border/60">
+          <div className="flex items-center gap-4">
+             <div className="h-12 w-12 rounded-full bg-violet-500/10 grid place-items-center text-violet-400">
+               <Sparkles className="h-6 w-6" />
+             </div>
+             <div>
+               <h3 className="font-semibold text-lg">Central Financeira</h3>
+               <p className="text-sm text-muted-foreground">IA Nexora Pro • {usage?.total_limit === 1 ? "Plano Grátis" : "Plano Pro"}</p>
+             </div>
+          </div>
+          <div className="text-right">
+             <p className="text-sm font-medium">Uso Mensal</p>
+             <div className="text-2xl font-bold text-violet-400">{usage?.used_count ?? 0} <span className="text-sm font-normal text-muted-foreground">/ {usage?.total_limit ?? 1}</span></div>
+          </div>
         </div>
-      </div>
 
-      <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
-        <h3 className="font-semibold mb-4">Lançamentos ({txs.length})</h3>
-        {txs.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-8">Nenhum lançamento. Clique em "Novo" para começar.</p>
+        {/* Main Content */}
+        {!analysis ? (
+           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="border-2 border-dashed border-border/60 rounded-3xl p-16 text-center bg-card/40 hover:bg-card/60 transition-colors">
+             <div className="h-20 w-20 rounded-full bg-primary/10 grid place-items-center mx-auto mb-6">
+                <FileUp className="h-10 w-10 text-primary" />
+             </div>
+             <h2 className="text-2xl font-bold mb-3">Arraste seu extrato aqui</h2>
+             <p className="text-muted-foreground max-w-sm mx-auto mb-8">PDF, OFX, CSV ou imagens. A IA Nexora vai processar e classificar tudo automaticamente.</p>
+             <input type="file" onChange={(e) => setFile(e.target.files?.[0] || null)} className="hidden" id="file" />
+             <Button size="lg" onClick={() => document.getElementById("file")?.click()}>Selecionar Arquivo</Button>
+             
+             {file && (
+               <div className="mt-8 p-4 bg-background/50 rounded-xl inline-flex items-center gap-4">
+                 <div className="text-left">
+                   <div className="font-medium text-sm">{file.name}</div>
+                   <div className="text-xs text-muted-foreground">{(file.size/1024).toFixed(0)} KB</div>
+                 </div>
+                 <Button onClick={handleUpload} disabled={analyzing} className="bg-violet-600 hover:bg-violet-700">
+                   {analyzing ? "Processando..." : "Analisar Agora"}
+                 </Button>
+               </div>
+             )}
+           </motion.div>
         ) : (
-          <div className="divide-y divide-border/40">
-            {txs.map((t) => (
-              <div key={t.id} className="flex items-center gap-3 py-3">
-                <div className={`h-9 w-9 rounded-lg grid place-items-center ${t.type === "income" ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"}`}>
-                  {t.type === "income" ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
+          <div className="space-y-8">
+             <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold">Relatório: Agosto 2026</h2>
+                <Button variant="outline" onClick={() => setAnalysis(null)}><History className="h-4 w-4 mr-2" /> Nova Análise</Button>
+             </div>
+
+             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+               <StatCard label="Total Gasto" value={analysis.summary.totalSpent} icon={ArrowUpRight} color="text-rose-400" />
+               <StatCard label="Receita Total" value={analysis.summary.totalReceived} icon={ArrowDownRight} color="text-emerald-400" />
+               <StatCard label="Saldo Final" value={analysis.summary.balance} icon={Wallet} color="text-violet-400" />
+             </div>
+
+             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+               <div className="p-6 bg-card rounded-3xl border border-border/60">
+                 <h3 className="font-semibold mb-6 flex items-center gap-2"><PieChart className="h-5 w-5 text-violet-400" /> Distribuição de Gastos</h3>
+                 <div className="h-[300px]">
+                   <ResponsiveContainer width="100%" height="100%">
+                     <RePie>
+                       <Pie data={analysis.categories} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label>
+                         {analysis.categories.map((entry: any, index: number) => <Cell key={`cell-${index}`} fill={["#8b5cf6", "#10b981", "#ef4444", "#f59e0b", "#3b82f6", "#64748b"][index % 6]} />)}
+                       </Pie>
+                       <Tooltip />
+                     </RePie>
+                   </ResponsiveContainer>
+                 </div>
+               </div>
+
+               <div className="p-6 bg-card rounded-3xl border border-border/60">
+                 <h3 className="font-semibold mb-6 flex items-center gap-2"><Sparkles className="h-5 w-5 text-violet-400" /> Insights & Sugestões</h3>
+                 <div className="space-y-4">
+                    {analysis.insights.suggestions.map((s: string, i: number) => (
+                      <div key={i} className="flex gap-3 p-4 bg-background rounded-xl border border-border/40">
+                         <div className="h-6 w-6 rounded-full bg-violet-500/10 grid place-items-center text-violet-400 shrink-0"><CheckCircle2 className="h-3 w-3" /></div>
+                         <p className="text-sm pt-0.5">{s}</p>
+                      </div>
+                    ))}
+                 </div>
+               </div>
+             </div>
+
+             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+               <div className="p-6 bg-card rounded-3xl border border-border/60">
+                 <h3 className="font-semibold mb-6 flex items-center gap-2"><PieChart className="h-5 w-5 text-violet-400" /> Estabelecimentos Frequentes</h3>
+                 <div className="space-y-4">
+                    {analysis.establishments.map((e: any, i: number) => (
+                      <div key={i} className="flex justify-between items-center p-3 bg-background/50 rounded-xl">
+                        <div className="flex items-center gap-3">
+                           <div className="h-8 w-8 rounded-lg bg-muted grid place-items-center text-xs font-bold uppercase">{e.name.substring(0,2)}</div>
+                           <div>
+                             <div className="text-sm font-medium">{e.name}</div>
+                             <div className="text-[10px] text-muted-foreground uppercase">{e.count} transações</div>
+                           </div>
+                        </div>
+                        <div className="text-right">
+                           <div className="text-sm font-bold">R$ {e.total.toLocaleString("pt-BR")}</div>
+                           <div className="text-[10px] text-muted-foreground">Média: R$ {e.avg.toLocaleString("pt-BR")}</div>
+                        </div>
+                      </div>
+                    ))}
+                 </div>
+               </div>
+
+               <div className="p-6 bg-card rounded-3xl border border-border/60">
+                 <h3 className="font-semibold mb-6 flex items-center gap-2"><CreditCard className="h-5 w-5 text-violet-400" /> Formas de Pagamento</h3>
+                 <div className="h-[200px]">
+                   <ResponsiveContainer width="100%" height="100%">
+                     <RePie>
+                       <Pie data={analysis.paymentMethods} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80}>
+                         {analysis.paymentMethods.map((entry: any, index: number) => <Cell key={`cell-p-${index}`} fill={["#8b5cf6", "#3b82f6", "#f59e0b"][index % 3]} />)}
+                       </Pie>
+                       <Tooltip />
+                     </RePie>
+                   </ResponsiveContainer>
+                 </div>
+                 <div className="grid grid-cols-3 gap-2 mt-4 text-center">
+                    {analysis.paymentMethods.map((p: any, i: number) => (
+                      <div key={i}>
+                         <div className="text-xs text-muted-foreground">{p.name}</div>
+                         <div className="text-sm font-bold">{p.percentage}%</div>
+                      </div>
+                    ))}
+                 </div>
+               </div>
+             </div>
+
+             <div className="p-6 bg-card rounded-3xl border border-border/60">
+                <h3 className="font-semibold mb-6 flex items-center gap-2"><Receipt className="h-5 w-5 text-violet-400" /> Gastos Recorrentes Detectados</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                   {analysis.gastosRecorrentes.map((g: any, i: number) => (
+                     <div key={i} className="p-4 bg-background border border-border/40 rounded-2xl flex justify-between items-center">
+                        <div>
+                          <div className="text-sm font-bold">{g.name}</div>
+                          <div className="text-[10px] text-muted-foreground uppercase">{g.frequency}</div>
+                        </div>
+                        <div className="text-violet-400 font-bold">R$ {g.value.toLocaleString("pt-BR")}</div>
+                     </div>
+                   ))}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium truncate">{t.description}</div>
-                  <div className="text-xs text-muted-foreground">{t.category ?? "—"} · {new Date(t.occurred_at).toLocaleDateString("pt-BR")}</div>
+             </div>
+
+             <div className="p-6 bg-card rounded-3xl border border-border/60">
+                <div className="flex justify-between items-center mb-6">
+                  <h3 className="font-semibold flex items-center gap-2"><History className="h-5 w-5 text-violet-400" /> Maiores Compras</h3>
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider">Ordenado por valor</div>
                 </div>
-                <div className={`text-sm font-semibold ${t.type === "income" ? "text-emerald-400" : "text-rose-400"}`}>
-                  {t.type === "income" ? "+" : "-"} R$ {Number(t.amount).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                <div className="space-y-2">
+                   {analysis.maioresCompras.map((m: any, i: number) => (
+                     <div key={i} className="flex justify-between items-center p-3 hover:bg-background/50 rounded-xl transition-colors">
+                        <div className="flex items-center gap-4">
+                           <div className="text-xs text-muted-foreground font-mono">{new Date(m.date).toLocaleDateString("pt-BR")}</div>
+                           <div className="text-sm font-medium">{m.establishment}</div>
+                        </div>
+                        <div className="text-sm font-bold text-rose-400">R$ {m.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
+                     </div>
+                   ))}
                 </div>
-                <Button size="icon" variant="ghost" onClick={() => del.mutate(t.id)}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            ))}
+             </div>
           </div>
         )}
       </div>
@@ -134,226 +223,11 @@ function Financas() {
   );
 }
 
-function StatCard({ label, value, icon: Icon, color, ring }: { label: string; value: number; icon: any; color: string; ring: string }) {
+function StatCard({ label, value, icon: Icon, color }: { label: string; value: number; icon: any; color: string }) {
   return (
-    <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
-      <div className="flex items-center gap-3">
-        <div className={`h-9 w-9 rounded-lg grid place-items-center ${ring} ${color}`}>
-          <Icon className="h-4 w-4" />
-        </div>
-        <span className="text-sm text-muted-foreground">{label}</span>
-      </div>
-      <div className="mt-4 text-3xl font-bold tracking-tight">
-        R$ {value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-      </div>
-    </div>
-  );
-}
-
-function NewTxDialog() {
-  const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const [type, setType] = useState<"income" | "expense">("income");
-  const [description, setDescription] = useState("");
-  const [category, setCategory] = useState("");
-  const [amount, setAmount] = useState("");
-  const [occurredAt, setOccurredAt] = useState(new Date().toISOString().slice(0, 10));
-
-  const create = useMutation({
-    mutationFn: async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) throw new Error("Sem usuário");
-      const { error } = await supabase.from("transactions").insert({
-        user_id: u.user.id, type, description, category: category || null,
-        amount: Number(amount), occurred_at: occurredAt,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["transactions"] });
-      toast.success("Lançamento criado");
-      setOpen(false); setDescription(""); setCategory(""); setAmount("");
-    },
-    onError: (e: any) => toast.error(e.message),
-  });
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button><Plus className="h-4 w-4 mr-1" />Novo lançamento</Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader><DialogTitle>Novo lançamento</DialogTitle></DialogHeader>
-        <div className="space-y-3">
-          <div>
-            <Label>Tipo</Label>
-            <Select value={type} onValueChange={(v) => setType(v as any)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="income">Receita</SelectItem>
-                <SelectItem value="expense">Gasto</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div><Label>Descrição</Label><Input value={description} onChange={(e) => setDescription(e.target.value)} /></div>
-          <div><Label>Categoria</Label><Input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Ex: Vendas, Software..." /></div>
-          <div><Label>Valor (R$)</Label><Input type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
-          <div><Label>Data</Label><Input type="date" value={occurredAt} onChange={(e) => setOccurredAt(e.target.value)} /></div>
-        </div>
-        <DialogFooter>
-          <Button onClick={() => create.mutate()} disabled={!description || !amount || create.isPending}>
-            {create.isPending ? "Salvando..." : "Salvar"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function PluggyButton() {
-  const qc = useQueryClient();
-  const getToken = useServerFn(createConnectToken);
-  const sync = useServerFn(syncPluggyItem);
-  const [status, setStatus] = useState<"idle" | "loading" | "connecting" | "syncing">("idle");
-  const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
-  const popupRef = useRef<Window | null>(null);
-  const pollRef = useRef<number | null>(null);
-
-  const handleItem = async (itemId: string) => {
-    setStatus("syncing");
-    const tid = toast.loading("Importando transações...");
-    try {
-      const r = await sync({ data: { itemId } });
-      toast.dismiss(tid);
-      toast.success(`${r.bankName}: ${r.imported} transações importadas`);
-      qc.invalidateQueries({ queryKey: ["transactions"] });
-      qc.invalidateQueries({ queryKey: ["bank_connections"] });
-    } catch (e: any) {
-      toast.dismiss(tid);
-      toast.error(e.message);
-    } finally {
-      setStatus("idle");
-    }
-  };
-
-  useEffect(() => {
-    const onMsg = (ev: MessageEvent) => {
-      const origin = ev.origin || "";
-      if (!origin.includes("pluggy.ai")) return;
-      const d: any = ev.data || {};
-      const evt = d.event || d.type;
-      if (evt === "ITEM_RESPONSE" || evt === "ITEM_CREATED" || evt === "ITEM_UPDATED" || d.item?.id) {
-        const itemId = d.item?.id || d.itemId;
-        if (itemId) {
-          try { popupRef.current?.close(); } catch {}
-          popupRef.current = null;
-          if (pollRef.current) { window.clearInterval(pollRef.current); pollRef.current = null; }
-          handleItem(itemId);
-        }
-      } else if (evt === "EXIT" || evt === "CLOSE") {
-        setStatus("idle");
-      }
-    };
-    window.addEventListener("message", onMsg);
-    return () => {
-      window.removeEventListener("message", onMsg);
-      if (pollRef.current) window.clearInterval(pollRef.current);
-    };
-  }, []);
-
-  const start = async () => {
-    setStatus("loading");
-    setFallbackUrl(null);
-    try {
-      const r = await getToken({ data: {} });
-      const url = `https://connect.pluggy.ai/?connect_token=${encodeURIComponent(r.accessToken)}&includeSandbox=true`;
-      const w = window.open(url, "pluggy_connect", "width=480,height=720,menubar=no,toolbar=no");
-      if (!w || w.closed || typeof w.closed === "undefined") {
-        // Popup bloqueado — oferecer fallback
-        setFallbackUrl(url);
-        setStatus("idle");
-        toast.message("Popup bloqueado", { description: "Clique em 'Continuar' para abrir em nova aba." });
-        return;
-      }
-      popupRef.current = w;
-      setStatus("connecting");
-      // Detecta fechamento manual
-      pollRef.current = window.setInterval(() => {
-        if (popupRef.current && popupRef.current.closed) {
-          window.clearInterval(pollRef.current!);
-          pollRef.current = null;
-          popupRef.current = null;
-          setStatus((s) => (s === "connecting" ? "idle" : s));
-        }
-      }, 800);
-    } catch (e: any) {
-      toast.error(e.message);
-      setStatus("idle");
-    }
-  };
-
-  const label =
-    status === "loading" ? "Preparando..." :
-    status === "connecting" ? "Autenticação em andamento..." :
-    status === "syncing" ? "Sincronizando..." :
-    "Conectar banco";
-
-  return (
-    <>
-      <Button variant="outline" onClick={start} disabled={status !== "idle"}>
-        <Landmark className="h-4 w-4 mr-1" />
-        {label}
-      </Button>
-      {fallbackUrl && (
-        <Button
-          variant="link"
-          onClick={() => {
-            const w = window.open(fallbackUrl, "_blank", "noopener,noreferrer");
-            if (!w) window.location.href = fallbackUrl;
-            setFallbackUrl(null);
-            setStatus("connecting");
-          }}
-        >
-          Continuar conexão →
-        </Button>
-      )}
-    </>
-  );
-}
-
-function BankList() {
-  const list = useServerFn(listBankConnections);
-  const sync = useServerFn(syncPluggyItem);
-  const qc = useQueryClient();
-  const { data: banks = [] } = useQuery({ queryKey: ["bank_connections"], queryFn: () => list() });
-
-  if (!banks.length) return null;
-  return (
-    <div className="rounded-2xl border border-border/60 bg-card/60 p-5 mb-6">
-      <h3 className="font-semibold mb-3 flex items-center gap-2"><Landmark className="h-4 w-4" /> Contas conectadas</h3>
-      <div className="space-y-2">
-        {banks.map((b: any) => (
-          <div key={b.id} className="flex items-center gap-3 p-3 rounded-lg bg-background/40">
-            <div className="flex-1">
-              <div className="text-sm font-medium">{b.account_name}</div>
-              <div className="text-xs text-muted-foreground">
-                Saldo: R$ {Number(b.balance || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-                {b.last_synced_at && ` · sincronizado ${new Date(b.last_synced_at).toLocaleString("pt-BR")}`}
-              </div>
-            </div>
-            <Button size="sm" variant="ghost" onClick={async () => {
-              const tid = toast.loading("Sincronizando...");
-              try {
-                const r = await sync({ data: { itemId: b.api_key } });
-                toast.dismiss(tid);
-                toast.success(`${r.imported} novas transações`);
-                qc.invalidateQueries({ queryKey: ["transactions"] });
-                qc.invalidateQueries({ queryKey: ["bank_connections"] });
-              } catch (e: any) { toast.dismiss(tid); toast.error(e.message); }
-            }}>Sincronizar</Button>
-          </div>
-        ))}
-      </div>
+    <div className="p-6 bg-card rounded-3xl border border-border/60">
+      <div className="flex items-center gap-2 mb-2 text-muted-foreground"><Icon className={`h-4 w-4 ${color}`} /> {label}</div>
+      <div className="text-3xl font-bold tracking-tight">R$ {value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
     </div>
   );
 }

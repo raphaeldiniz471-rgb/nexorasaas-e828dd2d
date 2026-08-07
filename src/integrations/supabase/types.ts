@@ -1059,6 +1059,75 @@ export type Database = {
           },
         ]
       }
+      finance_analyses: {
+        Row: {
+          analysis_result: Json | null
+          bank_name: string | null
+          created_at: string | null
+          file_name: string | null
+          file_url: string | null
+          id: string
+          period: string | null
+          raw_data: Json | null
+          status: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          analysis_result?: Json | null
+          bank_name?: string | null
+          created_at?: string | null
+          file_name?: string | null
+          file_url?: string | null
+          id?: string
+          period?: string | null
+          raw_data?: Json | null
+          status?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          analysis_result?: Json | null
+          bank_name?: string | null
+          created_at?: string | null
+          file_name?: string | null
+          file_url?: string | null
+          id?: string
+          period?: string | null
+          raw_data?: Json | null
+          status?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      finance_usage: {
+        Row: {
+          created_at: string | null
+          last_reset_at: string | null
+          total_limit: number | null
+          updated_at: string | null
+          used_count: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          last_reset_at?: string | null
+          total_limit?: number | null
+          updated_at?: string | null
+          used_count?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          last_reset_at?: string | null
+          total_limit?: number | null
+          updated_at?: string | null
+          used_count?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       generated_sites: {
         Row: {
           brand: string | null

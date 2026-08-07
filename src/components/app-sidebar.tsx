@@ -134,7 +134,7 @@ export function AppSidebar() {
                   <SidebarMenuButton asChild isActive={isActive("/owner-core")}>
                     <Link 
                       to="/owner-core" 
-                      search={search.projectId ? { projectId: search.projectId } : undefined}
+                      search={{ projectId: search.projectId || undefined }}
                       className="flex items-center gap-2"
                     >
                       <Crown className="h-4 w-4 text-amber-300" />

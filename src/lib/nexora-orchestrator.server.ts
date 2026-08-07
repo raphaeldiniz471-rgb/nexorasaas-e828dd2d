@@ -203,7 +203,10 @@ function evaluateCompliance(outcome: SaasPipelineOutcome): MasterComplianceCheck
   const roleExpRender = roleExpReports.find((r) => (r.meta as { renderAudit?: unknown } | undefined)?.renderAudit);
   const roleExpBuildOk = roleExpBuild ? roleExpBuild.ok && (roleExpBuild.meta as { audit?: { ok?: boolean } } | undefined)?.audit?.ok !== false : false;
   const renderMeta = roleExpRender?.meta as { renderAudit?: { ok?: boolean; legacy?: boolean } } | undefined;
-  const roleExpRenderOk = roleExpRender ? roleExpRender.ok && renderMeta?.renderAudit?.ok !== false : false;
+  // Projetos sem perfis declarados (legacy) não reprovam: o pipeline segue APPROVED.
+  const roleExpRenderOk = roleExpRender
+    ? renderMeta?.renderAudit?.legacy === true || (roleExpRender.ok && renderMeta?.renderAudit?.ok !== false)
+    : false;
   const roleExpOk = roleExpBuildOk && roleExpRenderOk;
   const dbGate = (spec as { databaseSingleSourceGate?: { ok?: boolean; mode?: string; errors?: string[] } }).databaseSingleSourceGate;
   const dbSingleOk = dbGate ? dbGate.ok !== false : true;

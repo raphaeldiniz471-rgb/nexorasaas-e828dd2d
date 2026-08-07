@@ -68,7 +68,7 @@ function Dashboard() {
     const hasProjectOverride = params.has("projectId");
     
     if (isOwner && !hasProjectOverride) {
-      navigate({ to: "/owner-core", replace: true });
+      navigate({ to: "/owner-core", search: { projectId: undefined }, replace: true });
     }
   }, [isOwner, navigate]);
   const { data: profile } = useQuery({

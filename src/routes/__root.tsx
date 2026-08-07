@@ -147,7 +147,7 @@ function ManifestLink() {
   return (
     <link 
       rel="manifest" 
-      href={isOwner ? "/owner-manifest.json" : "/site.webmanifest"} 
+      href={isOwner ? "/owner-manifest.webmanifest" : "/manifest.webmanifest"} 
       id="pwa-manifest"
     />
   );

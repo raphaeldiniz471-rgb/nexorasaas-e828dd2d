@@ -361,12 +361,17 @@ function Landing() {
                 Infraestrutura para negócios digitais. Modelagem, banco, APIs e deploy.
               </p>
             </div>
-            {["Recursos", "Legal", "Suporte"].map((g) => (
-              <div key={g}>
-                <h4 className="text-xs font-semibold uppercase tracking-wider">{g}</h4>
+            {[
+              { group: "Plataforma", links: [{ label: "Recursos", href: "#recursos" }, { label: "Módulos", href: "#modulos" }] },
+              { group: "Conta", links: [{ label: "Entrar", href: "/auth" }, { label: "Criar conta", href: "/auth" }] },
+              { group: "Suporte", links: [{ label: "Preços", href: "#precos" }, { label: "Segurança", href: "#seguranca" }] },
+            ].map((g) => (
+              <div key={g.group}>
+                <h4 className="text-xs font-semibold uppercase tracking-wider">{g.group}</h4>
                 <ul className="mt-4 space-y-2 text-xs text-muted-foreground">
-                  <li><a href="#" className="hover:text-foreground">Link Exemplo</a></li>
-                  <li><a href="#" className="hover:text-foreground">Link Exemplo</a></li>
+                  {g.links.map((l) => (
+                    <li key={l.label}><a href={l.href} className="hover:text-foreground">{l.label}</a></li>
+                  ))}
                 </ul>
               </div>
             ))}

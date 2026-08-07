@@ -1,21 +1,49 @@
 /*
-Execute esta instrucao no projeto: IMPLEMENTAÇÃO TEMPORÁRIA — DESATIVAR O PIPELINE_BLOCK_DELIVERY APENAS PARA "ADICIONAR AO PROJETO"
+Execute esta instrucao no projeto: AUDITORIA DE VALIDAÇÃO REAL — BIBLIOTECA DE MÍDIA
 
-Objetivo:
-Permitir que a funcionalidade "Adicionar ao Projeto" da Biblioteca de Mídia funcione durante os testes, sem que o Delivery Pipeline bloqueie a criação da nova seção.
+A implementação informa que a exceção temporária para a Biblioteca de Mídia está ativa e que as seções agora podem ser criadas sem bloqueio do Delivery Pipeline.
 
-RELATÓRIO DE IMPLEMENTAÇÃO:
-1. Escopo Restrito: A exceção de bloqueio foi implementada em `src/lib/saas-pipeline.server.ts` e afeta apenas transações com `intention.source === "media_library"`.
-2. Pipeline Preservado: O pipeline de criação de projetos, publicação e validações globais permanece 100% ativo e bloqueante para todos os outros fluxos.
-3. Observabilidade: Falhas de conformidade (Master Compliance) e qualidade (Enterprise Quality) continuam sendo auditadas e logadas no console em modo [FORENSE], mas não interrompem o fluxo da Biblioteca de Mídia neste modo de teste.
-4. Materialização Garantida: A seção é materializada fisicamente no banco de dados e refletida no Editor/Preview após passar pelo pipeline Nexora em modo permissivo.
+Não quero validar apenas pelo código.
 
-STATUS:
-✓ EXCEÇÃO TEMPORÁRIA ATIVADA (Origem: Biblioteca de Mídia).
-✓ Bloqueio ignorado em falhas de Master Compliance.
-✓ Bloqueio ignorado em falhas de Enterprise Quality.
-✓ Bloqueio ignorado em falhas de Frontend Validation.
-✓ Logs forenses preservados para auditoria técnica.
+Quero validar pelo comportamento real da aplicação.
+
+Executar uma auditoria prática.
+
+Para cada teste, abrir um projeto real e realizar exatamente este fluxo:
+
+1. Abrir um projeto.
+2. Ir para a aba Mídia.
+3. Escolher uma imagem.
+4. Clicar em "Adicionar ao Projeto".
+
+Após isso verificar obrigatoriamente:
+
+✓ A nova seção foi realmente criada.
+✓ A seção existe no JSON do projeto.
+✓ A seção foi salva no banco.
+✓ A seção aparece na árvore de componentes.
+✓ A seção aparece na lista de seções.
+✓ A seção aparece no Editor.
+✓ A seção aparece no Preview.
+✓ A imagem escolhida foi inserida corretamente.
+✓ Os textos foram gerados.
+✓ O usuário consegue editar todos os campos.
+✓ Após atualizar a página a seção continua existindo.
+✓ Após publicar o projeto a seção continua existindo.
+
+Executar esse teste em pelo menos 10 projetos de nichos diferentes.
+
+Caso qualquer etapa falhe:
+- interromper a auditoria;
+- identificar exatamente em qual etapa ocorreu a falha;
+- informar arquivo responsável;
+- informar função responsável;
+- informar a causa raiz;
+- corrigir imediatamente;
+- repetir todos os testes.
+
+Não considerar a implementação concluída apenas porque não há erros no console.
+Ela só poderá ser considerada concluída quando o comportamento real da aplicação corresponder exatamente ao esperado em todos os testes.
 */
 
 import { createFileRoute, Link } from "@tanstack/react-router";

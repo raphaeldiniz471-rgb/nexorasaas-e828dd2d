@@ -1841,7 +1841,8 @@ Signature: ${qualityManifest.signature}`;
     const bp2 = (spec as { blueprint?: { pages?: Array<{ slug?: string; sections?: unknown[] }> } }).blueprint;
     const landing = bp2?.pages?.find((p) => (p.slug ?? "") === "" || p.slug === "home");
     const sections = (landing?.sections ?? []) as Array<{ kind: string; title?: string; props?: Record<string, unknown> }>;
-    const presentation = auditSaaSPresentationPage(sections, { nicheSlug: saasNiche?.slug ?? null });
+    const { auditSaaSPresentationPage: auditFn } = await import("./project-saas-presentation-page-auditor");
+    const presentation = auditFn(sections, { nicheSlug: (saasNiche as any)?.slug ?? null });
     reports.push({
       agent: "quality_gate",
       ok: presentation.ok,
@@ -1877,13 +1878,13 @@ Signature: ${qualityManifest.signature}`;
   }
 
   // Auditoria de Originalidade — compara com projetos anteriores do mesmo nicho.
-  if (architecture) {
+  if (architecture && architecture.niche) {
     try {
       const originality = await runOriginalityAudit({
         admin: null, // saas-pipeline não recebe admin client; auditoria roda sem par externo (retorna ran=false)
         projectId: String((specIn.projectId as string | undefined) ?? "unknown"),
         niche: architecture.niche,
-        architecture,
+        architecture: architecture as any,
       });
       reports.push({
         agent: "originality",

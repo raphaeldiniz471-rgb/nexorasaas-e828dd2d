@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -50,27 +50,9 @@ function brl(v: number) {
 }
 
 function Dashboard() {
-  const navigate = useNavigate();
-  const { data: isOwner } = useQuery({
-    queryKey: ["is-owner-redirect"],
-    queryFn: async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return false;
-      if ((u.user.email ?? "").toLowerCase() === "raphaeldiniz471@gmail.com") return true;
-      const { data } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id).eq("role", "owner").maybeSingle();
-      return !!data;
-    },
-    staleTime: 60_000,
-  });
-  useEffect(() => {
-    // Apenas redireciona se não estivermos vindo do Owner Panel com um projeto específico
-    const params = new URLSearchParams(window.location.search);
-    const hasProjectOverride = params.has("projectId");
-    
-    if (isOwner && !hasProjectOverride) {
-      navigate({ to: "/owner-core", search: { projectId: undefined }, replace: true });
-    }
-  }, [isOwner, navigate]);
+  // Dashboard único para todos (inclusive o dono). O Owner Core é acessado
+  // apenas pelo menu lateral — sem redirecionamento automático.
+
   const { data: profile } = useQuery({
     queryKey: ["profile-greeting"],
     queryFn: async () => {

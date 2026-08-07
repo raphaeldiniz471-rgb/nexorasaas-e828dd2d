@@ -1658,6 +1658,7 @@ Prompt: ${prompt.slice(0, 100)}...`;
         });
         const intentionSource = (spec as any).intention?.source;
         const isMediaLibrary = intentionSource === "media_library";
+        console.log(`[FORENSE] master-compliance gate check | source=${intentionSource} | isMediaLibrary=${isMediaLibrary}`);
         if (isMediaLibrary) {
           console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Compliance Audit)", forensicDetail);
           reports.push({ 

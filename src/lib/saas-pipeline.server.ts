@@ -1812,6 +1812,21 @@ Signature: ${qualityManifest.signature}`;
   // [DEBUG FORENSE] Resultado final do pipeline
   console.log(`[FORENSE] Finalizando runSaasPipeline | status=${gate.ok ? "APPROVED" : "BLOCK_DELIVERY"} | source=${(spec as any).intention?.source}`);
 
+  // Dispara auditorias informativas em background (não bloqueantes para a materialização imediata)
+  // Nota: como estamos em um Cloudflare Worker, idealmente isso seria uma Promise que não impede o return.
+  runPostPipelineAudits(
+    specIn,
+    spec,
+    reports,
+    architecture,
+    saasNiche,
+    knowledge,
+    businessRuntimeManifest,
+    frontendManifest,
+    strategy,
+    blueprint
+  ).catch(e => console.warn("[saas-pipeline] post-pipeline audits falhou:", e));
+
   if (!gate.ok) {
     return {
       status: "BLOCK_DELIVERY",
@@ -1905,9 +1920,24 @@ Signature: ${qualityManifest.signature}`;
   }
 
   return pipelineResult;
+}
 
+// ────────────────────────────────────────────────────────────────────────
+// SAAS SIMULATION ENGINE + AUTONOMOUS QA
+// ────────────────────────────────────────────────────────────────────────
+async function runPostPipelineAudits(
+  specIn: Record<string, unknown>,
+  spec: Record<string, unknown>,
+  reports: SaasAgentReport[],
+  architecture: ProjectArchitecture | null,
+  saasNiche: any,
+  knowledge: any,
+  businessRuntimeManifest: any,
+  frontendManifest: any,
+  strategy: SaasStrategy,
+  blueprint: SaasProductBlueprint
+): Promise<void> {
   // SAAS_PRESENTATION_PAGE_QUALITY — auditoria informativa da landing.
-  // NÃO bloqueia entrega; apenas anexa relatório para observabilidade.
   try {
     const bp2 = (spec as { blueprint?: { pages?: Array<{ slug?: string; sections?: unknown[] }> } }).blueprint;
     const landing = bp2?.pages?.find((p) => (p.slug ?? "") === "" || p.slug === "home");
@@ -1926,8 +1956,7 @@ Signature: ${qualityManifest.signature}`;
     console.warn("[saas-pipeline] presentation audit falhou:", (e as Error).message);
   }
 
-  // Business Logic Layer — anexa definições dinâmicas (entidades, campos,
-  // relações, automações e KPIs) inferidas do NichePack. Não bloqueia.
+  // Business Logic Layer
   try {
     const defs = inferEntityDefs({
       entities: knowledge.suggestedEntities,
@@ -1948,14 +1977,15 @@ Signature: ${qualityManifest.signature}`;
     console.warn("[saas-pipeline] business-logic falhou:", (e as Error).message);
   }
 
-  // Auditoria de Originalidade — compara com projetos anteriores do mesmo nicho.
-  if (architecture && architecture.niche) {
+  // Originality Audit
+  const arch = (specIn as any).architecture || architecture;
+  if (arch && arch.niche) {
     try {
       const originality = await runOriginalityAudit({
-        admin: null, // saas-pipeline não recebe admin client; auditoria roda sem par externo (retorna ran=false)
+        admin: null,
         projectId: String((specIn.projectId as string | undefined) ?? "unknown"),
-        niche: architecture.niche,
-        architecture: architecture as any,
+        niche: arch.niche,
+        architecture: arch as any,
       });
       reports.push({
         agent: "originality",
@@ -1973,8 +2003,7 @@ Signature: ${qualityManifest.signature}`;
     }
   }
 
-
-  // C5.8 — Deployment Readiness Gate (estático: schema, RLS, runtime, dashboard, fluxo).
+  // Deployment Readiness Gate
   try {
     const { auditDeploymentReadinessStatic } = await import("./saas-deployment-readiness-gate.server");
     const dep = auditDeploymentReadinessStatic(specIn);
@@ -1989,9 +2018,54 @@ Signature: ${qualityManifest.signature}`;
     reports.push({ agent: "saas_deployment_readiness" as SaasAgentName, ok: false, notes: [`saas_deployment_readiness_failed: ${(e as Error).message}`] });
   }
 
-  // C6.7 — Production Runtime Authority Gate (release imutável, domínio, sandbox, backup).
+  // Production Runtime Authority
   try {
     const { auditProductionRuntimeAuthorityStatic } = await import("./production-runtime-authority-gate.server");
+    const pra = auditProductionRuntimeAuthorityStatic();
+    (specIn as { productionRuntimeAuthority?: unknown }).productionRuntimeAuthority = pra;
+    reports.push({
+      agent: "production_runtime_authority" as SaasAgentName,
+      ok: pra.ok,
+      notes: [`answers=${JSON.stringify(pra.answers)}`, ...pra.findings.slice(0, 6).map((f) => `${f.code}: ${f.detail}`)],
+      meta: pra,
+    });
+  } catch (e) {
+    reports.push({ agent: "production_runtime_authority" as SaasAgentName, ok: false, notes: [`production_runtime_authority_failed: ${(e as Error).message}`] });
+  }
+
+  // Autonomous QA
+  if (businessRuntimeManifest) {
+    try {
+      const simulation = buildSimulationManifest(businessRuntimeManifest, {
+        schema: ((specIn as { schema?: unknown }).schema as never) ?? null,
+        frontend: frontendManifest,
+      });
+      const simAudit = auditSaaSSimulation(simulation);
+      const qa = runAutonomousQA(simulation);
+      (specIn as { simulation?: unknown }).simulation = simulation;
+      (specIn as { simulationAudit?: unknown }).simulationAudit = simAudit;
+      (specIn as { autonomousQA?: unknown }).autonomousQA = qa;
+      reports.push({
+        agent: "saas_simulation" as SaasAgentName,
+        ok: simAudit.ok,
+        notes: [
+          `personas=${(simulation?.simulatedUsers ?? []).map((u) => u.role).join(",") || "-"}`,
+          `jornadas=${simulation?.userJourneys.length ?? 0} testes=${simulation?.coverage.tests ?? 0} aprovados=${simulation?.coverage.passed ?? 0}`,
+          ...simAudit.errors.slice(0, 6),
+        ],
+        meta: { audit: simAudit, simulation } as unknown as Record<string, unknown>,
+      });
+      reports.push({
+        agent: "autonomous_qa" as SaasAgentName,
+        ok: qa.finalDecision === "APPROVED",
+        notes: [`decisão=${qa.finalDecision} passados=${qa.passedTests}/${qa.totalTests}`],
+        meta: { qa } as unknown as Record<string, unknown>,
+      });
+    } catch (e) {
+      reports.push({ agent: "saas_simulation" as SaasAgentName, ok: false, notes: [`saas_simulation_failed: ${(e as Error).message}`] });
+    }
+  }
+}
     const pra = auditProductionRuntimeAuthorityStatic();
     (specIn as { productionRuntimeAuthority?: unknown }).productionRuntimeAuthority = pra;
     reports.push({

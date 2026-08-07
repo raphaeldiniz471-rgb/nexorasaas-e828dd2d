@@ -392,9 +392,13 @@ export async function runSaasPipeline(
   reports.push({ agent: "orchestrator", ok: true, notes: ["prompt recebido"] });
   reports.push({ agent: "classifier", ok: true, notes: ["intent=saas"] });
 
+  // [DEBUG FORENSE] Registro de entrada no Pipeline
+  const specIn = (initialSpec ?? {}) as Record<string, unknown>;
+  const intentionSource = (specIn.intention as any)?.source || "unknown";
+  console.log(`[FORENSE] Entrando no runSaasPipeline | source=${intentionSource} | project=${specIn.projectId}`);
+
   // FONTE DA VERDADE: Documento Mestre já persistido e injetado em spec.masterDocument.
   // A partir daqui, nicho/nome vêm do MD quando disponível; prompt é apenas registro.
-  const specIn = (initialSpec ?? {}) as Record<string, unknown>;
   const md = extractMasterDocument(specIn);
   const mdNiche = md ? getMdNiche(md) : "";
   const mdName = md ? getMdName(md) : "";

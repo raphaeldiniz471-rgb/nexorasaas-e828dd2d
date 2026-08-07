@@ -17,23 +17,23 @@ import { GlobalSettingsButton } from "@/components/global-settings-button";
 import { useTranslation } from "@/hooks/use-translation";
 
 const items = [
-  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Finanças", url: "/financas", icon: Wallet },
-  { title: "Central de Pagamentos", url: "/pagamentos", icon: CreditCard },
-  { title: "Agendamentos", url: "/agendamentos", icon: Calendar },
-  { title: "Mensagens", url: "/mensagens", icon: MessageSquare },
-  { title: "Criador IA", url: "/ai-builder", icon: Rocket },
-  { title: "Criativos IA", url: "/criativos", icon: Film },
-  { title: "Assistente Nexora", url: "/assistente", icon: Bot },
-  { title: "Cursos", url: "/cursos", icon: GraduationCap },
+  { title: t("sidebar.dashboard") || "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+  { title: t("sidebar.finance"), url: "/financas", icon: Wallet },
+  { title: t("sidebar.payments"), url: "/pagamentos", icon: CreditCard },
+  { title: t("sidebar.appointments"), url: "/agendamentos", icon: Calendar },
+  { title: t("sidebar.messages"), url: "/mensagens", icon: MessageSquare },
+  { title: t("sidebar.ai_builder"), url: "/ai-builder", icon: Rocket },
+  { title: t("sidebar.creatives"), url: "/criativos", icon: Film },
+  { title: t("sidebar.assistant"), url: "/assistente", icon: Bot },
+  { title: t("sidebar.courses"), url: "/cursos", icon: GraduationCap },
 ] as const;
 
 
 const bottomItems = [
-  { title: "Créditos Nexora", url: "/creditos", icon: Zap },
-  { title: "Planos", url: "/planos", icon: Sparkles },
-  { title: "Perfil", url: "/perfil", icon: User },
-  { title: "Configurações", url: "/configuracoes", icon: Settings },
+  { title: t("sidebar.credits"), url: "/creditos", icon: Zap },
+  { title: t("sidebar.plans"), url: "/planos", icon: Sparkles },
+  { title: t("sidebar.profile"), url: "/perfil", icon: User },
+  { title: t("settings.title"), url: "/configuracoes", icon: Settings },
 ] as const;
 
 export function AppSidebar() {

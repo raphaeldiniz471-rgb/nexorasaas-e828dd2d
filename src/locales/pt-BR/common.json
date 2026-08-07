@@ -1,5 +1,28 @@
 {
-  "dashboard": { "title": "Dashboard" },
-  "finances": { "title": "Finanças" },
-  "settings": { "title": "Configurações", "language": "Idioma", "theme": "Tema" }
+  "settings": {
+    "title": "Configurações",
+    "language": "Idioma",
+    "theme": "Tema",
+    "themes": {
+      "white": "Branco",
+      "black": "Preto",
+      "blue": "Azul"
+    }
+  },
+  "dashboard": { "title": "Painel de Controle" },
+  "sidebar": {
+    "platform": "Plataforma",
+    "finance": "Finanças",
+    "payments": "Pagamentos",
+    "appointments": "Agendamentos",
+    "messages": "Mensagens",
+    "ai_builder": "Criador IA",
+    "creatives": "Criativos IA",
+    "assistant": "Assistente Nexora",
+    "courses": "Cursos",
+    "credits": "Créditos",
+    "plans": "Planos",
+    "profile": "Perfil",
+    "logout": "Sair"
+  }
 }

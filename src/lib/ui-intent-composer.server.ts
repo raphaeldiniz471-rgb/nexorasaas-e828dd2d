@@ -11,6 +11,8 @@
 export type UiEvidence = { field: string; value: string };
 
 export type ProjectIntent = {
+  language?: string;
+  theme?: string;
   /** ORIGINAL_USER_PROMPT — prompt integral do usuário. */
   sourcePrompt: string;
   name: string;

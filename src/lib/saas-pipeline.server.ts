@@ -1655,9 +1655,10 @@ Prompt: ${prompt.slice(0, 100)}...`;
           ok: false, 
           notes: [`MASTER_COMPLIANCE_FAILED: ${audit.reason}`, forensicDetail] 
         });
-        const isMediaLibrary = (spec as any).intention?.source === "media_library";
+        const intentionSource = (spec as any).intention?.source;
+        const isMediaLibrary = intentionSource === "media_library";
         if (isMediaLibrary) {
-          console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste)", forensicDetail);
+          console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Compliance Audit)", forensicDetail);
           reports.push({ 
             agent: "quality_gate", 
             ok: true, 
@@ -1810,7 +1811,7 @@ Signature: ${qualityManifest.signature}`;
   });
 
   // [DEBUG FORENSE] Resultado final do pipeline
-  console.log(`[FORENSE] Finalizando runSaasPipeline | status=${gate.ok ? "APPROVED" : "BLOCK_DELIVERY"} | source=${(spec as any).intention?.source}`);
+  console.log(`[FORENSE] Finalizando runSaasPipeline | status=${gate.ok ? "APPROVED" : "BLOCK_DELIVERY"} | source=${(spec as any).intention?.source} | projectId=${(spec as any).projectId}`);
 
   // Dispara auditorias informativas em background (não bloqueantes para a materialização imediata)
   // Nota: como estamos em um Cloudflare Worker, idealmente isso seria uma Promise que não impede o return.

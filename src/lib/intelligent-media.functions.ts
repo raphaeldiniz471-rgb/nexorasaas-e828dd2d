@@ -309,7 +309,7 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       system_type: specRow.system_type || "saas",
       manifest,
       version: (specRow.version || 0) + 1,
-      intention: { source: "media_library", action: "add_section", imageUrl: data.imageUrl } as any
+      intention: { source: "media_library", action: "add_section", imageUrl: data.imageUrl, projectId: data.projectId } as any
     }).select("id, version").single();
 
     if (finalErr) throw new Error(`PERSISTENCE_FAILED: ${finalErr.message}`);

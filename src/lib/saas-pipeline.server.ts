@@ -1825,15 +1825,86 @@ Signature: ${qualityManifest.signature}`;
     };
   }
 
-  return {
-    status: "APPROVED",
-    intent: "saas",
+  // [DEBUG FORENSE] Retorno final do pipeline movido para após as auditorias informativas
+  const pipelineResult = {
+    status: gate.ok ? ("APPROVED" as const) : ("BLOCK_DELIVERY" as const),
+    intent: "saas" as const,
     strategy,
     blueprint,
     spec,
     reports,
     gate,
   };
+
+  // SAAS_PRESENTATION_PAGE_QUALITY — auditoria informativa da landing.
+  // NÃO bloqueia entrega; apenas anexa relatório para observabilidade.
+  try {
+    const bp2 = (spec as { blueprint?: { pages?: Array<{ slug?: string; sections?: unknown[] }> } }).blueprint;
+    const landing = bp2?.pages?.find((p) => (p.slug ?? "") === "" || p.slug === "home");
+    const sections = (landing?.sections ?? []) as Array<{ kind: string; title?: string; props?: Record<string, unknown> }>;
+    const { auditSaaSPresentationPage: auditFn } = await import("./project-saas-presentation-page-auditor");
+    const presentation = auditFn(sections, { nicheSlug: (saasNiche as any)?.slug ?? null });
+    reports.push({
+      agent: "quality_gate",
+      ok: presentation.ok,
+      notes: presentation.ok
+        ? [`SAAS_PRESENTATION_PAGE_QUALITY=PASS (${presentation.imageCount} imagens)`]
+        : [`SAAS_PRESENTATION_PAGE_QUALITY=NEEDS_IMPROVEMENT`, ...presentation.errors],
+      meta: { presentation },
+    });
+  } catch (e) {
+    console.warn("[saas-pipeline] presentation audit falhou:", (e as Error).message);
+  }
+
+  // Business Logic Layer — anexa definições dinâmicas (entidades, campos,
+  // relações, automações e KPIs) inferidas do NichePack. Não bloqueia.
+  try {
+    const defs = inferEntityDefs({
+      entities: knowledge.suggestedEntities,
+      modules: knowledge.suggestedModules,
+      kpis: knowledge.suggestedKpis,
+    });
+    const summary = summarizeBusinessLogic(defs);
+    (spec as { businessLogic?: unknown }).businessLogic = { defs, summary };
+    reports.push({
+      agent: "product_blueprint",
+      ok: defs.length > 0,
+      notes: defs.length
+        ? [`BUSINESS_LOGIC=READY (${summary.entityCount} entidades, ${summary.automationCount} automações, ${summary.kpiCount} KPIs${summary.hasImageGen ? ", +imagem IA" : ""})`]
+        : ["BUSINESS_LOGIC=EMPTY (nicho sem entidades no NichePack)"],
+      meta: { summary },
+    });
+  } catch (e) {
+    console.warn("[saas-pipeline] business-logic falhou:", (e as Error).message);
+  }
+
+  // Auditoria de Originalidade — compara com projetos anteriores do mesmo nicho.
+  const arch = (specIn as any).architecture || architecture;
+  if (arch && arch.niche) {
+    try {
+      const originality = await runOriginalityAudit({
+        admin: null, // saas-pipeline não recebe admin client; auditoria roda sem par externo (retorna ran=false)
+        projectId: String((specIn.projectId as string | undefined) ?? "unknown"),
+        niche: arch.niche,
+        architecture: arch as any,
+      });
+      reports.push({
+        agent: "originality",
+        ok: originality.rebuildTargets.length === 0,
+        notes: originality.ran
+          ? [
+              `ORIGINALITY=${originality.rebuildTargets.length === 0 ? "OK" : "REBUILD_REQUIRED"} (maxSim=${originality.maxSimilarity}, peers=${originality.comparedWith})`,
+              ...(originality.rebuildTargets.length ? [`rebuild: ${originality.rebuildTargets.join(", ")}`] : []),
+            ]
+          : [`ORIGINALITY=SKIP (${originality.reason})`],
+        meta: { originality },
+      });
+    } catch (e) {
+      reports.push({ agent: "originality", ok: true, notes: [`originality_failed: ${(e as Error).message}`] });
+    }
+  }
+
+  return pipelineResult;
 
   // SAAS_PRESENTATION_PAGE_QUALITY — auditoria informativa da landing.
   // NÃO bloqueia entrega; apenas anexa relatório para observabilidade.

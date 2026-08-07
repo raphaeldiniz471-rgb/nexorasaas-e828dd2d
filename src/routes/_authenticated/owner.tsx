@@ -120,9 +120,18 @@ function OwnerShell() {
     <div className="-m-3 sm:-m-4 md:-m-6 min-h-[calc(100dvh-3.5rem)] bg-[#0a0a0f] text-white">
       <div className="flex min-h-[calc(100dvh-3.5rem)]">
         <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-white/5 bg-[#0d0d14]">
-          <div className="px-5 pt-6 pb-4 flex items-center gap-2">
-            <Crown className="h-5 w-5 text-amber-400" />
-            <div className="text-sm font-semibold tracking-wide">Painel do Proprietário</div>
+          <div className="px-5 pt-6 pb-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Crown className="h-5 w-5 text-amber-400" />
+              <div className="text-sm font-semibold tracking-wide">Nexora Owner</div>
+            </div>
+            <button 
+              onClick={() => navigate({ to: "/" })}
+              className="p-1.5 rounded-md hover:bg-white/5 text-white/40 hover:text-white transition-colors"
+              title="Voltar para o SaaS"
+            >
+              <Rocket className="h-4 w-4" />
+            </button>
           </div>
           <nav className="px-2 py-2 space-y-0.5">
             {NAV.map((n) => {

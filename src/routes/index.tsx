@@ -1,61 +1,108 @@
 /*
-Execute esta instrucao no projeto: 🚨 CORREÇÃO DE NAVEGAÇÃO — BOTÃO "VOLTAR PARA O SAAS"
+Execute esta instrucao no projeto: 🚨 AUDITORIA FORENSE — BOTÃO "VOLTAR PARA O SAAS" NÃO ABRE O DASHBOARD DO PROJETO
 
-Existe um problema de navegação.
+Problema:
 
-Quando estou no Painel do Dono (Owner/Admin Panel) e clico em **"Voltar para o SaaS"**, o sistema NÃO retorna para a interface principal do SaaS utilizada pelos usuários comuns.
+Ao clicar em "Voltar para o SaaS", o sistema NÃO retorna para o Dashboard principal do projeto.
 
-OBJETIVO
+O comportamento esperado é:
 
-Corrigir definitivamente esse fluxo de navegação.
+Painel do Dono
+↓
+Clicar em "Voltar para o SaaS"
+↓
+Abrir o Dashboard principal do projeto atual (a mesma interface utilizada pelos usuários comuns).
 
-REQUISITOS
+Não quero que abra:
 
-1. O botão "Voltar para o SaaS" deve sempre redirecionar para a interface principal do SaaS do projeto atual.
+- Painel Administrativo
+- Owner Panel
+- Área de gerenciamento
+- Página inicial da plataforma
+- Lista de projetos
+- Página vazia
+- Rota inexistente
 
-2. Não deve permanecer em nenhuma rota administrativa.
+Quero que abra exatamente o Dashboard do projeto atualmente aberto.
 
-3. Não deve abrir Dashboard Admin, Owner Panel ou qualquer tela de administração.
+==================================================
 
-4. O usuário deve visualizar exatamente a mesma interface que um usuário comum teria ao acessar o SaaS.
+AUDITORIA
 
-5. Preservar:
-- projeto atual;
-- sessão;
-- autenticação;
-- permissões;
-- estado da aplicação.
+Identificar:
 
-6. Identificar qual rota está sendo utilizada atualmente pelo botão.
+1. Qual rota o botão está utilizando atualmente.
 
-7. Corrigir caso esteja apontando para:
-- rota incorreta;
-- rota administrativa;
-- projeto inexistente;
-- ID incorreto;
-- slug incorreto.
+2. Qual rota deveria utilizar.
 
-8. Validar os seguintes cenários:
+3. De onde o botão obtém:
+   - projectId
+   - slug
+   - workspaceId
+   - tenantId
 
-✓ Dono → Voltar para SaaS.
-✓ Admin → Voltar para SaaS.
-✓ Usuário comum.
-✓ Projeto publicado.
-✓ Projeto em edição.
+4. Verificar se esses dados estão sendo perdidos ao sair do Painel do Dono.
 
-Em todos os casos, o destino deve ser a interface pública/operacional do SaaS correspondente ao projeto.
+5. Confirmar se existe mais de um Dashboard:
+   - Dashboard Admin
+   - Dashboard SaaS
+   - Dashboard Público
 
-9. Remover qualquer fallback que redirecione para páginas administrativas.
+6. Identificar qual deles está sendo aberto.
+
+==================================================
+
+CORREÇÃO
+
+O botão deve:
+
+- recuperar o projeto atualmente aberto;
+- recuperar seu projectId;
+- recuperar sua rota oficial;
+- navegar diretamente para o Dashboard do projeto.
+
+Nunca utilizar:
+
+- rota fixa;
+- fallback;
+- página inicial;
+- dashboard administrativo.
+
+==================================================
+
+TESTES
+
+Executar:
+
+Projeto A
+→ Owner Panel
+→ Voltar para SaaS
+→ Deve abrir Dashboard do Projeto A
+
+Projeto B
+→ Owner Panel
+→ Voltar para SaaS
+→ Deve abrir Dashboard do Projeto B
+
+Projeto C
+→ Owner Panel
+→ Voltar para SaaS
+→ Deve abrir Dashboard do Projeto C
+
+Em todos os testes deve abrir o Dashboard correto do projeto que estava aberto.
+
+==================================================
 
 RELATÓRIO FINAL
 
 Informar:
 
-- Arquivo onde estava o erro.
-- Função responsável pela navegação.
+- Arquivo responsável.
+- Função responsável.
 - Rota antiga.
-- Rota corrigida.
-- Confirmar que o botão agora sempre abre o SaaS do projeto atual, exatamente como visto pelos usuários comuns.
+- Rota nova.
+- Como o projectId passou a ser recuperado.
+- Confirmar que o botão sempre retorna ao Dashboard correto do projeto atual.
 */
 
 import { createFileRoute, Link } from "@tanstack/react-router";

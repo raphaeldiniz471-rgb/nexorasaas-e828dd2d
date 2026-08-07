@@ -35,6 +35,11 @@ import { OwnerDatabaseBrowser } from "@/components/owner/database-browser";
 import { ChatbotConfigPage } from "@/components/owner/chatbot-config";
 
 export const Route = createFileRoute("/_authenticated/owner-core")({
+  validateSearch: (search: Record<string, unknown>) => {
+    return {
+      projectId: (search.projectId as string) || undefined,
+    };
+  },
   component: OwnerCorePage,
   head: () => ({ meta: [{ title: "Nexora Owner Core" }, { name: "robots", content: "noindex" }] }),
 });

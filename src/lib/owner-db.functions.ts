@@ -3,10 +3,8 @@ import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { z } from "zod";
 
 async function ensureOwner(userId: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
-    .from("user_roles").select("role").eq("user_id", userId).eq("role", "owner").maybeSingle();
-  if (!data) throw new Error("OWNER_ONLY");
+  const { assertOwnerAccess } = await import("@/lib/owner-guard.server");
+  await assertOwnerAccess(userId);
 }
 
 // Curated list of public tables — grouped for the owner console.

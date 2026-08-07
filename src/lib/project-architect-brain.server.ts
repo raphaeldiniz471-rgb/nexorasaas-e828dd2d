@@ -206,7 +206,9 @@ function deriveDashboards(md: MasterDocument, modules: string[], seed: number): 
   }
 
   return assignments.map(({ role, dashboard, dashboardIndex }, index) => {
-    const permissions = md.users.permissions[role]?.slice() ?? [];
+    // Mesmo fallback usado em buildArchitectureFromMaster: perfil sem permissões
+    // explícitas no Documento Mestre herda todos os módulos.
+    const permissions = md.users.permissions[role]?.slice() ?? modules.slice();
     const navigation = modules.slice();
     const kpis = dashboard.kpis.length ? dashboard.kpis.slice() : modules.slice(0, 3).map((m) => `Total de ${m}`);
     return {

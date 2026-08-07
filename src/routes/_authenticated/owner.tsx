@@ -178,10 +178,9 @@ function OwnerShell({ projectId }: { projectId?: string }) {
           <div className="md:hidden border-b border-white/5 p-2 overflow-x-auto flex items-center gap-2">
             <button 
               onClick={() => {
-                const lastProject = localStorage.getItem("nx_last_project_id");
                 sessionStorage.removeItem("nx_owner_unlocked");
-                if (lastProject) {
-                  window.location.href = `/dashboard?projectId=${lastProject}`;
+                if (projectId) {
+                  window.location.href = `/dashboard?projectId=${projectId}`;
                 } else {
                   window.location.href = "/dashboard";
                 }

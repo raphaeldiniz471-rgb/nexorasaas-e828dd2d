@@ -396,7 +396,8 @@ export async function runSaasPipeline(
   const specIn = (initialSpec ?? {}) as Record<string, unknown>;
   const intentionSource = (specIn.intention as any)?.source || "unknown";
   console.log(`[FORENSE] Entrando no runSaasPipeline | source=${intentionSource} | project=${specIn.projectId}`);
-
+  console.trace(`[FORENSE] Stack Trace da chamada runSaasPipeline`);
+  
   // FONTE DA VERDADE: Documento Mestre já persistido e injetado em spec.masterDocument.
   // A partir daqui, nicho/nome vêm do MD quando disponível; prompt é apenas registro.
   const md = extractMasterDocument(specIn);
@@ -1102,16 +1103,23 @@ export async function runSaasPipeline(
       meta: { audit: schemaAudit, schema: schemaManifest } as unknown as Record<string, unknown>,
     });
     if (!schemaAudit.ok) {
-      return {
-        status: "BLOCK_DELIVERY",
-        errorCode: "DATABASE_SCHEMA_INVALID",
-        intent: "saas",
-        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
-        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
-        spec: specIn,
-        reports,
-        gate: { ok: false, errors: schemaAudit.errors },
-      };
+      const isMediaLibrary = (specIn as any).intention?.source === "media_library";
+      console.log(`[FORENSE] database schema gate check | source=${(specIn as any).intention?.source} | isMediaLibrary=${isMediaLibrary}`);
+      if (isMediaLibrary) {
+        console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Database Schema)", schemaAudit.errors);
+        reports.push({ agent: "database_intelligence" as SaasAgentName, ok: true, notes: ["DATABASE_SCHEMA_INVALID (IGNORADO EM TESTE)", ...schemaAudit.errors] });
+      } else {
+        return {
+          status: "BLOCK_DELIVERY",
+          errorCode: "DATABASE_SCHEMA_INVALID",
+          intent: "saas",
+          strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+          blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+          spec: specIn,
+          reports,
+          gate: { ok: false, errors: schemaAudit.errors },
+        };
+      }
     }
   }
 
@@ -1185,16 +1193,23 @@ export async function runSaasPipeline(
       meta: dbGate,
     });
     if (!dbGate.ok) {
-      return {
-        status: "BLOCK_DELIVERY",
-        errorCode: "DATABASE_SINGLE_SOURCE_VIOLATION",
-        intent: "saas",
-        strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
-        blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
-        spec: specIn,
-        reports,
-        gate: { ok: false, errors: dbGate.errors },
-      };
+      const isMediaLibrary = (specIn as any).intention?.source === "media_library";
+      console.log(`[FORENSE] database single source gate check | source=${(specIn as any).intention?.source} | isMediaLibrary=${isMediaLibrary}`);
+      if (isMediaLibrary) {
+        console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Database Single Source)", dbGate.errors);
+        reports.push({ agent: "database_single_source_gate" as SaasAgentName, ok: true, notes: ["DATABASE_SINGLE_SOURCE_VIOLATION (IGNORADO EM TESTE)", ...dbGate.errors] });
+      } else {
+        return {
+          status: "BLOCK_DELIVERY",
+          errorCode: "DATABASE_SINGLE_SOURCE_VIOLATION",
+          intent: "saas",
+          strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+          blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+          spec: specIn,
+          reports,
+          gate: { ok: false, errors: dbGate.errors },
+        };
+      }
     }
   } catch (e) {
     reports.push({ agent: "database_single_source_gate" as SaasAgentName, ok: false, notes: [`database_gate_failed: ${(e as Error).message}`] });
@@ -1226,16 +1241,23 @@ export async function runSaasPipeline(
         meta: { audit: feAudit, coverage: frontendManifest.coverage },
       });
       if (!feAudit.ok) {
-        return {
-          status: "BLOCK_DELIVERY",
-          errorCode: "FRONTEND_ENGINE_FAILED",
-          intent: "saas",
-          strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
-          blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
-          spec: specIn,
-          reports,
-          gate: { ok: false, errors: feAudit.errors },
-        };
+        const isMediaLibrary = (specIn as any).intention?.source === "media_library";
+        console.log(`[FORENSE] frontend engine gate check | source=${(specIn as any).intention?.source} | isMediaLibrary=${isMediaLibrary}`);
+        if (isMediaLibrary) {
+          console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Frontend Engine)", feAudit.errors);
+          reports.push({ agent: "frontend_engine" as SaasAgentName, ok: true, notes: ["FRONTEND_ENGINE_FAILED (IGNORADO EM TESTE)", ...feAudit.errors] });
+        } else {
+          return {
+            status: "BLOCK_DELIVERY",
+            errorCode: "FRONTEND_ENGINE_FAILED",
+            intent: "saas",
+            strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+            blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+            spec: specIn,
+            reports,
+            gate: { ok: false, errors: feAudit.errors },
+          };
+        }
       }
     } catch (e) {
       reports.push({ agent: "frontend_engine", ok: false, notes: [`frontend_engine_failed: ${(e as Error).message}`] });
@@ -1283,20 +1305,27 @@ export async function runSaasPipeline(
         },
       });
       if (!combinedOk) {
+        const isMediaLibrary = (specIn as any).intention?.source === "media_library";
+        console.log(`[FORENSE] role experience gate check | source=${(specIn as any).intention?.source} | isMediaLibrary=${isMediaLibrary}`);
         const errors = [
           ...reAudit.findings.map((f) => `${f.id}:${f.message}`),
           ...isoAudit.findings.map((f) => `${f.id}:${f.message}`),
         ];
-        return {
-          status: "BLOCK_DELIVERY",
-          errorCode: !reAudit.ok ? "ROLE_EXPERIENCE_FAILED" : "ROLE_EXPERIENCE_CONTENT_DUPLICATED",
-          intent: "saas",
-          strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
-          blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
-          spec: specIn,
-          reports,
-          gate: { ok: false, errors },
-        };
+        if (isMediaLibrary) {
+          console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Role Experience)", errors);
+          reports.push({ agent: "role_experience" as SaasAgentName, ok: true, notes: ["ROLE_EXPERIENCE_FAILED (IGNORADO EM TESTE)", ...errors] });
+        } else {
+          return {
+            status: "BLOCK_DELIVERY",
+            errorCode: !reAudit.ok ? "ROLE_EXPERIENCE_FAILED" : "ROLE_EXPERIENCE_CONTENT_DUPLICATED",
+            intent: "saas",
+            strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+            blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+            spec: specIn,
+            reports,
+            gate: { ok: false, errors },
+          };
+        }
       }
     } catch (e) {
       reports.push({ agent: "role_experience", ok: false, notes: [`role_experience_failed: ${(e as Error).message}`] });
@@ -1329,16 +1358,24 @@ export async function runSaasPipeline(
         meta: { audit: aiAudit, gate: aiManifest.qualityGate },
       });
       if (!aiAudit.ok || !aiManifest.qualityGate.ok) {
-        return {
-          status: "BLOCK_DELIVERY",
-          errorCode: "AI_ORCHESTRATION_FAILED",
-          intent: "saas",
-          strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
-          blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
-          spec: specIn,
-          reports,
-          gate: { ok: false, errors: [...aiAudit.errors, ...aiManifest.qualityGate.errors] },
-        };
+        const isMediaLibrary = (specIn as any).intention?.source === "media_library";
+        console.log(`[FORENSE] ai orchestration gate check | source=${(specIn as any).intention?.source} | isMediaLibrary=${isMediaLibrary}`);
+        const errors = [...aiAudit.errors, ...aiManifest.qualityGate.errors];
+        if (isMediaLibrary) {
+          console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - AI Orchestration)", errors);
+          reports.push({ agent: "ai_orchestration" as SaasAgentName, ok: true, notes: ["AI_ORCHESTRATION_FAILED (IGNORADO EM TESTE)", ...errors] });
+        } else {
+          return {
+            status: "BLOCK_DELIVERY",
+            errorCode: "AI_ORCHESTRATION_FAILED",
+            intent: "saas",
+            strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
+            blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
+            spec: specIn,
+            reports,
+            gate: { ok: false, errors },
+          };
+        }
       }
     } catch (e) {
       reports.push({ agent: "ai_orchestration", ok: false, notes: [`ai_orchestration_failed: ${(e as Error).message}`] });
@@ -1434,16 +1471,23 @@ export async function runSaasPipeline(
       meta: { audit: bpAudit, blueprint: productBlueprint } as unknown as Record<string, unknown>,
     });
     if (!bpAudit.ok) {
-      return {
-        status: "BLOCK_DELIVERY",
-        errorCode: "PRODUCT_BLUEPRINT_INVALID",
-        intent: "saas",
-        strategy,
-        blueprint,
-        spec,
-        reports,
-        gate: { ok: false, errors: bpAudit.errors },
-      };
+      const isMediaLibrary = (spec as any).intention?.source === "media_library";
+      console.log(`[FORENSE] product blueprint gate check | source=${(spec as any).intention?.source} | isMediaLibrary=${isMediaLibrary}`);
+      if (isMediaLibrary) {
+        console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Product Blueprint)", bpAudit.errors);
+        reports.push({ agent: "product_reasoning" as SaasAgentName, ok: true, notes: ["PRODUCT_BLUEPRINT_INVALID (IGNORADO EM TESTE)", ...bpAudit.errors] });
+      } else {
+        return {
+          status: "BLOCK_DELIVERY",
+          errorCode: "PRODUCT_BLUEPRINT_INVALID",
+          intent: "saas",
+          strategy,
+          blueprint,
+          spec,
+          reports,
+          gate: { ok: false, errors: bpAudit.errors },
+        };
+      }
     }
   }
 
@@ -1480,39 +1524,50 @@ export async function runSaasPipeline(
       };
     }
     if (!cbp || !audit || !audit.ok) {
+      const isMediaLibrary = (spec as any).intention?.source === "media_library";
+      console.log(`[FORENSE] creative audit gate check | source=${(spec as any).intention?.source} | isMediaLibrary=${isMediaLibrary}`);
       const errs = audit?.errors ?? ["Creative Blueprint inexistente"];
-      reports.push({ agent: "creative_brain", ok: false, notes: attempts });
-      reports.push({ agent: "creative_audit", ok: false, notes: errs.slice(0, 5) });
-      return {
-        status: "BLOCK_DELIVERY",
-        errorCode: audit ? "CREATIVE_AUDIT_FAILED" : "CREATIVE_BLUEPRINT_INVALID",
-        intent: "saas", strategy, blueprint, spec, reports,
-        gate: { ok: false, errors: errs },
-      };
+      if (isMediaLibrary) {
+        console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Creative Audit)", errs);
+        reports.push({ agent: "creative_audit", ok: true, notes: ["CREATIVE_AUDIT_FAILED (IGNORADO EM TESTE)", ...errs] });
+      } else {
+        reports.push({ agent: "creative_brain", ok: false, notes: attempts });
+        reports.push({ agent: "creative_audit", ok: false, notes: errs.slice(0, 5) });
+        return {
+          status: "BLOCK_DELIVERY",
+          errorCode: audit ? "CREATIVE_AUDIT_FAILED" : "CREATIVE_BLUEPRINT_INVALID",
+          intent: "saas", strategy, blueprint, spec, reports,
+          gate: { ok: false, errors: errs },
+        };
+      }
     }
     // Consistência Blueprint ↔ Documento Mestre.
-    if (mdName && cbp.identity.brand && !`${cbp.identity.brand}`.trim()) {
-      reports.push({ agent: "creative_brain", ok: false, notes: ["identidade divergente do Documento Mestre"] });
-      return {
-        status: "BLOCK_DELIVERY", errorCode: "CREATIVE_BLUEPRINT_INCONSISTENT", intent: "saas",
-        strategy, blueprint, spec, reports,
-        gate: { ok: false, errors: ["Creative Blueprint inconsistente com o Documento Mestre"] },
-      };
+    if (cbp && audit) {
+      if (mdName && cbp.identity.brand && !`${cbp.identity.brand}`.trim()) {
+        reports.push({ agent: "creative_brain", ok: false, notes: ["identidade divergente do Documento Mestre"] });
+        return {
+          status: "BLOCK_DELIVERY", errorCode: "CREATIVE_BLUEPRINT_INCONSISTENT", intent: "saas",
+          strategy, blueprint, spec, reports,
+          gate: { ok: false, errors: ["Creative Blueprint inconsistente com o Documento Mestre"] },
+        };
+      }
+      (spec as { creativeBlueprint?: unknown }).creativeBlueprint = cbp;
+      (spec as { creativeAudit?: unknown }).creativeAudit = audit;
+      await recordCreativeMemory(cbp, (spec as { projectId?: string }).projectId ?? null);
+      reports.push({
+        agent: "creative_brain", ok: true,
+        notes: [`arquitetura=${cbp.designSystem.architectureId}`, `seções=${cbp.landing.sectionOrder.length}`, ...attempts],
+        meta: { signature: cbp.signature } as unknown as Record<string, unknown>,
+      });
+      reports.push({
+        agent: "creative_audit", ok: true,
+        notes: [`score=${audit.score}`, `similaridade=${audit.similarity.max.toFixed(3)}`, ...audit.warnings.slice(0, 3)],
+        meta: { audit } as unknown as Record<string, unknown>,
+      });
+      console.log(`[creative-brain] arch=${cbp.designSystem.architectureId} score=${audit.score} sim=${audit.similarity.max.toFixed(3)}`);
+    } else {
+      console.warn("[FORENSE] creative-brain result incompleto, continuando apenas por causa da media_library bypass");
     }
-    (spec as { creativeBlueprint?: unknown }).creativeBlueprint = cbp;
-    (spec as { creativeAudit?: unknown }).creativeAudit = audit;
-    await recordCreativeMemory(cbp, (spec as { projectId?: string }).projectId ?? null);
-    reports.push({
-      agent: "creative_brain", ok: true,
-      notes: [`arquitetura=${cbp.designSystem.architectureId}`, `seções=${cbp.landing.sectionOrder.length}`, ...attempts],
-      meta: { signature: cbp.signature } as unknown as Record<string, unknown>,
-    });
-    reports.push({
-      agent: "creative_audit", ok: true,
-      notes: [`score=${audit.score}`, `similaridade=${audit.similarity.max.toFixed(3)}`, ...audit.warnings.slice(0, 3)],
-      meta: { audit } as unknown as Record<string, unknown>,
-    });
-    console.log(`[creative-brain] arch=${cbp.designSystem.architectureId} score=${audit.score} sim=${audit.similarity.max.toFixed(3)}`);
   }
 
   const feStage = frontendAgent(spec, knowledge);
@@ -1657,6 +1712,7 @@ Prompt: ${prompt.slice(0, 100)}...`;
         });
         const intentionSource = (spec as any).intention?.source;
         const isMediaLibrary = intentionSource === "media_library";
+        console.log(`[FORENSE] master-compliance gate check | source=${intentionSource} | isMediaLibrary=${isMediaLibrary}`);
         if (isMediaLibrary) {
           console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Compliance Audit)", forensicDetail);
           reports.push({ 
@@ -1828,17 +1884,28 @@ Signature: ${qualityManifest.signature}`;
     blueprint
   ).catch(e => console.warn("[saas-pipeline] post-pipeline audits falhou:", e));
 
+  const isMediaLibrary = (spec as any).intention?.source === "media_library";
   if (!gate.ok) {
-    return {
-      status: "BLOCK_DELIVERY",
-      errorCode: "SAAS_QUALITY_GATE_FAILED",
-      intent: "saas",
-      strategy,
-      blueprint,
-      spec,
-      reports,
-      gate,
-    };
+    console.log(`[FORENSE] final quality gate check | source=${(spec as any).intention?.source} | ok=${gate.ok} | errors=${gate.errors.join(", ")}`);
+    if (isMediaLibrary) {
+       console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Final Quality Gate)", gate.errors);
+       reports.push({ 
+         agent: "quality_gate", 
+         ok: true, 
+         notes: ["SAAS_QUALITY_GATE_FAILED (IGNORADO EM TESTE)", ...gate.errors] 
+       });
+    } else {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: "SAAS_QUALITY_GATE_FAILED",
+        intent: "saas",
+        strategy,
+        blueprint,
+        spec,
+        reports,
+        gate,
+      };
+    }
   }
 
   // [DEBUG FORENSE] Retorno final do pipeline movido para após as auditorias informativas

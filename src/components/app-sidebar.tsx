@@ -13,7 +13,6 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useWaNotifications } from "@/hooks/use-wa-notifications";
 import { Badge } from "@/components/ui/badge";
-import { GlobalSettingsButton } from "@/components/global-settings-button";
 import { useTranslation } from "@/hooks/use-translation";
 
 export function AppSidebar() {
@@ -80,7 +79,6 @@ export function AppSidebar() {
                 <span className="text-[10px] text-muted-foreground">SaaS Platform</span>
               </div>
             )}
-            <GlobalSettingsButton />
           </div>
         </Link>
       </SidebarHeader>

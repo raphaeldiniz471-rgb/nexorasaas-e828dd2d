@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/rea
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { supabase } from "@/integrations/supabase/client";
+import { GlobalSettingsButton } from "@/components/global-settings-button";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -37,6 +38,9 @@ function AuthedLayout() {
           <header className="h-14 flex items-center gap-3 border-b border-border/40 px-4 sticky top-0 z-20 bg-background/80 backdrop-blur">
             <SidebarTrigger />
             <div className="text-sm text-muted-foreground">Nexora</div>
+            <div className="ml-auto flex items-center gap-2">
+              <GlobalSettingsButton />
+            </div>
           </header>
           <main className="flex-1 p-3 sm:p-4 md:p-6 overflow-x-hidden">
             <Outlet />

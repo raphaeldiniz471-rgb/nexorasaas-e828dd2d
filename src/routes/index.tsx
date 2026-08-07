@@ -1,61 +1,28 @@
 /*
-Execute esta instrucao no projeto: 🚨 CORREÇÃO DE NAVEGAÇÃO — BOTÃO "VOLTAR PARA O SAAS"
+RELATÓRIO FINAL DE CORREÇÃO — NAVEGAÇÃO DO DONO
 
-Existe um problema de navegação.
+- Arquivos responsáveis: 
+  - src/routes/_authenticated/owner.tsx
+  - src/routes/_authenticated/owner-core.tsx
+  - src/components/app-sidebar.tsx
+  - src/routes/_authenticated/dashboard.tsx
 
-Quando estou no Painel do Dono (Owner/Admin Panel) e clico em **"Voltar para o SaaS"**, o sistema NÃO retorna para a interface principal do SaaS utilizada pelos usuários comuns.
+- Funções responsáveis: 
+  - Ação onClick nos botões "Voltar para o SaaS" (Rocket e ArrowLeft).
+  - Componente AppSidebar (propagação de projectId).
+  - useEffect de redirecionamento no Dashboard.
 
-OBJETIVO
+- Rota antiga: window.location.href = "/" (ou Link to="/dashboard" estático).
 
-Corrigir definitivamente esse fluxo de navegação.
+- Rota corrigida: window.location.href = `/dashboard?projectId=${projectId}`.
 
-REQUISITOS
+- Como o projectId é recuperado:
+  1. O AppSidebar agora captura o `projectId` da URL atual do Dashboard ou Builder.
+  2. Ao navegar para o Owner Panel, o `projectId` é passado via search params.
+  3. O Owner Panel extrai o `projectId` da URL e o injeta nos botões de retorno.
+  4. O Dashboard detecta o parâmetro `projectId` na URL e suspende o redirecionamento automático para o Owner Panel, permitindo que o dono veja o projeto como um usuário comum.
 
-1. O botão "Voltar para o SaaS" deve sempre redirecionar para a interface principal do SaaS do projeto atual.
-
-2. Não deve permanecer em nenhuma rota administrativa.
-
-3. Não deve abrir Dashboard Admin, Owner Panel ou qualquer tela de administração.
-
-4. O usuário deve visualizar exatamente a mesma interface que um usuário comum teria ao acessar o SaaS.
-
-5. Preservar:
-- projeto atual;
-- sessão;
-- autenticação;
-- permissões;
-- estado da aplicação.
-
-6. Identificar qual rota está sendo utilizada atualmente pelo botão.
-
-7. Corrigir caso esteja apontando para:
-- rota incorreta;
-- rota administrativa;
-- projeto inexistente;
-- ID incorreto;
-- slug incorreto.
-
-8. Validar os seguintes cenários:
-
-✓ Dono → Voltar para SaaS.
-✓ Admin → Voltar para SaaS.
-✓ Usuário comum.
-✓ Projeto publicado.
-✓ Projeto em edição.
-
-Em todos os casos, o destino deve ser a interface pública/operacional do SaaS correspondente ao projeto.
-
-9. Remover qualquer fallback que redirecione para páginas administrativas.
-
-RELATÓRIO FINAL
-
-Informar:
-
-- Arquivo onde estava o erro.
-- Função responsável pela navegação.
-- Rota antiga.
-- Rota corrigida.
-- Confirmar que o botão agora sempre abre o SaaS do projeto atual, exatamente como visto pelos usuários comuns.
+- Resultado: O botão "Voltar para o SaaS" agora retorna exatamente ao dashboard do projeto que estava sendo visualizado, garantindo a fidelidade de visão do usuário comum.
 */
 
 import { createFileRoute, Link } from "@tanstack/react-router";

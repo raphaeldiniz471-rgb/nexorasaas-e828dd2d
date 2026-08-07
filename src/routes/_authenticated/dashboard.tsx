@@ -63,7 +63,13 @@ function Dashboard() {
     staleTime: 60_000,
   });
   useEffect(() => {
-    if (isOwner) navigate({ to: "/owner-core", replace: true });
+    // Apenas redireciona se não estivermos vindo do Owner Panel com um projeto específico
+    const params = new URLSearchParams(window.location.search);
+    const hasProjectOverride = params.has("projectId");
+    
+    if (isOwner && !hasProjectOverride) {
+      navigate({ to: "/owner-core", replace: true });
+    }
   }, [isOwner, navigate]);
   const { data: profile } = useQuery({
     queryKey: ["profile-greeting"],

@@ -37,7 +37,9 @@ const bottomItems = [
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
-  const pathname = useRouterState({ select: (r) => r.location.pathname });
+  const routerState = useRouterState();
+  const pathname = routerState.location.pathname;
+  const search = routerState.location.search as { projectId?: string };
   const isActive = (url: string) => pathname === url || pathname.startsWith(url + "/");
   const [isAdmin, setIsAdmin] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
@@ -130,7 +132,11 @@ export function AppSidebar() {
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild isActive={isActive("/owner-core")}>
-                    <Link to="/owner-core" className="flex items-center gap-2">
+                    <Link 
+                      to="/owner-core" 
+                      search={search.projectId ? { projectId: search.projectId } : undefined}
+                      className="flex items-center gap-2"
+                    >
                       <Crown className="h-4 w-4 text-amber-300" />
                       {!collapsed && <span>🧠 Owner Core</span>}
                     </Link>

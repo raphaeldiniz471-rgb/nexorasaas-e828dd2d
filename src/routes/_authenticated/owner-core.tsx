@@ -35,6 +35,11 @@ import { OwnerDatabaseBrowser } from "@/components/owner/database-browser";
 import { ChatbotConfigPage } from "@/components/owner/chatbot-config";
 
 export const Route = createFileRoute("/_authenticated/owner-core")({
+  validateSearch: (search: Record<string, unknown>) => {
+    return {
+      projectId: (search.projectId as string) || undefined,
+    };
+  },
   component: OwnerCorePage,
   head: () => ({ meta: [{ title: "Nexora Owner Core" }, { name: "robots", content: "noindex" }] }),
 });
@@ -90,6 +95,7 @@ const NAV: NavNode[] = [
 
 function OwnerCorePage() {
   const navigate = useNavigate();
+  const { projectId } = Route.useSearch();
   const check = useQuery({ queryKey: ["owner-check"], queryFn: useServerFn(ownerCheck) });
 
   if (check.isLoading) {
@@ -111,10 +117,10 @@ function OwnerCorePage() {
       </div>
     );
   }
-  return <OwnerCoreShell />;
+  return <OwnerCoreShell projectId={projectId} />;
 }
 
-function OwnerCoreShell() {
+function OwnerCoreShell({ projectId }: { projectId?: string }) {
   const [view, setView] = useState<ViewKey>("brain");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({ brain: true });
   const [navOpen, setNavOpen] = useState(false);
@@ -201,8 +207,19 @@ function OwnerCoreShell() {
         </ScrollArea>
 
         <div className="p-2 border-t border-white/5 space-y-1">
-          <Button variant="ghost" size="sm" asChild className="w-full justify-start text-slate-400 hover:text-slate-100 hover:bg-white/5">
-            <Link to="/dashboard"><ArrowLeft className="h-4 w-4 mr-2" /> Voltar ao SaaS</Link>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="w-full justify-start text-slate-400 hover:text-slate-100 hover:bg-white/5"
+            onClick={() => {
+              if (projectId) {
+                window.location.href = `/dashboard?projectId=${projectId}`;
+              } else {
+                window.location.href = "/dashboard";
+              }
+            }}
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" /> Voltar ao SaaS
           </Button>
           <Button variant="ghost" size="sm" onClick={signOut} className="w-full justify-start text-slate-400 hover:text-slate-100 hover:bg-white/5">
             <LogOut className="h-4 w-4 mr-2" /> Sair

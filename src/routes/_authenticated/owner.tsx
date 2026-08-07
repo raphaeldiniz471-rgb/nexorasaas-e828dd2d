@@ -50,6 +50,7 @@ const num = (n: number) => Number(n).toLocaleString("pt-BR");
 
 function OwnerPanel() {
   const navigate = useNavigate();
+  const { projectId } = Route.useSearch() as { projectId?: string };
   const checkFn = useServerFn(ownerCheck);
   const check = useQuery({ queryKey: ["owner-check"], queryFn: () => checkFn() });
   const [unlocked, setUnlocked] = useState(() =>
@@ -110,10 +111,10 @@ function OwnerPanel() {
       </div>
     );
   }
-  return <OwnerShell />;
+  return <OwnerShell projectId={projectId} />;
 }
 
-function OwnerShell() {
+function OwnerShell({ projectId }: { projectId?: string }) {
   const navigate = useNavigate();
   const [section, setSection] = useState<SectionKey>("overview");
   return (
@@ -128,7 +129,11 @@ function OwnerShell() {
             <button 
               onClick={() => {
                 sessionStorage.removeItem("nx_owner_unlocked");
-                window.location.href = "/";
+                if (projectId) {
+                  window.location.href = `/dashboard?projectId=${projectId}`;
+                } else {
+                  window.location.href = "/dashboard";
+                }
               }}
               className="p-1.5 rounded-md hover:bg-white/5 text-white/40 hover:text-white transition-colors"
               title="Voltar para o SaaS"
@@ -174,7 +179,11 @@ function OwnerShell() {
             <button 
               onClick={() => {
                 sessionStorage.removeItem("nx_owner_unlocked");
-                window.location.href = "/";
+                if (projectId) {
+                  window.location.href = `/dashboard?projectId=${projectId}`;
+                } else {
+                  window.location.href = "/dashboard";
+                }
               }}
               className="p-1.5 shrink-0 rounded-md bg-white/5 text-white/40"
             >

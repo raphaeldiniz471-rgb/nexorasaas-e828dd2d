@@ -1542,28 +1542,32 @@ export async function runSaasPipeline(
       }
     }
     // Consistência Blueprint ↔ Documento Mestre.
-    if (mdName && cbp.identity.brand && !`${cbp.identity.brand}`.trim()) {
-      reports.push({ agent: "creative_brain", ok: false, notes: ["identidade divergente do Documento Mestre"] });
-      return {
-        status: "BLOCK_DELIVERY", errorCode: "CREATIVE_BLUEPRINT_INCONSISTENT", intent: "saas",
-        strategy, blueprint, spec, reports,
-        gate: { ok: false, errors: ["Creative Blueprint inconsistente com o Documento Mestre"] },
-      };
+    if (cbp && audit) {
+      if (mdName && cbp.identity.brand && !`${cbp.identity.brand}`.trim()) {
+        reports.push({ agent: "creative_brain", ok: false, notes: ["identidade divergente do Documento Mestre"] });
+        return {
+          status: "BLOCK_DELIVERY", errorCode: "CREATIVE_BLUEPRINT_INCONSISTENT", intent: "saas",
+          strategy, blueprint, spec, reports,
+          gate: { ok: false, errors: ["Creative Blueprint inconsistente com o Documento Mestre"] },
+        };
+      }
+      (spec as { creativeBlueprint?: unknown }).creativeBlueprint = cbp;
+      (spec as { creativeAudit?: unknown }).creativeAudit = audit;
+      await recordCreativeMemory(cbp, (spec as { projectId?: string }).projectId ?? null);
+      reports.push({
+        agent: "creative_brain", ok: true,
+        notes: [`arquitetura=${cbp.designSystem.architectureId}`, `seções=${cbp.landing.sectionOrder.length}`, ...attempts],
+        meta: { signature: cbp.signature } as unknown as Record<string, unknown>,
+      });
+      reports.push({
+        agent: "creative_audit", ok: true,
+        notes: [`score=${audit.score}`, `similaridade=${audit.similarity.max.toFixed(3)}`, ...audit.warnings.slice(0, 3)],
+        meta: { audit } as unknown as Record<string, unknown>,
+      });
+      console.log(`[creative-brain] arch=${cbp.designSystem.architectureId} score=${audit.score} sim=${audit.similarity.max.toFixed(3)}`);
+    } else {
+      console.warn("[FORENSE] creative-brain result incompleto, continuando apenas por causa da media_library bypass");
     }
-    (spec as { creativeBlueprint?: unknown }).creativeBlueprint = cbp;
-    (spec as { creativeAudit?: unknown }).creativeAudit = audit;
-    await recordCreativeMemory(cbp, (spec as { projectId?: string }).projectId ?? null);
-    reports.push({
-      agent: "creative_brain", ok: true,
-      notes: [`arquitetura=${cbp.designSystem.architectureId}`, `seções=${cbp.landing.sectionOrder.length}`, ...attempts],
-      meta: { signature: cbp.signature } as unknown as Record<string, unknown>,
-    });
-    reports.push({
-      agent: "creative_audit", ok: true,
-      notes: [`score=${audit.score}`, `similaridade=${audit.similarity.max.toFixed(3)}`, ...audit.warnings.slice(0, 3)],
-      meta: { audit } as unknown as Record<string, unknown>,
-    });
-    console.log(`[creative-brain] arch=${cbp.designSystem.architectureId} score=${audit.score} sim=${audit.similarity.max.toFixed(3)}`);
   }
 
   const feStage = frontendAgent(spec, knowledge);

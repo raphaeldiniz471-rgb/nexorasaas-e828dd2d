@@ -396,7 +396,8 @@ export async function runSaasPipeline(
   const specIn = (initialSpec ?? {}) as Record<string, unknown>;
   const intentionSource = (specIn.intention as any)?.source || "unknown";
   console.log(`[FORENSE] Entrando no runSaasPipeline | source=${intentionSource} | project=${specIn.projectId}`);
-
+  console.trace(`[FORENSE] Stack Trace da chamada runSaasPipeline`);
+  
   // FONTE DA VERDADE: Documento Mestre já persistido e injetado em spec.masterDocument.
   // A partir daqui, nicho/nome vêm do MD quando disponível; prompt é apenas registro.
   const md = extractMasterDocument(specIn);

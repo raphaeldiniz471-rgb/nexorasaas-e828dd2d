@@ -50,6 +50,7 @@ const num = (n: number) => Number(n).toLocaleString("pt-BR");
 
 function OwnerPanel() {
   const navigate = useNavigate();
+  const { projectId } = Route.useSearch() as { projectId?: string };
   const checkFn = useServerFn(ownerCheck);
   const check = useQuery({ queryKey: ["owner-check"], queryFn: () => checkFn() });
   const [unlocked, setUnlocked] = useState(() =>

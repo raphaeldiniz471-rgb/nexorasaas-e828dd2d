@@ -114,7 +114,7 @@ function OwnerPanel() {
   return <OwnerShell projectId={projectId} />;
 }
 
-function OwnerShell() {
+function OwnerShell({ projectId }: { projectId?: string }) {
   const navigate = useNavigate();
   const [section, setSection] = useState<SectionKey>("overview");
   return (

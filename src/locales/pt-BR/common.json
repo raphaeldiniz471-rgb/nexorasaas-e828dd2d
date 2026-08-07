@@ -1,0 +1,5 @@
+{
+  "dashboard": { "title": "Dashboard" },
+  "finances": { "title": "Finanças" },
+  "settings": { "title": "Configurações", "language": "Idioma", "theme": "Tema" }
+}

@@ -11,7 +11,7 @@ import {
   LayoutDashboard, Users, Activity, Eye, FolderKanban, Coins, DollarSign,
   BarChart3, AlertTriangle, ShieldCheck, Bell, Settings, Crown, Loader2,
   TrendingUp, TrendingDown, ArrowUpRight, Search, Circle, Sparkles, Globe,
-  FileText, ShoppingBag, Smartphone, Image as ImageIcon, Zap,
+  FileText, ShoppingBag, Smartphone, Image as ImageIcon, Zap, Rocket,
 } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line, PieChart, Pie, Cell, Legend } from "recharts";
 import { ownerCheck, ownerListUsers, ownerSecurityEvents } from "@/lib/owner.functions";

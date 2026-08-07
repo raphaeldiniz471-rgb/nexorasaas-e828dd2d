@@ -182,181 +182,99 @@ export const addImageAsSection = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { loadMasterDocument } = await import("./master-document.server");
-    
-    // 1. CARREGAMENTO CANÔNICO: MASTER DOCUMENT
-    let mdRow = await loadMasterDocument(supabaseAdmin as never, data.projectId);
-    
-    // 2. AUTO-RECOVERY: Se não houver Master Document, o projeto está quebrado
-    if (!mdRow) {
-      console.warn(`[intelligent-media] Master Document ausente para o projeto ${data.projectId}. Tentando reconstrução de emergência...`);
-      const { data: proj } = await supabaseAdmin
-        .from("ai_builder_projects")
-        .select("name, category")
-        .eq("id", data.projectId)
-        .single();
-      
-      const { persistMasterDocument, buildMasterDocumentFromAnswers } = await import("./master-document.server");
-      // Reconstroi o mínimo para o pipeline rodar
-      const answers = {
-        name: proj?.name || "Projeto Nexora",
-        sourcePrompt: `Projeto ${proj?.category || "SaaS"} para ${proj?.name || "negócio"}`,
-        systemType: proj?.category || "saas",
-        roles: ["administrador"],
-        roleAuthConfigs: { administrador: { method: "email" } },
-        modules: ["dashboard"],
-        hasLanding: true
-      };
-      await persistMasterDocument(supabaseAdmin as never, {
-        projectId: data.projectId,
-        userId: context.userId,
-        document: buildMasterDocumentFromAnswers(answers as any)
-      });
-      mdRow = await loadMasterDocument(supabaseAdmin as never, data.projectId);
-      if (!mdRow) throw new Error("AUTO_RECOVERY_FAILED: Não foi possível reconstruir o Master Document.");
-    }
+    const { buildProjectIntent, heroCopy, ctaCopy, capUp, stripDot } = await import("./ui-intent-composer.server");
 
-    const md = mdRow.document;
+    // 1. CARREGAMENTO DOS DADOS DO PROJETO
+    const mdRow = await loadMasterDocument(supabaseAdmin as never, data.projectId);
+    if (!mdRow) throw new Error("MASTER_DOCUMENT_MISSING");
 
-    // 3. AUTO-RECOVERY: SYSTEM SPEC (O CÉREBRO)
-    let { data: specRow } = await supabaseAdmin
+    const { data: specRow } = await supabaseAdmin
       .from("system_specs")
-      .select("id, manifest, version, system_type")
+      .select("manifest, system_type, version")
       .eq("project_id", data.projectId)
       .order("version", { ascending: false })
       .limit(1)
       .maybeSingle();
 
-    if (!specRow) {
-      console.log(`[intelligent-media] System Spec não encontrado. Disparando Pipeline Oficial...`);
-      const { generateAndPersistSystem } = await import("./system-spec.functions");
-      // Chamada direta da Server Function (API oficial TanStack Start v1)
-      // O inputValidator em system-spec.functions agora normaliza labels de UI (ex: "Site institucional" -> "web")
-      await generateAndPersistSystem({
-        data: {
-          projectId: data.projectId,
-          prompt: md.meta.sourcePrompt || "Gerar projeto completo",
-          category: md.identity.type || md.identity.niche || "saas"
-        }
-      });
-      
-      const { data: newSpec } = await supabaseAdmin
-        .from("system_specs")
-        .select("id, manifest, version, system_type")
-        .eq("project_id", data.projectId)
-        .order("version", { ascending: false })
-        .limit(1)
-        .single();
-      specRow = newSpec;
-    }
+    if (!specRow) throw new Error("SYSTEM_SPEC_MISSING");
 
-    if (!specRow) throw new Error("SYSTEM_SPEC_RECOVERY_FAILED");
-
-    // 4. LOCALIZAR PÁGINA PRINCIPAL NO MANIFESTO
+    // 2. EXTRAÇÃO DA INTENÇÃO E GERAÇÃO DE CÓPIA LOCAL
     const manifest = (specRow.manifest || {}) as any;
-    const pages = manifest.blueprint?.pages || [];
-    let homePage = pages.find((p: any) => p.slug === "index" || p.slug === "home" || p.type === "landing" || p.slug === "");
-    
-    // 5. AUTO-RECOVERY: PÁGINA PRINCIPAL
-    if (!homePage) {
-      console.warn(`[intelligent-media] Home Page não encontrada no manifesto. Reconstruindo landing...`);
-      const { runOfficialUiCompositionStage } = await import("./project-pipeline.server");
-      const updatedManifest = runOfficialUiCompositionStage(manifest, specRow.system_type || "saas", undefined, `repair::${Date.now()}`);
-      manifest.blueprint = updatedManifest.blueprint;
-      homePage = manifest.blueprint?.pages?.find((p: any) => p.slug === "index" || p.slug === "home" || p.type === "landing" || p.slug === "");
-    }
-
-    if (!homePage) throw new Error("HOME_PAGE_RECOVERY_FAILED");
-
-    // 6. PIPELINE OFICIAL DE CONTEÚDO (Sem IA externa)
-    const intent = buildProjectIntent(specRow.manifest);
-    if (!intent) throw new Error("INTENT_DERIVATION_FAILED: O System Spec não possui substância suficiente.");
+    const intent = buildProjectIntent({ ...manifest, masterDocument: mdRow.document });
+    if (!intent) throw new Error("INTENT_DERIVATION_FAILED");
 
     const isSaaS = /saas|tech|software|plataforma|app/i.test(`${intent.niche} ${intent.business}`);
     const kind = isSaaS ? "features" : "benefits";
-    
+    const hero = heroCopy(intent);
+    const cta = ctaCopy(intent);
+
+    // 3. CRIAÇÃO DO NOVO BLOCO DE SEÇÃO
     const newBlock: any = {
       kind,
-      title: intent.goal ? capUp(stripDot(intent.goal)) : "Solução Inteligente",
+      title: capUp(stripDot(intent.goal || "Solução Inteligente")),
       props: {
-        subtitle: intent.description || "Inovação integrada à sua operação.",
+        subtitle: intent.description || hero.sub || "Inovação integrada à sua operação.",
         image: data.imageUrl,
-        primaryCta: { label: "Saiba mais", href: "#" },
+        primaryCta: { label: cta.primary || "Saiba mais", href: "#" },
         meta: {
-          origin: "intelligent_media_library",
-          why: "Nova seção injetada via Biblioteca Inteligente seguindo o pipeline oficial",
-          evidence: [{ field: "media_library.action", value: "add_as_section" }],
+          origin: "intelligent_media_library_v2",
           trace: { 
-            origin: "intelligent_media_library",
-            chain: ["master_document", "system_spec", "ui_intent_composer", "materialize_project"],
+            method: "direct_materialization",
             timestamp: new Date().toISOString()
           }
         }
       }
     };
 
-    // 7. PERSISTÊNCIA NO CÉREBRO (SYSTEM SPECS)
-    homePage.sections = homePage.sections || [];
-    homePage.sections.push(newBlock);
-
-    // Injetar Documento Mestre no spec para aprovação no Quality Gate (FAIL-CLOSED)
-    if (md) {
-      (manifest as any).masterDocument = md;
+    // 4. ATUALIZAÇÃO DO MANIFESTO (CÉREBRO)
+    const pages = manifest.blueprint?.pages || [];
+    let homePage = pages.find((p: any) => p.slug === "index" || p.slug === "home" || p.type === "landing" || p.slug === "");
+    
+    if (homePage) {
+      homePage.sections = homePage.sections || [];
+      homePage.sections.push(newBlock);
+      
+      await supabaseAdmin.from("system_specs").insert({
+        project_id: data.projectId,
+        user_id: context.userId,
+        system_type: specRow.system_type || "saas",
+        manifest,
+        version: (specRow.version || 0) + 1,
+        intention: { source: "media_library", action: "add_section_direct" } as any
+      });
     }
 
-    const { data: finalSpec, error: finalErr } = await supabaseAdmin.from("system_specs").insert({
-      project_id: data.projectId,
-      user_id: context.userId,
-      system_type: specRow.system_type || "saas",
-      manifest,
-      version: (specRow.version || 0) + 1,
-      intention: { source: "media_library", action: "add_section", imageUrl: data.imageUrl, projectId: data.projectId } as any
-    }).select("id, version").single();
-
-    if (finalErr) throw new Error(`PERSISTENCE_FAILED: ${finalErr.message}`);
-
-    // 8. MATERIALIZAÇÃO FÍSICA (BUILDER_PAGES / PAGE_COMPONENTS)
-    const { materializeProjectPages } = await import("./materialize-project.server");
+    // 5. MATERIALIZAÇÃO DIRETA NO BANCO (EDITOR/PREVIEW)
     const { data: builderPage } = await supabaseAdmin
       .from("builder_pages")
       .select("id")
       .eq("project_id", data.projectId)
-      .eq("slug", homePage.slug)
+      .eq("slug", homePage?.slug || "index")
       .maybeSingle();
 
-    if (!builderPage) {
-      await materializeProjectPages(supabaseAdmin as never, data.projectId, context.userId);
-    } else {
-      const { data: lastComp } = await supabaseAdmin
-        .from("page_components")
-        .select("order_index")
-        .eq("page_id", builderPage.id)
-        .order("order_index", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+    if (!builderPage) throw new Error("BUILDER_PAGE_NOT_FOUND");
 
-      const nextOrder = (lastComp?.order_index ?? 0) + 1;
+    const { data: lastComp } = await supabaseAdmin
+      .from("page_components")
+      .select("order_index")
+      .eq("page_id", builderPage.id)
+      .order("order_index", { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
-      await supabaseAdmin.from("page_components").insert({
-        page_id: builderPage.id,
-        user_id: context.userId,
-        type: kind,
-        content: newBlock.props as any,
-        styles: {} as any,
-        order_index: nextOrder,
-        meta: newBlock.props.meta as any
-      } as any);
-    }
+    const nextOrder = (lastComp?.order_index ?? 0) + 1;
 
-    return { 
-      success: true, 
-      specVersion: finalSpec.version,
-      audit: {
-        timestamp: new Date().toISOString(),
-        origin: "NEXORA_OFFICIAL_PIPELINE",
-        recovery: specRow ? "none" : "full_spec_regeneration",
-        status: "COMPLETED"
-      }
-    };
+    await supabaseAdmin.from("page_components").insert({
+      page_id: builderPage.id,
+      user_id: context.userId,
+      type: kind,
+      content: newBlock.props as any,
+      styles: {} as any,
+      order_index: nextOrder,
+      meta: newBlock.props.meta as any
+    } as any);
+
+    return { success: true };
   });
 
 export const replaceProjectImages = createServerFn({ method: "POST" })

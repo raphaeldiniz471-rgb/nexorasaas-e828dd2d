@@ -16,30 +16,28 @@ import { Badge } from "@/components/ui/badge";
 import { GlobalSettingsButton } from "@/components/global-settings-button";
 import { useTranslation } from "@/hooks/use-translation";
 
-const items = [
-  { title: t("sidebar.dashboard") || "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: t("sidebar.finance"), url: "/financas", icon: Wallet },
-  { title: t("sidebar.payments"), url: "/pagamentos", icon: CreditCard },
-  { title: t("sidebar.appointments"), url: "/agendamentos", icon: Calendar },
-  { title: t("sidebar.messages"), url: "/mensagens", icon: MessageSquare },
-  { title: t("sidebar.ai_builder"), url: "/ai-builder", icon: Rocket },
-  { title: t("sidebar.creatives"), url: "/criativos", icon: Film },
-  { title: t("sidebar.assistant"), url: "/assistente", icon: Bot },
-  { title: t("sidebar.courses"), url: "/cursos", icon: GraduationCap },
-] as const;
-
-
-const bottomItems = [
-  { title: t("sidebar.credits"), url: "/creditos", icon: Zap },
-  { title: t("sidebar.plans"), url: "/planos", icon: Sparkles },
-  { title: t("sidebar.profile"), url: "/perfil", icon: User },
-  { title: t("settings.title"), url: "/configuracoes", icon: Settings },
-] as const;
-
 export function AppSidebar() {
-  const items = useItems();
-  const bottomItems = useBottomItems();
+  const { t } = useTranslation();
   const { state } = useSidebar();
+
+  const items = [
+    { title: t("sidebar.dashboard") || "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+    { title: t("sidebar.finance"), url: "/financas", icon: Wallet },
+    { title: t("sidebar.payments"), url: "/pagamentos", icon: CreditCard },
+    { title: t("sidebar.appointments"), url: "/agendamentos", icon: Calendar },
+    { title: t("sidebar.messages"), url: "/mensagens", icon: MessageSquare },
+    { title: t("sidebar.ai_builder"), url: "/ai-builder", icon: Rocket },
+    { title: t("sidebar.creatives"), url: "/criativos", icon: Film },
+    { title: t("sidebar.assistant"), url: "/assistente", icon: Bot },
+    { title: t("sidebar.courses"), url: "/cursos", icon: GraduationCap },
+  ];
+
+  const bottomItems = [
+    { title: t("sidebar.credits"), url: "/creditos", icon: Zap },
+    { title: t("sidebar.plans"), url: "/planos", icon: Sparkles },
+    { title: t("sidebar.profile"), url: "/perfil", icon: User },
+    { title: t("settings.title"), url: "/configuracoes", icon: Settings },
+  ];
   const collapsed = state === "collapsed";
   const routerState = useRouterState();
   const pathname = routerState.location.pathname;
@@ -92,7 +90,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>{t("dashboard.title")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {items.map((item) => (
+              {items.map((item: any) => (
                 <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton asChild isActive={isActive(item.url)}>
                     <Link to={item.url} className="flex items-center gap-2">
@@ -164,7 +162,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>Conta</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {bottomItems.map((item) => (
+              {bottomItems.map((item: any) => (
                 <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton asChild isActive={isActive(item.url)}>
                     <Link to={item.url} className="flex items-center gap-2">

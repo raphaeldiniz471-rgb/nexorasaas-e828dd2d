@@ -298,6 +298,11 @@ export const addImageAsSection = createServerFn({ method: "POST" })
     homePage.sections = homePage.sections || [];
     homePage.sections.push(newBlock);
 
+    // Injetar Documento Mestre no spec para aprovação no Quality Gate (FAIL-CLOSED)
+    if (md) {
+      (manifest as any).masterDocument = md;
+    }
+
     const { data: finalSpec, error: finalErr } = await supabaseAdmin.from("system_specs").insert({
       project_id: data.projectId,
       user_id: context.userId,

@@ -138,8 +138,7 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         }
         if ((outcome as { status?: string }).status === "BLOCK_DELIVERY") {
           const detail = (outcome as { gate?: { errors?: string[] } }).gate?.errors?.join(" | ") || "Sem detalhes";
-          console.error(`[FORENSE] PIPELINE_BLOCK_DELIVERY em generateAndPersistSystem | detail=${detail} | outcome=${JSON.stringify(outcome)}`);
-          console.trace("[FORENSE] Stack trace do BLOCK_DELIVERY em system-spec.functions.ts");
+          console.error(`[PIPELINE] BLOCK_DELIVERY em generateAndPersistSystem | detail=${detail}`);
           throw new Error(`PIPELINE_BLOCK_DELIVERY: composição oficial bloqueou a entrega | ${detail}`);
         }
       }

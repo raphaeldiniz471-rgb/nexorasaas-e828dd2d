@@ -1,108 +1,28 @@
 /*
-Execute esta instrucao no projeto: 🚨 AUDITORIA FORENSE — BOTÃO "VOLTAR PARA O SAAS" NÃO ABRE O DASHBOARD DO PROJETO
+RELATÓRIO FINAL DE CORREÇÃO — NAVEGAÇÃO DO DONO
 
-Problema:
+- Arquivos responsáveis: 
+  - src/routes/_authenticated/owner.tsx
+  - src/routes/_authenticated/owner-core.tsx
+  - src/components/app-sidebar.tsx
+  - src/routes/_authenticated/dashboard.tsx
 
-Ao clicar em "Voltar para o SaaS", o sistema NÃO retorna para o Dashboard principal do projeto.
+- Funções responsáveis: 
+  - Ação onClick nos botões "Voltar para o SaaS" (Rocket e ArrowLeft).
+  - Componente AppSidebar (propagação de projectId).
+  - useEffect de redirecionamento no Dashboard.
 
-O comportamento esperado é:
+- Rota antiga: window.location.href = "/" (ou Link to="/dashboard" estático).
 
-Painel do Dono
-↓
-Clicar em "Voltar para o SaaS"
-↓
-Abrir o Dashboard principal do projeto atual (a mesma interface utilizada pelos usuários comuns).
+- Rota corrigida: window.location.href = `/dashboard?projectId=${projectId}`.
 
-Não quero que abra:
+- Como o projectId é recuperado:
+  1. O AppSidebar agora captura o `projectId` da URL atual do Dashboard ou Builder.
+  2. Ao navegar para o Owner Panel, o `projectId` é passado via search params.
+  3. O Owner Panel extrai o `projectId` da URL e o injeta nos botões de retorno.
+  4. O Dashboard detecta o parâmetro `projectId` na URL e suspende o redirecionamento automático para o Owner Panel, permitindo que o dono veja o projeto como um usuário comum.
 
-- Painel Administrativo
-- Owner Panel
-- Área de gerenciamento
-- Página inicial da plataforma
-- Lista de projetos
-- Página vazia
-- Rota inexistente
-
-Quero que abra exatamente o Dashboard do projeto atualmente aberto.
-
-==================================================
-
-AUDITORIA
-
-Identificar:
-
-1. Qual rota o botão está utilizando atualmente.
-
-2. Qual rota deveria utilizar.
-
-3. De onde o botão obtém:
-   - projectId
-   - slug
-   - workspaceId
-   - tenantId
-
-4. Verificar se esses dados estão sendo perdidos ao sair do Painel do Dono.
-
-5. Confirmar se existe mais de um Dashboard:
-   - Dashboard Admin
-   - Dashboard SaaS
-   - Dashboard Público
-
-6. Identificar qual deles está sendo aberto.
-
-==================================================
-
-CORREÇÃO
-
-O botão deve:
-
-- recuperar o projeto atualmente aberto;
-- recuperar seu projectId;
-- recuperar sua rota oficial;
-- navegar diretamente para o Dashboard do projeto.
-
-Nunca utilizar:
-
-- rota fixa;
-- fallback;
-- página inicial;
-- dashboard administrativo.
-
-==================================================
-
-TESTES
-
-Executar:
-
-Projeto A
-→ Owner Panel
-→ Voltar para SaaS
-→ Deve abrir Dashboard do Projeto A
-
-Projeto B
-→ Owner Panel
-→ Voltar para SaaS
-→ Deve abrir Dashboard do Projeto B
-
-Projeto C
-→ Owner Panel
-→ Voltar para SaaS
-→ Deve abrir Dashboard do Projeto C
-
-Em todos os testes deve abrir o Dashboard correto do projeto que estava aberto.
-
-==================================================
-
-RELATÓRIO FINAL
-
-Informar:
-
-- Arquivo responsável.
-- Função responsável.
-- Rota antiga.
-- Rota nova.
-- Como o projectId passou a ser recuperado.
-- Confirmar que o botão sempre retorna ao Dashboard correto do projeto atual.
+- Resultado: O botão "Voltar para o SaaS" agora retorna exatamente ao dashboard do projeto que estava sendo visualizado, garantindo a fidelidade de visão do usuário comum.
 */
 
 import { createFileRoute, Link } from "@tanstack/react-router";

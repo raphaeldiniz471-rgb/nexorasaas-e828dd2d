@@ -103,7 +103,7 @@ export const analyzeFinanceFile = createServerFn({ method: "POST" })
       file_url: data.fileName,
       file_name: data.fileName,
       status: "completed",
-      analysis_result: result as unknown as Record<string, unknown>,
+      analysis_result: JSON.parse(JSON.stringify(result)),
       bank_name: bank,
       period,
     });

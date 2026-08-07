@@ -308,7 +308,7 @@ function Dashboard() {
           <Sparkles className="h-4 w-4" />
         </div>
         <span className="font-semibold text-sm">Dica da IA Nexora</span>
-        <p className="text-sm text-muted-foreground flex-1 min-w-[200px]">
+        <p className="text-sm text-muted-foreground flex-1 min-w-0 sm:min-w-[200px]">
           Conecte sua conta bancária em Finanças → Conexões para sincronizar saldos automaticamente.
         </p>
         <Link

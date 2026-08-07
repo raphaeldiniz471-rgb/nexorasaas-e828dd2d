@@ -395,7 +395,7 @@ function BrainConfigTab() {
           <select
             value={brainId}
             onChange={(e) => setBrainId(e.target.value)}
-            className="h-9 rounded-md border border-white/10 bg-black/60 px-2 text-sm text-slate-100 min-w-[220px]"
+            className="h-9 rounded-md border border-white/10 bg-black/60 px-2 text-sm text-slate-100 w-full sm:w-auto sm:min-w-[220px]"
           >
             <option value="principal">🧠 Cérebro Principal</option>
             <optgroup label="Subcérebros">
@@ -724,7 +724,7 @@ function SecretCell({ value }: { value: string | null | undefined }) {
   const masked = value.length <= 8 ? "•".repeat(value.length) : value.slice(0, 3) + "•".repeat(Math.max(6, value.length - 7)) + value.slice(-4);
   return (
     <div className="flex items-center gap-2 min-w-0">
-      <code className="text-xs text-cyan-200 font-mono truncate max-w-[420px]">{show ? value : masked}</code>
+      <code className="text-xs text-cyan-200 font-mono truncate max-w-[60vw] sm:max-w-[420px]">{show ? value : masked}</code>
       <button onClick={() => setShow((s) => !s)} className="text-slate-400 hover:text-cyan-300 shrink-0" title={show ? "Ocultar" : "Mostrar"}>
         {show ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
       </button>

@@ -97,7 +97,7 @@ function OperationsPage() {
         </div>
         <div className="flex items-center gap-2">
           <Select value={current?.projectId ?? ""} onValueChange={setSelected}>
-            <SelectTrigger className="w-[240px]">
+            <SelectTrigger className="w-full sm:w-[240px]">
               <SelectValue placeholder="Selecionar SaaS" />
             </SelectTrigger>
             <SelectContent>

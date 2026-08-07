@@ -222,7 +222,7 @@ function ApptRow({ a, onStatus, onDelete }: { a: Appointment; onStatus: (id: str
       </div>
       <div className="flex items-center gap-1 ml-auto">
         <Select value={a.status} onValueChange={(v) => onStatus(a.id, v as Appointment["status"])}>
-          <SelectTrigger className={`h-8 w-[130px] text-xs ${STATUS_STYLE[a.status]} border-0`}><SelectValue /></SelectTrigger>
+          <SelectTrigger className={`h-8 w-full sm:w-[130px] text-xs ${STATUS_STYLE[a.status]} border-0`}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="pending">Pendente</SelectItem>
             <SelectItem value="in_progress">Em andamento</SelectItem>

@@ -1,11 +1,9 @@
-import { FOX_ICON_URL, FOX_URL } from "@/lib/brand";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
-  LayoutDashboard, Wallet, Calendar, MessageSquare,
-  Sparkles, Bot, LogOut, Settings, CreditCard, Film, Rocket, Library, MessageCircle, Crown,
-  PanelLeft,
-  Search,
+  LayoutDashboard, FolderKanban, Wallet, Calendar, MessageSquare,
+  Image as ImageIcon, BarChart3, Sparkles, GraduationCap, User, Settings, LogOut,
+  CreditCard, Bot, Users, Rocket, Zap, Globe, Activity, Film, Library, TrendingUp, MessageCircle, Crown,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -14,31 +12,40 @@ import {
 } from "@/components/ui/sidebar";
 import { supabase } from "@/integrations/supabase/client";
 import { useWaNotifications } from "@/hooks/use-wa-notifications";
+import { Badge } from "@/components/ui/badge";
 import { useTranslation } from "@/hooks/use-translation";
-import { motion } from "framer-motion";
 
 export function AppSidebar() {
   const { t } = useTranslation();
-  const { state, toggleSidebar } = useSidebar();
-  const collapsed = state === "collapsed";
-  
+  const { state } = useSidebar();
+
   const items = [
-    { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-    { title: "Sites", url: "/ai-builder", icon: Rocket },
-    { title: "IA", url: "/assistente", icon: Bot },
-    { title: "Criativos", url: "/criativos", icon: Film },
-    { title: "Financeiro", url: "/financas", icon: Wallet },
-    { title: "Analytics", url: "/analytics", icon: Sparkles },
-    { title: "Equipe", url: "/equipe", icon: Crown },
-    { title: "Configurações", url: "/configuracoes", icon: Settings },
+    { title: t("sidebar.dashboard") || "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+    { title: t("sidebar.finance"), url: "/financas", icon: Wallet },
+    { title: t("sidebar.payments"), url: "/pagamentos", icon: CreditCard },
+    { title: t("sidebar.appointments"), url: "/agendamentos", icon: Calendar },
+    { title: t("sidebar.messages"), url: "/mensagens", icon: MessageSquare },
+    { title: t("sidebar.ai_builder"), url: "/ai-builder", icon: Rocket },
+    { title: t("sidebar.creatives"), url: "/criativos", icon: Film },
+    { title: t("sidebar.assistant"), url: "/assistente", icon: Bot },
+    { title: t("sidebar.courses"), url: "/cursos", icon: GraduationCap },
   ];
 
+  const bottomItems = [
+    { title: t("sidebar.credits"), url: "/creditos", icon: Zap },
+    { title: t("sidebar.plans"), url: "/planos", icon: Sparkles },
+    { title: t("sidebar.profile"), url: "/perfil", icon: User },
+    { title: t("settings.title"), url: "/configuracoes", icon: Settings },
+  ];
+  const collapsed = state === "collapsed";
   const routerState = useRouterState();
   const pathname = routerState.location.pathname;
+  const search = routerState.location.search as { projectId?: string };
   const isActive = (url: string) => pathname === url || pathname.startsWith(url + "/");
-  
   const [isAdmin, setIsAdmin] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
+  const [isAffiliate, setIsAffiliate] = useState(false);
+  const { pending: waPending } = useWaNotifications();
 
   useEffect(() => {
     (async () => {
@@ -48,6 +55,7 @@ export function AppSidebar() {
       const roles = new Set((data ?? []).map((r) => r.role as string));
       setIsAdmin(roles.has("admin") || roles.has("owner"));
       setIsOwner(roles.has("owner"));
+      setIsAffiliate(roles.has("affiliate") || roles.has("afiliado"));
     })();
   }, []);
 
@@ -56,81 +64,132 @@ export function AppSidebar() {
     window.location.href = "/auth";
   };
 
+
   return (
-    <Sidebar collapsible="icon" className="bg-[#050505] border-r border-white/5">
-      <SidebarHeader className="h-24 px-6 flex flex-row items-center justify-between mb-4">
+    <Sidebar collapsible="icon" className="border-r border-border/40 bg-card/30 backdrop-blur-xl">
+      <SidebarHeader className="h-16 border-b border-border/40 px-6 flex items-center">
         <Link to="/dashboard" className="flex items-center gap-3">
-          <motion.div 
-            whileHover={{ scale: 1.05 }}
-            className="h-10 w-10 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 shadow-xl shadow-violet-900/20 grid place-items-center"
-          >
-            <img src={FOX_ICON_URL} alt="Nexora" className="h-8 w-8 object-contain" />
-          </motion.div>
+          <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-violet-600 to-blue-600 shadow-lg shadow-violet-900/20 grid place-items-center shrink-0">
+            <img src="/lovable-uploads/fox-icon.png" alt="Nexora" className="h-8 w-8 object-contain" onError={(e) => {
+              e.currentTarget.style.display = 'none';
+              e.currentTarget.parentElement!.innerHTML = '<span class="text-xl">🦊</span>';
+            }} />
+          </div>
           {!collapsed && (
-            <div className="flex flex-col leading-tight">
-              <span className="font-bold text-xl tracking-tight text-white">nexora</span>
-              <span className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">IA que cria. Você que lidera.</span>
+            <div className="flex flex-col leading-none">
+              <span className="font-bold text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-white/60">Nexora</span>
+              <span className="text-[10px] text-muted-foreground/60 font-medium uppercase tracking-wider">IA Engine</span>
             </div>
           )}
         </Link>
       </SidebarHeader>
 
-      <SidebarContent className="px-3">
-        <SidebarMenu className="gap-2">
-          {items.map((item) => (
-            <SidebarMenuItem key={item.url}>
-              <SidebarMenuButton 
-                asChild 
-                isActive={isActive(item.url)}
-                className={`h-12 px-4 rounded-xl transition-all ${
-                  isActive(item.url) 
-                    ? "bg-gradient-to-r from-violet-600/20 to-indigo-600/5 text-white border-l-4 border-violet-500 shadow-lg shadow-violet-900/10" 
-                    : "text-gray-400 hover:text-white hover:bg-white/5"
-                }`}
-              >
-                <Link to={item.url} className="flex items-center gap-4">
-                  <item.icon className={`h-5 w-5 ${isActive(item.url) ? 'text-violet-400' : ''}`} />
-                  {!collapsed && <span className="text-sm font-bold tracking-tight">{item.title}</span>}
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>{t("dashboard.title")}</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {items.map((item: any) => (
+                <SidebarMenuItem key={item.url}>
+                  <SidebarMenuButton 
+                    asChild 
+                    isActive={isActive(item.url)}
+                    className="h-11 px-4 rounded-xl hover:bg-violet-500/5 active:scale-95 transition-all"
+                  >
+                    <Link to={item.url} className="flex items-center gap-3">
+                      <item.icon className={`h-4.5 w-4.5 ${isActive(item.url) ? 'text-violet-400' : 'text-muted-foreground'}`} />
+                      {!collapsed && <span className={`text-sm font-medium ${isActive(item.url) ? 'text-foreground' : 'text-muted-foreground'}`}>{item.title}</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+              {isAdmin && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isActive("/whatsapp")}>
+                    <Link to="/whatsapp" className="flex items-center gap-2">
+                      <MessageCircle className="h-4 w-4" />
+                      {!collapsed && <span className="flex-1">WhatsApp CRM</span>}
+                      {waPending > 0 && (
+                        <Badge variant="secondary" className="ml-auto bg-emerald-500/20 text-emerald-500 h-5 px-1.5 text-[10px]">
+                          {waPending}
+                        </Badge>
+                      )}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )}
+              {isAdmin && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isActive("/biblioteca")}>
+                    <Link to="/biblioteca" className="flex items-center gap-2">
+                      <Library className="h-4 w-4" />
+                      {!collapsed && <span className="flex-1">Biblioteca Design</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
 
-        {!collapsed && (
-           <div className="mt-auto px-4 mb-8">
-              <div className="relative p-6 rounded-[24px] border border-white/5 bg-gradient-to-br from-white/10 to-transparent overflow-hidden group">
-                 <div className="relative z-10">
-                    <div className="text-sm font-bold text-white mb-2">Potencialize ainda mais sua produtividade</div>
-                    <Button variant="outline" className="w-full mt-4 rounded-xl bg-white/5 border-white/10 text-xs font-bold hover:bg-white/10 transition-all">Ver planos →</Button>
-                 </div>
-                 <img src={FOX_ICON_URL} className="absolute -right-4 -bottom-4 w-20 h-20 opacity-20 group-hover:scale-110 transition-transform" />
-              </div>
-           </div>
+
+        {isOwner && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Owner</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isActive("/owner-core")}>
+                    <Link 
+                      to="/owner-core" 
+                      search={{ projectId: search.projectId || undefined }}
+                      className="flex items-center gap-2"
+                    >
+                      <Crown className="h-4 w-4 text-amber-300" />
+                      {!collapsed && <span>🧠 Owner Core</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
         )}
+
+
+
+
+
+
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Conta</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {bottomItems.map((item: any) => (
+                <SidebarMenuItem key={item.url}>
+                  <SidebarMenuButton asChild isActive={isActive(item.url)}>
+                    <Link to={item.url} className="flex items-center gap-2">
+                      <item.icon className="h-4 w-4" />
+                      {!collapsed && <span>{item.title}</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-4 border-t border-white/5">
+      <SidebarFooter className="border-t border-border/40">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton 
-              onClick={toggleSidebar}
-              className="h-10 text-gray-500 hover:text-white transition-colors"
-            >
-              <PanelLeft className="h-4 w-4" />
-              {!collapsed && <span className="text-xs font-bold uppercase tracking-widest">Recolher menu</span>}
+            <SidebarMenuButton onClick={handleLogout}>
+              <LogOut className="h-4 w-4" />
+              {!collapsed && <span>Sair</span>}
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
   );
-}
-
-function Button({ children, className, variant }: { children: React.ReactNode, className?: string, variant?: string }) {
-    return (
-        <button className={`px-4 py-2 rounded-lg font-medium transition-all ${className}`}>
-            {children}
-        </button>
-    )
 }

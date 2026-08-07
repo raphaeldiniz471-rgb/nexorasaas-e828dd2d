@@ -10,15 +10,15 @@ const PIE_DATA = [
 
 export function DashboardCharts({ lineData }: { lineData: any[] }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid gap-4 lg:grid-cols-3">
       <motion.div 
         initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}
-        className="lg:col-span-2 rounded-[32px] border border-white/5 bg-[#0f0c1a]/60 backdrop-blur-xl p-8 shadow-2xl"
+        className="lg:col-span-2 rounded-3xl border border-border/40 bg-card/40 p-6"
       >
-        <div className="flex justify-between items-center mb-8">
-          <h3 className="font-bold text-xl text-white">Evolução dos últimos 30 dias</h3>
-          <select className="bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-xs text-gray-400 outline-none">
+        <div className="flex justify-between items-center mb-6">
+          <h3 className="font-bold text-lg">Evolução dos últimos 30 dias</h3>
+          <select className="bg-muted/40 border border-border/60 rounded-lg px-2 py-1 text-[11px] outline-none">
             <option>IA Utilizada (%)</option>
             <option>Projetos</option>
           </select>
@@ -29,21 +29,21 @@ export function DashboardCharts({ lineData }: { lineData: any[] }) {
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
               <XAxis 
                 dataKey="d" 
-                tick={{ fontSize: 11, fill: "#64748b" }} 
+                tick={{ fontSize: 10, fill: "#64748b" }} 
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis 
-                tick={{ fontSize: 11, fill: "#64748b" }} 
+                tick={{ fontSize: 10, fill: "#64748b" }} 
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
                 contentStyle={{
-                  background: "rgba(15, 12, 26, 0.95)",
-                  backdropFilter: "blur(12px)",
+                  background: "rgba(15, 12, 26, 0.9)",
+                  backdropFilter: "blur(8px)",
                   border: "1px solid rgba(255,255,255,0.1)",
-                  borderRadius: "20px",
+                  borderRadius: "16px",
                   fontSize: "12px",
                 }}
               />
@@ -52,9 +52,9 @@ export function DashboardCharts({ lineData }: { lineData: any[] }) {
                 dataKey="Receitas"
                 name="Uso"
                 stroke="#8b5cf6"
-                strokeWidth={4}
-                dot={{ r: 5, fill: "#0f0c1a", strokeWidth: 3, stroke: "#8b5cf6" }}
-                activeDot={{ r: 7, strokeWidth: 0 }}
+                strokeWidth={3}
+                dot={{ r: 4, fill: "#8b5cf6", strokeWidth: 2, stroke: "#fff" }}
+                activeDot={{ r: 6, strokeWidth: 0 }}
               />
             </LineChart>
           </ResponsiveContainer>
@@ -64,42 +64,42 @@ export function DashboardCharts({ lineData }: { lineData: any[] }) {
       <motion.div 
         initial={{ opacity: 0, x: 20 }}
         animate={{ opacity: 1, x: 0 }}
-        className="rounded-[32px] border border-white/5 bg-[#0f0c1a]/60 backdrop-blur-xl p-8 flex flex-col shadow-2xl"
+        className="rounded-3xl border border-border/40 bg-card/40 p-6 flex flex-col"
       >
-        <h3 className="font-bold text-xl text-white mb-8">Distribuição de uso</h3>
-        <div className="flex-1 flex flex-col justify-center items-center">
-          <div className="h-[240px] w-[240px] relative">
+        <h3 className="font-bold text-lg mb-6">Distribuição de uso</h3>
+        <div className="flex-1 flex flex-col justify-center">
+          <div className="h-[220px] relative">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={PIE_DATA}
-                  innerRadius={80}
-                  outerRadius={100}
-                  paddingAngle={8}
+                  innerRadius={65}
+                  outerRadius={85}
+                  paddingAngle={5}
                   dataKey="value"
-                  stroke="none"
                 >
                   {PIE_DATA.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
+                    <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
                   ))}
                 </Pie>
               </PieChart>
             </ResponsiveContainer>
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <div className="text-4xl font-bold text-white">65%</div>
-              <div className="text-[11px] text-gray-500 uppercase tracking-widest font-bold">Total</div>
+              <div className="text-3xl font-bold">65%</div>
+              <div className="text-[10px] text-muted-foreground uppercase font-medium">Total</div>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4 w-full mt-8">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3 mt-6">
             {PIE_DATA.map((item) => (
-              <div key={item.name} className="flex items-center gap-3">
-                <div className="h-3 w-3 rounded-full" style={{ backgroundColor: item.color }} />
-                <span className="text-sm text-gray-400">{item.name}</span>
-                <span className="text-sm font-bold text-white ml-auto">{item.value}%</span>
+              <div key={item.name} className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
+                <span className="text-xs text-muted-foreground">{item.name}</span>
+                <span className="text-xs font-bold ml-auto">{item.value}%</span>
               </div>
             ))}
           </div>
         </div>
+        <button className="text-xs text-violet-400 font-medium mt-6 hover:underline self-start">Ver mais ›</button>
       </motion.div>
     </div>
   );

@@ -11,7 +11,7 @@ import {
   LayoutDashboard, Users, Activity, Eye, FolderKanban, Coins, DollarSign,
   BarChart3, AlertTriangle, ShieldCheck, Bell, Settings, Crown, Loader2,
   TrendingUp, TrendingDown, ArrowUpRight, Search, Circle, Sparkles, Globe,
-  FileText, ShoppingBag, Smartphone, Image as ImageIcon, Zap,
+  FileText, ShoppingBag, Smartphone, Image as ImageIcon, Zap, Rocket,
 } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line, PieChart, Pie, Cell, Legend } from "recharts";
 import { ownerCheck, ownerListUsers, ownerSecurityEvents } from "@/lib/owner.functions";
@@ -114,14 +114,24 @@ function OwnerPanel() {
 }
 
 function OwnerShell() {
+  const navigate = useNavigate();
   const [section, setSection] = useState<SectionKey>("overview");
   return (
     <div className="-m-3 sm:-m-4 md:-m-6 min-h-[calc(100dvh-3.5rem)] bg-[#0a0a0f] text-white">
       <div className="flex min-h-[calc(100dvh-3.5rem)]">
         <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-white/5 bg-[#0d0d14]">
-          <div className="px-5 pt-6 pb-4 flex items-center gap-2">
-            <Crown className="h-5 w-5 text-amber-400" />
-            <div className="text-sm font-semibold tracking-wide">Painel do Proprietário</div>
+          <div className="px-5 pt-6 pb-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Crown className="h-5 w-5 text-amber-400" />
+              <div className="text-sm font-semibold tracking-wide">Nexora Owner</div>
+            </div>
+            <button 
+              onClick={() => navigate({ to: "/" })}
+              className="p-1.5 rounded-md hover:bg-white/5 text-white/40 hover:text-white transition-colors"
+              title="Voltar para o SaaS"
+            >
+              <Rocket className="h-4 w-4" />
+            </button>
           </div>
           <nav className="px-2 py-2 space-y-0.5">
             {NAV.map((n) => {
@@ -157,7 +167,13 @@ function OwnerShell() {
         </aside>
 
         <div className="flex-1 min-w-0">
-          <div className="md:hidden border-b border-white/5 p-2 overflow-x-auto">
+          <div className="md:hidden border-b border-white/5 p-2 overflow-x-auto flex items-center gap-2">
+            <button 
+              onClick={() => navigate({ to: "/" })}
+              className="p-1.5 shrink-0 rounded-md bg-white/5 text-white/40"
+            >
+              <Rocket className="h-4 w-4" />
+            </button>
             <div className="flex gap-1 w-max">
               {NAV.map((n) => {
                 const active = section === n.key;

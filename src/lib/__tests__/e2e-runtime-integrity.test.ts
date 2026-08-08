@@ -20,7 +20,6 @@ describe("Nexora Production Flow E2E — Runtime Authority", () => {
     const prompt = "SaaS de Gestão Financeira";
     const category = "saas";
     
-    // Spec minimalista que passa pelos auditores básicos ou foca no erro de runtime
     const specV1 = {
       projectId,
       systemType: "saas",
@@ -41,16 +40,16 @@ describe("Nexora Production Flow E2E — Runtime Authority", () => {
               { kind: "features", props: {} },
               { kind: "how-it-works", props: {} },
               { kind: "testimonials", props: {} },
-              { kind: "pricing", props: {} },
+              { kind: "pricing", title: "Planos", props: {} },
               { kind: "faq", props: {} },
               { kind: "cta", props: {} }
             ] 
           },
           { slug: "login", type: "page", title: "Login", sections: [{ kind: "form" }] },
-          { slug: "signup", type: "page", title: "Signup", sections: [{ kind: "form" }] },
-          { slug: "recovery", type: "page", title: "Recovery", sections: [{ kind: "form" }] },
-          { slug: "dashboard", type: "dashboard", title: "Dash", access: "private", sections: [{ kind: "kpi-grid", props: { items: ["1"] } }] },
-          { slug: "settings", type: "page", title: "Settings", sections: [{ kind: "form" }] }
+          { slug: "signup", type: "page", title: "Criar conta", sections: [{ kind: "form" }] },
+          { slug: "recovery", type: "page", title: "Recuperar senha", sections: [{ kind: "form" }] },
+          { slug: "dashboard", type: "dashboard", title: "Dashboard", access: "private", sections: [{ kind: "kpi-grid", props: { items: ["1"] } }] },
+          { slug: "settings", type: "page", title: "Configurações", sections: [{ kind: "form" }] }
         ]
       }
     };

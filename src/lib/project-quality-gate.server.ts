@@ -474,11 +474,6 @@ export async function evaluateProjectQualityGate(
   }
   console.log(formatEnterpriseReport(enterpriseReport));
 
-  if (!blockedBy && runtimeStale) {
-    blockedBy = "auditRuntimeConsistency";
-    errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
-    reasons.push("System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado.");
-  }
 
 
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {

@@ -344,9 +344,20 @@ export async function evaluateProjectQualityGate(
   let blockedBy: string | null = null;
   let errorCode: string | null = null;
 
-  // 0) Niche library — bloqueia SOMENTE quando um nicho foi identificado mas está incompleto.
-  //    NOT_FOUND é informativo (não bloqueia projetos genéricos).
-  if (reportNiche.status === "BLOCK_DELIVERY") {
+  // Phase 7: Security Audit (Priority 0)
+  const auditSecurity = { approved: true, issues: [] as string[] };
+  if (securityContext) {
+    if (!securityContext.userId || !securityContext.tenantId) {
+      auditSecurity.approved = false;
+      auditSecurity.issues.push("INVALID_SECURITY_CONTEXT");
+      blockedBy = "auditSecurity";
+      errorCode = "SECURITY_VIOLATION";
+      reasons.push("Contexto de segurança inválido: userId ou tenantId ausente.");
+    }
+  }
+
+  // 0) Niche library
+  if (!blockedBy && reportNiche.status === "BLOCK_DELIVERY") {
     blockedBy = "auditNicheLibrary";
     errorCode = reportNiche.errorCode ?? "NICHE_LIBRARY_INCOMPLETE";
     reasons.push(
@@ -426,23 +437,13 @@ export async function evaluateProjectQualityGate(
     reasons.push(`root_cause=${diagnostic.rootCause}`);
   }
 
-  // Phase 7: Security Audit
-  const auditSecurity = { approved: true, issues: [] as string[] };
-  if (securityContext) {
-    // Zero-Trust: Validate context integrity
-    if (!securityContext.userId || !securityContext.tenantId) {
-      auditSecurity.approved = false;
-      auditSecurity.issues.push("INVALID_SECURITY_CONTEXT");
-    }
-  }
-
   // Final decision
-  const approved = blockedBy === null && auditSecurity.approved;
+  const approved = blockedBy === null;
 
   return {
     approved,
-    blockedBy: blockedBy ?? (auditSecurity.approved ? null : "auditSecurity"),
-    errorCode: errorCode ?? (auditSecurity.approved ? null : "SECURITY_VIOLATION"),
+    blockedBy,
+    errorCode,
     reasons,
     auditNiche: reportNiche,
     auditProject: reportProject,
@@ -452,7 +453,7 @@ export async function evaluateProjectQualityGate(
     auditCompleteness: completenessReport,
     auditFunctional: functionalReport,
     auditEnterprise: enterpriseReport,
-    auditSecurity,
+    auditSecurity: auditSecurity || { approved: true, issues: [] },
     diagnostic,
   };
 }

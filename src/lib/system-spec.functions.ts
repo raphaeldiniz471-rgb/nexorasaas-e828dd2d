@@ -7,6 +7,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { incrementSystemSpecVersion } from "./system-spec-version-registry.server";
+import { enforceProjectQualityGate } from "./project-quality-gate.server";
+
 
 
 const uuid = z.string().uuid();
@@ -170,8 +172,13 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       if (specErr) throw specErr;
       const specId = specRow.id as string;
 
-      // Invalida o cache do runtime após persistir a nova spec oficial.
-      incrementSystemSpecVersion(data.projectId);
+      // B6.1 — Invalidação Obrigatória e Atômica via Factory Authority.
+      const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
+      invalidateBusinessRuntimeCache(data.projectId);
+
+      // Executa o Delivery Gate oficial (incluindo o novo check de consistência).
+      await enforceProjectQualityGate(data.prompt, spec, data.category, undefined, data.projectId);
+
 
       // entidades
       if (spec.entities.length) {

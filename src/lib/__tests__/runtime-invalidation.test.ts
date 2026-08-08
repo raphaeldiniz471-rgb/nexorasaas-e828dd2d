@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { 
   getSystemSpecVersion, 
   incrementSystemSpecVersion, 
@@ -6,32 +6,46 @@ import {
   setRuntimeSpecVersion,
   isRuntimeConsistent 
 } from "../system-spec-version-registry.server";
+import { evaluateProjectQualityGate } from "../project-quality-gate.server";
+import { invalidateBusinessRuntimeCache } from "../business-runtime-factory.server";
 
-describe("Runtime Invalidation Mechanism", () => {
-  it("should increment spec version and detect inconsistency", () => {
-    const projectId = "test-project-invalidation";
-    const initialVersion = getSystemSpecVersion(projectId);
-    const initialRuntimeVersion = getRuntimeSpecVersion(projectId);
+describe("Root-Cause Invalidation & Delivery Gate Consistency", () => {
+  it("should block delivery when runtime is stale (missing invalidation)", async () => {
+    const projectId = "delivery-block-test";
+    const prompt = "test prompt";
+    const spec = { projectId, entities: [], pages: [], systemType: "saas" };
     
+    // 1. Estado consistente inicial
+    incrementSystemSpecVersion(projectId);
+    setRuntimeSpecVersion(projectId, getSystemSpecVersion(projectId));
     expect(isRuntimeConsistent(projectId)).toBe(true);
     
+    // 2. Simular update de spec SEM invalidar runtime
     incrementSystemSpecVersion(projectId);
-    
-    expect(getSystemSpecVersion(projectId)).toBe(initialVersion + 1);
     expect(isRuntimeConsistent(projectId)).toBe(false);
+    
+    // 3. O Quality Gate deve detectar a inconsistência e bloquear
+    const result = await evaluateProjectQualityGate(prompt, spec, "saas", undefined, projectId);
+    expect(result.approved).toBe(false);
+    expect(result.errorCode).toBe("RUNTIME_CACHE_INVALIDATION_MISSING");
   });
 
-  it("should synchronize runtime version after load simulation", () => {
-    const projectId = "test-project-sync";
+  it("should allow delivery after proper factory invalidation", async () => {
+    const projectId = "delivery-pass-test";
+    const prompt = "test prompt";
+    const spec = { projectId, entities: [], pages: [], systemType: "saas" };
+    
+    // 1. Update + Invalidação via Autoridade Real (Factory)
     incrementSystemSpecVersion(projectId);
-    const newSpecVersion = getSystemSpecVersion(projectId);
+    invalidateBusinessRuntimeCache(projectId); 
     
-    expect(isRuntimeConsistent(projectId)).toBe(false);
-    
-    // Simula o que a Factory faz após reconstruir o runtime
-    setRuntimeSpecVersion(projectId, newSpecVersion);
-    
-    expect(getRuntimeSpecVersion(projectId)).toBe(newSpecVersion);
+    // 2. Simular o rebuild do runtime que a factory faz ao carregar
+    setRuntimeSpecVersion(projectId, getSystemSpecVersion(projectId));
     expect(isRuntimeConsistent(projectId)).toBe(true);
+    
+    // 3. O Quality Gate deve aprovar
+    const result = await evaluateProjectQualityGate(prompt, spec, "saas", undefined, projectId);
+    expect(result.approved).toBe(true);
   });
 });
+

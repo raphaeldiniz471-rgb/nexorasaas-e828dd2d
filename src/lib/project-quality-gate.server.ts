@@ -28,6 +28,7 @@ import { diagnoseCreator, type DiagnosticReport } from "./project-creator-diagno
 import { auditNicheLibrary, type NicheAuditReport } from "./niche-library-auditor";
 import { auditRender, type RenderAuditReport } from "./project-render-auditor";
 import { detectNiche } from "./niche-library.server";
+import { isRuntimeConsistent } from "./system-spec-version-registry.server";
 import { securityGate, SecurityContext } from "./security-intelligence.server";
 import {
   auditProjectCompleteness,
@@ -286,9 +287,15 @@ export async function evaluateProjectQualityGate(
   prompt: string,
   spec: unknown,
   category?: string,
-  securityContext?: SecurityContext
+  securityContext?: SecurityContext,
+  projectId?: string
 ): Promise<QualityGateResult> {
   const specObj = (spec ?? {}) as Loose;
+  const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
+
+  // B6.1 — Validação de Integridade do Runtime (Causa Raiz do Bloqueio).
+  const runtimeStale = targetProjectId ? !isRuntimeConsistent(targetProjectId) : false;
+
   const auditInput = buildAuditInput(prompt, specObj, category);
 
   // [niche-trace] entrada do quality gate
@@ -431,6 +438,13 @@ export async function evaluateProjectQualityGate(
   }
   console.log(formatEnterpriseReport(enterpriseReport));
 
+  if (!blockedBy && runtimeStale) {
+    blockedBy = "auditRuntimeConsistency";
+    errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
+    reasons.push("System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado.");
+  }
+
+
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
     blockedBy = "diagnoseCreator";
     errorCode = "BLUEPRINT_INCOMPLETE";
@@ -464,9 +478,11 @@ export async function enforceProjectQualityGate(
   prompt: string,
   spec: unknown,
   category?: string,
-  securityContext?: SecurityContext
+  securityContext?: SecurityContext,
+  projectId?: string
 ): Promise<QualityGateResult> {
-  const result = await evaluateProjectQualityGate(prompt, spec, category, securityContext);
+  const result = await evaluateProjectQualityGate(prompt, spec, category, securityContext, projectId);
+
 
   if (!result.approved) {
     console.warn(`[quality-gate] BLOCK_DELIVERY: ${result.errorCode} by ${result.blockedBy}`);

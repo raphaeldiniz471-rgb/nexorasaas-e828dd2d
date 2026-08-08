@@ -36,6 +36,7 @@ import {
   getRuntimeSpecVersion,
   setRuntimeSpecVersion,
   isRuntimeConsistent,
+  incrementSystemSpecVersion,
 } from "./system-spec-version-registry.server";
 
 
@@ -471,12 +472,16 @@ export function buildRuntimeFromSpecInMemory(
   return buildLoaded(projectId || "in-memory", spec, mode, legacy, []);
 }
 
-export function invalidateBusinessRuntimeCache(projectId?: string) {
-  if (projectId) CACHE.delete(projectId);
+export function invalidateBusinessRuntimeCache(projectId?: string | null): void {
+  const key = projectId ?? null;
+  if (key) CACHE.delete(key);
   else CACHE.clear();
-  // Bump obrigatório do registry de versão — garante que qualquer instância
-  // que ainda segure um cache local (worker, closure) recuse-o na próxima
-  // leitura via `getRuntimeCacheVersion`.
-  incrementRuntimeCacheVersion(projectId ?? null);
+  
+  // B7.2 — Bump monotônico do registry de versão.
+  incrementRuntimeCacheVersion(key);
+  
+  // B6.1 — Sincroniza a autoridade de invalidação com o registry global de specs.
+  // Isso garante que o Quality Gate detecte que o runtime foi invalidado.
+  incrementSystemSpecVersion(key);
 }
 

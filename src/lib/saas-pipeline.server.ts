@@ -169,19 +169,20 @@ export type NicheKnowledge = {
 async function nicheKnowledgeAgent(prompt: string): Promise<NicheKnowledge> {
   // Niche Intelligence é a autoridade de resolução: biblioteca curada →
   // setor semântico → pack sintetizado. Nunca há estado "no-match".
-  const resolution = await withCache(`niche:${prompt.slice(0, 50)}`, () => resolveNiche(prompt));
-  const pack = (resolution as any).pack as unknown as
+  const resolution = (await withCache(`niche:${prompt.slice(0, 50)}`, () => resolveNiche(prompt))) as NicheResolution;
+  const pack = resolution.pack as unknown as
     { key?: string; label?: string; name?: string; modules?: string[]; entities?: string[]; kpis?: string[] };
   return {
     niche: pack.name ?? pack.label ?? pack.key ?? null,
-    nicheSource: (resolution as any).source,
-    nicheSector: (resolution as any).sector,
+    nicheSource: resolution.source,
+    nicheSector: resolution.sector,
     suggestedModules: pack.modules ?? [],
     suggestedEntities: pack.entities ?? [],
     suggestedKpis: pack.kpis ?? [],
     pack,
   };
 }
+
 
 // ────────────────────────────────────────────────────────────────────────
 // Agente 4 — Product Blueprint

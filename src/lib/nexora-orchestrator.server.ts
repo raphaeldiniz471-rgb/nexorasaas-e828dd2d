@@ -286,18 +286,27 @@ export async function runNexoraAutonomousBuilder(
   prompt: string,
   initialSpec: unknown,
 ): Promise<OrchestratorReport> {
-  const outcome = await runSaasPipeline(prompt, (initialSpec ?? {}) as Record<string, unknown>);
-  const communication: BrainMessage[] = [
-    {
-      stage: "interview",
-      ok: true,
-      input: `prompt.len=${prompt.length}`,
-      decisions: ["briefing recebido"],
-      artifacts: ["masterDocument"],
-      dependencies: [],
-      alerts: [],
-    },
-    ...outcome.reports.map(toMessage),
+  const specIn = (initialSpec ?? {}) as Record<string, unknown>;
+  const requestId = (specIn.requestId as string) || `orch_${Date.now()}`;
+  startTrace(requestId);
+  recordStep(requestId, "orchestrator_start");
+
+  try {
+    const outcome = await runSaasPipeline(prompt, specIn);
+    recordStep(requestId, "pipeline_complete");
+
+    const communication: BrainMessage[] = [
+      {
+        stage: "interview",
+        ok: true,
+        input: `prompt.len=${prompt.length}`,
+        decisions: ["briefing recebido"],
+        artifacts: ["masterDocument"],
+        dependencies: [],
+        alerts: [],
+      },
+      ...outcome.reports.map(toMessage),
+
   ];
 
   const compliance = evaluateCompliance(outcome);

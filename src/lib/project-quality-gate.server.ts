@@ -429,11 +429,18 @@ export async function evaluateProjectQualityGate(
   // Phase 7: Security Audit
   const auditSecurity = { approved: true, issues: [] as string[] };
   if (securityContext) {
-    // Perform real checks if context is provided
+    // Zero-Trust: Validate context integrity
+    if (!securityContext.userId || !securityContext.tenantId) {
+      auditSecurity.approved = false;
+      auditSecurity.issues.push("INVALID_SECURITY_CONTEXT");
+    }
   }
 
+  // Final decision
+  const approved = blockedBy === null && auditSecurity.approved;
+
   return {
-    approved: blockedBy === null && auditSecurity.approved,
+    approved,
     blockedBy: blockedBy ?? (auditSecurity.approved ? null : "auditSecurity"),
     errorCode: errorCode ?? (auditSecurity.approved ? null : "SECURITY_VIOLATION"),
     reasons,

@@ -87,7 +87,10 @@ export type SaasAgentName =
   | "api_route_runtime_authority"
   | "neural_governance_guard"
   | "motion_intelligence"
-  | "motion_quality";
+  | "motion_quality"
+  | "creative_brain"
+  | "creative_audit"
+  | "originality";
 
 export type SaasAgentReport = {
   agent: SaasAgentName;

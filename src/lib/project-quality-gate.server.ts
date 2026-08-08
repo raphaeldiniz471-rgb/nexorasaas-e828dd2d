@@ -318,11 +318,8 @@ export async function evaluateProjectQualityGate(
       diagnostic: { findings: [], score: 0 } as any,
     };
   }
-
-
-
-
-
+  // DEBUG FINAL — Se chegou aqui, consistent DEVE ser true.
+  console.log(`[QUALITY_GATE_FLOW] Crossing consistency gate. consistent=${runtimeConsistent} targetProjectId=${targetProjectId}`);
 
   const auditInput = buildAuditInput(prompt, specObj, category);
 

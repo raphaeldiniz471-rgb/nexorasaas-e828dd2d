@@ -298,13 +298,13 @@ export async function evaluateProjectQualityGate(
   const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
 
   // B6.1 — Validação de Integridade do Runtime (Prioridade Crítica).
-  if (!isRuntimeConsistent(targetProjectId ?? null)) {
+  const runtimeConsistent = isRuntimeConsistent(targetProjectId ?? null);
+  if (!runtimeConsistent) {
     const errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
     return {
       approved: false,
       blockedBy: "auditRuntimeConsistency",
       errorCode,
-
       reasons: ["System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado."],
       auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
       auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [errorCode] as any[], name: "", type: "saas", niche: "", band: "not_approved" } as any,
@@ -318,6 +318,7 @@ export async function evaluateProjectQualityGate(
       diagnostic: { findings: [], score: 0 } as any,
     };
   }
+
 
 
 

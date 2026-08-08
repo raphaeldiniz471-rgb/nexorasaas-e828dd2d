@@ -33,15 +33,16 @@ export const processConversationIntent = createServerFn({ method: "POST" })
     
     // 2. Intent Understanding & Project Knowledge
     // Registra a intenção do usuário na memória para continuidade conversacional
-    await addProjectKnowledge({
+    const { addProjectKnowledge: addKnowledge } = await import("./project-memory.functions");
+    await addKnowledge({
       data: {
         projectId: data.projectId,
         category: "user_preference",
         content: `Usuário solicitou: "${data.message}"`,
         metadata: { timestamp: new Date().toISOString() }
-      },
-      context
+      }
     });
+
 
     // 3. Autonomous Execution: O orquestrador executa o plano de alteração
     // Por ser uma evolução conversacional, o motor entende o contexto atual.

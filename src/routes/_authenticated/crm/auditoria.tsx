@@ -1,37 +1,58 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { createFileRoute } from "@tanstack/react-router";
+import { PageShell } from "@/components/page-shell";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
-export const Route = createFileRoute('/_authenticated/crm/auditoria')({
-  component: CrmAuditoriaComponent,
-})
+export const Route = createFileRoute("/_authenticated/crm/auditoria")({
+  component: CrmAuditoriaView,
+});
 
-function CrmAuditoriaComponent() {
+function CrmAuditoriaView() {
+  const { data: logs, isLoading } = useQuery({
+    queryKey: ["crm", "audit-logs"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("audit_logs")
+        .select("*")
+        .eq("entity", "crm_clients")
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) return [];
+      return data;
+    },
+  });
+
   return (
-    <div className="p-6 space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">Auditoria CRM</h1>
+    <PageShell title="Auditoria CRM" description="Histórico de alterações e conformidade.">
       <Card>
         <CardHeader>
-          <CardTitle>Logs de Alterações</CardTitle>
+          <CardTitle>Logs de Atividade</CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Data</TableHead>
-                <TableHead>Usuário</TableHead>
-                <TableHead>Ação</TableHead>
-                <TableHead>Entidade</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow>
-                <TableCell className="text-muted-foreground italic" colSpan={4}>Nenhum log encontrado para o período.</TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
+          {isLoading ? (
+            <div className="animate-pulse space-y-2">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-10 bg-muted rounded" />
+              ))}
+            </div>
+          ) : !logs?.length ? (
+            <div className="text-muted-foreground text-center py-8">Nenhum registro de auditoria encontrado.</div>
+          ) : (
+            <div className="space-y-4">
+              {logs.map((log: any) => (
+                <div key={log.id} className="flex justify-between items-center border-b pb-2">
+                  <div>
+                    <span className="font-medium">{log.action}</span>
+                    <p className="text-xs text-muted-foreground">{new Date(log.created_at).toLocaleString()}</p>
+                  </div>
+                  <div className="text-sm font-mono">{log.user_id?.split("-")[0]}</div>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
-    </div>
-  )
+    </PageShell>
+  );
 }

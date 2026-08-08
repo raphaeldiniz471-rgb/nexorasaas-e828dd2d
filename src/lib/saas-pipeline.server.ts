@@ -85,17 +85,9 @@ export type SaasAgentName =
   | "adapter_authority"
   | "rollback_authority"
   | "api_route_runtime_authority"
-  | "neural_governance_guard";
-
-export type SaasAgentReport = {
-  agent: SaasAgentName;
-  ok: boolean;
-  notes: string[];
-  meta?: Record<string, unknown>;
-};
+  | "neural_governance_guard"
   | "motion_intelligence"
   | "motion_quality";
-
 
 export type SaasAgentReport = {
   agent: SaasAgentName;

@@ -19,6 +19,9 @@ function CrmNewView() {
 
   const onSubmit = async (data: any) => {
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Usuário não autenticado");
+
       const { data: client, error } = await supabase
         .from("crm_clients")
         .insert([{
@@ -27,7 +30,8 @@ function CrmNewView() {
           phone: data.phone,
           company: data.company,
           notes: data.notes,
-          status: "lead"
+          status: "lead",
+          user_id: user.id
         }])
         .select()
         .single();

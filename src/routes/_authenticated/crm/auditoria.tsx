@@ -15,7 +15,7 @@ function CrmAuditoriaView() {
       const { data, error } = await supabase
         .from("audit_logs")
         .select("*")
-        .eq("entity_type", "crm_clients")
+        .eq("entity", "crm_clients")
         .order("created_at", { ascending: false })
         .limit(50);
       if (error) return [];

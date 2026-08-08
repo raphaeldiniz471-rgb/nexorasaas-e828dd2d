@@ -465,7 +465,7 @@ export async function enforceProjectQualityGate(
     throw new QualityGateBlockedError(result);
   }
 
-  console.log(`[quality-gate] APPROVED: ${result.diagnostic.tipo} (prompt size=${prompt.length})`);
+  console.log(`[quality-gate] APPROVED: ${result.diagnostic.rootCause} (prompt size=${prompt.length})`);
   return result;
 }
 

@@ -120,8 +120,7 @@ export const consumeResource = createServerFn({ method: "POST" })
     const res = ctx.resources[data.resourceKey];
 
     if (!res) throw new Error("RESOURCE_NOT_FOUND");
-    if (res.remaining < data.amount) throw new Error("LIMIT_REACHED");
-
+    // Atomic consumption: only update if user_id and resource_key match AND there is remaining limit
     const { data: updated, error } = await supabaseAdmin
       .from("resource_usage")
       .update({ 
@@ -130,7 +129,8 @@ export const consumeResource = createServerFn({ method: "POST" })
       })
       .eq("user_id", context.userId)
       .eq("resource_key", data.resourceKey)
-      .gt("total_limit", res.used) // Atomic check for limit within the update
+      .filter("used_count", "eq", res.used) // Optimistic locking
+      .filter("total_limit", "gte", res.used + data.amount) // Server-side limit validation
       .select()
       .single();
 

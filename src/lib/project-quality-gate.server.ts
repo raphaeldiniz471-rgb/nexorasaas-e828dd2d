@@ -28,6 +28,7 @@ import { diagnoseCreator, type DiagnosticReport } from "./project-creator-diagno
 import { auditNicheLibrary, type NicheAuditReport } from "./niche-library-auditor";
 import { auditRender, type RenderAuditReport } from "./project-render-auditor";
 import { detectNiche } from "./niche-library.server";
+import { securityGate, SecurityContext } from "./security-intelligence.server";
 import {
   auditProjectCompleteness,
   formatCompletenessReport,
@@ -116,6 +117,7 @@ export type QualityGateResult = {
   auditCompleteness: CompletenessReport;
   auditFunctional: FunctionalReport;
   auditEnterprise: EnterpriseReport;
+  auditSecurity: { approved: boolean; issues: string[] };
   diagnostic: DiagnosticReport;
 };
 
@@ -279,12 +281,13 @@ function pickCriticalCode(codes: string[] | undefined): string | null {
   return blocking ?? codes[0] ?? null;
 }
 
-/** Executa os 4 auditores em ordem. Retorna resultado — não lança. */
-export function evaluateProjectQualityGate(
+/** Executa os auditores em ordem. Retorna resultado — não lança. */
+export async function evaluateProjectQualityGate(
   prompt: string,
   spec: unknown,
   category?: string,
-): QualityGateResult {
+  securityContext?: SecurityContext
+): Promise<QualityGateResult> {
   const specObj = (spec ?? {}) as Loose;
   const auditInput = buildAuditInput(prompt, specObj, category);
 

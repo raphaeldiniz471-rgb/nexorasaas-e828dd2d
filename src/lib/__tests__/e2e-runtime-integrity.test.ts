@@ -28,13 +28,29 @@ describe("Nexora Production Flow E2E — Runtime Authority", () => {
       entities: [{ name: "Transaction", fields: { amount: "number" } }],
       roles: [{ name: "admin", isDefault: true }],
       permissions: [{ role: "admin", entity: "Transaction", canView: true }],
+      modules: ["Gestão Financeira"],
       blueprint: {
         pages: [
-          { slug: "", type: "landing", title: "Home", sections: [{ kind: "hero", props: { title: "Finance Flow", primaryCta: { label: "Começar agora", href: "/signup" } } }] },
+          { 
+            slug: "", 
+            type: "landing", 
+            title: "Home", 
+            sections: [
+              { kind: "hero", props: { title: "Finance Flow", primaryCta: { label: "Começar agora", href: "/signup" } } },
+              { kind: "benefits", props: {} },
+              { kind: "features", props: {} },
+              { kind: "how-it-works", props: {} },
+              { kind: "testimonials", props: {} },
+              { kind: "pricing", title: "Planos", props: { items: ["Free", "Pro"] } },
+              { kind: "faq", props: {} },
+              { kind: "cta", props: { primaryCta: { label: "Entrar", href: "/login" } } }
+            ] 
+          },
           { slug: "login", type: "page", title: "Login" },
-          { slug: "signup", type: "page", title: "Signup" },
-          { slug: "recovery", type: "page", title: "Recovery" },
-          { slug: "dashboard", type: "dashboard", title: "Painel" }
+          { slug: "signup", type: "page", title: "Criar conta" },
+          { slug: "recovery", type: "page", title: "Recuperar senha" },
+          { slug: "dashboard", type: "dashboard", title: "Dashboard", access: "private", sections: [{ kind: "kpi", props: { items: ["Total"] } }] },
+          { slug: "settings", type: "page", title: "Configurações" }
         ]
       }
     };

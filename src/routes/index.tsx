@@ -317,58 +317,35 @@ function Landing() {
 <div className="product-os-audit-layer">
   {/* NEXORA PRODUCT OS AUDIT — FASE 8: INTEGRATION & VERIFICATION */}
   <header className="hidden">
-    Execute esta instrucao no projeto: ROOT-CAUSE PATCH — FRONTEND MANIFEST REGENERATION DRIFT
+    Execute esta instrucao no projeto: FINAL DELIVERY VALIDATION — ROUTE MANIFEST INTEGRITY
 
-O Delivery Pipeline voltou a bloquear a entrega com exatamente:
+O Root-Cause Patch para a divergência do Frontend Manifest foi aplicado.
 
-PIPELINE_BLOCK_DELIVERY:
-composição oficial bloqueou a entrega
+A implementação agora deve utilizar:
 
-frontend_manifest_pages_missing:
-[
-  dashboard/$id,
-  dashboard/auditoria,
-  crm/$id,
-  crm/novo,
-  crm/$id/editar,
-  crm/auditoria
-]
-
-Essas rotas já foram reportadas como materializadas e o manifesto já foi reportado como sincronizado.
-
-Portanto, NÃO simplesmente adicionar novamente essas rotas ao manifesto.
-
-O problema agora deve ser tratado como MANIFEST REGENERATION DRIFT / SOURCE-OF-TRUTH MISMATCH.
-
----
-
-1. INVESTIGAÇÃO OBRIGATÓRIA
-
-Descobrir por que as mesmas rotas continuam aparecendo como ausentes após a correção anterior.
-
-Determinar:
-
-REAL ROUTES
+PHYSICAL ROUTE MATERIALIZATION
 ↓
-ROUTE DISCOVERY
+CANONICAL ROUTE DISCOVERY
 ↓
-ROUTE NORMALIZATION
+DYNAMIC ROUTE NORMALIZATION
 ↓
-MANIFEST GENERATION
-↓
-MANIFEST PERSISTENCE
+FRONTEND MANIFEST
 ↓
 QUALITY GATE
 ↓
 OFFICIAL COMPOSITION
+↓
+DELIVERY
 
-Identificar exatamente em qual etapa as seis rotas desaparecem.
+Agora NÃO aplicar outro patch.
+
+Executar somente a validação final real.
 
 ---
 
-2. ROTAS OBRIGATÓRIAS
+1. ROTAS OBRIGATÓRIAS
 
-As seguintes rotas devem existir e ser reconhecidas pelo pipeline:
+Confirmar que o sistema detecta:
 
 dashboard/$id
 dashboard/auditoria
@@ -377,77 +354,156 @@ crm/novo
 crm/$id/editar
 crm/auditoria
 
-Não aceitar apenas URLs concretas como:
+Resultado obrigatório:
 
-/dashboard/123
-/crm/123
-
-Rotas dinâmicas devem ser normalizadas para o formato canônico utilizado pelo projeto.
+frontend_manifest_pages_missing = []
 
 ---
 
-3. NÃO DUPLICAR ROTAS
+2. MATERIALIZAÇÃO FÍSICA
 
-Antes de criar qualquer arquivo:
+Confirmar que cada rota possui implementação física real no frontend.
 
-1. localizar a implementação atual;
-2. localizar o router utilizado;
-3. localizar o manifest generator;
-4. localizar o manifest consumido pelo Quality Gate;
-5. verificar se existem múltiplas definições da mesma rota.
+Para rotas dinâmicas, confirmar que o router reconhece corretamente:
 
-Se as páginas já existem, NÃO duplicá-las.
+/dashboard/:id
+/crm/:id
+/crm/:id/editar
 
----
+ou a convenção equivalente utilizada pelo framework.
 
-4. IDENTIFICAR O VERDADEIRO SOURCE OF TRUTH
+A normalização para:
 
-Determinar qual é a verdadeira fonte utilizada pelo "frontend_manifest_pages_missing".
+dashboard/$id
+crm/$id
+crm/$id/editar
 
-Pode existir atualmente:
-
-Route Files
-Manifest A
-Manifest B
-Generated Manifest
-Cached Manifest
-Quality Gate Manifest
-Runtime Manifest
-
-Isso é proibido.
-
-Estabelecer uma única cadeia de autoridade:
-
-REAL FRONTEND ROUTES
-        ↓
-CANONICAL ROUTE DISCOVERY
-        ↓
-CANONICAL FRONTEND MANIFEST
-        ↓
-QUALITY GATE
-
-O Quality Gate deve consumir o mesmo manifesto que foi gerado a partir das rotas reais.
+deve ocorrer somente no manifesto, sem transformar a rota em uma página fictícia.
 
 ---
 
-5. PROCURAR MANIFESTOS DUPLICADOS
+3. REBUILD
 
-Pesquisar globalmente por:
+Executar:
 
-frontend_manifest
-frontendManifest
-manifest
-pages
-routes
-routeManifest
-qualityGate
+BUILD
+↓
+REGENERATE MANIFEST
+↓
+RELOAD APPLICATION
+↓
+READ MANIFEST
 
-Identificar:
+Confirmar que as seis rotas continuam presentes.
 
-- arquivos duplicados;
-- manifestos antigos;
-- caches;
-- snapshots;
+---
+
+4. SHADOW IMPORT VALIDATION
+
+Confirmar que não existe implementação concorrente sendo carregada pelo:
+
+- Vitest;
+- Quality Gate;
+- Manifest Generator;
+- Official Composition;
+- Delivery Pipeline.
+
+Todos devem utilizar a mesma implementação canônica.
+
+---
+
+5. DRIFT TEST
+
+Executar:
+
+MANIFEST V1
+↓
+REBUILD
+↓
+MANIFEST V2
+
+Comparar os dois resultados.
+
+Para as seis rotas obrigatórias:
+
+V1 = PRESENT
+V2 = PRESENT
+
+Não pode existir desaparecimento após regeneração.
+
+---
+
+6. QUALITY GATE
+
+Executar o Quality Gate real.
+
+Não utilizar mock.
+
+Não utilizar teste simplificado.
+
+O resultado deve confirmar:
+
+frontend_manifest_pages_missing = []
+
+---
+
+7. OFFICIAL COMPOSITION
+
+Executar a mesma composição oficial que anteriormente bloqueou a entrega.
+
+Confirmar:
+
+ROUTES VALID
++
+MANIFEST VALID
++
+QUALITY GATE VALID
+=
+COMPOSITION PASSED
+
+---
+
+8. DELIVERY
+
+Executar o Delivery Gate real.
+
+Não remover nenhuma proteção.
+
+Não ignorar nenhuma validação.
+
+Resultado esperado:
+
+PIPELINE_BLOCK_DELIVERY = FALSE
+
+---
+
+9. CRITÉRIO FINAL
+
+Só declarar a validação concluída quando todos forem verdadeiros:
+
+[✓] dashboard/$id
+[✓] dashboard/auditoria
+[✓] crm/$id
+[✓] crm/novo
+[✓] crm/$id/editar
+[✓] crm/auditoria
+
+[✓] Physical routes detected
+[✓] Dynamic routes normalized
+[✓] Canonical manifest generated
+[✓] Manifest survives rebuild
+[✓] Manifest survives reload
+[✓] No shadow imports
+[✓] No regeneration drift
+[✓] Quality Gate passed
+[✓] Official composition passed
+[✓] Delivery Gate passed
+
+O resultado final deve conter evidências objetivas do estado do manifesto e do Delivery Gate.
+
+Não declarar sucesso apenas porque o patch foi aplicado.
+
+A validação final deve provar que o problema não retorna após build + regeneration + reload + official composition.
 - fixtures;
 - arquivos ".js" antigos;
 - arquivos ".ts" concorrentes;

@@ -51,7 +51,7 @@ const ENTITY_DEFS_MUTATION =
 const SYSTEM_SPEC_MUTATION =
   /\.from\s*\(\s*["']system_specs["']\s*\)[\s\S]{0,400}?\.(update|insert|upsert)\s*\(/;
 
-const INVALIDATION_CALL = /\binvalidateBusinessRuntimeCache\s*\(/;
+const INVALIDATION_CALL = /\b(invalidateBusinessRuntimeCache|invalidateSystemRuntime|incrementSystemSpecVersion)\s*\(/;
 
 function loadSources(): Record<string, string> {
   const raw = (import.meta as unknown as {

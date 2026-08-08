@@ -422,6 +422,7 @@ export async function runSaasPipeline(
           `signature=${architecture.signature}`,
           `modules=${audit.coverage.modules} roles=${audit.coverage.roles} dashboards=${audit.coverage.dashboards} entities=${audit.coverage.entities} routes=${audit.coverage.routes}`,
           ...(audit.errors.length ? audit.errors.slice(0, 4) : []),
+  recordStep(requestId, "architect_complete");
           ...(audit.warnings.length ? audit.warnings.slice(0, 4) : []),
         ],
         meta: { audit },
@@ -449,6 +450,7 @@ export async function runSaasPipeline(
           `modules=${featureEngine.coverage.total} layers/module=${featureEngine.coverage.layersPerModule}`,
           `db=${featureEngine.coverage.withDatabase} apis=${featureEngine.coverage.withApis} ai=${featureEngine.coverage.withAi}`,
           `signature=${featureEngine.signature}`,
+  recordStep(requestId, "feature_engine_complete");
           ...feAudit.errors.slice(0, 4),
           ...feAudit.warnings.slice(0, 2),
         ],
@@ -476,6 +478,7 @@ export async function runSaasPipeline(
         notes: [
           `manifests=${businessRules.coverage.total} states=${businessRules.coverage.withStates} events=${businessRules.coverage.withEvents}`,
           `validations=${businessRules.coverage.withValidations} automations=${businessRules.coverage.withAutomations} deps=${businessRules.coverage.withDependencies}`,
+  recordStep(requestId, "business_rules_complete");
           `signature=${businessRules.signature}`,
           ...brAudit.errors.slice(0, 4),
           ...brAudit.warnings.slice(0, 2),
@@ -502,6 +505,7 @@ export async function runSaasPipeline(
         agent: "business_rules_execution",
         ok: exAudit.ok,
         notes: [
+  recordStep(requestId, "rules_execution_complete");
           `rules=${executableRules.coverage.total} transitions=${executableRules.coverage.transitions} validations=${executableRules.coverage.validations}`,
           `policies=${executableRules.coverage.policies} events=${executableRules.coverage.events} automations=${executableRules.coverage.automations} permissions=${executableRules.coverage.permissions}`,
           `rollback=${executableRules.coverage.withRollback} signature=${executableRules.signature}`,
@@ -1924,6 +1928,7 @@ Signature: ${qualityManifest.signature}`;
         meta: { originality },
       });
     } catch (e) {
+  await endTrace(requestId);
       reports.push({ agent: "originality", ok: true, notes: [`originality_failed: ${(e as Error).message}`] });
     }
   }

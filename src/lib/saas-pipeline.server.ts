@@ -378,9 +378,16 @@ export async function runSaasPipeline(
   prompt: string,
   initialSpec: unknown,
 ): Promise<SaasPipelineOutcome> {
+  const specIn = (initialSpec ?? {}) as Record<string, unknown>;
+  const requestId = (specIn.requestId as string) || `req_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  startTrace(requestId);
+  recordStep(requestId, "pipeline_start");
+
   const reports: SaasAgentReport[] = [];
   reports.push({ agent: "orchestrator", ok: true, notes: ["prompt recebido"] });
   reports.push({ agent: "classifier", ok: true, notes: ["intent=saas"] });
+  recordStep(requestId, "classification_complete");
+
 
   // [DEBUG FORENSE] Registro de entrada no Pipeline
   const specIn = (initialSpec ?? {}) as Record<string, unknown>;

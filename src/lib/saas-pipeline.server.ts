@@ -390,7 +390,7 @@ export async function runSaasPipeline(
 
 
   // [DEBUG FORENSE] Registro de entrada no Pipeline
-  const specIn = (initialSpec ?? {}) as Record<string, unknown>;
+
   const intentionSource = (specIn.intention as any)?.source || "unknown";
   console.log(`[FORENSE] Entrando no runSaasPipeline | source=${intentionSource} | project=${specIn.projectId}`);
   

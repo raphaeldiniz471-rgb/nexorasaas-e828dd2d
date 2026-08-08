@@ -304,8 +304,9 @@ export async function evaluateProjectQualityGate(
       errorCode,
       reasons: ["System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado."],
       auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
-      auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [errorCode] as any[], name: "", type: "saas", niche: "", band: "not_approved", modules: [], entities: [], pages: [] },
-      auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode] },
+      auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [errorCode] as any[], name: "", type: "saas", niche: "", band: "not_approved" } as any,
+      auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode] } as any,
+
 
 
       auditLayers: { ok: false, errors: [errorCode], checks: [] as any },

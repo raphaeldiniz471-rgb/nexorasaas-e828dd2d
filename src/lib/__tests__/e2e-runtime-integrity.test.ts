@@ -10,7 +10,7 @@ import { invalidateBusinessRuntimeCache } from "../business-runtime-factory.serv
 
 describe("Nexora Production Flow E2E — Runtime Authority", () => {
   it("should maintain atomic consistency through multiple updates (V1 -> V2 -> V3)", async () => {
-    // Usamos o GLOBAL_KEY para simplificar o teste, já que projectId não foi passado na chamada
+    // Usamos uma chave global consistente com o que o registry espera quando projectId é null
     const projectId = null; 
     const prompt = "Build a professional SaaS for finance management";
     
@@ -47,6 +47,7 @@ describe("Nexora Production Flow E2E — Runtime Authority", () => {
 
     const resultV1 = await evaluateProjectQualityGate(prompt, specV1, "saas", undefined, undefined);
     console.log("Result V1 ErrorCode:", resultV1.errorCode);
+    console.log("Runtime Consistency V1 (registry):", isRuntimeConsistent(projectId));
     
     // O erro de runtime NÃO deve estar presente
     expect(resultV1.errorCode).not.toBe("RUNTIME_CACHE_INVALIDATION_MISSING");
@@ -55,6 +56,7 @@ describe("Nexora Production Flow E2E — Runtime Authority", () => {
     console.log("--- ETAPA 2: REQUIREMENT CHANGE (V2) ---");
     // SIMULA INCREMENTO DE VERSÃO SEM INVALIDAÇÃO
     incrementSystemSpecVersion(projectId);
+    console.log("Runtime Consistency V2 (registry):", isRuntimeConsistent(projectId));
     expect(isRuntimeConsistent(projectId)).toBe(false);
     
     const resultV2 = await evaluateProjectQualityGate(prompt, specV1, "saas", undefined, undefined);

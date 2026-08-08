@@ -156,22 +156,23 @@ function strategyAgent(
 // ────────────────────────────────────────────────────────────────────────
 // Agente 3 — Niche Knowledge (biblioteca como orientação, não contrato)
 // ────────────────────────────────────────────────────────────────────────
-function nicheKnowledgeAgent(prompt: string) {
+async function nicheKnowledgeAgent(prompt: string) {
   // Niche Intelligence é a autoridade de resolução: biblioteca curada →
   // setor semântico → pack sintetizado. Nunca há estado "no-match".
-  const resolution = withCache(`niche:${prompt.slice(0, 50)}`, () => resolveNiche(prompt));
-  const pack = resolution.pack as unknown as
+  const resolution = await withCache(`niche:${prompt.slice(0, 50)}`, () => resolveNiche(prompt));
+  const pack = (resolution as any).pack as unknown as
     { key?: string; label?: string; name?: string; modules?: string[]; entities?: string[]; kpis?: string[] };
   return {
     niche: pack.name ?? pack.label ?? pack.key ?? null,
-    nicheSource: resolution.source,
-    nicheSector: resolution.sector,
+    nicheSource: (resolution as any).source,
+    nicheSector: (resolution as any).sector,
     suggestedModules: pack.modules ?? [],
     suggestedEntities: pack.entities ?? [],
     suggestedKpis: pack.kpis ?? [],
     pack,
   };
 }
+
 
 // ────────────────────────────────────────────────────────────────────────
 // Agente 4 — Product Blueprint

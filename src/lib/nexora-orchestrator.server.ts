@@ -1,21 +1,13 @@
 /**
- * NEXORA — Autonomous Builder / Orchestrator Brain (Etapa 11).
+ * NEXORA — Autonomous Builder / Orchestrator Brain (Etapa 12 - Time Aware).
  *
  * Coordena todos os cérebros da Nexora em uma única equipe autônoma.
- * NÃO reimplementa engines — orquestra `runSaasPipeline` e produz:
- *   1) Communication Log estruturado por cérebro
- *      (entrada, decisões, artefatos, dependências, alertas).
- *   2) Master Compliance Engine final: checklist de 9 itens obrigatórios.
- *   3) Veredito único APPROVED / BLOCKED — só libera quando TODOS aprovam.
- *
- * Fluxo:
- *   Interview → MasterDoc → Parser → Architect → Feature → BusinessRules →
- *   Database → Backend → Frontend → UX → Landing → Copywriter →
- *   AI Orchestration → Enterprise Quality → Originality →
- *   Master Compliance → Auto Repair → Reaudit → Delivery.
+ * Incorpora a Time Awareness Layer para consciência temporal real.
  */
 import { runSaasPipeline, type SaasAgentReport, type SaasPipelineOutcome } from "./saas-pipeline.server";
 import { assertNoSyntheticRecords } from "./zero-fake-data-gate.server";
+import { getTemporalContext } from "./time-awareness.functions";
+
 
 export type BrainStage =
   | "interview"
@@ -91,7 +83,9 @@ export type OrchestratorReport = {
   communication: BrainMessage[];
   compliance: MasterComplianceCheck[];
   outcome: SaasPipelineOutcome;
+  temporal?: any;
 };
+
 
 // Mapa: agente do pipeline → estágio do orchestrator.
 const AGENT_TO_STAGE: Record<string, BrainStage> = {
@@ -329,13 +323,17 @@ export async function runNexoraAutonomousBuilder(
     alerts: status === "APPROVED" ? [] : [outcome.errorCode ?? "COMPLIANCE_FAILED"],
   });
 
+  const temporalContext = await getTemporalContext();
+
   return {
     status,
     errorCode: status === "APPROVED" ? undefined : (outcome.errorCode ?? "MASTER_COMPLIANCE_FAILED"),
     communication,
     compliance,
     outcome,
+    temporal: temporalContext,
   };
 }
 
 export const NexoraAutonomousBuilder = { run: runNexoraAutonomousBuilder };
+

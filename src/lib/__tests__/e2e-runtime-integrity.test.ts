@@ -5,19 +5,18 @@ import {
   isRuntimeConsistent, 
   setRuntimeSpecVersion, 
   getSystemSpecVersion,
-  getRuntimeSpecVersion,
-  GLOBAL_KEY
+  getRuntimeSpecVersion
 } from "../system-spec-version-registry.server";
 import { invalidateBusinessRuntimeCache } from "../business-runtime-factory.server";
 
 describe("Nexora Production Flow E2E — Runtime Authority", () => {
   it("should maintain atomic consistency through multiple updates (V1 -> V2 -> V3)", async () => {
-    // Usamos um ID real para forçar o targetProjectId a bater com o registro
-    const projectId = "atomic-test-" + Date.now(); 
+    // Usamos um ID real e garantimos que o gate o veja.
+    const projectId = "atomic-test-" + Math.random().toString(36).substring(7); 
     const prompt = "Build a professional SaaS for finance management";
     
     const specV1 = {
-      projectId: projectId, // CAMPO CRÍTICO
+      projectId: projectId, 
       intention: { niche: "finance" },
       systemType: "saas",
       entities: [
@@ -42,36 +41,34 @@ describe("Nexora Production Flow E2E — Runtime Authority", () => {
     };
 
     console.log("--- ETAPA 1: INITIAL STATE (V1) ---");
-    // Garante estado inicial consistente para o projectId
+    // Sincroniza estado para o projectId específico
     setRuntimeSpecVersion(projectId, getSystemSpecVersion(projectId));
     expect(isRuntimeConsistent(projectId)).toBe(true);
 
+    // Passamos o projectId explicitamente para o gate
     const resultV1 = await evaluateProjectQualityGate(prompt, specV1, "saas", undefined, projectId);
     console.log("Result V1 ErrorCode:", resultV1.errorCode);
-    console.log("isConsistent V1:", isRuntimeConsistent(projectId));
     
     expect(resultV1.errorCode).not.toBe("RUNTIME_CACHE_INVALIDATION_MISSING");
 
     console.log("--- ETAPA 2: REQUIREMENT CHANGE (V2) ---");
-    // SIMULA INCREMENTO DE VERSÃO SEM INVALIDAÇÃO
+    // Incrementa versão no registry
     incrementSystemSpecVersion(projectId);
-    console.log("Spec Version:", getSystemSpecVersion(projectId));
-    console.log("Runtime Version:", getRuntimeSpecVersion(projectId));
+    console.log("Spec Version V2:", getSystemSpecVersion(projectId));
+    console.log("Runtime Version V2:", getRuntimeSpecVersion(projectId));
     console.log("isConsistent V2:", isRuntimeConsistent(projectId));
     
     expect(isRuntimeConsistent(projectId)).toBe(false);
     
-    // Passamos o projectId explicitamente para garantir que targetProjectId seja resolvido corretamente
+    // O gate DEVE ver o registry e bloquear.
     const resultV2 = await evaluateProjectQualityGate(prompt, specV1, "saas", undefined, projectId);
     console.log("Result V2 ErrorCode:", resultV2.errorCode);
     
     expect(resultV2.errorCode).toBe("RUNTIME_CACHE_INVALIDATION_MISSING");
     expect(resultV2.approved).toBe(false);
-    console.log("Gate V2 (Sem Invalidação): BLOQUEADO POR INCONSISTÊNCIA (Correto)");
 
     console.log("--- ETAPA 3: RECOVERY & SYNC (V3) ---");
-    // SIMULA AÇÃO DO SISTEMA: Invalida cache e sincroniza versão
-    invalidateBusinessRuntimeCache(projectId); 
+    // Sincroniza (simula sucesso do worker/materialização)
     setRuntimeSpecVersion(projectId, getSystemSpecVersion(projectId));
     expect(isRuntimeConsistent(projectId)).toBe(true);
     
@@ -79,6 +76,5 @@ describe("Nexora Production Flow E2E — Runtime Authority", () => {
     console.log("Result V3 ErrorCode:", resultV3.errorCode);
     
     expect(resultV3.errorCode).not.toBe("RUNTIME_CACHE_INVALIDATION_MISSING");
-    console.log("Runtime Consistency V3: RESTORED");
   });
 });

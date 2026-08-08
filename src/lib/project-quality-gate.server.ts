@@ -28,8 +28,13 @@ import { diagnoseCreator, type DiagnosticReport } from "./project-creator-diagno
 import { auditNicheLibrary, type NicheAuditReport } from "./niche-library-auditor";
 import { auditRender, type RenderAuditReport } from "./project-render-auditor";
 import { detectNiche } from "./niche-library.server";
-import { isRuntimeConsistent } from "./system-spec-version-registry.server";
+import { 
+  isRuntimeConsistent, 
+  getSystemSpecVersion, 
+  getRuntimeSpecVersion 
+} from "./system-spec-version-registry.server";
 import { securityGate, SecurityContext } from "./security-intelligence.server";
+
 import {
   auditProjectCompleteness,
   formatCompletenessReport,
@@ -297,7 +302,8 @@ export async function evaluateProjectQualityGate(
 
   // LOG DE EMERGÊNCIA — Verificação de integridade no TOPO ABSOLUTO.
   const consistent = isRuntimeConsistent(targetProjectId ?? null);
-  console.log(`[ABSOLUTE_GATE] projectId=${targetProjectId} consistent=${consistent}`);
+  console.log(`[ABSOLUTE_GATE] projectId=${targetProjectId} consistent=${consistent} (spec=${getSystemSpecVersion(targetProjectId)} runtime=${getRuntimeSpecVersion(targetProjectId)})`);
+
 
   if (!consistent) {
     const errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";

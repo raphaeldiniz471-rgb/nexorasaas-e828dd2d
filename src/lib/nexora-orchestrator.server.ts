@@ -336,15 +336,24 @@ export async function runNexoraAutonomousBuilder(
 
   const temporalContext = await getTemporalContext();
 
-  return {
-    status,
-    errorCode: status === "APPROVED" ? undefined : (outcome.errorCode ?? "MASTER_COMPLIANCE_FAILED"),
-    communication,
-    compliance,
-    outcome,
-    temporal: temporalContext,
-  };
+    await endTrace(requestId);
+    return {
+      status,
+      errorCode: status === "APPROVED" ? undefined : (outcome.errorCode ?? "MASTER_COMPLIANCE_FAILED"),
+      communication,
+      compliance,
+      outcome,
+      temporal: temporalContext,
+    };
+  } catch (e) {
+    recordStep(requestId, "orchestrator_error", { error: (e as Error).message });
+    await endTrace(requestId);
+    throw e;
+  }
 }
+
+export const OrchestratorBrain = { runNexoraAutonomousBuilder };
+
 
 export const NexoraAutonomousBuilder = { run: runNexoraAutonomousBuilder };
 

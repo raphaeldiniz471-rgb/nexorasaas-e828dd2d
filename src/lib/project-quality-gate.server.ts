@@ -352,12 +352,30 @@ export async function evaluateProjectQualityGate(
   let errorCode: string | null = null;
 
   // B6.1 — Prioridade Máxima: Validação de Integridade do Runtime.
-  // Se o runtime está inconsistente, bloqueamos IMEDIATAMENTE com o código específico.
   if (runtimeStale) {
     blockedBy = "auditRuntimeConsistency";
     errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
     reasons.push("System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado.");
+    
+    // Retorno imediato para garantir que o erro de runtime tenha precedência absoluta
+    return {
+      approved: false,
+      blockedBy,
+      errorCode,
+      reasons,
+      auditNiche: reportNiche,
+      auditProject: reportProject,
+      auditRules: reportRules,
+      auditLayers: layerCheck,
+      auditRender: {} as any, // Preenchidos abaixo se não houvesse retorno
+      auditCompleteness: {} as any,
+      auditFunctional: {} as any,
+      auditEnterprise: {} as any,
+      auditSecurity: { approved: true, issues: [] },
+      diagnostic: {} as any,
+    };
   }
+
 
 
 
@@ -406,6 +424,7 @@ export async function evaluateProjectQualityGate(
   // 5) auditRender — Marco 2: projeto renderizado deve corresponder ao NichePack
   const nichePack = detectNiche(prompt);
   const renderReport = auditRender(specObj, nichePack);
+
   if (!blockedBy && renderReport.status === "BLOCK_DELIVERY") {
     blockedBy = "auditRender";
     errorCode = renderReport.errorCode ?? "RENDER_MISMATCH";
@@ -414,6 +433,7 @@ export async function evaluateProjectQualityGate(
 
   // 8) auditProjectCompleteness — última barreira antes da materialização.
   const completenessReport = auditProjectCompleteness(specObj);
+
   if (!blockedBy && completenessReport.status === "BLOCK_DELIVERY") {
     blockedBy = "auditCompleteness";
     errorCode = completenessReport.errorCode ?? "BLOCK_DELIVERY";
@@ -423,6 +443,7 @@ export async function evaluateProjectQualityGate(
 
   // 9) runFunctionalGate — Etapa 5.1: simulação funcional determinística.
   const functionalReport = runFunctionalGate(specObj);
+
   if (!blockedBy && functionalReport.status === "BLOCK_DELIVERY") {
     blockedBy = "auditFunctional";
     errorCode = functionalReport.errorCode ?? "PAGE_RENDER_FAILED";
@@ -439,6 +460,7 @@ export async function evaluateProjectQualityGate(
   const sysTypeLc = String((specObj as { systemType?: string }).systemType ?? "").toLowerCase();
   const isSaaSProject = /saas|plataforma|sistema/.test(catLc) || /saas/.test(sysTypeLc);
   const enterpriseReport = runEnterpriseGate(specObj);
+
   if (!blockedBy && isSaaSProject && enterpriseReport.status === "BLOCK_DELIVERY") {
     blockedBy = "auditEnterprise";
     errorCode = enterpriseReport.errorCode ?? "BLOCK_DELIVERY";

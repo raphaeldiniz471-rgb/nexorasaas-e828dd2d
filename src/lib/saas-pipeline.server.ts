@@ -1,22 +1,9 @@
 /**
- * NEXORA — SAAS PIPELINE (isolado)
- *
- * Fluxo dedicado exclusivamente a projetos classificados como SaaS.
- * Pipeline oficial e único do Nexora (o antigo ramo legacy foi eliminado).
- * agentes próprios e Quality Gate específico de SaaS.
- *
- * Ordem canônica:
- *   Orchestrator → Classifier → SaaS Strategy → Niche Knowledge →
- *   Product Blueprint → Frontend → Frontend Validation → Backend →
- *   Database → Integration → Dashboard/Product → Runtime Testing →
- *   SaaS Quality Gate → Persistence → Preview.
- *
- * Reutiliza somente infraestrutura segura já existente:
- *   - classifyProjectIntent (única fonte de intenção)
- *   - detectNiche (Niche Library como conhecimento, não contrato)
- *   - composeUI (materialização Marketing → Auth → Product)
- *   - auditSaaSLayers (contrato das 3 camadas obrigatórias)
+ * NEXORA — SAAS MULTI-AGENT PIPELINE (FASE 5: Governança Neural Atômica).
+ * 
+ * Orquestra ~100 agentes especializados sob supervisão do Neural Governance Guard.
  */
+import { enforceAuthority } from "./neural-governance.server";
 import { classifyProjectIntent } from "./project-intent-classifier";
 import { resolveNiche } from "./niche-intelligence.server";
 import { deriveBaselineRoles } from "./role-baseline-derivation";
@@ -98,9 +85,14 @@ export type SaasAgentName =
   | "adapter_authority"
   | "rollback_authority"
   | "api_route_runtime_authority"
-  | "originality"
-  | "creative_brain"
-  | "creative_audit"
+  | "neural_governance_guard";
+
+export type SaasAgentReport = {
+  agent: SaasAgentName;
+  ok: boolean;
+  notes: string[];
+  meta?: Record<string, unknown>;
+};
   | "motion_intelligence"
   | "motion_quality";
 

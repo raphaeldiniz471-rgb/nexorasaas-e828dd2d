@@ -321,13 +321,17 @@ export async function runNexoraAutonomousBuilder(
     alerts: status === "APPROVED" ? [] : [outcome.errorCode ?? "COMPLIANCE_FAILED"],
   });
 
+  const temporalContext = await getTemporalContext();
+
   return {
     status,
     errorCode: status === "APPROVED" ? undefined : (outcome.errorCode ?? "MASTER_COMPLIANCE_FAILED"),
     communication,
     compliance,
     outcome,
+    temporal: temporalContext,
   };
 }
 
 export const NexoraAutonomousBuilder = { run: runNexoraAutonomousBuilder };
+

@@ -296,9 +296,11 @@ export async function evaluateProjectQualityGate(
   const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
 
   // B6.1 — Validação de Integridade do Runtime (Prioridade Crítica).
-  const runtimeStale = targetProjectId ? !isRuntimeConsistent(targetProjectId) : false;
+  // Se targetProjectId for nulo/undefined, o registry usa a GLOBAL_KEY internamente.
+  const runtimeStale = !isRuntimeConsistent(targetProjectId ?? null);
 
   if (runtimeStale) {
+
     const errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
     return {
       approved: false,

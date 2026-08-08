@@ -39,6 +39,7 @@ import { buildAIOrchestrationManifest, auditAIOrchestration, type AIOrchestratio
 import { buildRoleExperienceManifests, auditRoleExperienceManifests, type RoleExperienceManifest } from "./role-experience-engine.server";
 import { buildQualityManifest, type QualityManifest } from "./enterprise-quality-engine.server";
 import { runOriginalityAudit } from "./originality-audit.server";
+import { traceManifestState } from "./manifest-audit-trace.server";
 
 export type SaasAgentName =
   | "orchestrator"
@@ -1231,6 +1232,7 @@ export async function runSaasPipeline(
   if (md && architecture && featureEngine) {
     if (!stageGuard("frontend_engine")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["frontend_engine.single_source"] } };
     try {
+      traceManifestState("PIPELINE_GENERATED", frontendManifest as any);
 
       frontendManifest = buildFrontendManifest(md, architecture, featureEngine, businessRules, databaseManifest);
       const feAudit = auditFrontendManifest(frontendManifest, md, architecture, featureEngine);

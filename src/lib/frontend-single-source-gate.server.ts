@@ -13,6 +13,7 @@
  */
 import type { FrontendManifest } from "./frontend-engine.server";
 
+import { traceManifestState } from "./manifest-audit-trace.server";
 export type FrontendSingleSourceReport = {
   ok: boolean;
   mode: "manifest" | "legacy" | "absent";
@@ -55,6 +56,7 @@ function collectManifestNav(fe: FrontendManifest): string[] {
   }
   return [...set];
 }
+  traceManifestState("GATE_INPUT", spec.frontend as any);
 
 export function auditFrontendSingleSource(spec: FrontendGateInput): FrontendSingleSourceReport {
   const errors: string[] = [];

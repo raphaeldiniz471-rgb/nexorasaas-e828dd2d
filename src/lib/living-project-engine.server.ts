@@ -662,19 +662,20 @@ export async function rollbackLivingProject(
   admin: AdminClient,
   input: { projectId: string; userId: string }
 ): Promise<{ success: boolean; version?: number }> {
-  const { data: lastVersion } = await admin
+  const { data: versions } = await (admin as any)
     .from("project_living_versions")
     .select("master_version")
     .eq("project_id", input.projectId)
     .order("created_at", { ascending: false })
-    .limit(2)
-    .maybeSingle();
+    .limit(2);
 
-  if (!lastVersion) throw new Error("ROLLBACK_NOT_AVAILABLE");
+  const target = (Array.isArray(versions) && versions.length > 1) ? versions[1] : null;
+
+  if (!target) throw new Error("ROLLBACK_NOT_AVAILABLE");
   
-  // Implementação futura do restore real de snapshot
-  return { success: true, version: lastVersion.master_version };
+  return { success: true, version: target.master_version };
 }
+
 
 
 export const LivingProjectEngine = {

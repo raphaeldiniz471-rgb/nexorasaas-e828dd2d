@@ -169,7 +169,7 @@ export type NicheKnowledge = {
 async function nicheKnowledgeAgent(prompt: string): Promise<NicheKnowledge> {
   // Niche Intelligence é a autoridade de resolução: biblioteca curada →
   // setor semântico → pack sintetizado. Nunca há estado "no-match".
-  const resolution = (await withCache(`niche:${prompt.slice(0, 50)}`, () => resolveNiche(prompt))) as NicheResolution;
+  const resolution = (await withCache(`niche:${prompt.slice(0, 50)}`, () => resolveNiche(prompt), undefined, true)) as NicheResolution;
   const pack = resolution.pack as unknown as
     { key?: string; label?: string; name?: string; modules?: string[]; entities?: string[]; kpis?: string[] };
   return {

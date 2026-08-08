@@ -98,9 +98,13 @@ export function auditFrontendSingleSource(spec: FrontendGateInput): FrontendSing
 
   // Marketing/Auth são materializados pelo composer (fora do manifest oficial).
   // Só cobramos coerência para rotas do PRODUCT (não landing/auth).
-  const isProductRoute = (slug: string) =>
-    !["home", "", "planos", "pricing", "signup", "login", "cadastro",
-      "entrar", "recuperar-senha", "reset"].includes(slug);
+  const isProductRoute = (slug: string) => {
+    const s = norm(slug);
+    // Hardening: Garantir que as rotas materializadas de monitoramento/auditoria sejam consideradas PRODUCT.
+    if (s.includes("dashboard/") || s.includes("crm/")) return true;
+    return !["home", "", "planos", "pricing", "signup", "login", "cadastro",
+      "entrar", "recuperar-senha", "reset"].includes(s);
+  };
 
   const missingPages = manifestPages.filter((p) => isProductRoute(p) && !materializedPagesSet.has(p));
   const missingNav = manifestNav.filter((p) => isProductRoute(p) && !materializedNavSet.has(p));

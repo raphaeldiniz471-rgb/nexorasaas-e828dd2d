@@ -468,32 +468,6 @@ export async function enforceProjectQualityGate(
   console.log(`[quality-gate] APPROVED: ${result.diagnostic.tipo} (prompt size=${prompt.length})`);
   return result;
 }
-  const result = evaluateProjectQualityGate(prompt, spec, category);
-  if (!result.approved) {
-    console.error(
-      "[quality-gate] BLOCK_DELIVERY",
-      JSON.stringify({
-        blockedBy: result.blockedBy,
-        errorCode: result.errorCode,
-        reasons: result.reasons.slice(0, 5),
-        diagnostic: {
-          rootCause: result.diagnostic.rootCause,
-          recommendation: result.diagnostic.recommendation,
-        },
-      }),
-    );
-    throw new QualityGateBlockedError(result);
-  }
-  console.log(
-    "[quality-gate] APPROVED",
-    JSON.stringify({
-      score: result.auditProject.score,
-      rulesTotal: result.auditRules.scores.total,
-      layers: result.auditLayers.checks.map((c) => `${c.layer}:${c.present ? "ok" : "missing"}`),
-    }),
-  );
-  return result;
-}
 
 /**
  * Guarda final: garante que o projeto atingiu padrão empresarial máximo

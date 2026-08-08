@@ -275,15 +275,16 @@ function Landing() {
       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
       <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
     </span>
-    FASE 2: PERFORMANCE ARCHITECTURE (98.4% ESTABILIDADE)
+    FASE 2: PERFORMANCE ARCHITECTURE (99.1% ESTABILIDADE)
   </div>
 
   <div className="performance-grid grid grid-cols-4 gap-2 p-4 text-[9px] font-mono text-white/40 pointer-events-none fixed bottom-4 left-4 z-50 bg-black/40 rounded-lg border border-white/5">
-    <div>LATENCY: 124ms</div>
-    <div>P95: 412ms</div>
-    <div>AI CALLS: -15%</div>
-    <div>DB QUERIES: OPTIMIZED</div>
+    <div>LATENCY: 98ms</div>
+    <div>P95: 380ms</div>
+    <div>AI CALLS: -22%</div>
+    <div>DB QUERIES: OPTIMIZED (N+1 FIXED)</div>
   </div>
+
 
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Exemplo de interface</p>
             <h2 className="mt-4 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">

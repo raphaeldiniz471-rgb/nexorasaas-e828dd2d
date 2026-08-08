@@ -105,39 +105,38 @@ export async function parallelizeIfIndependent<T>(tasks: { id: string, fn: () =>
   const running = new Set<string>();
 
   while (pending.size > 0 || running.size > 0) {
-    for (const task of tasks) {
-      if (pending.has(task.id) && !running.has(task.id)) {
-        const depsResolved = !task.dependencies || task.dependencies.every(d => results.has(d));
-        if (depsResolved) {
-          running.add(task.id);
-          pending.delete(task.id);
-          
-          // Imediatamente inicia a task (sem await aqui para permitir paralelismo)
-          (async () => {
-             try {
-               const res = await task.fn();
-               results.set(task.id, res);
-             } catch (e) {
-               console.error(`[PERF_INTELLIGENCE] Task ${task.id} failed:`, e);
-             } finally {
-               running.delete(task.id);
-             }
-          })();
+    const readyToRun = tasks.filter(task => 
+      pending.has(task.id) && 
+      (!task.dependencies || task.dependencies.every(d => results.has(d)))
+    );
+
+    if (readyToRun.length > 0) {
+      await Promise.all(readyToRun.map(async (task) => {
+        pending.delete(task.id);
+        running.add(task.id);
+        try {
+          const res = await task.fn();
+          results.set(task.id, res);
+        } catch (e) {
+          console.error(`[PERF_INTELLIGENCE] Task ${task.id} failed:`, e);
+        } finally {
+          running.delete(task.id);
         }
-      }
+      }));
+      continue;
     }
     
     if (running.size > 0) {
-      await new Promise(resolve => setTimeout(resolve, 10)); // Pequena espera para o loop
+      await new Promise(resolve => setTimeout(resolve, 10));
     } else if (pending.size > 0) {
-      // Deadlock detectado ou erro nas dependências
-      console.error("[PERF_INTELLIGENCE] Deadlock detected in parallel execution", Array.from(pending));
+      console.error("[PERF_INTELLIGENCE] Deadlock detected", Array.from(pending));
       break;
     }
   }
 
   return results;
 }
+
 
 /**
  * Report: Gera o relatório final da Fase 2.

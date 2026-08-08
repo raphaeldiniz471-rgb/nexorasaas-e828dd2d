@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { z } from "zod";
+import { consumeResource, getTemporalContext } from "@/lib/time-awareness.functions";
+
 
 export type FinanceAnalysisResult = {
   summary: {
@@ -27,27 +29,17 @@ export type FinanceAnalysisResult = {
 
 export const getFinanceUsage = createServerFn({ method: "GET" })
   .middleware([requireVerifiedAuth])
-  .handler(async ({ context }) => {
-    const { supabase, userId } = context;
-    const { data, error } = await supabase
-      .from("finance_usage")
-      .select("*")
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    if (error) throw error;
-    if (!data) {
-      // Inicializa usage se não existir
-      const { data: newData, error: initError } = await supabase
-        .from("finance_usage")
-        .insert({ user_id: userId, used_count: 0, total_limit: 1 })
-        .select()
-        .single();
-      if (initError) throw initError;
-      return newData;
-    }
-    return data;
+  .handler(async () => {
+    const ctx = await getTemporalContext();
+    const usage = ctx.resources["finance_ai"];
+    
+    return {
+      used_count: usage?.used ?? 0,
+      total_limit: usage?.limit ?? 1,
+      next_reset_at: usage?.nextResetAt
+    };
   });
+
 
 export const getFinanceHistory = createServerFn({ method: "GET" })
   .middleware([requireVerifiedAuth])
@@ -72,17 +64,10 @@ export const analyzeFinanceFile = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
-    // 1. Verificar limite
-    const { data: usage, error: usageError } = await supabase
-      .from("finance_usage")
-      .select("*")
-      .eq("user_id", userId)
-      .maybeSingle();
+    // 1. Verificar limite via Time Awareness Layer
+    const consumption = await consumeResource({ resourceKey: "finance_ai", amount: 1 });
+    if (!consumption.ok) throw new Error("LIMIT_REACHED");
 
-    if (usageError) throw usageError;
-    const currentUsedCount = usage?.used_count ?? 0;
-    const currentTotalLimit = usage?.total_limit ?? 1;
-    if (currentUsedCount >= currentTotalLimit) throw new Error("LIMIT_REACHED");
 
     // 2. Parsear e analisar o arquivo real
     const { parseStatement, analyzeTransactions } = await import("@/lib/finance-parser.server");
@@ -109,11 +94,8 @@ export const analyzeFinanceFile = createServerFn({ method: "POST" })
     });
     if (createError) throw createError;
 
-    // 5. Incrementar uso
-    await supabase
-      .from("finance_usage")
-      .update({ used_count: currentUsedCount + 1 })
-      .eq("user_id", userId);
+    // 5. O uso já foi incrementado atomicamente pelo consumeResource no passo 1
+
 
     return { ...result, period } as FinanceAnalysisResult & { period: string };
   });

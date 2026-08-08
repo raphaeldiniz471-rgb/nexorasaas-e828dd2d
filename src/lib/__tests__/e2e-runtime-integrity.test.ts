@@ -20,14 +20,23 @@ describe("Nexora Production Flow E2E — Runtime Authority", () => {
     const prompt = "SaaS de Gestão Financeira";
     const category = "saas";
     
+    // Spec V1 robusto (Mínimo para passar no Quality Gate)
     const specV1 = {
       projectId,
       systemType: "saas",
       version: 1,
-      entities: [{ name: "transaction", label: "Transação", fields: { amount: "number" } }],
+      entities: [
+        { name: "transaction", label: "Transação", fields: { amount: "number", user_id: "uuid", tenant_id: "uuid" } },
+        { name: "organization", label: "Organização", fields: { name: "string" } },
+        { name: "subscription", label: "Assinatura", fields: { plan_id: "uuid" } }
+      ],
       roles: [{ name: "admin", isDefault: true }],
-      permissions: [{ role: "admin", entity: "transaction", canView: true }],
-      modules: ["financas"],
+      permissions: [
+        { role: "admin", entity: "transaction", canView: true, canCreate: true },
+        { role: "admin", entity: "organization", canView: true },
+        { role: "admin", entity: "subscription", canView: true }
+      ],
+      modules: ["Dashboard", "Transações", "Configurações"],
       blueprint: {
         pages: [
           { 
@@ -35,21 +44,21 @@ describe("Nexora Production Flow E2E — Runtime Authority", () => {
             type: "landing", 
             title: "Home", 
             sections: [
-              { kind: "hero", props: { title: "Hero", primaryCta: { label: "Começar", href: "/signup" } } },
+              { kind: "hero", props: { title: "Finance Flow", primaryCta: { label: "Começar agora", href: "/signup" } } },
               { kind: "benefits", props: {} },
               { kind: "features", props: {} },
               { kind: "how-it-works", props: {} },
               { kind: "testimonials", props: {} },
-              { kind: "pricing", title: "Planos", props: {} },
+              { kind: "pricing", title: "Planos", props: { items: ["Free", "Pro"] } },
               { kind: "faq", props: {} },
-              { kind: "cta", props: {} }
+              { kind: "cta", props: { primaryCta: { label: "Entrar", href: "/login" } } }
             ] 
           },
-          { slug: "login", type: "page", title: "Login", sections: [{ kind: "form" }] },
-          { slug: "signup", type: "page", title: "Criar conta", sections: [{ kind: "form" }] },
-          { slug: "recovery", type: "page", title: "Recuperar senha", sections: [{ kind: "form" }] },
-          { slug: "dashboard", type: "dashboard", title: "Dashboard", access: "private", sections: [{ kind: "kpi-grid", props: { items: ["1"] } }] },
-          { slug: "settings", type: "page", title: "Configurações", sections: [{ kind: "form" }] }
+          { slug: "login", type: "page", title: "Login", sections: [{ kind: "form", props: { type: "login" } }] },
+          { slug: "signup", type: "page", title: "Criar conta", sections: [{ kind: "form", props: { type: "signup" } }] },
+          { slug: "recovery", type: "page", title: "Recuperar senha", sections: [{ kind: "form", props: { type: "recovery" } }] },
+          { slug: "dashboard", type: "dashboard", title: "Dashboard", access: "private", sections: [{ kind: "kpi-grid", props: { items: [{ label: "Saldo", value: "0" }] } }] },
+          { slug: "settings", type: "page", title: "Configurações", sections: [{ kind: "form", props: { type: "profile" } }] }
         ]
       }
     };

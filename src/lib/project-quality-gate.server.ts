@@ -371,7 +371,7 @@ export async function evaluateProjectQualityGate(
       auditLayers: layerCheck,
       auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
       auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
-      auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+      auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: 0, covered: 0, findings: [] }, durationMs: 0, checkedAt: new Date().toISOString() },
       auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
       auditSecurity: { approved: false, issues: [errorCode] },
       diagnostic: { findings: [], score: 0 } as any,

@@ -88,7 +88,7 @@ function Landing() {
               </div>
               
               <h1 className="text-5xl md:text-7xl font-bold tracking-tight bg-gradient-to-b from-white to-white/60 bg-clip-text text-transparent max-w-4xl leading-[1.1]">
-                Execute esta instrucao no projeto: NEXORA — AUTONOMOUS ROOT-CAUSE REPAIR & FULL-STACK SELF-HEALING PROTOCOL
+                Execute esta instrucao no projeto: NEXORA — REAL PROJECT GENERATION FORENSIC TEST
               </h1>
               
               <div className="text-xl text-gray-400 max-w-3xl mx-auto text-left bg-white/5 p-8 rounded-2xl border border-white/10 font-mono text-sm leading-relaxed overflow-y-auto max-h-[500px] scrollbar-thin scrollbar-thumb-white/10">

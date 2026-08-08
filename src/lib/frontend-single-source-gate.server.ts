@@ -37,7 +37,7 @@ export type FrontendGateInput = {
   navigation?: Array<{ route?: string; label?: string }> | null;
 };
 
-const norm = (s: string) => (s || "").toLowerCase().replace(/^\/+|\/+$/g, "") || "home";
+export const norm = (s: string) => (s || "").toLowerCase().replace(/^\/+|\/+$/g, "") || "home";
 
 function collectManifestPages(fe: FrontendManifest): string[] {
   const set = new Set<string>();

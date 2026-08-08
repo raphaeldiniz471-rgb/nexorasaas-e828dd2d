@@ -65,8 +65,12 @@ import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site
 import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
 import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_authenticated/whatsapp/templates'
 import { Route as AuthenticatedOwnerUserIdRouteImport } from './routes/_authenticated/owner.$userId'
+import { Route as AuthenticatedDashboardAuditoriaRouteImport } from './routes/_authenticated/dashboard/auditoria'
+import { Route as AuthenticatedDashboardIdRouteImport } from './routes/_authenticated/dashboard/$id'
+import { Route as AuthenticatedCrmNovoRouteImport } from './routes/_authenticated/crm/novo'
 import { Route as AuthenticatedCrmKanbanRouteImport } from './routes/_authenticated/crm/kanban'
 import { Route as AuthenticatedCrmClientesRouteImport } from './routes/_authenticated/crm/clientes'
+import { Route as AuthenticatedCrmAuditoriaRouteImport } from './routes/_authenticated/crm/auditoria'
 import { Route as AuthenticatedConfiguracoesWhatsappRouteImport } from './routes/_authenticated/configuracoes/whatsapp'
 import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
 import { Route as ApiPublicV1OpenapiRouteImport } from './routes/api/public/v1/openapi'
@@ -88,6 +92,7 @@ import { Route as ApiPublicHooksBrainEvolutionTickRouteImport } from './routes/a
 import { Route as ApiPublicHooksBrainEvolutionCycleRouteImport } from './routes/api/public/hooks/brain-evolution-cycle'
 import { Route as ApiPublicHooksBrainArchitectureManagerRouteImport } from './routes/api/public/hooks/brain-architecture-manager'
 import { Route as AuthenticatedCrmClienteIdRouteImport } from './routes/_authenticated/crm/cliente.$id'
+import { Route as AuthenticatedCrmIdEditarRouteImport } from './routes/_authenticated/crm/$id/editar'
 import { Route as ApiPublicWebhooksStripeGatewayIdRouteImport } from './routes/api/public/webhooks/stripe.$gatewayId'
 import { Route as ApiPublicWebhooksMonetizzeGatewayIdRouteImport } from './routes/api/public/webhooks/monetizze.$gatewayId'
 import { Route as ApiPublicWebhooksMercadopagoGatewayIdRouteImport } from './routes/api/public/webhooks/mercadopago.$gatewayId'
@@ -388,6 +393,23 @@ const AuthenticatedOwnerUserIdRoute =
     path: '/$userId',
     getParentRoute: () => AuthenticatedOwnerRoute,
   } as any)
+const AuthenticatedDashboardAuditoriaRoute =
+  AuthenticatedDashboardAuditoriaRouteImport.update({
+    id: '/auditoria',
+    path: '/auditoria',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardIdRoute =
+  AuthenticatedDashboardIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedCrmNovoRoute = AuthenticatedCrmNovoRouteImport.update({
+  id: '/novo',
+  path: '/novo',
+  getParentRoute: () => AuthenticatedCrmRouteRoute,
+} as any)
 const AuthenticatedCrmKanbanRoute = AuthenticatedCrmKanbanRouteImport.update({
   id: '/kanban',
   path: '/kanban',
@@ -397,6 +419,12 @@ const AuthenticatedCrmClientesRoute =
   AuthenticatedCrmClientesRouteImport.update({
     id: '/clientes',
     path: '/clientes',
+    getParentRoute: () => AuthenticatedCrmRouteRoute,
+  } as any)
+const AuthenticatedCrmAuditoriaRoute =
+  AuthenticatedCrmAuditoriaRouteImport.update({
+    id: '/auditoria',
+    path: '/auditoria',
     getParentRoute: () => AuthenticatedCrmRouteRoute,
   } as any)
 const AuthenticatedConfiguracoesWhatsappRoute =
@@ -521,6 +549,12 @@ const AuthenticatedCrmClienteIdRoute =
     path: '/cliente/$id',
     getParentRoute: () => AuthenticatedCrmRouteRoute,
   } as any)
+const AuthenticatedCrmIdEditarRoute =
+  AuthenticatedCrmIdEditarRouteImport.update({
+    id: '/$id/editar',
+    path: '/$id/editar',
+    getParentRoute: () => AuthenticatedCrmRouteRoute,
+  } as any)
 const ApiPublicWebhooksStripeGatewayIdRoute =
   ApiPublicWebhooksStripeGatewayIdRouteImport.update({
     id: '/api/public/webhooks/stripe/$gatewayId',
@@ -607,7 +641,7 @@ export interface FileRoutesByFullPath {
   '/creditos': typeof AuthenticatedCreditosRoute
   '/criativos': typeof AuthenticatedCriativosRoute
   '/cursos': typeof AuthenticatedCursosRoute
-  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/dominios': typeof AuthenticatedDominiosRoute
   '/financas': typeof AuthenticatedFinancasRoute
   '/ia': typeof AuthenticatedIaRoute
@@ -638,14 +672,19 @@ export interface FileRoutesByFullPath {
   '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
+  '/crm/auditoria': typeof AuthenticatedCrmAuditoriaRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
+  '/crm/novo': typeof AuthenticatedCrmNovoRoute
+  '/dashboard/$id': typeof AuthenticatedDashboardIdRoute
+  '/dashboard/auditoria': typeof AuthenticatedDashboardAuditoriaRoute
   '/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/crm/': typeof AuthenticatedCrmIndexRoute
   '/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
+  '/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
   '/api/public/hooks/brain-evolution-cycle': typeof ApiPublicHooksBrainEvolutionCycleRoute
@@ -697,7 +736,7 @@ export interface FileRoutesByTo {
   '/creditos': typeof AuthenticatedCreditosRoute
   '/criativos': typeof AuthenticatedCriativosRoute
   '/cursos': typeof AuthenticatedCursosRoute
-  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/dominios': typeof AuthenticatedDominiosRoute
   '/financas': typeof AuthenticatedFinancasRoute
   '/ia': typeof AuthenticatedIaRoute
@@ -728,14 +767,19 @@ export interface FileRoutesByTo {
   '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
+  '/crm/auditoria': typeof AuthenticatedCrmAuditoriaRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
+  '/crm/novo': typeof AuthenticatedCrmNovoRoute
+  '/dashboard/$id': typeof AuthenticatedDashboardIdRoute
+  '/dashboard/auditoria': typeof AuthenticatedDashboardAuditoriaRoute
   '/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/crm': typeof AuthenticatedCrmIndexRoute
   '/whatsapp': typeof AuthenticatedWhatsappIndexRoute
+  '/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
   '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
   '/api/public/hooks/brain-evolution-cycle': typeof ApiPublicHooksBrainEvolutionCycleRoute
@@ -790,7 +834,7 @@ export interface FileRoutesById {
   '/_authenticated/creditos': typeof AuthenticatedCreditosRoute
   '/_authenticated/criativos': typeof AuthenticatedCriativosRoute
   '/_authenticated/cursos': typeof AuthenticatedCursosRoute
-  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/_authenticated/dominios': typeof AuthenticatedDominiosRoute
   '/_authenticated/financas': typeof AuthenticatedFinancasRoute
   '/_authenticated/ia': typeof AuthenticatedIaRoute
@@ -821,14 +865,19 @@ export interface FileRoutesById {
   '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/_authenticated/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
+  '/_authenticated/crm/auditoria': typeof AuthenticatedCrmAuditoriaRoute
   '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/_authenticated/crm/kanban': typeof AuthenticatedCrmKanbanRoute
+  '/_authenticated/crm/novo': typeof AuthenticatedCrmNovoRoute
+  '/_authenticated/dashboard/$id': typeof AuthenticatedDashboardIdRoute
+  '/_authenticated/dashboard/auditoria': typeof AuthenticatedDashboardAuditoriaRoute
   '/_authenticated/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
   '/_authenticated/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
   '/_authenticated/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
+  '/_authenticated/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
   '/_authenticated/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
   '/api/public/hooks/brain-evolution-cycle': typeof ApiPublicHooksBrainEvolutionCycleRoute
@@ -914,14 +963,19 @@ export interface FileRouteTypes {
     | '/saas/users'
     | '/sys/$projectId'
     | '/configuracoes/whatsapp'
+    | '/crm/auditoria'
     | '/crm/clientes'
     | '/crm/kanban'
+    | '/crm/novo'
+    | '/dashboard/$id'
+    | '/dashboard/auditoria'
     | '/owner/$userId'
     | '/whatsapp/templates'
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/crm/'
     | '/whatsapp/'
+    | '/crm/$id/editar'
     | '/crm/cliente/$id'
     | '/api/public/hooks/brain-architecture-manager'
     | '/api/public/hooks/brain-evolution-cycle'
@@ -1004,14 +1058,19 @@ export interface FileRouteTypes {
     | '/saas/users'
     | '/sys/$projectId'
     | '/configuracoes/whatsapp'
+    | '/crm/auditoria'
     | '/crm/clientes'
     | '/crm/kanban'
+    | '/crm/novo'
+    | '/dashboard/$id'
+    | '/dashboard/auditoria'
     | '/owner/$userId'
     | '/whatsapp/templates'
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/crm'
     | '/whatsapp'
+    | '/crm/$id/editar'
     | '/crm/cliente/$id'
     | '/api/public/hooks/brain-architecture-manager'
     | '/api/public/hooks/brain-evolution-cycle'
@@ -1096,14 +1155,19 @@ export interface FileRouteTypes {
     | '/saas/users'
     | '/sys/$projectId'
     | '/_authenticated/configuracoes/whatsapp'
+    | '/_authenticated/crm/auditoria'
     | '/_authenticated/crm/clientes'
     | '/_authenticated/crm/kanban'
+    | '/_authenticated/crm/novo'
+    | '/_authenticated/dashboard/$id'
+    | '/_authenticated/dashboard/auditoria'
     | '/_authenticated/owner/$userId'
     | '/_authenticated/whatsapp/templates'
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/_authenticated/crm/'
     | '/_authenticated/whatsapp/'
+    | '/_authenticated/crm/$id/editar'
     | '/_authenticated/crm/cliente/$id'
     | '/api/public/hooks/brain-architecture-manager'
     | '/api/public/hooks/brain-evolution-cycle'
@@ -1586,6 +1650,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOwnerUserIdRouteImport
       parentRoute: typeof AuthenticatedOwnerRoute
     }
+    '/_authenticated/dashboard/auditoria': {
+      id: '/_authenticated/dashboard/auditoria'
+      path: '/auditoria'
+      fullPath: '/dashboard/auditoria'
+      preLoaderRoute: typeof AuthenticatedDashboardAuditoriaRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/$id': {
+      id: '/_authenticated/dashboard/$id'
+      path: '/$id'
+      fullPath: '/dashboard/$id'
+      preLoaderRoute: typeof AuthenticatedDashboardIdRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/crm/novo': {
+      id: '/_authenticated/crm/novo'
+      path: '/novo'
+      fullPath: '/crm/novo'
+      preLoaderRoute: typeof AuthenticatedCrmNovoRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
     '/_authenticated/crm/kanban': {
       id: '/_authenticated/crm/kanban'
       path: '/kanban'
@@ -1598,6 +1683,13 @@ declare module '@tanstack/react-router' {
       path: '/clientes'
       fullPath: '/crm/clientes'
       preLoaderRoute: typeof AuthenticatedCrmClientesRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
+    '/_authenticated/crm/auditoria': {
+      id: '/_authenticated/crm/auditoria'
+      path: '/auditoria'
+      fullPath: '/crm/auditoria'
+      preLoaderRoute: typeof AuthenticatedCrmAuditoriaRouteImport
       parentRoute: typeof AuthenticatedCrmRouteRoute
     }
     '/_authenticated/configuracoes/whatsapp': {
@@ -1747,6 +1839,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCrmClienteIdRouteImport
       parentRoute: typeof AuthenticatedCrmRouteRoute
     }
+    '/_authenticated/crm/$id/editar': {
+      id: '/_authenticated/crm/$id/editar'
+      path: '/$id/editar'
+      fullPath: '/crm/$id/editar'
+      preLoaderRoute: typeof AuthenticatedCrmIdEditarRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
     '/api/public/webhooks/stripe/$gatewayId': {
       id: '/api/public/webhooks/stripe/$gatewayId'
       path: '/api/public/webhooks/stripe/$gatewayId'
@@ -1828,16 +1927,22 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedCrmRouteRouteChildren {
+  AuthenticatedCrmAuditoriaRoute: typeof AuthenticatedCrmAuditoriaRoute
   AuthenticatedCrmClientesRoute: typeof AuthenticatedCrmClientesRoute
   AuthenticatedCrmKanbanRoute: typeof AuthenticatedCrmKanbanRoute
+  AuthenticatedCrmNovoRoute: typeof AuthenticatedCrmNovoRoute
   AuthenticatedCrmIndexRoute: typeof AuthenticatedCrmIndexRoute
+  AuthenticatedCrmIdEditarRoute: typeof AuthenticatedCrmIdEditarRoute
   AuthenticatedCrmClienteIdRoute: typeof AuthenticatedCrmClienteIdRoute
 }
 
 const AuthenticatedCrmRouteRouteChildren: AuthenticatedCrmRouteRouteChildren = {
+  AuthenticatedCrmAuditoriaRoute: AuthenticatedCrmAuditoriaRoute,
   AuthenticatedCrmClientesRoute: AuthenticatedCrmClientesRoute,
   AuthenticatedCrmKanbanRoute: AuthenticatedCrmKanbanRoute,
+  AuthenticatedCrmNovoRoute: AuthenticatedCrmNovoRoute,
   AuthenticatedCrmIndexRoute: AuthenticatedCrmIndexRoute,
+  AuthenticatedCrmIdEditarRoute: AuthenticatedCrmIdEditarRoute,
   AuthenticatedCrmClienteIdRoute: AuthenticatedCrmClienteIdRoute,
 }
 
@@ -1859,6 +1964,22 @@ const AuthenticatedConfiguracoesRouteChildren: AuthenticatedConfiguracoesRouteCh
 const AuthenticatedConfiguracoesRouteWithChildren =
   AuthenticatedConfiguracoesRoute._addFileChildren(
     AuthenticatedConfiguracoesRouteChildren,
+  )
+
+interface AuthenticatedDashboardRouteChildren {
+  AuthenticatedDashboardIdRoute: typeof AuthenticatedDashboardIdRoute
+  AuthenticatedDashboardAuditoriaRoute: typeof AuthenticatedDashboardAuditoriaRoute
+}
+
+const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
+  {
+    AuthenticatedDashboardIdRoute: AuthenticatedDashboardIdRoute,
+    AuthenticatedDashboardAuditoriaRoute: AuthenticatedDashboardAuditoriaRoute,
+  }
+
+const AuthenticatedDashboardRouteWithChildren =
+  AuthenticatedDashboardRoute._addFileChildren(
+    AuthenticatedDashboardRouteChildren,
   )
 
 interface AuthenticatedOwnerRouteChildren {
@@ -1883,7 +2004,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCreditosRoute: typeof AuthenticatedCreditosRoute
   AuthenticatedCriativosRoute: typeof AuthenticatedCriativosRoute
   AuthenticatedCursosRoute: typeof AuthenticatedCursosRoute
-  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRouteWithChildren
   AuthenticatedDominiosRoute: typeof AuthenticatedDominiosRoute
   AuthenticatedFinancasRoute: typeof AuthenticatedFinancasRoute
   AuthenticatedIaRoute: typeof AuthenticatedIaRoute
@@ -1918,7 +2039,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCreditosRoute: AuthenticatedCreditosRoute,
   AuthenticatedCriativosRoute: AuthenticatedCriativosRoute,
   AuthenticatedCursosRoute: AuthenticatedCursosRoute,
-  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRouteWithChildren,
   AuthenticatedDominiosRoute: AuthenticatedDominiosRoute,
   AuthenticatedFinancasRoute: AuthenticatedFinancasRoute,
   AuthenticatedIaRoute: AuthenticatedIaRoute,

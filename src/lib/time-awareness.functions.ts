@@ -37,6 +37,7 @@ export const getTemporalContext = createServerFn({ method: "GET" })
   .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // 1. Backend source of truth for time
     const now = new Date();
     const nowIso = now.toISOString();
 
@@ -129,6 +130,7 @@ export const consumeResource = createServerFn({ method: "POST" })
       })
       .eq("user_id", context.userId)
       .eq("resource_key", data.resourceKey)
+      .gt("total_limit", res.used) // Atomic check for limit within the update
       .select()
       .single();
 

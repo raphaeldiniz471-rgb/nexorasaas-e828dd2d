@@ -347,9 +347,34 @@ export async function evaluateProjectQualityGate(
     auditorBlocked: reportProject.status !== "APPROVED" || !layerCheck.ok,
   });
 
-  const reasons: string[] = [];
   let blockedBy: string | null = null;
   let errorCode: string | null = null;
+
+  // B6.1 — Prioridade Máxima: Validação de Integridade do Runtime.
+  // Se o runtime está inconsistente, bloqueamos IMEDIATAMENTE com o código específico,
+  // ignorando erros de conteúdo/blueprint para garantir a rastreabilidade da causa raiz.
+  if (runtimeStale) {
+    blockedBy = "auditRuntimeConsistency";
+    errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
+    reasons.push("System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado.");
+    return {
+      approved: false,
+      blockedBy,
+      errorCode,
+      reasons,
+      auditNiche: reportNiche,
+      auditProject: reportProject,
+      auditRules: reportRules,
+      auditLayers: layerCheck,
+      auditRender: renderReport,
+      auditCompleteness: completenessReport,
+      auditFunctional: functionalReport,
+      auditEnterprise: enterpriseReport,
+      auditSecurity: { approved: true, issues: [] },
+      diagnostic: diagnostic,
+    };
+  }
+
 
   // Phase 7: Security Audit (Priority 0)
   const auditSecurity = { approved: true, issues: [] as string[] };

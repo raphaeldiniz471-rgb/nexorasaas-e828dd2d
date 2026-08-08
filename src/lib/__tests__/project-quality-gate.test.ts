@@ -69,7 +69,7 @@ describe("project-quality-gate — pipeline runtime gate", () => {
     (spec.blueprint.pages as unknown as { slug: string }[]) = spec.blueprint.pages.filter(
       (p) => !/login|cadastro|recuperar/.test(p.slug),
     );
-    const result = evaluateProjectQualityGate("Crie um SaaS de academia", spec, "saas");
+    const result = await evaluateProjectQualityGate("Crie um SaaS de academia", spec, "saas");
     expect(result.approved).toBe(false);
     expect(result.blockedBy).toBe("auditSaaSLayers");
     expect(result.errorCode).toMatch(/MISSING_SAAS_AUTH_LAYER|MISSING_SAAS_MARKETING_LAYER/);
@@ -84,14 +84,14 @@ describe("project-quality-gate — pipeline runtime gate", () => {
       { name: "consultas", label: "Consultas" },
     ];
     spec.seed = [{ entity: "pets", records: [{ nome: "Rex vacinação em dia" }, { nome: "Bidu consulta agendada" }] }];
-    expect(() => enforceProjectQualityGate("Crie um SaaS de academia", spec, "saas")).toThrow(QualityGateBlockedError);
+    expect(() => await enforceProjectQualityGate("Crie um SaaS de academia", spec, "saas")).toThrow(QualityGateBlockedError);
   });
 
   it("lança QualityGateBlockedError com código em BLOCKING_CODES", () => {
     const spec = academiaSpec();
     spec.modules = [{ name: "users", label: "Users" }, { name: "roles", label: "Roles" }, { name: "sessions", label: "Sessions" }];
     try {
-      enforceProjectQualityGate("Crie um SaaS de barbearia", spec, "saas");
+      await enforceProjectQualityGate("Crie um SaaS de barbearia", spec, "saas");
       throw new Error("deveria ter bloqueado");
     } catch (e) {
       expect(e).toBeInstanceOf(QualityGateBlockedError);
@@ -101,7 +101,7 @@ describe("project-quality-gate — pipeline runtime gate", () => {
   });
 
   it("chama os 4 auditores em runtime (auditProject + auditRules + auditLayers + diagnostic)", () => {
-    const result = evaluateProjectQualityGate("Crie um SaaS de academia", academiaSpec(), "saas");
+    const result = await evaluateProjectQualityGate("Crie um SaaS de academia", academiaSpec(), "saas");
     expect(result.auditProject).toBeDefined();
     expect(result.auditRules).toBeDefined();
     expect(result.auditLayers).toBeDefined();
@@ -112,7 +112,7 @@ describe("project-quality-gate — pipeline runtime gate", () => {
   it("lê páginas de spec.blueprint.pages quando spec.pages está vazio (fonte materializada oficial)", () => {
     const spec = academiaSpec();
     spec.pages = []; // materialização oficial está apenas em blueprint.pages
-    const result = evaluateProjectQualityGate("Crie um SaaS de academia profissional", spec, "saas");
+    const result = await evaluateProjectQualityGate("Crie um SaaS de academia profissional", spec, "saas");
     const marketing = result.auditLayers.checks.find((c) => c.layer === "marketing");
     const auth = result.auditLayers.checks.find((c) => c.layer === "auth");
     expect(marketing?.present).toBe(true);

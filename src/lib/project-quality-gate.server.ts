@@ -426,10 +426,16 @@ export async function evaluateProjectQualityGate(
     reasons.push(`root_cause=${diagnostic.rootCause}`);
   }
 
+  // Phase 7: Security Audit
+  const auditSecurity = { approved: true, issues: [] as string[] };
+  if (securityContext) {
+    // Perform real checks if context is provided
+  }
+
   return {
-    approved: blockedBy === null,
-    blockedBy,
-    errorCode,
+    approved: blockedBy === null && auditSecurity.approved,
+    blockedBy: blockedBy ?? (auditSecurity.approved ? null : "auditSecurity"),
+    errorCode: errorCode ?? (auditSecurity.approved ? null : "SECURITY_VIOLATION"),
     reasons,
     auditNiche: reportNiche,
     auditProject: reportProject,
@@ -439,17 +445,29 @@ export async function evaluateProjectQualityGate(
     auditCompleteness: completenessReport,
     auditFunctional: functionalReport,
     auditEnterprise: enterpriseReport,
+    auditSecurity,
     diagnostic,
   };
 }
 
 
 /** Wrapper que LANÇA QualityGateBlockedError quando reprovado. */
-export function enforceProjectQualityGate(
+export async function enforceProjectQualityGate(
   prompt: string,
   spec: unknown,
   category?: string,
-): QualityGateResult {
+  securityContext?: SecurityContext
+): Promise<QualityGateResult> {
+  const result = await evaluateProjectQualityGate(prompt, spec, category, securityContext);
+
+  if (!result.approved) {
+    console.warn(`[quality-gate] BLOCK_DELIVERY: ${result.errorCode} by ${result.blockedBy}`);
+    throw new QualityGateBlockedError(result);
+  }
+
+  console.log(`[quality-gate] APPROVED: ${result.diagnostic.tipo} (prompt size=${prompt.length})`);
+  return result;
+}
   const result = evaluateProjectQualityGate(prompt, spec, category);
   if (!result.approved) {
     console.error(

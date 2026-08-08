@@ -65,8 +65,9 @@ export const analyzeFinanceFile = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
 
     // 1. Verificar limite via Time Awareness Layer
-    const consumption = await consumeResource({ resourceKey: "finance_ai", amount: 1 });
+    const consumption = await consumeResource({ data: { resourceKey: "finance_ai", amount: 1 } });
     if (!consumption.ok) throw new Error("LIMIT_REACHED");
+
 
 
     // 2. Parsear e analisar o arquivo real

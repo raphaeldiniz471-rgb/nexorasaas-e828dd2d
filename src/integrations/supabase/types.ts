@@ -7146,6 +7146,7 @@ export type Database = {
           last_seen_at: string | null
           plan: string
           pro_bonus_granted_at: string | null
+          timezone: string | null
           updated_at: string
         }
         Insert: {
@@ -7156,6 +7157,7 @@ export type Database = {
           last_seen_at?: string | null
           plan?: string
           pro_bonus_granted_at?: string | null
+          timezone?: string | null
           updated_at?: string
         }
         Update: {
@@ -7166,6 +7168,7 @@ export type Database = {
           last_seen_at?: string | null
           plan?: string
           pro_bonus_granted_at?: string | null
+          timezone?: string | null
           updated_at?: string
         }
         Relationships: []

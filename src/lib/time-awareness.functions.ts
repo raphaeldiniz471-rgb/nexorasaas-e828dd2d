@@ -40,14 +40,14 @@ export const getTemporalContext = createServerFn({ method: "GET" })
     const now = new Date();
     const nowIso = now.toISOString();
 
-    // 1. Fetch user timezone/preferences (using profiles)
+    // 1. Fetch user timezone/preferences
     const { data: profile } = await supabaseAdmin
       .from("profiles")
-      .select("timezone")
+      .select("*")
       .eq("id", context.userId)
       .maybeSingle();
 
-    const timezone = profile?.timezone || "UTC";
+    const timezone = (profile as any)?.timezone || "UTC";
 
     // 2. Load current resource usages
     const { data: usages } = await supabaseAdmin
@@ -56,24 +56,22 @@ export const getTemporalContext = createServerFn({ method: "GET" })
       .eq("user_id", context.userId);
 
     const resources: Record<string, ResourceState> = {};
-    const resourcesToSync = ["finance_ai", "generations"]; // Known resources
+    const resourcesToSync = ["finance_ai", "generations"];
 
     // Lazy Reset Logic for each resource
     for (const key of resourcesToSync) {
       const usage = usages?.find(u => u.resource_key === key);
       
-      // If cycle expired or doesn't exist, trigger atomic reset
       if (!usage || new Date(usage.next_reset_at) <= now) {
-        // Default limits based on plan
-        const { data: prof } = await supabaseAdmin.from("profiles").select("plan").eq("id", context.userId).single();
-        const limit = prof.plan === "pro" ? 20 : 1; // Example limits
+        const limit = (profile as any)?.plan === "pro" ? 20 : 1;
 
-        const { data: newUsage, error } = await supabaseAdmin.rpc("nexora_resource_reset", {
+        const { data: newUsageData, error } = await supabaseAdmin.rpc("nexora_resource_reset", {
           _user_id: context.userId,
           _resource_key: key,
           _new_limit: limit
         });
 
+        const newUsage = newUsageData as any;
         if (!error && newUsage) {
           resources[key] = {
             key,
@@ -116,14 +114,13 @@ export const consumeResource = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     
-    // 1. Ensure time awareness context (trigger lazy reset if needed)
+    // Trigger lazy reset/context check
     const ctx = await getTemporalContext();
     const res = ctx.resources[data.resourceKey];
 
     if (!res) throw new Error("RESOURCE_NOT_FOUND");
     if (res.remaining < data.amount) throw new Error("LIMIT_REACHED");
 
-    // 2. Atomic consumption
     const { data: updated, error } = await supabaseAdmin
       .from("resource_usage")
       .update({ 
@@ -137,7 +134,6 @@ export const consumeResource = createServerFn({ method: "POST" })
 
     if (error) throw error;
 
-    // 3. Log consumption
     await supabaseAdmin.from("time_audit_logs").insert({
       user_id: context.userId,
       resource_key: data.resourceKey,

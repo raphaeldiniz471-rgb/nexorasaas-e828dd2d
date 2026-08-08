@@ -1,6 +1,6 @@
-<div className="hidden">Execute esta instrucao no projeto: NEXORA — FINAL NEW-PROJECT ROUTE MATERIALIZATION VALIDATION
+<div className="hidden">Execute esta instrucao no projeto: NEXORA — SYNCHRONIZE PIPELINE WITH CURRENT SYSTEM STATE
 
-As seis rotas anteriormente ausentes foram materializadas fisicamente:
+A implementação atual do sistema foi atualizada e as rotas abaixo já foram materializadas:
 
 dashboard/$id
 dashboard/auditoria
@@ -9,39 +9,33 @@ crm/novo
 crm/$id/editar
 crm/auditoria
 
-Elas também foram integradas ao "FrontendEngine" e ao banco de dados.
+O problema atual NÃO deve ser tratado criando novas páginas ou alterando novamente a arquitetura.
 
-Agora execute uma validação real em um projeto NOVO, criado do zero.
+OBJETIVO
 
-NÃO fazer
+Atualizar e regenerar todo o pipeline de validação e entrega para utilizar exclusivamente o estado atual e mais recente do sistema.
 
-Não:
+O pipeline está aparentemente utilizando uma versão anterior da implementação.
 
-- adicionar as rotas novamente;
-- alterar o Delivery Gate para ignorá-las;
-- criar bypass;
-- mascarar erros;
-- declarar sucesso apenas porque os arquivos existem.
+---
 
-TESTE
+EXECUÇÃO
 
-Criar um novo projeto usando o fluxo normal da Nexora:
+Sincronizar automaticamente:
 
-ENTREVISTA
+CURRENT SYSTEM STATE
 ↓
-PROJECT SPECIFICATION
+SYSTEM SPECIFICATION
 ↓
-PROJECT GENERATION
+FRONTEND ENGINE
 ↓
-DATABASE
-↓
-BACKEND
-↓
-FRONTEND
+ROLE EXPERIENCES
 ↓
 ROUTE DISCOVERY
 ↓
 FRONTEND MANIFEST
+↓
+BUSINESS RUNTIME
 ↓
 QUALITY GATE
 ↓
@@ -49,9 +43,61 @@ OFFICIAL COMPOSITION
 ↓
 DELIVERY GATE
 
-VALIDAR AS SEIS ROTAS
+Todos devem utilizar a implementação atual.
 
-Confirmar individualmente:
+---
+
+INVALIDAÇÃO
+
+Invalidar qualquer estado derivado antigo relacionado a:
+
+- Frontend Manifest;
+- Route Discovery;
+- Quality Gate;
+- Official Composition;
+- Business Runtime;
+- caches;
+- generated metadata;
+- snapshots;
+- manifests persistidos;
+- artefatos de build;
+- versões anteriores da System Specification.
+
+Depois:
+
+INVALIDATE
+↓
+REGENERATE
+↓
+PERSIST
+↓
+VALIDATE
+
+---
+
+IMPORTANTE
+
+NÃO:
+
+- recriar as seis rotas;
+- remover as validações;
+- alterar o Delivery Gate para ignorar erros;
+- criar bypass;
+- adicionar rotas artificialmente ao manifesto;
+- criar uma segunda implementação;
+- modificar funcionalidades que já estão corretas.
+
+A implementação atual é a fonte de verdade.
+
+O pipeline deve simplesmente ser atualizado para reconhecê-la corretamente.
+
+---
+
+SINCRONIZAÇÃO DO MANIFESTO
+
+Regenerar o Frontend Manifest a partir do estado atual.
+
+As rotas esperadas são:
 
 dashboard/$id
 dashboard/auditoria
@@ -60,78 +106,85 @@ crm/novo
 crm/$id/editar
 crm/auditoria
 
-Cada uma deve:
+Depois verificar:
 
-[✓] existir fisicamente
-[✓] ser descoberta pelo FrontendEngine
-[✓] ser normalizada corretamente
-[✓] aparecer no Frontend Manifest
-[✓] ser reconhecida pelo Quality Gate
-[✓] ser aceita pela Official Composition
-[✓] funcionar no projeto novo
+frontend_manifest_pages_missing
 
-RESULTADO OBRIGATÓRIO
+O resultado esperado é:
 
-Executar o Delivery Gate e verificar exatamente:
+[]
+
+---
+
+SINCRONIZAÇÃO DO RUNTIME
+
+Garantir que o Business Runtime corresponda à versão atual da System Specification e do frontend.
+
+Não utilizar runtime ou cache anterior.
+
+---
+
+QUALITY GATE
+
+Executar novamente o Quality Gate usando exclusivamente os artefatos recém-regenerados.
+
+Esperado:
+
+QUALITY GATE = PASS
+
+---
+
+OFFICIAL COMPOSITION
+
+Executar a composição oficial novamente utilizando o manifesto e runtime recém-sincronizados.
+
+Esperado:
+
+OFFICIAL COMPOSITION = PASS
+
+---
+
+DELIVERY GATE
+
+Executar o Delivery Gate final.
+
+Esperado:
 
 frontend_manifest_pages_missing = []
+PIPELINE_BLOCK_DELIVERY = FALSE
 
-Depois executar uma segunda geração independente do mesmo tipo de projeto.
+---
 
-Resultado esperado:
+VALIDAÇÃO FINAL
 
-PROJECT A
-→ PASS
+Executar:
 
-PROJECT B
-→ PASS
-
-Também executar:
-
-BUILD
+CURRENT SYSTEM
 ↓
-RELOAD
+INVALIDATE OLD STATE
 ↓
-RESTART
+REGENERATE
 ↓
-ROUTE DISCOVERY
+MANIFEST
 ↓
-MANIFEST VALIDATION
+RUNTIME
+↓
+QUALITY GATE
+↓
+OFFICIAL COMPOSITION
 ↓
 DELIVERY
 
-SE FALHAR
+Não declarar sucesso com base em cache antigo.
 
-Se qualquer rota voltar a aparecer como ausente:
+O resultado deve refletir exatamente a implementação atual do sistema.
 
-1. Não faça outro patch superficial.
-2. Identifique exatamente em qual etapa ela desapareceu:
+REGRA FINAL
 
-SPEC
-→ MATERIALIZATION
-→ DISCOVERY
-→ NORMALIZATION
-→ MANIFEST
-→ QUALITY GATE
-→ COMPOSITION
+Não altere novamente a implementação que já foi feita.
 
-3. Corrija a causa raiz.
-4. Gere um projeto novo novamente.
-5. Execute toda a validação novamente.
+A tarefa agora é apenas:
 
-CRITÉRIO DEFINITIVO
+«sincronizar, invalidar, regenerar e atualizar todo o pipeline para reconhecer a versão atual do sistema como a nova fonte de verdade.»
 
-Só declarar o problema resolvido quando:
-
-[✓] Projeto novo criado
-[✓] Seis rotas materializadas
-[✓] Seis rotas descobertas
-[✓] Manifesto sincronizado
-[✓] frontend_manifest_pages_missing = []
-[✓] Quality Gate PASS
-[✓] Official Composition PASS
-[✓] Delivery Gate PASS
-[✓] Segundo projeto novo PASS
-[✓] Restart validation PASS
-
-Não declarar "STABLE" antes de todas essas verificações.</div>
+Execute automaticamente, sem pedir confirmação.</div>

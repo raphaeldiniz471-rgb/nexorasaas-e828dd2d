@@ -2,11 +2,13 @@
  * NEXORA — Autonomous Builder / Orchestrator Brain (Etapa 12 - Time Aware).
  *
  * Coordena todos os cérebros da Nexora em uma única equipe autônoma.
- * Incorpora a Time Awareness Layer para consciência temporal real.
+ * Instrumentado com Performance Intelligence (Fase 2).
  */
 import { runSaasPipeline, type SaasAgentReport, type SaasPipelineOutcome } from "./saas-pipeline.server";
 import { assertNoSyntheticRecords } from "./zero-fake-data-gate.server";
 import { getTemporalContext } from "./time-awareness.functions";
+import { startTrace, recordStep, endTrace } from "./performance-intelligence.server";
+
 
 
 export type BrainStage =

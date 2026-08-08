@@ -18,7 +18,7 @@ let misses = 0;
 /**
  * Recupera um item do cache ou executa a função para obtê-lo.
  */
-export async function withCache<T>(key: string, fn: () => Promise<T>, ttl = CACHE_TTL): Promise<T> {
+export async function withCache<T>(key: string, fn: () => T | Promise<T>, ttl = CACHE_TTL): Promise<T> {
   const entry = cache.get(key);
   const now = Date.now();
 

@@ -1383,7 +1383,7 @@ export async function runSaasPipeline(
 
 
 
-  const knowledge = nicheKnowledgeAgent(mdNiche || prompt);
+  const knowledge = await nicheKnowledgeAgent(mdNiche || prompt);
   const brainBlueprint = getSaasBrainBlueprint(mdNiche || knowledge.niche || null);
 
   // Banco Inteligente de Referências Visuais — consulta como inspiração (nunca copiar).

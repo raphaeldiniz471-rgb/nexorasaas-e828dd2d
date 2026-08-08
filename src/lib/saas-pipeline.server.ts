@@ -156,7 +156,17 @@ function strategyAgent(
 // ────────────────────────────────────────────────────────────────────────
 // Agente 3 — Niche Knowledge (biblioteca como orientação, não contrato)
 // ────────────────────────────────────────────────────────────────────────
-async function nicheKnowledgeAgent(prompt: string) {
+export type NicheKnowledge = {
+  niche: string | null;
+  nicheSource: any;
+  nicheSector: any;
+  suggestedModules: string[];
+  suggestedEntities: string[];
+  suggestedKpis: string[];
+  pack: any;
+};
+
+async function nicheKnowledgeAgent(prompt: string): Promise<NicheKnowledge> {
   // Niche Intelligence é a autoridade de resolução: biblioteca curada →
   // setor semântico → pack sintetizado. Nunca há estado "no-match".
   const resolution = await withCache(`niche:${prompt.slice(0, 50)}`, () => resolveNiche(prompt));
@@ -173,14 +183,14 @@ async function nicheKnowledgeAgent(prompt: string) {
   };
 }
 
-
 // ────────────────────────────────────────────────────────────────────────
 // Agente 4 — Product Blueprint
 // ────────────────────────────────────────────────────────────────────────
 function productBlueprintAgent(
-  knowledge: ReturnType<typeof nicheKnowledgeAgent>,
+  knowledge: NicheKnowledge,
   architecture: ProjectArchitecture | null,
 ): SaasProductBlueprint {
+
   // Fonte primária: arquitetura derivada do MD. Knowledge (biblioteca de
   // inspiração) só entra quando não há MD (modo legado).
   if (architecture) {

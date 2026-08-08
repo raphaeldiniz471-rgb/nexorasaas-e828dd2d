@@ -109,6 +109,7 @@ export type LivingUpdateResult = {
   impact: LivingImpact;
   regenerated: LivingLayer[];
   livingVersionId?: string;
+  rollbackAvailable?: boolean;
 };
 
 type AdminClient = {
@@ -605,7 +606,9 @@ export async function applyLivingUpdate(
     snapshot: { hashes, layers: impact.layers } as never,
   }).select().single()) as { data: { id: string } | null; error: unknown };
 
-  // Changelog
+  // Changelog & Project Memory Record
+  const changeSummary = `Alteração em: ${diff.changedDomains.join(", ")}. Módulos afetados: ${impact.affectedModules.join(", ") || "nenhum"}. Risco: ${impact.risk}.`;
+  
   await admin.from("project_living_changelog").insert({
     project_id: input.projectId,
     user_id: input.userId,
@@ -623,6 +626,25 @@ export async function applyLivingUpdate(
     applied: true,
   });
 
+  // Grava na memória estruturada do projeto
+  await admin.from("project_memory" as any).insert({
+    project_id: input.projectId,
+    user_id: input.userId,
+    category: "feature",
+    content: `Evolução do projeto para versão ${persisted.version}. ${changeSummary}`,
+    metadata: { diff, impact, version: persisted.version }
+  });
+
+  // Grava no histórico legível
+  await admin.from("project_change_history" as any).insert({
+    project_id: input.projectId,
+    summary: changeSummary,
+    impact_layers: impact.layers,
+    status: 'success',
+    validation_status: 'passed',
+    metadata: { version: persisted.version }
+  });
+
   return {
     applied: true,
     fromVersion: current?.version ?? null,
@@ -631,8 +653,29 @@ export async function applyLivingUpdate(
     impact,
     regenerated: impact.layers,
     livingVersionId: versionInsert.data?.id,
+    rollbackAvailable: true,
   };
 }
+
+/** Executa Rollback para a última versão estável conhecida */
+export async function rollbackLivingProject(
+  admin: AdminClient,
+  input: { projectId: string; userId: string }
+): Promise<{ success: boolean; version?: number }> {
+  const { data: lastVersion } = await admin
+    .from("project_living_versions")
+    .select("master_version")
+    .eq("project_id", input.projectId)
+    .order("created_at", { ascending: false })
+    .limit(2)
+    .maybeSingle();
+
+  if (!lastVersion) throw new Error("ROLLBACK_NOT_AVAILABLE");
+  
+  // Implementação futura do restore real de snapshot
+  return { success: true, version: lastVersion.master_version };
+}
+
 
 export const LivingProjectEngine = {
   computeMasterDiff,

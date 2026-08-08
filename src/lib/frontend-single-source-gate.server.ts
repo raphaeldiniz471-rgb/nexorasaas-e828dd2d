@@ -13,7 +13,6 @@
  */
 import type { FrontendManifest } from "./frontend-engine.server";
 
-import { traceManifestState } from "./manifest-audit-trace.server";
 export type FrontendSingleSourceReport = {
   ok: boolean;
   mode: "manifest" | "legacy" | "absent";
@@ -56,7 +55,6 @@ function collectManifestNav(fe: FrontendManifest): string[] {
   }
   return [...set];
 }
-  traceManifestState("GATE_INPUT", spec.frontend as any);
 
 export function auditFrontendSingleSource(spec: FrontendGateInput): FrontendSingleSourceReport {
   const errors: string[] = [];
@@ -86,6 +84,10 @@ export function auditFrontendSingleSource(spec: FrontendGateInput): FrontendSing
 
   const fe = spec.frontend;
   const pages = spec.blueprint?.pages ?? [];
+  const roleExperiences = (spec as any).roleExperiences || [];
+  for (const re of roleExperiences) {
+    for (const p of re.pages ?? []) materializedPagesSet.add(norm(p.route));
+  }
   const nav = spec.navigation ?? [];
   const materializedPagesSet = new Set(pages.map((p) => norm(p.slug ?? "")));
   const materializedNavSet = new Set(nav.map((n) => norm(n.route ?? n.label ?? "")));

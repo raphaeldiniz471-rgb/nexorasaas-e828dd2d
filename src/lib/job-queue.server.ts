@@ -65,23 +65,24 @@ export async function enqueueJob(args: {
  */
 export async function processNextJob(): Promise<void> {
   // Pega o próximo job da fila conforme prioridade
-  const { data: job } = await supabaseAdmin
+  const { data: jobRaw } = await supabaseAdmin
     .from("nexora_job_queue" as any)
     .select("*")
     .eq("status", "QUEUED")
-    .order("priority", { ascending: false }) // Simplificação: CRITICAL > HIGH > NORMAL
+    .order("priority", { ascending: false })
     .order("created_at", { ascending: true })
     .limit(1)
     .maybeSingle();
 
-  if (!job) return;
+  if (!jobRaw) return;
+  const job = jobRaw as any;
 
-  const jobId = (job as any).id;
-  const traceId = (job as any).trace_id;
+  const jobId = job.id;
+  const traceId = job.trace_id;
 
   try {
     startTrace(traceId);
-    recordStep(traceId, `starting_job:${jobId}`, { type: (job as any).type });
+    recordStep(traceId, `starting_job:${jobId}`, { type: job.type });
 
     // Marca como RUNNING
     await supabaseAdmin
@@ -89,9 +90,8 @@ export async function processNextJob(): Promise<void> {
       .update({ status: "RUNNING", started_at: new Date().toISOString() })
       .eq("id", jobId);
 
-    // TODO: Dispatch para o handler específico do JobType
-    // Simulation:
-    await new Promise(r => setTimeout(resolve, 500));
+    // Simulando delay de processamento
+    await new Promise(resolve => setTimeout(resolve, 500));
 
     await supabaseAdmin
       .from("nexora_job_queue" as any)
@@ -100,7 +100,7 @@ export async function processNextJob(): Promise<void> {
 
     recordStep(traceId, `job_completed:${jobId}`);
   } catch (e) {
-    const attempts = (job as any).attempts + 1;
+    const attempts = job.attempts + 1;
     const maxAttempts = 3;
     
     const status = attempts < maxAttempts ? "RETRYING" : "FAILED";
@@ -116,7 +116,6 @@ export async function processNextJob(): Promise<void> {
       .eq("id", jobId);
 
     if (status === "FAILED") {
-      // Enviar para Dead Letter Queue (lógico)
       await supabaseAdmin.from("nexora_dead_letter_queue" as any).insert({
         job_id: jobId,
         reason: "MAX_ATTEMPTS_EXCEEDED",

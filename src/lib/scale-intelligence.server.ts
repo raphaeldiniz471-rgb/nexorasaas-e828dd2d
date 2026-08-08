@@ -28,15 +28,15 @@ export interface ScaleMetrics {
  * Coleta sinais de saúde da infraestrutura.
  */
 export async function getInfrastructureStatus(): Promise<{ signal: InfrastructureSignal; metrics: ScaleMetrics }> {
-  // Simulação de coleta de métricas reais (em ambiente real, consumiria Cloudflare/Supabase APIs)
-  const { data: jobCount } = await supabaseAdmin
+  // Simulação de coleta de métricas reais
+  const { count: jobCount } = await supabaseAdmin
     .from("nexora_job_queue" as any)
-    .select("id", { count: "exact", head: true })
+    .select("*", { count: "exact", head: true })
     .eq("status", "queued");
 
-  const { data: recentErrors } = await supabaseAdmin
-    .from("saas_error_logs")
-    .select("id", { count: "exact", head: true })
+  const { count: recentErrors } = await supabaseAdmin
+    .from("saas_error_logs" as any)
+    .select("*", { count: "exact", head: true })
     .gte("created_at", new Date(Date.now() - 300000).toISOString()); // últimos 5 min
 
   const pendingJobs = jobCount ?? 0;
@@ -52,12 +52,12 @@ export async function getInfrastructureStatus(): Promise<{ signal: Infrastructur
   return {
     signal,
     metrics: {
-      activeRequests: 0, // Placeholder
+      activeRequests: 0,
       pendingJobs,
-      databaseLatency: 0, // Placeholder
-      aiThroughput: 0, // Placeholder
-      concurrencyLevel: 0, // Placeholder
-      errorRate: errorCount / 300 // erros por segundo nos últimos 5 min
+      databaseLatency: 0,
+      aiThroughput: 0,
+      concurrencyLevel: 0,
+      errorRate: Number(errorCount) / 300
     }
   };
 }
@@ -73,7 +73,6 @@ export async function enforceBackpressure(requestId: string): Promise<{ allowed:
   }
   
   if (signal === "DEGRADED") {
-    // Em produção real, aqui introduziríamos um delay ou enfileiramento lógico
     recordStep(requestId, "backpressure_delay", { signal });
   }
 
@@ -84,14 +83,16 @@ export async function enforceBackpressure(requestId: string): Promise<{ allowed:
  * Tenant Isolation & Quotas (Fase 6).
  */
 export async function checkTenantQuotas(tenantId: string, resource: string): Promise<{ allowed: boolean; remaining: number }> {
-  const { data: quota } = await supabaseAdmin
+  const { data } = await supabaseAdmin
     .from("tenant_resource_quotas" as any)
     .select("*")
     .eq("tenant_id", tenantId)
     .eq("resource_key", resource)
     .maybeSingle();
 
-  if (!quota) return { allowed: true, remaining: 999 }; // Sem limite explícito
+  const quota = data as { used_count: number; total_limit: number } | null;
+
+  if (!quota) return { allowed: true, remaining: 999 };
 
   const isAllowed = quota.used_count < quota.total_limit;
   return {

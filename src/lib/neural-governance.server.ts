@@ -81,7 +81,7 @@ export async function logNeuralAction(brainId: string, domain: NeuralDomain, act
     action: `neural_action:${brainId}:${action}`,
     entity: "neural_domain",
     entity_id: domain,
-    metadata: { ...metadata, brainId, domain, action, timestamp: new Date().toISOString() }
+    after: { ...metadata, brainId, domain, action, timestamp: new Date().toISOString() } as any
   });
 }
 

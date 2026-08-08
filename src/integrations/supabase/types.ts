@@ -7538,6 +7538,51 @@ export type Database = {
         }
         Relationships: []
       }
+      resource_usage: {
+        Row: {
+          created_at: string
+          cycle_end_at: string
+          cycle_start_at: string
+          id: string
+          last_reset_at: string | null
+          metadata: Json | null
+          next_reset_at: string
+          resource_key: string
+          total_limit: number
+          updated_at: string
+          used_count: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          cycle_end_at: string
+          cycle_start_at?: string
+          id?: string
+          last_reset_at?: string | null
+          metadata?: Json | null
+          next_reset_at: string
+          resource_key: string
+          total_limit?: number
+          updated_at?: string
+          used_count?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          cycle_end_at?: string
+          cycle_start_at?: string
+          id?: string
+          last_reset_at?: string | null
+          metadata?: Json | null
+          next_reset_at?: string
+          resource_key?: string
+          total_limit?: number
+          updated_at?: string
+          used_count?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       saas_alert_rules: {
         Row: {
           created_at: string
@@ -9327,6 +9372,39 @@ export type Database = {
         }
         Relationships: []
       }
+      time_audit_logs: {
+        Row: {
+          action: string
+          created_at: string
+          id: string
+          new_state: Json | null
+          previous_state: Json | null
+          reason: string | null
+          resource_key: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          id?: string
+          new_state?: Json | null
+          previous_state?: Json | null
+          reason?: string | null
+          resource_key?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          id?: string
+          new_state?: Json | null
+          previous_state?: Json | null
+          reason?: string | null
+          resource_key?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       transactions: {
         Row: {
           amount: number
@@ -9944,6 +10022,10 @@ export type Database = {
         }
       }
       nexora_next_reset: { Args: never; Returns: string }
+      nexora_resource_reset: {
+        Args: { _new_limit: number; _resource_key: string; _user_id: string }
+        Returns: Json
+      }
       nx_exec_saas_migration: {
         Args: {
           _migration_hash: string

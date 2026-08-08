@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
+import { incrementSystemSpecVersion } from "./system-spec-version-registry.server";
 import { buildProjectIntent, capUp, stripDot } from "./ui-intent-composer.server";
 
 export type NexoraImage = {
@@ -242,6 +243,10 @@ export const addImageAsSection = createServerFn({ method: "POST" })
         version: (specRow.version || 0) + 1,
         intention: { source: "media_library", action: "add_section_direct" } as any
       });
+
+      // B6.1 — Runtime Cache Invalidation Authority.
+      // Sempre que a spec muda via media library, forçamos a invalidação.
+      incrementSystemSpecVersion(data.projectId);
     }
 
     // 5. MATERIALIZAÇÃO DIRETA NO BANCO (EDITOR/PREVIEW)

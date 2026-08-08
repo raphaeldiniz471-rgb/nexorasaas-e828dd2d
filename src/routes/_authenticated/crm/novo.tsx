@@ -1,34 +1,81 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Skeleton } from "@/components/ui/skeleton"
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { PageShell } from "@/components/page-shell";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useForm } from "react-hook-form";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
-export const Route = createFileRoute('/_authenticated/crm/novo')({
-  component: CrmNovoComponent,
-})
+export const Route = createFileRoute("/_authenticated/crm/novo")({
+  component: CrmNewView,
+});
 
-function CrmNovoComponent() {
+function CrmNewView() {
+  const navigate = useNavigate();
+  const { register, handleSubmit, formState: { isSubmitting } } = useForm();
+
+  const onSubmit = async (data: any) => {
+    try {
+      const { data: client, error } = await supabase
+        .from("crm_clients")
+        .insert([{
+          full_name: data.full_name,
+          email: data.email,
+          phone: data.phone,
+          company: data.company,
+          notes: data.notes,
+          status: "lead"
+        }])
+        .select()
+        .single();
+
+      if (error) throw error;
+      toast.success("Cliente criado com sucesso!");
+      navigate({ to: "/crm/$id", params: { id: client.id } });
+    } catch (err: any) {
+      toast.error("Erro ao criar cliente: " + err.message);
+    }
+  };
+
   return (
-    <div className="p-6 space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">Novo Registro CRM</h1>
-        <p className="text-muted-foreground">Cadastre um novo cliente ou oportunidade na plataforma.</p>
-      </div>
+    <PageShell title="Novo Cliente" description="Cadastre um novo lead ou cliente no sistema.">
       <Card>
-        <CardHeader>
-          <CardTitle>Formulário de Cadastro</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-32 col-span-full w-full" />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Skeleton className="h-10 w-24" />
-            <Skeleton className="h-10 w-32" />
-          </div>
+        <CardContent className="pt-6">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div className="grid md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="full_name">Nome Completo</Label>
+                <Input id="full_name" {...register("full_name", { required: true })} placeholder="Ex: João Silva" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" type="email" {...register("email")} placeholder="joao@empresa.com" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="phone">Telefone</Label>
+                <Input id="phone" {...register("phone")} placeholder="(11) 99999-9999" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="company">Empresa</Label>
+                <Input id="company" {...register("company")} placeholder="Nome da Empresa" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="notes">Notas</Label>
+              <Textarea id="notes" {...register("notes")} placeholder="Observações adicionais..." />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => window.history.back()}>Cancelar</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? "Salvando..." : "Criar Cliente"}
+              </Button>
+            </div>
+          </form>
         </CardContent>
       </Card>
-    </div>
-  )
+    </PageShell>
+  );
 }

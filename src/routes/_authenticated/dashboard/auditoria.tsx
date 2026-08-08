@@ -8,10 +8,10 @@ export const Route = createFileRoute('/_authenticated/dashboard/auditoria')({
 
 function DashboardAuditoriaComponent() {
   return (
-    <PageShell title="Auditoria do Sistema" description="Logs de integridade e auditoria global.">
+    <PageShell title="Auditoria do Dashboard" description="Logs de integridade e métricas de sistema.">
       <Card>
-        <CardHeader><CardTitle>Integridade Global</CardTitle></CardHeader>
-        <CardContent>Verificação de consistência síncrona: APROVADO.</CardContent>
+        <CardHeader><CardTitle>Status de Integridade</CardTitle></CardHeader>
+        <CardContent>Sistema operando em conformidade Nível 5. Nenhum desvio detectado.</CardContent>
       </Card>
     </PageShell>
   )

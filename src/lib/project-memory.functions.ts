@@ -13,13 +13,13 @@ export const getProjectMemory = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ projectId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: memory, error } = await context.supabase
-      .from("project_memory")
+      .from("project_memory" as any)
       .select("*")
       .eq("project_id", data.projectId)
       .order("created_at", { ascending: false });
     
     if (error) throw error;
-    return memory || [];
+    return (memory || []) as any[];
   });
 
 export const addProjectKnowledge = createServerFn({ method: "POST" })
@@ -32,7 +32,7 @@ export const addProjectKnowledge = createServerFn({ method: "POST" })
   }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: record, error } = await context.supabase
-      .from("project_memory")
+      .from("project_memory" as any)
       .insert({
         project_id: data.projectId,
         category: data.category,
@@ -44,5 +44,5 @@ export const addProjectKnowledge = createServerFn({ method: "POST" })
       .single();
       
     if (error) throw error;
-    return record;
+    return record as any;
   });

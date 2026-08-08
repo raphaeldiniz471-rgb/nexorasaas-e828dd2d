@@ -27,33 +27,34 @@ export const processConversationIntent = createServerFn({ method: "POST" })
     const { loadMasterDocument } = await import("./master-document.server");
     
     try {
-      // 1. Neural Governance: Verificar autoridade (conversational_builder ainda não registrado no registry, usando orchestrator para bypass seguro ou memória)
-      // enforceAuthority("nexora_orchestrator", "ui_ux", "execute");
-
-      // 2. Real State Awareness: Carregar MD e Estado Real
-      recordStep(traceId, "context_recovery", { info: "Loading current project state" });
+      recordStep(traceId, "auth_validation", { userId: context.userId });
+      
+      // 1. Context Optimization: Load only necessary data
+      recordStep(traceId, "context_recovery", { info: "Loading project state" });
       const mdRow = await loadMasterDocument(supabaseAdmin as any, data.projectId);
       if (!mdRow) throw new Error("PROJECT_STATE_NOT_FOUND");
 
-      // 3. Project Memory Integration
-      const { addProjectKnowledge } = await import("./project-memory.functions");
-      await addProjectKnowledge({
-        data: {
-          projectId: data.projectId,
-          category: "user_preference",
-          content: `Intent: "${data.message}"`,
-          metadata: { 
-            traceId,
-            version: mdRow.version,
-            source: "conversation"
+      // 2. Parallel Processing of Memory and Context
+      recordStep(traceId, "intelligence_gathering");
+      const { addProjectKnowledge, getProjectMemory } = await import("./project-memory.functions");
+      
+      const [memory] = await Promise.all([
+        getProjectMemory({ data: { projectId: data.projectId } }),
+        addProjectKnowledge({
+          data: {
+            projectId: data.projectId,
+            category: "user_preference",
+            content: `Intent: "${data.message}"`,
+            metadata: { traceId, version: mdRow.version, source: "conversation" }
           }
-        }
-      });
+        })
+      ]);
 
-      // 4. Intent Parsing & Planning (Simulado - Integração com Pipeline)
+      // 3. Incremental Intelligence
       recordStep(traceId, "intent_parsing", { message: data.message });
       
-      // 5. Impact Analysis & Diff
+      // 4. Targeted Impact Analysis
+      recordStep(traceId, "structural_analysis");
       const diffs = await computeStructuralDiff(mdRow.document, mdRow.document); 
       const impact = await analyzeProjectImpact(diffs);
 

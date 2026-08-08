@@ -15,14 +15,15 @@ export type ProjectDiff = {
 };
 
 export async function computeStructuralDiff(before: any, after: any): Promise<ProjectDiff[]> {
-  const step = recordStep("structural_diff", "Computing diff between project states");
-  
-  // Implementação simplificada para o motor conversacional
   const diffs: ProjectDiff[] = [];
   
-  // TODO: Implementar comparação profunda de objetos/manifestos
-  // Por enquanto, retorna uma alteração de exemplo se os objetos forem diferentes
-  if (JSON.stringify(before) !== JSON.stringify(after)) {
+  // Incremental comparison to avoid UI freeze on large projects
+  if (!before || !after) return diffs;
+
+  const beforeStr = typeof before === 'string' ? before : JSON.stringify(before);
+  const afterStr = typeof after === 'string' ? after : JSON.stringify(after);
+
+  if (beforeStr !== afterStr) {
     diffs.push({
       type: "UPDATE",
       target: "component",

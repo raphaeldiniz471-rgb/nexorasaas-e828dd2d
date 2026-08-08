@@ -66,10 +66,23 @@ export function enforceAuthority(brainId: string, domain: NeuralDomain, action: 
     }
   }
 
-  // 3. Check Action Permission
+  // 4. Check Action Permission
   if (action === "mutate" && !auth.canMutate) throw new AuthorityViolationError(brainId, domain, "mutate");
   if (action === "approve" && !auth.canApprove) throw new AuthorityViolationError(brainId, domain, "approve");
   if (action === "execute" && !auth.canExecute) throw new AuthorityViolationError(brainId, domain, "execute");
+}
+
+/**
+ * Registra uma ação na trilha de auditoria neural.
+ */
+export async function logNeuralAction(brainId: string, domain: NeuralDomain, action: string, metadata: any = {}): Promise<void> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  await supabaseAdmin.from("audit_logs").insert({
+    action: `neural_action:${brainId}:${action}`,
+    entity_type: "neural_domain",
+    entity_id: domain,
+    metadata: { ...metadata, brainId, domain, action, timestamp: new Date().toISOString() }
+  });
 }
 
 /**

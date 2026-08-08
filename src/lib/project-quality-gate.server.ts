@@ -374,30 +374,10 @@ export async function evaluateProjectQualityGate(
     auditorBlocked: reportProject.status !== "APPROVED" || !layerCheck.ok,
   });
 
-    blockedBy = "auditRuntimeConsistency";
-    errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
-    reasons.push("System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado.");
-    
-    // Interrupção síncrona para garantir a autoridade do erro de runtime.
-    return {
-      approved: false,
-      blockedBy,
-      errorCode,
-      reasons,
-      auditNiche: reportNiche,
-      auditProject: reportProject,
-      auditRules: reportRules,
-      auditLayers: layerCheck,
-      auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
-      auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
-      auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
-      auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
-      auditSecurity: { approved: false, issues: [errorCode] },
-      diagnostic: { findings: [], score: 0 } as any,
-    };
+  const reasons: string[] = [];
+  let blockedBy: string | null = null;
+  let errorCode: string | null = null;
 
-
-  }
 
 
 

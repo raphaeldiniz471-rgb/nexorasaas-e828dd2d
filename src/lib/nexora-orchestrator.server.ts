@@ -83,7 +83,9 @@ export type OrchestratorReport = {
   communication: BrainMessage[];
   compliance: MasterComplianceCheck[];
   outcome: SaasPipelineOutcome;
+  temporal?: any;
 };
+
 
 // Mapa: agente do pipeline → estágio do orchestrator.
 const AGENT_TO_STAGE: Record<string, BrainStage> = {

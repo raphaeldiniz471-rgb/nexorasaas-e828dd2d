@@ -71,6 +71,7 @@ import { Route as AuthenticatedCrmNovoRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedCrmKanbanRouteImport } from './routes/_authenticated/crm/kanban'
 import { Route as AuthenticatedCrmClientesRouteImport } from './routes/_authenticated/crm/clientes'
 import { Route as AuthenticatedCrmAuditoriaRouteImport } from './routes/_authenticated/crm/auditoria'
+import { Route as AuthenticatedCrmIdRouteImport } from './routes/_authenticated/crm/$id'
 import { Route as AuthenticatedConfiguracoesWhatsappRouteImport } from './routes/_authenticated/configuracoes/whatsapp'
 import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
 import { Route as ApiPublicV1OpenapiRouteImport } from './routes/api/public/v1/openapi'
@@ -91,7 +92,6 @@ import { Route as ApiPublicHooksBrainMetaAnalyticsRouteImport } from './routes/a
 import { Route as ApiPublicHooksBrainEvolutionTickRouteImport } from './routes/api/public/hooks/brain-evolution-tick'
 import { Route as ApiPublicHooksBrainEvolutionCycleRouteImport } from './routes/api/public/hooks/brain-evolution-cycle'
 import { Route as ApiPublicHooksBrainArchitectureManagerRouteImport } from './routes/api/public/hooks/brain-architecture-manager'
-import { Route as AuthenticatedCrmClienteIdRouteImport } from './routes/_authenticated/crm/cliente.$id'
 import { Route as AuthenticatedCrmIdEditarRouteImport } from './routes/_authenticated/crm/$id/editar'
 import { Route as ApiPublicWebhooksStripeGatewayIdRouteImport } from './routes/api/public/webhooks/stripe.$gatewayId'
 import { Route as ApiPublicWebhooksMonetizzeGatewayIdRouteImport } from './routes/api/public/webhooks/monetizze.$gatewayId'
@@ -427,6 +427,11 @@ const AuthenticatedCrmAuditoriaRoute =
     path: '/auditoria',
     getParentRoute: () => AuthenticatedCrmRouteRoute,
   } as any)
+const AuthenticatedCrmIdRoute = AuthenticatedCrmIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AuthenticatedCrmRouteRoute,
+} as any)
 const AuthenticatedConfiguracoesWhatsappRoute =
   AuthenticatedConfiguracoesWhatsappRouteImport.update({
     id: '/whatsapp',
@@ -543,17 +548,11 @@ const ApiPublicHooksBrainArchitectureManagerRoute =
     path: '/api/public/hooks/brain-architecture-manager',
     getParentRoute: () => rootRouteImport,
   } as any)
-const AuthenticatedCrmClienteIdRoute =
-  AuthenticatedCrmClienteIdRouteImport.update({
-    id: '/cliente/$id',
-    path: '/cliente/$id',
-    getParentRoute: () => AuthenticatedCrmRouteRoute,
-  } as any)
 const AuthenticatedCrmIdEditarRoute =
   AuthenticatedCrmIdEditarRouteImport.update({
-    id: '/$id/editar',
-    path: '/$id/editar',
-    getParentRoute: () => AuthenticatedCrmRouteRoute,
+    id: '/editar',
+    path: '/editar',
+    getParentRoute: () => AuthenticatedCrmIdRoute,
   } as any)
 const ApiPublicWebhooksStripeGatewayIdRoute =
   ApiPublicWebhooksStripeGatewayIdRouteImport.update({
@@ -672,6 +671,7 @@ export interface FileRoutesByFullPath {
   '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
+  '/crm/$id': typeof AuthenticatedCrmIdRouteWithChildren
   '/crm/auditoria': typeof AuthenticatedCrmAuditoriaRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
@@ -685,7 +685,6 @@ export interface FileRoutesByFullPath {
   '/crm/': typeof AuthenticatedCrmIndexRoute
   '/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
-  '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
   '/api/public/hooks/brain-evolution-cycle': typeof ApiPublicHooksBrainEvolutionCycleRoute
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
@@ -767,6 +766,7 @@ export interface FileRoutesByTo {
   '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
+  '/crm/$id': typeof AuthenticatedCrmIdRouteWithChildren
   '/crm/auditoria': typeof AuthenticatedCrmAuditoriaRoute
   '/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/crm/kanban': typeof AuthenticatedCrmKanbanRoute
@@ -780,7 +780,6 @@ export interface FileRoutesByTo {
   '/crm': typeof AuthenticatedCrmIndexRoute
   '/whatsapp': typeof AuthenticatedWhatsappIndexRoute
   '/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
-  '/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
   '/api/public/hooks/brain-evolution-cycle': typeof ApiPublicHooksBrainEvolutionCycleRoute
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
@@ -865,6 +864,7 @@ export interface FileRoutesById {
   '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
   '/_authenticated/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
+  '/_authenticated/crm/$id': typeof AuthenticatedCrmIdRouteWithChildren
   '/_authenticated/crm/auditoria': typeof AuthenticatedCrmAuditoriaRoute
   '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
   '/_authenticated/crm/kanban': typeof AuthenticatedCrmKanbanRoute
@@ -878,7 +878,6 @@ export interface FileRoutesById {
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
   '/_authenticated/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/_authenticated/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
-  '/_authenticated/crm/cliente/$id': typeof AuthenticatedCrmClienteIdRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
   '/api/public/hooks/brain-evolution-cycle': typeof ApiPublicHooksBrainEvolutionCycleRoute
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
@@ -963,6 +962,7 @@ export interface FileRouteTypes {
     | '/saas/users'
     | '/sys/$projectId'
     | '/configuracoes/whatsapp'
+    | '/crm/$id'
     | '/crm/auditoria'
     | '/crm/clientes'
     | '/crm/kanban'
@@ -976,7 +976,6 @@ export interface FileRouteTypes {
     | '/crm/'
     | '/whatsapp/'
     | '/crm/$id/editar'
-    | '/crm/cliente/$id'
     | '/api/public/hooks/brain-architecture-manager'
     | '/api/public/hooks/brain-evolution-cycle'
     | '/api/public/hooks/brain-evolution-tick'
@@ -1058,6 +1057,7 @@ export interface FileRouteTypes {
     | '/saas/users'
     | '/sys/$projectId'
     | '/configuracoes/whatsapp'
+    | '/crm/$id'
     | '/crm/auditoria'
     | '/crm/clientes'
     | '/crm/kanban'
@@ -1071,7 +1071,6 @@ export interface FileRouteTypes {
     | '/crm'
     | '/whatsapp'
     | '/crm/$id/editar'
-    | '/crm/cliente/$id'
     | '/api/public/hooks/brain-architecture-manager'
     | '/api/public/hooks/brain-evolution-cycle'
     | '/api/public/hooks/brain-evolution-tick'
@@ -1155,6 +1154,7 @@ export interface FileRouteTypes {
     | '/saas/users'
     | '/sys/$projectId'
     | '/_authenticated/configuracoes/whatsapp'
+    | '/_authenticated/crm/$id'
     | '/_authenticated/crm/auditoria'
     | '/_authenticated/crm/clientes'
     | '/_authenticated/crm/kanban'
@@ -1168,7 +1168,6 @@ export interface FileRouteTypes {
     | '/_authenticated/crm/'
     | '/_authenticated/whatsapp/'
     | '/_authenticated/crm/$id/editar'
-    | '/_authenticated/crm/cliente/$id'
     | '/api/public/hooks/brain-architecture-manager'
     | '/api/public/hooks/brain-evolution-cycle'
     | '/api/public/hooks/brain-evolution-tick'
@@ -1692,6 +1691,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCrmAuditoriaRouteImport
       parentRoute: typeof AuthenticatedCrmRouteRoute
     }
+    '/_authenticated/crm/$id': {
+      id: '/_authenticated/crm/$id'
+      path: '/$id'
+      fullPath: '/crm/$id'
+      preLoaderRoute: typeof AuthenticatedCrmIdRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
     '/_authenticated/configuracoes/whatsapp': {
       id: '/_authenticated/configuracoes/whatsapp'
       path: '/whatsapp'
@@ -1832,19 +1838,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksBrainArchitectureManagerRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/crm/cliente/$id': {
-      id: '/_authenticated/crm/cliente/$id'
-      path: '/cliente/$id'
-      fullPath: '/crm/cliente/$id'
-      preLoaderRoute: typeof AuthenticatedCrmClienteIdRouteImport
-      parentRoute: typeof AuthenticatedCrmRouteRoute
-    }
     '/_authenticated/crm/$id/editar': {
       id: '/_authenticated/crm/$id/editar'
-      path: '/$id/editar'
+      path: '/editar'
       fullPath: '/crm/$id/editar'
       preLoaderRoute: typeof AuthenticatedCrmIdEditarRouteImport
-      parentRoute: typeof AuthenticatedCrmRouteRoute
+      parentRoute: typeof AuthenticatedCrmIdRoute
     }
     '/api/public/webhooks/stripe/$gatewayId': {
       id: '/api/public/webhooks/stripe/$gatewayId'
@@ -1926,24 +1925,33 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedCrmIdRouteChildren {
+  AuthenticatedCrmIdEditarRoute: typeof AuthenticatedCrmIdEditarRoute
+}
+
+const AuthenticatedCrmIdRouteChildren: AuthenticatedCrmIdRouteChildren = {
+  AuthenticatedCrmIdEditarRoute: AuthenticatedCrmIdEditarRoute,
+}
+
+const AuthenticatedCrmIdRouteWithChildren =
+  AuthenticatedCrmIdRoute._addFileChildren(AuthenticatedCrmIdRouteChildren)
+
 interface AuthenticatedCrmRouteRouteChildren {
+  AuthenticatedCrmIdRoute: typeof AuthenticatedCrmIdRouteWithChildren
   AuthenticatedCrmAuditoriaRoute: typeof AuthenticatedCrmAuditoriaRoute
   AuthenticatedCrmClientesRoute: typeof AuthenticatedCrmClientesRoute
   AuthenticatedCrmKanbanRoute: typeof AuthenticatedCrmKanbanRoute
   AuthenticatedCrmNovoRoute: typeof AuthenticatedCrmNovoRoute
   AuthenticatedCrmIndexRoute: typeof AuthenticatedCrmIndexRoute
-  AuthenticatedCrmIdEditarRoute: typeof AuthenticatedCrmIdEditarRoute
-  AuthenticatedCrmClienteIdRoute: typeof AuthenticatedCrmClienteIdRoute
 }
 
 const AuthenticatedCrmRouteRouteChildren: AuthenticatedCrmRouteRouteChildren = {
+  AuthenticatedCrmIdRoute: AuthenticatedCrmIdRouteWithChildren,
   AuthenticatedCrmAuditoriaRoute: AuthenticatedCrmAuditoriaRoute,
   AuthenticatedCrmClientesRoute: AuthenticatedCrmClientesRoute,
   AuthenticatedCrmKanbanRoute: AuthenticatedCrmKanbanRoute,
   AuthenticatedCrmNovoRoute: AuthenticatedCrmNovoRoute,
   AuthenticatedCrmIndexRoute: AuthenticatedCrmIndexRoute,
-  AuthenticatedCrmIdEditarRoute: AuthenticatedCrmIdEditarRoute,
-  AuthenticatedCrmClienteIdRoute: AuthenticatedCrmClienteIdRoute,
 }
 
 const AuthenticatedCrmRouteRouteWithChildren =

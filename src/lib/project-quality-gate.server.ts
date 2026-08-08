@@ -295,16 +295,17 @@ export async function evaluateProjectQualityGate(
   const specObj = (spec ?? {}) as Loose;
   const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
 
-  // B6.1 — Validação de Integridade do Runtime (Prioridade Crítica).
-  // Se targetProjectId for nulo/undefined, o registry usa a GLOBAL_KEY internamente.
-  const runtimeStale = !isRuntimeConsistent(targetProjectId ?? null);
-  // console.log(`[quality-gate] integrity check targetProjectId=${targetProjectId ?? "null"} stale=${runtimeStale}`);
+  // LOG DE EMERGÊNCIA — Verificação de integridade no TOPO ABSOLUTO.
+  const consistent = isRuntimeConsistent(targetProjectId ?? null);
+  console.log(`[ABSOLUTE_GATE] projectId=${targetProjectId} consistent=${consistent}`);
 
-  
-  if (runtimeStale) {
+  if (!consistent) {
     const errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
     return {
       approved: false,
+      blockedBy: "auditRuntimeConsistency",
+      errorCode,
+
       blockedBy: "auditRuntimeConsistency",
       errorCode,
       reasons: ["System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado."],

@@ -1,5 +1,5 @@
 /**
- * NEXORA PRODUCT OS — FASE 8: INTEGRATION & AUDIT ENGINE
+ * NEXORA PRODUCT OS — GRAND MASTER AUDIT (FINAL VERDICT)
  * Central authority for cross-engine coordination and verification.
  */
 
@@ -13,6 +13,8 @@ import { getTemporalContext } from "./time-awareness.functions";
 import { analyzeProjectImpact } from "./impact-analysis.server";
 import { computeStructuralDiff } from "./structural-diff.server";
 import { immuneSystem } from "./self-learning-immune-system.server";
+import { runSaasHealthCheck } from "./saas-health-check.server";
+
 
 export const VerificationResultSchema = z.object({
   component: z.string(),
@@ -52,14 +54,15 @@ export class ProductOS {
     recordStep(traceId, "AUDIT_START");
 
     try {
-      // 3. Parallel Verification of Key Engines
-      const [quality, scale, time, isImmune] = await Promise.all([
+      // 3. Parallel Verification of Key Engines (GRAND MASTER AUDIT MODE)
+      const [quality, scale, time, isImmune, health] = await Promise.all([
         evaluateProjectQualityGate("audit-request", { projectId }, "saas", securityContext),
         getInfrastructureStatus(),
-        // Mocking getTemporalContext behavior since it's a serverFn wrapper but we need the logic
-        Promise.resolve({ now: new Date().toISOString() }),
-        immuneSystem.verifyImmunity("FULL_AUDIT")
+        getTemporalContext(),
+        immuneSystem.verifyImmunity("FULL_AUDIT"),
+        runSaasHealthCheck({ supabase: {} as any, projectId, organizationId: projectId, persist: false })
       ]);
+
 
       recordStep(traceId, "ENGINES_VERIFIED");
 
@@ -75,12 +78,14 @@ export class ProductOS {
         traceId,
         timestamp: time.now,
         health: scale.signal,
+        runtimeHealth: health.status,
         qualityApproved: quality.approved,
         immuneStatus: isImmune ? "SECURE" : "VULNERABLE",
         impactLevel: impact.level,
         integrationVerified: true,
-        maturity: "LEVEL_5"
+        maturity: "LEVEL_5_AUTONOMOUS"
       };
+
     } catch (error) {
       console.error("[PRODUCT_OS] Audit failed:", error);
       throw error;

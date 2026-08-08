@@ -15,12 +15,11 @@ export type ImpactReport = {
 };
 
 export async function analyzeProjectImpact(diffs: ProjectDiff[]): Promise<ImpactReport> {
-  const step = recordStep("impact_analysis", "Analyzing impact of proposed changes");
-  
   let score = 0;
   const affectedAreas: string[] = [];
   const risks: string[] = [];
   
+  // Targeted impact analysis loop
   for (const diff of diffs) {
     if (diff.priority === "CRITICAL") score += 40;
     else if (diff.priority === "HIGH") score += 20;

@@ -34,6 +34,7 @@ export function startTrace(requestId: string): void {
  * Registra um passo no rastreamento.
  */
 export function recordStep(requestId: string, name: string, metadata?: Record<string, any>): void {
+  // Safe step recording - never blocks the caller
   const trace = traceStore.get(requestId);
   if (!trace) return;
 
@@ -46,6 +47,11 @@ export function recordStep(requestId: string, name: string, metadata?: Record<st
     timestamp: now,
     metadata
   });
+  
+  // Non-blocking log for traceability
+  if (process.env.NODE_ENV === 'development') {
+    console.log(`[TRACE:${requestId}] ${name} (+${now - lastStepTime}ms)`);
+  }
 }
 
 /**

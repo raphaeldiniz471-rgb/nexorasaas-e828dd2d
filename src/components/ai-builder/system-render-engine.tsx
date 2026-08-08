@@ -282,7 +282,7 @@ export function SystemRenderEngine(props: {
   }, [portalNode, resolvedDesign]);
   return (
     <PreviewPortalProvider container={portalNode}>
-      <div className="relative h-full w-full overflow-x-hidden overflow-y-auto overscroll-contain pb-24 lg:pb-0">
+      <div className="relative h-full w-full overflow-hidden overscroll-none pb-24 lg:pb-0 bg-background">
         <SystemRenderEngineInner {...props} onDesignResolved={setResolvedDesign} />
       </div>
     </PreviewPortalProvider>

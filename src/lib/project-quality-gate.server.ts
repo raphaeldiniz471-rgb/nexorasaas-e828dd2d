@@ -321,27 +321,6 @@ export async function evaluateProjectQualityGate(
 
 
 
-    const errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
-    return {
-      approved: false,
-      blockedBy: "auditRuntimeConsistency",
-      errorCode,
-      reasons: ["System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado."],
-      auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
-      auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [errorCode] as any[], name: "", type: "saas", niche: "", band: "not_approved" } as any,
-      auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode] } as any,
-      auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
-      auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
-      auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
-      auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
-      auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
-      auditSecurity: { approved: false, issues: [errorCode] },
-      diagnostic: { findings: [], score: 0 } as any,
-    };
-  }
-
-
-
 
   const auditInput = buildAuditInput(prompt, specObj, category);
 

@@ -282,7 +282,9 @@ function buildAuditInput(prompt: string, spec: Loose, category?: string): AuditI
 
 function pickCriticalCode(codes: string[] | undefined): string | null {
   if (!codes?.length) return null;
+  console.log(`[BLOCK_GATE_CHECK] Checking for ${codes?.join(",")}`);
   const blocking = codes.find((c) => BLOCKING_CODES.has(c));
+
   return blocking ?? codes[0] ?? null;
 }
 
@@ -297,13 +299,10 @@ export async function evaluateProjectQualityGate(
   const specObj = (spec ?? {}) as Loose;
   const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
 
-  // LOG FORÇADO NO TOPO - TESTE DE FLUXO
-  console.log(`[GATE_ENTRY] projectId=${targetProjectId}`);
-
   // B6.1 — Validação de Integridade do Runtime (Prioridade Crítica).
   if (!isRuntimeConsistent(targetProjectId ?? null)) {
-    console.log(`[GATE_BLOCK] TRIGGERED FOR ${targetProjectId}`);
     const errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
+
     return {
       approved: false,
       blockedBy: "auditRuntimeConsistency",

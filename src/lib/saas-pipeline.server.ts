@@ -8,7 +8,7 @@ import { withCache } from "./perf-cache.server";
 import { startTrace, recordStep, endTrace, parallelizeIfIndependent } from "./performance-intelligence.server";
 import { enforceAuthority } from "./neural-governance.server";
 import { classifyProjectIntent } from "./project-intent-classifier";
-import { resolveNiche } from "./niche-intelligence.server";
+import { resolveNiche, type NicheResolution } from "./niche-intelligence.server";
 import { deriveBaselineRoles } from "./role-baseline-derivation";
 
 import { detectNiche as detectSaasNiche } from "./saas-niche-blueprints";

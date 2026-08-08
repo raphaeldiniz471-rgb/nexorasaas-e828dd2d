@@ -6,7 +6,7 @@ import {
   BLOCKING_CODES,
 } from "../project-quality-gate.server";
 
-/** Spec mínimo aceitável para academia que passa em todos os auditores. */
+/** Spec mínimo aceitável para academia. */
 function academiaSpec() {
   return {
     systemType: "saas",
@@ -33,20 +33,21 @@ function academiaSpec() {
           type: "landing",
           title: "Home",
           sections: [
-            { kind: "hero", title: "Gestão de academia", props: { primaryCta: { label: "Criar conta grátis", href: "/cadastro" }, items: ["gestão de alunos", "controle de treinos", "planos e pagamentos"] } },
-            { kind: "features", props: { items: ["alunos", "treinos", "planos"] } },
-            { kind: "pricing", props: { items: ["plano 1", "plano 2"] } },
-            { kind: "cta", title: "Criar conta", props: { label: "Entrar", href: "/login" } },
+            { kind: "hero", title: "Gestão de academia", props: { primaryCta: { label: "Criar conta grátis" }, items: ["gestão de alunos", "controle de treinos", "planos e pagamentos"] } },
+            { kind: "benefits", props: { items: ["alunos", "treinos", "planos"] } },
+            { kind: "features" },
+            { kind: "how-it-works" },
+            { kind: "testimonials" },
+            { kind: "pricing" },
+            { kind: "faq" },
+            { kind: "cta", title: "Criar conta", props: { label: "Entrar" } },
           ],
         },
-        { slug: "login", type: "auth", title: "Login", sections: [{ kind: "auth-form" }] },
-        { slug: "cadastro", type: "auth", title: "Criar conta", sections: [{ kind: "auth-form" }] },
-        { slug: "recuperar-senha", type: "auth", title: "Recuperar senha", sections: [{ kind: "auth-form" }] },
-        { slug: "dashboard", type: "dashboard", title: "Dashboard", sections: [{ kind: "kpi-grid", props: { items: ["Alunos ativos", "Receita"] } }] },
-        { slug: "configuracoes", type: "settings", title: "Configurações", sections: [{ kind: "settings-form" }] },
-        { slug: "alunos", type: "dashboard", title: "Alunos", sections: [{ kind: "table", props: { entity: "alunos" } }] },
-        { slug: "treinos", type: "dashboard", title: "Treinos", sections: [{ kind: "table", props: { entity: "treinos" } }] },
-        { slug: "planos", type: "dashboard", title: "Planos", sections: [{ kind: "table", props: { entity: "planos" } }] },
+        { slug: "login", type: "auth", title: "Login", sections: [] },
+        { slug: "cadastro", type: "auth", title: "Criar conta", sections: [] },
+        { slug: "recuperar-senha", type: "auth", title: "Recuperar senha", sections: [] },
+        { slug: "dashboard", type: "dashboard", title: "Dashboard", sections: [{ kind: "kpi-grid", props: { items: ["Alunos ativos", "Mensalidades em dia", "Frequência semanal", "Receita", "Treinos entregues"] } }] },
+        { slug: "configuracoes", type: "settings", title: "Configurações", sections: [] },
       ],
     },
   };

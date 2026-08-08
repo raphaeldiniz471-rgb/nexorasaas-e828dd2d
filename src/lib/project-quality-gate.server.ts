@@ -293,10 +293,30 @@ export async function evaluateProjectQualityGate(
   const specObj = (spec ?? {}) as Loose;
   const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
 
-  // B6.1 — Validação de Integridade do Runtime (Causa Raiz do Bloqueio).
+  // B6.1 — Validação de Integridade do Runtime (Prioridade Crítica).
   const runtimeStale = targetProjectId ? !isRuntimeConsistent(targetProjectId) : false;
 
+  if (runtimeStale) {
+    return {
+      approved: false,
+      blockedBy: "auditRuntimeConsistency",
+      errorCode: "RUNTIME_CACHE_INVALIDATION_MISSING",
+      reasons: ["System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado."],
+      auditNiche: { approved: false, status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "" },
+      auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [], criticalCodes: [], messages: [] },
+      auditRules: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [], warnings: [], messages: [] },
+      auditLayers: { ok: false, errors: ["RUNTIME_CACHE_INVALIDATION_MISSING"] },
+      auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [], score: 0 },
+      auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [], warnings: [], messages: [] },
+      auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [], messages: [] },
+      auditEnterprise: { status: "BLOCK_DELIVERY", overallScore: 0, scores: {} as any, findings: [] },
+      auditSecurity: { approved: false, issues: ["RUNTIME_STALE"] },
+      diagnostic: { status: "BLOCK_DELIVERY", findings: [], score: 0 },
+    };
+  }
+
   const auditInput = buildAuditInput(prompt, specObj, category);
+
 
   // [niche-trace] entrada do quality gate
   const specNiche = (specObj as { intention?: { niche?: string } }).intention?.niche ?? null;

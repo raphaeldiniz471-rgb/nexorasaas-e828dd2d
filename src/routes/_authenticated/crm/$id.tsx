@@ -20,7 +20,7 @@ import {
   PaymentFormDialog, PAYMENT_STATUS, type CrmPayment,
 } from "@/components/crm/payment-form-dialog";
 
-export const Route = createFileRoute("/_authenticated/crm/cliente/$id")({
+export const Route = createFileRoute("/_authenticated/crm/$id")({
   component: ClientProfile,
 });
 

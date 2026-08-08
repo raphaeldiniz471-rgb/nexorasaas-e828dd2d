@@ -298,7 +298,7 @@ export async function evaluateProjectQualityGate(
   // B6.1 — Validação de Integridade do Runtime (Prioridade Crítica).
   // Se targetProjectId for nulo/undefined, o registry usa a GLOBAL_KEY internamente.
   const runtimeStale = !isRuntimeConsistent(targetProjectId ?? null);
-  console.log(`[quality-gate] integrity check targetProjectId=${targetProjectId ?? "null"} stale=${runtimeStale}`);
+  // console.log(`[quality-gate] integrity check targetProjectId=${targetProjectId ?? "null"} stale=${runtimeStale}`);
 
   
   if (runtimeStale) {

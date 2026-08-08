@@ -79,7 +79,7 @@ export async function logNeuralAction(brainId: string, domain: NeuralDomain, act
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin.from("audit_logs").insert({
     action: `neural_action:${brainId}:${action}`,
-    entity_type: "neural_domain",
+    entity: "neural_domain",
     entity_id: domain,
     metadata: { ...metadata, brainId, domain, action, timestamp: new Date().toISOString() }
   });

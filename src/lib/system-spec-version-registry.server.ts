@@ -6,9 +6,10 @@
  * versão oficial da especificação.
  */
 
+// Usamos variáveis globais no escopo do módulo para persistência em memória durante o ciclo do Worker.
 const SPEC_VERSIONS = new Map<string, number>();
 const RUNTIME_VERSIONS = new Map<string, number>();
-const GLOBAL_KEY = "__global__";
+export const GLOBAL_KEY = "__global__";
 
 /** Obtém a versão atual da System Spec para um projeto. */
 export function getSystemSpecVersion(projectId?: string | null): number {
@@ -45,3 +46,4 @@ export function isRuntimeConsistent(projectId: string | null): boolean {
 export function invalidateSystemRuntime(projectId: string | null): void {
   incrementSystemSpecVersion(projectId);
 }
+

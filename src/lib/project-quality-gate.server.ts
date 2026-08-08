@@ -30,6 +30,8 @@ import { auditRender, type RenderAuditReport } from "./project-render-auditor";
 import { detectNiche } from "./niche-library.server";
 import { isRuntimeConsistent } from "./system-spec-version-registry.server";
 import { securityGate, SecurityContext } from "./security-intelligence.server";
+
+
 import {
   auditProjectCompleteness,
   formatCompletenessReport,
@@ -99,6 +101,8 @@ export const BLOCKING_CODES = new Set<string>([
   "INVALID_SESSION",
   "PERFORMANCE_FAILED",
   "DATABASE_INCONSISTENT",
+  "RUNTIME_CACHE_INVALIDATION_MISSING",
+
   ...Object.values(COMPLETENESS_CODES),
   ...FUNCTIONAL_BLOCKING,
   ...ENTERPRISE_BLOCKING,
@@ -279,6 +283,8 @@ function buildAuditInput(prompt: string, spec: Loose, category?: string): AuditI
 function pickCriticalCode(codes: string[] | undefined): string | null {
   if (!codes?.length) return null;
   const blocking = codes.find((c) => BLOCKING_CODES.has(c));
+
+
   return blocking ?? codes[0] ?? null;
 }
 
@@ -293,10 +299,34 @@ export async function evaluateProjectQualityGate(
   const specObj = (spec ?? {}) as Loose;
   const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
 
-  // B6.1 — Validação de Integridade do Runtime (Causa Raiz do Bloqueio).
-  const runtimeStale = targetProjectId ? !isRuntimeConsistent(targetProjectId) : false;
+  // B6.1 — Validação de Integridade do Runtime (Prioridade Crítica).
+  const isConsistent = isRuntimeConsistent(targetProjectId ?? null);
+  if (!isConsistent) {
+    const errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
+    return {
+      approved: false,
+      blockedBy: "auditRuntimeConsistency",
+      errorCode,
+      reasons: ["System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado."],
+      auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+      auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [errorCode] as any[], name: "", type: "saas", niche: "", band: "not_approved" } as any,
+      auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode] } as any,
+      auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
+      auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+      auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+      auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
+      auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+      auditSecurity: { approved: false, issues: [errorCode] },
+      diagnostic: { findings: [], score: 0 } as any,
+    };
+  }
+
+
+
 
   const auditInput = buildAuditInput(prompt, specObj, category);
+
+
 
   // [niche-trace] entrada do quality gate
   const specNiche = (specObj as { intention?: { niche?: string } }).intention?.niche ?? null;
@@ -351,6 +381,11 @@ export async function evaluateProjectQualityGate(
   let blockedBy: string | null = null;
   let errorCode: string | null = null;
 
+
+
+
+
+
   // Phase 7: Security Audit (Priority 0)
   const auditSecurity = { approved: true, issues: [] as string[] };
   if (securityContext) {
@@ -396,6 +431,7 @@ export async function evaluateProjectQualityGate(
   // 5) auditRender — Marco 2: projeto renderizado deve corresponder ao NichePack
   const nichePack = detectNiche(prompt);
   const renderReport = auditRender(specObj, nichePack);
+
   if (!blockedBy && renderReport.status === "BLOCK_DELIVERY") {
     blockedBy = "auditRender";
     errorCode = renderReport.errorCode ?? "RENDER_MISMATCH";
@@ -404,6 +440,7 @@ export async function evaluateProjectQualityGate(
 
   // 8) auditProjectCompleteness — última barreira antes da materialização.
   const completenessReport = auditProjectCompleteness(specObj);
+
   if (!blockedBy && completenessReport.status === "BLOCK_DELIVERY") {
     blockedBy = "auditCompleteness";
     errorCode = completenessReport.errorCode ?? "BLOCK_DELIVERY";
@@ -413,6 +450,7 @@ export async function evaluateProjectQualityGate(
 
   // 9) runFunctionalGate — Etapa 5.1: simulação funcional determinística.
   const functionalReport = runFunctionalGate(specObj);
+
   if (!blockedBy && functionalReport.status === "BLOCK_DELIVERY") {
     blockedBy = "auditFunctional";
     errorCode = functionalReport.errorCode ?? "PAGE_RENDER_FAILED";
@@ -429,6 +467,7 @@ export async function evaluateProjectQualityGate(
   const sysTypeLc = String((specObj as { systemType?: string }).systemType ?? "").toLowerCase();
   const isSaaSProject = /saas|plataforma|sistema/.test(catLc) || /saas/.test(sysTypeLc);
   const enterpriseReport = runEnterpriseGate(specObj);
+
   if (!blockedBy && isSaaSProject && enterpriseReport.status === "BLOCK_DELIVERY") {
     blockedBy = "auditEnterprise";
     errorCode = enterpriseReport.errorCode ?? "BLOCK_DELIVERY";
@@ -438,11 +477,6 @@ export async function evaluateProjectQualityGate(
   }
   console.log(formatEnterpriseReport(enterpriseReport));
 
-  if (!blockedBy && runtimeStale) {
-    blockedBy = "auditRuntimeConsistency";
-    errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
-    reasons.push("System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado.");
-  }
 
 
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {

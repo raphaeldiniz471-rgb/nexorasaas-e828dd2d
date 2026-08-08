@@ -31,6 +31,13 @@ import {
   getRuntimeCacheVersion,
   incrementRuntimeCacheVersion,
 } from "./business-runtime-cache-version.server";
+import {
+  getSystemSpecVersion,
+  getRuntimeSpecVersion,
+  setRuntimeSpecVersion,
+  isRuntimeConsistent,
+} from "./system-spec-version-registry.server";
+
 
 export type RuntimeSource = "executable_rules" | "legacy";
 
@@ -63,6 +70,7 @@ type CacheEntry = {
   loaded: LoadedBusinessRuntime;
   specSignature: string;
   defsSignature: string;
+  specVersion: number;
   cacheVersion: number;
 };
 
@@ -363,17 +371,20 @@ export async function loadBusinessRuntime(input: {
   const cached = CACHE.get(projectId);
   const nowMs = Date.now();
   const currentVersion = getRuntimeCacheVersion(projectId);
+  const currentSpecVersion = getSystemSpecVersion(projectId);
+
   // Fast-path: só devolve cache quando (a) TTL vivo, (b) cacheVersion bate
-  // com o registry (nenhuma mutação de fonte-de-runtime desde a criação).
-  // TTL isolado NUNCA autoriza — divergência de versão força reconstrução.
+  // com o registry, (c) a versão da spec é consistente.
   if (
     cached &&
     cached.cacheVersion === currentVersion &&
+    cached.specVersion === currentSpecVersion &&
     nowMs - Date.parse(cached.loaded.createdAt) < TTL_MS
   ) {
     return { ...cached.loaded, loadedFrom: "cache" };
   }
-  if (cached && cached.cacheVersion !== currentVersion) {
+
+  if (cached && (cached.cacheVersion !== currentVersion || cached.specVersion !== currentSpecVersion)) {
     CACHE.delete(projectId);
   }
 
@@ -400,9 +411,11 @@ export async function loadBusinessRuntime(input: {
       cached &&
       cached.specSignature === sig &&
       cached.defsSignature === defsSig &&
-      cached.cacheVersion === currentVersion
+      cached.cacheVersion === currentVersion &&
+      cached.specVersion === currentSpecVersion
     ) {
       cached.loaded.createdAt = nowIso();
+      setRuntimeSpecVersion(projectId, currentSpecVersion);
       return { ...cached.loaded, loadedFrom: "cache" };
     }
 
@@ -411,8 +424,10 @@ export async function loadBusinessRuntime(input: {
       loaded,
       specSignature: sig,
       defsSignature: defsSig,
+      specVersion: currentSpecVersion,
       cacheVersion: currentVersion,
     });
+    setRuntimeSpecVersion(projectId, currentSpecVersion);
     return loaded;
 
   } catch (e) {

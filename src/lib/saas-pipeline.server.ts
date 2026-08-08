@@ -4,6 +4,7 @@
  * Orquestra ~100 agentes especializados sob supervisão do Neural Governance Guard.
  * Instrumentado com Performance Intelligence (Fase 2).
  */
+import { withCache } from "./perf-cache.server";
 import { startTrace, recordStep, endTrace, parallelizeIfIndependent } from "./performance-intelligence.server";
 import { enforceAuthority } from "./neural-governance.server";
 import { classifyProjectIntent } from "./project-intent-classifier";
@@ -158,7 +159,7 @@ function strategyAgent(
 function nicheKnowledgeAgent(prompt: string) {
   // Niche Intelligence é a autoridade de resolução: biblioteca curada →
   // setor semântico → pack sintetizado. Nunca há estado "no-match".
-  const resolution = resolveNiche(prompt);
+  const resolution = withCache(`niche:${prompt.slice(0, 50)}`, () => resolveNiche(prompt));
   const pack = resolution.pack as unknown as
     { key?: string; label?: string; name?: string; modules?: string[]; entities?: string[]; kpis?: string[] };
   return {

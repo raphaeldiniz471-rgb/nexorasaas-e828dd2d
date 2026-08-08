@@ -6,7 +6,7 @@ import {
   setRuntimeSpecVersion, 
   getSystemSpecVersion 
 } from "../system-spec-version-registry.server";
-import { invalidateBusinessRuntimeCache } from "../system-spec.functions";
+import { invalidateBusinessRuntimeCache } from "../business-runtime-factory.server";
 
 describe("Nexora Production Flow E2E — Runtime Authority", () => {
   it("should maintain atomic consistency through multiple updates (V1 -> V2 -> V3)", async () => {

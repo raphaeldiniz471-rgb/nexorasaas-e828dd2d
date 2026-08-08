@@ -28,12 +28,9 @@ import { diagnoseCreator, type DiagnosticReport } from "./project-creator-diagno
 import { auditNicheLibrary, type NicheAuditReport } from "./niche-library-auditor";
 import { auditRender, type RenderAuditReport } from "./project-render-auditor";
 import { detectNiche } from "./niche-library.server";
-import { 
-  isRuntimeConsistent, 
-  getSystemSpecVersion, 
-  getRuntimeSpecVersion 
-} from "./system-spec-version-registry.server";
+import { isRuntimeConsistent } from "./system-spec-version-registry.server";
 import { securityGate, SecurityContext } from "./security-intelligence.server";
+
 
 import {
   auditProjectCompleteness,
@@ -300,17 +297,14 @@ export async function evaluateProjectQualityGate(
   const specObj = (spec ?? {}) as Loose;
   const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
 
-  // LOG DE EMERGÊNCIA — Verificação de integridade no TOPO ABSOLUTO.
-  const consistent = isRuntimeConsistent(targetProjectId ?? null);
-  console.log(`[ABSOLUTE_GATE] projectId=${targetProjectId} consistent=${consistent} (spec=${getSystemSpecVersion(targetProjectId)} runtime=${getRuntimeSpecVersion(targetProjectId)})`);
-
-
-  if (!consistent) {
+  // B6.1 — Validação de Integridade do Runtime (Prioridade Crítica).
+  if (!isRuntimeConsistent(targetProjectId ?? null)) {
     const errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
     return {
       approved: false,
       blockedBy: "auditRuntimeConsistency",
       errorCode,
+
       reasons: ["System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado."],
       auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
       auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [errorCode] as any[], name: "", type: "saas", niche: "", band: "not_approved" } as any,

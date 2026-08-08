@@ -14,9 +14,7 @@ export const GLOBAL_KEY = "__global__";
 /** Obtém a versão atual da System Spec para um projeto. */
 export function getSystemSpecVersion(projectId?: string | null): number {
   const key = projectId || GLOBAL_KEY;
-  const version = SPEC_VERSIONS.get(key) ?? 0;
-  console.log(`[registry] getSystemSpecVersion key=${key} version=${version}`);
-  return version;
+  return SPEC_VERSIONS.get(key) ?? 0;
 }
 
 /** Incrementa a versão da System Spec, forçando invalidação de runtimes antigos. */
@@ -24,35 +22,28 @@ export function incrementSystemSpecVersion(projectId?: string | null): number {
   const key = projectId || GLOBAL_KEY;
   const next = (SPEC_VERSIONS.get(key) ?? 0) + 1;
   SPEC_VERSIONS.set(key, next);
-  console.log(`[registry] incrementSystemSpecVersion key=${key} newVersion=${next}`);
   return next;
 }
 
 /** Obtém a versão da System Spec que o runtime atual está utilizando. */
 export function getRuntimeSpecVersion(projectId?: string | null): number {
   const key = projectId || GLOBAL_KEY;
-  const version = RUNTIME_VERSIONS.get(key) ?? 0;
-  console.log(`[registry] getRuntimeSpecVersion key=${key} version=${version}`);
-  return version;
+  return RUNTIME_VERSIONS.get(key) ?? 0;
 }
 
 /** Registra que o runtime foi atualizado para uma versão específica da spec. */
 export function setRuntimeSpecVersion(projectId: string | null, version: number): void {
   const key = projectId || GLOBAL_KEY;
   RUNTIME_VERSIONS.set(key, version);
-  console.log(`[registry] setRuntimeSpecVersion key=${key} version=${version}`);
 }
 
 /** Verifica se o runtime atual de um projeto é consistente com a especificação oficial. */
 export function isRuntimeConsistent(projectId: string | null): boolean {
-  const spec = getSystemSpecVersion(projectId);
-  const runtime = getRuntimeSpecVersion(projectId);
-  const consistent = spec === runtime;
-  console.log(`[registry] isRuntimeConsistent key=${projectId || GLOBAL_KEY} spec=${spec} runtime=${runtime} result=${consistent}`);
-  return consistent;
+  return getRuntimeSpecVersion(projectId) === getSystemSpecVersion(projectId);
 }
 
 /** Invalida forçadamente o runtime de um projeto marcando-o como stale. */
 export function invalidateSystemRuntime(projectId: string | null): void {
   incrementSystemSpecVersion(projectId);
 }
+

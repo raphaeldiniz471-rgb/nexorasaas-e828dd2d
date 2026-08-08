@@ -297,9 +297,12 @@ export async function evaluateProjectQualityGate(
   const specObj = (spec ?? {}) as Loose;
   const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
 
+  // LOG FORÇADO NO TOPO - TESTE DE FLUXO
+  console.log(`[GATE_ENTRY] projectId=${targetProjectId}`);
+
   // B6.1 — Validação de Integridade do Runtime (Prioridade Crítica).
-  const runtimeConsistent = isRuntimeConsistent(targetProjectId ?? null);
-  if (!runtimeConsistent) {
+  if (!isRuntimeConsistent(targetProjectId ?? null)) {
+    console.log(`[GATE_BLOCK] TRIGGERED FOR ${targetProjectId}`);
     const errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
     return {
       approved: false,
@@ -318,8 +321,7 @@ export async function evaluateProjectQualityGate(
       diagnostic: { findings: [], score: 0 } as any,
     };
   }
-  // DEBUG FINAL — Se chegou aqui, consistent DEVE ser true.
-  console.log(`[QUALITY_GATE_FLOW] Crossing consistency gate. consistent=${runtimeConsistent} targetProjectId=${targetProjectId}`);
+
 
   const auditInput = buildAuditInput(prompt, specObj, category);
 

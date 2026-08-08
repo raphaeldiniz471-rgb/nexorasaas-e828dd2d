@@ -8,9 +8,6 @@ export function traceManifestState(stage: string, fe: FrontendManifest | null | 
   }
   const pages = new Set<string>();
   fe.screens?.forEach(s => pages.add(norm(s.route)));
-  Object.values(fe.navigation?.sidebar ?? {}).forEach(items => {
-    items.forEach(it => pages.add(norm(it.route)));
-  });
   
   const critical = [
     "dashboard/$id", "dashboard/auditoria", 
@@ -19,4 +16,8 @@ export function traceManifestState(stage: string, fe: FrontendManifest | null | 
   const missing = critical.filter(p => !pages.has(norm(p)));
   
   console.log(`[MANIFEST-TRACE] [${stage}] count=${pages.size} missing=[${missing.join(",")}] sig=${fe.signature?.slice(0,8)}`);
+  
+  if (missing.length > 0) {
+    console.log(`[MANIFEST-TRACE] [${stage}] FULL_PAGES:`, JSON.stringify(fe.screens?.map(s => s.route)));
+  }
 }

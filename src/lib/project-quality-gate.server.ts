@@ -374,12 +374,6 @@ export async function evaluateProjectQualityGate(
     auditorBlocked: reportProject.status !== "APPROVED" || !layerCheck.ok,
   });
 
-  const reasons: string[] = [];
-  let blockedBy: string | null = null;
-  let errorCode: string | null = null;
-
-  // B6.1 — Prioridade Crítica: Validação de Integridade do Runtime.
-  if (runtimeStale) {
     blockedBy = "auditRuntimeConsistency";
     errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
     reasons.push("System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado.");

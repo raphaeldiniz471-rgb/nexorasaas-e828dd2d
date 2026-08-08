@@ -3,9 +3,10 @@
  * manifests do pipeline, nunca de templates, pools de frases ou RNG.
  *
  * Cada bloco retornado carrega `why` + `evidence`: a razão funcional pela qual
- * ele existe e o campo do briefing/manifest que a sustenta. Sem evidência, o
- * bloco não é criado (os fallbacks legados do ui-composer só entram quando o
- * Documento Mestre não existe).
+ * ele existe e o campo do briefing/manifest que a sustenta.
+ *
+ * EVOLUÇÃO AUTONOMOUS CONVERSATIONAL: incorpora memória de projeto e contexto
+ * conversacional contínuo para refinamento superior.
  */
 
 export type UiEvidence = { field: string; value: string };

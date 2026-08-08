@@ -1,10 +1,11 @@
 /**
- * NEXORA — NEURAL GOVERNANCE GUARD (FASE 1).
+ * NEXORA — NEURAL GOVERNANCE & SECURITY GUARD (FASE 7).
  * 
- * Formaliza as fronteiras de domínio, autoridade e coordenação entre os 22+ cérebros.
- * Nenhuma operação crítica (Schema, RLS, Billing, Auth) deve ser decidida por
- * um cérebro fora de seu domínio de autoridade.
+ * Formaliza as fronteiras de domínio, autoridade e segurança Zero-Trust entre os 22+ cérebros.
+ * Integra-se à Security Intelligence para validação de Capability Tokens e isolamento de tenants.
  */
+
+import { securityGate, SecurityContext, Capability } from './security-intelligence.server';
 
 export type NeuralDomain = 
   | "architecture" 
@@ -16,7 +17,8 @@ export type NeuralDomain =
   | "billing" 
   | "orchestration"
   | "memory"
-  | "temporal";
+  | "temporal"
+  | "infrastructure";
 
 export type NeuralAuthority = {
   brainId: string;
@@ -48,25 +50,41 @@ export class AuthorityViolationError extends Error {
 
 /** 
  * Valida se um cérebro possui autoridade para uma ação específica em um domínio.
- * Implementa o Princípio da Menor Autoridade e Single Authority per Domain.
+ * Implementa Zero-Trust e Princípio da Menor Autoridade.
  */
-export function enforceAuthority(brainId: string, domain: NeuralDomain, action: "read" | "mutate" | "approve" | "execute"): void {
+export async function enforceAuthority(
+  brainId: string, 
+  domain: NeuralDomain, 
+  action: "read" | "mutate" | "approve" | "execute",
+  securityContext?: SecurityContext
+): Promise<void> {
   const auth = BRAIN_AUTHORITIES[brainId];
   
-  // 1. Check if brain exists in registry
+  // 1. Basic Brain Registry Check
   if (!auth) {
     throw new AuthorityViolationError(brainId, domain, "unregistered_brain");
   }
 
-  // 2. Check Domain Boundary
+  // 2. Security Intelligence Gate (Zero-Trust)
+  if (securityContext) {
+    const isAuthorized = await securityGate.validateAccess(
+      securityContext, 
+      `neural_domain:${domain}`, 
+      action
+    );
+    if (!isAuthorized) {
+      throw new AuthorityViolationError(brainId, domain, `security_denied:${action}`);
+    }
+  }
+
+  // 3. Domain Boundary Check
   if (auth.domain !== domain && domain !== "memory" && domain !== "temporal") {
-    // Exceção: Memória e Tempo são domínios transversais que todos podem ler (mas nem todos mutar)
     if (action !== "read") {
        throw new AuthorityViolationError(brainId, domain, action);
     }
   }
 
-  // 4. Check Action Permission
+  // 4. Action Permission Check
   if (action === "mutate" && !auth.canMutate) throw new AuthorityViolationError(brainId, domain, "mutate");
   if (action === "approve" && !auth.canApprove) throw new AuthorityViolationError(brainId, domain, "approve");
   if (action === "execute" && !auth.canExecute) throw new AuthorityViolationError(brainId, domain, "execute");

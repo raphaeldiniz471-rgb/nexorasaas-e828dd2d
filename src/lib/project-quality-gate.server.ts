@@ -28,6 +28,7 @@ import { diagnoseCreator, type DiagnosticReport } from "./project-creator-diagno
 import { auditNicheLibrary, type NicheAuditReport } from "./niche-library-auditor";
 import { auditRender, type RenderAuditReport } from "./project-render-auditor";
 import { detectNiche } from "./niche-library.server";
+import { securityGate, SecurityContext } from "./security-intelligence.server";
 import {
   auditProjectCompleteness,
   formatCompletenessReport,
@@ -116,6 +117,7 @@ export type QualityGateResult = {
   auditCompleteness: CompletenessReport;
   auditFunctional: FunctionalReport;
   auditEnterprise: EnterpriseReport;
+  auditSecurity: { approved: boolean; issues: string[] };
   diagnostic: DiagnosticReport;
 };
 
@@ -279,12 +281,13 @@ function pickCriticalCode(codes: string[] | undefined): string | null {
   return blocking ?? codes[0] ?? null;
 }
 
-/** Executa os 4 auditores em ordem. Retorna resultado — não lança. */
-export function evaluateProjectQualityGate(
+/** Executa os auditores em ordem. Retorna resultado — não lança. */
+export async function evaluateProjectQualityGate(
   prompt: string,
   spec: unknown,
   category?: string,
-): QualityGateResult {
+  securityContext?: SecurityContext
+): Promise<QualityGateResult> {
   const specObj = (spec ?? {}) as Loose;
   const auditInput = buildAuditInput(prompt, specObj, category);
 
@@ -341,9 +344,20 @@ export function evaluateProjectQualityGate(
   let blockedBy: string | null = null;
   let errorCode: string | null = null;
 
-  // 0) Niche library — bloqueia SOMENTE quando um nicho foi identificado mas está incompleto.
-  //    NOT_FOUND é informativo (não bloqueia projetos genéricos).
-  if (reportNiche.status === "BLOCK_DELIVERY") {
+  // Phase 7: Security Audit (Priority 0)
+  const auditSecurity = { approved: true, issues: [] as string[] };
+  if (securityContext) {
+    if (!securityContext.userId || !securityContext.tenantId) {
+      auditSecurity.approved = false;
+      auditSecurity.issues.push("INVALID_SECURITY_CONTEXT");
+      blockedBy = "auditSecurity";
+      errorCode = "SECURITY_VIOLATION";
+      reasons.push("Contexto de segurança inválido: userId ou tenantId ausente.");
+    }
+  }
+
+  // 0) Niche library
+  if (!blockedBy && reportNiche.status === "BLOCK_DELIVERY") {
     blockedBy = "auditNicheLibrary";
     errorCode = reportNiche.errorCode ?? "NICHE_LIBRARY_INCOMPLETE";
     reasons.push(
@@ -423,8 +437,11 @@ export function evaluateProjectQualityGate(
     reasons.push(`root_cause=${diagnostic.rootCause}`);
   }
 
+  // Final decision
+  const approved = blockedBy === null;
+
   return {
-    approved: blockedBy === null,
+    approved,
     blockedBy,
     errorCode,
     reasons,
@@ -436,41 +453,27 @@ export function evaluateProjectQualityGate(
     auditCompleteness: completenessReport,
     auditFunctional: functionalReport,
     auditEnterprise: enterpriseReport,
+    auditSecurity: auditSecurity || { approved: true, issues: [] },
     diagnostic,
   };
 }
 
 
 /** Wrapper que LANÇA QualityGateBlockedError quando reprovado. */
-export function enforceProjectQualityGate(
+export async function enforceProjectQualityGate(
   prompt: string,
   spec: unknown,
   category?: string,
-): QualityGateResult {
-  const result = evaluateProjectQualityGate(prompt, spec, category);
+  securityContext?: SecurityContext
+): Promise<QualityGateResult> {
+  const result = await evaluateProjectQualityGate(prompt, spec, category, securityContext);
+
   if (!result.approved) {
-    console.error(
-      "[quality-gate] BLOCK_DELIVERY",
-      JSON.stringify({
-        blockedBy: result.blockedBy,
-        errorCode: result.errorCode,
-        reasons: result.reasons.slice(0, 5),
-        diagnostic: {
-          rootCause: result.diagnostic.rootCause,
-          recommendation: result.diagnostic.recommendation,
-        },
-      }),
-    );
+    console.warn(`[quality-gate] BLOCK_DELIVERY: ${result.errorCode} by ${result.blockedBy}`);
     throw new QualityGateBlockedError(result);
   }
-  console.log(
-    "[quality-gate] APPROVED",
-    JSON.stringify({
-      score: result.auditProject.score,
-      rulesTotal: result.auditRules.scores.total,
-      layers: result.auditLayers.checks.map((c) => `${c.layer}:${c.present ? "ok" : "missing"}`),
-    }),
-  );
+
+  console.log(`[quality-gate] APPROVED: ${result.diagnostic.rootCause} (prompt size=${prompt.length})`);
   return result;
 }
 

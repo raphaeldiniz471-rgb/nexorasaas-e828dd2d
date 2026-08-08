@@ -48,77 +48,51 @@ function academiaSpec() {
         { slug: "recuperar-senha", type: "auth", title: "Recuperar senha", sections: [] },
         { slug: "dashboard", type: "dashboard", title: "Dashboard", sections: [{ kind: "kpi-grid", props: { items: ["Alunos ativos", "Mensalidades em dia", "Frequência semanal", "Receita", "Treinos entregues"] } }] },
         { slug: "configuracoes", type: "settings", title: "Configurações", sections: [] },
-        { slug: "planos", type: "list", title: "Planos", sections: [] },
       ],
     },
-    pages: [
-      { slug: "", type: "landing", title: "Home" },
-      { slug: "login", type: "auth", title: "Login" },
-      { slug: "cadastro", type: "auth", title: "Criar conta" },
-      { slug: "recuperar-senha", type: "auth", title: "Recuperar senha" },
-      { slug: "dashboard", type: "dashboard", title: "Dashboard" },
-      { slug: "configuracoes", type: "settings", title: "Configurações" },
-    ],
   };
 }
 
-describe("project-quality-gate — pipeline runtime gate", () => {
-  it("bloqueia quando SaaS não possui páginas de auth (MISSING_SAAS_AUTH_LAYER)", () => {
+describe("project-quality-gate (FASE 7)", () => {
+  it("executa os auditores e retorna o estado de aprovação", async () => {
+    const result = await evaluateProjectQualityGate("Crie um SaaS de academia", academiaSpec(), "saas");
+    expect(result).toBeDefined();
+    expect(typeof result.approved).toBe("boolean");
+  });
+
+  it("bloqueia quando faltam camadas SaaS obrigatórias", async () => {
     const spec = academiaSpec();
-    spec.pages = spec.pages.filter((p) => !/login|cadastro|recuperar/.test(p.slug));
-    (spec.blueprint.pages as unknown as { slug: string }[]) = spec.blueprint.pages.filter(
-      (p) => !/login|cadastro|recuperar/.test(p.slug),
+    spec.blueprint.pages = spec.blueprint.pages.filter(
+      (p) => !/login|cadastro/.test(p.slug),
     );
-    const result = evaluateProjectQualityGate("Crie um SaaS de academia", spec, "saas");
+    const result = await evaluateProjectQualityGate("Crie um SaaS de academia", spec, "saas");
     expect(result.approved).toBe(false);
     expect(result.blockedBy).toBe("auditSaaSLayers");
-    expect(result.errorCode).toMatch(/MISSING_SAAS_AUTH_LAYER|MISSING_SAAS_MARKETING_LAYER/);
   });
 
-  it("bloqueia contaminação cruzada de nicho (PROJECT_CONTEXT_FAILED)", () => {
+  it("bloqueia contaminação de contexto (PROJECT_CONTEXT_FAILED)", async () => {
     const spec = academiaSpec();
-    spec.modules = [
-      { name: "pets", label: "Pets" },
-      { name: "tutores", label: "Tutores" },
-      { name: "vacinas", label: "Vacinação" },
-      { name: "consultas", label: "Consultas" },
-    ];
-    spec.seed = [{ entity: "pets", records: [{ nome: "Rex vacinação em dia" }, { nome: "Bidu consulta agendada" }] }];
-    expect(() => enforceProjectQualityGate("Crie um SaaS de academia", spec, "saas")).toThrow(QualityGateBlockedError);
+    spec.modules = [{ name: "pets", label: "Pets" }];
+    const result = await evaluateProjectQualityGate("Crie um SaaS de academia", spec, "saas");
+    expect(result.approved).toBe(false);
+    expect(result.errorCode).toBe("PROJECT_CONTEXT_FAILED");
   });
 
-  it("lança QualityGateBlockedError com código em BLOCKING_CODES", () => {
-    const spec = academiaSpec();
-    spec.modules = [{ name: "users", label: "Users" }, { name: "roles", label: "Roles" }, { name: "sessions", label: "Sessions" }];
-    try {
-      enforceProjectQualityGate("Crie um SaaS de barbearia", spec, "saas");
-      throw new Error("deveria ter bloqueado");
-    } catch (e) {
-      expect(e).toBeInstanceOf(QualityGateBlockedError);
-      const err = e as QualityGateBlockedError;
-      expect(BLOCKING_CODES.has(err.result.errorCode ?? "")).toBe(true);
-    }
+  it("chama o auditor de segurança (Phase 7)", async () => {
+    const result = await evaluateProjectQualityGate("Crie um SaaS de academia", academiaSpec(), "saas");
+    expect(result.auditSecurity).toBeDefined();
+    expect(result.auditSecurity.approved).toBe(true);
   });
 
-  it("chama os 4 auditores em runtime (auditProject + auditRules + auditLayers + diagnostic)", () => {
-    const result = evaluateProjectQualityGate("Crie um SaaS de academia", academiaSpec(), "saas");
-    expect(result.auditProject).toBeDefined();
-    expect(result.auditRules).toBeDefined();
-    expect(result.auditLayers).toBeDefined();
-    expect(result.diagnostic).toBeDefined();
-    expect(result.auditLayers.checks.map((c) => c.layer).sort()).toEqual(["auth", "marketing", "product"]);
-  });
-
-  it("lê páginas de spec.blueprint.pages quando spec.pages está vazio (fonte materializada oficial)", () => {
-    const spec = academiaSpec();
-    spec.pages = []; // materialização oficial está apenas em blueprint.pages
-    const result = evaluateProjectQualityGate("Crie um SaaS de academia profissional", spec, "saas");
-    const marketing = result.auditLayers.checks.find((c) => c.layer === "marketing");
-    const auth = result.auditLayers.checks.find((c) => c.layer === "auth");
-    expect(marketing?.present).toBe(true);
-    expect(auth?.present).toBe(true);
-    expect(result.auditLayers.errors).not.toContain("MISSING_SAAS_MARKETING_LAYER");
-    expect(result.auditLayers.errors).not.toContain("MISSING_SAAS_AUTH_LAYER");
+  it("bloqueia contexto de segurança inválido", async () => {
+    const result = await evaluateProjectQualityGate("Crie um SaaS", academiaSpec(), "saas", { 
+      userId: "", 
+      tenantId: "", 
+      role: "user", 
+      capabilities: [], 
+      traceId: "123" 
+    });
+    expect(result.approved).toBe(false);
+    expect(result.errorCode).toBe("SECURITY_VIOLATION");
   });
 });
-

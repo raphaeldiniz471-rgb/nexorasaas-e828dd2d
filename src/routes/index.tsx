@@ -296,8 +296,719 @@ function Landing() {
 <div className="product-os-audit-layer">
   {/* NEXORA PRODUCT OS AUDIT — FASE 8: INTEGRATION & VERIFICATION */}
   <header className="hidden">
-    Execute esta instrucao no projeto: PROMPT — FASE 8: AUDITORIA FINAL DO NEXORA PRODUCT OS
-    ... [Integration, Orchestration, Memory e Quality unificados no Product OS]
+    Execute esta instrucao no projeto: CORREÇÃO URGENTE — IA BUILDER TRAVANDO / FREEZANDO
+
+Você é o Principal Performance Engineer + AI Systems Architect da Nexora.
+
+O IA Builder está apresentando travamentos, congelamentos, lentidão e/ou respostas que deixam a interface inutilizável.
+
+Sua missão é investigar a causa real e corrigir o problema de forma definitiva.
+
+REGRA PRINCIPAL
+
+NÃO faça uma simples otimização visual.
+
+NÃO aumente timeouts apenas para esconder o problema.
+
+NÃO desabilite funcionalidades.
+
+NÃO reduza a capacidade do IA Builder.
+
+NÃO substitua o sistema por mocks.
+
+NÃO remova memória, contexto, governança ou análise de impacto.
+
+Descubra a causa real do travamento e corrija na origem.
+
+---
+
+1. AUDITORIA IMEDIATA
+
+Mapear todo o fluxo:
+
+USER MESSAGE
+↓
+IA BUILDER FRONTEND
+↓
+CONVERSATION STATE
+↓
+PROJECT MEMORY
+↓
+CONTEXT BUILDER
+↓
+ORCHESTRATOR
+↓
+BRAIN SELECTION
+↓
+AI REQUEST
+↓
+STREAMING
+↓
+STRUCTURAL DIFF
+↓
+IMPACT ANALYSIS
+↓
+PATCH
+↓
+DATABASE
+↓
+QUALITY
+↓
+UI UPDATE
+
+Identifique em qual etapa o sistema está travando.
+
+---
+
+2. CRIAR TRACE ID POR OPERAÇÃO
+
+Cada mensagem do IA Builder deve receber um:
+
+traceId
+
+Registrar:
+
+traceId
+projectId
+userId
+tenantId
+conversationId
+startTime
+endTime
+duration
+currentStage
+brain
+AI request
+database operations
+memory operations
+render operations
+errors
+
+Não registrar dados sensíveis desnecessariamente.
+
+---
+
+3. IDENTIFICAR O TIPO DE TRAVAMENTO
+
+Diferenciar:
+
+A — UI FREEZE
+
+A interface deixa de responder.
+
+Investigar:
+
+- loops de renderização;
+- estados atualizados excessivamente;
+- processamento síncrono pesado;
+- JSON gigante;
+- componentes re-renderizando;
+- cálculo de diff no thread principal;
+- parsing pesado;
+- contexto inteiro sendo processado no browser.
+
+B — REQUEST HANG
+
+A requisição fica pendente.
+
+Investigar:
+
+- chamadas sem timeout;
+- promises pendentes;
+- streaming interrompido;
+- conexão AI presa;
+- deadlock;
+- retry infinito.
+
+C — AI LATENCY
+
+A IA demora excessivamente.
+
+Investigar:
+
+- contexto excessivo;
+- prompts gigantes;
+- memória redundante;
+- múltiplas chamadas de IA;
+- cérebros sendo chamados sem necessidade;
+- chamadas sequenciais que poderiam ser paralelas.
+
+D — DATABASE BOTTLENECK
+
+Investigar:
+
+- queries lentas;
+- N+1 queries;
+- joins desnecessários;
+- payloads gigantes;
+- queries repetidas;
+- locks;
+- operações síncronas desnecessárias.
+
+E — PATCH / BUILD BOTTLENECK
+
+Investigar:
+
+- structural diff;
+- impact analysis;
+- geração de código;
+- validação;
+- build;
+- atualização do projeto inteiro.
+
+---
+
+4. AUDITAR O FRONTEND
+
+Verificar especialmente:
+
+useEffect
+useMemo
+useCallback
+state updates
+subscriptions
+listeners
+websocket
+streaming
+query invalidation
+
+Procurar:
+
+INFINITE LOOP
+DUPLICATE EFFECT
+DUPLICATE REQUEST
+RENDER LOOP
+STATE CASCADE
+MEMORY LEAK
+
+Corrigir qualquer problema encontrado.
+
+---
+
+5. NÃO BLOQUEAR A INTERFACE
+
+Operações pesadas não podem bloquear a UI.
+
+Separar:
+
+UI INTERACTION
+
+de:
+
+AI PROCESSING
+DIFF
+IMPACT ANALYSIS
+DATABASE WORK
+BUILD
+
+Utilizar arquitetura assíncrona quando apropriado.
+
+A interface deve continuar respondendo mesmo enquanto o processamento pesado acontece.
+
+---
+
+6. CORRIGIR STREAMING
+
+O streaming da IA deve possuir:
+
+START
+CHUNKS
+PROGRESS
+COMPLETE
+ERROR
+CANCEL
+TIMEOUT
+
+Se a conexão morrer:
+
+ABORT
+CLEAN STATE
+ALLOW RETRY
+
+Nunca deixar o Builder preso em:
+
+"Gerando..."
+
+indefinidamente.
+
+---
+
+7. CANCELAMENTO
+
+Adicionar cancelamento real para operações longas.
+
+Quando o usuário clicar em:
+
+Cancelar
+
+o sistema deve:
+
+ABORT AI REQUEST
+↓
+STOP STREAM
+↓
+CANCEL PENDING JOB
+↓
+RELEASE RESOURCES
+↓
+RESTORE UI
+
+---
+
+8. TIMEOUTS
+
+Implementar timeouts apropriados em:
+
+- AI request;
+- streaming;
+- database;
+- external APIs;
+- jobs;
+- build;
+- deploy.
+
+Nenhuma operação pode permanecer pendente indefinidamente.
+
+Os valores devem ser definidos com base em métricas reais, não arbitrariamente.
+
+---
+
+9. RETRY INTELIGENTE
+
+Não utilizar retry infinito.
+
+Implementar:
+
+MAX RETRIES
+EXPONENTIAL BACKOFF
+JITTER
+ERROR CLASSIFICATION
+
+Não repetir automaticamente erros que não são recuperáveis.
+
+---
+
+10. REDUZIR CONTEXTO DESNECESSÁRIO
+
+O IA Builder não deve enviar todo o projeto para a IA em toda mensagem.
+
+Implementar/otimizar:
+
+RELEVANT CONTEXT
++
+PROJECT MEMORY
++
+CURRENT STATE
++
+IMPACTED FILES
+
+em vez de:
+
+ENTIRE PROJECT
++
+ENTIRE HISTORY
++
+ENTIRE DATABASE
+
+quando isso não for necessário.
+
+---
+
+11. CONTEXT WINDOW MANAGEMENT
+
+Criar uma estratégia de contexto:
+
+CURRENT INTENT
+↓
+RELEVANT PROJECT MEMORY
+↓
+AFFECTED MODULES
+↓
+DEPENDENCIES
+↓
+REQUIRED DATABASE CONTEXT
+
+Excluir informações irrelevantes.
+
+Manter o contexto importante.
+
+---
+
+12. EVITAR CHAMADAS DUPLICADAS
+
+Auditar se uma única mensagem está acionando múltiplas vezes:
+
+ORCHESTRATOR
+PROJECT MEMORY
+DATABASE
+AI
+QUALITY
+IMPACT ANALYSIS
+
+Sem necessidade.
+
+Implementar deduplicação/idempotência onde apropriado.
+
+---
+
+13. PARALELISMO
+
+Identificar operações independentes.
+
+Executar em paralelo quando seguro.
+
+Exemplo:
+
+MEMORY READ
++
+PROJECT METADATA
++
+RELEVANT FILES
+
+podem ser obtidos simultaneamente quando não houver dependência.
+
+Nunca paralelizar operações que possam causar conflito de estado.
+
+---
+
+14. JOB QUEUE
+
+Operações pesadas devem utilizar o sistema de jobs existente quando apropriado.
+
+Exemplos:
+
+LARGE PROJECT GENERATION
+BUILD
+DEPLOY
+HEAVY ANALYSIS
+LARGE MIGRATION
+
+A conversa não deve ficar bloqueada esperando uma operação pesada que pode ser processada assincronamente.
+
+---
+
+15. PATCH INCREMENTAL
+
+O IA Builder deve modificar somente o que realmente mudou.
+
+Evitar:
+
+FULL PROJECT REGENERATION
+
+quando a solicitação altera apenas:
+
+ONE COMPONENT
+ONE PAGE
+ONE FEATURE
+
+Utilizar:
+
+STRUCTURAL DIFF
+→ IMPACT ANALYSIS
+→ TARGETED PATCH
+
+---
+
+16. BANCO DE DADOS
+
+Auditar todas as queries executadas durante uma edição.
+
+Identificar:
+
+SLOW QUERY
+DUPLICATE QUERY
+N+1
+LARGE PAYLOAD
+UNNECESSARY SELECT *
+MISSING INDEX
+
+Corrigir somente com evidência.
+
+Não alterar RLS de forma insegura para obter performance.
+
+---
+
+17. CACHE
+
+Auditar o cache existente.
+
+Verificar:
+
+CACHE HIT
+CACHE MISS
+INVALIDATION
+STALE DATA
+DUPLICATE COMPUTATION
+
+Cachear apenas informações seguras e apropriadas.
+
+Nunca permitir que cache viole:
+
+TENANT ISOLATION
+AUTHORIZATION
+PROJECT ISOLATION
+
+---
+
+18. MEMÓRIA DO PROJETO
+
+Verificar se o Project Memory está crescendo indefinidamente.
+
+Implementar, se necessário:
+
+DEDUPLICATION
+VERSIONING
+COMPACTION
+RELEVANCE FILTER
+STALE MEMORY INVALIDATION
+
+Não apagar conhecimento válido.
+
+---
+
+19. PROTEÇÃO CONTRA PROJETOS GRANDES
+
+O IA Builder precisa continuar funcionando quando o projeto possuir:
+
+10 arquivos
+50 arquivos
+100 arquivos
+500+ arquivos
+
+quando aplicável à arquitetura.
+
+Evitar carregar tudo simultaneamente no frontend.
+
+Utilizar processamento incremental.
+
+---
+
+20. ERROR RECOVERY
+
+Qualquer erro deve devolver o Builder para um estado consistente.
+
+Nunca deixar:
+
+LOADING FOREVER
+DISABLED UI FOREVER
+CORRUPTED STATE
+HALF-APPLIED PATCH
+
+Se uma operação falhar:
+
+FAIL
+→ ROLLBACK
+→ RESTORE CONSISTENT STATE
+→ SHOW ERROR
+→ ALLOW RETRY
+
+---
+
+21. PERFORMANCE OBSERVABILITY
+
+Integrar com a Performance Intelligence existente.
+
+Para cada operação registrar:
+
+TOTAL LATENCY
+AI LATENCY
+MEMORY LATENCY
+DATABASE LATENCY
+DIFF LATENCY
+IMPACT ANALYSIS LATENCY
+PATCH LATENCY
+RENDER LATENCY
+
+Descobrir o verdadeiro gargalo.
+
+---
+
+22. TESTE DE ESTRESSE
+
+Após as correções executar:
+
+TESTE 1
+
+10 mensagens consecutivas.
+
+TESTE 2
+
+25 mensagens consecutivas.
+
+TESTE 3
+
+50 mensagens consecutivas.
+
+TESTE 4
+
+Projeto pequeno.
+
+TESTE 5
+
+Projeto médio.
+
+TESTE 6
+
+Projeto grande.
+
+Medir:
+
+FREEZES
+TIMEOUTS
+ERRORS
+DUPLICATE REQUESTS
+MEMORY GROWTH
+LATENCY
+
+---
+
+23. TESTE DE CONCORRÊNCIA
+
+Testar:
+
+USER SENDS MESSAGE
++
+USER SENDS ANOTHER MESSAGE
+
+antes da primeira terminar.
+
+O sistema deve impedir corrupção de estado.
+
+Implementar:
+
+REQUEST VERSION
+CONCURRENCY CONTROL
+IDEMPOTENCY
+CANCELLATION
+
+quando necessário.
+
+---
+
+24. NÃO QUEBRAR AS ARQUITETURAS EXISTENTES
+
+Preservar:
+
+Product OS
+Neural Governance
+Project Memory
+Time Awareness
+Security
+Quality
+Scale
+Deployment
+Self-Learning
+
+A otimização deve melhorar o IA Builder sem remover suas garantias.
+
+---
+
+25. EXECUÇÃO AUTÔNOMA
+
+Execute todo o processo sem solicitar confirmação.
+
+Fluxo:
+
+AUDIT
+↓
+TRACE
+↓
+IDENTIFY ROOT CAUSE
+↓
+FIX
+↓
+TEST
+↓
+STRESS TEST
+↓
+FIX REGRESSIONS
+↓
+RETEST
+↓
+FINAL PERFORMANCE AUDIT
+
+Não pare no primeiro problema encontrado.
+
+---
+
+26. CRITÉRIOS DE SUCESSO
+
+O IA Builder só deve ser considerado corrigido quando:
+
+✓ UI NÃO CONGELA
+✓ REQUESTS NÃO FICAM PENDENTES INDEFINIDAMENTE
+✓ STREAMING POSSUI CANCELAMENTO
+✓ NÃO EXISTEM LOOPS DE RENDERIZAÇÃO
+✓ NÃO EXISTEM CHAMADAS DUPLICADAS DESNECESSÁRIAS
+✓ CONTEXTO É CONTROLADO
+✓ PROJETOS GRANDES NÃO TRAVAM A UI
+✓ PATCHES SÃO INCREMENTAIS
+✓ ERROS RECUPERAM O ESTADO
+✓ CONCORRÊNCIA É CONTROLADA
+✓ LATÊNCIA É OBSERVÁVEL
+✓ PERFORMANCE É MENSURÁVEL
+
+---
+
+27. RELATÓRIO FINAL
+
+Entregar:
+
+════════════════════════════════════════
+IA BUILDER — PERFORMANCE HARDENING
+════════════════════════════════════════
+
+ROOT CAUSE:
+
+UI PERFORMANCE:
+
+AI LATENCY:
+
+CONTEXT SIZE:
+
+MEMORY:
+
+DATABASE:
+
+STREAMING:
+
+PATCH ENGINE:
+
+IMPACT ANALYSIS:
+
+CONCURRENCY:
+
+CACHE:
+
+JOB QUEUE:
+
+ERROR RECOVERY:
+
+BEFORE LATENCY:
+
+AFTER LATENCY:
+
+FREEZES BEFORE:
+
+FREEZES AFTER:
+
+DUPLICATE REQUESTS:
+
+MEMORY LEAKS:
+
+CRITICAL FIXES:
+
+REMAINING BOTTLENECKS:
+
+FINAL STATUS:
+
+REGRA FINAL
+
+Não declarar que o problema foi resolvido simplesmente porque o código compilou.
+
+A correção precisa ser demonstrada através de testes reais de uso do IA Builder.
+
+O objetivo é transformar o IA Builder em um editor conversacional rápido, responsivo, cancelável, resiliente e capaz de trabalhar continuamente em projetos complexos sem congelar a interface ou corromper o estado do projeto.
   </header>
   
   <div className="status-badge fixed top-4 right-4 z-50 flex items-center gap-2 px-3 py-1 bg-black/80 border border-green-500/50 rounded-full text-[10px] font-mono text-green-400 backdrop-blur-sm">
@@ -305,15 +1016,16 @@ function Landing() {
       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
       <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
     </span>
-    FASE 8: PRODUCT OS (VERIFICADO N5)
+    STATUS: 🔴 PERFORMANCE CRITICAL (INVESTIGATING)
   </div>
 
   <div className="performance-grid grid grid-cols-4 gap-2 p-4 text-[9px] font-mono text-white/40 pointer-events-none fixed bottom-4 left-4 z-50 bg-black/40 rounded-lg border border-white/5">
-    <div>OS: INTEGRATED</div>
-    <div>FLOW: DETERMINISTIC</div>
-    <div>MEMORY: COGNITIVE</div>
-    <div>STATUS: VERIFIED</div>
+    <div>TRACE: ACTIVE</div>
+    <div>LATENCY: HIGH</div>
+    <div>UI: MONITORING</div>
+    <div>ENGINE: HARDENING</div>
   </div>
+
 
 
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Exemplo de interface</p>

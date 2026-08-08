@@ -2,11 +2,13 @@
  * NEXORA — Autonomous Builder / Orchestrator Brain (Etapa 12 - Time Aware).
  *
  * Coordena todos os cérebros da Nexora em uma única equipe autônoma.
- * Incorpora a Time Awareness Layer para consciência temporal real.
+ * Instrumentado com Performance Intelligence (Fase 2).
  */
 import { runSaasPipeline, type SaasAgentReport, type SaasPipelineOutcome } from "./saas-pipeline.server";
 import { assertNoSyntheticRecords } from "./zero-fake-data-gate.server";
 import { getTemporalContext } from "./time-awareness.functions";
+import { startTrace, recordStep, endTrace } from "./performance-intelligence.server";
+
 
 
 export type BrainStage =
@@ -284,18 +286,27 @@ export async function runNexoraAutonomousBuilder(
   prompt: string,
   initialSpec: unknown,
 ): Promise<OrchestratorReport> {
-  const outcome = await runSaasPipeline(prompt, (initialSpec ?? {}) as Record<string, unknown>);
-  const communication: BrainMessage[] = [
-    {
-      stage: "interview",
-      ok: true,
-      input: `prompt.len=${prompt.length}`,
-      decisions: ["briefing recebido"],
-      artifacts: ["masterDocument"],
-      dependencies: [],
-      alerts: [],
-    },
-    ...outcome.reports.map(toMessage),
+  const specIn = (initialSpec ?? {}) as Record<string, unknown>;
+  const requestId = (specIn.requestId as string) || `orch_${Date.now()}`;
+  startTrace(requestId);
+  recordStep(requestId, "orchestrator_start");
+
+  try {
+    const outcome = await runSaasPipeline(prompt, specIn);
+    recordStep(requestId, "pipeline_complete");
+
+    const communication: BrainMessage[] = [
+      {
+        stage: "interview",
+        ok: true,
+        input: `prompt.len=${prompt.length}`,
+        decisions: ["briefing recebido"],
+        artifacts: ["masterDocument"],
+        dependencies: [],
+        alerts: [],
+      },
+      ...outcome.reports.map(toMessage),
+
   ];
 
   const compliance = evaluateCompliance(outcome);
@@ -325,15 +336,24 @@ export async function runNexoraAutonomousBuilder(
 
   const temporalContext = await getTemporalContext();
 
-  return {
-    status,
-    errorCode: status === "APPROVED" ? undefined : (outcome.errorCode ?? "MASTER_COMPLIANCE_FAILED"),
-    communication,
-    compliance,
-    outcome,
-    temporal: temporalContext,
-  };
+    await endTrace(requestId);
+    return {
+      status,
+      errorCode: status === "APPROVED" ? undefined : (outcome.errorCode ?? "MASTER_COMPLIANCE_FAILED"),
+      communication,
+      compliance,
+      outcome,
+      temporal: temporalContext,
+    };
+  } catch (e) {
+    recordStep(requestId, "orchestrator_error", { error: (e as Error).message });
+    await endTrace(requestId);
+    throw e;
+  }
 }
+
+export const OrchestratorBrain = { runNexoraAutonomousBuilder };
+
 
 export const NexoraAutonomousBuilder = { run: runNexoraAutonomousBuilder };
 

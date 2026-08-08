@@ -2,14 +2,18 @@
  * NEXORA — SAAS MULTI-AGENT PIPELINE (FASE 5: Governança Neural Atômica).
  * 
  * Orquestra ~100 agentes especializados sob supervisão do Neural Governance Guard.
+ * Instrumentado com Performance Intelligence (Fase 2).
  */
+import { withCache } from "./perf-cache.server";
+import { startTrace, recordStep, endTrace, parallelizeIfIndependent } from "./performance-intelligence.server";
 import { enforceAuthority } from "./neural-governance.server";
 import { classifyProjectIntent } from "./project-intent-classifier";
-import { resolveNiche } from "./niche-intelligence.server";
+import { resolveNiche, type NicheResolution } from "./niche-intelligence.server";
 import { deriveBaselineRoles } from "./role-baseline-derivation";
 
 import { detectNiche as detectSaasNiche } from "./saas-niche-blueprints";
 import { runOfficialUiCompositionStage, PipelineStageBlockedError } from "./project-pipeline.server";
+
 import { runProductReasoning, auditProductBlueprint } from "./product-reasoning-engine.server";
 import type { ProductBlueprintManifest } from "./product-blueprint.manifest";
 import { buildBusinessRuntimeManifest, auditBusinessRuntime } from "./business-runtime-intelligence-engine.server";
@@ -152,10 +156,20 @@ function strategyAgent(
 // ────────────────────────────────────────────────────────────────────────
 // Agente 3 — Niche Knowledge (biblioteca como orientação, não contrato)
 // ────────────────────────────────────────────────────────────────────────
-function nicheKnowledgeAgent(prompt: string) {
+export type NicheKnowledge = {
+  niche: string | null;
+  nicheSource: any;
+  nicheSector: any;
+  suggestedModules: string[];
+  suggestedEntities: string[];
+  suggestedKpis: string[];
+  pack: any;
+};
+
+async function nicheKnowledgeAgent(prompt: string): Promise<NicheKnowledge> {
   // Niche Intelligence é a autoridade de resolução: biblioteca curada →
   // setor semântico → pack sintetizado. Nunca há estado "no-match".
-  const resolution = resolveNiche(prompt);
+  const resolution = (await withCache(`niche:${prompt.slice(0, 50)}`, () => resolveNiche(prompt))) as NicheResolution;
   const pack = resolution.pack as unknown as
     { key?: string; label?: string; name?: string; modules?: string[]; entities?: string[]; kpis?: string[] };
   return {
@@ -169,13 +183,15 @@ function nicheKnowledgeAgent(prompt: string) {
   };
 }
 
+
 // ────────────────────────────────────────────────────────────────────────
 // Agente 4 — Product Blueprint
 // ────────────────────────────────────────────────────────────────────────
 function productBlueprintAgent(
-  knowledge: ReturnType<typeof nicheKnowledgeAgent>,
+  knowledge: NicheKnowledge,
   architecture: ProjectArchitecture | null,
 ): SaasProductBlueprint {
+
   // Fonte primária: arquitetura derivada do MD. Knowledge (biblioteca de
   // inspiração) só entra quando não há MD (modo legado).
   if (architecture) {
@@ -229,8 +245,9 @@ function productBlueprintAgent(
 // ────────────────────────────────────────────────────────────────────────
 function frontendAgent(
   spec: Record<string, unknown>,
-  knowledge: ReturnType<typeof nicheKnowledgeAgent>,
+  knowledge: NicheKnowledge,
 ): { ok: true; spec: Record<string, unknown> } | { ok: false; code: string; detail: string } {
+
   const variant = `saas::${Date.now().toString(36)}::${Math.random().toString(36).slice(2, 10)}`;
   try {
     return {
@@ -375,12 +392,19 @@ export async function runSaasPipeline(
   prompt: string,
   initialSpec: unknown,
 ): Promise<SaasPipelineOutcome> {
+  const specIn = (initialSpec ?? {}) as Record<string, unknown>;
+  const requestId = (specIn.requestId as string) || `req_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  startTrace(requestId);
+  recordStep(requestId, "pipeline_start");
+
   const reports: SaasAgentReport[] = [];
   reports.push({ agent: "orchestrator", ok: true, notes: ["prompt recebido"] });
   reports.push({ agent: "classifier", ok: true, notes: ["intent=saas"] });
+  recordStep(requestId, "classification_complete");
+
 
   // [DEBUG FORENSE] Registro de entrada no Pipeline
-  const specIn = (initialSpec ?? {}) as Record<string, unknown>;
+
   const intentionSource = (specIn.intention as any)?.source || "unknown";
   console.log(`[FORENSE] Entrando no runSaasPipeline | source=${intentionSource} | project=${specIn.projectId}`);
   
@@ -416,6 +440,7 @@ export async function runSaasPipeline(
         ],
         meta: { audit },
       });
+  recordStep(requestId, "architect_complete");
     } catch (e) {
       reports.push({ agent: "architect", ok: false, notes: [`architect_failed: ${(e as Error).message}`] });
     }
@@ -444,6 +469,7 @@ export async function runSaasPipeline(
         ],
         meta: { coverage: featureEngine.coverage, audit: feAudit },
       });
+  recordStep(requestId, "feature_engine_complete");
     } catch (e) {
       reports.push({ agent: "feature_engine", ok: false, notes: [`feature_engine_failed: ${(e as Error).message}`] });
     }
@@ -472,6 +498,7 @@ export async function runSaasPipeline(
         ],
         meta: { coverage: businessRules.coverage, audit: brAudit },
       });
+  recordStep(requestId, "business_rules_complete");
     } catch (e) {
       reports.push({ agent: "business_rules", ok: false, notes: [`business_rules_failed: ${(e as Error).message}`] });
     }
@@ -499,6 +526,7 @@ export async function runSaasPipeline(
         ],
         meta: { coverage: executableRules.coverage, audit: exAudit, signature: executableRules.signature },
       });
+  recordStep(requestId, "rules_execution_complete");
     } catch (e) {
       reports.push({ agent: "business_rules_execution", ok: false, notes: [`business_rules_execution_failed: ${(e as Error).message}`] });
     }
@@ -1367,7 +1395,7 @@ export async function runSaasPipeline(
 
 
 
-  const knowledge = nicheKnowledgeAgent(mdNiche || prompt);
+  const knowledge = await nicheKnowledgeAgent(mdNiche || prompt);
   const brainBlueprint = getSaasBrainBlueprint(mdNiche || knowledge.niche || null);
 
   // Banco Inteligente de Referências Visuais — consulta como inspiração (nunca copiar).
@@ -1918,6 +1946,7 @@ Signature: ${qualityManifest.signature}`;
     }
   }
 
+  await endTrace(requestId);
   return pipelineResult;
 }
 

@@ -12,6 +12,8 @@ type CacheEntry<T> = {
 };
 
 const cache = new Map<string, CacheEntry<any>>();
+let hits = 0;
+let misses = 0;
 
 /**
  * Recupera um item do cache ou executa a função para obtê-lo.
@@ -21,9 +23,11 @@ export async function withCache<T>(key: string, fn: () => Promise<T>, ttl = CACH
   const now = Date.now();
 
   if (entry && entry.expiresAt > now) {
+    hits++;
     return entry.data;
   }
 
+  misses++;
   const data = await fn();
   cache.set(key, {
     data,
@@ -42,4 +46,16 @@ export function invalidateCache(key?: string): void {
   } else {
     cache.clear();
   }
+}
+
+/**
+ * Retorna estatísticas de uso do cache.
+ */
+export function cacheStats() {
+  return {
+    size: cache.size,
+    hits,
+    misses,
+    hitRate: hits + misses > 0 ? +(hits / (hits + misses)).toFixed(3) : 0
+  };
 }

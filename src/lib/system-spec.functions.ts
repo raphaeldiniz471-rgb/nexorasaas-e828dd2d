@@ -7,6 +7,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { incrementSystemSpecVersion } from "./system-spec-version-registry.server";
+import { enforceProjectQualityGate } from "./project-quality-gate.server";
+
 
 
 const uuid = z.string().uuid();

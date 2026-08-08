@@ -36,6 +36,7 @@ import {
   getRuntimeSpecVersion,
   setRuntimeSpecVersion,
   isRuntimeConsistent,
+  incrementSystemSpecVersion,
 } from "./system-spec-version-registry.server";
 
 

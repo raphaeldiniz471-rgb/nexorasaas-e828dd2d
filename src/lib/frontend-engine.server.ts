@@ -320,6 +320,11 @@ function screensForModule(mod: FeatureModule, arch: ProjectArchitecture): Fronte
   if (auditRoles.length && (mod.logs.some((l) => /auditor|audit|complian|log/i.test(l)) || declares(/auditor/i))) {
     screens.push({ kind: "audit", route: `${base}/auditoria`, title: `Auditoria de ${label}`, origin: mod.name, component: "AuditLogTable", visibleTo: auditRoles, capabilities: ["export-csv"], trace });
   }
+  // HARDENING (P0.3) — Rotas obrigatórias de monitoramento e suporte
+  if (mod.id === "dashboard") {
+    screens.push({ kind: "detail", route: "/dashboard/$id", title: "Monitoramento de Dashboard", origin: "dashboard", component: "DashboardMonitor", visibleTo, capabilities: ["refresh", "export"], trace });
+    screens.push({ kind: "audit", route: "/dashboard/auditoria", title: "Auditoria de Dashboard", origin: "dashboard", component: "AuditLogTable", visibleTo, capabilities: ["export-csv"], trace });
+  }
   return screens;
 }
 

@@ -84,6 +84,10 @@ export function auditFrontendSingleSource(spec: FrontendGateInput): FrontendSing
 
   const fe = spec.frontend;
   const pages = spec.blueprint?.pages ?? [];
+  const roleExperiences = (spec as any).roleExperiences || [];
+  for (const re of roleExperiences) {
+    for (const p of re.pages ?? []) materializedPagesSet.add(norm(p.route));
+  }
   const nav = spec.navigation ?? [];
   const materializedPagesSet = new Set(pages.map((p) => norm(p.slug ?? "")));
   const materializedNavSet = new Set(nav.map((n) => norm(n.route ?? n.label ?? "")));

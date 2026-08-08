@@ -28,7 +28,7 @@ import { diagnoseCreator, type DiagnosticReport } from "./project-creator-diagno
 import { auditNicheLibrary, type NicheAuditReport } from "./niche-library-auditor";
 import { auditRender, type RenderAuditReport } from "./project-render-auditor";
 import { detectNiche } from "./niche-library.server";
-import { isRuntimeConsistent, getSystemSpecVersion, getRuntimeSpecVersion } from "./system-spec-version-registry.server";
+import { isRuntimeConsistent } from "./system-spec-version-registry.server";
 import { securityGate, SecurityContext } from "./security-intelligence.server";
 import {
   auditProjectCompleteness,
@@ -298,9 +298,27 @@ export async function evaluateProjectQualityGate(
   // B6.1 — Validação de Integridade do Runtime (Prioridade Crítica).
   // Se targetProjectId for nulo/undefined, o registry usa a GLOBAL_KEY internamente.
   const runtimeStale = !isRuntimeConsistent(targetProjectId ?? null);
-  console.log(`[quality-gate] integrity check targetProjectId=${targetProjectId ?? "null"} stale=${runtimeStale} (Spec:${getSystemSpecVersion(targetProjectId ?? null)} vs Runtime:${getRuntimeSpecVersion(targetProjectId ?? null)})`);
-
+  
   if (runtimeStale) {
+    const errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
+    return {
+      approved: false,
+      blockedBy: "auditRuntimeConsistency",
+      errorCode,
+      reasons: ["System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado."],
+      auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+      auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [errorCode] as any[], name: "", type: "saas", niche: "", band: "not_approved" } as any,
+      auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode] } as any,
+      auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
+      auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+      auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+      auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
+      auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+      auditSecurity: { approved: false, issues: [errorCode] },
+      diagnostic: { findings: [], score: 0 } as any,
+    };
+  }
+
 
 
     const errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";

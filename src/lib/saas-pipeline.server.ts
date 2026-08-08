@@ -2,14 +2,13 @@
  * NEXORA — SAAS MULTI-AGENT PIPELINE (FASE 5: Governança Neural Atômica).
  * 
  * Orquestra ~100 agentes especializados sob supervisão do Neural Governance Guard.
+ * Instrumentado com Performance Intelligence (Fase 2).
  */
+import { startTrace, recordStep, endTrace, parallelizeIfIndependent } from "./performance-intelligence.server";
 import { enforceAuthority } from "./neural-governance.server";
 import { classifyProjectIntent } from "./project-intent-classifier";
-import { resolveNiche } from "./niche-intelligence.server";
-import { deriveBaselineRoles } from "./role-baseline-derivation";
+...
 
-import { detectNiche as detectSaasNiche } from "./saas-niche-blueprints";
-import { runOfficialUiCompositionStage, PipelineStageBlockedError } from "./project-pipeline.server";
 import { runProductReasoning, auditProductBlueprint } from "./product-reasoning-engine.server";
 import type { ProductBlueprintManifest } from "./product-blueprint.manifest";
 import { buildBusinessRuntimeManifest, auditBusinessRuntime } from "./business-runtime-intelligence-engine.server";

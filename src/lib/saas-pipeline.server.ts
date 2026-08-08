@@ -1928,12 +1928,12 @@ Signature: ${qualityManifest.signature}`;
         meta: { originality },
       });
     } catch (e) {
-  await endTrace(requestId);
       reports.push({ agent: "originality", ok: true, notes: [`originality_failed: ${(e as Error).message}`] });
     }
   }
 
   return pipelineResult;
+  await endTrace(requestId);
 }
 
 // ────────────────────────────────────────────────────────────────────────

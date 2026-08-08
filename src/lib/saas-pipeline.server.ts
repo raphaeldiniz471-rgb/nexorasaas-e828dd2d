@@ -1932,8 +1932,8 @@ Signature: ${qualityManifest.signature}`;
     }
   }
 
-  return pipelineResult;
   await endTrace(requestId);
+  return pipelineResult;
 }
 
 // ────────────────────────────────────────────────────────────────────────

@@ -39,7 +39,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
-  Shield, Activity, Search, RefreshCcw, LayoutDashboard
+  Shield
 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -88,41 +88,61 @@ function Landing() {
               </div>
               
               <h1 className="text-5xl md:text-7xl font-bold tracking-tight bg-gradient-to-b from-white to-white/60 bg-clip-text text-transparent max-w-4xl leading-[1.1]">
-                Execute esta instrucao no projeto: NEXORA — AUTONOMOUS ROOT-CAUSE REPAIR & FULL-STACK SELF-HEALING PROTOCOL
+                Execute esta instrucao no projeto: NEXORA — REAL PROJECT GENERATION FORENSIC TEST
               </h1>
               
-              <div className="text-xl text-gray-400 max-w-3xl mx-auto text-left bg-white/5 p-8 rounded-2xl border border-white/10 font-mono text-sm leading-relaxed overflow-y-auto max-h-[500px] scrollbar-thin scrollbar-thumb-white/10">
-                <p className="font-bold text-blue-400 mb-4 tracking-widest uppercase">MISSÃO PRINCIPAL</p>
-                <p className="mb-4">Você está operando como o Nexora Autonomous Engineering Engine.</p>
-                <p className="mb-4">Sua função é detectar, diagnosticar, corrigir, testar e validar automaticamente qualquer erro técnico, arquitetural, funcional, de integração, segurança, banco de dados, frontend, backend, runtime ou pipeline encontrado no projeto.</p>
-                
-                <ul className="space-y-1 mb-8 text-gray-300">
-                  <li>• NÃO quero apenas uma explicação do erro.</li>
-                  <li>• NÃO quero apenas um patch superficial.</li>
-                  <li>• NÃO quero que você ignore o erro.</li>
-                  <li>• NÃO quero que você desative validações para fazer o pipeline passar.</li>
-                </ul>
+              <div className="text-xl text-gray-400 max-w-3xl mx-auto text-left bg-white/5 p-8 rounded-2xl border border-white/10 font-mono text-sm leading-relaxed overflow-y-auto max-h-[600px] scrollbar-thin scrollbar-thumb-white/10 whitespace-pre-wrap">
+                <p className="mb-4">O teste de geração de um projeto REAL reproduziu novamente:</p>
+                <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400 mb-6 font-bold">
+                  PIPELINE_BLOCK_DELIVERY:<br/>
+                  composição oficial bloqueou a entrega<br/><br/>
+                  frontend_manifest_pages_missing:<br/>
+                  [<br/>
+                  &nbsp;&nbsp;dashboard/$id,<br/>
+                  &nbsp;&nbsp;dashboard/auditoria,<br/>
+                  &nbsp;&nbsp;crm/$id,<br/>
+                  &nbsp;&nbsp;crm/novo,<br/>
+                  &nbsp;&nbsp;crm/$id/editar,<br/>
+                  &nbsp;&nbsp;crm/auditoria<br/>
+                  ]
+                </div>
 
-                <p className="mb-8 p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg text-blue-200">Você deve encontrar a causa raiz, corrigi-la e provar que a correção funciona.</p>
+                <p className="font-bold text-blue-400 mb-2 tracking-widest uppercase text-xs">IMPORTANTE:</p>
+                <p className="mb-6 text-xs text-gray-300">As auditorias anteriores passaram em um projeto já existente, porém a criação de um NOVO PROJETO reproduziu o erro. Isso prova que o problema pode estar no fluxo de: INTERVIEW → SPECIFICATION → GENERATION → ROLE EXPERIENCES → FRONTEND ENGINE → ROUTE MATERIALIZATION → FRONTEND MANIFEST → OFFICIAL COMPOSITION.</p>
 
-                <div className="border-t border-white/10 pt-8 mt-8">
-                  <p className="font-bold text-blue-400 mb-4 tracking-widest uppercase">1. REGRA ABSOLUTA</p>
-                  <p className="text-xs text-red-400/80 mb-2">Sempre que qualquer erro aparecer:</p>
-                  <p className="text-[10px] mb-4 text-gray-500">ERROR, WARNING, FAILED TEST, PIPELINE_BLOCK, QUALITY GATE FAILURE, DELIVERY BLOCK, INTEGRITY FAILURE, RUNTIME FAILURE, BUILD FAILURE, TYPE ERROR, ROUTE ERROR, DATABASE ERROR, AUTH ERROR, RLS ERROR, PERMISSION ERROR, CACHE ERROR, MANIFEST ERROR, SPECIFICATION ERROR, BUSINESS LOGIC ERROR</p>
-                  
-                  <div className="flex items-center gap-2 text-[10px] text-blue-400 font-bold overflow-x-auto pb-2">
-                    <span>DETECT</span> <span>→</span> <span>CLASSIFY</span> <span>→</span> <span>TRACE</span> <span>→</span> <span>REPRODUCE</span> <span>→</span> <span>IDENTIFY ROOT CAUSE</span> <span>→</span> <span>PATCH</span> <span>→</span> <span>INTEGRATE</span> <span>→</span> <span>TEST</span> <span>→</span> <span>REGRESSION TEST</span> <span>→</span> <span>FULL SYSTEM VALIDATION</span> <span>→</span> <span>OFFICIAL COMPOSITION</span> <span>→</span> <span>DELIVERY GATE</span>
+                <div className="space-y-4 text-gray-300 text-xs border-t border-white/10 pt-4">
+                  <div className="border-l-2 border-red-500 pl-4">
+                    <p className="text-red-400 font-bold mb-1 uppercase">Regras e Proibições:</p>
+                    <p>• Não aplicar um patch superficial.</p>
+                    <p>• Não adicionar as seis rotas manualmente apenas para satisfazer o Gate.</p>
+                    <p>• Não desativar o Quality Gate ou Delivery Gate.</p>
+                    <p>• Investigar o problema no processo REAL de criação de novos projetos.</p>
                   </div>
-                </div>
 
-                <div className="border-t border-white/10 pt-8 mt-8">
-                  <p className="font-bold text-blue-400 mb-4 tracking-widest uppercase">2. NUNCA MASCARAR ERROS</p>
-                  <p className="text-gray-300">É proibido: remover validações, desativar Quality Gates, desativar Delivery Gates, ignorar testes, esconder erros, adicionar bypass, hardcodar resultados, inserir páginas fictícias, criar mocks para fingir integração, alterar mensagens para esconder falhas, marcar funcionalidades como concluídas sem implementação, declarar sucesso sem executar a validação correspondente.</p>
-                  <p className="mt-4 text-white font-bold italic">Se o sistema estiver errado, corrija o sistema.</p>
-                </div>
+                  <div className="border-t border-white/10 pt-4">
+                    <p className="font-bold text-blue-400 mb-2 uppercase">1. REPRODUÇÃO OBRIGATÓRIA</p>
+                    <p>Criar um projeto novo através do fluxo real da Nexora. Não utilizar fixtures, mocks ou estados persistidos. Capturar o estado em cada etapa (T0 a T9).</p>
+                  </div>
 
-                <div className="border-t border-white/10 pt-8 mt-8">
-                  <p className="font-bold text-blue-400 mb-4 tracking-widest uppercase text-[10px]">VER MAIS NO PROTOCOLO COMPLETO ↓</p>
+                  <div className="border-t border-white/10 pt-4">
+                    <p className="font-bold text-blue-400 mb-2 uppercase">4. AUDITAR ROLE EXPERIENCES</p>
+                    <p>Se "RoleExperiences" estiver correto mas o FrontendEngine não materializar as páginas, o problema está no FrontendEngine.</p>
+                  </div>
+
+                  <div className="border-t border-white/10 pt-4">
+                    <p className="font-bold text-blue-400 mb-2 uppercase">6. PHYSICAL MATERIALIZATION</p>
+                    <p>Verificar o filesystem real. Confirmar que dashboard/$id e crm/$id são reconhecidas como rotas dinâmicas legítimas.</p>
+                  </div>
+
+                  <div className="border-t border-white/10 pt-4">
+                    <p className="font-bold text-blue-400 mb-2 uppercase">17. CAUSA RAIZ</p>
+                    <p>A resposta final precisa identificar: ROOT CAUSE, WHY OLD PROJECT PASSED, WHY NEW PROJECT FAILED, EXACT MODULE e ARCHITECTURAL FIX.</p>
+                  </div>
+
+                  <div className="border-t border-white/10 pt-4 pb-4 text-white font-bold">
+                    <p className="font-bold text-blue-400 mb-2 uppercase">19. CRITÉRIO FINAL</p>
+                    <p>Só declarar o sistema corrigido quando um projeto NOVO conseguir completar o pipeline completo com frontend_manifest_pages_missing = [] em pelo menos dois projetos novos independentes.</p>
+                  </div>
                 </div>
               </div>
 

@@ -244,8 +244,9 @@ function productBlueprintAgent(
 // ────────────────────────────────────────────────────────────────────────
 function frontendAgent(
   spec: Record<string, unknown>,
-  knowledge: ReturnType<typeof nicheKnowledgeAgent>,
+  knowledge: NicheKnowledge,
 ): { ok: true; spec: Record<string, unknown> } | { ok: false; code: string; detail: string } {
+
   const variant = `saas::${Date.now().toString(36)}::${Math.random().toString(36).slice(2, 10)}`;
   try {
     return {

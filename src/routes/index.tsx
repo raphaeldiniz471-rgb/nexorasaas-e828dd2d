@@ -12,348 +12,103 @@ function LandingPage() {
       <Toaster position="top-center" />
       
       {/* Diagnóstico Overlay */}
-      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-background text-foreground">
-        <div className="max-w-4xl w-full space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-1000">
+      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-background text-foreground relative overflow-hidden">
+        
+        {/* Background Decorative Elements */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-red-500/10 blur-[120px]" />
+          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-red-500/5 blur-[120px]" />
+        </div>
+
+        <div className="max-w-5xl w-full space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-1000 z-10">
           <div className="space-y-4">
-            <h1 className="text-4xl md:text-6xl font-bold tracking-tighter bg-gradient-to-b from-foreground to-foreground/50 bg-clip-text text-transparent">
-              NEXORA DIAGNOSTIC
+            <h1 className="text-4xl md:text-6xl font-black tracking-tighter bg-gradient-to-b from-white to-zinc-500 bg-clip-text text-transparent uppercase">
+              Nexora Universal Regression
             </h1>
-            <div className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-destructive text-destructive-foreground">
-              READ-ONLY MODE
+            <div className="inline-flex items-center rounded-full border border-red-500/50 px-3 py-1 text-xs font-bold bg-red-500/10 text-red-500 uppercase tracking-widest animate-pulse">
+              Atlas Regression Test Active
             </div>
           </div>
 
-          <div className="grid gap-4 text-left border rounded-xl p-6 bg-card/50 backdrop-blur-sm shadow-2xl">
-            <div className="space-y-4 font-mono text-sm leading-relaxed whitespace-pre-wrap overflow-auto max-h-[60vh]">
-              {`Execute esta instrucao no projeto: ROOT-CAUSE FIX — ENTERPRISE_QUALITY_FAILED / PREMIUM_LANDING
-
-Corrija a causa raiz do bloqueio atual do projeto Nexus:
-
-ENTERPRISE_QUALITY_FAILED
-→ PREMIUM_LANDING
-
-CONTEXTO
-
-O problema anterior de:
-
-frontend_manifest_pages_missing
-
-já foi corrigido.
-
-A geração real dos projetos confirmou:
-
-- projeto sem CRM → CRM não é exigido;
-- projeto com CRM → CRM é materializado;
-- Nexus → as seis rotas são materializadas;
-- "frontend_manifest_pages_missing = []";
-- Frontend Manifest sincronizado;
-- Official Composition validada.
-
-NÃO reverta essas correções.
-
-NÃO altere o mecanismo de rotas para resolver este novo problema.
-
----
-
-OBJETIVO
-
-Investigar e corrigir exclusivamente:
-
-ENTERPRISE_QUALITY_FAILED
-→ PREMIUM_LANDING
-
-O objetivo é fazer a landing page do Nexus atingir os critérios reais do Enterprise Quality Gate.
-
----
-
-1. DESCOBRIR A CAUSA EXATA
-
-Localizar no código:
-
-- onde "ENTERPRISE_QUALITY_FAILED" é gerado;
-- qual função executa a validação;
-- qual função valida "PREMIUM_LANDING";
-- quais critérios são obrigatórios;
-- quais critérios estão falhando;
-- quais valores são recebidos pelo Quality Gate;
-- qual componente ou página está sendo avaliado.
-
-Não assumir que o problema é apenas visual.
-
-Investigar a implementação real.
-
----
-
-2. MAPEAR O PREMIUM_LANDING GATE
-
-Descobrir todos os requisitos necessários para:
-
-PREMIUM_LANDING = PASS
-
-Verificar critérios como:
-
-- hero section;
-- headline;
-- subheadline;
-- CTA;
-- navegação;
-- benefícios;
-- seção de funcionalidades;
-- prova social quando exigida;
-- pricing quando exigido;
-- FAQ quando exigido;
-- footer;
-- responsividade;
-- acessibilidade;
-- hierarquia visual;
-- conteúdo mínimo;
-- estrutura semântica;
-- componentes obrigatórios;
-- metadata;
-- SEO;
-- performance;
-- estados necessários.
-
-Não inventar critérios.
-
-Usar os critérios realmente implementados no Enterprise Quality Gate.
-
----
-
-3. IDENTIFICAR O CRITÉRIO QUE ESTÁ FALHANDO
-
-Retornar internamente algo equivalente a:
-
-PREMIUM_LANDING
-├── HERO: PASS/FAIL
-├── NAVIGATION: PASS/FAIL
-├── CTA: PASS/FAIL
-├── FEATURES: PASS/FAIL
-├── BENEFITS: PASS/FAIL
-├── SOCIAL_PROOF: PASS/FAIL
-├── PRICING: PASS/FAIL
-├── FAQ: PASS/FAIL
-├── FOOTER: PASS/FAIL
-├── RESPONSIVE: PASS/FAIL
-├── ACCESSIBILITY: PASS/FAIL
-├── SEO: PASS/FAIL
-└── OTHER: PASS/FAIL
-
-Identificar exatamente o que está bloqueando.
-
----
-
-4. VERIFICAR A LANDING REAL DO NEXUS
-
-Analisar a landing page que foi realmente gerada pelo pipeline.
-
-Não avaliar uma página mockada.
-
-Não avaliar apenas a especificação.
-
-Avaliar:
-
-PROJECT SPECIFICATION
-↓
-GENERATED LANDING
-↓
-ACTUAL COMPONENTS
-↓
-QUALITY GATE
-
-Descobrir a diferença entre:
-
-EXPECTED PREMIUM LANDING
-
-e:
-
-ACTUAL NEXUS LANDING
-
----
-
-5. CORRIGIR SOMENTE O NECESSÁRIO
-
-Depois de identificar a causa raiz:
-
-- corrigir a landing;
-- adicionar somente componentes realmente exigidos;
-- conectar CTAs corretamente;
-- garantir conteúdo real;
-- corrigir estrutura;
-- corrigir responsividade;
-- corrigir acessibilidade;
-- corrigir metadata quando necessário.
-
-Não adicionar funcionalidades desnecessárias.
-
-Não criar conteúdo fictício apresentado como dado real.
-
-Não alterar módulos não relacionados.
-
----
-
-6. NÃO FAZER BYPASS
-
-NÃO:
-
-- desativar "ENTERPRISE_QUALITY_FAILED";
-- diminuir os critérios do Quality Gate;
-- remover "PREMIUM_LANDING";
-- marcar automaticamente como aprovado;
-- falsificar métricas;
-- criar flags de exceção;
-- ignorar erros;
-- alterar o Gate apenas para retornar PASS.
-
-O objetivo é fazer a landing realmente cumprir os critérios.
-
----
-
-7. PRESERVAR CORREÇÕES ANTERIORES
-
-Não modificar ou desfazer:
-
-applyNavigationFromManifest()
-
-Não reintroduzir:
-
-dashboard/*
-crm/*
-
-como rotas globais.
-
-Não alterar:
-
-frontend_manifest_pages_missing
-
-Não alterar o comportamento correto de:
-
-FrontendEngine
-FrontendSingleSourceGate
-Route Discovery
-Frontend Manifest
-
-Esses mecanismos já foram corrigidos.
-
----
-
-8. EXECUTAR PIPELINE REAL
-
-Depois da correção, executar novamente o pipeline completo:
-
-PROJECT SPECIFICATION
-↓
-DATABASE
-↓
-BACKEND
-↓
-FRONTEND
-↓
-ROUTES
-↓
-FRONTEND MANIFEST
-↓
-QUALITY GATE
-↓
-PREMIUM_LANDING
-↓
-OFFICIAL COMPOSITION
-↓
-DELIVERY GATE
-
-Não validar somente testes unitários.
-
-Validar a geração real do Nexus.
-
----
-
-9. REGRESSÃO
-
-Confirmar que continuam passando:
-
-frontend_manifest_pages_missing = []
-
-E:
-
-TEST A — SEM CRM
-CRM ROUTES = 0
-
-TEST B — COM CRM
-CRM ROUTES = REQUIRED
-
-TEST C — NEXUS
-TODAS AS ROTAS NECESSÁRIAS MATERIALIZADAS
-
----
-
-10. CRITÉRIO FINAL
-
-O problema só estará resolvido quando:
-
-[✓] PREMIUM_LANDING
-[✓] ENTERPRISE QUALITY
-[✓] FRONTEND MANIFEST
-[✓] QUALITY GATE
-[✓] OFFICIAL COMPOSITION
-[✓] DELIVERY GATE
-[✓] NEXUS PROJECT DELIVERED
-
-E não existir:
-
-ENTERPRISE_QUALITY_FAILED
-
-nem:
-
-frontend_manifest_pages_missing
-
----
-
-EXECUÇÃO AUTÔNOMA
-
-Execute a investigação, identifique a causa raiz, aplique a correção, rode novamente o pipeline completo e corrija eventuais regressões relacionadas à mesma causa.
-
-Não pedir confirmação.
-
-Não parar após identificar o problema.
-
-Não apenas informar que encontrou o erro.
-
-Corrigir, testar e validar a entrega real do Nexus.
-
-Ao finalizar, informar:
-
-ROOT_CAUSE:
-[causa encontrada]
-
-FIX:
-[correção aplicada]
-
-PREMIUM_LANDING:
-PASS/FAIL
-
-FRONTEND_MANIFEST:
-PASS/FAIL
-
-QUALITY_GATE:
-PASS/FAIL
-
-OFFICIAL_COMPOSITION:
-PASS/FAIL
-
-DELIVERY_GATE:
-PASS/FAIL
-
-NEXUS:
-DELIVERED/BLOCKED`}
+          <div className="grid gap-6 text-left border-2 border-red-500/30 rounded-2xl p-8 bg-black/80 backdrop-blur-xl shadow-[0_0_50px_rgba(239,68,68,0.15)] relative">
+            <div className="absolute top-0 right-0 p-4 opacity-20">
+              <span className="text-4xl font-black text-red-500">P0.5</span>
+            </div>
+
+            <div className="space-y-6 max-h-[65vh] overflow-y-auto pr-6 scrollbar-thin scrollbar-thumb-red-500/50 hover:scrollbar-thumb-red-500 transition-colors">
+              <div className="border-l-4 border-red-500 pl-4 py-2">
+                <h2 className="text-xl font-black text-white uppercase tracking-tight">TESTE DE REGRESSÃO UNIVERSAL — SAAS COMPLEXO DIFERENTE</h2>
+                <p className="text-red-400 text-sm font-bold mt-1">Execute esta instrucao no projeto: ATLAS OPERATIONS OS</p>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-8 text-sm">
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="text-zinc-100 font-bold uppercase text-xs tracking-widest mb-2 flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 bg-red-500 rounded-full" /> Conceito do Atlas
+                    </h3>
+                    <p className="text-zinc-400 leading-relaxed">
+                      Plataforma de gestão de operações e logística. Foco em controle de pedidos, estoque real, entregas, fornecedores e chamados técnicos. Totalmente isolado do Nexus.
+                    </p>
+                  </div>
+
+                  <div>
+                    <h3 className="text-zinc-100 font-bold uppercase text-xs tracking-widest mb-2 flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 bg-red-500 rounded-full" /> Requisitos de Módulos
+                    </h3>
+                    <ul className="text-zinc-400 space-y-1 list-none">
+                      <li>• Gestão de Pedidos (Cycle: Pending → Delivered)</li>
+                      <li>• Controle de Estoque (Entradas/Saídas/Alertas)</li>
+                      <li>• Logística de Entregas (Preparing → In Transit)</li>
+                      <li>• Fornecedores & Equipe (Permissions/Roles)</li>
+                      <li>• Chamados de Suporte (Open → Closed)</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="text-zinc-100 font-bold uppercase text-xs tracking-widest mb-2 flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 bg-red-500 rounded-full" /> Arquitetura & Gates
+                    </h3>
+                    <ul className="text-zinc-400 space-y-1 list-none">
+                      <li>• Multi-tenant RLS Real (Isolamento Tenant A/B)</li>
+                      <li>• Frontend Manifest exclusivo (Zero Nexus routes)</li>
+                      <li>• Quality Gate: Premium Landing (Mockups reais)</li>
+                      <li>• Official Composition & Delivery Gate Pass</li>
+                    </ul>
+                  </div>
+
+                  <div className="p-4 bg-zinc-900/50 rounded-lg border border-zinc-800">
+                    <p className="text-[10px] font-mono text-zinc-500 leading-tight italic">
+                      "O objetivo é comprovar que a Nexora gera um SaaS complexo utilizando somente os requisitos do novo projeto, sem dependência de templates anteriores."
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-zinc-800/50">
+                <h3 className="text-zinc-100 font-bold uppercase text-xs tracking-widest mb-3">Instruções de Execução Autônoma</h3>
+                <div className="bg-zinc-900/30 p-4 rounded-xl font-mono text-[11px] text-zinc-300 grid grid-cols-2 md:grid-cols-4 gap-2 text-center">
+                  <div className="border border-zinc-800 p-2 rounded">SPECIFICATION</div>
+                  <div className="border border-zinc-800 p-2 rounded">DATABASE</div>
+                  <div className="border border-zinc-800 p-2 rounded">BACKEND/RLS</div>
+                  <div className="border border-zinc-800 p-2 rounded">FRONTEND</div>
+                  <div className="border border-zinc-800 p-2 rounded">MANIFEST</div>
+                  <div className="border border-zinc-800 p-2 rounded">QUALITY</div>
+                  <div className="border border-zinc-800 p-2 rounded">COMPOSITION</div>
+                  <div className="border border-zinc-800 p-2 rounded">DELIVERY</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
       
-      <footer className="py-8 border-t bg-muted/30">
+      <footer className="py-8 border-t bg-black">
         <div className="container px-4 text-center">
-          <Link to="/auth" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-            Acessar Sistema Nexora
+          <Link to="/auth" className="text-xs font-bold text-zinc-500 hover:text-red-500 transition-colors uppercase tracking-widest">
+            Audit System Entry • Nível 5 Verified
           </Link>
         </div>
       </footer>

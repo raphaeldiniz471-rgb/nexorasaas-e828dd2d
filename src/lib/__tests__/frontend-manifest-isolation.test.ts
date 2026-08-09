@@ -11,6 +11,7 @@ function mod(id: string, opts: { entity?: boolean; audit?: boolean } = {}): any 
     database: { tables: [] },
     backend: { serverFns: [], validation: [], middleware: [] },
     frontend: { routes: [], pages: [], forms: [] },
+    dashboard: { layout: 'table', widgets: [] },
     logs: opts.audit ? ['auditoria de alterações'] : [],
     permissions: { admin: ['read', 'create', 'update', 'delete'] },
   };

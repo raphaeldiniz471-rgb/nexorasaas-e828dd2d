@@ -9,6 +9,10 @@ import type { Briefing } from "./saas-landing-copywriter.server";
 
 export type Md = MasterDocument;
 
+/** B10 — Authority: Versão oficial do Master Document para auditoria. */
+export const getMdVersion = (m: Md) => (m as any).version || 1;
+export const getMdChecksum = (m: Md) => (m as any).checksum || null;
+
 export function extractMasterDocument(spec: unknown): Md | null {
   const md = (spec as { masterDocument?: Md } | null)?.masterDocument;
   if (!md || typeof md !== "object") return null;

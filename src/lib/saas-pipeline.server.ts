@@ -415,11 +415,13 @@ export async function runSaasPipeline(
   const md = extractMasterDocument(specIn);
   const mdNiche = md ? getMdNiche(md) : "";
   const mdName = md ? getMdName(md) : "";
+  const mdVersion = md ? (md as any).version || 1 : 1;
+  
   reports.push({
     agent: "master_document_gate",
     ok: !!md,
     notes: md
-      ? [`fonte=master_document niche=${mdNiche || "n/a"} name=${mdName || "n/a"}`]
+      ? [`fonte=master_document niche=${mdNiche || "n/a"} name=${mdName || "n/a"} version=V${mdVersion}`]
       : ["ATENÇÃO: Documento Mestre ausente — pipeline em MODO LEGADO (fallback para prompt). Novas gerações devem persistir o Documento Mestre antes de acionar o pipeline."],
   });
 

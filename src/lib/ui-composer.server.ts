@@ -192,9 +192,44 @@ function applyNavigationFromManifest(
   norm: (s: string) => string,
 ): void {
   if (!manifest) return;
+
+  // SCREENS → PÁGINAS (causa raiz de `frontend_manifest_pages_missing`):
+  // o manifest declara telas de CRUD/auditoria por módulo (`screens`), mas
+  // até aqui só a sidebar era materializada. Toda tela declarada vira página.
+  const screenType = (kind: string): BlueprintPage["type"] =>
+    kind === "dashboard" ? "dashboard"
+    : kind === "list" || kind === "kanban" ? "list"
+    : kind === "create" || kind === "edit" ? "form"
+    : "detail";
+
+  for (const sc of manifest.screens ?? []) {
+    const slugKey = norm(sc.route);
+    if (!slugKey || bySlug.has(slugKey)) continue;
+    const originNorm = (sc.origin || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const entity = (originNorm && entities.find((e) => e.toLowerCase().replace(/[^a-z0-9]+/g, "").includes(originNorm)))
+      ?? entities[0];
+    const synth: BlueprintPage = {
+      slug: slugKey,
+      title: sc.title,
+      type: screenType(sc.kind),
+      module: entity,
+      sections: [],
+      meta: {
+        origin: "frontend_manifest",
+        sourceModule: sc.trace?.sourceModule ?? sc.origin,
+        why: `tela "${sc.route}" (${sc.kind}) declarada em frontend_manifest.screens`,
+        evidence: [`frontend_manifest.screens:${sc.route}`, `module:${sc.origin}`],
+        trace: sc.trace ?? { origin: "frontend_manifest", sourceModule: sc.origin },
+      },
+    } as BlueprintPage;
+    pages.push(synth);
+    bySlug.set(slugKey, synth);
+  }
+
   const sidebar = manifest.navigation?.sidebar ?? {};
   const roles = Object.keys(sidebar);
   if (!roles.length) return;
+
 
   // Agrupa por rota; primeiro role encontrado define o grupo humano.
   const seen = new Map<string, { label: string; route: string; role: string; origin: string }>();

@@ -377,6 +377,7 @@ function qualityGateSaas(
     dashboardRequiresAuth: true,
     landingIsDashboard: false,
   });
+  if (!audit.ok) console.log("[layers-dbg]", JSON.stringify({modules: bp.modules.length, checks: audit.checks}));
   return { ok: audit.ok, errors: audit.errors };
 }
 

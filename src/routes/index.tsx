@@ -39,7 +39,6 @@
 
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { useTranslation } from "@/hooks/use-translation";
 import {
   ArrowRight, FileText, Workflow, Database, Code2, Lock, Cpu, Rocket, Globe,
   Check, Minus, Wallet, FolderKanban, BarChart3, Users, Calendar,

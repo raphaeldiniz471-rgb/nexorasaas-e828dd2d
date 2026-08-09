@@ -198,7 +198,11 @@ export async function generateSystemSpec(
   prompt: string,
   userId: string,
   category?: string,
+  projectId?: string,
 ): Promise<SystemSpec> {
+  const { incrementSystemSpecVersion } = await import("./system-spec-version-registry.server");
+  if (projectId) incrementSystemSpecVersion(projectId);
+
   // NEXORA APPLICATION BUILDER V2 — IA HÍBRIDA.
   // 1) IA é o motor principal (interpreta prompt, define módulos/páginas/entidades/métricas).
   // 2) Engine local atua como NORMALIZADOR + VALIDADOR + FALLBACK quando a IA falhar.

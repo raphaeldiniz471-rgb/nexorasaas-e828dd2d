@@ -760,9 +760,21 @@ function landingFromIntent(
   // EXECUTOR PURO — com Creative Blueprint ativo, os blocos, a ordem das
   // seções e a copy do hero vêm CONGELADOS do Creative Brain.
   const cbp = getActiveCreativeBlueprint();
-  let plan: UiBlock[] = cbp?.landing.blocks.length
-    ? (cbp.landing.blocks as unknown as UiBlock[])
+  const cbpBlocks = (cbp?.landing.blocks as unknown as UiBlock[]) ?? [];
+  let plan: UiBlock[] = cbpBlocks.length > 0
+    ? cbpBlocks
     : landingPlan(intent);
+
+  // NEXORA P0.4: Garantia de Ritmo de Composição (Ritmo Narrativo)
+  // Se a landing tiver poucas seções ou faltar padrões SaaS, o Auditor Premium Landing bloqueia.
+  const requiredKinds = ["benefits", "features", "how-it-works", "pricing", "cta"];
+  for (const k of requiredKinds) {
+    if (!plan.some(b => b.kind === k)) {
+      const b = landingPlan(intent).find(x => x.kind === k);
+      if (b) plan.push(b);
+    }
+  }
+
   const order = activeLandingOrder();
   if (order) {
     const rank = new Map(order.map((k, i) => [k, i]));

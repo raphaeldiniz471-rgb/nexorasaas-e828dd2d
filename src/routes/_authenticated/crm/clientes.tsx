@@ -166,7 +166,7 @@ function ClientesPage() {
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         <Button asChild size="icon" variant="ghost">
-                          <Link to="/crm/cliente/$id" params={{ id: c.id }}><Eye className="h-4 w-4" /></Link>
+                          <Link to="/crm/$id" params={{ id: c.id }}><Eye className="h-4 w-4" /></Link>
                         </Button>
                         <Button size="icon" variant="ghost" onClick={() => { setEditing(c); setOpen(true); }}>
                           <Pencil className="h-4 w-4" />

@@ -289,7 +289,7 @@ function buildDesignSystem(md: MasterDocument, arch: ProjectArchitecture): Front
 
 
 // ─── Telas por módulo ───────────────────────────────────────────────────
-function screensForModule(mod: FeatureModule, arch: ProjectArchitecture): FrontendScreen[] {
+export function screensForModule(mod: FeatureModule, arch: ProjectArchitecture): FrontendScreen[] {
   const entity = arch.entities.find((e) => e.origin === mod.name) ?? null;
   const base = `/${mod.id}`;
   const component = componentForModule(mod);

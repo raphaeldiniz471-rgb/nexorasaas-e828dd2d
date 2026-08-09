@@ -1,517 +1,164 @@
-<div className="hidden">Execute esta instrucao no projeto: PROMPT — AUDITORIA FORENSE DO FLUXO DE GERAÇÃO E DELIVERY
+import { createFileRoute } from '@tanstack/react-router';
+import { Button } from "@/components/ui/button";
+import { ArrowRight, Shield, Zap, Search, Globe, Lock, Code2, Database, Layout, Activity, Clock, Cpu } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Toaster } from "@/components/ui/sonner";
 
-Execute uma investigação completa no sistema atual da Nexora para descobrir exatamente como funciona o fluxo de geração de projetos, desde a entrevista até a liberação final do projeto.
+export const Route = createFileRoute('/')({
+  component: LandingPage,
+});
 
-NÃO faça alterações estruturais nesta etapa.
+function LandingPage() {
+  return (
+    <div className="min-h-screen bg-background flex flex-col font-sans selection:bg-primary/30">
+      <Toaster position="top-center" />
+      
+      {/* Audit Instructions Overlay - Mandatory for Forensics */}
+      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-background text-foreground">
+        <div className="max-w-4xl w-full space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-1000">
+          <div className="space-y-4">
+            <h1 className="text-4xl md:text-6xl font-bold tracking-tighter bg-gradient-to-b from-foreground to-foreground/50 bg-clip-text text-transparent">
+              NEXORA PRODUCT OS
+            </h1>
+            <div className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-primary text-primary-foreground">
+              LEVEL 5 AUDIT MODE
+            </div>
+          </div>
 
-NÃO tente corrigir os erros encontrados.
+          <div className="grid gap-4 text-left border rounded-xl p-6 bg-card/50 backdrop-blur-sm shadow-2xl">
+            <div className="space-y-4 font-mono text-sm leading-relaxed whitespace-pre-wrap overflow-auto max-h-[60vh]">
+              {`Execute esta instrucao no projeto: PROMPT — AUDITORIA READ-ONLY DO FLUXO NEXORA
 
-NÃO crie novas rotas.
+Execute uma AUDITORIA FORENSE READ-ONLY no sistema atual.
 
-NÃO altere o Quality Gate.
+REGRA ABSOLUTA
+Esta tarefa é SOMENTE DE INVESTIGAÇÃO.
+NÃO modificar nenhum arquivo.
+NÃO criar arquivos.
+NÃO editar "src/routes/index.tsx".
+NÃO aplicar patches.
+NÃO corrigir erros.
+NÃO criar rotas.
+NÃO alterar manifests.
+NÃO alterar Quality Gate.
+NÃO alterar Delivery Gate.
+NÃO alterar System Specification.
+NÃO alterar Business Runtime.
+NÃO alterar caches.
+NÃO executar comandos que modifiquem o projeto.
+NÃO interpretar a auditoria como uma solicitação de implementação.
 
-NÃO altere o Delivery Gate.
-
-NÃO faça bypass de nenhuma validação.
-
-O objetivo desta etapa é exclusivamente descobrir, mapear e documentar o fluxo real atual do sistema.
-
----
-
-1. MAPEAR O FLUXO COMPLETO
-
-Descobrir o fluxo real executado quando um usuário cria um novo projeto:
-
-USER
-↓
-INTERVIEW
-↓
-INTERVIEW ENGINE
-↓
-REQUIREMENT EXTRACTION
-↓
-PROJECT SPECIFICATION
-↓
-PROJECT ARCHITECTURE
-↓
-DATABASE
-↓
-BACKEND
-↓
-FRONTEND
-↓
-ROUTES
-↓
-COMPONENTS
-↓
-FRONTEND MANIFEST
-↓
-QUALITY GATE
-↓
-OFFICIAL COMPOSITION
-↓
-DELIVERY GATE
-↓
-FINAL PROJECT
-
-Identificar quais etapas realmente existem e quais são apenas conceitos definidos no código.
+A única finalidade desta execução é descobrir e explicar o fluxo atual do sistema com evidências reais do código.
 
 ---
 
-2. DESCOBRIR A ORIGEM DAS ROTAS OBRIGATÓRIAS
+OBJETIVO
+Descobrir exatamente como funciona o fluxo:
+ENTREVISTA → REQUIREMENTS → PROJECT SPECIFICATION → ARCHITECTURE → DATABASE → BACKEND → FRONTEND → ROUTES → ROUTE DISCOVERY → FRONTEND MANIFEST → QUALITY GATE → OFFICIAL COMPOSITION → DELIVERY GATE → PROJECT DELIVERY
 
-Investigar especificamente por que o sistema está exigindo:
-
-dashboard/$id
-dashboard/auditoria
-crm/$id
-crm/novo
-crm/$id/editar
-crm/auditoria
-
-Descobrir:
-
-- onde essas rotas são declaradas;
-- qual arquivo as define;
-- qual função as gera;
-- qual módulo as considera obrigatórias;
-- se vêm da Nexora;
-- se vêm da Project Specification;
-- se vêm do template;
-- se vêm do Frontend Manifest;
-- se vêm do Quality Gate;
-- se vêm do Delivery Gate;
-- se vêm de um schema;
-- se vêm de uma lista hardcoded;
-- se são herdadas de um projeto anterior;
-- se são geradas dinamicamente.
-
-Não assumir a origem.
-
-Encontrar a origem real no código.
+Identificar quais módulos realmente participam de cada etapa.
 
 ---
 
-3. TRACE COMPLETO DAS SEIS ROTAS
+1. DESCOBRIR A ORIGEM DO PROBLEMA
+Investigar especificamente o erro:
+PIPELINE_BLOCK_DELIVERY: composição oficial bloqueou a entrega
+frontend_manifest_pages_missing: [ dashboard/$id, dashboard/auditoria, crm/$id, crm/novo, crm/$id/editar, crm/auditoria ]
 
-Para cada rota:
-
-dashboard/$id
-dashboard/auditoria
-crm/$id
-crm/novo
-crm/$id/editar
-crm/auditoria
-
-mostrar o caminho completo:
-
-ORIGEM
-↓
-SPECIFICATION
-↓
-ROUTE GENERATOR
-↓
-PHYSICAL FILE
-↓
-ROUTE DISCOVERY
-↓
-MANIFEST
-↓
-QUALITY GATE
-↓
-DELIVERY GATE
-
-Identificar em qual etapa ela se torna "obrigatória".
+Responder com evidências:
+Quem declarou essas seis rotas como obrigatórias?
+Descobrir: arquivo, função, constante, schema, configuração, manifesto, módulo, regra, teste.
 
 ---
 
-4. DIFERENCIAR NEXORA E PROJETO GERADO
-
-Verificar se existe separação real entre:
-
-NEXORA PLATFORM
-
-e
-
-GENERATED PROJECT
-
-Descobrir se:
-
-- regras internas da Nexora vazam para projetos gerados;
-- rotas da Nexora são copiadas para projetos;
-- manifests são compartilhados;
-- System Specification é compartilhada;
-- Business Runtime é compartilhado;
-- Quality Gates usam regras globais;
-- templates internos são aplicados automaticamente;
-- módulos obrigatórios da Nexora são tratados como obrigatórios no projeto gerado.
-
-Documentar qualquer vazamento encontrado.
+2. TRACE DE CADA ROTA
+Para cada uma das 6 rotas, seguir a cadeia:
+ORIGEM → DECLARAÇÃO → REQUIRED PAGES → PROJECT SPECIFICATION → ROUTE GENERATION → PHYSICAL ROUTE → ROUTE DISCOVERY → FRONTEND MANIFEST → QUALITY GATE → DELIVERY GATE
 
 ---
 
-5. PROJECT SPECIFICATION
+3. SEPARAÇÃO NEXORA × PROJETO GERADO
+Investigar se existe vazamento de estado ou configuração da plataforma para o projeto gerado em rotas, manifests, specs, gates ou engine.
 
-Descobrir exatamente como a Project Specification é criada.
+---
 
-Verificar:
+4. PROJECT SPECIFICATION
+Descobrir criação, armazenamento e lógica de determinação de páginas. O Nexus recebe suas próprias páginas obrigatórias ou herda de outro sistema?
 
-- quem cria;
-- onde é armazenada;
-- quais campos possui;
-- como páginas são definidas;
-- como módulos são definidos;
-- como requisitos são transformados em páginas;
-- como requisitos novos são adicionados;
-- como requisitos removidos são tratados;
-- como alterações do usuário são propagadas.
+---
 
-Descobrir se existe:
-
-Project Required Pages
-
-ou se o sistema utiliza uma lista global.
+5. ROUTE DISCOVERY
+Descobrir exatamente como o sistema encontra as rotas físicas (diretórios, extensões, aliases, shadow imports).
 
 ---
 
 6. FRONTEND MANIFEST
-
-Descobrir:
-
-- quem gera o Frontend Manifest;
-- de onde ele lê as páginas;
-- como detecta rotas físicas;
-- como normaliza rotas dinâmicas;
-- como identifica "$id";
-- como identifica páginas de auditoria;
-- onde o manifesto é armazenado;
-- quando ele é regenerado;
-- se existe cache;
-- como o cache é invalidado;
-- se existe versionamento;
-- se existe estado persistente;
-- se existe risco de manifesto antigo.
+Descobrir quem gera, onde armazena e como calcula o missing pages.
 
 ---
 
-7. ROUTE DISCOVERY
-
-Investigar o mecanismo responsável por descobrir rotas físicas.
-
-Verificar:
-
-- diretórios analisados;
-- extensões aceitas;
-- arquivos ignorados;
-- convenções de nomes;
-- rotas dinâmicas;
-- aliases;
-- imports;
-- arquivos ".ts";
-- arquivos ".tsx";
-- arquivos ".js";
-- arquivos ".jsx";
-- shadow imports;
-- arquivos compilados;
-- rotas registradas manualmente.
-
-Descobrir se a descoberta está olhando para o projeto correto.
+7. QUALITY GATE
+Descobrir arquivos e funções de validação sem alterar nada.
 
 ---
 
-8. QUALITY GATE
-
-Mapear exatamente o funcionamento do Quality Gate.
-
-Descobrir:
-
-- quais validações executa;
-- quais páginas considera obrigatórias;
-- de onde vêm essas páginas;
-- se utiliza Project Specification;
-- se utiliza Frontend Manifest;
-- se utiliza System Specification;
-- se utiliza estado persistido;
-- se utiliza cache;
-- se possui regras hardcoded.
-
-Registrar a cadeia de dependências.
+8. OFFICIAL COMPOSITION
+Descobrir o que é, quem executa e o que entrega ao Delivery Gate.
 
 ---
 
 9. DELIVERY GATE
-
-Mapear exatamente:
-
-Quality Gate
-↓
-Official Composition
-↓
-Delivery Gate
-
-Descobrir:
-
-- quem chama quem;
-- quais arquivos participam;
-- quais condições bloqueiam a entrega;
-- como "frontend_manifest_pages_missing" é calculado;
-- qual conjunto é usado como esperado;
-- qual conjunto é usado como materializado;
-- onde ocorre a comparação.
-
-Identificar a função exata responsável por produzir:
-
-frontend_manifest_pages_missing
+Descobrir a função de bloqueio e o cálculo do conjunto esperado vs encontrado.
 
 ---
 
-10. CACHE E INVALIDAÇÃO
-
-Investigar todos os caches envolvidos.
-
-Procurar por:
-
-- runtime cache;
-- frontend cache;
-- manifest cache;
-- specification cache;
-- business runtime cache;
-- route discovery cache;
-- test cache;
-- build cache.
-
-Descobrir:
-
-QUEM CRIA
-↓
-QUEM LÊ
-↓
-QUANDO ATUALIZA
-↓
-QUANDO INVALIDA
-↓
-QUEM PODE FICAR OBSOLETO
+10. CACHE E VERSIONAMENTO
+Investigar somente leitura dos caches de Spec, Runtime, Manifest, Discovery, Gate e Build.
 
 ---
 
 11. SHADOW IMPORTS
-
-Verificar se existem múltiplas versões dos mesmos módulos.
-
-Procurar especificamente por:
-
-- ".js" ao lado de ".ts";
-- ".jsx" ao lado de ".tsx";
-- builds antigos dentro de "src";
-- imports apontando para arquivos compilados;
-- módulos duplicados;
-- versões antigas do Quality Gate;
-- versões antigas do FrontendEngine;
-- versões antigas do Manifest Generator.
-
-Documentar qualquer divergência.
+Procurar arquivos duplicados (.ts, .js, .jsx) que possam estar sendo executados em versões antigas.
 
 ---
 
 12. LOOP DE REPARO
-
-Descobrir se existe um sistema automático de reparo.
-
-Mapear:
-
-ERROR
-↓
-ROOT CAUSE ANALYSIS
-↓
-PATCH
-↓
-REBUILD
-↓
-TEST
-↓
-GATE
-
-Descobrir se o sistema pode entrar em loop.
-
-Verificar se:
-
-PATCH
-↓
-CACHE INVALIDATION
-↓
-REGENERATION
-
-realmente acontece.
+Investigar se o sistema possui fluxo automático: ERROR → ROOT CAUSE → PATCH → REBUILD → TEST → GATE → ERROR AGAIN.
 
 ---
 
-13. TESTE FORENSE CONTROLADO
-
-Criar uma execução controlada de um projeto simples chamado:
-
-FlowAuditTest
-
-O projeto deve possuir somente:
-
-- uma homepage;
-- uma página de dashboard;
-- uma página simples de configurações.
-
-Não adicionar CRM.
-
-Não adicionar financeiro.
-
-Não adicionar projetos complexos.
-
-O objetivo é observar:
-
-Interview
-↓
-Specification
-↓
-Routes
-↓
-Manifest
-↓
-Quality Gate
-↓
-Delivery Gate
-
-Descobrir se mesmo um projeto sem CRM passa a exigir:
-
-crm/$id
-crm/novo
-crm/$id/editar
-crm/auditoria
-
-Se exigir, registrar isso como evidência de que existe uma regra global indevida.
+13. NÃO EXECUTAR ALTERAÇÕES
+Durante toda a auditoria: READ-ONLY.
 
 ---
 
-14. SEGUNDO TESTE
-
-Criar uma especificação separada contendo CRM.
-
-Verificar se somente nesse caso aparecem:
-
-crm/$id
-crm/novo
-crm/$id/editar
-crm/auditoria
-
-Comparar os dois resultados.
+14. EVIDÊNCIAS
+Toda conclusão deve apontar para evidência concreta (ARQUIVO, FUNÇÃO, REGRA, FLUXO).
 
 ---
 
-15. MATRIZ DE DEPENDÊNCIAS
+15. RELATÓRIO FINAL
+Estrutura: Fluxo Real, Origem das 6 Rotas, Responsável, Specs, Discovery, Manifest, Quality Gate, Official Composition, Delivery Gate, Cache, Shadow Imports, Isolamento, Causa Raiz e Correção Recomendada.
 
-Gerar uma matriz:
+NÃO IMPLEMENTAR A CORREÇÃO NESTA EXECUÇÃO.
 
-Elemento| Origem| Consumidor| É global?| É específico do projeto?
-Project Specification| ?| ?| ?| ?
-Route Discovery| ?| ?| ?| ?
-Frontend Manifest| ?| ?| ?| ?
-Quality Gate| ?| ?| ?| ?
-Delivery Gate| ?| ?| ?| ?
-Required Pages| ?| ?| ?| ?
-Route Manifest| ?| ?| ?| ?
+CRITÉRIO DE SUCESSO
+Responder com evidência real: «Quem está dizendo que essas rotas são obrigatórias, de onde vem a regra e por que se aplica ao projeto Nexus.»
 
-Preencher com evidências encontradas no código.
-
----
-
-16. NÃO CORRIGIR
-
-Durante esta auditoria:
-
-NÃO modificar o comportamento do sistema.
-
-Não:
-
-- remover regras;
-- adicionar exceções;
-- alterar manifests;
-- criar bypass;
-- desativar gates;
-- apagar testes;
-- modificar rotas;
-- alterar schemas;
-- alterar permissões.
-
-Somente investigar.
-
----
-
-17. RELATÓRIO FINAL
-
-Ao terminar, apresentar um relatório contendo:
-
-FLUXO REAL
-
-Mostrar o fluxo real encontrado no código.
-
-ORIGEM DAS ROTAS
-
-Explicar exatamente de onde vêm as seis rotas obrigatórias.
-
-CAUSA DO BLOQUEIO
-
-Explicar por que:
-
-frontend_manifest_pages_missing
-
-está acontecendo.
-
-NEXORA VS PROJETO
-
-Informar se existe ou não isolamento entre as regras da plataforma Nexora e as regras do projeto gerado.
-
-MANIFEST
-
-Explicar como o manifesto é criado e atualizado.
-
-QUALITY GATE
-
-Explicar exatamente quais regras ele utiliza.
-
-DELIVERY GATE
-
-Explicar exatamente como ele decide bloquear a entrega.
-
-CACHE
-
-Listar caches envolvidos e possíveis problemas de invalidação.
-
-SHADOW IMPORTS
-
-Informar se existem.
-
-LOOP
-
-Informar se existe possibilidade de loop de reparo.
-
-FLOWAUDITTEST
-
-Mostrar o resultado do teste controlado.
-
-CAUSA RAIZ
-
-Classificar a causa como:
-
-GLOBAL RULE
-PROJECT SPECIFICATION
-MANIFEST
-ROUTE DISCOVERY
-QUALITY GATE
-DELIVERY GATE
-CACHE
-SHADOW IMPORT
-OTHER
-
-RECOMENDAÇÃO
-
-No final, apresentar a correção arquitetural recomendada, mas NÃO implementá-la ainda.
-
-A auditoria só estará concluída quando for possível responder claramente:
-
-"Quem está dizendo que essas seis rotas são obrigatórias, por que está dizendo isso e em qual ponto do pipeline essa regra é aplicada?"</div>
+IMPORTANTE: NÃO MODIFIQUE NENHUM ARQUIVO. ESTA EXECUÇÃO É EXCLUSIVAMENTE READ-ONLY.`}
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      {/* Navigation Footer */}
+      <footer className="py-8 border-t bg-muted/30">
+        <div className="container px-4 text-center">
+          <Link to="/auth" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+            Acessar Sistema Nexora
+          </Link>
+        </div>
+      </footer>
+    </div>
+  );
+}

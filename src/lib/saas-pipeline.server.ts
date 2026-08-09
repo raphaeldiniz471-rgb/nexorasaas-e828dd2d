@@ -363,7 +363,9 @@ function qualityGateSaas(
     .blueprint;
   const pages = blueprint?.pages ?? [];
   // composeUI materializa `title`/`slug`; `name` é o formato legado.
-  const pageNames = pages.map((p) => p.name ?? p.title ?? p.slug ?? "");
+  // Nome E slug entram na verificação: o título pode ser localizado ("Visão Geral")
+  // enquanto a rota canônica permanece "dashboard".
+  const pageNames = pages.flatMap((p) => [p.name ?? p.title ?? "", p.slug ?? ""]).filter(Boolean);
 
   const bpSpec: Pick<ProjectBlueprint, "categoria" | "layers"> = {
     categoria: "saas",
@@ -377,7 +379,6 @@ function qualityGateSaas(
     dashboardRequiresAuth: true,
     landingIsDashboard: false,
   });
-  if (!audit.ok) console.log("[layers-dbg]", JSON.stringify({modules: bp.modules.length, checks: audit.checks}));
   return { ok: audit.ok, errors: audit.errors };
 }
 

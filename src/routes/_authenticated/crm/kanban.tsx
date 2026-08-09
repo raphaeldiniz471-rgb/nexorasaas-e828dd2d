@@ -77,7 +77,7 @@ function KanbanPage() {
                 {col.map((c) => (
                   <Link
                     key={c.id}
-                    to="/crm/cliente/$id"
+                    to="/crm/$id"
                     params={{ id: c.id }}
                     draggable
                     onDragStart={(e) => e.dataTransfer.setData("text/plain", c.id)}

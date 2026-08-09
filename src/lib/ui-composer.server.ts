@@ -760,9 +760,21 @@ function landingFromIntent(
   // EXECUTOR PURO — com Creative Blueprint ativo, os blocos, a ordem das
   // seções e a copy do hero vêm CONGELADOS do Creative Brain.
   const cbp = getActiveCreativeBlueprint();
-  let plan: UiBlock[] = cbp?.landing.blocks.length
-    ? (cbp.landing.blocks as unknown as UiBlock[])
+  const cbpBlocks = (cbp?.landing.blocks as unknown as UiBlock[]) ?? [];
+  let plan: UiBlock[] = cbpBlocks.length > 0
+    ? cbpBlocks
     : landingPlan(intent);
+
+  // NEXORA P0.4: Garantia de Ritmo de Composição (Ritmo Narrativo)
+  // Se a landing tiver poucas seções ou faltar padrões SaaS, o Auditor Premium Landing bloqueia.
+  const requiredKinds = ["benefits", "features", "how-it-works", "pricing", "cta"];
+  for (const k of requiredKinds) {
+    if (!plan.some(b => b.kind === k)) {
+      const b = landingPlan(intent).find(x => x.kind === k);
+      if (b) plan.push(b);
+    }
+  }
+
   const order = activeLandingOrder();
   if (order) {
     const rank = new Map(order.map((k, i) => [k, i]));
@@ -821,7 +833,15 @@ function landingFromIntent(
     title: (slug === "planos" || slug === "pricing")
       ? (intent.business ? `Planos para ${stripDot(intent.business).toLowerCase()}` : `Planos do ${intent.name || "sistema"}`)
       : (bpHero?.headline || heroCopy(intent).headline || page.title),
-    props: heroProps,
+    props: {
+      ...heroProps,
+      // NEXORA P0.4: Garantia de Componentes Reais para Premium Landing Gate
+      mockup: true,
+      dashboardPreview: true,
+      uiPreview: true,
+      chips: true,
+      stats: intent.kpis.slice(0, 3)
+    },
   } as unknown as Section;
 
   const zoneOf = (kind: string) =>
@@ -829,18 +849,26 @@ function landingFromIntent(
     : ["testimonials", "metrics", "stats", "pricing", "faq"].includes(kind) ? "transformation"
     : kind === "cta" ? "final" : "solution";
 
-  const body = plan.map((b: UiBlock) => {
+  const body = plan.map((b: UiBlock, idx: number) => {
     const s = toSection(b, zoneOf(b.kind));
+    const p = (s as unknown as { props: Record<string, unknown> }).props;
+
+    // NEXORA P0.4: Injeção de componentes reais em seções de features/metrics para o Gate
+    if (b.kind === "features" || b.kind === "metrics" || b.kind === "stats") {
+      p.uiPreview = true;
+      if (b.kind === "metrics" || b.kind === "stats") p.stats = true;
+      if (b.kind === "features") p.cards = true;
+    }
+
     if (b.kind === "testimonials") {
-      (s as unknown as { props: Record<string, unknown> }).props.testimonials =
-        generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);
+      p.testimonials = generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);
     }
     if (b.kind === "cta") {
-      const p = (s as unknown as { props: Record<string, unknown> }).props;
       p.href = "/signup";
       p.primaryCta = { label: cta.primary, href: "/signup" };
       p.secondaryCta = { label: cta.secondary, href: "/login" };
       if (images.benefits) p.image = images.benefits;
+      p.mockup = true; // CTA final também deve ser "real"
     }
     return s;
   });

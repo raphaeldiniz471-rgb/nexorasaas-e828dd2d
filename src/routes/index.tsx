@@ -120,7 +120,7 @@ const Section = ({ children, className = "" }: { children: React.ReactNode; clas
 );
 
 function Landing() {
-  const { t } = useTranslation();
+
 
   return (
     <div className="min-h-screen bg-background text-foreground">

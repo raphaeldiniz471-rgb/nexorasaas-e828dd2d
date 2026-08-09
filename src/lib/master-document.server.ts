@@ -407,6 +407,38 @@ export async function persistMasterDocument(
   return { id: insertRes.data.id, version: 1, audit, checksum };
 }
 
+/**
+ * Reconstroi o Documento Mestre para projetos que ainda não possuem.
+ * Prioridade: Prompt Original (Soberania) > Categoria > Nome.
+ */
+export async function provisionDefaultMasterDocument(
+  admin: AdminClient,
+  projectId: string,
+  userId: string,
+): Promise<{ id: string; version: number; document: MasterDocument }> {
+  const { data: proj } = (await admin
+    .from("ai_builder_projects")
+    .select("name, category, source_prompt, description")
+    .eq("id", projectId)
+    .single()) as { data: { name: string; category: string | null; source_prompt: string | null; description: string | null } };
+
+  const prompt = proj.source_prompt || proj.description || `Projeto Nexora: ${proj.name}`;
+  
+  // Reutiliza a inteligência de auto-preenchimento para garantir consistência.
+  const { buildSiteMasterAnswers } = await import("./site-auto-master");
+  const answers = buildSiteMasterAnswers(prompt);
+  
+  // Ajusta nome e categoria se já conhecidos no projeto
+  if (proj.name) answers.name = proj.name;
+  if (proj.category) answers.systemType = proj.category;
+
+  const document = buildMasterDocumentFromAnswers(answers);
+  const res = await persistMasterDocument(admin, { projectId, userId, document });
+  
+  console.log(`[master-document] Auto-provisioned MD for project=${projectId} (version=${res.version})`);
+  return { id: res.id, version: res.version, document };
+}
+
 // B6.1 — Runtime Cache Invalidation Authority.
 // Toda persistência de MasterDocument (nova versão ou primeira gravação)
 // invalida imediatamente o Business Runtime cacheado do projeto. Nunca
@@ -435,9 +467,17 @@ export async function loadMasterDocument(
 export async function requireReadyMasterDocument(
   admin: AdminClient,
   projectId: string,
+  autoProvision?: { userId: string }
 ): Promise<{ id: string; version: number; document: MasterDocument }> {
   const row = await loadMasterDocument(admin, projectId);
-  if (!row) throw new Error("MASTER_DOCUMENT_MISSING");
+  
+  if (!row) {
+    if (autoProvision) {
+      return provisionDefaultMasterDocument(admin, projectId, autoProvision.userId);
+    }
+    throw new Error("MASTER_DOCUMENT_MISSING");
+  }
+
   if (row.status === "invalid") throw new Error("MASTER_DOCUMENT_INVALID");
   // Verifica integridade (checksum canônico)
   const check = computeChecksum(row.document);

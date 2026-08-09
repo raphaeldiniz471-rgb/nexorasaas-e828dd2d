@@ -74,14 +74,20 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { requireReadyMasterDocument, lockMasterDocument, unlockMasterDocument } = await import("./master-document.server");
       try {
-        const ready = await requireReadyMasterDocument(supabaseAdmin as never, data.projectId);
+        // [AUTO-RECOVERY] Se o MD estiver ausente, tenta provisionar um padrão a partir do prompt
+        // oficial já persistido no projeto, garantindo conformidade com o pipeline.
+        const ready = await requireReadyMasterDocument(supabaseAdmin as never, data.projectId, { userId: context.userId });
         masterDoc = ready.document;
         await lockMasterDocument(supabaseAdmin as never, data.projectId);
         releaseMasterDocumentLock = async () => {
           await unlockMasterDocument(supabaseAdmin as never, data.projectId, "ready");
         };
       } catch (e) {
-        console.error("[system-spec] MASTER_DOCUMENT_REQUIRED:", (e as Error).message);
+        console.error("[system-spec] MASTER_DOCUMENT_REQUIRED error:", (e as Error).message);
+        const msg = (e as Error).message;
+        if (msg.includes("MASTER_DOCUMENT_INVALID")) {
+          throw new Error(`MASTER_DOCUMENT_INVALID: O Documento Mestre do projeto possui erros estruturais que impedem a materialização.`);
+        }
         throw new Error(`MASTER_DOCUMENT_REQUIRED: Todo projeto deve possuir um Documento Mestre válido antes da materialização.`);
       }
     }

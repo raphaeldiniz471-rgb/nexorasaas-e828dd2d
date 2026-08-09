@@ -546,13 +546,13 @@ export function BuilderPage() {
         ? `\n\nReferências anexadas: ${attachments.map((file) => `${file.name} (${file.type || "arquivo"})`).join(", ")}. Considere esses materiais como contexto do projeto.`
         : "";
       const message = `${t}${attachmentContext}`;
-      const finalProjectId = projectId;
+      const finalProjectId = projectId!;
       console.log(`[niche-trace] ai-builder :: prompt="${message.slice(0, 120)}" category=${projectCategory ?? "-"} projectId=${finalProjectId}`);
       if (cinematic) setBuildStep(2);
       await pipelineRouter({
         prompt: message,
         projectId: finalProjectId,
-        category: projectCategory,
+        category: projectCategory!,
         runSystem: ({ projectId: pid, prompt, category }) =>
           genSystemFn({ data: { projectId: pid, prompt, category: category as "ecommerce" | "saas" | "dashboard" | "marketplace" | "internal" } }),
         runWeb: async ({ projectId: pid, prompt }) => {

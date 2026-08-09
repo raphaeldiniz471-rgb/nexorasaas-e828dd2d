@@ -669,12 +669,28 @@ export const createProject = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await supabaseAdmin
+    const { data: row, error } = await (supabaseAdmin as any)
       .from("ai_builder_projects")
-      .insert({ user_id: context.userId, name: data.name, category: data.category })
+      .insert({ 
+        user_id: context.userId, 
+        name: data.name, 
+        category: data.category,
+        source_prompt: context.userId ? `Projeto iniciado: ${data.name}` : null 
+      })
       .select("id,name,category")
       .single();
     if (error) throw new Error(error.message);
+
+    const projectId = (row as { id: string }).id;
+
+    // A6.1 — Master Document Auto-Provisioning Authority.
+    // Garante que todo projeto novo já nasça com um Master Document válido.
+    try {
+      const { provisionDefaultMasterDocument } = await import("./master-document.server");
+      await provisionDefaultMasterDocument(supabaseAdmin as never, projectId, context.userId);
+    } catch (e) {
+      console.warn("[master-document] falha no provisionamento automático inicial:", (e as Error).message);
+    }
 
     // C1.1 — Tenant Auto Provisioning: todo projeto nasce com organização
     // principal + membership do owner (idempotente).
@@ -682,7 +698,7 @@ export const createProject = createServerFn({ method: "POST" })
       const { provisionSaaSTenant } = await import("./saas-tenant-provisioning.server");
       await provisionSaaSTenant({
         supabase: supabaseAdmin as never,
-        projectId: (row as { id: string }).id,
+        projectId,
         ownerId: context.userId,
         projectName: (row as { name?: string }).name,
       });

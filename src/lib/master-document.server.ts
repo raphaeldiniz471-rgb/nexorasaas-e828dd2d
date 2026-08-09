@@ -330,10 +330,13 @@ export function computeChecksum(doc: MasterDocument): string {
 type AdminClient = {
   from: (t: string) => {
     select: (cols?: string) => {
-      eq: (c: string, v: unknown) => { maybeSingle: () => Promise<{ data: unknown; error: unknown }> };
+      eq: (c: string, v: unknown) => { 
+        maybeSingle: () => Promise<{ data: any; error: any }>;
+        single: () => Promise<{ data: any; error: any }>;
+      };
     };
-    insert: (row: unknown) => Promise<{ error: unknown }>;
-    update: (row: unknown) => { eq: (c: string, v: unknown) => Promise<{ error: unknown }> };
+    insert: (row: unknown) => Promise<{ error: any }> | { select: () => { single: () => Promise<{ data: any; error: any }> } };
+    update: (row: unknown) => { eq: (c: string, v: unknown) => Promise<{ error: any }> };
   };
 };
 

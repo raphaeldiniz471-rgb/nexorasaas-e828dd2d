@@ -344,6 +344,8 @@ export async function persistMasterDocument(
   admin: AdminClient,
   input: { projectId: string; userId: string; document: MasterDocument },
 ): Promise<{ id: string; version: number; audit: AuditReport; checksum: string }> {
+  // S10 — B6.1 Authority: Anexa metadados de versão diretamente no objeto do documento
+  // para garantir que a versão viaje com a Spec no pipeline (unidirecional).
   const audit = auditMasterDocument(input.document);
   const checksum = computeChecksum(input.document);
   const status = audit.valid ? "draft" : "invalid";
@@ -359,6 +361,9 @@ export async function persistMasterDocument(
       throw new Error("MASTER_LOCKED");
     }
     const nextVersion = (existing.data.version ?? 1) + 1;
+    (input.document as any).version = nextVersion; // S10: Injeção de versão no artefato
+    (input.document as any).checksum = checksum;
+
     const { error } = await admin
       .from("project_master_documents")
       .update({
@@ -385,6 +390,9 @@ export async function persistMasterDocument(
 
 
   // insert
+  (input.document as any).version = 1;
+  (input.document as any).checksum = checksum;
+
   const insertRes = (await (admin as unknown as {
     from: (t: string) => { insert: (row: unknown) => { select: () => { single: () => Promise<{ data: { id: string } | null; error: unknown }> } } };
   }).from("project_master_documents").insert({

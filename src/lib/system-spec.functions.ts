@@ -97,9 +97,19 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       const enrichedPrompt = `CATEGORIA OBRIGATÓRIA: ${data.category}\n\n${data.prompt}`;
       const spec = await generateSystemSpec(enrichedPrompt, context.userId, data.category);
 
+      // S7.1 — Versionamento Determinístico e Sincronização.
+      // Incrementa a versão da Spec no registry oficial sempre que uma nova
+      // SystemSpec é gerada. Isso força a invalidação de qualquer Runtime
+      // antigo (V1) e exige a regeneração (V2) para passar no Quality Gate.
+      const specVersion = incrementSystemSpecVersion(data.projectId);
+      (spec as any).version = specVersion;
+      (spec as any).spec_version = specVersion;
+
       // Anexa o Documento Mestre ao spec para consumo dos cérebros downstream.
       if (masterDoc) {
         (spec as unknown as Record<string, unknown>).masterDocument = masterDoc;
+        // Vincula a versão do MD à versão da Spec para auditoria forense.
+        (spec as any).masterDocumentVersion = (masterDoc as any).version || 1;
       }
 
       // ── QUALITY GATE OBRIGATÓRIO (auditProject + auditProjectRules +

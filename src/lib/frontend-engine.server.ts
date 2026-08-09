@@ -320,17 +320,9 @@ function screensForModule(mod: FeatureModule, arch: ProjectArchitecture): Fronte
   if (auditRoles.length && (mod.logs.some((l) => /auditor|audit|complian|log/i.test(l)) || declares(/auditor/i))) {
     screens.push({ kind: "audit", route: `${base}/auditoria`, title: `Auditoria de ${label}`, origin: mod.name, component: "AuditLogTable", visibleTo: auditRoles, capabilities: ["export-csv"], trace });
   }
-  // HARDENING (P0.3) — Rotas obrigatórias de monitoramento e suporte (Sincronização Atômica)
-  if (mod.id === "dashboard") {
-    screens.push({ kind: "detail", route: "/dashboard/$id", title: "Monitoramento de Dashboard", origin: "dashboard", component: "DashboardMonitor", visibleTo, capabilities: ["refresh", "export"], trace });
-    screens.push({ kind: "audit", route: "/dashboard/auditoria", title: "Auditoria de Dashboard", origin: "dashboard", component: "AuditLogTable", visibleTo: auditRoles, capabilities: ["export-csv"], trace });
-  }
-
-  if (mod.id === "crm" || mod.id === "clientes" || mod.id === "crm_clients") {
-    screens.push({ kind: "create", route: "/crm/novo", title: "Novo Cliente", origin: mod.name, component: "SmartForm", visibleTo, capabilities: ["validation", "autosave"], trace });
-    screens.push({ kind: "edit", route: "/crm/$id/editar", title: "Editar Cliente", origin: mod.name, component: "SmartForm", visibleTo, capabilities: ["validation", "autosave", "diff"], trace });
-    screens.push({ kind: "audit", route: "/crm/auditoria", title: "Auditoria de Clientes", origin: mod.name, component: "AuditLogTable", visibleTo: auditRoles, capabilities: ["export-csv"], trace });
-  }
+  // ISOLAMENTO POR PROJETO — nenhuma rota da plataforma Nexora é injetada aqui.
+  // Toda tela acima nasce das permissões/logs/rotas declaradas pelo módulo do
+  // Documento Mestre do projeto atual. Não adicionar rotas fixas (dashboard/crm/etc.).
   return screens;
 }
 

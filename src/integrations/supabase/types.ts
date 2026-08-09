@@ -6731,6 +6731,393 @@ export type Database = {
           },
         ]
       }
+      orbita_audit_logs: {
+        Row: {
+          action: string
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          id: string
+          metadata: Json | null
+          organization_id: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          metadata?: Json | null
+          organization_id: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          metadata?: Json | null
+          organization_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orbita_audit_logs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "orbita_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orbita_clients: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          is_lead: boolean | null
+          name: string
+          organization_id: string
+          phone: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_lead?: boolean | null
+          name: string
+          organization_id: string
+          phone?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_lead?: boolean | null
+          name?: string
+          organization_id?: string
+          phone?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orbita_clients_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "orbita_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orbita_members: {
+        Row: {
+          created_at: string
+          id: string
+          organization_id: string
+          role: Database["public"]["Enums"]["orbita_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_id: string
+          role?: Database["public"]["Enums"]["orbita_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["orbita_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orbita_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "orbita_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orbita_opportunities: {
+        Row: {
+          assigned_to: string | null
+          client_id: string
+          closed_at: string | null
+          created_at: string
+          id: string
+          organization_id: string
+          probability: number | null
+          stage: string
+          title: string
+          value: number | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          client_id: string
+          closed_at?: string | null
+          created_at?: string
+          id?: string
+          organization_id: string
+          probability?: number | null
+          stage: string
+          title: string
+          value?: number | null
+        }
+        Update: {
+          assigned_to?: string | null
+          client_id?: string
+          closed_at?: string | null
+          created_at?: string
+          id?: string
+          organization_id?: string
+          probability?: number | null
+          stage?: string
+          title?: string
+          value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orbita_opportunities_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "orbita_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orbita_opportunities_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "orbita_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orbita_organizations: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          slug: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          slug?: string
+        }
+        Relationships: []
+      }
+      orbita_projects: {
+        Row: {
+          budget: number | null
+          client_id: string | null
+          created_at: string
+          deadline: string | null
+          description: string | null
+          id: string
+          name: string
+          organization_id: string
+          status: Database["public"]["Enums"]["orbita_status"] | null
+        }
+        Insert: {
+          budget?: number | null
+          client_id?: string | null
+          created_at?: string
+          deadline?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          status?: Database["public"]["Enums"]["orbita_status"] | null
+        }
+        Update: {
+          budget?: number | null
+          client_id?: string | null
+          created_at?: string
+          deadline?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          status?: Database["public"]["Enums"]["orbita_status"] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orbita_projects_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "orbita_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orbita_projects_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "orbita_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orbita_tasks: {
+        Row: {
+          assigned_to: string | null
+          completed_at: string | null
+          created_at: string
+          id: string
+          organization_id: string
+          priority: string | null
+          project_id: string
+          status: Database["public"]["Enums"]["orbita_task_status"] | null
+          title: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          organization_id: string
+          priority?: string | null
+          project_id: string
+          status?: Database["public"]["Enums"]["orbita_task_status"] | null
+          title: string
+        }
+        Update: {
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          organization_id?: string
+          priority?: string | null
+          project_id?: string
+          status?: Database["public"]["Enums"]["orbita_task_status"] | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orbita_tasks_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "orbita_organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orbita_tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "orbita_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orbita_tickets: {
+        Row: {
+          assigned_to: string | null
+          client_id: string | null
+          created_at: string
+          id: string
+          organization_id: string
+          priority: string | null
+          status: Database["public"]["Enums"]["orbita_ticket_status"] | null
+          subject: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          organization_id: string
+          priority?: string | null
+          status?: Database["public"]["Enums"]["orbita_ticket_status"] | null
+          subject: string
+        }
+        Update: {
+          assigned_to?: string | null
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          organization_id?: string
+          priority?: string | null
+          status?: Database["public"]["Enums"]["orbita_ticket_status"] | null
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orbita_tickets_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "orbita_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orbita_tickets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "orbita_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orbita_transactions: {
+        Row: {
+          amount: number
+          category: string | null
+          created_at: string
+          date: string
+          description: string | null
+          id: string
+          organization_id: string
+          project_id: string | null
+          type: string | null
+        }
+        Insert: {
+          amount: number
+          category?: string | null
+          created_at?: string
+          date?: string
+          description?: string | null
+          id?: string
+          organization_id: string
+          project_id?: string | null
+          type?: string | null
+        }
+        Update: {
+          amount?: number
+          category?: string | null
+          created_at?: string
+          date?: string
+          description?: string | null
+          id?: string
+          organization_id?: string
+          project_id?: string | null
+          type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orbita_transactions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "orbita_organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orbita_transactions_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "orbita_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_members: {
         Row: {
           created_at: string
@@ -10082,6 +10469,15 @@ export type Database = {
         | "aguardando_cliente"
         | "concluido"
         | "cancelado"
+      orbita_role: "owner" | "admin" | "manager" | "sales" | "member"
+      orbita_status: "active" | "inactive" | "archived" | "deleted"
+      orbita_task_status: "backlog" | "todo" | "in_progress" | "review" | "done"
+      orbita_ticket_status:
+        | "open"
+        | "in_progress"
+        | "waiting"
+        | "resolved"
+        | "closed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -10224,6 +10620,16 @@ export const Constants = {
         "aguardando_cliente",
         "concluido",
         "cancelado",
+      ],
+      orbita_role: ["owner", "admin", "manager", "sales", "member"],
+      orbita_status: ["active", "inactive", "archived", "deleted"],
+      orbita_task_status: ["backlog", "todo", "in_progress", "review", "done"],
+      orbita_ticket_status: [
+        "open",
+        "in_progress",
+        "waiting",
+        "resolved",
+        "closed",
       ],
     },
   },

@@ -206,8 +206,11 @@ function applyNavigationFromManifest(
     const slugKey = norm(sc.route);
     if (!slugKey || bySlug.has(slugKey)) continue;
     const originNorm = (sc.origin || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    
+    // Soberania do MD: a entidade deve ser validada contra o spec original.
     const entity = (originNorm && entities.find((e) => e.toLowerCase().replace(/[^a-z0-9]+/g, "").includes(originNorm)))
       ?? entities[0];
+
     const synth: BlueprintPage = {
       slug: slugKey,
       title: sc.title,

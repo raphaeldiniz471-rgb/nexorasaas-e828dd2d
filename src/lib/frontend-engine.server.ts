@@ -322,7 +322,7 @@ export function screensForModule(mod: FeatureModule, arch: ProjectArchitecture):
   }
   // ISOLAMENTO POR PROJETO — nenhuma rota da plataforma Nexora é injetada aqui.
   // Toda tela acima nasce das permissões/logs/rotas declaradas pelo módulo do
-  // Documento Mestre do projeto atual. Não adicionar rotas fixas (dashboard/crm/etc.).
+  // Documento Mestre do projeto atual. Nenhuma rota fixa (dashboard/crm) é permitida.
   return screens;
 }
 

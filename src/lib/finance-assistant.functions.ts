@@ -64,16 +64,15 @@ export const analyzeFinanceFile = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
-    // 1. Verificar limite via Time Awareness Layer
-    const consumption = await consumeResource({ data: { resourceKey: "finance_ai", amount: 1 } });
-    if (!consumption.ok) throw new Error("LIMIT_REACHED");
-
-
-
-    // 2. Parsear e analisar o arquivo real
+    // 1. Parsear o arquivo real ANTES de consumir a cota (falha de parse não deve gastar limite)
     const { parseStatement, analyzeTransactions } = await import("@/lib/finance-parser.server");
     const txs = parseStatement(data.content);
     if (txs.length === 0) throw new Error("NO_TRANSACTIONS");
+
+    // 2. Consumir limite via Time Awareness Layer somente após parse válido
+    const consumption = await consumeResource({ data: { resourceKey: "finance_ai", amount: 1 } });
+    if (!consumption.ok) throw new Error("LIMIT_REACHED");
+
     const analyzed = analyzeTransactions(txs);
     const { period, ...result } = analyzed;
 

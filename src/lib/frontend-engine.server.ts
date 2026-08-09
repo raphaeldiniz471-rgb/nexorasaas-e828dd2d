@@ -370,7 +370,7 @@ function buildNavigation(
     topbar: {
       search: true,
       quickActions: features.modules.slice(0, 4).map((m) => `Novo ${m.name}`),
-      profileMenu: ["Perfil", "Preferências", "Sair"],
+      profileMenu: ["Perfil", "Configurações", "Sair"],
     },
     breadcrumb: true,
     contextual,

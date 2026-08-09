@@ -209,7 +209,7 @@ export const analyzePublishedSite = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ slug: z.string() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: site, error } = await supabase.from("published_sites").select("*").eq("slug", data.slug).maybeSingle();
+    const { data: site, error } = await supabase.from("published_sites").select("id,slug,spec,project_id,created_at,updated_at").eq("slug", data.slug).maybeSingle();
     if (error || !site) throw new Error("Página não encontrada");
 
     const userId = (context as any).userId ?? null;

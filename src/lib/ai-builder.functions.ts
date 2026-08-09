@@ -669,13 +669,13 @@ export const createProject = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await supabaseAdmin
+    const { data: row, error } = await (supabaseAdmin as any)
       .from("ai_builder_projects")
       .insert({ 
         user_id: context.userId, 
         name: data.name, 
         category: data.category,
-        source_prompt: context.userId ? `Projeto iniciado: ${data.name}` : (null as any) 
+        source_prompt: context.userId ? `Projeto iniciado: ${data.name}` : null 
       })
       .select("id,name,category")
       .single();

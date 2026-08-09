@@ -152,7 +152,7 @@ function Landing() {
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 lg:grid-cols-[1fr_1.1fr] lg:py-24">
           <div className="animate-float-up">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-              {t("dashboard.title")} — Sistema Global de Idioma + Tema
+              Plataforma all-in-one para negócios digitais
             </p>
             <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
               Construa um SaaS completo a partir de{" "}

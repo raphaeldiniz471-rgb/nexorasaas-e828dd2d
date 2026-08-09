@@ -932,6 +932,22 @@ function landingFromIntent(
     !["gallery", "galeria", "image-gallery", "photo-gallery", "media-gallery", "masonry-gallery", "image-grid", "photo-grid"].includes(((s as { kind: string }).kind || "").toLowerCase())
   );
 
+  // RITMO DE COMPOSIÇÃO: nunca duas seções adjacentes com imagem (evita
+  // aparência de galeria/print). A seção posterior perde a imagem e passa a
+  // se apoiar em componentes reais de UI.
+  let prevHadImage = false;
+  for (const s of filteredSections) {
+    const p = (s as unknown as { props?: Record<string, unknown> }).props;
+    const hasImg = typeof p?.image === "string" && (p.image as string).length > 0;
+    if (hasImg && prevHadImage && p) {
+      delete p.image;
+      p.uiPreview = true;
+      prevHadImage = false;
+      continue;
+    }
+    prevHadImage = hasImg;
+  }
+
   return filteredSections.map(withArch);
 }
 

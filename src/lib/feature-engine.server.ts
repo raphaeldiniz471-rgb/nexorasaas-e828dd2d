@@ -161,7 +161,9 @@ function buildBackend(moduleName: string): FeatureModule["backend"] {
       `delete${s.replace(/-/g, "_")}`,
     ],
     validation: [`z.object({ id: z.string().uuid().optional(), payload: z.record(z.unknown()) })`],
-    middleware: ["requireSupabaseAuth", "rateLimitPerUser"],
+    // Leituras de lista/dashboard são cacheadas por tenant (invalidada em
+    // create/update/delete do próprio módulo) — estratégia de cache real.
+    middleware: ["requireSupabaseAuth", "rateLimitPerUser", `cacheReadQueries:list${s.replace(/-/g, "_")}:tenant:60s`],
   };
 }
 

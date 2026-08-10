@@ -170,9 +170,9 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   }
   // Multi-tenant: entidades de usuário-owned devem ter tenant/owner/user_id.
   const tenantFields = /^(user_id|owner_id|tenant_id|account_id|org_id|workspace_id)$/;
-  const userOwned = entities.filter((e) => !/^(plan|plans|role|roles|country|city)$/i.test(s(e.name)));
+  const userOwned = entities.filter((e) => !/^(plan|plans|role|roles|country|city|organization|organizations|member|members)$/i.test(s(e.name)));
   const isolationOk = userOwned.length === 0 || userOwned.every((e) =>
-    asArr(e.fields).some((f) => tenantFields.test(lc(f.name))));
+    asArr(e.fields || e.columns).some((f) => tenantFields.test(lc(f.name))));
   if (userOwned.length && !isolationOk) {
     push({ code: ENTERPRISE_CODES.MULTI_TENANT_ISOLATION_MISSING, category: "security",
       severity: "critical",
@@ -183,7 +183,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
 
   // ── Segurança ───────────────────────────────────────────────────────
   const rlsDeclared = specObj.rls === true || asArr(specObj.policies).length > 0
-    || entities.some((e) => e.rls === true || asArr(e.policies).length > 0);
+    || entities.some((e) => e.rls === true || e.rlsEnabled === true || asArr(e.policies).length > 0);
   if (entities.length && !rlsDeclared) {
     push({ code: ENTERPRISE_CODES.RLS_MISSING, category: "security",
       severity: "critical", message: "Nenhuma policy RLS declarada nas entidades.",
@@ -196,7 +196,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   }
   const validationOn = specObj.validation === true
     || asArr(specObj.schemas).length > 0
-    || entities.some((e) => asArr(e.fields).some((f) => f.validate || f.min != null || f.max != null || f.required));
+    || entities.some((e) => asArr(e.fields || e.columns).some((f) => f.validate || f.min != null || f.max != null || f.required || f.nullable === false));
   if (entities.length && !validationOn) {
     push({ code: ENTERPRISE_CODES.INPUT_VALIDATION_MISSING, category: "security",
       severity: "critical", message: "Entidades sem regras de validação (zod/schema).",

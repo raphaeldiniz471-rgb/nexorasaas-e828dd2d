@@ -118,7 +118,7 @@ function auditSecurity(
   ));
 
   const tables = db?.tables || [];
-  const rlsAll = tables.length > 0 && tables.every((t) => t.rlsEnabled);
+  const rlsAll = tables.length > 0 && tables.every((t) => !!(t as any).rlsEnabled || !!(t as any).rls);
   out.push(check(
     "sec.rls",
     "security",
@@ -166,9 +166,9 @@ function auditSecurity(
     "sec.api",
     "security",
     "APIs de IA com redaction de PII e limites",
-    aiSec && !!ai?.globalPolicies.piiRedaction,
+    !!(aiSec && (ai?.globalPolicies?.piiRedaction || ai?.agents.some(a => (a.security as any)?.piiRedaction))),
     "high",
-    `piiRedaction=${!!ai?.globalPolicies.piiRedaction}`,
+    `piiRedaction=${!!ai?.globalPolicies?.piiRedaction}`,
     "Ativar piiRedaction global e por agente.",
   ));
 

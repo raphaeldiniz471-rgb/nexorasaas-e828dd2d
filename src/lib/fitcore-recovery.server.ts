@@ -30,13 +30,31 @@ export async function recoverFitcoreProject() {
     // 3. Gerar e Persistir Sistema (Pipeline Atômico)
     console.log("[RECOVERY] 3. Executando Pipeline Atômico...");
     // Simulamos a chamada que o usuário faria no builder
-    await generateAndPersistSystem({
-      data: {
-        projectId,
-        prompt: "SaaS completo de gestão de academias profissional",
-        category: "saas"
-      }
-    });
+    const { generateSystemSpec } = await import("./system-spec.server");
+    const spec = await generateSystemSpec("SaaS completo de gestão de academias profissional", userId, "saas");
+
+    const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
+    await invalidateBusinessRuntimeCache(projectId, projectId);
+
+    const { data: specRow, error: specErr } = await supabaseAdmin
+      .from("system_specs")
+      .insert({
+        project_id: projectId,
+        user_id: userId,
+        system_type: "saas",
+        intention: "SaaS completo de gestão de academias profissional" as any,
+        manifest: spec as any,
+        version: 1,
+      })
+      .select()
+      .single();
+    if (specErr) throw specErr;
+
+    const { materializeProjectPages } = await import("./materialize-project.server");
+    await materializeProjectPages(supabaseAdmin as any, projectId, userId);
+
+    const { enforceProjectQualityGate } = await import("./project-quality-gate.server");
+    await enforceProjectQualityGate("SaaS completo de gestão de academias profissional", spec, "saas", undefined, projectId);
 
     console.log("[RECOVERY] 4. Verificando persistência pós-pipeline...");
     const { data: spec } = await supabaseAdmin.from("system_specs").select("id").eq("project_id", projectId).maybeSingle();

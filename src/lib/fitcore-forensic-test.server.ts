@@ -8,7 +8,7 @@ export async function runFitcoreForensicTest() {
   console.log("--- INICIANDO TESTE FORENSE FITCORE (NÍVEL 5) ---");
   
   const prompt = "FITCORE: Plataforma SaaS de gestão para academias. Módulos: alunos, professores, treinos, pagamentos, agenda, suporte.";
-  const userId = "";
+  const userId = "676be207-a3ee-4205-8ba5-f1f93474b40c";
   
   if (!userId) throw new Error("USER_ID não encontrado no sistema");
 

@@ -3,11 +3,11 @@ import { runFunctionalAudit20SaaS } from "./functional-audit-agent.server";
 async function main() {
   console.log("Iniciando Agente de Auditoria Funcional...");
   try {
-    const report = await runFunctionalAudit20SaaS({ 
+    const report = await (runFunctionalAudit20SaaS as any).handler({ 
       data: { 
         userId: "1faebf1b-f7f7-446f-a843-a1cee48e40f2" 
       } 
-    } as any);
+    });
     
     console.log("\n====================================================");
     console.log("📊 RELATÓRIO FINAL: NEXORA FUNCTIONAL SAAS CERTIFICATION");

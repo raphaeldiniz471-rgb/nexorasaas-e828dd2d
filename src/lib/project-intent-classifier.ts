@@ -87,7 +87,11 @@ export function requiresDiscoveryInterview(prompt: string): boolean {
   // UNIFICAÇÃO: Todos os projetos agora passam pelo mesmo pipeline técnico.
   // requiresDiscoveryInterview apenas decide se mostra o Wizard visual (UI) 
   // ou se preenche o Master Document automaticamente (background).
+  
+  // REGRA GLOBAL Nexora P5: Projetos SaaS SEMPRE exigem entrevista.
   const intent = classifyProjectIntent(prompt);
+  if (intent === "saas") return true;
+  
   if (!intent) return true;
   if (!NO_INTERVIEW_INTENTS.includes(intent)) return true;
   if (intent === "ecommerce" && COMPLEXITY_RX.test(prompt || "")) return true;

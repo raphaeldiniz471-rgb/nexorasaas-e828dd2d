@@ -441,6 +441,11 @@ export async function runSaasPipeline(
       : ["ATENÇÃO: Documento Mestre ausente — pipeline em MODO LEGADO (fallback para prompt)."],
   });
 
+  // REGRA Nexora P5: Bloqueio hard de materialização de SaaS sem Master Document Válido/Completo
+  if (!md && isSaasPrompt(prompt)) {
+    throw new Error("PIPELINE_BLOCKED: Nenhum SaaS pode iniciar a materialização sem um Master Document válido gerado via Interview Engine.");
+  }
+
   // OTIMIZAÇÃO P0 — PARALELIZAÇÃO DE ENGINES INDEPENDENTES
   let architecture: ProjectArchitecture | null = null;
   let featureEngine: FeatureEngineOutput | null = null;

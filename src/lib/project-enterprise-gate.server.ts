@@ -176,7 +176,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   
   const isolationOk = userOwned.length === 0 || userOwned.every((e) => {
     const cols = asArr(e.fields || e.columns);
-    return cols.some((f) => tenantFields.test(lc(f.name)));
+    return cols.some((f) => tenantFields.test(lc(f.name || f)));
   });
 
   if (userOwned.length && !isolationOk) {

@@ -28,8 +28,9 @@ export async function recoverFitcoreProject() {
 
     // 3. Gerar Spec e Registrar Versão (Consistência de Runtime)
     console.log("[RECOVERY] 3. Gerando Spec e Sincronizando Versão...");
+    const enrichedPrompt = "SaaS completo de gestão de academias profissional com Landing Page, Login, Cadastro e Dashboard do Aluno";
     const { generateSystemSpec } = await import("./system-spec.server");
-    const spec = await generateSystemSpec("SaaS completo de gestão de academias profissional", userId, "saas");
+    const spec = await generateSystemSpec(enrichedPrompt, userId, "saas");
 
     const { incrementSystemSpecVersion, setRuntimeSpecVersion } = await import("./system-spec-version-registry.server");
     
@@ -68,7 +69,7 @@ export async function recoverFitcoreProject() {
     // 5. Quality Gate e Publicação (Atomic Delivery via Pipeline logic)
     console.log("[RECOVERY] 5. Quality Gate e Publicação...");
     const { enforceProjectQualityGate } = await import("./project-quality-gate.server");
-    await enforceProjectQualityGate("SaaS completo de gestão de academias profissional", spec, "saas", undefined, projectId);
+    await enforceProjectQualityGate(enrichedPrompt, spec, "saas", undefined, projectId);
 
     const { data: siteExists } = await supabaseAdmin.from("published_sites").select("slug").eq("project_id", projectId).maybeSingle();
     

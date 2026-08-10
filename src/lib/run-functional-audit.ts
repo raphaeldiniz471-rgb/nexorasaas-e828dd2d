@@ -1,12 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
-import { runSaasHealthCheck } from "./lib/saas-health-check.server";
-import { runFunctionalGate } from "./lib/project-functional-gate.server";
-import { loadBusinessRuntime } from "./lib/business-runtime-factory.server";
-import { resolveSaasAccess } from "./lib/saas-access.server";
+import { runSaasHealthCheck } from "./saas-health-check.server";
+import { runFunctionalGate } from "./project-functional-gate.server";
+import { loadBusinessRuntime } from "./business-runtime-factory.server";
+import { resolveSaasAccess } from "./saas-access.server";
 
 // Simular admin localmente para o script bun
 const supabaseUrl = process.env.VITE_SUPABASE_URL || '';
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''; // Deve estar no env do sandbox
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''; 
 
 const supabaseAdmin = createClient(supabaseUrl, supabaseKey, {
   auth: { persistSession: false }

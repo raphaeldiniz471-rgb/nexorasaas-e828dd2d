@@ -8,7 +8,7 @@ export async function runFitcoreForensicTest() {
   console.log("--- INICIANDO TESTE FORENSE FITCORE (NÍVEL 5) ---");
   
   const prompt = "FITCORE: Plataforma SaaS de gestão para academias. Módulos: alunos, professores, treinos, pagamentos, agenda, suporte.";
-  const userId = "676be207-a3ee-4205-8ba5-f1f93474b40c";
+  const userId = "";
   
   if (!userId) throw new Error("USER_ID não encontrado no sistema");
 
@@ -29,11 +29,10 @@ export async function runFitcoreForensicTest() {
   }
   
   const projectId = project.id;
-  const tenantId = '00000000-0000-0000-0000-000000000000'; // UUID fixo para teste de isolamento básico
   console.log(`[PROJECT] ID: ${projectId} | USER: ${userId}`);
 
-  // 2. MD
-  await provisionDefaultMasterDocument(projectId, prompt);
+  // 2. MD - Agora passando os 3 argumentos corretos
+  await provisionDefaultMasterDocument(supabaseAdmin as any, projectId, userId);
   console.log("MASTER_DOCUMENT = PASS");
 
   // 3. Pipeline V1
@@ -46,7 +45,7 @@ export async function runFitcoreForensicTest() {
 
   // 5. Invalidação e Evolução V2
   console.log("--- TESTE DE EVOLUÇÃO ---");
-  await invalidateBusinessRuntimeCache(projectId, projectId); // Usando projectId como tenantId para isolamento real
+  await invalidateBusinessRuntimeCache(projectId, projectId);
   const promptV2 = prompt + " Adicionar programa de fidelidade.";
   const outcomeV2 = await SaasPipeline.runSaasPipeline(promptV2, { projectId });
   console.log("SYSTEM_SPEC V2 = PASS | Status:", outcomeV2.status);

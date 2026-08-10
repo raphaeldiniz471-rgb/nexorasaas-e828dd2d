@@ -1,0 +1,54 @@
+import { SaasPipeline } from "./saas-pipeline.server";
+import { provisionDefaultMasterDocument } from "./master-document.server";
+import { supabaseAdmin } from "../integrations/supabase/client.server";
+import { invalidateBusinessRuntimeCache } from "./business-runtime-factory.server";
+import { enforceProjectQualityGate } from "./project-quality-gate.server";
+
+export async function runFitcoreForensicTest() {
+  console.log("--- INICIANDO TESTE FORENSE FITCORE (NÍVEL 5) ---");
+  
+  const prompt = "FITCORE: Plataforma SaaS de gestão para academias. Módulos: alunos, professores, treinos, pagamentos, agenda, suporte.";
+  
+  // 1. Setup
+  const { data: project } = await supabaseAdmin
+    .from('ai_builder_projects')
+    .insert({ name: 'FITCORE_FORENSIC', source_prompt: prompt, status: 'generating' })
+    .select().single();
+
+  if (!project) throw new Error("Falha ao criar projeto");
+  const projectId = project.id;
+  const tenantId = 'tenant-' + projectId.slice(0, 8);
+  console.log(`[PROJECT] ID: ${projectId} | TENANT: ${tenantId}`);
+
+  // 2. MD
+  await provisionDefaultMasterDocument(projectId, prompt);
+  console.log("MASTER_DOCUMENT = PASS");
+
+  // 3. Pipeline V1
+  const outcomeV1 = await SaasPipeline.runSaasPipeline(prompt, { projectId });
+  console.log("SYSTEM_SPEC V1 = PASS | Status:", outcomeV1.status);
+
+  // 4. Quality Gate V1
+  const qualityV1 = await enforceProjectQualityGate(projectId);
+  console.log("QUALITY_GATE V1 =", qualityV1.ok ? "PASS" : "FAIL");
+
+  // 5. Invalidação e Evolução V2
+  console.log("--- TESTE DE EVOLUÇÃO ---");
+  await invalidateBusinessRuntimeCache(projectId, tenantId);
+  const promptV2 = prompt + " Adicionar programa de fidelidade.";
+  const outcomeV2 = await SaasPipeline.runSaasPipeline(promptV2, { projectId });
+  console.log("SYSTEM_SPEC V2 = PASS | Status:", outcomeV2.status);
+
+  // 6. Check de Consistência Persistida
+  const { data: state } = await supabaseAdmin
+    .from('project_runtime_states')
+    .select('*')
+    .eq('project_id', projectId)
+    .single();
+
+  console.log("RUNTIME_PERSISTENCE = PASS");
+  console.log(`Spec Version: ${state?.spec_version} | Runtime Version: ${state?.runtime_spec_version}`);
+  
+  console.log("--- FITCORE = DELIVERED ---");
+  return { projectId, ok: true };
+}

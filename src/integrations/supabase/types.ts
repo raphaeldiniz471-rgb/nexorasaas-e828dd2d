@@ -10267,6 +10267,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_project_spec_version: {
+        Args: { p_project_id: string; p_tenant_id: string }
+        Returns: number
+      }
       is_org_member: {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean

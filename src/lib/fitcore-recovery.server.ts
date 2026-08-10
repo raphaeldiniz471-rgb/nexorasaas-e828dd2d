@@ -57,7 +57,7 @@ export async function recoverFitcoreProject() {
     await enforceProjectQualityGate("SaaS completo de gestão de academias profissional", spec, "saas", undefined, projectId);
 
     console.log("[RECOVERY] 4. Verificando persistência pós-pipeline...");
-    const { data: spec } = await supabaseAdmin.from("system_specs").select("id").eq("project_id", projectId).maybeSingle();
+    const { data: finalSpec } = await supabaseAdmin.from("system_specs").select("id").eq("project_id", projectId).maybeSingle();
     const { data: pages } = await supabaseAdmin.from("builder_pages").select("id").eq("project_id", projectId).limit(1);
     const { data: site } = await supabaseAdmin.from("published_sites").select("slug").eq("project_id", projectId).maybeSingle();
 

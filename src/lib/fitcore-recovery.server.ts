@@ -68,14 +68,14 @@ export async function recoverFitcoreProject() {
         landing: { enabled: true, pages: ["pricing"] }
     } as any;
     
-    // Mock FeatureEngineOutput para satisfazer o contrato do Database Engine
     const features = {
         modules: spec.modules.map(m => ({ name: m, objective: `Módulo ${m}`, entities: [m], features: ["CRUD"] } as any)),
-        coverage: 100,
+        coverage: { total: 5, withDatabase: 5, withApis: 5, withDashboard: 5, withAi: 0, layersPerModule: 13 },
         signature: "FITCORE_SIG"
     } as any;
     
-    const dbManifest = buildDatabaseManifest(md as MasterDocument, arch, features, undefined);
+    // null para BusinessRulesOutput satisfaz a assinatura opcional/nullable
+    const dbManifest = buildDatabaseManifest(md as MasterDocument, arch, features, null);
     await materializeProject({ projectId, organizationId: projectId, manifest: dbManifest, version: 1 });
 
     // 4. Runtime & Spec Registry
@@ -89,7 +89,7 @@ export async function recoverFitcoreProject() {
         project_id: projectId, user_id: userId, system_type: "saas", intention: spec.intention as any, manifest: spec as any, version: nextVer,
     });
     
-    await setRuntimeSpecVersion(projectId, nextVer, "FITCORE_RECOVERY_HASH_V4");
+    await setRuntimeSpecVersion(projectId, nextVer, "FITCORE_RECOVERY_HASH_V5");
 
     // 5. Frontend (Materialização de Páginas)
     await materializeProjectPages(supabaseAdmin as any, projectId, userId);

@@ -39,8 +39,8 @@ export const runUniversalForensicTest = createServerFn({ method: "POST" })
 
       if (pErr || !project) throw new Error(`Falha ao criar projeto: ${pErr?.message}`);
 
-      await provisionDefaultMasterDocument(supabaseAdmin as any, project.id, targetUserId);
-      await runSaasPipeline(project.id);
+      const md = await provisionDefaultMasterDocument(supabaseAdmin as any, project.id, targetUserId);
+      await runSaasPipeline(project.id, targetUserId);
       await materializeProjectPages(supabaseAdmin as any, project.id, targetUserId);
 
       const duration = (Date.now() - startTime) / 1000;

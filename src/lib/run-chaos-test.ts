@@ -1,9 +1,15 @@
-import { runChaosRecoveryForense } from "./chaos-recovery-agent.server.js";
+import { runChaosRecoveryForense } from "./chaos-recovery-agent.server";
 
 async function main() {
   console.log("Starting Chaos & Recovery Forensic Audit...");
   try {
-    const report = await (runChaosRecoveryForense as any).handler();
+    // Em Bun, acessamos o handler diretamente através do objeto da função
+    const handler = (runChaosRecoveryForense as any).handler;
+    if (typeof handler !== 'function') {
+      throw new Error("Handler not found on runChaosRecoveryForense. Ensure correct TanStack Start export.");
+    }
+
+    const report = await handler();
     console.log("\n--- CHAOS AUDIT REPORT ---");
     console.log(JSON.stringify(report, null, 2));
     

@@ -427,13 +427,15 @@ export async function provisionDefaultMasterDocument(
   projectId: string,
   userId: string,
 ): Promise<{ id: string; version: number; document: MasterDocument }> {
-  const { data: proj } = (await admin
+  const { data: row } = (await admin
     .from("ai_builder_projects")
     .select("name, category, source_prompt, description")
     .eq("id", projectId)
-    .single()) as { data: { name: string; category: string | null; source_prompt: string | null; description: string | null } };
+    .maybeSingle()) as { data: { name: string; category: string | null; source_prompt: string | null; description: string | null } | null };
 
+  const proj = row ?? { name: "Novo projeto", category: null, source_prompt: null, description: null };
   const prompt = proj.source_prompt || proj.description || proj.name || "Novo projeto";
+
   
   // Reutiliza a inteligência de auto-preenchimento para garantir consistência.
   const { buildSiteMasterAnswers } = await import("./site-auto-master.server");

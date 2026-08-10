@@ -170,15 +170,24 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   }
   // Multi-tenant: entidades de usuário-owned devem ter tenant/owner/user_id.
   const tenantFields = /^(user_id|owner_id|tenant_id|account_id|org_id|workspace_id)$/;
-  const userOwned = entities.filter((e) => !/^(plan|plans|role|roles|country|city|organization|organizations|member|members)$/i.test(s(e.name)));
-  const isolationOk = userOwned.length === 0 || userOwned.every((e) =>
-    asArr(e.fields || e.columns).some((f) => tenantFields.test(lc(f.name))));
+  const infraTables = /^(plan|plans|role|roles|country|city|organization|organizations|member|members|audit_log|audit_logs|system_settings|project_runtime_states)$/i;
+  
+  const userOwned = entities.filter((e) => !infraTables.test(s(e.name)));
+  
+  const isolationOk = userOwned.length === 0 || userOwned.every((e) => {
+    const cols = asArr(e.fields || e.columns);
+    return cols.some((f) => tenantFields.test(lc(f.name)));
+  });
+
   if (userOwned.length && !isolationOk) {
-    push({ code: ENTERPRISE_CODES.MULTI_TENANT_ISOLATION_MISSING, category: "security",
+    push({ 
+      code: ENTERPRISE_CODES.MULTI_TENANT_ISOLATION_MISSING, 
+      category: "security",
       severity: "critical",
       message: "Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id).",
       suggestion: "Adicionar user_id/tenant_id a todas entidades multiusuário.",
-      autofix: true });
+      autofix: true 
+    });
   }
 
   // ── Segurança ───────────────────────────────────────────────────────

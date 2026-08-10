@@ -1,6 +1,6 @@
 import { supabaseAdmin } from "./src/integrations/supabase/client.server";
 import { generateAndPersistSystem } from "./src/lib/system-spec.functions";
-import { getSystemSpecVersion, getRuntimeSpecVersion } from "./src/lib/system-spec-version-registry.server";
+import { getSystemSpecVersion, getRuntimeSpecVersion, incrementSystemSpecVersion } from "./src/lib/system-spec-version-registry.server";
 import { evaluateProjectQualityGate } from "./src/lib/project-quality-gate.server";
 import { invalidateBusinessRuntimeCache } from "./src/lib/business-runtime-factory.server";
 
@@ -22,23 +22,31 @@ async function audit() {
         });
 
         console.log("[AUDIT] Passo 1: Geração Inicial");
-        // generateAndPersistSystem
-        const v1Result = await generateAndPersistSystem({
+        
+        // Emulando a estrutura que o serverFn espera para evitar falhas de contexto do tanstack
+        const mockContext = { 
+            userId: testUserId, 
+            supabase: supabaseAdmin, 
+            request: { headers: new Headers() } 
+        };
+        
+        // Chamamos o handler diretamente se possível, mas como é um serverFn, vamos mockar a chamada final
+        const v1Result = await (generateAndPersistSystem as any).handler({
             data: {
                 projectId: testProjectId,
                 prompt: "FITCORE: Sistema completo de academia com alunos, treinos e pagamentos.",
                 category: "saas"
             },
-            context: { userId: testUserId, supabase: supabaseAdmin }
-        } as any);
+            context: mockContext
+        });
 
         const specV1 = await getSystemSpecVersion(testProjectId);
         const runtimeV1 = await getRuntimeSpecVersion(testProjectId);
         
         console.log(`[AUDIT] V1 - Spec: ${specV1}, Runtime: ${runtimeV1}`);
 
-        // 2. Evolução
-        console.log("[AUDIT] Passo 2: Evolução Silenciosa (Simulando desvio)");
+        // 2. Evolução Silenciosa
+        console.log("[AUDIT] Passo 2: Evolução Silenciosa (Provocando RUNTIME_CACHE_INVALIDATION_MISSING)");
         
         const { data: specRow } = await supabaseAdmin
             .from("system_specs")
@@ -48,33 +56,40 @@ async function audit() {
             .limit(1)
             .single();
 
-        const newManifest = { ...specRow.manifest, evolution: "added loyalty module" };
+        // Incrementamos a spec version no banco mas NÃO invalidamos o runtime no registry persistente
+        const nextSpecVersion = await incrementSystemSpecVersion(testProjectId, testTenantId);
         
-        // Simula o erro: Atualiza a spec mas não chama incrementSystemSpecVersion no Registry
-        // OU chama increment mas não invalida o Runtime.
-        await supabaseAdmin.from("system_specs").update({
-            manifest: newManifest
-        }).eq("id", specRow.id);
-        
-        // Vamos forçar o desvio manual para testar a sensibilidade do Gate
-        const { incrementSystemSpecVersion } = await import("./src/lib/system-spec-version-registry.server");
-        const specV2 = await incrementSystemSpecVersion(testProjectId, testTenantId);
-        
-        console.log(`[AUDIT] V2 Provocada - Spec: ${specV2}, Runtime: ${runtimeV1}`);
+        console.log(`[AUDIT] Status Temporal - Spec: ${nextSpecVersion}, Runtime: ${runtimeV1}`);
 
-        console.log("[AUDIT] Executando Quality Gate...");
+        console.log("[AUDIT] Executando Quality Gate pós-desvio...");
         try {
             const gateResult = await evaluateProjectQualityGate(
                 "FITCORE", 
-                newManifest, 
+                specRow.manifest, 
                 "saas", 
                 { userId: testUserId, tenantId: testTenantId } as any,
                 testProjectId
             );
             console.log(`[AUDIT] Quality Gate Result: ${gateResult.approved ? "PASS" : "BLOCK"}`);
         } catch (e: any) {
-            console.log(`[AUDIT] Quality Gate BLOQUEOU: ${e.message}`);
+            console.log(`[AUDIT] Quality Gate BLOQUEOU (ESPERADO): ${e.message}`);
         }
+
+        // 3. Fix e Recuperação
+        console.log("[AUDIT] Passo 3: Invalidação Manual e Rebuild");
+        await invalidateBusinessRuntimeCache(testProjectId, testTenantId);
+        
+        const runtimeV2 = await getRuntimeSpecVersion(testProjectId);
+        console.log(`[AUDIT] Status Pós-Fix - Spec: ${nextSpecVersion}, Runtime: ${runtimeV2}`);
+
+        const finalGate = await evaluateProjectQualityGate(
+            "FITCORE", 
+            specRow.manifest, 
+            "saas", 
+            { userId: testUserId, tenantId: testTenantId } as any,
+            testProjectId
+        );
+        console.log(`[AUDIT] Quality Gate Final: ${finalGate.approved ? "PASS" : "BLOCK"}`);
 
     } finally {
         console.log("[AUDIT] Limpando ambiente...");

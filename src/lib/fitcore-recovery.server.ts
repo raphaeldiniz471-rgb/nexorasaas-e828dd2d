@@ -31,9 +31,11 @@ export async function recoverFitcoreProject() {
     console.log("[RECOVERY] 3. Executando Pipeline Atômico...");
     // Simulamos a chamada que o usuário faria no builder
     await generateAndPersistSystem({
-      projectId,
-      prompt: "SaaS completo de gestão de academias profissional",
-      category: "saas"
+      data: {
+        projectId,
+        prompt: "SaaS completo de gestão de academias profissional",
+        category: "saas"
+      }
     });
 
     console.log("[RECOVERY] 4. Verificando persistência pós-pipeline...");

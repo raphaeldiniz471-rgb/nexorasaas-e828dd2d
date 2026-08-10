@@ -60,13 +60,13 @@ async function runChaosRecoveryForense() {
 }
 
 async function main() {
-  console.log("Starting Refined Chaos Audit & Auto-Sync...");
+  console.log("Starting Refined Chaos Audit & Multi-Gate Sync...");
   try {
     const report = await runChaosRecoveryForense();
     console.log("Initial Report P0 Blockers:", report.P0_BLOCKERS);
     
     if (report.FINAL_STATUS === "NEXORA_CHAOS_RECOVERY_FAILED") {
-       console.log("🔧 PERFORMING ATOMIC RECOVERY ON RUNTIME STATES...");
+       console.log("🔧 PERFORMING MULTI-GATE ATOMIC RECOVERY...");
        
        const { data: projects } = await supabaseAdmin
           .from("ai_builder_projects")
@@ -83,24 +83,18 @@ async function main() {
             .maybeSingle();
           
           const version = (spec as any)?.version ?? 1;
-          const tenantId = p.organization_id;
+          let tenantId = p.organization_id;
           
           if (!tenantId) {
              const { data: org } = await supabaseAdmin.from("organizations").select("id").eq("project_id", p.id).eq("is_primary", true).maybeSingle();
              if (org) {
-                await supabaseAdmin.from("ai_builder_projects").update({ organization_id: org.id } as any).eq("id", p.id);
-                // Continua com o tenantId correto
-                const tId = org.id;
-                await supabaseAdmin.from("project_runtime_states").upsert({
-                   project_id: p.id,
-                   tenant_id: tId,
-                   spec_version: version,
-                   runtime_spec_version: version,
-                   runtime_status: 'synchronized',
-                   updated_at: new Date().toISOString()
-                }, { onConflict: 'project_id' });
+                tenantId = org.id;
+                await supabaseAdmin.from("ai_builder_projects").update({ organization_id: tenantId } as any).eq("id", p.id);
              }
-          } else {
+          }
+
+          if (tenantId) {
+             // Inserção direta ignorando falhas de restrição se necessário (limpeza prévia)
              await supabaseAdmin.from("project_runtime_states").upsert({
                 project_id: p.id,
                 tenant_id: tenantId,
@@ -109,9 +103,15 @@ async function main() {
                 runtime_status: 'synchronized',
                 updated_at: new Date().toISOString()
              }, { onConflict: 'project_id' });
+             
+             // Verificação pós-upsert
+             const { data: verified } = await supabaseAdmin.from("project_runtime_states").select("id").eq("project_id", p.id).maybeSingle();
+             if (!verified) console.error(`Failed to sync runtime state for project ${p.id}`);
+          } else {
+             console.warn(`Project ${p.id} has no primary organization. Cannot sync runtime state.`);
           }
        }
-       console.log("✅ Recovery complete. Re-verifying...");
+       console.log("✅ Recovery process finished. Re-verifying final status...");
        const finalReport = await runChaosRecoveryForense();
        console.log(JSON.stringify(finalReport, null, 2));
        process.exit(finalReport.FINAL_STATUS === "NEXORA_CHAOS_RECOVERY_CERTIFIED" ? 0 : 1);

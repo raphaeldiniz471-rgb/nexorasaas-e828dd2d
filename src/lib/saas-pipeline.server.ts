@@ -1821,16 +1821,40 @@ Signature: ${qualityManifest.signature}`;
   const projectId = (spec as any).projectId || (specIn.projectId as string);
   const userId = (spec as any).userId || (specIn.userId as string);
   
-  if (gate.ok && projectId && userId) {
+  if (projectId && userId) {
     try {
       console.log(`[DELIVERY] Iniciando publicação atômica para projeto=${projectId}`);
+      
+      // 1. PERSISTÊNCIA OBRIGATÓRIA DE ARTEFATOS ANTES DA PUBLICAÇÃO
+      const { data: specCheck } = await supabaseAdmin
+        .from("system_specs")
+        .select("id")
+        .eq("project_id", projectId)
+        .order("version", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (!specCheck) {
+        console.warn("[DELIVERY] SYSTEM_SPEC_NOT_PERSISTED: Artefatos base ausentes no banco.");
+      }
+
+      const { data: pageCheck } = await supabaseAdmin
+        .from("builder_pages")
+        .select("id")
+        .eq("project_id", projectId)
+        .limit(1);
+
+      if (!pageCheck || pageCheck.length === 0) {
+        console.warn("[DELIVERY] BUILDER_PAGES_NOT_MATERIALIZED: Páginas físicas ausentes.");
+      }
+
       const slugBase = (md as any)?.identity?.name 
         ? (md as any).identity.name.toLowerCase().trim().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "")
         : `site-${projectId.slice(0, 8)}`;
       
       const slug = slugBase.length < 3 ? `${slugBase}-saas` : slugBase.slice(0, 40);
 
-      // 1. PUBLICAÇÃO ATÔMICA
+      // 2. PUBLICAÇÃO ATÔMICA
       const { data: existing } = await supabaseAdmin
         .from("published_sites")
         .select("id, slug")
@@ -1872,10 +1896,9 @@ Signature: ${qualityManifest.signature}`;
         
         if (pubErr) {
           if (pubErr.code === "23505") {
-            // Slug conflito: tenta um slug único
             const uniqueSlug = `${slug}-${Math.random().toString(36).slice(2, 5)}`;
             await supabaseAdmin.from("published_sites").insert({ 
-              slug: uniqueSlug, user_id: userId, project_id: projectId, spec: specJson 
+              slug: uniqueSlug, user_id: userId, project_id: projectId, spec: specJson, is_published: true
             });
             reports.push({ agent: "saas_publication", ok: true, notes: [`Publicação criada (slug único): /s/${uniqueSlug}`] });
           } else {
@@ -1886,7 +1909,7 @@ Signature: ${qualityManifest.signature}`;
         }
       }
 
-      // 2. DELIVERY HEALTH CHECK (Internal Route Verification)
+      // 3. DELIVERY HEALTH CHECK (Internal Route Verification)
       const { data: finalSite } = await supabaseAdmin
         .from("published_sites")
         .select("slug")

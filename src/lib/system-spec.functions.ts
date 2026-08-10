@@ -164,7 +164,8 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         }
       }
 
-      // versão incremental
+      // ── PERSISTÊNCIA DOS ARTEFATOS (Etapa Crítica de Soberania) ────────
+      // Versão incremental
       const { data: prev } = await context.supabase
         .from("system_specs")
         .select("version")
@@ -173,6 +174,12 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         .limit(1)
         .maybeSingle();
       const version = ((prev?.version as number) ?? 0) + 1;
+
+      // S7.1 — Invalidação Obrigatória e Atômica via Factory Authority.
+      // A invalidação DEVE ocorrer ANTES da persistência e do Quality Gate para que o 
+      // novo spec_version seja propagado para o registry de runtime_spec_version.
+      const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
+      await invalidateBusinessRuntimeCache(data.projectId, data.projectId);
 
       const { data: specRow, error: specErr } = await context.supabase
         .from("system_specs")
@@ -189,11 +196,16 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       if (specErr) throw specErr;
       const specId = specRow.id as string;
 
-      // B6.1 — Invalidação Obrigatória e Atômica via Factory Authority.
-      // A invalidação DEVE ocorrer ANTES do Quality Gate para que o novo spec_version
-      // seja propagado para o registry de runtime_spec_version durante o enforce.
-      const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
-      await invalidateBusinessRuntimeCache(data.projectId, data.projectId);
+      // Materializa manifest → builder_pages + page_components (fonte primária de edição).
+      // A materialização deve ocorrer ANTES do Quality Gate para que ele possa auditar as páginas reais.
+      {
+        const { materializeProjectPages } = await import("./materialize-project.server");
+        const materialization = await materializeProjectPages(context.supabase as never, data.projectId, context.userId);
+        if (!materialization.ok) {
+           console.error(`[MATERIALIZE] Falha ao materializar páginas para projeto=${data.projectId} | reason=${materialization.reason}`);
+           // Não bloqueia a execução total, mas o Quality Gate irá pegar a ausência de páginas se for crítico.
+        }
+      }
 
       // Executa o Delivery Gate oficial (incluindo o novo check de consistência).
       await enforceProjectQualityGate(data.prompt, spec, data.category, undefined, data.projectId);
@@ -294,11 +306,11 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
           .eq("user_id", context.userId);
       }
 
-      // Materializa manifest → builder_pages + page_components (fonte primária de edição).
-      {
-        const { materializeProjectPages } = await import("./materialize-project.server");
-        await materializeProjectPages(context.supabase as never, data.projectId, context.userId);
-      }
+      // Já materializado acima (reforço de atomicidade)
+      // {
+      //   const { materializeProjectPages } = await import("./materialize-project.server");
+      //   await materializeProjectPages(context.supabase as never, data.projectId, context.userId);
+      // }
 
       await safeInsertBuilderMessage(context.supabase as never, {
         projectId: data.projectId,

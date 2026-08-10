@@ -18,8 +18,8 @@ export async function regressionTestFitcore() {
   // 2. Simulação de Pipeline
   const prompt = "Crie um SaaS de gestão de academias chamado FITCORE com dashboard de membros e controle de pagamentos.";
   const mockSpec = {
-    projectId: proj.id,
-    userId: proj.user_id,
+    projectId: "515d88b2-47e8-4a45-9714-f765b463ecf1",
+    userId: "676be207-a3ee-4205-8ba5-f1f93474b40c",
     intention: { niche: "fitness", source: "forensic_test" },
     version: 2
   };
@@ -32,7 +32,7 @@ export async function regressionTestFitcore() {
   const { data: site } = await supabaseAdmin
     .from("published_sites")
     .select("slug, is_published")
-    .eq("project_id", proj.id)
+    .eq("project_id", "515d88b2-47e8-4a45-9714-f765b463ecf1")
     .maybeSingle();
 
   console.log(`[TEST] Persistência em published_sites: ${site ? `SIM (slug=${site.slug})` : "NÃO"}`);

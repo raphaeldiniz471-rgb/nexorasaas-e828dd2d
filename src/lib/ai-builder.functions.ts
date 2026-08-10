@@ -675,7 +675,7 @@ export const createProject = createServerFn({ method: "POST" })
         user_id: context.userId, 
         name: data.name, 
         category: data.category,
-        source_prompt: context.userId ? `Projeto iniciado: ${data.name}` : null 
+        source_prompt: data.name 
       })
       .select("id,name,category")
       .single();

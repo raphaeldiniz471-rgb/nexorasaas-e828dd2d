@@ -247,7 +247,7 @@ export const addImageAsSection = createServerFn({ method: "POST" })
       // B6.1 — Runtime Cache Invalidation Authority.
       // Sempre que a spec muda via media library, forçamos a invalidação real do cache.
       const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
-      invalidateBusinessRuntimeCache(data.projectId);
+      await invalidateBusinessRuntimeCache(data.projectId, data.projectId);
     }
 
 

@@ -556,7 +556,7 @@ export async function runtimeSyncEntityDefs(
   // B6.1 — defs mudaram → cache do runtime invalidado imediatamente.
   try {
     const { invalidateBusinessRuntimeCache } = await import("../business-runtime-factory.server");
-    invalidateBusinessRuntimeCache(input.projectId);
+    await invalidateBusinessRuntimeCache(input.projectId, input.tenantId);
   } catch (e) {
     await opsWarn(input.supabase, { projectId: input.projectId, tenantId: input.tenantId }, "RUNTIME_CACHE_INVALIDATION_FAILED", (e as Error).message);
   }

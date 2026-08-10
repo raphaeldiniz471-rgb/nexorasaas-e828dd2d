@@ -1,19 +1,5 @@
 /**
  * NEXORA — BUSINESS RUNTIME FACTORY (Bloco 6 · B1 fechado).
- *
- * Fábrica única, autoritativa e cacheada de `BusinessRuntime`.
- *
- * REGRAS DE OURO (B1):
- *  - Projeto MODERNO: exige `spec.executableRules` com `rules.length > 0`,
- *    `executionSignature`, `projectionSignature` e
- *    `businessRulesSource === "executable_rules"`. Se qualquer condição
- *    falhar, LANÇA `EmptyRuntimeForbidden` — nunca cria Runtime vazio.
- *  - Projeto LEGACY: só permitido quando o projeto está EXPLICITAMENTE
- *    marcado (`ai_builder_projects.legacy_runtime = true`) OU o spec
- *    declara `businessRulesSource === "legacy"` + `__legacy === true`.
- *    Somente nesse caso a construção sem executableRules é liberada, com
- *    `__legacy` propagado para o engine.
- *  - `spec ?? {}` NUNCA é usado como fallback.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -38,7 +24,6 @@ import {
   isRuntimeConsistent,
   incrementSystemSpecVersion,
 } from "./system-spec-version-registry.server";
-
 
 export type RuntimeSource = "executable_rules" | "legacy";
 
@@ -76,10 +61,7 @@ type CacheEntry = {
 };
 
 const CACHE = new Map<string, CacheEntry>();
-// TTL apenas como GC de memória. NUNCA como autoridade de consistência —
-// consistência é garantida por specSignature + defsSignature + cacheVersion.
 const TTL_MS = 60_000;
-
 
 export class BusinessRuntimeFactoryError extends Error {
   readonly code:
@@ -109,10 +91,6 @@ function signatureOf(spec: SpecShape): string {
   );
 }
 
-/**
- * Validação estrutural do spec. Retorna modo autorizado ou lança.
- * `legacyAuthorized` deve vir do projeto (coluna explícita) — nunca inferido.
- */
 function validateSpecOrThrow(
   spec: SpecShape | null,
   legacyAuthorized: boolean,
@@ -123,60 +101,34 @@ function validateSpecOrThrow(
   const exec = spec.executableRules;
   const projection = spec.businessRules;
 
-  // Caminho MODERNO (obrigatório sempre que não for legacy).
   if (!legacyAuthorized || source === "executable_rules") {
     if (!exec) {
-      throw new BusinessRuntimeFactoryError(
-        "EXECUTABLE_RULES_MISSING",
-        "projeto moderno sem spec.executableRules",
-      );
+      throw new BusinessRuntimeFactoryError("EXECUTABLE_RULES_MISSING", "projeto moderno sem spec.executableRules");
     }
     if (!Array.isArray(exec.rules) || exec.rules.length === 0) {
-      throw new BusinessRuntimeFactoryError(
-        "EXECUTABLE_RULES_EMPTY",
-        "spec.executableRules.rules vazio",
-      );
+      throw new BusinessRuntimeFactoryError("EXECUTABLE_RULES_EMPTY", "spec.executableRules.rules vazio");
     }
     if (!exec.signature) {
       throw new BusinessRuntimeFactoryError("SIGNATURE_MISMATCH", "executionSignature ausente");
     }
     if (!projection || !projection.__executionSignature) {
-      throw new BusinessRuntimeFactoryError(
-        "PROJECTION_MISSING",
-        "spec.businessRules (projeção) ausente ou sem projectionSignature",
-      );
+      throw new BusinessRuntimeFactoryError("PROJECTION_MISSING", "spec.businessRules (projeção) ausente ou sem projectionSignature");
     }
     if (projection.__executionSignature !== exec.signature) {
-      throw new BusinessRuntimeFactoryError(
-        "SIGNATURE_MISMATCH",
-        `projectionSignature != executionSignature (${projection.__executionSignature} != ${exec.signature})`,
-      );
+      throw new BusinessRuntimeFactoryError("SIGNATURE_MISMATCH", `projectionSignature != executionSignature (${projection.__executionSignature} != ${exec.signature})`);
     }
     if (source !== "executable_rules") {
-      throw new BusinessRuntimeFactoryError(
-        "SOURCE_INVALID",
-        `businessRulesSource=${source ?? "unset"} — esperado "executable_rules"`,
-      );
+      throw new BusinessRuntimeFactoryError("SOURCE_INVALID", `businessRulesSource=${source ?? "unset"} — esperado "executable_rules"`);
     }
     return { mode: "executable_rules", legacy: false };
   }
 
-  // Caminho LEGACY: exige autorização explícita do projeto + marca no spec.
   if (source !== "legacy" || spec.__legacy !== true) {
-    throw new BusinessRuntimeFactoryError(
-      "LEGACY_NOT_AUTHORIZED",
-      "modo legacy exige businessRulesSource='legacy' e spec.__legacy=true",
-    );
+    throw new BusinessRuntimeFactoryError("LEGACY_NOT_AUTHORIZED", "modo legacy exige businessRulesSource='legacy' e spec.__legacy=true");
   }
   return { mode: "legacy", legacy: true };
 }
 
-/**
- * Sintetiza ExecutableRule[] a partir das automações persistidas em
- * `saas_entity_defs`. Esta é a projeção materializada de regras de
- * ciclo-de-vida de entidades (create/update/delete). O banco é apenas
- * fonte de persistência — as regras vivem no Runtime.
- */
 function synthesizeEntityLifecycleRules(defs: EntityDefRow[]): ExecutableRule[] {
   const rules: ExecutableRule[] = [];
   for (const d of defs) {
@@ -225,12 +177,6 @@ function synthesizeEntityLifecycleRules(defs: EntityDefRow[]): ExecutableRule[] 
   return rules;
 }
 
-/**
- * B6.2 — Regras de plataforma sintetizadas. Cada operação de infraestrutura
- * (sync entity_defs, snapshot de KPIs, geração de imagem) recebe uma
- * ExecutableRule declarando o side-effect `platform_op` autorizado. O
- * Adapter é EXECUTOR PURO: não age sem a declaração do Runtime.
- */
 function synthesizePlatformLifecycleRules(): ExecutableRule[] {
   const mk = (
     event: string,
@@ -289,8 +235,6 @@ function buildLoaded(
   legacy: boolean,
   entityRules: ExecutableRule[],
 ): LoadedBusinessRuntime {
-  // Mescla ExecutableRule[] originais + rules sintetizadas (entity_defs + platform).
-  // Preserva a `signature` original (projection check permanece válido).
   const platformRules = synthesizePlatformLifecycleRules();
   const synth = [...entityRules, ...platformRules];
   const mergedExec: BusinessRuleExecutionOutput | null = spec.executableRules
@@ -325,14 +269,9 @@ function buildLoaded(
     runtime,
     projectId,
     runtimeId: `${projectId}:${runtime.signature}`,
-    // ruleCount = regras declaradas pelo projeto (fonte de verdade do
-    // manifesto). Regras sintetizadas (platform/entity lifecycle) são
-    // infraestrutura e não inflam a contagem autoritativa.
     ruleCount: spec.executableRules?.rules.length ?? runtime.ruleCount,
-
     executionSignature: spec.executableRules?.signature ?? runtime.signature,
-    projectionSignature:
-      spec.businessRules?.__executionSignature ?? runtime.signature,
+    projectionSignature: spec.businessRules?.__executionSignature ?? runtime.signature,
     runtimeSource: mode,
     loadedFrom: "spec",
     createdAt: nowIso(),
@@ -351,19 +290,9 @@ async function loadEntityDefs(
   return ((data ?? []) as unknown) as EntityDefRow[];
 }
 
-/**
- * Carrega o Runtime autoritativo para um projeto — inclui projeção de
- * `saas_entity_defs.automations` como ExecutableRule[] adicionais.
- */
 export async function loadBusinessRuntime(input: {
   projectId: string;
   supabase: SupabaseClient;
-  /**
-   * Bootstrap: para operações de plataforma (sync de entity_defs,
-   * recomputo de KPIs, geração de imagem de registro) que precisam do
-   * Runtime como porta de entrada mas podem rodar antes das
-   * ExecutableRule[] existirem. Nunca use para CRUD de negócio.
-   */
   bootstrap?: boolean;
 }): Promise<LoadedBusinessRuntime> {
   const { projectId, supabase } = input;
@@ -371,11 +300,9 @@ export async function loadBusinessRuntime(input: {
 
   const cached = CACHE.get(projectId);
   const nowMs = Date.now();
-  const currentVersion = getRuntimeCacheVersion(projectId);
-  const currentSpecVersion = getSystemSpecVersion(projectId);
+  const currentVersion = await getRuntimeCacheVersion(projectId);
+  const currentSpecVersion = await getSystemSpecVersion(projectId);
 
-  // Fast-path: só devolve cache quando (a) TTL vivo, (b) cacheVersion bate
-  // com o registry, (c) a versão da spec é consistente.
   if (
     cached &&
     cached.cacheVersion === currentVersion &&
@@ -399,8 +326,7 @@ export async function loadBusinessRuntime(input: {
     if (!data) throw new BusinessRuntimeFactoryError("PROJECT_NOT_FOUND", projectId);
 
     const spec = (data.spec as SpecShape | null) ?? null;
-    const legacyAuthorized =
-      (data as { legacy_runtime?: boolean }).legacy_runtime === true;
+    const legacyAuthorized = (data as { legacy_runtime?: boolean }).legacy_runtime === true;
 
     const { mode, legacy } = validateSpecOrThrow(spec, legacyAuthorized);
     const defs = await loadEntityDefs(supabase, projectId);
@@ -416,7 +342,7 @@ export async function loadBusinessRuntime(input: {
       cached.specVersion === currentSpecVersion
     ) {
       cached.loaded.createdAt = nowIso();
-      setRuntimeSpecVersion(projectId, currentSpecVersion);
+      await setRuntimeSpecVersion(projectId, currentSpecVersion);
       return { ...cached.loaded, loadedFrom: "cache" };
     }
 
@@ -426,9 +352,9 @@ export async function loadBusinessRuntime(input: {
       specSignature: sig,
       defsSignature: defsSig,
       specVersion: currentSpecVersion,
-      cacheVersion: currentVersion,
+      cacheVersion: currentSpecVersion, // sincroniza versão persistente no cache
     });
-    setRuntimeSpecVersion(projectId, currentSpecVersion);
+    await setRuntimeSpecVersion(projectId, currentSpecVersion);
     return loaded;
 
   } catch (e) {
@@ -437,9 +363,6 @@ export async function loadBusinessRuntime(input: {
       e instanceof BusinessRuntimeFactoryError &&
       (["SPEC_MISSING", "EXECUTABLE_RULES_MISSING", "EXECUTABLE_RULES_EMPTY", "PROJECTION_MISSING", "SIGNATURE_MISMATCH", "SOURCE_INVALID", "LEGACY_NOT_AUTHORIZED"] as ReadonlyArray<string>).includes(e.code)
     ) {
-      // Bootstrap runtime: __legacy: true internamente (autorizado pela
-      // própria Factory). Retorna decisões `noop` — a porta de entrada
-      // Runtime existe, mas nenhuma regra aplica.
       const runtime = createBusinessRuntime({ __legacy: true });
       return {
         runtime,
@@ -457,12 +380,6 @@ export async function loadBusinessRuntime(input: {
   }
 }
 
-/**
- * Uso interno da pipeline: constrói Runtime a partir de um spec em memória.
- * Mesmas validações da `loadBusinessRuntime`. Requer `legacyAuthorized`
- * explícito quando o spec for legacy. Entity automations NÃO são
- * injetadas aqui (pipeline não executa ciclo de vida).
- */
 export function buildRuntimeFromSpecInMemory(
   projectId: string,
   spec: SpecShape,
@@ -472,16 +389,9 @@ export function buildRuntimeFromSpecInMemory(
   return buildLoaded(projectId || "in-memory", spec, mode, legacy, []);
 }
 
-export function invalidateBusinessRuntimeCache(projectId?: string | null): void {
-  const key = projectId ?? null;
-  if (key) CACHE.delete(key);
-  else CACHE.clear();
-  
-  // B7.2 — Bump monotônico do registry de versão.
-  incrementRuntimeCacheVersion(key);
-  
-  // B6.1 — Sincroniza a autoridade de invalidação com o registry global de specs.
-  // Isso garante que o Quality Gate detecte que o runtime foi invalidado.
-  incrementSystemSpecVersion(key);
+/** Invalida forçadamente o cache e marca a spec como stale no banco. */
+export async function invalidateBusinessRuntimeCache(projectId: string, tenantId: string): Promise<void> {
+  CACHE.delete(projectId);
+  await incrementRuntimeCacheVersion(projectId, tenantId);
+  await incrementSystemSpecVersion(projectId, tenantId);
 }
-

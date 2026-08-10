@@ -300,7 +300,7 @@ export async function evaluateProjectQualityGate(
   const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
 
   // B6.1 — Validação de Integridade do Runtime (Prioridade Crítica).
-  const isConsistent = isRuntimeConsistent(targetProjectId ?? null);
+  const isConsistent = await isRuntimeConsistent(targetProjectId ?? null);
   if (!isConsistent) {
     const errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
     return {
@@ -309,8 +309,8 @@ export async function evaluateProjectQualityGate(
       errorCode,
       reasons: ["System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado."],
       auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
-      auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [errorCode] as any[], name: "", type: "saas", niche: "", band: "not_approved" } as any,
-      auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode] } as any,
+      auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+      auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
       auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
       auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
       auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },

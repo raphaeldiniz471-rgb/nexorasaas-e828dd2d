@@ -12,16 +12,15 @@
 const VERSIONS = new Map<string, number>();
 const GLOBAL_KEY = "__global__";
 
-export function getRuntimeCacheVersion(projectId?: string | null): number {
-  const key = projectId && projectId.length ? projectId : GLOBAL_KEY;
-  return (VERSIONS.get(key) ?? 0) + (VERSIONS.get(GLOBAL_KEY) ?? 0);
+export async function getRuntimeCacheVersion(projectId?: string | null): Promise<number> {
+  const { getRuntimeSpecVersion } = await import("./system-spec-version-registry.server");
+  if (!projectId || projectId === GLOBAL_KEY) return 0;
+  return getRuntimeSpecVersion(projectId);
 }
 
-export function incrementRuntimeCacheVersion(projectId?: string | null): number {
-  const key = projectId && projectId.length ? projectId : GLOBAL_KEY;
-  const next = (VERSIONS.get(key) ?? 0) + 1;
-  VERSIONS.set(key, next);
-  return next;
+export async function incrementRuntimeCacheVersion(projectId: string, tenantId: string): Promise<number> {
+  const { incrementSystemSpecVersion } = await import("./system-spec-version-registry.server");
+  return incrementSystemSpecVersion(projectId, tenantId);
 }
 
 export function resetRuntimeCacheVersions() {

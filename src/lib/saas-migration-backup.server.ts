@@ -183,7 +183,7 @@ export async function restoreSnapshot(input: {
   }
   // Restauração reescreve a fonte-de-runtime do projeto.
   const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
-  invalidateBusinessRuntimeCache(input.projectId);
+  await invalidateBusinessRuntimeCache(input.projectId, input.projectId);
 
   let dropped: string[] = [];
   if (createdNow.length) {

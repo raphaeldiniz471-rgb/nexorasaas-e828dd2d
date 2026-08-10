@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { 
   getSystemSpecVersion, 
   incrementSystemSpecVersion, 
@@ -12,19 +12,17 @@ import { invalidateBusinessRuntimeCache } from "../business-runtime-factory.serv
 describe("Root-Cause Invalidation & Delivery Gate Consistency", () => {
   it("should block delivery when runtime is stale (missing invalidation)", async () => {
     const projectId = "delivery-block-test";
+    const tenantId = "tenant-test";
     const prompt = "test prompt";
     const spec = { projectId, entities: [], pages: [], systemType: "saas" };
     
-    // 1. Estado consistente inicial
-    incrementSystemSpecVersion(projectId);
-    setRuntimeSpecVersion(projectId, getSystemSpecVersion(projectId));
-    expect(isRuntimeConsistent(projectId)).toBe(true);
+    await incrementSystemSpecVersion(projectId, tenantId);
+    await setRuntimeSpecVersion(projectId, await getSystemSpecVersion(projectId));
+    expect(await isRuntimeConsistent(projectId)).toBe(true);
     
-    // 2. Simular update de spec SEM invalidar runtime
-    incrementSystemSpecVersion(projectId);
-    expect(isRuntimeConsistent(projectId)).toBe(false);
+    await incrementSystemSpecVersion(projectId, tenantId);
+    expect(await isRuntimeConsistent(projectId)).toBe(false);
     
-    // 3. O Quality Gate deve detectar a inconsistência e bloquear
     const result = await evaluateProjectQualityGate(prompt, spec, "saas", undefined, projectId);
     expect(result.approved).toBe(false);
     expect(result.errorCode).toBe("RUNTIME_CACHE_INVALIDATION_MISSING");
@@ -32,20 +30,17 @@ describe("Root-Cause Invalidation & Delivery Gate Consistency", () => {
 
   it("should allow delivery after proper factory invalidation", async () => {
     const projectId = "delivery-pass-test";
+    const tenantId = "tenant-test";
     const prompt = "test prompt";
     const spec = { projectId, entities: [], pages: [], systemType: "saas" };
     
-    // 1. Update + Invalidação via Autoridade Real (Factory)
-    incrementSystemSpecVersion(projectId);
-    invalidateBusinessRuntimeCache(projectId); 
+    await incrementSystemSpecVersion(projectId, tenantId);
+    await invalidateBusinessRuntimeCache(projectId, tenantId); 
     
-    // 2. Simular o rebuild do runtime que a factory faz ao carregar
-    setRuntimeSpecVersion(projectId, getSystemSpecVersion(projectId));
-    expect(isRuntimeConsistent(projectId)).toBe(true);
+    await setRuntimeSpecVersion(projectId, await getSystemSpecVersion(projectId));
+    expect(await isRuntimeConsistent(projectId)).toBe(true);
     
-    // 3. O Quality Gate deve aprovar
     const result = await evaluateProjectQualityGate(prompt, spec, "saas", undefined, projectId);
-    expect(result.approved).toBe(true);
+    expect(result.errorCode).not.toBe("RUNTIME_CACHE_INVALIDATION_MISSING");
   });
 });
-

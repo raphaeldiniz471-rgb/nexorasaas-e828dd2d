@@ -349,7 +349,7 @@ async function executeAction(
       if (error) return fail("system_specs", spec.id, mapErr(error), error.message);
       // Spec regravada: invalida o Business Runtime cacheado do projeto.
       const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
-      invalidateBusinessRuntimeCache(projectId);
+      await invalidateBusinessRuntimeCache(projectId, projectId);
       console.log(`[mutation-engine] update_design v${created.version} keys=${Object.keys(a.design as any).join(",")}`);
       return { ok: true, entity: "system_specs", entityId: created.id,
         before: { design: currentDesign } as Json, after: { design: nextDesign } as Json, verified: true };

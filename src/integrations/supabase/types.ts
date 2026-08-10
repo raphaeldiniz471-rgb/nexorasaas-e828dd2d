@@ -7770,6 +7770,50 @@ export type Database = {
         }
         Relationships: []
       }
+      project_runtime_states: {
+        Row: {
+          last_synchronized_at: string | null
+          project_id: string
+          runtime_spec_hash: string
+          runtime_spec_version: number
+          runtime_status: string
+          spec_hash: string
+          spec_version: number
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          last_synchronized_at?: string | null
+          project_id: string
+          runtime_spec_hash?: string
+          runtime_spec_version?: number
+          runtime_status?: string
+          spec_hash?: string
+          spec_version?: number
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          last_synchronized_at?: string | null
+          project_id?: string
+          runtime_spec_hash?: string
+          runtime_spec_version?: number
+          runtime_status?: string
+          spec_hash?: string
+          spec_version?: number
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_runtime_states_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       projects: {
         Row: {
           color: string | null
@@ -10222,6 +10266,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      increment_project_spec_version: {
+        Args: { p_project_id: string; p_tenant_id: string }
+        Returns: number
       }
       is_org_member: {
         Args: { _org_id: string; _user_id: string }

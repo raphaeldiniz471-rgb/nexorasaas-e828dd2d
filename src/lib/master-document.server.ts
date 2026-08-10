@@ -461,7 +461,7 @@ export async function provisionDefaultMasterDocument(
 async function invalidateRuntimeCacheSafe(projectId: string): Promise<void> {
   try {
     const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
-    invalidateBusinessRuntimeCache(projectId);
+    await invalidateBusinessRuntimeCache(projectId, projectId);
   } catch (e) {
     console.warn("[master-document] invalidateBusinessRuntimeCache falhou:", (e as Error).message);
   }

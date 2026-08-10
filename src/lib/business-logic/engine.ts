@@ -354,8 +354,12 @@ export async function persistEntityDefProjection(
   // regras antigas após a materialização (import dinâmico evita ciclo).
   const projectIds = [...new Set(rows.map((r) => (r as { project_id?: string }).project_id).filter(Boolean))] as string[];
   const { invalidateBusinessRuntimeCache } = await import("../business-runtime-factory.server");
-  if (projectIds.length) for (const id of projectIds) invalidateBusinessRuntimeCache(id);
-  else invalidateBusinessRuntimeCache();
+  if (projectIds.length) {
+    for (const id of projectIds) {
+      const tenantId = (rows.find(r => r.project_id === id) as any)?.tenant_id;
+      if (tenantId) await invalidateBusinessRuntimeCache(id, tenantId);
+    }
+  }
 }
 
 /** Lê a projeção de KPIs já materializada (nunca regras de comportamento). */

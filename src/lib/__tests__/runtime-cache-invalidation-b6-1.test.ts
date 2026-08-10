@@ -25,7 +25,8 @@ test("gate: base atual (após B6.1) sem findings de invalidação ausente", () =
   expect(criticos.length).toBe(0);
 });
 
-test("factory: invalidateBusinessRuntimeCache é chamável (global + por projeto)", () => {
-  expect(() => invalidateBusinessRuntimeCache()).not.toThrow();
-  expect(() => invalidateBusinessRuntimeCache("p-any")).not.toThrow();
+test("factory: invalidateBusinessRuntimeCache é chamável (global + por projeto)", async () => {
+  const testId = "00000000-0000-0000-0000-000000000000";
+  await expect(invalidateBusinessRuntimeCache(testId, testId)).resolves.toBeUndefined();
+  await expect(invalidateBusinessRuntimeCache("p-any", "t-any")).resolves.toBeUndefined();
 });

@@ -14,11 +14,8 @@ import { loadBusinessRuntime } from "./business-runtime-factory.server";
 import { resolveSaasAccess } from "./saas-access.server";
 
 export const runFunctionalAudit20SaaS = createServerFn({ method: "POST" })
-  .inputValidator((data: any) => z.object({
-    userId: z.string().optional(),
-    projectIds: z.array(z.string()).optional()
-  }).parse(data))
-  .handler(async ({ data: input }) => {
+  .handler(async (args: any) => {
+    const input = (args?.data || {}) as { userId?: string, projectIds?: string[] };
     const startTime = Date.now();
     console.log("🚀 INICIANDO AUDITORIA FUNCIONAL DOS 20 SAAS...");
 

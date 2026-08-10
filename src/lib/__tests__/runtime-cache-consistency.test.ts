@@ -11,6 +11,9 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 // Helper para garantir que o projeto existe no banco antes do teste
 async function ensureTestProject(projectId: string) {
+  const existing = await supabaseAdmin.from("ai_builder_projects").select("id").eq("id", projectId).maybeSingle();
+  if (existing.data) return;
+
   await supabaseAdmin.from("ai_builder_projects").upsert({
     id: projectId,
     name: "Test Project",

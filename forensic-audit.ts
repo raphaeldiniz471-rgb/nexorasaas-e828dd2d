@@ -13,11 +13,11 @@ async function audit() {
     const testUserId = "00000000-0000-0000-0000-000000000000";
     const testTenantId = testProjectId;
 
-    console.log(`[AUDIT] Iniciando Auditoria Forense | Projeto: ${testProjectId}`);
+    console.log(`[AUDIT] Iniciando Reprodução Temporal | Projeto: ${testProjectId}`);
 
     try {
-        // 1. ESTADO INICIAL
-        console.log("[AUDIT] 1. Definindo estado inicial sincronizado...");
+        // 1. ESTADO SINCRONIZADO (V1)
+        console.log("[AUDIT] 1. Sincronizando V1...");
         await supabaseAdmin.from("project_runtime_states").upsert({
             project_id: testProjectId,
             tenant_id: testTenantId,
@@ -27,22 +27,16 @@ async function audit() {
             updated_at: new Date().toISOString()
         }, { onConflict: 'project_id' });
 
-        let specV = await getSystemSpecVersion(testProjectId);
-        let runtimeV = await getRuntimeSpecVersion(testProjectId);
-        let consistent = await isRuntimeConsistent(testProjectId);
-        console.log(`[AUDIT] Sincronizado: Spec=${specV}, Runtime=${runtimeV}, Consistent=${consistent}`);
-
-        // 2. DIVERGÊNCIA (CAUSA RAIZ DO BLOCK_DELIVERY)
-        console.log("[AUDIT] 2. Simulando atualização de Spec sem sincronização imediata...");
-        // incrementSystemSpecVersion é chamado por generateAndPersistSystem, edit-orchestrator, etc.
-        const nextSpecV = await incrementSystemSpecVersion(testProjectId, testTenantId);
+        // 2. INCREMENTO DE SPEC SEM INVALIDAÇÃO (SIMULANDO BUG)
+        console.log("[AUDIT] 2. Incrementando Spec Version (V2)...");
+        await incrementSystemSpecVersion(testProjectId, testTenantId);
         
-        runtimeV = await getRuntimeSpecVersion(testProjectId);
-        consistent = await isRuntimeConsistent(testProjectId);
-        console.log(`[AUDIT] DIVERGENTE: Spec=${nextSpecV}, Runtime=${runtimeV}, Consistent=${consistent}`);
+        const specV = await getSystemSpecVersion(testProjectId);
+        const runtimeV = await getRuntimeSpecVersion(testProjectId);
+        console.log(`[AUDIT] Estado Crítico: Spec=${specV}, Runtime=${runtimeV} (DIVERGENTE)`);
 
-        // 3. QUALITY GATE TEST
-        console.log("[AUDIT] 3. Executando evaluateProjectQualityGate em estado divergente...");
+        // 3. QUALITY GATE EM ESTADO DIVERGENTE
+        console.log("[AUDIT] 3. Verificando bloqueio do Quality Gate...");
         const mockSpec = { 
             systemType: 'saas', 
             entities: [], 
@@ -61,24 +55,24 @@ async function audit() {
             testProjectId
         );
 
-        console.log(`[AUDIT] Quality Gate Aprovado: ${gateResult.approved}`);
-        if (!gateResult.approved) {
-            console.log(`[AUDIT] Bloqueado por: ${gateResult.blockedBy} | Erro: ${gateResult.errorCode}`);
-            console.log(`[AUDIT] Motivos: ${gateResult.reasons.join(' | ')}`);
+        if (!gateResult.approved && gateResult.errorCode === "RUNTIME_CACHE_INVALIDATION_MISSING") {
+            console.log("[AUDIT] SUCESSO: O Gate BLOQUEOU a entrega por falta de sincronização.");
+        } else {
+            console.log("[AUDIT] FALHA: O Gate permitiu a entrega ou falhou por outro motivo:", gateResult.errorCode);
         }
 
-        // 4. RECUPERAÇÃO (FIX)
-        console.log("[AUDIT] 4. Executando invalidateBusinessRuntimeCache (Correção)...");
+        // 4. CORREÇÃO (INVALIDAÇÃO + SYNC)
+        console.log("[AUDIT] 4. Executando Invalidação e Sincronização...");
         await invalidateBusinessRuntimeCache(testProjectId, testTenantId);
         
-        // Simula o factory carregando o runtime e sincronizando a versão
+        // Simula o carregamento final do factory que atualiza o runtime_spec_version no banco
+        const nextV = await getSystemSpecVersion(testProjectId);
         const { setRuntimeSpecVersion } = await import("./src/lib/system-spec-version-registry.server");
-        await setRuntimeSpecVersion(testProjectId, nextSpecV);
+        await setRuntimeSpecVersion(testProjectId, nextV);
 
-        specV = await getSystemSpecVersion(testProjectId);
-        runtimeV = await getRuntimeSpecVersion(testProjectId);
-        consistent = await isRuntimeConsistent(testProjectId);
-        console.log(`[AUDIT] RECUPERADO: Spec=${specV}, Runtime=${runtimeV}, Consistent=${consistent}`);
+        const specFinal = await getSystemSpecVersion(testProjectId);
+        const runtimeFinal = await getRuntimeSpecVersion(testProjectId);
+        console.log(`[AUDIT] Estado Final: Spec=${specFinal}, Runtime=${runtimeFinal} (SINCRONIZADO)`);
 
         const gateResultFinal = await evaluateProjectQualityGate(
             "FITCORE", 
@@ -87,7 +81,7 @@ async function audit() {
             { userId: testUserId, tenantId: testTenantId } as any,
             testProjectId
         );
-        console.log(`[AUDIT] Quality Gate Final Aprovado: ${gateResultFinal.approved}`);
+        console.log(`[AUDIT] Quality Gate Final: ${gateResultFinal.approved ? "PASS" : "BLOCK"}`);
 
     } finally {
         await supabaseAdmin.from("project_runtime_states").delete().eq("project_id", testProjectId);

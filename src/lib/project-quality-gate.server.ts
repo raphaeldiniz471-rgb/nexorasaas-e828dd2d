@@ -300,7 +300,7 @@ export async function evaluateProjectQualityGate(
   const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
 
   // B6.1 — Validação de Integridade do Runtime (Prioridade Crítica).
-  const isConsistent = isRuntimeConsistent(targetProjectId ?? null);
+  const isConsistent = await isRuntimeConsistent(targetProjectId ?? null);
   if (!isConsistent) {
     const errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
     return {

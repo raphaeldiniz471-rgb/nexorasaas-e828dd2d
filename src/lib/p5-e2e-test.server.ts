@@ -87,6 +87,7 @@ export const runP5E2ETest = createServerFn({ method: "POST" })
       .from('project_runtime_states')
       .upsert({ 
          project_id: projectId,
+         tenant_id: projectId, // Correção: tenant_id é obrigatório
          spec_version: 1, spec_hash: hashV1,
          runtime_spec_version: 1, runtime_spec_hash: hashV1,
          runtime_status: 'synchronized'
@@ -95,15 +96,16 @@ export const runP5E2ETest = createServerFn({ method: "POST" })
 
     // 17. Enterprise Quality Gate
     const securityContext = { userId, tenantId: projectId };
-    const qualityV1 = await enforceProjectQualityGate(project.source_prompt, specV1, 'saas', securityContext as any, projectId);
+    const qualityV1 = await enforceProjectQualityGate(project.source_prompt || "", specV1, 'saas', securityContext as any, projectId);
     
     // 21, 22. Publicação Atômica
     await supabaseAdmin
       .from('published_sites')
       .insert({ 
         project_id: projectId, 
-        subdomain: `fitcore-p5-${projectId.slice(0,8)}`,
-        status: 'active'
+        slug: `fitcore-p5-${projectId.slice(0, 8)}`, // Correção: published_sites usa slug, não subdomain
+        user_id: userId,
+        spec: specV1 as any
       });
 
     // TESTE DE EVOLUÇÃO V2
@@ -128,7 +130,7 @@ export const runP5E2ETest = createServerFn({ method: "POST" })
 
     let v2Blocked = false;
     try {
-      await enforceProjectQualityGate(project.source_prompt, specV2, 'saas', securityContext as any, projectId);
+      await enforceProjectQualityGate(project.source_prompt || "", specV2, 'saas', securityContext as any, projectId);
     } catch (e: any) {
       if (e.result?.errorCode === 'RUNTIME_CACHE_INVALIDATION_MISSING') v2Blocked = true;
     }
@@ -140,7 +142,7 @@ export const runP5E2ETest = createServerFn({ method: "POST" })
       .update({ runtime_spec_version: 2, runtime_spec_hash: hashV2, runtime_status: 'synchronized' })
       .eq('project_id', projectId);
     
-    const qualityV2 = await enforceProjectQualityGate(project.source_prompt, specV2, 'saas', securityContext as any, projectId);
+    const qualityV2 = await enforceProjectQualityGate(project.source_prompt || "", specV2, 'saas', securityContext as any, projectId);
 
     const auditFinal = await runForensicAuditFinal(projectId);
     

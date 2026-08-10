@@ -28,7 +28,7 @@ export async function recoverFitcoreProject() {
 
     // 3. Gerar Spec e Registrar Versão (Consistência de Runtime)
     console.log("[RECOVERY] 3. Gerando Spec e Sincronizando Versão...");
-    const enrichedPrompt = "SaaS completo de gestão de academias profissional com Landing Page, Login, Cadastro e Dashboard do Aluno";
+    const enrichedPrompt = "Marketing: Landing Page com planos. Auth: Login e Cadastro. Product: Dashboard de treino para alunos. SaaS profissional para academias.";
     const { generateSystemSpec } = await import("./system-spec.server");
     const spec = await generateSystemSpec(enrichedPrompt, userId, "saas");
 

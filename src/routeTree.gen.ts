@@ -28,6 +28,7 @@ import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
+import { Route as ApiExecuteTestRouteImport } from './routes/api/execute-test'
 import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
 import { Route as AuthenticatedSaudeSaasRouteImport } from './routes/_authenticated/saude-saas'
 import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
@@ -198,6 +199,11 @@ const AuthConfirmRoute = AuthConfirmRouteImport.update({
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth_/callback',
   path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExecuteTestRoute = ApiExecuteTestRouteImport.update({
+  id: '/api/execute-test',
+  path: '/api/execute-test',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAssistantChatRoute = ApiAssistantChatRouteImport.update({
@@ -668,6 +674,7 @@ export interface FileRoutesByFullPath {
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/saude-saas': typeof AuthenticatedSaudeSaasRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
+  '/api/execute-test': typeof ApiExecuteTestRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
@@ -764,6 +771,7 @@ export interface FileRoutesByTo {
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/saude-saas': typeof AuthenticatedSaudeSaasRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
+  '/api/execute-test': typeof ApiExecuteTestRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
@@ -863,6 +871,7 @@ export interface FileRoutesById {
   '/_authenticated/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/_authenticated/saude-saas': typeof AuthenticatedSaudeSaasRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
+  '/api/execute-test': typeof ApiExecuteTestRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/confirm': typeof AuthConfirmRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
@@ -962,6 +971,7 @@ export interface FileRouteTypes {
     | '/saude-nexora'
     | '/saude-saas'
     | '/api/assistant-chat'
+    | '/api/execute-test'
     | '/auth/callback'
     | '/auth/confirm'
     | '/obrigado/$queueId'
@@ -1058,6 +1068,7 @@ export interface FileRouteTypes {
     | '/saude-nexora'
     | '/saude-saas'
     | '/api/assistant-chat'
+    | '/api/execute-test'
     | '/auth/callback'
     | '/auth/confirm'
     | '/obrigado/$queueId'
@@ -1156,6 +1167,7 @@ export interface FileRouteTypes {
     | '/_authenticated/saude-nexora'
     | '/_authenticated/saude-saas'
     | '/api/assistant-chat'
+    | '/api/execute-test'
     | '/auth_/callback'
     | '/auth_/confirm'
     | '/obrigado/$queueId'
@@ -1225,6 +1237,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAssistantChatRoute: typeof ApiAssistantChatRoute
+  ApiExecuteTestRoute: typeof ApiExecuteTestRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
   ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
@@ -1402,6 +1415,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/callback'
       fullPath: '/auth/callback'
       preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/execute-test': {
+      id: '/api/execute-test'
+      path: '/api/execute-test'
+      fullPath: '/api/execute-test'
+      preLoaderRoute: typeof ApiExecuteTestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/assistant-chat': {
@@ -2107,6 +2127,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAssistantChatRoute: ApiAssistantChatRoute,
+  ApiExecuteTestRoute: ApiExecuteTestRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,
   ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,

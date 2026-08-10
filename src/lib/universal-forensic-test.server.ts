@@ -5,11 +5,9 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { runSaasPipeline } from "./saas-pipeline.server";
 import { provisionDefaultMasterDocument } from "./master-document.server";
-import { materializaProjetoNexora } from "./materialize-project.server";
-import { startTrace, endTrace } from "./performance-intelligence.server";
+import { materializaProjetoNexora } from "./materializa-project.server";
 
 const CATEGORIES = [
   "ACADEMIA / FITNESS", "CLINICA / SAUDE", "SALAO / BARBEARIA", "RESTAURANTE", "PETSHOP",
@@ -21,6 +19,7 @@ const CATEGORIES = [
 export const runUniversalForensicTest = createServerFn({ method: "POST" })
   .inputValidator((data) => z.object({ userId: z.string().optional() }).parse(data))
   .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const results = [];
     console.log("🚀 INICIANDO TESTE FORENSE UNIVERSAL NEXORA...");
     

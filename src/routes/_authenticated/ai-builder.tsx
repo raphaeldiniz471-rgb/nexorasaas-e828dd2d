@@ -1156,7 +1156,7 @@ export function BuilderPage() {
                 e.preventDefault();
                 send(input);
               }}
-              className="relative m-4 mt-2 rounded-xl border border-white/10 bg-white/[0.04] p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)]"
+              className="relative mx-auto mb-4 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-white/10 bg-white/[0.04] p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)]"
             >
               <textarea
                 ref={inputRef}

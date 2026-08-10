@@ -190,6 +190,8 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       const specId = specRow.id as string;
 
       // B6.1 — Invalidação Obrigatória e Atômica via Factory Authority.
+      // A invalidação DEVE ocorrer ANTES do Quality Gate para que o novo spec_version
+      // seja propagado para o registry de runtime_spec_version durante o enforce.
       const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
       await invalidateBusinessRuntimeCache(data.projectId, data.projectId);
 

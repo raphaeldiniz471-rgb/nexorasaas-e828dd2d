@@ -33,7 +33,7 @@ export async function runFitcoreForensicTest() {
   await provisionDefaultMasterDocument(supabaseAdmin as any, projectId, userId);
   console.log("MASTER_DOCUMENT = PASS");
 
-  // 3. Simular a persistência de um Spec V1 válido para passar nos gates de integridade
+  // 3. Simular a persistência de um Spec V1 válido
   const specV1 = {
     projectId,
     version: 1,
@@ -42,7 +42,7 @@ export async function runFitcoreForensicTest() {
     roles: ['admin', 'professor'],
     permissions: ['read_all', 'write_all'],
     auth: { login: true, signup: true, recovery: true },
-    pages: [{ slug: 'dashboard', title: 'Dashboard', sections: [] }, { slug: '', title: 'Landing' }]
+    pages: [{ slug: 'dashboard', title: 'Dashboard', sections: [] }, { slug: '', title: 'Landing', sections: [{ kind: 'hero' }] }]
   };
 
   // Persistir Spec V1
@@ -50,8 +50,7 @@ export async function runFitcoreForensicTest() {
   await incrementSystemSpecVersion(projectId, hashV1);
   console.log("SYSTEM_SPEC V1 = PERSISTED");
 
-  // 4. Quality Gate V1
-  // Sincronizar runtime
+  // 4. Sincronizar Runtime V1 ANTES do Quality Gate
   await supabaseAdmin
     .from('project_runtime_states')
     .update({ 
@@ -61,18 +60,21 @@ export async function runFitcoreForensicTest() {
        last_synchronized_at: new Date().toISOString()
     })
     .eq('project_id', projectId);
+  console.log("RUNTIME V1 = SYNCHRONIZED");
 
+  // 5. Quality Gate V1
   const qualityV1 = await enforceProjectQualityGate(prompt, specV1, 'saas', {}, projectId);
   console.log("QUALITY_GATE V1 =", qualityV1.approved ? "PASS" : "FAIL");
 
-  // 5. Evolução V2
+  // 6. Evolução V2
   console.log("--- TESTE DE EVOLUÇÃO (V1 -> V2) ---");
   const hashV2 = "hash_v2_" + Math.random().toString(36).substring(7);
+  // Invalida cache (runtime_spec_version permanece 1, mas runtime_status vira 'stale' ou similar, e incrementSystemSpecVersion fará spec_version=2)
   await invalidateBusinessRuntimeCache(projectId, projectId);
   await incrementSystemSpecVersion(projectId, hashV2);
-  console.log("SYSTEM_SPEC V2 = PERSISTED");
+  console.log("SYSTEM_SPEC V2 = PERSISTED (Version 2 no banco)");
 
-  // 6. Verificar bloqueio por inconsistência
+  // 7. Verificar bloqueio por inconsistência (Spec V2 vs Runtime V1)
   try {
     await enforceProjectQualityGate(prompt, specV1, 'saas', {}, projectId);
     console.log("QUALITY_GATE V2 (PRE-SYNC) = FAIL (ERRO: Deveria bloquear)");
@@ -84,7 +86,7 @@ export async function runFitcoreForensicTest() {
     }
   }
 
-  // 7. Sincronizar V2 e Validar
+  // 8. Sincronizar V2 e Validar
   const specV2 = { ...specV1, version: 2, entities: [...specV1.entities, { name: 'recompensa', fields: ['id', 'pontos'] }] };
   await supabaseAdmin
     .from('project_runtime_states')

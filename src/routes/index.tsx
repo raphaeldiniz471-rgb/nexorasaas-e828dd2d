@@ -1,5 +1,5 @@
 /**
- * Execute esta instrucao no projeto: Eu clico na seta e trava eu tenho que clicar e o projeto começar a ser criado ou aparecer a entrevista se o projeto a ser criado nescecita dela
+ * Execute esta instrucao no projeto: O painel do criador de projeto está torto ele está muito para direita mais ele tem que estar centralizado centralize ele
  */
 
 
@@ -114,7 +114,7 @@ function Landing() {
 
       {/* Hero */}
       <section id="plataforma" className="bg-radial-glow">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 lg:grid-cols-[1fr_1.1fr] lg:py-24">
+        <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-5 py-16 lg:flex-row lg:py-24">
           <div className="animate-float-up">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
               Plataforma all-in-one para negócios digitais

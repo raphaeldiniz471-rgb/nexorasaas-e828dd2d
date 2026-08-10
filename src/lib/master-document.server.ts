@@ -436,7 +436,7 @@ export async function provisionDefaultMasterDocument(
   const prompt = proj.source_prompt || proj.description || `Projeto Nexora: ${proj.name}`;
   
   // Reutiliza a inteligência de auto-preenchimento para garantir consistência.
-  const { buildSiteMasterAnswers } = await import("./site-auto-master");
+  const { buildSiteMasterAnswers } = await import("./site-auto-master.server");
   const answers = buildSiteMasterAnswers(prompt);
   
   // Ajusta nome e categoria se já conhecidos no projeto

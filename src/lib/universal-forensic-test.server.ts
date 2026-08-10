@@ -21,7 +21,6 @@ export const runUniversalForensicTest = createServerFn({ method: "POST" })
     const results = [];
     console.log("🚀 INICIANDO TESTE FORENSE UNIVERSAL NEXORA...");
     
-    // Processamento paralelo limitado para evitar gargalos de API/DB
     const batchSize = 3;
     for (let i = 0; i < CATEGORIES.length; i += batchSize) {
       const batch = CATEGORIES.slice(i, i + batchSize);
@@ -51,7 +50,6 @@ export const runUniversalForensicTest = createServerFn({ method: "POST" })
           await runSaasPipeline(project.id);
           
           console.log(`[${category}] Materializando...`);
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           await materializeProjectPages(supabaseAdmin as never, project.id, data.userId || "00000000-0000-0000-0000-000000000000");
 
           const duration = (Date.now() - startTime) / 1000;

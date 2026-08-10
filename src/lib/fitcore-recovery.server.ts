@@ -27,7 +27,6 @@ export async function recoverFitcoreProject() {
     await provisionDefaultMasterDocument(supabaseAdmin as any, projectId, userId);
     const { data: mdData } = await supabaseAdmin.from("project_master_documents").select("*").eq("project_id", projectId).single();
     
-    // Ajuste para o tipo gerado (usa 'document' em vez de 'content')
     const mdRaw = (mdData as any)?.document ?? {};
     const md = extractMasterDocument(mdRaw);
     if (!md) throw new Error("Falha ao extrair Master Document durante recovery.");
@@ -69,7 +68,14 @@ export async function recoverFitcoreProject() {
         landing: { enabled: true, pages: ["pricing"] }
     } as any;
     
-    const dbManifest = buildDatabaseManifest(md as MasterDocument, arch, [], undefined);
+    // Mock FeatureEngineOutput para satisfazer o contrato do Database Engine
+    const features = {
+        modules: spec.modules.map(m => ({ name: m, objective: `Módulo ${m}`, entities: [m], features: ["CRUD"] } as any)),
+        coverage: 100,
+        signature: "FITCORE_SIG"
+    } as any;
+    
+    const dbManifest = buildDatabaseManifest(md as MasterDocument, arch, features, undefined);
     await materializeProject({ projectId, organizationId: projectId, manifest: dbManifest, version: 1 });
 
     // 4. Runtime & Spec Registry
@@ -83,7 +89,7 @@ export async function recoverFitcoreProject() {
         project_id: projectId, user_id: userId, system_type: "saas", intention: spec.intention as any, manifest: spec as any, version: nextVer,
     });
     
-    await setRuntimeSpecVersion(projectId, nextVer, "FITCORE_RECOVERY_HASH_V3");
+    await setRuntimeSpecVersion(projectId, nextVer, "FITCORE_RECOVERY_HASH_V4");
 
     // 5. Frontend (Materialização de Páginas)
     await materializeProjectPages(supabaseAdmin as any, projectId, userId);

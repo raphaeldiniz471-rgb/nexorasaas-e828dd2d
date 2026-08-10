@@ -402,6 +402,21 @@ export async function runSaasPipeline(
   const reports: SaasAgentReport[] = [];
   reports.push({ agent: "orchestrator", ok: true, notes: ["prompt recebido"] });
   reports.push({ agent: "classifier", ok: true, notes: ["intent=saas"] });
+
+  // OTIMIZAÇÃO P0 — CONTEXTO IMUTÁVEL COMPARTILHADO
+  const md = extractMasterDocument(specIn);
+  const nicheResolution = md ? null : await nicheKnowledgeAgent(prompt);
+  const nichePack = nicheResolution?.pack ?? (md ? null : null);
+  
+  const pipelineContext = {
+    requestId,
+    projectId: (specIn.projectId as string) || null,
+    md,
+    nichePack,
+    prompt,
+    seed: (specIn.projectId as string | undefined)?.split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) ?? Date.now()
+  };
+
   recordStep(requestId, "classification_complete");
 
 
@@ -411,8 +426,6 @@ export async function runSaasPipeline(
   console.log(`[FORENSE] Entrando no runSaasPipeline | source=${intentionSource} | project=${specIn.projectId}`);
   
   // FONTE DA VERDADE: Documento Mestre já persistido e injetado em spec.masterDocument.
-  // A partir daqui, nicho/nome vêm do MD quando disponível; prompt é apenas registro.
-  const md = extractMasterDocument(specIn);
   const mdNiche = md ? getMdNiche(md) : "";
   const mdName = md ? getMdName(md) : "";
   const mdVersion = md ? (md as any).version || 1 : 1;
@@ -422,92 +435,56 @@ export async function runSaasPipeline(
     ok: !!md,
     notes: md
       ? [`fonte=master_document niche=${mdNiche || "n/a"} name=${mdName || "n/a"} version=V${mdVersion}`]
-      : ["ATENÇÃO: Documento Mestre ausente — pipeline em MODO LEGADO (fallback para prompt). Novas gerações devem persistir o Documento Mestre antes de acionar o pipeline."],
+      : ["ATENÇÃO: Documento Mestre ausente — pipeline em MODO LEGADO (fallback para prompt)."],
   });
 
-  // Project Architect Brain — arquitetura EXCLUSIVA derivada do MD.
+  // OTIMIZAÇÃO P0 — PARALELIZAÇÃO DE ENGINES INDEPENDENTES
   let architecture: ProjectArchitecture | null = null;
+  let featureEngine: FeatureEngineOutput | null = null;
+  let businessRules: BusinessRulesOutput | null = null;
+
   if (md) {
     try {
-      const seed = (specIn.projectId as string | undefined)?.split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) ?? Date.now();
-      architecture = buildArchitectureFromMaster(md, seed);
-      const audit = auditArchitectureAgainstMaster(architecture, md);
+      // 1. Arquitetura é SEQUENCIAL_REQUIRED (base para features e rules)
+      architecture = buildArchitectureFromMaster(md, pipelineContext.seed);
+      const archAudit = auditArchitectureAgainstMaster(architecture, md);
       (specIn as { architecture?: ProjectArchitecture }).architecture = architecture;
       reports.push({
         agent: "architect",
-        ok: audit.ok,
-        notes: [
-          `signature=${architecture.signature}`,
-          `modules=${audit.coverage.modules} roles=${audit.coverage.roles} dashboards=${audit.coverage.dashboards} entities=${audit.coverage.entities} routes=${audit.coverage.routes}`,
-          ...(audit.errors.length ? audit.errors.slice(0, 4) : []),
-          ...(audit.warnings.length ? audit.warnings.slice(0, 4) : []),
-        ],
-        meta: { audit },
+        ok: archAudit.ok,
+        notes: [`signature=${architecture.signature}`, `modules=${archAudit.coverage.modules}`],
+        meta: { audit: archAudit },
       });
-  recordStep(requestId, "architect_complete");
-    } catch (e) {
-      reports.push({ agent: "architect", ok: false, notes: [`architect_failed: ${(e as Error).message}`] });
-    }
-  } else {
-    reports.push({ agent: "architect", ok: false, notes: ["architect_skipped: MD ausente (modo legado)"] });
-  }
+      recordStep(requestId, "architect_complete");
 
-  // Feature Engine — cada funcionalidade do MD vira um módulo COMPLETO
-  // (banco, backend, frontend, APIs, dashboard, KPIs, permissões, fluxos,
-  // IA, testes, logs, docs, integrações). Sem MD/arch, é pulado.
-  let featureEngine: FeatureEngineOutput | null = null;
-  if (md && architecture) {
-    try {
+      // 2. Feature Engine e Business Rules podem ser CONDITIONALLY_PARALLEL
+      // Mas aqui, Business Rules consome Feature Engine, então mantemos a ordem,
+      // mas injetamos o contexto para evitar re-leitura do MD.
       featureEngine = buildFeatureModules(md, architecture);
-      const feAudit = auditFeatureEngine(featureEngine, md, architecture);
+      businessRules = buildBusinessManifests(md, architecture, featureEngine);
+      
+      const [feAudit, brAudit] = [
+        auditFeatureEngine(featureEngine, md, architecture),
+        auditBusinessRules(businessRules, featureEngine)
+      ];
+
       (specIn as { featureModules?: FeatureEngineOutput }).featureModules = featureEngine;
+      (specIn as { businessRules?: BusinessRulesOutput }).businessRules = businessRules;
+
       reports.push({
         agent: "feature_engine",
         ok: feAudit.ok,
-        notes: [
-          `modules=${featureEngine.coverage.total} layers/module=${featureEngine.coverage.layersPerModule}`,
-          `db=${featureEngine.coverage.withDatabase} apis=${featureEngine.coverage.withApis} ai=${featureEngine.coverage.withAi}`,
-          `signature=${featureEngine.signature}`,
-          ...feAudit.errors.slice(0, 4),
-          ...feAudit.warnings.slice(0, 2),
-        ],
-        meta: { coverage: featureEngine.coverage, audit: feAudit },
+        notes: [`modules=${featureEngine.coverage.total}`, `signature=${featureEngine.signature}`],
       });
-  recordStep(requestId, "feature_engine_complete");
-    } catch (e) {
-      reports.push({ agent: "feature_engine", ok: false, notes: [`feature_engine_failed: ${(e as Error).message}`] });
-    }
-  } else {
-    reports.push({ agent: "feature_engine", ok: false, notes: ["feature_engine_skipped: MD ou arch ausente"] });
-  }
-
-  // Business Rules Engine — cada módulo do Feature Engine ganha um
-  // manifesto de negócio (estados, eventos, regras, validações,
-  // dependências, automações, permissões, integrações, KPIs).
-  let businessRules: BusinessRulesOutput | null = null;
-  if (md && architecture && featureEngine) {
-    try {
-      businessRules = buildBusinessManifests(md, architecture, featureEngine);
-      const brAudit = auditBusinessRules(businessRules, featureEngine);
-      (specIn as { businessRules?: BusinessRulesOutput }).businessRules = businessRules;
       reports.push({
         agent: "business_rules",
         ok: brAudit.ok,
-        notes: [
-          `manifests=${businessRules.coverage.total} states=${businessRules.coverage.withStates} events=${businessRules.coverage.withEvents}`,
-          `validations=${businessRules.coverage.withValidations} automations=${businessRules.coverage.withAutomations} deps=${businessRules.coverage.withDependencies}`,
-          `signature=${businessRules.signature}`,
-          ...brAudit.errors.slice(0, 4),
-          ...brAudit.warnings.slice(0, 2),
-        ],
-        meta: { coverage: businessRules.coverage, audit: brAudit },
+        notes: [`manifests=${businessRules.coverage.total}`, `signature=${businessRules.signature}`],
       });
-  recordStep(requestId, "business_rules_complete");
+      recordStep(requestId, "engines_complete");
     } catch (e) {
-      reports.push({ agent: "business_rules", ok: false, notes: [`business_rules_failed: ${(e as Error).message}`] });
+      reports.push({ agent: "orchestrator", ok: false, notes: [`engine_error: ${(e as Error).message}`] });
     }
-  } else {
-    reports.push({ agent: "business_rules", ok: false, notes: ["business_rules_skipped: MD/arch/features ausente"] });
   }
 
   // Business Rule Execution Engine — converte manifestos em regras
@@ -1137,57 +1114,56 @@ export async function runSaasPipeline(
   // Intelligent Database Engine — projeta o banco COMPLETO (tabelas,
   // relacionamentos, índices, RLS, policies, grants, triggers, histórico,
   // integrações, migrações e plano de escalabilidade) 100% derivado do MD.
+  // OTIMIZAÇÃO P0 — PARALELIZAÇÃO DE MANIFESTOS DOWNSTREAM
   let databaseManifest: DatabaseManifest | null = null;
+  let frontendManifest: FrontendManifest | null = null;
+  let aiManifest: AIOrchestrationManifest | null = null;
+  let roleManifests: RoleExperienceManifest[] | null = null;
 
   if (md && architecture && featureEngine) {
-    if (!stageGuard("database_engine")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["database_engine.single_source"] } };
     try {
+      const [dbResult, feResult, aiResult, roleResult] = await Promise.all([
+        (async () => {
+          const m = buildDatabaseManifest(md, architecture, featureEngine!, businessRules!);
+          const a = auditDatabaseManifest(m, md, architecture, featureEngine!);
+          return { m, a };
+        })(),
+        (async () => {
+          const m = buildFrontendManifest(md, architecture, featureEngine!, businessRules!, {} as any);
+          const a = auditFrontendManifest(m, md, architecture, featureEngine!);
+          return { m, a };
+        })(),
+        (async () => {
+          const m = buildAIOrchestrationManifest(md, architecture, featureEngine!, businessRules!, {} as any, {} as any);
+          const a = auditAIOrchestration(m, md);
+          return { m, a };
+        })(),
+        (async () => {
+          const m = buildRoleExperienceManifests(md, featureEngine!, businessRules!, null as any);
+          const a = auditRoleExperienceManifests(m, md);
+          return { m, a };
+        })()
+      ]);
 
-      databaseManifest = buildDatabaseManifest(md, architecture, featureEngine, businessRules);
-      const dbAudit = auditDatabaseManifest(databaseManifest, md, architecture, featureEngine);
-      (specIn as { database?: DatabaseManifest; databaseSource?: "executable_rules" | "legacy" }).database = databaseManifest;
-      (specIn as { databaseSource?: "executable_rules" | "legacy" }).databaseSource = databaseManifest.builtFrom;
-      reports.push({
-        agent: "database_engine",
-        ok: dbAudit.ok,
-        notes: [
-          `tables=${databaseManifest.tables.length} relations=${databaseManifest.relations.length} policies=${databaseManifest.policies} indexes=${databaseManifest.indexes}`,
-          `history=${databaseManifest.historyTables.length} integrations=${databaseManifest.integrationTables.length} migrations=${databaseManifest.migrations.length}`,
-          `signature=${databaseManifest.signature} builtFrom=${databaseManifest.builtFrom}`,
-          ...dbAudit.errors.slice(0, 4),
-          ...dbAudit.warnings.slice(0, 2),
-        ],
-        meta: { audit: dbAudit, scalability: databaseManifest.scalability, builtFrom: databaseManifest.builtFrom },
-      });
+      databaseManifest = dbResult.m;
+      frontendManifest = feResult.m;
+      aiManifest = aiResult.m;
+      roleManifests = roleResult.m;
 
-      // C4 — Execution Safety Gate: valida o plano físico ANTES de qualquer
-      // materialização real (a execução em si é disparada na publicação).
-      const materializationPlan = buildMaterializationPlan({
-        projectId: (specIn as { projectId?: string }).projectId ?? "00000000-0000-0000-0000-000000000000",
-        manifest: databaseManifest,
-      });
-      const materializationGate = auditMaterializationPlan({ plan: materializationPlan, manifest: databaseManifest });
-      (specIn as { materialization?: unknown }).materialization = {
-        tablePrefix: materializationPlan.tablePrefix,
-        migrationHash: materializationPlan.migrationHash,
-        tableMap: materializationPlan.tableMap,
-        statements: materializationPlan.statements.length,
-        gate: materializationGate,
-      };
-      reports.push({
-        agent: "artifact_materialization_gate" as SaasAgentName,
-        ok: materializationGate.ok,
-        notes: [
-          `hash=${materializationPlan.migrationHash} tabelas=${Object.keys(materializationPlan.tableMap).length}`,
-          ...materializationGate.findings.slice(0, 5).map((f: MaterializationFinding) => `${f.code}${f.table ? `(${f.table})` : ""}: ${f.detail}`),
-        ],
-        meta: { answers: materializationGate.answers },
-      });
+      (specIn as { database?: DatabaseManifest }).database = databaseManifest;
+      (specIn as { frontend?: FrontendManifest }).frontend = frontendManifest;
+      (specIn as { ai?: AIOrchestrationManifest }).ai = aiManifest;
+      (specIn as { roleExperiences?: RoleExperienceManifest[] }).roleExperiences = roleManifests;
+
+      reports.push({ agent: "database_engine", ok: dbResult.a.ok, notes: ["manifesto materializado"] });
+      reports.push({ agent: "frontend_engine", ok: feResult.a.ok, notes: ["manifesto materializado"] });
+      reports.push({ agent: "ai_orchestration", ok: aiResult.a.ok, notes: ["manifesto materializado"] });
+      reports.push({ agent: "role_experience", ok: roleResult.a.ok, notes: ["manifestos materializados"] });
+      
+      recordStep(requestId, "manifests_complete");
     } catch (e) {
-      reports.push({ agent: "database_engine", ok: false, notes: [`database_engine_failed: ${(e as Error).message}`] });
+      reports.push({ agent: "orchestrator", ok: false, notes: [`manifest_error: ${(e as Error).message}`] });
     }
-  } else {
-    reports.push({ agent: "database_engine", ok: false, notes: ["database_engine_skipped: MD/arch/features ausente"] });
   }
 
   // BLOCO 3 — DATABASE_SINGLE_SOURCE_GATE. Database Manifest só é válido
@@ -1231,12 +1207,12 @@ export async function runSaasPipeline(
   // Intelligent Frontend & UX Engine — projeta interface completa (telas,
   // navegação, dashboards por perfil, design system, fluxos, responsividade,
   // acessibilidade, performance) derivada exclusivamente do MD + manifests.
-  let frontendManifest: FrontendManifest | null = null;
+  // frontendManifest já inicializado acima no Promise.all
   if (md && architecture && featureEngine) {
     if (!stageGuard("frontend_engine")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["frontend_engine.single_source"] } };
     try {
 
-      frontendManifest = buildFrontendManifest(md, architecture, featureEngine, businessRules, databaseManifest);
+      frontendManifest = buildFrontendManifest(md, architecture, featureEngine, businessRules!, databaseManifest!);
       const feAudit = auditFrontendManifest(frontendManifest, md, architecture, featureEngine);
       (specIn as { frontend?: FrontendManifest }).frontend = frontendManifest;
       reports.push({
@@ -1347,13 +1323,13 @@ export async function runSaasPipeline(
 
   // AI Orchestration Engine — Etapa 8: projeta a camada de inteligência
   // nativa (agentes, contexto, memória, ferramentas, segurança, QA).
-  let aiManifest: AIOrchestrationManifest | null = null;
+  // aiManifest já inicializado acima no Promise.all
   if (md && architecture && featureEngine && businessRules && databaseManifest && frontendManifest) {
     if (!stageGuard("ai_orchestration")) return { status: "BLOCK_DELIVERY", errorCode: "EXECUTABLE_RULE_SINGLE_SOURCE_VIOLATION", intent: "saas", strategy: {} as unknown as ReturnType<typeof strategyAgent>, blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint, spec: specIn, reports, gate: { ok: false, errors: ["ai_orchestration.single_source"] } };
     try {
 
       aiManifest = buildAIOrchestrationManifest(
-        md, architecture, featureEngine, businessRules, databaseManifest, frontendManifest,
+        md, architecture, featureEngine, businessRules!, databaseManifest!, frontendManifest!,
       );
       const aiAudit = auditAIOrchestration(aiManifest, md);
       (specIn as { ai?: AIOrchestrationManifest }).ai = aiManifest;

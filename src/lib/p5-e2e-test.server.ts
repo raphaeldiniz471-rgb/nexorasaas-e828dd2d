@@ -67,15 +67,30 @@ export const runP5E2ETest = createServerFn({ method: "POST" })
       version: 1,
       database: {
         entities: [
-          { name: 'alunos', columns: [{ name: 'id' }, { name: 'nome' }, { name: 'user_id' }], rlsEnabled: true },
-          { name: 'treinos', columns: [{ name: 'id' }, { name: 'titulo' }, { name: 'user_id' }], rlsEnabled: true }
+          { 
+            name: 'alunos', 
+            columns: [{ name: 'id' }, { name: 'nome', required: true }, { name: 'user_id', required: true }], 
+            rlsEnabled: true,
+            policies: [{ name: 'Select isolated' }]
+          },
+          { 
+            name: 'treinos', 
+            columns: [{ name: 'id' }, { name: 'titulo', required: true }, { name: 'user_id', required: true }], 
+            rlsEnabled: true,
+            policies: [{ name: 'Select isolated' }]
+          }
         ]
       },
+      permissions: ['admin', 'user'],
+      validation: true,
+      responsive: true,
+      meta: { title: 'Fitcore P5', description: 'Ultimate fitness management' },
       blueprint: {
         pages: [
           { slug: '', type: 'marketing', sections: [{ kind: 'hero' }, { kind: 'cta', props: { primaryCta: { label: 'Signup', href: '/signup' } } }] },
           { slug: 'login', type: 'auth', sections: [{ kind: 'hero' }] },
           { slug: 'signup', type: 'auth', sections: [{ kind: 'hero' }] },
+          { slug: 'recuperar-senha', type: 'auth', sections: [{ kind: 'hero' }] },
           { slug: 'dashboard', type: 'dashboard', sections: [{ kind: 'kpi-grid' }] }
         ]
       }
@@ -87,7 +102,7 @@ export const runP5E2ETest = createServerFn({ method: "POST" })
       .from('project_runtime_states')
       .upsert({ 
          project_id: projectId,
-         tenant_id: projectId, // Correção: tenant_id é obrigatório
+         tenant_id: projectId,
          spec_version: 1, spec_hash: hashV1,
          runtime_spec_version: 1, runtime_spec_hash: hashV1,
          runtime_status: 'synchronized'

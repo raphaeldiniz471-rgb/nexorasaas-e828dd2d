@@ -33,7 +33,7 @@ export async function runFitcoreForensicTest() {
   await provisionDefaultMasterDocument(supabaseAdmin as any, projectId, userId);
   console.log("MASTER_DOCUMENT = PASS");
 
-  // 3. Simular a persistência de um Spec V1 COMPLETO (Soberania Nível 5)
+  // 3. Simular a persistência de um Spec V1 COMPLETO (KINDs reais do template)
   const specV1 = {
     projectId,
     version: 1,
@@ -47,21 +47,21 @@ export async function runFitcoreForensicTest() {
     auth: { login: true, signup: true, recovery: true },
     layers: ['marketing', 'auth', 'product'],
     pages: [
-      { slug: '', title: 'Home', sections: [
+      { slug: '', title: 'Home', type: 'marketing', sections: [
           { kind: 'hero' }, { kind: 'benefits' }, { kind: 'features' }, 
           { kind: 'how-it-works' }, { kind: 'testimonials' }, { kind: 'pricing' }, 
           { kind: 'faq' }, { kind: 'cta', props: { primaryCta: 'Criar conta', signupCtaHref: '/signup', loginCtaHref: '/login' } }
         ] 
       },
-      { slug: 'planos', title: 'Planos', sections: [{ kind: 'pricing' }] },
-      { slug: 'login', title: 'Login', sections: [{ kind: 'auth-form' }] },
-      { slug: 'signup', title: 'Criar conta', sections: [{ kind: 'auth-form' }] },
-      { slug: 'recuperar-senha', title: 'Recuperar senha', sections: [{ kind: 'auth-form' }] },
-      { slug: 'dashboard', title: 'Dashboard', sections: [{ kind: 'kpi-grid' }, { kind: 'chart' }] }, 
-      { slug: 'configuracoes', title: 'Configurações', sections: [{ kind: 'form' }] },
-      { slug: 'alunos', title: 'Alunos', sections: [
+      { slug: 'planos', title: 'Planos', type: 'marketing', sections: [{ kind: 'pricing' }] },
+      { slug: 'login', title: 'Login', type: 'auth', sections: [{ kind: 'auth-hero' }] },
+      { slug: 'signup', title: 'Criar conta', type: 'auth', sections: [{ kind: 'auth-hero' }] },
+      { slug: 'recuperar-senha', title: 'Recuperar senha', type: 'auth', sections: [{ kind: 'auth-hero' }] },
+      { slug: 'dashboard', title: 'Dashboard', type: 'dashboard', sections: [{ kind: 'kpi-grid' }, { kind: 'feature-grid' }] }, 
+      { slug: 'configuracoes', title: 'Configurações', type: 'dashboard', sections: [{ kind: 'settings-form' }] },
+      { slug: 'alunos', title: 'Alunos', type: 'dashboard', sections: [
           { kind: 'page-header', props: { title: 'Gestão de Alunos', actions: ['create'] } }, 
-          { kind: 'table', props: { entity: 'aluno', search: true, pagination: true, filters: true, actions: ['edit', 'delete'] } }
+          { kind: 'table', props: { entity: 'aluno', search: true, pagination: true, filters: true, actions: ['edit', 'delete'], emptyState: { title: 'Nenhum aluno' } } }
         ] 
       }
     ],
@@ -86,7 +86,7 @@ export async function runFitcoreForensicTest() {
   
   console.log("SYSTEM_SPEC V1 = PERSISTED & SYNCHRONIZED");
 
-  // 4. Quality Gate V1
+  // 4. Quality Gate V1 (Com SecurityContext)
   const securityContext = { userId, tenantId: projectId };
   const qualityV1 = await enforceProjectQualityGate(prompt, specV1, 'saas', securityContext as any, projectId);
   console.log("QUALITY_GATE V1 =", qualityV1.approved ? "PASS" : "FAIL");

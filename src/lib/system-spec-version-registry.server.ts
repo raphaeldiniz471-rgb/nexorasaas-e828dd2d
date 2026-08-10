@@ -29,7 +29,7 @@ export async function getSystemSpecVersion(projectId?: string | null): Promise<n
       .maybeSingle();
     
     const version = data?.spec_version ?? SPEC_VERSIONS.get(key) ?? 0;
-    SPEC_VERSIONS.set(key, version);
+    if (version > 0) SPEC_VERSIONS.set(key, version);
     return version;
   } catch (e) {
     console.warn("[version-registry] falha ao ler spec_version do banco:", e);

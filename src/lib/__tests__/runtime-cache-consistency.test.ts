@@ -4,9 +4,11 @@ import {
 } from "../runtime-cache-consistency-gate.server";
 import {
   getRuntimeCacheVersion,
+  incrementRuntimeCacheVersion
 } from "../business-runtime-cache-version.server";
 import { invalidateBusinessRuntimeCache } from "../business-runtime-factory.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { getSystemSpecVersion, incrementSystemSpecVersion } from "../system-spec-version-registry.server";
 
 // Helper para garantir que o projeto existe no banco antes do teste
 async function ensureTestProject(projectId: string) {
@@ -39,6 +41,7 @@ test("T2: registry incrementa versão por projeto", async () => {
   const tid = "a0000000-0000-0000-0000-000000000000";
   await ensureTestProject(pid);
   
+  // Reset do estado
   await supabaseAdmin.from("project_runtime_states").upsert({
     project_id: pid,
     tenant_id: tid,
@@ -47,9 +50,9 @@ test("T2: registry incrementa versão por projeto", async () => {
     updated_at: new Date().toISOString()
   }, { onConflict: 'project_id' });
 
-  const { getSystemSpecVersion, incrementSystemSpecVersion } = await import("../system-spec-version-registry.server");
-  
   const v0 = await getSystemSpecVersion(pid);
+  expect(v0).toBeGreaterThan(0);
+  
   await incrementSystemSpecVersion(pid, tid);
   const v1 = await getSystemSpecVersion(pid);
   
@@ -69,8 +72,9 @@ test("T3: invalidateBusinessRuntimeCache bumpa registry (autoridade > TTL)", asy
     updated_at: new Date().toISOString()
   }, { onConflict: 'project_id' });
 
-  const { getSystemSpecVersion } = await import("../system-spec-version-registry.server");
   const before = await getSystemSpecVersion(pid);
+  expect(before).toBeGreaterThan(0);
+  
   await invalidateBusinessRuntimeCache(pid, tid);
   const after = await getSystemSpecVersion(pid);
   
@@ -88,9 +92,10 @@ test("T4: invalidação atômica afeta projetos específicos", async () => {
     supabaseAdmin.from("project_runtime_states").upsert({ project_id: py, tenant_id: py, spec_version: 1, updated_at: new Date().toISOString() }, { onConflict: 'project_id' })
   ]);
 
-  const { getSystemSpecVersion } = await import("../system-spec-version-registry.server");
   const a0 = await getSystemSpecVersion(px);
   const b0 = await getSystemSpecVersion(py);
+  expect(a0).toBeGreaterThan(0);
+  expect(b0).toBeGreaterThan(0);
   
   await invalidateBusinessRuntimeCache(px, px);
   

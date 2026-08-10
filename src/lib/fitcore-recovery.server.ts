@@ -28,7 +28,13 @@ export async function recoverFitcoreProject() {
 
     // 3. Gerar Spec e Registrar Versão (Consistência de Runtime)
     console.log("[RECOVERY] 3. Gerando Spec e Sincronizando Versão...");
-    const enrichedPrompt = "Marketing: Landing Page com planos. Auth: Login e Cadastro. Product: Dashboard de treino para alunos. SaaS profissional para academias.";
+    const enrichedPrompt = `
+SaaS de Gestão de Academia Profissional.
+Camada Marketing: Landing Page com seções de Hero, Benefícios, Funcionalidades, Como Funciona, Depoimentos, Planos (Pricing), FAQ e CTA.
+Camada Auth: Páginas de Login, Criar conta (Signup) e Recuperar senha.
+Camada Product: Dashboard administrativo, Módulos de Treino e Configurações.
+CTAs: Criar conta deve ir para /signup e Login para /login.
+`;
     const { generateSystemSpec } = await import("./system-spec.server");
     const spec = await generateSystemSpec(enrichedPrompt, userId, "saas");
 

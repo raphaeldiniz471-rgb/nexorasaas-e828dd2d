@@ -191,7 +191,7 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
 
       // B6.1 — Invalidação Obrigatória e Atômica via Factory Authority.
       const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
-      invalidateBusinessRuntimeCache(data.projectId);
+      await invalidateBusinessRuntimeCache(data.projectId, data.projectId);
 
       // Executa o Delivery Gate oficial (incluindo o novo check de consistência).
       await enforceProjectQualityGate(data.prompt, spec, data.category, undefined, data.projectId);
@@ -456,7 +456,7 @@ export const revalidateProjectDesign = createServerFn({ method: "POST" })
     // B6.1 — manifest alterado → Runtime cacheado invalidado imediatamente.
     try {
       const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
-      invalidateBusinessRuntimeCache(data.projectId);
+      await invalidateBusinessRuntimeCache(data.projectId, data.projectId);
     } catch (e) {
       console.warn("[system-spec] invalidateBusinessRuntimeCache falhou:", (e as Error).message);
     }

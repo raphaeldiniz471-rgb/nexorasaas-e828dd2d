@@ -589,7 +589,7 @@ export async function applyLivingUpdate(
   // Spec mudou → o Runtime cacheado é IMEDIATAMENTE inválido. Nunca depender do TTL.
   try {
     const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
-    invalidateBusinessRuntimeCache(input.projectId);
+    await invalidateBusinessRuntimeCache(input.projectId, input.projectId);
   } catch (e) {
     console.warn("[living-project] invalidateBusinessRuntimeCache falhou:", (e as Error).message);
   }

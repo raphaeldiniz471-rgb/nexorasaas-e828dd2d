@@ -30,17 +30,11 @@ export async function recoverFitcoreProject() {
     // 3. Gerar e Persistir Sistema (Pipeline Atômico)
     console.log("[RECOVERY] 3. Executando Pipeline Atômico...");
     // Simulamos a chamada que o usuário faria no builder
-    await generateAndPersistSystem.handler({
-      data: {
-        projectId,
-        prompt: "SaaS completo de gestão de academias profissional",
-        category: "saas"
-      },
-      context: {
-        supabase: supabaseAdmin as any,
-        userId
-      }
-    } as any);
+    await generateAndPersistSystem({
+      projectId,
+      prompt: "SaaS completo de gestão de academias profissional",
+      category: "saas"
+    });
 
     console.log("[RECOVERY] 4. Verificando persistência pós-pipeline...");
     const { data: spec } = await supabaseAdmin.from("system_specs").select("id").eq("project_id", projectId).maybeSingle();

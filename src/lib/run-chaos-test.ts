@@ -1,17 +1,18 @@
-import { supabaseAdmin } from "./integrations/supabase/client.server";
-import { runSaasHealthCheck } from "./lib/saas-health-check.server";
-import { isRuntimeConsistent } from "./lib/system-spec-version-registry.server";
+import { supabaseAdmin } from "../integrations/supabase/client.server";
+import { runSaasHealthCheck } from "./saas-health-check.server";
+import { isRuntimeConsistent } from "./system-spec-version-registry.server";
 
 async function runChaosRecoveryForense() {
     console.log("🌪️ INICIANDO CHAOS & RECOVERY FORENSE — NEXORA...");
     const startTime = Date.now();
 
-    const { data: projects } = await supabaseAdmin
+    const { data: projects, error: pErr } = await supabaseAdmin
       .from("ai_builder_projects")
       .select("id, name, user_id, organization_id")
       .ilike("name", "TEST_%")
       .limit(20);
 
+    if (pErr) throw pErr;
     if (!projects || projects.length < 1) {
       throw new Error("Projetos de teste não encontrados.");
     }
@@ -70,6 +71,7 @@ async function runChaosRecoveryForense() {
     const duration = (Date.now() - startTime) / 1000;
 
     return {
+      TOTAL_TESTED: projects.length,
       FINAL_STATUS: isCertified ? "NEXORA_CHAOS_RECOVERY_CERTIFIED" : "NEXORA_CHAOS_RECOVERY_FAILED",
       P0_BLOCKERS: stats.p0,
       P1_BLOCKERS: stats.p1,

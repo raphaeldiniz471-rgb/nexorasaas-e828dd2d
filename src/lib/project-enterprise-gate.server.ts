@@ -114,13 +114,13 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
 
   const blueprint = (specObj.blueprint ?? {}) as Loose;
   const pages = asArr(blueprint.pages ?? specObj.pages);
-  const entities = asArr(specObj.entities);
-  const modules = asArr(specObj.modules);
-  const permissions = asArr(specObj.permissions);
-  const states = asArr(specObj.states);
-  const seed = asArr(specObj.seed);
-  const integrations = asArr(specObj.integrations);
-  const apis = asArr(specObj.apis ?? specObj.endpoints);
+  const entities = asArr(specObj.entities || (specObj.database as any)?.entities || blueprint.entities || (blueprint.database as any)?.entities);
+  const modules = asArr(specObj.modules || blueprint.modules);
+  const permissions = asArr(specObj.permissions || blueprint.permissions);
+  const states = asArr(specObj.states || blueprint.states);
+  const seed = asArr(specObj.seed || (specObj.database as any)?.seed || blueprint.seed);
+  const integrations = asArr(specObj.integrations || blueprint.integrations);
+  const apis = asArr(specObj.apis ?? specObj.endpoints ?? blueprint.apis);
 
   // ── Arquitetura ─────────────────────────────────────────────────────
   if (!entities.length && !modules.length) {

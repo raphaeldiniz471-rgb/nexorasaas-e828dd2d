@@ -156,6 +156,7 @@ export type Database = {
           organization_id: string | null
           preview_token: string
           source_prompt: string | null
+          status: string | null
           updated_at: string
           user_id: string
         }
@@ -172,6 +173,7 @@ export type Database = {
           organization_id?: string | null
           preview_token?: string
           source_prompt?: string | null
+          status?: string | null
           updated_at?: string
           user_id: string
         }
@@ -188,6 +190,7 @@ export type Database = {
           organization_id?: string | null
           preview_token?: string
           source_prompt?: string | null
+          status?: string | null
           updated_at?: string
           user_id?: string
         }

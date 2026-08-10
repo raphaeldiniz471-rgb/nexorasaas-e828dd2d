@@ -6,8 +6,6 @@ import {
     setRuntimeSpecVersion,
     incrementSystemSpecVersion
 } from "./src/lib/system-spec-version-registry.server";
-import { evaluateProjectQualityGate } from "./src/lib/project-quality-gate.server";
-import { invalidateBusinessRuntimeCache } from "./src/lib/business-runtime-factory.server";
 
 async function verify() {
     const testProjectId = "verify-fitcore-" + Date.now();
@@ -15,7 +13,6 @@ async function verify() {
     const testTenantId = testProjectId;
 
     try {
-        // 1. Setup
         await supabaseAdmin.from("project_runtime_states").upsert({
             project_id: testProjectId,
             tenant_id: testTenantId,
@@ -24,17 +21,14 @@ async function verify() {
             runtime_status: 'synchronized'
         }, { onConflict: 'project_id' });
 
-        // 2. Simula Incremento no Database
+        // Bump Spec
         await incrementSystemSpecVersion(testProjectId, testTenantId);
-        const specV = await getSystemSpecVersion(testProjectId);
-        console.log(`[VERIFY] Spec v${specV} persistida.`);
-
-        // 3. Invalidação
-        await invalidateBusinessRuntimeCache(testProjectId, testTenantId);
         
-        // 4. Sincronização (O que o loadBusinessRuntime faria)
+        // Registry Cache pode estar sujo por causa da memória do processo bun
+        // Mas o setRuntimeSpecVersion deveria limpar
+        const specV = await getSystemSpecVersion(testProjectId);
         await setRuntimeSpecVersion(testProjectId, specV);
-
+        
         const runtimeV = await getRuntimeSpecVersion(testProjectId);
         const consistent = await isRuntimeConsistent(testProjectId);
         

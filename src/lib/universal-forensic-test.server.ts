@@ -15,17 +15,18 @@ const CATEGORIES = [
 ];
 
 export const runUniversalForensicTest = createServerFn({ method: "POST" })
-  .inputValidator((data) => z.object({ userId: z.string().optional() }).parse(data))
-  .handler(async ({ data }) => {
+  .inputValidator((data: any) => z.object({ userId: z.string().optional() }).parse(data))
+  .handler(async (args: { data: { userId?: string } }) => {
+    const { data } = args;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const results = [];
     
     const { data: users } = await supabaseAdmin.from("profiles").select("id").limit(1);
-    const targetUserId = data.userId || users?.[0]?.id || "00000000-0000-0000-0000-000000000000";
+    const targetUserId = data?.userId || users?.[0]?.id || "00000000-0000-0000-0000-000000000000";
     
     console.log(`🚀 INICIANDO TESTE FORENSE UNIVERSAL NEXORA... (User: ${targetUserId})`);
     
-    const batchSize = 1; // Execução sequencial para estabilidade do Worker
+    const batchSize = 1;
     for (let i = 0; i < CATEGORIES.length; i += batchSize) {
       const category = CATEGORIES[i];
       const startTime = Date.now();
@@ -47,7 +48,6 @@ export const runUniversalForensicTest = createServerFn({ method: "POST" })
         if (pErr || !project) throw new Error(`Falha ao criar projeto: ${pErr?.message}`);
 
         console.log(`[${category}] Provisionando Master Document...`);
-        // O provisionDefaultMasterDocument espera AdminClient (supabaseAdmin)
         await provisionDefaultMasterDocument(supabaseAdmin as any, project.id, targetUserId);
 
         console.log(`[${category}] Executando Pipeline...`);

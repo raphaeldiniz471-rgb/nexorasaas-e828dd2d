@@ -4,7 +4,6 @@ import {
 } from "../runtime-cache-consistency-gate.server";
 import {
   getRuntimeCacheVersion,
-  resetRuntimeCacheVersions,
 } from "../business-runtime-cache-version.server";
 import { invalidateBusinessRuntimeCache } from "../business-runtime-factory.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -18,7 +17,7 @@ async function ensureTestProject(projectId: string) {
     id: projectId,
     name: "Test Project",
     category: "saas",
-    user_id: "00000000-0000-0000-0000-000000000000", // UUID fictício mas válido
+    user_id: "00000000-0000-0000-0000-000000000000",
     preview_token: `token-${projectId}`
   }, { onConflict: 'id' });
 }
@@ -40,10 +39,20 @@ test("T2: registry incrementa versão por projeto", async () => {
   const tid = "a0000000-0000-0000-0000-000000000000";
   await ensureTestProject(pid);
   
-  const v0 = await getRuntimeCacheVersion(pid);
-  const { incrementRuntimeCacheVersion } = await import("../business-runtime-cache-version.server");
-  await incrementRuntimeCacheVersion(pid, tid);
-  const v1 = await getRuntimeCacheVersion(pid);
+  await supabaseAdmin.from("project_runtime_states").upsert({
+    project_id: pid,
+    tenant_id: tid,
+    spec_version: 1,
+    runtime_spec_version: 1,
+    updated_at: new Date().toISOString()
+  }, { onConflict: 'project_id' });
+
+  const { getSystemSpecVersion, incrementSystemSpecVersion } = await import("../system-spec-version-registry.server");
+  
+  const v0 = await getSystemSpecVersion(pid);
+  await incrementSystemSpecVersion(pid, tid);
+  const v1 = await getSystemSpecVersion(pid);
+  
   expect(v1).toBeGreaterThan(v0);
 });
 
@@ -52,9 +61,19 @@ test("T3: invalidateBusinessRuntimeCache bumpa registry (autoridade > TTL)", asy
   const tid = "b0000000-0000-0000-0000-000000000000";
   await ensureTestProject(pid);
 
-  const before = await getRuntimeCacheVersion(pid);
+  await supabaseAdmin.from("project_runtime_states").upsert({
+    project_id: pid,
+    tenant_id: tid,
+    spec_version: 1,
+    runtime_spec_version: 1,
+    updated_at: new Date().toISOString()
+  }, { onConflict: 'project_id' });
+
+  const { getSystemSpecVersion } = await import("../system-spec-version-registry.server");
+  const before = await getSystemSpecVersion(pid);
   await invalidateBusinessRuntimeCache(pid, tid);
-  const after = await getRuntimeCacheVersion(pid);
+  const after = await getSystemSpecVersion(pid);
+  
   expect(after).toBeGreaterThan(before);
 });
 
@@ -64,11 +83,20 @@ test("T4: invalidação atômica afeta projetos específicos", async () => {
   await ensureTestProject(px);
   await ensureTestProject(py);
 
-  const a0 = await getRuntimeCacheVersion(px);
-  const b0 = await getRuntimeCacheVersion(py);
+  await Promise.all([
+    supabaseAdmin.from("project_runtime_states").upsert({ project_id: px, tenant_id: px, spec_version: 1, updated_at: new Date().toISOString() }, { onConflict: 'project_id' }),
+    supabaseAdmin.from("project_runtime_states").upsert({ project_id: py, tenant_id: py, spec_version: 1, updated_at: new Date().toISOString() }, { onConflict: 'project_id' })
+  ]);
+
+  const { getSystemSpecVersion } = await import("../system-spec-version-registry.server");
+  const a0 = await getSystemSpecVersion(px);
+  const b0 = await getSystemSpecVersion(py);
   
   await invalidateBusinessRuntimeCache(px, px);
   
-  expect(await getRuntimeCacheVersion(px)).toBeGreaterThan(a0);
-  expect(await getRuntimeCacheVersion(py)).toBe(b0); // Não deve afetar outros
+  const a1 = await getSystemSpecVersion(px);
+  const b1 = await getSystemSpecVersion(py);
+  
+  expect(a1).toBeGreaterThan(a0);
+  expect(b1).toBe(b0); 
 });

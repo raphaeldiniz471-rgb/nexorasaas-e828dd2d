@@ -440,7 +440,9 @@ export async function provisionDefaultMasterDocument(
   const answers = buildSiteMasterAnswers(prompt);
   
   // Ajusta nome e categoria se já conhecidos no projeto
-  if (proj.name) answers.name = proj.name;
+  if (proj.name && proj.name !== "Novo projeto" && proj.name !== "Novo site") {
+    answers.name = proj.name;
+  }
   if (proj.category) answers.systemType = proj.category;
 
   const document = buildMasterDocumentFromAnswers(answers);

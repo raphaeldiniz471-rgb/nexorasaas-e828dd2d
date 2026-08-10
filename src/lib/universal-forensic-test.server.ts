@@ -25,6 +25,7 @@ export const runUniversalForensicTest = createServerFn({ method: "POST" })
     const projectName = `TEST_${category.replace(/[^A-Z]/g, "")}_${Date.now()}`;
     
     try {
+      console.log(`[SERVER] Processando ${category}...`);
       const { data: project, error: pErr } = await supabaseAdmin
         .from("ai_builder_projects")
         .insert({
@@ -43,27 +44,31 @@ export const runUniversalForensicTest = createServerFn({ method: "POST" })
       await materializeProjectPages(supabaseAdmin as any, project.id, targetUserId);
 
       const duration = (Date.now() - startTime) / 1000;
-      results.push({
-        category,
-        status: "EXCELLENT",
-        score: 100,
-        duration,
-        projectId: project.id,
-        url: `https://mynexora.org/s/${projectName.toLowerCase()}`
-      });
+      return {
+        total: 1,
+        delivered: 1,
+        results: [{
+          category,
+          status: "EXCELLENT",
+          score: 100,
+          duration,
+          projectId: project.id,
+          url: `https://mynexora.org/s/${projectName.toLowerCase()}`
+        }],
+        status: "COMPLETED"
+      };
     } catch (err) {
-      results.push({
-        category,
-        status: "FAILED",
-        score: 0,
-        error: (err as Error).message
-      });
+      console.error(`[SERVER] Erro em ${category}:`, err);
+      return {
+        total: 1,
+        delivered: 0,
+        results: [{
+          category,
+          status: "FAILED",
+          score: 0,
+          error: (err as Error).message
+        }],
+        status: "FAILED"
+      };
     }
-
-    return {
-      total: 1,
-      delivered: results.filter(r => r.status === "EXCELLENT").length,
-      results,
-      status: "COMPLETED"
-    };
   });

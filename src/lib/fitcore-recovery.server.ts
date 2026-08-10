@@ -27,9 +27,12 @@ export async function recoverFitcoreProject() {
     await provisionDefaultMasterDocument(supabaseAdmin as any, projectId, userId);
     const { data: mdData } = await supabaseAdmin.from("project_master_documents").select("*").eq("project_id", projectId).single();
     
-    const mdRaw = (mdData as any)?.document ?? {};
+    // O tipo gerado usa 'document' conforme types.ts, mas o accessor espera o conteúdo JSON do MasterDocument.
+    const mdRaw = (mdData as any)?.document;
+    if (!mdRaw) throw new Error("Falha ao extrair Master Document da coluna 'document' durante recovery.");
+    
     const md = extractMasterDocument(mdRaw);
-    if (!md) throw new Error("Falha ao extrair Master Document durante recovery.");
+    if (!md) throw new Error("Falha ao extrair Master Document via accessor durante recovery.");
 
     // 2. Blueprint / Spec (O Plano)
     const spec = {
@@ -74,8 +77,8 @@ export async function recoverFitcoreProject() {
         signature: "FITCORE_SIG"
     } as any;
     
-    // null para BusinessRulesOutput satisfaz a assinatura opcional/nullable
-    const dbManifest = buildDatabaseManifest(md as MasterDocument, arch, features, null);
+    // buildDatabaseManifest(md, arch, features, businessRules)
+    const dbManifest = buildDatabaseManifest(md as MasterDocument, arch, features, null as any);
     await materializeProject({ projectId, organizationId: projectId, manifest: dbManifest, version: 1 });
 
     // 4. Runtime & Spec Registry
@@ -89,7 +92,7 @@ export async function recoverFitcoreProject() {
         project_id: projectId, user_id: userId, system_type: "saas", intention: spec.intention as any, manifest: spec as any, version: nextVer,
     });
     
-    await setRuntimeSpecVersion(projectId, nextVer, "FITCORE_RECOVERY_HASH_V5");
+    await setRuntimeSpecVersion(projectId, nextVer, "FITCORE_RECOVERY_HASH_V6");
 
     // 5. Frontend (Materialização de Páginas)
     await materializeProjectPages(supabaseAdmin as any, projectId, userId);

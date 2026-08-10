@@ -41,7 +41,7 @@ export async function runForensicAuditFinal(projectId: string) {
   const runtimeVer = await getRuntimeSpecVersion(projectId);
   
   // 4. Verificação de Normalização no Manifest do Banco
-  const dbManifest = spec.database || spec.entities;
+  const dbManifest = spec.database || spec.entities || (spec.blueprint as any)?.database;
   const entities = Array.isArray(dbManifest?.entities) ? dbManifest.entities : (Array.isArray(dbManifest) ? dbManifest : []);
   
   const hasColumns = entities.some((e: any) => 
@@ -53,9 +53,9 @@ export async function runForensicAuditFinal(projectId: string) {
     e.rlsEnabled === true || e.rls === true || (Array.isArray(e.policies) && e.policies.length > 0)
   );
 
-  const score = (quality as any).auditEnterprise?.overall || (quality as any).score || 0;
+  const score = (quality as any).auditEnterprise?.overall ?? (quality as any).score ?? 0;
   const auditEnterprise = (quality as any).auditEnterprise || {};
-  const findings = Array.isArray(auditEnterprise.findings) ? auditEnterprise.findings : [];
+  const findings = Array.isArray((auditEnterprise as any).findings) ? (auditEnterprise as any).findings : [];
 
   const rlsItem = findings.find((f: any) => /rls/i.test(f.message || f.code));
   const multiTenantItem = findings.find((f: any) => /tenant|isolation/i.test(f.message || f.code));

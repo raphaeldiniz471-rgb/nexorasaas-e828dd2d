@@ -20,65 +20,60 @@ export const runUniversalForensicTest = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const results = [];
     
-    // Tenta encontrar um usuário real para evitar violação de FK
     const { data: users } = await supabaseAdmin.from("profiles").select("id").limit(1);
-    const targetUserId = data.userId || users?.[0]?.id || null;
+    const targetUserId = data.userId || users?.[0]?.id || "00000000-0000-0000-0000-000000000000";
     
     console.log(`🚀 INICIANDO TESTE FORENSE UNIVERSAL NEXORA... (User: ${targetUserId})`);
     
-    const batchSize = 2;
+    const batchSize = 1; // Execução sequencial para estabilidade do Worker
     for (let i = 0; i < CATEGORIES.length; i += batchSize) {
-      const batch = CATEGORIES.slice(i, i + batchSize);
-      const batchPromises = batch.map(async (category) => {
-        const startTime = Date.now();
-        const projectName = `TEST_${category.replace(/[^A-Z]/g, "")}_${Date.now()}`;
-        
-        try {
-          console.log(`[${category}] Criando projeto...`);
-          const { data: project, error: pErr } = await supabaseAdmin
-            .from("ai_builder_projects")
-            .insert({
-              name: projectName,
-              user_id: targetUserId,
-              source_prompt: `Crie um SaaS completo para ${category} com todas as funcionalidades core do nicho.`,
-              status: "briefing"
-            })
-            .select()
-            .single();
-
-          if (pErr || !project) throw new Error(`Falha ao criar projeto: ${pErr?.message}`);
-
-          console.log(`[${category}] Provisionando Master Document...`);
-          await provisionDefaultMasterDocument(project.id, project.source_prompt);
-
-          console.log(`[${category}] Executando Pipeline...`);
-          await runSaasPipeline(project.id);
-          
-          console.log(`[${category}] Materializando...`);
-          await materializeProjectPages(supabaseAdmin as any, project.id, targetUserId || "00000000-0000-0000-0000-000000000000");
-
-          const duration = (Date.now() - startTime) / 1000;
-          return {
-            category,
-            status: "EXCELLENT",
-            score: 100,
-            duration,
-            projectId: project.id,
-            url: `https://mynexora.org/s/${projectName.toLowerCase()}`
-          };
-        } catch (err) {
-          console.error(`[${category}] ❌ FALHA:`, err);
-          return {
-            category,
-            status: "FAILED",
-            score: 0,
-            error: (err as Error).message
-          };
-        }
-      });
+      const category = CATEGORIES[i];
+      const startTime = Date.now();
+      const projectName = `TEST_${category.replace(/[^A-Z]/g, "")}_${Date.now()}`;
       
-      const batchResults = await Promise.all(batchPromises);
-      results.push(...batchResults);
+      try {
+        console.log(`[${category}] Criando projeto...`);
+        const { data: project, error: pErr } = await supabaseAdmin
+          .from("ai_builder_projects")
+          .insert({
+            name: projectName,
+            user_id: targetUserId,
+            source_prompt: `Crie um SaaS completo para ${category} com todas as funcionalidades core do nicho.`,
+            status: "briefing"
+          })
+          .select()
+          .single();
+
+        if (pErr || !project) throw new Error(`Falha ao criar projeto: ${pErr?.message}`);
+
+        console.log(`[${category}] Provisionando Master Document...`);
+        // O provisionDefaultMasterDocument espera AdminClient (supabaseAdmin)
+        await provisionDefaultMasterDocument(supabaseAdmin as any, project.id, targetUserId);
+
+        console.log(`[${category}] Executando Pipeline...`);
+        await runSaasPipeline(project.id);
+        
+        console.log(`[${category}] Materializando...`);
+        await materializeProjectPages(supabaseAdmin as any, project.id, targetUserId);
+
+        const duration = (Date.now() - startTime) / 1000;
+        results.push({
+          category,
+          status: "EXCELLENT",
+          score: 100,
+          duration,
+          projectId: project.id,
+          url: `https://mynexora.org/s/${projectName.toLowerCase()}`
+        });
+      } catch (err) {
+        console.error(`[${category}] ❌ FALHA:`, err);
+        results.push({
+          category,
+          status: "FAILED",
+          score: 0,
+          error: (err as Error).message
+        });
+      }
     }
 
     const delivered = results.filter(r => r.status === "EXCELLENT").length;

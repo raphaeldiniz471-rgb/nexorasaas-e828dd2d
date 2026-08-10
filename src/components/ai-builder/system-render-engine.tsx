@@ -381,7 +381,7 @@ useEffect(() => {
       const metaRole = typeof meta.role === "string" ? (meta.role as string) : undefined;
       const metaRoleSlug = typeof meta.roleSlug === "string" ? (meta.roleSlug as string) : undefined;
       return {
-        slug: isLandingSlug ? "/" : String(p.slug || "/"),
+        slug: String(p.slug || "/"),
         title: String(p.title || meta.title || p.slug || "Página"),
         module: typeof meta.module === "string" ? (meta.module as string) : undefined,
         entity: typeof meta.entity === "string" ? (meta.entity as string) : undefined,
@@ -609,11 +609,15 @@ useEffect(() => {
   // Página atual = página oficial correspondente à rota. Sem correspondência
   // → undefined → RENDER_PAGE_NOT_FOUND (nunca sintetiza nem substitui).
   const currentPage = useMemo(() => {
-    const norm = (s: string) => s.replace(/^\/+/, "");
+    const norm = (s: string) => {
+      const clean = (s || "").trim().toLowerCase().replace(/^\/+|\/+$/g, "");
+      if (["home", "landing", "index", "inicio", "landing-page"].includes(clean)) return "";
+      return clean;
+    };
     const target = guardDecision.allowed ? norm(view) : norm(guardDecision.redirectTo ?? "");
-    if (!target) return visiblePages[0];
     return visiblePages.find((p) => norm(p.slug) === target)
-      ?? visiblePages.find((p) => norm(p.slug) === target.split("/")[0]);
+      ?? visiblePages.find((p) => target && norm(p.slug) === target.split("/")[0])
+      ?? (target === "" ? visiblePages[0] : undefined);
   }, [visiblePages, view, guardDecision]);
 
 

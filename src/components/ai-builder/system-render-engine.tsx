@@ -691,7 +691,7 @@ useEffect(() => {
 
   // CORREÇÃO 2 — rota sem página correspondente: bloquear, nunca sintetizar.
   if (!currentPage) {
-    console.error(`[RENDER_PAGE_NOT_FOUND] rota "${view}" não possui página produzida pela cadeia oficial.`);
+    console.log(`[RENDER_TRACE] view="${view}" pages=${pages.map(p=>p.slug).join(",")}`); console.error(`[RENDER_PAGE_NOT_FOUND] rota "${view}" não possui página produzida pela cadeia oficial.`);
     return (
       <div className="grid h-full place-items-center p-8" style={themeStyle}>
         <RenderBlocked code="RENDER_PAGE_NOT_FOUND" detail={`A rota "${view}" não possui página produzida pela cadeia oficial.`} />

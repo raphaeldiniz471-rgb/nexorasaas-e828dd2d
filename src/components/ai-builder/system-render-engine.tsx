@@ -615,9 +615,10 @@ useEffect(() => {
       return clean;
     };
     const target = guardDecision.allowed ? norm(view) : norm(guardDecision.redirectTo ?? "");
-    return visiblePages.find((p) => norm(p.slug) === target)
+    const found = visiblePages.find((p) => norm(p.slug) === target)
       ?? visiblePages.find((p) => target && norm(p.slug) === target.split("/")[0])
-      ?? (target === "" ? visiblePages[0] : undefined);
+      ?? (target === "" ? findSaasLandingPage(visiblePages) : undefined);
+    return found;
   }, [visiblePages, view, guardDecision]);
 
 

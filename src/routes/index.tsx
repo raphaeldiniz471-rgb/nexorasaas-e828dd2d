@@ -1,5 +1,5 @@
 /**
- * Execute esta instrucao no projeto: Quando eu clico na seta para fazer o projeto não vai resolva isso
+ * Execute esta instrucao no projeto: Eu clico na seta e trava eu tenho que clicar e o projeto começar a ser criado ou aparecer a entrevista se o projeto a ser criado nescecita dela
  */
 
 

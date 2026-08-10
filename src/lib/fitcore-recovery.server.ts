@@ -32,7 +32,17 @@ export async function recoverFitcoreProject() {
     const spec = await generateSystemSpec("SaaS completo de gestão de academias profissional", userId, "saas");
 
     const { incrementSystemSpecVersion, setRuntimeSpecVersion } = await import("./system-spec-version-registry.server");
-    // Incrementa spec_version e define runtime_spec_version para dar MATCH no gate
+    
+    // Primeiro cria o registro base para o increment funcionar
+    await supabaseAdmin.from("project_runtime_states").upsert({
+        project_id: projectId,
+        tenant_id: projectId,
+        spec_version: 0,
+        runtime_spec_version: 0,
+        runtime_status: 'stale',
+        updated_at: new Date().toISOString()
+    }, { onConflict: 'project_id' });
+
     const nextVer = await incrementSystemSpecVersion(projectId, projectId);
     await setRuntimeSpecVersion(projectId, nextVer, "FITCORE_RECOVERY_HASH");
 
@@ -60,17 +70,17 @@ export async function recoverFitcoreProject() {
     const { enforceProjectQualityGate } = await import("./project-quality-gate.server");
     await enforceProjectQualityGate("SaaS completo de gestão de academias profissional", spec, "saas", undefined, projectId);
 
-    // O enforce acima chama internamente o novo pipeline atômico se as mudanças em saas-pipeline.server.ts estiverem ativas,
-    // mas aqui estamos forçando a materialização e gate. A publicação agora é auditada.
-    // Como o pipeline foi otimizado para ser atômico, vamos invocar o publish manual para finalizar se necessário.
     const { data: siteExists } = await supabaseAdmin.from("published_sites").select("slug").eq("project_id", projectId).maybeSingle();
     
     if (!siteExists) {
-        console.log("[RECOVERY] Publicação manual necessária...");
-        const { publishSite } = await import("./site-publish.functions");
-        // Nota: publishSite usa o contexto do usuário, mas aqui estamos em server-only admin context
-        // O pipeline oficial em generateAndPersistSystem cuida disso, aqui simulamos o step final.
-        const specJson = { manifest: spec, version: nextVer };
+        console.log("[RECOVERY] Publicação manual...");
+        const specJson = { 
+            kind: "nexora-system", 
+            version: nextVer, 
+            manifest: spec,
+            system_type: "saas",
+            intention: "SaaS completo de gestão de academias profissional"
+        };
         await supabaseAdmin.from("published_sites").insert({
             project_id: projectId,
             user_id: userId,

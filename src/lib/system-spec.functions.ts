@@ -101,8 +101,8 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       // Incrementa a versão da Spec no registry oficial sempre que uma nova
       // SystemSpec é gerada. Isso força a invalidação de qualquer Runtime
       // antigo (V1) e exige a regeneração (V2) para passar no Quality Gate.
-      const { data: projData } = await context.supabase.from("ai_builder_projects").select("tenant_id").eq("id", data.projectId).single();
-      const specVersion = await incrementSystemSpecVersion(data.projectId, projData?.tenant_id || data.projectId);
+      const { data: projData } = await context.supabase.from("ai_builder_projects").select("id").eq("id", data.projectId).single();
+      const specVersion = await incrementSystemSpecVersion(data.projectId, data.projectId);
       (spec as any).version = specVersion;
       (spec as any).spec_version = specVersion;
 

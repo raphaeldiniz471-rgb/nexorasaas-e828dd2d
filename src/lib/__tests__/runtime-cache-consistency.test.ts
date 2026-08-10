@@ -24,33 +24,32 @@ test("T1: gate estrutural aprova base atual (factory usa version + signatures)",
   expect(critical.length).toBe(0);
 });
 
-test("T2: registry incrementa versão por projeto", () => {
+test("T2: registry incrementa versão por projeto", async () => {
   resetRuntimeCacheVersions();
-  const v0 = getRuntimeCacheVersion("p-a");
-  incrementRuntimeCacheVersion("p-a");
-  const v1 = getRuntimeCacheVersion("p-a");
+  const v0 = await getRuntimeCacheVersion("p-a");
+  await incrementRuntimeCacheVersion("p-a", "t-a");
+  const v1 = await getRuntimeCacheVersion("p-a");
   expect(v1).toBeGreaterThan(v0);
 });
 
-test("T3: invalidateBusinessRuntimeCache bumpa registry (autoridade > TTL)", () => {
+test("T3: invalidateBusinessRuntimeCache bumpa registry (autoridade > TTL)", async () => {
   resetRuntimeCacheVersions();
-  const before = getRuntimeCacheVersion("p-b");
-  invalidateBusinessRuntimeCache("p-b");
-  const after = getRuntimeCacheVersion("p-b");
+  const before = await getRuntimeCacheVersion("p-b");
+  await invalidateBusinessRuntimeCache("p-b", "t-b");
+  const after = await getRuntimeCacheVersion("p-b");
   expect(after).toBeGreaterThan(before);
 });
 
-test("T4: invalidação global afeta todos os projetos", () => {
+test("T4: invalidação global afeta todos os projetos", async () => {
   resetRuntimeCacheVersions();
-  const a0 = getRuntimeCacheVersion("p-x");
-  const b0 = getRuntimeCacheVersion("p-y");
-  invalidateBusinessRuntimeCache();
-  expect(getRuntimeCacheVersion("p-x")).toBeGreaterThan(a0);
-  expect(getRuntimeCacheVersion("p-y")).toBeGreaterThan(b0);
+  const a0 = await getRuntimeCacheVersion("p-x");
+  const b0 = await getRuntimeCacheVersion("p-y");
+  await invalidateBusinessRuntimeCache("00000000-0000-0000-0000-000000000000", "00000000-0000-0000-0000-000000000000"); // Global mock
+  expect(await getRuntimeCacheVersion("p-x")).toBeGreaterThan(a0);
+  expect(await getRuntimeCacheVersion("p-y")).toBeGreaterThan(b0);
 });
 
 test("T5: gate detecta TTL usado como autoridade em consumidor", () => {
-  // Sentinela: nenhum arquivo do repo deve marcar TTL_AS_AUTHORITY.
   const r = auditRuntimeCacheConsistency();
   const ttl = r.findings.filter((f) => f.code === "TTL_USED_AS_AUTHORITY");
   expect(ttl.length).toBe(0);

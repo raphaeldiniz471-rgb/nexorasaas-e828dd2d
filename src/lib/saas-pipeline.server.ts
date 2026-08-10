@@ -1809,6 +1809,14 @@ Signature: ${qualityManifest.signature}`;
     };
   }
 
+  // [DEBUG FORENSE] Verificando se qualityGateSaas vai ser chamado com o spec atual
+  const gate = qualityGateSaas(spec, blueprint);
+  reports.push({
+    agent: "quality_gate",
+    ok: gate.ok,
+    notes: gate.ok ? ["SaaS Quality Gate aprovado"] : gate.errors,
+  });
+
   // [ATOMIC DELIVERY] Publicação Obrigatória e Health Check
   const projectId = (spec as any).projectId || (specIn.projectId as string);
   const userId = (spec as any).userId || (specIn.userId as string);

@@ -310,7 +310,7 @@ function SystemRenderEngineInner({
   const [bundle, setBundle] = useState<Bundle | null>(initialBundle ?? null);
   const [loading, setLoading] = useState(!initialBundle);
   const [revalidating, setRevalidating] = useState(false);
-  const [view, setView] = useState<string>("home");
+  const [view, setView] = useState<string>("/");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<{ rec?: Rec; entity: string } | null>(null);

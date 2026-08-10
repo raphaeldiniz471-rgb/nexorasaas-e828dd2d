@@ -94,7 +94,9 @@ export type SaasAgentName =
   | "motion_quality"
   | "creative_brain"
   | "creative_audit"
-  | "originality";
+  | "originality"
+  | "saas_publication"
+  | "delivery_health_check";
 
 export type SaasAgentReport = {
   agent: SaasAgentName;

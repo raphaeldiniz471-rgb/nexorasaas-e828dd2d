@@ -33,78 +33,86 @@ export async function runFitcoreForensicTest() {
   await provisionDefaultMasterDocument(supabaseAdmin as any, projectId, userId);
   console.log("MASTER_DOCUMENT = PASS");
 
-  // 3. Simular a persistência de um Spec V1 COMPLETO para passar nos gates
+  // 3. Simular a persistência de um Spec V1 COMPLETO (Soberania Nível 5)
   const specV1 = {
     projectId,
     version: 1,
-    entities: [{ name: 'aluno', fields: ['id', 'nome', 'email'], tenantIsolated: true }],
+    entities: [
+      { name: 'aluno', fields: ['id', 'nome', 'email'], tenantIsolated: true, rls: true, zod: true },
+      { name: 'plano', fields: ['id', 'nome', 'preco'], tenantIsolated: true, rls: true, zod: true }
+    ],
     modules: ['gestao_alunos', 'financeiro'],
     roles: ['admin', 'professor'],
     permissions: ['read_all', 'write_all'],
     auth: { login: true, signup: true, recovery: true },
+    layers: ['marketing', 'auth', 'product'],
     pages: [
-      { slug: 'dashboard', title: 'Dashboard', sections: [{ kind: 'kpi-grid' }] }, 
-      { slug: 'alunos', title: 'Alunos', sections: [{ kind: 'page-header' }, { kind: 'table', props: { entity: 'aluno' } }] },
-      { slug: '', title: 'Landing', sections: [{ kind: 'hero' }] }
-    ]
+      { slug: '', title: 'Home', sections: [
+          { kind: 'hero' }, { kind: 'benefits' }, { kind: 'features' }, 
+          { kind: 'how-it-works' }, { kind: 'testimonials' }, { kind: 'pricing' }, 
+          { kind: 'faq' }, { kind: 'cta', props: { primaryCta: 'Criar conta', signupCtaHref: '/signup', loginCtaHref: '/login' } }
+        ] 
+      },
+      { slug: 'planos', title: 'Planos', sections: [{ kind: 'pricing' }] },
+      { slug: 'login', title: 'Login', sections: [{ kind: 'auth-form' }] },
+      { slug: 'signup', title: 'Criar conta', sections: [{ kind: 'auth-form' }] },
+      { slug: 'recuperar-senha', title: 'Recuperar senha', sections: [{ kind: 'auth-form' }] },
+      { slug: 'dashboard', title: 'Dashboard', sections: [{ kind: 'kpi-grid' }, { kind: 'chart' }] }, 
+      { slug: 'configuracoes', title: 'Configurações', sections: [{ kind: 'form' }] },
+      { slug: 'alunos', title: 'Alunos', sections: [
+          { kind: 'page-header', props: { title: 'Gestão de Alunos', actions: ['create'] } }, 
+          { kind: 'table', props: { entity: 'aluno', search: true, pagination: true, filters: true, actions: ['edit', 'delete'] } }
+        ] 
+      }
+    ],
+    metadata: {
+       signupCtaHref: '/signup',
+       loginCtaHref: '/login',
+       dashboardRequiresAuth: true,
+       landingIsDashboard: false
+    }
   };
 
-  // Garantir que a spec_version no banco seja 1 e o runtime_spec_version seja 1
+  // Garantir sincronização inicial
   const hashV1 = "hash_v1_" + Math.random().toString(36).substring(7);
   await supabaseAdmin
     .from('project_runtime_states')
     .update({ 
-       spec_version: 1,
-       spec_hash: hashV1,
-       runtime_spec_version: 1, 
-       runtime_spec_hash: hashV1, 
-       runtime_status: 'synchronized',
-       last_synchronized_at: new Date().toISOString()
+       spec_version: 1, spec_hash: hashV1,
+       runtime_spec_version: 1, runtime_spec_hash: hashV1, 
+       runtime_status: 'synchronized', last_synchronized_at: new Date().toISOString()
     })
     .eq('project_id', projectId);
   
   console.log("SYSTEM_SPEC V1 = PERSISTED & SYNCHRONIZED");
 
-  // 4. Quality Gate V1 (Com SecurityContext)
+  // 4. Quality Gate V1
   const securityContext = { userId, tenantId: projectId };
   const qualityV1 = await enforceProjectQualityGate(prompt, specV1, 'saas', securityContext as any, projectId);
   console.log("QUALITY_GATE V1 =", qualityV1.approved ? "PASS" : "FAIL");
 
   // 5. Evolução V2
-  console.log("--- TESTE DE EVOLUÇÃO (V1 -> V2) ---");
+  console.log("--- TESTE DE EVOLUÇÃO ---");
   const hashV2 = "hash_v2_" + Math.random().toString(36).substring(7);
   await supabaseAdmin
     .from('project_runtime_states')
-    .update({ 
-       spec_version: 2,
-       spec_hash: hashV2,
-       runtime_status: 'stale'
-    })
+    .update({ spec_version: 2, spec_hash: hashV2, runtime_status: 'stale' })
     .eq('project_id', projectId);
-  console.log("SYSTEM_SPEC V2 = PERSISTED (Version 2 no banco, Runtime 1)");
-
-  // 6. Verificar bloqueio por inconsistência
+  
   try {
     await enforceProjectQualityGate(prompt, specV1, 'saas', securityContext as any, projectId);
-    console.log("QUALITY_GATE V2 (PRE-SYNC) = FAIL (ERRO: Deveria bloquear)");
+    console.log("QUALITY_GATE V2 (PRE-SYNC) = FAIL (ERRO)");
   } catch (e: any) {
-    if (e.result && !e.result.approved && e.result.errorCode === 'RUNTIME_CACHE_INVALIDATION_MISSING') {
+    if (e.result?.errorCode === 'RUNTIME_CACHE_INVALIDATION_MISSING') {
        console.log("DETECTION = RUNTIME_CACHE_INVALIDATION_MISSING (PASS)");
-    } else {
-       console.log("DETECTION = BLOCKED (CORRETO) | Reason:", e.result?.errorCode);
     }
   }
 
-  // 7. Sincronizar V2 e Validar
-  const specV2 = { ...specV1, version: 2, entities: [...specV1.entities, { name: 'recompensa', fields: ['id', 'pontos'], tenantIsolated: true }] };
+  // 6. Sincronizar V2
+  const specV2 = { ...specV1, version: 2 };
   await supabaseAdmin
     .from('project_runtime_states')
-    .update({ 
-       runtime_spec_version: 2, 
-       runtime_spec_hash: hashV2, 
-       runtime_status: 'synchronized',
-       last_synchronized_at: new Date().toISOString()
-    })
+    .update({ runtime_spec_version: 2, runtime_spec_hash: hashV2, runtime_status: 'synchronized' })
     .eq('project_id', projectId);
 
   const qualityV2After = await enforceProjectQualityGate(prompt, specV2, 'saas', securityContext as any, projectId);

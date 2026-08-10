@@ -300,7 +300,7 @@ export async function loadBusinessRuntime(input: {
 
   const cached = CACHE.get(projectId);
   const nowMs = Date.now();
-  const currentVersion = getRuntimeCacheVersion(projectId);
+  const currentVersion = await getRuntimeCacheVersion(projectId);
   const currentSpecVersion = await getSystemSpecVersion(projectId);
 
   if (
@@ -392,6 +392,6 @@ export function buildRuntimeFromSpecInMemory(
 /** Invalida forçadamente o cache e marca a spec como stale no banco. */
 export async function invalidateBusinessRuntimeCache(projectId: string, tenantId: string): Promise<void> {
   CACHE.delete(projectId);
-  incrementRuntimeCacheVersion(projectId);
+  await incrementRuntimeCacheVersion(projectId, tenantId);
   await incrementSystemSpecVersion(projectId, tenantId);
 }

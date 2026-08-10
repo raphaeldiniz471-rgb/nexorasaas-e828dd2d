@@ -8,6 +8,7 @@ import { buildDatabaseManifest } from "./database-engine.server";
 import { materializeProject } from "./saas-migration-engine.server";
 import { materializeProjectPages } from "./materialize-project.server";
 import { extractMasterDocument } from "./master-document-accessors";
+import type { MasterDocument } from "./master-document.server";
 
 export async function recoverFitcoreProject() {
   const projectId = "ce16dcf5-c611-4f2e-b7f2-32f74ce099a6";
@@ -25,7 +26,11 @@ export async function recoverFitcoreProject() {
     // 1. Master Document (O Cérebro)
     await provisionDefaultMasterDocument(supabaseAdmin as any, projectId, userId);
     const { data: mdData } = await supabaseAdmin.from("project_master_documents").select("*").eq("project_id", projectId).single();
-    const md = extractMasterDocument(mdData?.content ?? {});
+    
+    // Ajuste para o tipo gerado (usa 'document' em vez de 'content')
+    const mdRaw = (mdData as any)?.document ?? {};
+    const md = extractMasterDocument(mdRaw);
+    if (!md) throw new Error("Falha ao extrair Master Document durante recovery.");
 
     // 2. Blueprint / Spec (O Plano)
     const spec = {
@@ -57,7 +62,6 @@ export async function recoverFitcoreProject() {
     };
 
     // 3. Database (Materialização Física)
-    // Simulando a saída dos agentes de arquitetura para o motor de banco
     const arch = { 
         entities: spec.entities.map(e => ({ name: e.name, fields: e.fields, origin: "fitcore" })),
         modules: spec.modules,
@@ -65,7 +69,7 @@ export async function recoverFitcoreProject() {
         landing: { enabled: true, pages: ["pricing"] }
     } as any;
     
-    const dbManifest = buildDatabaseManifest(md, arch, [], undefined);
+    const dbManifest = buildDatabaseManifest(md as MasterDocument, arch, [], undefined);
     await materializeProject({ projectId, organizationId: projectId, manifest: dbManifest, version: 1 });
 
     // 4. Runtime & Spec Registry
@@ -79,7 +83,7 @@ export async function recoverFitcoreProject() {
         project_id: projectId, user_id: userId, system_type: "saas", intention: spec.intention as any, manifest: spec as any, version: nextVer,
     });
     
-    await setRuntimeSpecVersion(projectId, nextVer, "FITCORE_RECOVERY_HASH_V2");
+    await setRuntimeSpecVersion(projectId, nextVer, "FITCORE_RECOVERY_HASH_V3");
 
     // 5. Frontend (Materialização de Páginas)
     await materializeProjectPages(supabaseAdmin as any, projectId, userId);

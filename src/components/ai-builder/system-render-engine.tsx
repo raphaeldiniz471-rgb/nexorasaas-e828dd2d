@@ -310,7 +310,7 @@ function SystemRenderEngineInner({
   const [bundle, setBundle] = useState<Bundle | null>(initialBundle ?? null);
   const [loading, setLoading] = useState(!initialBundle);
   const [revalidating, setRevalidating] = useState(false);
-  const [view, setView] = useState<string>("__home");
+  const [view, setView] = useState<string>("home");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<{ rec?: Rec; entity: string } | null>(null);
@@ -381,7 +381,7 @@ useEffect(() => {
       const metaRole = typeof meta.role === "string" ? (meta.role as string) : undefined;
       const metaRoleSlug = typeof meta.roleSlug === "string" ? (meta.roleSlug as string) : undefined;
       return {
-        slug: isLandingSlug ? "home" : String(p.slug || "home"),
+        slug: isLandingSlug ? "/" : String(p.slug || "/"),
         title: String(p.title || meta.title || p.slug || "Página"),
         module: typeof meta.module === "string" ? (meta.module as string) : undefined,
         entity: typeof meta.entity === "string" ? (meta.entity as string) : undefined,

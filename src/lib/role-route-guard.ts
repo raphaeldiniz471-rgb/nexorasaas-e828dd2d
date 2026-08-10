@@ -53,7 +53,7 @@ export function resolveRoleHome(pages: GuardPage[], role: string): string | unde
   const r = normRole(role);
   const rolePages = pages.filter((p) => normRole(p.role) === r);
   const dash = rolePages.find((p) => /dashboard|home|inicio|overview/i.test(p.slug));
-  return (dash ?? rolePages[0])?.slug;
+  return (dash ?? rolePages[0])?.slug || "/";
 }
 
 /**
@@ -97,7 +97,7 @@ export function authorizeRoute(input: {
   const page = pages.find((p) => normSlug(p.slug) === target);
   if (!page) {
     // Página não existe: redirecionar para home da role ativa.
-    const home = activeRole ? resolveRoleHome(pages, activeRole) : undefined;
+    const home = activeRole ? resolveRoleHome(pages, activeRole) : "/";
     emit("ROLE_ROUTE_DENIED", { reason: "PAGE_NOT_FOUND", expectedRole: activeRole });
     if (home) emit("ROLE_ROUTE_REDIRECT", { redirectTo: `/${normSlug(home)}` });
     emit("ROLE_ROUTE_FINISHED", { allowed: false });
@@ -117,7 +117,7 @@ export function authorizeRoute(input: {
     return { allowed: true, reason: "ALLOWED", activeRole, requiredRole: required, page: target };
   }
 
-  const home = activeRole ? resolveRoleHome(pages, activeRole) : undefined;
+  const home = activeRole ? resolveRoleHome(pages, activeRole) : "/";
   emit("ROLE_ROUTE_DENIED", {
     reason: "ROLE_MISMATCH",
     requiredRole: required,

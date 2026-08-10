@@ -5,7 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { runSaasPipeline } from "./saas-pipeline.server";
 import { provisionDefaultMasterDocument } from "./master-document.server";
-import { materializaProjetoNexora } from "./materializa-project.server";
+import { materializaProjetoNexora } from "./materialize-project.server";
 
 const CATEGORIES = [
   "ACADEMIA / FITNESS", "CLINICA / SAUDE", "SALAO / BARBEARIA", "RESTAURANTE", "PETSHOP",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { requiresDiscoveryInterview, classifyProjectIntent } from "../project-intent-classifier";
-import { buildSiteMasterAnswers, detectSiteKind } from "../site-auto-master";
+import { buildSiteMasterAnswers, detectSiteKind } from "../site-auto-master.server";
 import { buildMasterDocumentFromAnswers, auditMasterDocument } from "../master-document.server";
 
 describe("site flow — sem entrevista", () => {

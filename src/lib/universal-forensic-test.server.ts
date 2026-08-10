@@ -19,9 +19,11 @@ export const runUniversalForensicTest = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const results = [];
+    const targetUserId = data.userId || "00000000-0000-0000-0000-000000000000";
+    
     console.log("🚀 INICIANDO TESTE FORENSE UNIVERSAL NEXORA...");
     
-    const batchSize = 3;
+    const batchSize = 2;
     for (let i = 0; i < CATEGORIES.length; i += batchSize) {
       const batch = CATEGORIES.slice(i, i + batchSize);
       const batchPromises = batch.map(async (category) => {
@@ -34,7 +36,7 @@ export const runUniversalForensicTest = createServerFn({ method: "POST" })
             .from("ai_builder_projects")
             .insert({
               name: projectName,
-              user_id: data.userId || null,
+              user_id: targetUserId,
               source_prompt: `Crie um SaaS completo para ${category} com todas as funcionalidades core do nicho.`,
               status: "briefing"
             })
@@ -50,7 +52,7 @@ export const runUniversalForensicTest = createServerFn({ method: "POST" })
           await runSaasPipeline(project.id);
           
           console.log(`[${category}] Materializando...`);
-          await materializeProjectPages(supabaseAdmin as never, project.id, data.userId || "00000000-0000-0000-0000-000000000000");
+          await materializeProjectPages(supabaseAdmin as any, project.id, targetUserId);
 
           const duration = (Date.now() - startTime) / 1000;
           return {

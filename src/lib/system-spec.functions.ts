@@ -76,19 +76,19 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       try {
         // [AUTO-RECOVERY] Se o MD estiver ausente, tenta provisionar um padrão a partir do prompt
         // oficial já persistido no projeto, garantindo conformidade com o pipeline.
+        // [AUTO-PROVISIONING] Garantir que o Documento Mestre exista e esteja pronto.
+        // O requireReadyMasterDocument com autoProvision: true cria o MD se ausente,
+        // interpretando o prompt original do projeto (source_prompt).
         const ready = await requireReadyMasterDocument(supabaseAdmin as never, data.projectId, { userId: context.userId });
         masterDoc = ready.document;
+        
         await lockMasterDocument(supabaseAdmin as never, data.projectId);
         releaseMasterDocumentLock = async () => {
           await unlockMasterDocument(supabaseAdmin as never, data.projectId, "ready");
         };
       } catch (e) {
-        console.error("[system-spec] MASTER_DOCUMENT_REQUIRED error:", (e as Error).message);
-        const msg = (e as Error).message;
-        if (msg.includes("MASTER_DOCUMENT_INVALID")) {
-          throw new Error(`MASTER_DOCUMENT_INVALID: O Documento Mestre do projeto possui erros estruturais que impedem a materialização.`);
-        }
-        throw new Error(`MASTER_DOCUMENT_REQUIRED: Todo projeto deve possuir um Documento Mestre válido antes da materialização.`);
+        console.error("[system-spec] MASTER_DOCUMENT_CRITICAL_ERROR:", (e as Error).message);
+        throw e; // Lança o erro real (INVALID, LOCKED, etc) em vez de uma mensagem genérica fixa
       }
     }
 

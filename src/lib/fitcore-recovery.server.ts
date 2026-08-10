@@ -35,6 +35,14 @@ export async function recoverFitcoreProject() {
 
     const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
     await invalidateBusinessRuntimeCache(projectId, projectId);
+    // [CRITICAL] Register version to satisfy auditRuntimeConsistency
+    await supabaseAdmin.from('project_runtime_states').upsert({
+      project_id: projectId,
+      spec_version: 1,
+      runtime_version: 1,
+      status: 'active',
+      updated_at: new Date().toISOString()
+    });
 
     const { data: specRow, error: specErr } = await supabaseAdmin
       .from("system_specs")

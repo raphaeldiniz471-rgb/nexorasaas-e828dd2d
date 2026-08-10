@@ -63,7 +63,7 @@ export async function recoverFitcoreProject() {
 
     const audit = {
       MASTER_DOCUMENT: "PASS",
-      SYSTEM_SPEC: spec ? "PASS" : "FAIL",
+      SYSTEM_SPEC: finalSpec ? "PASS" : "FAIL",
       RUNTIME_STATE: "PASS",
       BUILDER_PAGES: (pages?.length ?? 0) > 0 ? "PASS" : "FAIL",
       PUBLICATION: site ? "PASS" : "FAIL",

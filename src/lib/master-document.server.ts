@@ -433,14 +433,16 @@ export async function provisionDefaultMasterDocument(
     .eq("id", projectId)
     .single()) as { data: { name: string; category: string | null; source_prompt: string | null; description: string | null } };
 
-  const prompt = proj.source_prompt || proj.description || `Projeto Nexora: ${proj.name}`;
+  const prompt = proj.source_prompt || proj.description || proj.name || "Novo projeto";
   
   // Reutiliza a inteligência de auto-preenchimento para garantir consistência.
-  const { buildSiteMasterAnswers } = await import("./site-auto-master");
+  const { buildSiteMasterAnswers } = await import("./site-auto-master.server");
   const answers = buildSiteMasterAnswers(prompt);
   
   // Ajusta nome e categoria se já conhecidos no projeto
-  if (proj.name) answers.name = proj.name;
+  if (proj.name && proj.name !== "Novo projeto" && proj.name !== "Novo site") {
+    answers.name = proj.name;
+  }
   if (proj.category) answers.systemType = proj.category;
 
   const document = buildMasterDocumentFromAnswers(answers);

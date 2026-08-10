@@ -1,4 +1,4 @@
-import { buildSiteMasterAnswers } from "./site-auto-master";
+import { buildSiteMasterAnswers } from "./site-auto-master.server";
 import { persistMasterDocument, requireReadyMasterDocument, buildMasterDocumentFromAnswers } from "./master-document.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 

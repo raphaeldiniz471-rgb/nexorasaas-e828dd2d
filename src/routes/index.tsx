@@ -115,7 +115,7 @@ function Landing() {
       {/* Hero */}
       <section id="plataforma" className="bg-radial-glow">
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-5 py-16 lg:flex-row lg:py-24">
-          <div className="animate-float-up">
+          <div className="w-full animate-float-up lg:w-1/2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
               Plataforma all-in-one para negócios digitais
             </p>
@@ -150,7 +150,7 @@ function Landing() {
           </div>
 
           {/* Builder */}
-          <div className="rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6">
+          <div className="w-full rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6 lg:w-1/2">
             <div className="mb-4 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Nexora Builder</div>
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_1.15fr]">
               <ol className="space-y-2">

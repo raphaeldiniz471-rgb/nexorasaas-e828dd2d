@@ -1,8 +1,16 @@
-import { supabaseAdmin } from "./integrations/supabase/client.server";
+import { createClient } from '@supabase/supabase-js';
 import { runSaasHealthCheck } from "./lib/saas-health-check.server";
 import { runFunctionalGate } from "./lib/project-functional-gate.server";
 import { loadBusinessRuntime } from "./lib/business-runtime-factory.server";
 import { resolveSaasAccess } from "./lib/saas-access.server";
+
+// Simular admin localmente para o script bun
+const supabaseUrl = process.env.VITE_SUPABASE_URL || '';
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''; // Deve estar no env do sandbox
+
+const supabaseAdmin = createClient(supabaseUrl, supabaseKey, {
+  auth: { persistSession: false }
+});
 
 async function runAudit() {
   const startTime = Date.now();

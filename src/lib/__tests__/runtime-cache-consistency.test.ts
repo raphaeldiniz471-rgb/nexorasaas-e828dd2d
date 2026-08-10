@@ -10,12 +10,13 @@ import { invalidateBusinessRuntimeCache } from "../business-runtime-factory.serv
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 // Helper para garantir que o projeto existe no banco antes do teste
-async function ensureTestProject(projectId: string, tenantId: string) {
+async function ensureTestProject(projectId: string) {
   await supabaseAdmin.from("ai_builder_projects").upsert({
     id: projectId,
-    tenant_id: tenantId,
     name: "Test Project",
-    category: "saas"
+    category: "saas",
+    user_id: "00000000-0000-0000-0000-000000000000", // UUID fictício mas válido
+    preview_token: `token-${projectId}`
   }, { onConflict: 'id' });
 }
 
@@ -34,7 +35,7 @@ test("T1: gate estrutural aprova base atual (factory usa version + signatures)",
 test("T2: registry incrementa versão por projeto", async () => {
   const pid = "a0000000-0000-0000-0000-000000000000";
   const tid = "a0000000-0000-0000-0000-000000000000";
-  await ensureTestProject(pid, tid);
+  await ensureTestProject(pid);
   
   const v0 = await getRuntimeCacheVersion(pid);
   const { incrementRuntimeCacheVersion } = await import("../business-runtime-cache-version.server");
@@ -46,7 +47,7 @@ test("T2: registry incrementa versão por projeto", async () => {
 test("T3: invalidateBusinessRuntimeCache bumpa registry (autoridade > TTL)", async () => {
   const pid = "b0000000-0000-0000-0000-000000000000";
   const tid = "b0000000-0000-0000-0000-000000000000";
-  await ensureTestProject(pid, tid);
+  await ensureTestProject(pid);
 
   const before = await getRuntimeCacheVersion(pid);
   await invalidateBusinessRuntimeCache(pid, tid);
@@ -55,10 +56,10 @@ test("T3: invalidateBusinessRuntimeCache bumpa registry (autoridade > TTL)", asy
 });
 
 test("T4: invalidação atômica afeta projetos específicos", async () => {
-  const px = "x0000000-0000-0000-0000-000000000000";
-  const py = "y0000000-0000-0000-0000-000000000000";
-  await ensureTestProject(px, px);
-  await ensureTestProject(py, py);
+  const px = "c0000000-0000-0000-0000-000000000000";
+  const py = "d0000000-0000-0000-0000-000000000000";
+  await ensureTestProject(px);
+  await ensureTestProject(py);
 
   const a0 = await getRuntimeCacheVersion(px);
   const b0 = await getRuntimeCacheVersion(py);

@@ -1,5 +1,5 @@
 /**
- * Execute esta instrucao no projeto: O painel do criador de projeto está torto ele está muito para direita mais ele tem que estar centralizado centralize ele
+ * Execute esta instrucao no projeto: Ele está assim torto centralize ele
  */
 
 

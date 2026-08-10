@@ -912,7 +912,7 @@ export function BuilderPage() {
               <div className="absolute right-24 top-20 h-1 w-1 rounded-full bg-violet-300 shadow-[0_0_14px_4px_rgba(168,85,247,0.65)]" />
               <div className="absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.18),transparent_68%)]" />
             </div>
-            <div className="relative mx-4 mt-3 flex items-center gap-3 rounded-xl border border-violet-500/20 bg-[linear-gradient(180deg,rgba(7,8,23,0.92),rgba(5,5,20,0.96))] px-4 py-3 shadow-[0_0_40px_-30px_rgba(124,58,237,0.9)]">
+            <div className="relative mx-auto mt-3 flex w-[calc(100%-2rem)] max-w-2xl items-center gap-3 rounded-xl border border-violet-500/20 bg-[linear-gradient(180deg,rgba(7,8,23,0.92),rgba(5,5,20,0.96))] px-4 py-3 shadow-[0_0_40px_-30px_rgba(124,58,237,0.9)]">
               <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 shadow-[0_0_18px_rgba(124,58,237,0.45)]">
                 <Sparkles className="h-4 w-4 text-white" />
               </div>
@@ -1156,7 +1156,7 @@ export function BuilderPage() {
                 e.preventDefault();
                 send(input);
               }}
-              className="relative m-4 mt-2 rounded-xl border border-white/10 bg-white/[0.04] p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)]"
+              className="relative mx-auto mb-4 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-white/10 bg-white/[0.04] p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)]"
             >
               <textarea
                 ref={inputRef}

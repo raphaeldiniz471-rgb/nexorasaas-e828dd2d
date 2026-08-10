@@ -589,30 +589,25 @@ export function BuilderPage() {
     const projectAlreadyHasSystem = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
     const isFirstGeneration = !activeId || (!projectAlreadyHasSystem && versionsCount === 0);
     if (isFirstGeneration) {
-      const inferred = inferPipelineCategory(t);
-      // SITES (site, landing, blog, portfólio, página de vendas, e-commerce simples):
-      // sem entrevista — o Documento Mestre é preenchido automaticamente pelo prompt.
-      if (!requiresDiscoveryInterview(t)) {
-        await runSend(t, inferred, true);
+      const isSaas = requiresDiscoveryInterview(t);
+      if (!isSaas) {
+        await runSend(t, inferPipelineCategory(t), true);
         return;
       }
-      // SaaS SEMPRE passa pelo Discovery Wizard obrigatório — nenhum atalho autônomo.
-      if (inferred === "saas") {
-        setWizardPrompt(t);
-        setWizardOpen(true);
-        return;
-      }
+      setWizardPrompt(t);
+      setWizardOpen(true);
+      return;
 
-      // Demais categorias: briefing padrão, com atalho autônomo para prompts densos.
       const featureSignals = /(m[óo]dulos?|funcionalidades?|clientes?|usu[áa]rios?|produtos?|pedidos?|vendas?|financeiro|agenda|relat[óo]rios?|dashboard|crm|estoque|leads?|assinaturas?|planos?|checkout|carrinho|login|cadastro|permiss[õo]es?)/gi;
       const signalHits = (t.match(featureSignals) || []).length;
-      const isAutonomous = !!inferred && t.length >= 220 && signalHits >= 3;
+      const inferredCat = inferPipelineCategory(t);
+      const isAutonomous = !!inferredCat && t.length >= 220 && signalHits >= 3;
       if (!isAutonomous) {
         setWizardPrompt(t);
         setWizardOpen(true);
         return;
       }
-      await runSend(t, inferred, true);
+      await runSend(t, inferredCat, true);
       return;
     }
     // Projeto já existe com spec → Edit Orchestrator Brain (muta page_components/builder_pages).

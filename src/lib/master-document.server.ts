@@ -488,6 +488,13 @@ export async function requireReadyMasterDocument(
   
   if (!row) {
     if (autoProvision) {
+      // REGRA Nexora P5: Bloqueia Auto-Provisioning para SaaS se a entrevista não foi concluída.
+      const { data: proj } = await admin.from("ai_builder_projects").select("category, source_prompt").eq("id", projectId).maybeSingle();
+      const isSaas = proj?.category === "saas" || (proj?.source_prompt && (await import("./project-intent-classifier")).classifyProjectIntent(proj.source_prompt) === "saas");
+      
+      if (isSaas) {
+         throw new Error("SaaS detectado: O Wizard de descoberta deve ser concluído antes da materialização.");
+      }
       return provisionDefaultMasterDocument(admin, projectId, autoProvision.userId);
     }
     throw new Error("MASTER_DOCUMENT_MISSING");

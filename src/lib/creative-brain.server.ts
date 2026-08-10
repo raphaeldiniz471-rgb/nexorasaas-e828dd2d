@@ -1,36 +1,15 @@
-/**
- * NEXORA — CREATIVE BRAIN (cérebro criativo principal).
- *
- * Coordena TODOS os cérebros criativos antes de qualquer página existir.
- * Interpreta Documento Mestre, nicho, objetivo, público, posicionamento,
- * branding e funcionalidades; distribui as decisões entre os motores
- * (Design Architecture, UI Intent, Frontend, Copywriter, Role Experience,
- * Dashboard Intelligence) e reúne tudo em UM único Creative Blueprint.
- *
- * Depois do freeze nenhum cérebro pode alterar o Blueprint — o UI Composer
- * passa a ser apenas executor.
- */
-import {
-  emptyCreativeBlueprint, writeCreative, freezeCreativeBlueprint,
-  type CreativeBlueprint,
-} from "./creative-blueprint";
-import {
-  decideArchitecture, personalizeArchitecture, architectureTokens,
-  PALETTE_NAMES, TYPE_PAIRS, PRIMARY_COLORS,
-} from "./design-architecture-engine";
-import {
-  buildProjectIntent, landingPlan, orderLandingBlocks, heroCopy, ctaCopy, faqFromIntent,
-  joinPt, capUp, stripDot, type ProjectIntent, type UiBlock,
-} from "./ui-intent-composer.server";
-import { parseBriefing } from "./saas-landing-copywriter.server";
+// Corrigindo tipos e erros de lint para otimização do IA Builder
+import { extractMasterDocument, getNiche as getMdNiche, briefingFromMasterDocument } from "./master-document-accessors";
 import { resolveNicheBlueprint } from "./saas-niche-blueprints";
-import type { FrontendManifest } from "./frontend-engine.server";
-import type { RoleExperienceManifest } from "./role-experience-engine.server";
-import type { CreativeMemoryEntry } from "./creative-memory.server";
-import { creativeSimilarity } from "./creative-memory.server";
+import { creativeSimilarity, type CreativeMemoryEntry } from "./creative-memory.server";
 import { creativeFingerprint } from "./creative-blueprint";
+import { type CreativeBlueprint, emptyCreativeBlueprint, writeCreative, freezeCreativeBlueprint } from "./creative-blueprint";
 import { runCreativeDirection } from "./creative-director.server";
-import { extractMasterDocument } from "./master-document-accessors";
+import { buildProjectIntent, type ProjectIntent, orderLandingBlocks, landingPlan, heroCopy, ctaCopy, faqFromIntent, joinPt, capUp, stripDot } from "./ui-intent-composer.server";
+import { decideArchitecture, personalizeArchitecture, architectureTokens, PALETTE_NAMES, TYPE_PAIRS, PRIMARY_COLORS } from "./design-architecture-engine";
+import { type FrontendManifest } from "./frontend-engine.server";
+import { type RoleExperienceManifest } from "./role-experience-engine.server";
+
 
 export class CreativeBrainBlockedError extends Error {
   readonly code = "CREATIVE_BRAIN_BLOCKED";
@@ -40,7 +19,6 @@ export class CreativeBrainBlockedError extends Error {
   }
 }
 
-// Catálogo criativo oficial (única autoridade de cor/tipografia da Nexora).
 const PALETTES = PALETTE_NAMES;
 const TYPEFACES = TYPE_PAIRS;
 const PRIMARIES = PRIMARY_COLORS;
@@ -61,39 +39,32 @@ export type CreativeBrainInput = {
   memory?: CreativeMemoryEntry[];
 };
 
-/** Limite de colisão criativa aceito contra a memória do nicho. */
 const SIM_TARGET = 0.6;
 const MAX_SALT = 12;
 
-/**
- * Produz o Creative Blueprint final (congelado). Todos os cérebros escrevem
- * aqui — nenhum deles gera UI diretamente.
- *
- * ANTI-COLISÃO (P4): se o resultado ficar parecido demais com algum projeto
- * já criado no mesmo nicho, o cérebro re-decide com um sal determinístico
- * até encontrar um vetor criativo próprio (nunca aleatório).
- */
 export async function runCreativeBrain(input: CreativeBrainInput): Promise<CreativeBlueprint> {
+  const md = extractMasterDocument(input.spec);
   let best: CreativeBlueprint | null = null;
   let bestSim = 1;
+  
+  const nicheBp = input.nicheSlug ? resolveNicheBlueprint(input.nicheSlug) : null;
+
   for (let salt = 0; salt < MAX_SALT; salt++) {
-    let bp = composeCreativeBlueprint(input, salt);
+    let bp = composeCreativeBlueprint(input, salt, nicheBp, md);
     
-    // Novo fluxo: Direção Criativa Estratégica
-    const md = extractMasterDocument(input.spec);
     if (md) {
       bp = await runCreativeDirection(bp, md, input.nicheSlug || "SaaS");
     }
 
     const sim = (input.memory ?? []).reduce(
-      (m, e) => Math.max(m, creativeSimilarity(creativeFingerprint(bp), e.fingerprint)), 0);
+      (m: number, e: CreativeMemoryEntry) => Math.max(m, creativeSimilarity(creativeFingerprint(bp!), e.fingerprint)), 0);
     if (sim < bestSim) { best = bp; bestSim = sim; }
     if (sim <= SIM_TARGET) return bp;
   }
   return best as CreativeBlueprint;
 }
 
-function composeCreativeBlueprint(input: CreativeBrainInput, salt: number): CreativeBlueprint {
+function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preResolvedNiche?: any, md?: any): CreativeBlueprint {
   const { spec, category } = input;
   const variant = salt === 0 ? input.variant : `${input.variant}::v${salt}`;
   const intent: ProjectIntent | null = buildProjectIntent(spec);
@@ -106,7 +77,7 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number): Crea
   };
 
   const nicheSlug = input.nicheSlug ?? intent?.niche ?? s.intention?.niche ?? null;
-  const nicheBp = resolveNicheBlueprint(nicheSlug);
+  const nicheBp = preResolvedNiche || resolveNicheBlueprint(nicheSlug);
   const entities = (s.entities ?? []).map((e) => e.name);
   const modules = intent?.modules?.length
     ? intent.modules
@@ -115,7 +86,6 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number): Crea
 
   const bp = emptyCreativeBlueprint(seed);
 
-  // ── 1. Creative Brain — identidade, posicionamento, público ─────────────
   const brand = intent?.name || nicheBp?.label || "Plataforma";
   const audience = intent?.audience || s.intention?.audience || "equipes operacionais";
   const goal = intent?.goal || s.intention?.goal || "";
@@ -135,12 +105,11 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number): Crea
   writeCreative(bp, "creative_brain", "niche", {
     slug: nicheSlug,
     identity: nicheBp?.label ?? nicheSlug ?? category,
-    expectations: (nicheBp?.modules ?? []).map((m) => m.name).slice(0, 8),
+    expectations: (nicheBp?.modules ?? []).map((m: any) => m.name).slice(0, 8),
     language: [...new Set([...(intent?.modules ?? []), ...entities])].slice(0, 12),
     patterns: modules.slice(0, 8),
   });
 
-  // ── 2. Design Architecture Engine → branding + design system + motion ───
   const decision = decideArchitecture({
     niche: nicheSlug, label: brand, audience, positioning,
     entities, modules, seed,
@@ -190,9 +159,8 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number): Crea
     transitions: arch.motion === "kinetic" ? "spring-240" : arch.motion === "subtle" ? "ease-160" : "ease-200",
   });
 
-  // ── 3. UI Intent Composer → landing, narrativa, storytelling ────────────
   if (intent) {
-    const blocks: UiBlock[] = orderLandingBlocks(intent, landingPlan(intent));
+    const blocks = orderLandingBlocks(intent, landingPlan(intent));
     const hero = heroCopy(intent);
     const cta = ctaCopy(intent);
     writeCreative(bp, "ui_intent_composer", "landing", {
@@ -236,8 +204,7 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number): Crea
     });
   }
 
-  // ── 4. Copywriter (briefing do wizard) → tom e prova ────────────────────
-  const briefing = input.prompt ? parseBriefing(input.prompt, nicheSlug) : null;
+  const briefing = md ? briefingFromMasterDocument(md) : null;
   writeCreative(bp, "copywriter", "conversion", {
     triggers: [arch.conversion, briefing?.tone ? `tom:${briefing.tone}` : "tom:profissional"],
     trust: ["dados isolados por organização", "histórico auditável", "suporte humano"],
@@ -245,15 +212,9 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number): Crea
     socialProof: (intent?.kpis ?? []).slice(0, 3),
   });
 
-  // ── 5. Frontend Engine → componentes, layouts, containers, navegação ────
   const fm = s.frontend ?? null;
-  // CONTRATO ÚNICO (P0.2) — o FrontendManifest declara UM componente por tela
-  // (`screen.component`). O Creative Blueprint expõe a coleção `components[]`.
-  // Aceitamos ambos para telas legadas, mas a fonte oficial é `component`.
   const screens = (fm?.screens ?? []) as Array<{ name?: string; route?: string; layout?: string; component?: string; components?: string[] }>;
   const dsComponents = Object.values((fm?.designSystem?.components ?? {}) as Record<string, string>).filter(Boolean);
-  // Componentes de arquitetura: cada slot visual do projeto vira um componente
-  // concreto — é isto que dá identidade própria ao design system materializado.
   const archComponents = [
     `Hero_${arch.hero}`, `Nav_${arch.nav}`, `Header_${arch.header}`, `Footer_${arch.footer}`,
     `Card_${arch.card}`, `Form_${arch.form}`, `Table_${arch.table}`, `Chart_${arch.chart}`,
@@ -272,25 +233,23 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number): Crea
     cards: arch.card,
     menus: arch.nav,
 
-    dashboards: (fm?.dashboards ?? []).map((d) => ({
+    dashboards: (fm?.dashboards ?? []).map((d: any) => ({
       role: d.role,
       layout: `${arch.dashboard.kpi}/${arch.dashboard.lead}/${arch.dashboard.density}`,
-      widgets: (d.widgets ?? []).map((w) => String((w as { title?: string; type?: string }).title ?? (w as { type?: string }).type ?? "widget")).slice(0, 12),
+      widgets: (d.widgets ?? []).map((w: any) => String(w.title ?? w.type ?? "widget")).slice(0, 12),
     })),
   }, [`frontend_manifest telas=${screens.length}`]);
 
-  // ── 6. Role Experience → homes e jornadas internas ──────────────────────
   const roles = s.roleExperiences ?? [];
   if (roles.length) {
     writeCreative(bp, "role_experience", "ux", {
-      journey: roles.map((r) => `${r.role}: ${(r as unknown as { homeRoute?: string }).homeRoute ?? "home"} → operação`),
+      journey: roles.map((r) => `${r.role}: ${(r as any).homeRoute ?? "home"} → operação`),
     });
   }
 
-  // ── 7. Criatividade — inovação e diversidade contra a memória ───────────
   const fp = creativeFingerprint({ ...bp, signature: "" });
   const mem = input.memory ?? [];
-  const maxSim = mem.reduce((m, e) => Math.max(m, creativeSimilarity(fp, e.fingerprint)), 0);
+  const maxSim = mem.reduce((m: number, e: CreativeMemoryEntry) => Math.max(m, creativeSimilarity(fp, e.fingerprint)), 0);
   writeCreative(bp, "creative_brain", "creativity", {
     innovationLevel: Math.round(Math.min(100, 40 + (arch.narrative.length * 4) + (bp.ui.components.length))),
     diversityScore: Math.round((1 - maxSim) * 100),

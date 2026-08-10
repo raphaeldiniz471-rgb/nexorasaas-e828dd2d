@@ -63,6 +63,7 @@ import { Route as AuthenticatedWhatsappIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
 import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
 import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
+import { Route as ApiPublicOptimizePipelineRouteImport } from './routes/api/public/optimize-pipeline'
 import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_authenticated/whatsapp/templates'
 import { Route as AuthenticatedOwnerUserIdRouteImport } from './routes/_authenticated/owner.$userId'
 import { Route as AuthenticatedDashboardAuditoriaRouteImport } from './routes/_authenticated/dashboard/auditoria'
@@ -381,6 +382,12 @@ const ApiPublicSiteImageRoute = ApiPublicSiteImageRouteImport.update({
   path: '/api/public/site-image',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOptimizePipelineRoute =
+  ApiPublicOptimizePipelineRouteImport.update({
+    id: '/api/public/optimize-pipeline',
+    path: '/api/public/optimize-pipeline',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedWhatsappTemplatesRoute =
   AuthenticatedWhatsappTemplatesRouteImport.update({
     id: '/whatsapp/templates',
@@ -680,6 +687,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/auditoria': typeof AuthenticatedDashboardAuditoriaRoute
   '/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
+  '/api/public/optimize-pipeline': typeof ApiPublicOptimizePipelineRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/crm/': typeof AuthenticatedCrmIndexRoute
@@ -775,6 +783,7 @@ export interface FileRoutesByTo {
   '/dashboard/auditoria': typeof AuthenticatedDashboardAuditoriaRoute
   '/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
+  '/api/public/optimize-pipeline': typeof ApiPublicOptimizePipelineRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/crm': typeof AuthenticatedCrmIndexRoute
@@ -873,6 +882,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/auditoria': typeof AuthenticatedDashboardAuditoriaRoute
   '/_authenticated/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
   '/_authenticated/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
+  '/api/public/optimize-pipeline': typeof ApiPublicOptimizePipelineRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
@@ -971,6 +981,7 @@ export interface FileRouteTypes {
     | '/dashboard/auditoria'
     | '/owner/$userId'
     | '/whatsapp/templates'
+    | '/api/public/optimize-pipeline'
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/crm/'
@@ -1066,6 +1077,7 @@ export interface FileRouteTypes {
     | '/dashboard/auditoria'
     | '/owner/$userId'
     | '/whatsapp/templates'
+    | '/api/public/optimize-pipeline'
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/crm'
@@ -1163,6 +1175,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/auditoria'
     | '/_authenticated/owner/$userId'
     | '/_authenticated/whatsapp/templates'
+    | '/api/public/optimize-pipeline'
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/_authenticated/crm/'
@@ -1221,6 +1234,7 @@ export interface RootRouteChildren {
   SaasLoginRoute: typeof SaasLoginRoute
   SaasUsersRoute: typeof SaasUsersRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
+  ApiPublicOptimizePipelineRoute: typeof ApiPublicOptimizePipelineRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicHooksBrainArchitectureManagerRoute: typeof ApiPublicHooksBrainArchitectureManagerRoute
@@ -1633,6 +1647,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/site-image'
       fullPath: '/api/public/site-image'
       preLoaderRoute: typeof ApiPublicSiteImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/optimize-pipeline': {
+      id: '/api/public/optimize-pipeline'
+      path: '/api/public/optimize-pipeline'
+      fullPath: '/api/public/optimize-pipeline'
+      preLoaderRoute: typeof ApiPublicOptimizePipelineRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/whatsapp/templates': {
@@ -2095,6 +2116,7 @@ const rootRouteChildren: RootRouteChildren = {
   SaasLoginRoute: SaasLoginRoute,
   SaasUsersRoute: SaasUsersRoute,
   SysProjectIdRoute: SysProjectIdRoute,
+  ApiPublicOptimizePipelineRoute: ApiPublicOptimizePipelineRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicHooksBrainArchitectureManagerRoute:

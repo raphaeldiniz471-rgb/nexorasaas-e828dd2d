@@ -492,7 +492,7 @@ export async function requireReadyMasterDocument(
       const { data: proj } = await admin.from("ai_builder_projects").select("category, source_prompt").eq("id", projectId).maybeSingle();
       const isSaas = proj?.category === "saas" || (proj?.source_prompt && (await import("./project-intent-classifier")).classifyProjectIntent(proj.source_prompt) === "saas");
       
-      if (isSaas && row?.status !== "ready") {
+      if (isSaas) {
          throw new Error("SaaS detectado: O Wizard de descoberta deve ser concluído antes da materialização.");
       }
       return provisionDefaultMasterDocument(admin, projectId, autoProvision.userId);

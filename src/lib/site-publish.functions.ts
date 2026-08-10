@@ -37,6 +37,7 @@ export const publishProject = createServerFn({ method: "POST" })
     if (!proj) throw new Error("Projeto não encontrado.");
 
     // SYSTEM-FIRST: spec tem prioridade sobre HTML.
+    // SOBERANIA: Publicação exige persistência prévia de artefatos.
     const { data: sysSpec } = await supabase
       .from("system_specs")
       .select("id,system_type,intention,manifest,version")
@@ -44,6 +45,20 @@ export const publishProject = createServerFn({ method: "POST" })
       .order("version", { ascending: false })
       .limit(1)
       .maybeSingle();
+
+    if (!sysSpec) {
+      throw new Error("Não é possível publicar: System Spec ausente. Gere o projeto primeiro.");
+    }
+
+    const { data: pages } = await supabase
+      .from("builder_pages")
+      .select("id")
+      .eq("project_id", proj.id)
+      .limit(1);
+
+    if (!pages || pages.length === 0) {
+      throw new Error("Não é possível publicar: Páginas não materializadas.");
+    }
 
     let spec: unknown;
     if (sysSpec) {

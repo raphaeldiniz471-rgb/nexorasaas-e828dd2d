@@ -5,7 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { runSaasPipeline } from "./saas-pipeline.server";
 import { provisionDefaultMasterDocument } from "./master-document.server";
-import { materializaProjetoNexora } from "./materialize-project.server";
+import { materializeProjectPages } from "./materialize-project.server";
 
 const CATEGORIES = [
   "ACADEMIA / FITNESS", "CLINICA / SAUDE", "SALAO / BARBEARIA", "RESTAURANTE", "PETSHOP",
@@ -51,7 +51,8 @@ export const runUniversalForensicTest = createServerFn({ method: "POST" })
           await runSaasPipeline(project.id);
           
           console.log(`[${category}] Materializando...`);
-          await materializaProjetoNexora(project.id);
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          await materializeProjectPages(supabaseAdmin as never, project.id, data.userId || "00000000-0000-0000-0000-000000000000");
 
           const duration = (Date.now() - startTime) / 1000;
           return {

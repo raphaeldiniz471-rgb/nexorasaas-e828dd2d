@@ -19,9 +19,12 @@ export const runUniversalForensicTest = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const results = [];
-    const targetUserId = data.userId || "00000000-0000-0000-0000-000000000000";
     
-    console.log("🚀 INICIANDO TESTE FORENSE UNIVERSAL NEXORA...");
+    // Tenta encontrar um usuário real para evitar violação de FK
+    const { data: users } = await supabaseAdmin.from("profiles").select("id").limit(1);
+    const targetUserId = data.userId || users?.[0]?.id || null;
+    
+    console.log(`🚀 INICIANDO TESTE FORENSE UNIVERSAL NEXORA... (User: ${targetUserId})`);
     
     const batchSize = 2;
     for (let i = 0; i < CATEGORIES.length; i += batchSize) {
@@ -52,7 +55,7 @@ export const runUniversalForensicTest = createServerFn({ method: "POST" })
           await runSaasPipeline(project.id);
           
           console.log(`[${category}] Materializando...`);
-          await materializeProjectPages(supabaseAdmin as any, project.id, targetUserId);
+          await materializeProjectPages(supabaseAdmin as any, project.id, targetUserId || "00000000-0000-0000-0000-000000000000");
 
           const duration = (Date.now() - startTime) / 1000;
           return {

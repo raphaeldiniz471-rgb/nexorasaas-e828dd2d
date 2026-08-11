@@ -10287,6 +10287,10 @@ export type Database = {
         Args: { _team_id: string; _user_id: string }
         Returns: boolean
       }
+      is_tenant_admin: {
+        Args: { _tenant_id: string; _user_id: string }
+        Returns: boolean
+      }
       is_tenant_member: {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
@@ -10484,6 +10488,14 @@ export type Database = {
       nx_rollback_saas_migration: {
         Args: { _project_id: string; _version: number }
         Returns: Json
+      }
+      orbita_is_admin: {
+        Args: { _organization_id: string; _user_id: string }
+        Returns: boolean
+      }
+      orbita_is_member: {
+        Args: { _organization_id: string; _user_id: string }
+        Returns: boolean
       }
       owner_check_rate_limit: {
         Args: {

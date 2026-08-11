@@ -106,6 +106,8 @@ export const BLOCKING_CODES = new Set<string>([
   "DELIVERY_HEALTH_CHECK_FAILED",
   "SYSTEM_SPEC_NOT_PERSISTED",
   "BUILDER_PAGES_NOT_MATERIALIZED",
+  "STALE_SHADOW_ARTIFACT",
+
 
   ...Object.values(COMPLETENESS_CODES),
   ...FUNCTIONAL_BLOCKING,
@@ -325,6 +327,58 @@ export async function evaluateProjectQualityGate(
       diagnostic: { findings: [], score: 0 } as any,
     };
   }
+  
+  // B6.2 — Shadow Module Detection (Evitar que .js obsoleto mascare o .ts).
+  // No ambiente de sandbox, procuramos arquivos JS com mesmo nome de TS no src/
+  const fs = await import('fs');
+  const path = await import('path');
+  const shadowArtifacts: string[] = [];
+  
+  const walkSync = (dir: string) => {
+    const files = fs.readdirSync(dir);
+    files.forEach(file => {
+      const filePath = path.join(dir, file);
+      if (fs.statSync(filePath).isDirectory()) {
+        if (!file.includes('node_modules') && !file.includes('.git')) walkSync(filePath);
+      } else {
+        if (file.endsWith('.ts') || file.endsWith('.tsx')) {
+          const base = filePath.substring(0, filePath.lastIndexOf('.'));
+          const jsPath = base + '.js';
+          const jsxPath = base + '.jsx';
+          if (fs.existsSync(jsPath)) shadowArtifacts.push(jsPath);
+          if (fs.existsSync(jsxPath)) shadowArtifacts.push(jsxPath);
+        }
+      }
+    });
+  };
+
+  try {
+    walkSync('src');
+    if (shadowArtifacts.length > 0) {
+      const errorCode = "STALE_SHADOW_ARTIFACT";
+      return {
+        approved: false,
+        blockedBy: "auditShadowModules",
+        errorCode,
+        reasons: [`Detectados artefatos compilados no diretório src/ que causam shadowing: ${shadowArtifacts.slice(0, 3).join(", ")}`],
+        auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+        auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+        auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
+        auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
+        auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+        auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+        auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
+        auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+        auditSecurity: { approved: false, issues: [errorCode] },
+        diagnostic: { findings: [], score: 0 } as any,
+      };
+    }
+  } catch (e) {
+    // Falha silenciosa se fs não estiver disponível ou erro de permissão, 
+    // mas em TanStack Start / Node.js compat deve funcionar.
+    console.error("Shadow audit failed:", e);
+  }
+
 
 
 

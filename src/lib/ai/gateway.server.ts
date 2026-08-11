@@ -331,7 +331,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
   if (opts.brainName && flow) {
     void (async () => {
       try {
-        const { runBrainRuntime } = await import("@/lib/brain-runtime.server");
+        const { runBrainRuntime } = await import("@/lib/brain-runtime.functions");
         const prompt = (opts.request as { prompt?: string }).prompt ?? "";
         await runBrainRuntime({
           data: {

@@ -3,9 +3,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { provisionDefaultMasterDocument } from "./master-document.server";
 import { runForensicAuditFinal } from "./forensic-audit-final.server";
-import { runFunctionalAudit20SaaS } from "./functional-audit-agent.server";
-import { runAdversarialRedTeam } from "./adversarial-red-team.server";
-import { runChaosRecoveryForense } from "./chaos-recovery-agent.server";
+import { runFunctionalAudit20SaaS } from "./functional-audit-agent.functions";
+import { runAdversarialRedTeam } from "./adversarial-red-team.functions";
+import { runChaosRecoveryForense } from "./chaos-recovery-agent.functions";
 import { runSaasHealthCheck } from "./saas-health-check.server";
 import { invalidateBusinessRuntimeCache } from "./business-runtime-factory.server";
 

@@ -1,4 +1,4 @@
-import { runAdversarialRedTeam } from "./adversarial-red-team.server";
+import { runAdversarialRedTeam } from "./adversarial-red-team.functions";
 
 async function main() {
   console.log("🚀 INICIANDO CERTIFICAÇÃO ADVERSÁRIA (RED TEAM) — FASE 4...");

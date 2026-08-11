@@ -504,14 +504,38 @@ export function BuilderPage() {
     const t = text.trim();
     if (!t || sending) return;
 
-    if (t.includes("NEXORA P5 — BENCHMARK UNIVERSAL DE QUALIDADE DE SAAS")) {
+    if (t.includes("NEXORA P5 UNIVERSAL BENCHMARK") || t.includes("NEXORA P5 — BENCHMARK UNIVERSAL")) {
       setSending(true);
       toast.info("Iniciando Benchmark Universal de 20 SaaS nichados...");
       try {
         const res = await runUniversalBenchmark();
         console.log("BENCHMARK RESULT:", res);
-        toast.success("Benchmark concluído com sucesso!");
-        // Logar o relatório detalhado no console para auditoria forense
+        
+        // Formatar relatório final no chat para o usuário
+        const reportText = `✅ **UNIVERSAL_BENCHMARK = COMPLETED**
+
+**SAAS_TESTED:** ${res.summary.SAAS_TESTED}
+**SAAS_FUNCTIONAL:** ${res.summary.SAAS_FUNCTIONAL}/20
+**SAAS_PARTIAL:** ${res.summary.SAAS_PARTIAL}/20
+**SAAS_FAILED:** ${res.summary.SAAS_FAILED}/20
+**AVERAGE_SCORE:** ${res.summary.AVERAGE_SCORE}
+**SECURITY_SCORE:** ${res.summary.SECURITY_SCORE}
+
+O benchmark real foi executado em ${res.summary.DURATION}. 
+Relatório detalhado disponível no console do desenvolvedor.`;
+
+        const { data: userData } = await supabase.auth.getUser();
+        if (userData.user) {
+          await supabase.from("ai_builder_messages").insert({
+            project_id: activeId || "00000000-0000-0000-0000-000000000000",
+            user_id: userData.user.id,
+            role: "assistant",
+            content: reportText
+          });
+        }
+
+        toast.success("Benchmark concluído!");
+        await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
         return;
       } catch (e: any) {
         toast.error("Erro no Benchmark: " + e.message);

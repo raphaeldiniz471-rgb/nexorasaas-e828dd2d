@@ -404,8 +404,9 @@ export async function runSaasPipeline(
 
   const reports: SaasAgentReport[] = [];
   reports.push({ agent: "orchestrator", ok: true, notes: ["prompt recebido"] });
-  const persistentIntent = (specIn.projectIntent as ProjectIntent) || classifyProjectIntent(prompt) || "saas";
+  const persistentIntent = (specIn.projectIntent as ProjectIntent) || (specIn.intention as any)?.intent || classifyProjectIntent(prompt) || "saas";
   reports.push({ agent: "classifier", ok: true, notes: [`intent=${persistentIntent}`] });
+  specIn.projectIntent = persistentIntent;
 
   // OTIMIZAÇÃO P0 — CONTEXTO IMUTÁVEL COMPARTILHADO
   const md = extractMasterDocument(specIn);
@@ -1344,7 +1345,7 @@ export async function runSaasPipeline(
           return {
             status: "BLOCK_DELIVERY",
             errorCode: "AI_ORCHESTRATION_FAILED",
-            intent: "saas",
+            intent: persistentIntent,
             strategy: { objective: "", audience: "", value: "", brand: {} } as unknown as ReturnType<typeof strategyAgent>,
             blueprint: { publicPages: [], internalPages: [], entities: [], modules: [] } as unknown as SaasProductBlueprint,
             spec: specIn,
@@ -1456,7 +1457,7 @@ export async function runSaasPipeline(
         return {
           status: "BLOCK_DELIVERY",
           errorCode: "PRODUCT_BLUEPRINT_INVALID",
-          intent: "saas",
+          intent: persistentIntent,
           strategy,
           blueprint,
           spec,
@@ -1495,7 +1496,7 @@ export async function runSaasPipeline(
       if (!(e instanceof CreativeBrainBlockedError)) throw e;
       reports.push({ agent: "creative_brain", ok: false, notes: [(e as Error).message] });
       return {
-        status: "BLOCK_DELIVERY", errorCode: "CREATIVE_BRAIN_BLOCKED", intent: "saas",
+        status: "BLOCK_DELIVERY", errorCode: "CREATIVE_BRAIN_BLOCKED", intent: persistentIntent,
         strategy, blueprint, spec, reports, gate: { ok: false, errors: [(e as Error).message] },
       };
     }

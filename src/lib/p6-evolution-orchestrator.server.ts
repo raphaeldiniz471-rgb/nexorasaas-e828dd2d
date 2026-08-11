@@ -1,8 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import type { generateAndPersistSystem } from "./system-spec.functions";
 import { runForensicAuditFinal } from "./forensic-audit-final.server";
 import { runSaasHealthCheck } from "./saas-health-check.server";
-import { provisionDefaultMasterDocument } from "./master-document.server";
 
 export type EvolutionIteration = {
   traceId: string;
@@ -28,20 +26,21 @@ export async function executeEvolutionStep(
   console.log(`[P6-ORCHESTRATOR] Iteration ${iteration}: ${userIntent}`);
 
   try {
+    // Dynamic import to avoid circular dependencies
+    const { generateAndPersistSystem } = await import("./system-spec.functions");
+
     // Pipeline Oficial de Evolução
-    // Nota: generateAndPersistSystem lida com MD -> Spec -> Materialization
     await (generateAndPersistSystem as any).handler({
       data: {
         projectId,
         prompt: userIntent,
         category: 'saas',
-        evolution: true, // Flag para indicar que é uma evolução de projeto existente
+        evolution: true,
         benchmarkTraceId: traceId
       },
       context: { ...context, userId, supabase: supabaseAdmin }
     });
 
-    // Auditorias Determinísticas Pós-Patch
     const forensic = await runForensicAuditFinal(projectId);
     const health = await runSaasHealthCheck({ supabase: supabaseAdmin, projectId });
 

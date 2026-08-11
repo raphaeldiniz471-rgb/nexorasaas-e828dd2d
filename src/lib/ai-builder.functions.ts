@@ -9,7 +9,7 @@ import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSeman
 export const runUniversalBenchmark = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .handler(async (args) => {
-    const { runUniversalBenchmark: runBenchmarkInternal } = await import("./universal-benchmark-test.server");
+    const { runUniversalBenchmark: runBenchmarkInternal } = await import("./universal-benchmark-test.functions");
     return runBenchmarkInternal(args as any);
   });
 
@@ -1330,6 +1330,6 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
 export const runP6EvolutionBenchmark = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .handler(async (args) => {
-    const { runP6EvolutionBenchmark: internal } = await import("./p6-evolution-benchmark.server");
+    const { runP6EvolutionBenchmark: internal } = await import("./p6-evolution-benchmark.functions");
     return internal(args as any);
   });

@@ -1,11 +1,10 @@
+
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { createServerFn } from "@tanstack/react-start";
-import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { provisionDefaultMasterDocument } from "./master-document.server";
 import { runForensicAuditFinal } from "./forensic-audit-final.server";
-import { runFunctionalAudit20SaaS } from "./functional-audit-agent.server";
-import { runAdversarialRedTeam } from "./adversarial-red-team.server";
-import { runChaosRecoveryForense } from "./chaos-recovery-agent.server";
+import { runFunctionalAudit20SaaS } from "./functional-audit-agent.functions";
+import { runAdversarialRedTeam } from "./adversarial-red-team.functions";
+import { runChaosRecoveryForense } from "./chaos-recovery-agent.functions";
 import { runSaasHealthCheck } from "./saas-health-check.server";
 import { invalidateBusinessRuntimeCache } from "./business-runtime-factory.server";
 
@@ -16,12 +15,9 @@ const CATEGORIES = [
   "Oficina Automotiva", "Hotel/Pousada", "Delivery", "Eventos", "SaaS B2B"
 ];
 
-export const runUniversalBenchmark = createServerFn({ method: "POST" })
-  .middleware([requireVerifiedAuth])
-  .handler(async ({ context }) => {
+export async function runUniversalBenchmarkInternal(userId: string, context: any) {
     console.log("🚀 INICIANDO NEXORA P5: EXECUÇÃO REAL DO BENCHMARK UNIVERSAL...");
     const startTime = Date.now();
-    const userId = context.userId;
     const finalResults = [];
 
     // Importação dinâmica para evitar erro de circularidade e garantir acesso ao handler real
@@ -130,4 +126,4 @@ export const runUniversalBenchmark = createServerFn({ method: "POST" })
       },
       results: finalResults
     };
-  });
+}

@@ -7,7 +7,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { runFunctionalAudit20SaaS } from "./functional-audit-agent.server";
+import { runFunctionalAudit20SaaS } from "./functional-audit-agent.functions";
 
 export const runAdversarialRedTeam = createServerFn({ method: "POST" })
   .handler(async () => {

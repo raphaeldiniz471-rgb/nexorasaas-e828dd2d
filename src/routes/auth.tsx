@@ -1,145 +1,301 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { CheckSquare, Loader2, Mail, Lock, User } from "lucide-react";
+import { lovable } from "@/integrations/lovable/index";
+import { ensureAccountIdentity } from "@/lib/auth-identity.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Boxes, ArrowRight, Loader2, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
   component: AuthPage,
+  head: () => ({
+    meta: [
+      { title: "Entrar · Nexora" },
+      { name: "description", content: "Acesse sua conta na Nexora — plataforma de gestão, finanças e IA para negócios." },
+    ],
+  }),
 });
 
 function AuthPage() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
-  const [mode, setMode] = useState<"login" | "signup">("login");
-  
+  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) navigate({ to: "/dashboard" });
+    let navigated = false;
+    const go = async (session: import("@supabase/supabase-js").Session | null) => {
+      if (!session || navigated) return;
+      navigated = true;
+      const mustChange = (session.user.user_metadata as { must_change_password?: boolean } | null)?.must_change_password;
+      if (mustChange) {
+        toast.warning("Defina uma nova senha forte para continuar.");
+        navigate({ to: "/perfil", search: { force_password: 1 } as never });
+        return;
+      }
+      // 1) identidade (profile/tenant/owner) garantida antes de liberar a área logada
+      try {
+        await ensureAccountIdentity();
+      } catch {
+        /* reconciliação ocorre no próximo acesso */
+      }
+      // 2) role resolvido ANTES de navegar — evita redirecionamento duplo
+      const { data: ownerRole } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", session.user.id)
+        .eq("role", "owner")
+        .maybeSingle();
+      navigate({ to: ownerRole ? "/owner-core" : "/dashboard", replace: true });
+    };
+    supabase.auth.getSession().then(({ data }) => void go(data.session)).catch(() => {});
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" || event === "INITIAL_SESSION") void go(session);
     });
+    return () => subscription.unsubscribe();
   }, [navigate]);
 
-  const handleAuth = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
 
+  const confirmRedirect = () =>
+    typeof window !== "undefined" ? `${window.location.origin}/auth/confirm` : undefined;
+
+  const friendlyAuthError = (msg: string) => {
+    const lower = msg.toLowerCase();
+    if (lower.includes("invalid login") || lower.includes("invalid credentials")) return "E-mail ou senha incorretos.";
+    if (lower.includes("email not confirmed")) return "Sua conta ainda não foi confirmada. Reenvie o e-mail de confirmação abaixo.";
+    if (lower.includes("already registered") || lower.includes("already been registered")) return "Este e-mail já está cadastrado. Faça login ou recupere a senha.";
+    if (lower.includes("rate limit") || lower.includes("too many") || lower.includes("over_email_send")) return "Limite de envios atingido. Aguarde alguns minutos e tente novamente.";
+    if (lower.includes("smtp") || lower.includes("error sending") || lower.includes("mail")) return "Falha no envio do e-mail de confirmação. Tente novamente em instantes.";
+    if (lower.includes("password should be")) return "Senha muito curta. Use pelo menos 6 caracteres.";
+    return msg;
+  };
+
+  const handleResendConfirmation = async () => {
+    if (!email) {
+      toast.error("Informe seu e-mail para reenviar a confirmação.");
+      return;
+    }
+    setLoading(true);
     try {
-      if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { full_name: fullName },
-          },
-        });
-        if (error) throw error;
-        toast.success("Conta criada! Verifique seu e-mail (se aplicável).");
-        setMode("login");
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (error) throw error;
-        toast.success("Bem-vindo de volta!");
-        navigate({ to: "/dashboard" });
-      }
-    } catch (error: any) {
-      toast.error(error.message || "Erro na autenticação");
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: confirmRedirect() },
+      });
+      if (error) throw error;
+      toast.success("Novo e-mail de confirmação enviado.", { description: "Verifique a caixa de entrada e o spam." });
+    } catch (err) {
+      toast.error(friendlyAuthError(err instanceof Error ? err.message : "Erro inesperado"));
     } finally {
       setLoading(false);
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      if (mode === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: confirmRedirect(),
+            data: { full_name: fullName },
+          },
+        });
+        if (error) throw error;
+        if (data.user && (data.user.identities?.length ?? 0) === 0) {
+          toast.error("Este e-mail já está cadastrado. Faça login ou recupere a senha.");
+          setMode("login");
+          return;
+        }
+        setAwaitingConfirmation(true);
+        toast.success("Conta criada! Confirme seu e-mail para entrar.", {
+          description: "Enviamos um link de confirmação. Verifique também o spam.",
+        });
+      } else if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (error) throw error;
+        toast.success("Enviamos um link de redefinição para seu e-mail.", {
+          description: "Verifique a caixa de entrada e o spam.",
+        });
+        setMode("login");
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          if (error.message.toLowerCase().includes("email not confirmed")) setAwaitingConfirmation(true);
+          throw error;
+        }
+        toast.success("Bem-vindo de volta!");
+      }
+    } catch (err) {
+      toast.error(friendlyAuthError(err instanceof Error ? err.message : "Erro inesperado"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogle = async () => {
+    setLoading(true);
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/auth/callback` });
+      if (result.error) {
+        toast.error("Falha ao entrar com Google");
+        setLoading(false);
+      }
+      // On success in iframe (web_message), onAuthStateChange handles navigation.
+      // On full-page redirect, the browser navigates away.
+    } catch {
+      toast.error("Falha ao entrar com Google");
+      setLoading(false);
+    }
+  };
+
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1 text-center">
-          <div className="flex justify-center mb-4">
-            <div className="bg-primary text-primary-foreground p-2 rounded-lg">
-              <CheckSquare size={32} />
-            </div>
-          </div>
-          <CardTitle className="text-2xl font-bold tracking-tight">TaskFlow</CardTitle>
-          <CardDescription>
-            {mode === "login" 
-              ? "Entre para gerenciar suas tarefas" 
-              : "Crie sua conta para começar a organizar sua vida"}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleAuth} className="space-y-4">
+    <main className="relative min-h-screen overflow-hidden bg-background text-foreground">
+      <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.05]" />
+      <div className="pointer-events-none absolute inset-0 bg-radial-glow" />
+      <div className="pointer-events-none absolute top-1/4 -left-32 h-[420px] w-[420px] rounded-full bg-primary/15 blur-[120px]" />
+      <div className="pointer-events-none absolute bottom-0 -right-32 h-[420px] w-[420px] rounded-full bg-primary/10 blur-[120px]" />
+
+      <div className="relative mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 sm:px-6 py-12">
+        <Link to="/" className="mb-8 inline-flex items-center gap-2 text-lg font-semibold tracking-tight">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary">
+            <Boxes className="h-4 w-4 text-primary-foreground" />
+          </span>
+          Nexora
+        </Link>
+
+        <div className="card-premium rounded-3xl p-8">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {mode === "login" ? "Entrar na sua conta" : mode === "signup" ? "Criar conta" : "Recuperar senha"}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {mode === "login"
+              ? "Bem-vindo de volta à Nexora."
+              : mode === "signup"
+              ? "Comece sua jornada de gestão e crescimento com a Nexora."
+              : "Informe seu e-mail e enviaremos um link para redefinir sua senha."}
+          </p>
+
+          {mode !== "forgot" && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleGoogle}
+                disabled={loading}
+                className="mt-6 w-full border-white/10 bg-white/[0.02] hover:bg-white/[0.05]"
+              >
+                <GoogleIcon /> Continuar com Google
+              </Button>
+
+              <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
+                <div className="h-px flex-1 bg-white/10" /> ou com email <div className="h-px flex-1 bg-white/10" />
+              </div>
+            </>
+          )}
+
+          <form onSubmit={handleSubmit} className={`space-y-4 ${mode === "forgot" ? "mt-6" : ""}`}>
             {mode === "signup" && (
               <div className="space-y-2">
-                <Label htmlFor="fullName">Nome Completo</Label>
-                <div className="relative">
-                  <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input 
-                    id="fullName" 
-                    placeholder="Seu nome" 
-                    className="pl-10"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    required
-                  />
-                </div>
+                <Label htmlFor="name">Nome completo</Label>
+                <Input id="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required maxLength={100} placeholder="Seu nome" />
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="email">E-mail</Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input 
-                  id="email" 
-                  type="email" 
-                  placeholder="seu@email.com" 
-                  className="pl-10"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={255} placeholder="voce@email.com" />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input 
-                  id="password" 
-                  type="password" 
-                  className="pl-10"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
+            {mode !== "forgot" && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password">Senha</Label>
+                  {mode === "login" && (
+                    <button
+                      type="button"
+                      onClick={() => setMode("forgot")}
+                      className="text-xs text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+                    >
+                      Esqueci minha senha
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Input id="password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} maxLength={72} placeholder="Mínimo 6 caracteres" className="pr-10" />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                    className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
-            </div>
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              {mode === "login" ? "Entrar" : "Criar Conta"}
+            )}
+            <Button type="submit" disabled={loading} className="w-full">
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <>{mode === "login" ? "Entrar" : mode === "signup" ? "Criar conta" : "Enviar link"} <ArrowRight className="h-4 w-4" /></>}
             </Button>
           </form>
-        </CardContent>
-        <CardFooter>
-          <Button 
-            variant="link" 
-            className="w-full text-sm text-muted-foreground"
-            onClick={() => setMode(mode === "login" ? "signup" : "login")}
-          >
-            {mode === "login" 
-              ? "Não tem uma conta? Cadastre-se" 
-              : "Já tem uma conta? Entre aqui"}
-          </Button>
-        </CardFooter>
-      </Card>
-    </div>
+
+          {awaitingConfirmation && mode !== "forgot" && (
+            <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4 text-sm">
+              <p className="text-muted-foreground">
+                Confirmação pendente para <span className="text-foreground">{email || "seu e-mail"}</span>. Não recebeu?
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={loading}
+                onClick={handleResendConfirmation}
+                className="mt-3 w-full border-white/10 bg-transparent"
+              >
+                Reenviar e-mail de confirmação
+              </Button>
+            </div>
+          )}
+
+
+
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            {mode === "forgot" ? (
+              <button onClick={() => setMode("login")} className="font-medium text-foreground underline-offset-4 hover:underline">
+                Voltar para entrar
+              </button>
+            ) : (
+              <>
+                {mode === "login" ? "Não tem conta?" : "Já tem conta?"}{" "}
+                <button onClick={() => setMode(mode === "login" ? "signup" : "login")} className="font-medium text-foreground underline-offset-4 hover:underline">
+                  {mode === "login" ? "Criar conta" : "Entrar"}
+                </button>
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function GoogleIcon() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 0 24 24">
+      <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3-3C17.2 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.7 7.4l3.5 2.7C6 7.2 8.7 5 12 5z"/>
+      <path fill="#4285F4" d="M23 12c0-.8-.1-1.6-.2-2.3H12v4.5h6.2c-.3 1.4-1.1 2.6-2.3 3.4l3.6 2.8c2.1-1.9 3.5-4.8 3.5-8.4z"/>
+      <path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3L1.7 6.9C.9 8.5.5 10.2.5 12s.4 3.5 1.2 5.1l3.5-2.8z"/>
+      <path fill="#34A853" d="M12 23c3.1 0 5.7-1 7.6-2.8l-3.6-2.8c-1 .7-2.3 1.1-4 1.1-3.3 0-6-2.2-7-5.2L1.7 16c1.8 3.8 5.7 7 10.3 7z"/>
+    </svg>
   );
 }

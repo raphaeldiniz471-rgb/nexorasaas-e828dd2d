@@ -62,6 +62,7 @@ import { Route as AuthenticatedAiBuilderRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
 import { Route as AuthenticatedCrmRouteRouteImport } from './routes/_authenticated/crm/route'
 import { Route as AuthenticatedWhatsappIndexRouteImport } from './routes/_authenticated/whatsapp/index'
+import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authenticated/tasks.index'
 import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
 import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
 import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
@@ -379,6 +380,11 @@ const AuthenticatedWhatsappIndexRoute =
     path: '/whatsapp/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedTasksIndexRoute = AuthenticatedTasksIndexRouteImport.update({
+  id: '/tasks/',
+  path: '/tasks/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCrmIndexRoute = AuthenticatedCrmIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -705,6 +711,7 @@ export interface FileRoutesByFullPath {
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/crm/': typeof AuthenticatedCrmIndexRoute
+  '/tasks/': typeof AuthenticatedTasksIndexRoute
   '/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
@@ -803,6 +810,7 @@ export interface FileRoutesByTo {
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/crm': typeof AuthenticatedCrmIndexRoute
+  '/tasks': typeof AuthenticatedTasksIndexRoute
   '/whatsapp': typeof AuthenticatedWhatsappIndexRoute
   '/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
@@ -904,6 +912,7 @@ export interface FileRoutesById {
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
+  '/_authenticated/tasks/': typeof AuthenticatedTasksIndexRoute
   '/_authenticated/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/_authenticated/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
@@ -1005,6 +1014,7 @@ export interface FileRouteTypes {
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/crm/'
+    | '/tasks/'
     | '/whatsapp/'
     | '/crm/$id/editar'
     | '/api/public/hooks/brain-architecture-manager'
@@ -1103,6 +1113,7 @@ export interface FileRouteTypes {
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/crm'
+    | '/tasks'
     | '/whatsapp'
     | '/crm/$id/editar'
     | '/api/public/hooks/brain-architecture-manager'
@@ -1203,6 +1214,7 @@ export interface FileRouteTypes {
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/_authenticated/crm/'
+    | '/_authenticated/tasks/'
     | '/_authenticated/whatsapp/'
     | '/_authenticated/crm/$id/editar'
     | '/api/public/hooks/brain-architecture-manager'
@@ -1668,6 +1680,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWhatsappIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/tasks/': {
+      id: '/_authenticated/tasks/'
+      path: '/tasks'
+      fullPath: '/tasks/'
+      preLoaderRoute: typeof AuthenticatedTasksIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/crm/': {
       id: '/_authenticated/crm/'
       path: '/'
@@ -2094,6 +2113,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSaudeNexoraRoute: typeof AuthenticatedSaudeNexoraRoute
   AuthenticatedSaudeSaasRoute: typeof AuthenticatedSaudeSaasRoute
   AuthenticatedWhatsappTemplatesRoute: typeof AuthenticatedWhatsappTemplatesRoute
+  AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
   AuthenticatedWhatsappIndexRoute: typeof AuthenticatedWhatsappIndexRoute
 }
 
@@ -2129,6 +2149,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSaudeNexoraRoute: AuthenticatedSaudeNexoraRoute,
   AuthenticatedSaudeSaasRoute: AuthenticatedSaudeSaasRoute,
   AuthenticatedWhatsappTemplatesRoute: AuthenticatedWhatsappTemplatesRoute,
+  AuthenticatedTasksIndexRoute: AuthenticatedTasksIndexRoute,
   AuthenticatedWhatsappIndexRoute: AuthenticatedWhatsappIndexRoute,
 }
 

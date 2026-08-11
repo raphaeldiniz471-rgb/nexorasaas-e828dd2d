@@ -7,6 +7,7 @@ import { runFunctionalAudit20SaaS } from "./functional-audit-agent.server";
 import { runAdversarialRedTeam } from "./adversarial-red-team.server";
 import { runChaosRecoveryForense } from "./chaos-recovery-agent.server";
 import { runSaasHealthCheck } from "./saas-health-check.server";
+import { invalidateBusinessRuntimeCache } from "./business-runtime-factory.server";
 
 const CATEGORIES = [
   "Academia/Fitness", "Clínica de Saúde", "Restaurante", "Barbearia", "Salão de Beleza",
@@ -47,6 +48,7 @@ export const runUniversalBenchmark = createServerFn({ method: "POST" })
 
         // 2. Master Document (Auto-Provisioning Real)
         await provisionDefaultMasterDocument(supabaseAdmin as any, projectId, userId);
+        await invalidateBusinessRuntimeCache(projectId, projectId);
 
         // 3. System Spec & Materialization (Pipeline Oficial Completo)
         await (generateAndPersistSystem as any).handler({

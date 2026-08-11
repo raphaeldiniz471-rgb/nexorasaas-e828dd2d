@@ -208,7 +208,11 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
 
       // A materialização concluída passa a ser a versão ativa do runtime.
       const { setRuntimeSpecVersion } = await import("./system-spec-version-registry.server");
+      const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
+      
+      // B6.1 — Sincronização atômica ANTES do Quality Gate.
       await setRuntimeSpecVersion(data.projectId, specVersion);
+      await invalidateBusinessRuntimeCache(data.projectId, data.projectId);
 
       // Executa o Delivery Gate oficial sobre o estado persistente e sincronizado.
       await enforceProjectQualityGate(data.prompt, spec, data.category, undefined, data.projectId);

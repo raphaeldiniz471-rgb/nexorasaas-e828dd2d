@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { generateAndPersistSystem } from "./system-spec.functions";
+import type { generateAndPersistSystem } from "./system-spec.functions";
 import { runForensicAuditFinal } from "./forensic-audit-final.server";
 import { runSaasHealthCheck } from "./saas-health-check.server";
 import { provisionDefaultMasterDocument } from "./master-document.server";

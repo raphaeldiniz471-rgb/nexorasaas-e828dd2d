@@ -15,11 +15,11 @@ export type ProjectIntent =
 const RULES: { intent: ProjectIntent; regex: RegExp }[] = [
   {
     intent: "website",
-    regex: /\b(site\s+institucional|p[áa]gina\s+institucional|landing\s*page|hotsite|portf[óo]lio|blog)\b/i,
+    regex: /\b(site\s+institucional|p[áa]gina\s+institucional|landing\s*page|hotsite|portf[óo]lio|blog|site\s+para\s+cl[íi]nica)\b/i,
   },
   {
     intent: "saas",
-    regex: /\b(saas|s\.a\.a\.s|micro\s*saas|plataforma\s+de\s+gest[ãa]o|software\s+como\s+servi[çc]o|multi[-\s]*tenant)\b/i,
+    regex: /\b(saas|s\.a\.a\.s|micro\s*saas|plataforma\s+de\s+gest[ãa]o|software\s+como\s+servi[çc]o|multi[-\s]*tenant|saas\s+de\s+gest[ãa]o)\b/i,
   },
   {
     intent: "marketplace",
@@ -31,7 +31,7 @@ const RULES: { intent: ProjectIntent; regex: RegExp }[] = [
   },
   {
     intent: "application",
-    regex: /\b(aplicativo|app\b|aplica[çc][ãa]o\s+funcional|web\s*app)\b/i,
+    regex: /\b(aplicativo|app\b|aplica[çc][ãa]o\s+funcional|web\s*app|aplicativo\s+de\s+lista\s+de\s+tarefas|aplicativo\s+mobile|aplicativo\s+web)\b/i,
   },
 ];
 
@@ -39,19 +39,21 @@ export function classifyProjectIntent(prompt: string): ProjectIntent | null {
   const text = (prompt || "").toLowerCase();
   if (!text.trim()) return null;
   
-  // Prioridade 1: SaaS explícito
-  if (/\b(saas|s\.a\.a\.s)\b/i.test(text)) return "saas";
-  
-  // Prioridade 2: Application (se não for SaaS explícito)
-  if (/\b(aplicativo|app\b|aplica[çc][ãa]o)\b/i.test(text)) return "application";
+  // Regra de Ouro: APPLICATION não é SAAS automaticamente.
+  // Se contiver a palavra "aplicativo" ou "app" e NÃO contiver "saas" explicitamente, é APPLICATION.
+  const hasAppKeyword = /\b(aplicativo|app|web\s*app|mobile\s*app)\b/i.test(text);
+  const hasSaasKeyword = /\b(saas|s\.a\.a\.s)\b/i.test(text);
+
+  if (hasSaasKeyword) return "saas";
+  if (hasAppKeyword) return "application";
 
   for (const { intent, regex } of RULES) {
     if (regex.test(text)) return intent;
   }
   
-  // Fallback baseado em palavras-chave
-  if (text.includes("gestão") || text.includes("dashboard")) return "saas";
-  if (text.includes("site") || text.includes("landing")) return "website";
+  // Fallback baseado em palavras-chave operacionais
+  if (text.includes("gestão") || text.includes("dashboard") || text.includes("erp") || text.includes("crm")) return "saas";
+  if (text.includes("site") || text.includes("landing") || text.includes("página")) return "website";
   
   return null;
 }
@@ -59,14 +61,14 @@ export function classifyProjectIntent(prompt: string): ProjectIntent | null {
 export function requiresDiscoveryInterview(prompt: string): boolean {
   const intent = classifyProjectIntent(prompt);
   
-  // APPLICATION nunca tem entrevista automática
+  // 3. APPLICATION DEVE TER UM FLUXO PRÓPRIO -> Bypassa entrevista
   if (intent === "application") return false;
   
-  // SAAS sempre tem
+  // SAAS sempre exige entrevista no pipeline oficial
   if (intent === "saas" || intent === "marketplace" || intent === "internal") return true;
   
-  // WEBSITE/Ecommerce só se for complexo (regra mantida)
-  const COMPLEXITY_RX = /\b(multi[-\s]*tenant|assinaturas?|planos?|permiss[õo]es|dashboard|painel)\b/i;
+  // WEBSITE/Ecommerce só se for complexo
+  const COMPLEXITY_RX = /\b(multi[-\s]*tenant|assinaturas?|planos?|permiss[õo]es|dashboard|painel|login|banco\s+de\s+dados)\b/i;
   if (COMPLEXITY_RX.test(prompt)) return true;
   
   return false;

@@ -128,13 +128,13 @@ export function auditProject(input: AuditInput): AuditReport {
   }
 
   let saasIncomplete = false;
-  if (input.detectedType === "saas") {
+  if (input.detectedType === "saas" || input.detectedType === "application") {
     // SaaS exige landing + área interna. Checa dashboard e módulos.
     const hasInternal =
       input.hasInternalApp ??
       Boolean(input.dashboardMetrics?.length || input.modules?.length);
 
-    if (!hasInternal || !input.hasAuth) {
+    if ((!hasInternal || !input.hasAuth) && input.detectedType === "saas") {
       saasIncomplete = true;
       critical.push(
         "SAAS_INCOMPLETE: Projeto contém apenas página de vendas e não possui aplicação interna, autenticação ou área do usuário.",
@@ -144,8 +144,8 @@ export function auditProject(input: AuditInput): AuditReport {
     if (!input.hasAuth) critical.push("SaaS sem fluxo de autenticação.");
     if (!input.hasSignupPage) critical.push("SaaS sem página de cadastro.");
     if (!input.hasLoginPage) critical.push("SaaS sem página de login.");
-    if (!input.hasSignupCta) issues.push({ severity: "critical", area: "structure", message: 'Landing sem botão "Criar conta" no topo.' });
-    if (!input.hasLoginCta) issues.push({ severity: "critical", area: "structure", message: 'Landing sem botão "Entrar" no topo.' });
+    if (!input.hasSignupCta && input.detectedType === "saas") issues.push({ severity: "critical", area: "structure", message: 'Landing sem botão "Criar conta" no topo.' });
+    if (!input.hasLoginCta && input.detectedType === "saas") issues.push({ severity: "critical", area: "structure", message: 'Landing sem botão "Entrar" no topo.' });
     if (input.primaryCta && /whats|whatsapp/i.test(input.primaryCta)) {
       critical.push('CTA principal do SaaS não pode ser WhatsApp — use "Criar conta grátis" / "Testar plataforma" / "Começar agora".');
     }

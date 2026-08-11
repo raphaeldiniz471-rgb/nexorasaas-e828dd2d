@@ -60,7 +60,10 @@ export function classifyProjectIntent(prompt: string, existingSpec?: any): Proje
   }
   
   // Fallback baseado em palavras-chave operacionais
-  if (text.includes("gestão") || text.includes("dashboard") || text.includes("erp") || text.includes("crm")) return "saas";
+  if (text.includes("gestão") || text.includes("dashboard") || text.includes("erp") || text.includes("crm")) {
+     // Se for dashboard genérico ou sistema de gestão, o padrão é SaaS a menos que "aplicativo" seja dito
+     return "saas";
+  }
   if (text.includes("site") || text.includes("landing") || text.includes("página")) return "website";
   
   return null;

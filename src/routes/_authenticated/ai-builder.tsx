@@ -646,17 +646,18 @@ export function BuilderPage() {
     const isFirstGeneration = !activeId || (!projectAlreadyHasSystem && versionsCount === 0);
     
     if (isFirstGeneration) {
-      const intent = classifyProjectIntent(t, detail.data?.systemSpec);
-      // APPLICATION INTENT LOCK: Se for aplicativo, isSaas deve ser falso para pular o Wizard.
-      const isSaas = intent === "application" ? false : requiresDiscoveryInterview(t, detail.data?.systemSpec);
-      
-      if (intent === "application" && t.trim().split(/\s+/).length < 10) {
-        toast.info("Para criar um aplicativo, descreva-o detalhadamente (telas, funções, etc).");
+      // APPLICATION KEYWORD GATE — decisão oficial ANTES de qualquer fluxo SaaS.
+      if (detectExplicitApplicationIntent(t)) {
+        setWizardOpen(false);
+        setWizardPrompt("");
+        await runSend(t, "application", true);
         return;
       }
-      
+
+      const intent = classifyProjectIntent(t, detail.data?.systemSpec);
+      const isSaas = intent === "application" ? false : requiresDiscoveryInterview(t, detail.data?.systemSpec);
+
       if (!isSaas) {
-        // APPLICATION entra aqui via requiresDiscoveryInterview(t) === false
         await runSend(t, intent || "website", true);
         return;
       }
@@ -665,6 +666,7 @@ export function BuilderPage() {
       setWizardOpen(true);
       return;
     }
+
     // Projeto já existe com spec → Edit Orchestrator Brain (muta page_components/builder_pages).
     if (activeId) {
       setSending(true);

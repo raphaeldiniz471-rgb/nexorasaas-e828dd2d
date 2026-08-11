@@ -14,7 +14,7 @@ import { enforceProjectQualityGate } from "./project-quality-gate.server";
 const uuid = z.string().uuid();
 
 export const SYSTEM_CATEGORIES = [
-  "web", "ecommerce", "saas", "dashboard", "marketplace", "internal",
+  "web", "ecommerce", "saas", "dashboard", "marketplace", "internal", "application",
 ] as const;
 export type SystemCategory = typeof SYSTEM_CATEGORIES[number];
 

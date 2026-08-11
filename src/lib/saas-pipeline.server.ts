@@ -126,7 +126,7 @@ export type SaasProductBlueprint = {
 export type SaasPipelineOutcome = {
   status: "APPROVED" | "BLOCK_DELIVERY";
   errorCode?: string;
-  intent: "saas";
+  intent: ProjectIntent;
   strategy: SaasStrategy;
   blueprint: SaasProductBlueprint;
   spec: Record<string, unknown>;

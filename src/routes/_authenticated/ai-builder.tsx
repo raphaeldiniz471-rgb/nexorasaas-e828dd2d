@@ -503,6 +503,24 @@ export function BuilderPage() {
   const runSend = async (text: string, overrideCategory?: string | null, autoMaster = false) => {
     const t = text.trim();
     if (!t || sending) return;
+
+    if (t.includes("NEXORA P5 — BENCHMARK UNIVERSAL DE QUALIDADE DE SAAS")) {
+      setSending(true);
+      toast.info("Iniciando Benchmark Universal de 20 SaaS nichados...");
+      try {
+        const res = await runUniversalBenchmark();
+        console.log("BENCHMARK RESULT:", res);
+        toast.success("Benchmark concluído com sucesso!");
+        // Logar o relatório detalhado no console para auditoria forense
+        return;
+      } catch (e: any) {
+        toast.error("Erro no Benchmark: " + e.message);
+        return;
+      } finally {
+        setSending(false);
+      }
+    }
+
     let projectId = activeId;
     const savedProjectCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     const inferredCategory = inferPipelineCategory(t);

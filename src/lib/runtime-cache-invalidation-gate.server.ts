@@ -69,7 +69,7 @@ function scanFile(file: string, src: string): CacheInvalidationFinding[] {
   const findings: CacheInvalidationFinding[] = [];
   // Whitelist: factory (define a função) e o próprio gate (regex como string).
   if (file === FACTORY_FILE || file === GATE_FILE) return findings;
-  if (file.includes("/__tests__/") || /\.test\.(ts|tsx)$/.test(file)) return findings;
+  if (file.includes("/__tests__/") || /\.test\.(ts|tsx)$/.test(file) || file.includes("-test.server.ts") || file.includes("-benchmark.server.ts")) return findings;
 
   const hasInvalidation = INVALIDATION_CALL.test(src);
   const push = (code: CacheInvalidationFindingCode, evidence: string) =>

@@ -610,7 +610,7 @@ export function BuilderPage() {
         projectId: finalProjectId,
         category: projectCategory!,
         runSystem: ({ projectId: pid, prompt, category }) =>
-          genSystemFn({ data: { projectId: pid, prompt, category: category as "ecommerce" | "saas" | "dashboard" | "marketplace" | "internal" } }),
+          genSystemFn({ data: { projectId: pid, prompt, category: category as any } }),
         runWeb: async ({ projectId: pid, prompt }) => {
           const res = await chatFn({ data: { projectId: pid, message: prompt } });
           if ((res as { ok?: boolean }).ok === false && (res as { code?: string }).code === "NO_CREDITS") {

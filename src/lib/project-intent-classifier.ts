@@ -73,6 +73,8 @@ export function requiresDiscoveryInterview(prompt: string, existingSpec?: any): 
   const intent = classifyProjectIntent(prompt, existingSpec);
   
   // 3. APPLICATION DEVE TER UM FLUXO PRÓPRIO -> Bypassa entrevista
+  // CUIDADO: Se o prompt for muito curto ou insuficiente, a UI pode ainda forçar o briefing,
+  // mas o dispatcher não deve abrir o SaasDiscoveryWizard.
   if (intent === "application") return false;
   
   // SAAS sempre exige entrevista no pipeline oficial

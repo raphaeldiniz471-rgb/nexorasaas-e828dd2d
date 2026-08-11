@@ -647,7 +647,8 @@ export function BuilderPage() {
     
     if (isFirstGeneration) {
       const intent = classifyProjectIntent(t, detail.data?.systemSpec);
-      const isSaas = requiresDiscoveryInterview(t, detail.data?.systemSpec);
+      // APPLICATION INTENT LOCK: Se for aplicativo, isSaas deve ser falso para pular o Wizard.
+      const isSaas = intent === "application" ? false : requiresDiscoveryInterview(t, detail.data?.systemSpec);
       
       if (intent === "application" && t.trim().split(/\s+/).length < 10) {
         toast.info("Para criar um aplicativo, descreva-o detalhadamente (telas, funções, etc).");

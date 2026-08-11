@@ -9,6 +9,8 @@ import { runForensicAuditFinal } from "./forensic-audit-final.server";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { buildMasterDocumentFromAnswers, persistMasterDocument } from "./master-document.server";
+import { incrementSystemSpecVersion, setRuntimeSpecVersion } from "./system-spec-version-registry.server";
+import { invalidateBusinessRuntimeCache } from "./business-runtime-factory.server";
 
 export const runP5E2ETest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -105,15 +107,9 @@ export const runP5E2ETest = createServerFn({ method: "POST" })
 
     // 10, 11. Business Runtime + Sync
     const hashV1 = `v1-${Date.now()}`;
-    await supabaseAdmin
-      .from('project_runtime_states')
-      .upsert({ 
-         project_id: projectId,
-         tenant_id: projectId,
-         spec_version: 1, spec_hash: hashV1,
-         runtime_spec_version: 1, runtime_spec_hash: hashV1,
-         runtime_status: 'synchronized'
-      });
+    const v1 = await incrementSystemSpecVersion(projectId, projectId);
+    await setRuntimeSpecVersion(projectId, v1, hashV1);
+    await invalidateBusinessRuntimeCache(projectId, projectId);
 
     // 12. Quality Gate
     const securityContext = { userId, tenantId: projectId };
@@ -143,11 +139,9 @@ export const runP5E2ETest = createServerFn({ method: "POST" })
     };
 
     const hashV2 = `v2-${Date.now()}`;
-    // Invalida runtime primeiro
-    await supabaseAdmin
-      .from('project_runtime_states')
-      .update({ spec_version: 2, spec_hash: hashV2, runtime_status: 'stale' })
-      .eq('project_id', projectId);
+    // Invalida runtime primeiro usando o mecanismo oficial
+    const v2 = await incrementSystemSpecVersion(projectId, projectId);
+    await invalidateBusinessRuntimeCache(projectId, projectId);
 
     // Teste Negativo: Spec atualizada + Runtime antigo
     let driftDetected = false;
@@ -157,11 +151,8 @@ export const runP5E2ETest = createServerFn({ method: "POST" })
       if (e.result?.errorCode === 'RUNTIME_CACHE_INVALIDATION_MISSING') driftDetected = true;
     }
 
-    // Sync V2
-    await supabaseAdmin
-      .from('project_runtime_states')
-      .update({ runtime_spec_version: 2, runtime_spec_hash: hashV2, runtime_status: 'synchronized' })
-      .eq('project_id', projectId);
+    // Sync V2 usando o mecanismo oficial
+    await setRuntimeSpecVersion(projectId, v2, hashV2);
     
     const qualityV2 = await enforceProjectQualityGate(project.source_prompt || "", specV2, 'saas', securityContext as any, projectId);
 

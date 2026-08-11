@@ -1327,3 +1327,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       quality: qualityMeta,
     };
   });
+
+export const runP6EvolutionBenchmark = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .handler(async (args) => {
+    const { runP6EvolutionBenchmark: internal } = await import("./p6-evolution-benchmark.server");
+    return internal(args as any);
+  });

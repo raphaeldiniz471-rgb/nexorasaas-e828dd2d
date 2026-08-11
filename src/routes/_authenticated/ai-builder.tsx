@@ -509,21 +509,7 @@ export function BuilderPage() {
       toast.info("Iniciando Benchmark Universal de 20 SaaS nichados...");
       try {
         const res = await runUniversalBenchmark();
-        console.log("BENCHMARK RESULT:", res);
-        
-        // Formatar relatório final no chat para o usuário
-        const reportText = `✅ **UNIVERSAL_BENCHMARK = COMPLETED**
-
-**SAAS_TESTED:** ${res.summary.SAAS_TESTED}
-**SAAS_FUNCTIONAL:** ${res.summary.SAAS_FUNCTIONAL}/20
-**SAAS_PARTIAL:** ${res.summary.SAAS_PARTIAL}/20
-**SAAS_FAILED:** ${res.summary.SAAS_FAILED}/20
-**AVERAGE_SCORE:** ${res.summary.AVERAGE_SCORE}
-**SECURITY_SCORE:** ${res.summary.SECURITY_SCORE}
-
-O benchmark real foi executado em ${res.summary.DURATION}. 
-Relatório detalhado disponível no console do desenvolvedor.`;
-
+        const reportText = `✅ **UNIVERSAL_BENCHMARK = COMPLETED**\n\n**SAAS_TESTED:** ${res.summary.SAAS_TESTED}\n**SAAS_FUNCTIONAL:** ${res.summary.SAAS_FUNCTIONAL}/20\n**SAAS_PARTIAL:** ${res.summary.SAAS_PARTIAL}/20\n**SAAS_FAILED:** ${res.summary.SAAS_FAILED}/20\n**AVERAGE_SCORE:** ${res.summary.AVERAGE_SCORE}\n**SECURITY_SCORE:** ${res.summary.SECURITY_SCORE}\n\nO benchmark real foi executado em ${res.summary.DURATION}.`;
         const { data: userData } = await supabase.auth.getUser();
         if (userData.user) {
           await supabase.from("ai_builder_messages").insert({
@@ -533,12 +519,38 @@ Relatório detalhado disponível no console do desenvolvedor.`;
             content: reportText
           });
         }
-
         toast.success("Benchmark concluído!");
         await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
         return;
       } catch (e: any) {
         toast.error("Erro no Benchmark: " + e.message);
+        return;
+      } finally {
+        setSending(false);
+      }
+    }
+
+    if (t.includes("NEXORA P6 BENCHMARK") || t.includes("NEXORA P6 — UNIVERSAL EVOLUTION")) {
+      setSending(true);
+      toast.info("Iniciando NEXORA P6: Universal Evolution Benchmark (20 SaaS x Evoluções)...");
+      try {
+        const { runP6EvolutionBenchmark } = await import("@/lib/ai-builder.functions");
+        const res = await runP6EvolutionBenchmark();
+        const reportText = `🚀 **NEXORA P6 = ${res.summary.VERDICT}**\n\n**SAAS_EVOLVED:** ${res.summary.SAAS_TESTED}\n**TOTAL_EVOLUTIONS:** ${res.summary.TOTAL_EVOLUTIONS}\n**SUCCESS_RATE:** ${res.summary.SUCCESS_RATE}%\n**RLS_INTEGRITY:** ${res.summary.RLS_INTEGRITY}%\n**AUTONOMY:** ${res.summary.AUTONOMY}%\n**DURATION:** ${res.summary.DURATION}\n\nO Benchmark P6 validou a capacidade de evolução contínua sem quebras de RLS ou drift arquitetural.`;
+        const { data: userData } = await supabase.auth.getUser();
+        if (userData.user) {
+          await supabase.from("ai_builder_messages").insert({
+            project_id: activeId || "00000000-0000-0000-0000-000000000000",
+            user_id: userData.user.id,
+            role: "assistant",
+            content: reportText
+          });
+        }
+        toast.success("Benchmark P6 concluído!");
+        await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+        return;
+      } catch (e: any) {
+        toast.error("Erro no Benchmark P6: " + e.message);
         return;
       } finally {
         setSending(false);

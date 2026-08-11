@@ -37,7 +37,6 @@ export function resolveBlueprint(prompt: string): ProjectBlueprint {
   const categoria = detectCategory(prompt);
   const niche: NicheBlueprint | null = detectNiche(prompt);
   
-  // 5. NÃO CONFUNDIR APPLICATION COM SAAS - Blueprint simplificado para Application
   if (categoria === "application") {
     return {
       tipo: "Aplicativo",
@@ -48,15 +47,15 @@ export function resolveBlueprint(prompt: string): ProjectBlueprint {
       camadas: ["App"],
       layers: ["product"],
       paginas: ["Dashboard", "Perfil", "Configurações"],
-      modulos: ["Funcionalidades Core"],
-      entidades: ["users", "data_records"],
+      modulos: ["Funcionalidades Core", "Navegação", "Dados"],
+      entidades: ["users", "data_records", "preferences"],
       relacionamentos: [],
       componentesVisuais: ["app-shell", "data-view"],
       fluxos: ["Acessar aplicativo"],
     };
   }
 
-  // Fallback para SaaS/Web (resumido para evitar erros de tipagem no chassi existente)
+  // Fallback SaaS
   return {
     tipo: categoria === "website" ? "Website" : "SaaS",
     categoria: categoria === "website" ? "website" : "saas",
@@ -65,11 +64,22 @@ export function resolveBlueprint(prompt: string): ProjectBlueprint {
     objetivo: "Geral",
     camadas: categoria === "website" ? ["Landing"] : ["Landing", "Auth", "App"],
     layers: categoria === "website" ? ["marketing"] : ["marketing", "auth", "product"],
-    paginas: [],
-    modulos: [],
-    entidades: [],
+    paginas: ["Home", "Login", "Dashboard", "Configurações"],
+    modulos: ["Dashboard", "Perfil", "Configurações"],
+    entidades: ["users", "organizations", "profiles"],
     relacionamentos: [],
     componentesVisuais: [],
     fluxos: [],
-  } as any;
+  };
+}
+
+export function renderBlueprint(bp: ProjectBlueprint): string {
+  return `═══ BLUEPRINT DO PROJETO ═══\nTipo: ${bp.tipo}\nCategoria: ${bp.categoria}`;
+}
+
+export function auditBlueprint(bp: ProjectBlueprint) {
+  const errors = [];
+  if (!bp.tipo) errors.push("Tipo ausente");
+  if (bp.categoria !== "website" && bp.paginas.length < 3) errors.push("Páginas insuficientes");
+  return { ok: errors.length === 0, errors };
 }

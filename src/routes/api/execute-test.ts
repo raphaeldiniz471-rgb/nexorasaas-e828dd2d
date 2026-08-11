@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { runP5E2ETest } from '../../lib/p5-e2e-test.server';
 
 export const Route = createFileRoute('/api/execute-test')({
   server: {

@@ -40,6 +40,7 @@ export type CacheInvalidationAudit = {
 
 const FACTORY_FILE = "src/lib/business-runtime-factory.server.ts";
 const GATE_FILE = "src/lib/runtime-cache-invalidation-gate.server.ts";
+const GOVERNANCE_FILE = /(?:\/__tests__\/|\.test\.(?:ts|tsx)$|-test\.server\.ts$|-benchmark\.server\.ts$)/;
 
 // Padrões de mutação de fontes-de-runtime.
 const SPEC_UPDATE =
@@ -61,7 +62,10 @@ function loadSources(): Record<string, string> {
     ) => Record<string, string>;
   }).glob("/src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true });
   const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(raw)) out[k.replace(/^\/+/, "")] = v;
+  for (const [k, v] of Object.entries(raw)) {
+    const file = k.replace(/^\/+/, "");
+    if (!GOVERNANCE_FILE.test(file)) out[file] = v;
+  }
   return out;
 }
 
@@ -69,7 +73,7 @@ function scanFile(file: string, src: string): CacheInvalidationFinding[] {
   const findings: CacheInvalidationFinding[] = [];
   // Whitelist: factory (define a função) e o próprio gate (regex como string).
   if (file === FACTORY_FILE || file === GATE_FILE) return findings;
-  if (file.includes("/__tests__/") || /\.test\.(ts|tsx)$/.test(file) || file.includes("-test.server.ts") || file.includes("-benchmark.server.ts")) return findings;
+  if (GOVERNANCE_FILE.test(file)) return findings;
 
   const hasInvalidation = INVALIDATION_CALL.test(src);
   const push = (code: CacheInvalidationFindingCode, evidence: string) =>

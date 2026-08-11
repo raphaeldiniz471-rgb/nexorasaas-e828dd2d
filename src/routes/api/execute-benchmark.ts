@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { runUniversalBenchmark } from '@/lib/universal-benchmark-test.server';
 
 export const Route = createFileRoute('/api/execute-benchmark')({
   server: {

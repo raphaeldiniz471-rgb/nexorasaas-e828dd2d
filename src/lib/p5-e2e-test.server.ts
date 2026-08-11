@@ -97,7 +97,8 @@ export const runP5E2ETest = createServerFn({ method: "POST" })
         project_id: projectId,
         version: 1,
         manifest: specV1 as any,
-        user_id: userId
+        user_id: userId,
+        system_type: 'saas'
       })
       .select().single();
     if (sErrorV1) throw new Error(`FALHA_SPEC_V1: ${sErrorV1.message}`);

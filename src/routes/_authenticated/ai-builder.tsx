@@ -524,12 +524,15 @@ export function BuilderPage() {
 O benchmark real foi executado em ${res.summary.DURATION}. 
 Relatório detalhado disponível no console do desenvolvedor.`;
 
-        await supabase.from("ai_builder_messages").insert({
-          project_id: activeId || "00000000-0000-0000-0000-000000000000",
-          user_id: (await supabase.auth.getUser()).data.user?.id,
-          role: "assistant",
-          content: reportText
-        });
+        const { data: userData } = await supabase.auth.getUser();
+        if (userData.user) {
+          await supabase.from("ai_builder_messages").insert({
+            project_id: activeId || "00000000-0000-0000-0000-000000000000",
+            user_id: userData.user.id,
+            role: "assistant",
+            content: reportText
+          });
+        }
 
         toast.success("Benchmark concluído!");
         await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });

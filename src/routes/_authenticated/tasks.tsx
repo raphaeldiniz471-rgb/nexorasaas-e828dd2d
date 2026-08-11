@@ -17,7 +17,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/_authenticated/tasks/")({
+export const Route = createFileRoute("/_authenticated/tasks")({
   component: EditTaskPage,
 });
 

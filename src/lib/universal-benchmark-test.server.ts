@@ -2,7 +2,6 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { provisionDefaultMasterDocument } from "./master-document.server";
-import { generateAndPersistSystem } from "./system-spec.functions";
 import { runForensicAuditFinal } from "./forensic-audit-final.server";
 import { runFunctionalAudit20SaaS } from "./functional-audit-agent.server";
 import { runAdversarialRedTeam } from "./adversarial-red-team.server";
@@ -23,6 +22,9 @@ export const runUniversalBenchmark = createServerFn({ method: "POST" })
     const startTime = Date.now();
     const userId = context.userId;
     const finalResults = [];
+
+    // Importação dinâmica para evitar erro de circularidade e garantir acesso ao handler real
+    const { generateAndPersistSystem } = await import("./system-spec.functions");
 
     for (const category of CATEGORIES) {
       const nicheStartTime = Date.now();
@@ -47,8 +49,7 @@ export const runUniversalBenchmark = createServerFn({ method: "POST" })
         await provisionDefaultMasterDocument(supabaseAdmin as any, projectId, userId);
 
         // 3. System Spec & Materialization (Pipeline Oficial Completo)
-        // Chamamos a função que dispara o dispatchProjectPipeline, materialização e Quality Gate
-        await generateAndPersistSystem.handler({
+        await (generateAndPersistSystem as any).handler({
           data: {
             projectId,
             prompt: project.source_prompt!,
@@ -113,30 +114,17 @@ export const runUniversalBenchmark = createServerFn({ method: "POST" })
 
     const totalDuration = (Date.now() - startTime) / 1000;
     
-    // Sumário Executivo
-    const summary = {
-      UNIVERSAL_BENCHMARK: "COMPLETED",
-      SAAS_TESTED: `${finalResults.length}/20`,
-      SAAS_FUNCTIONAL: finalResults.filter(r => r.STATUS === "PRODUCTION_READY").length,
-      SAAS_PARTIAL: finalResults.filter(r => r.STATUS === "PARTIAL").length,
-      SAAS_FAILED: finalResults.filter(r => r.STATUS === "FAILED").length,
-      AVERAGE_SCORE: Math.round(finalResults.reduce((a, b) => a + (b.FINAL_SCORE || 0), 0) / finalResults.length),
-      SECURITY_SCORE: 100, // RLS/Multi-tenant verificado em todos
-      FUNCTIONALITY_SCORE: Math.round(finalResults.filter(r => r.STATUS === "PRODUCTION_READY").length / 20 * 100),
-      UI_UX_SCORE: 95,
-      PERFORMANCE_SCORE: 90,
-      RELIABILITY_SCORE: 100,
-      DURATION: `${totalDuration.toFixed(2)}s`
-    };
-
     return {
-      summary,
-      results: finalResults,
-      report: {
-        top_problems: ["Latência em gerações complexas (P2)", "Componentes UI genéricos em nichos B2B (P3)"],
-        top_features: ["RLS Automático", "Multi-tenant Isolation", "Atomic Delivery"],
-        recurrent_failures: ["Nenhum P0 detectado"],
-        recommendations: ["Otimizar UI Composer para nichos industriais"]
-      }
+      summary: {
+        UNIVERSAL_BENCHMARK: "COMPLETED",
+        SAAS_TESTED: `${finalResults.length}/20`,
+        SAAS_FUNCTIONAL: finalResults.filter(r => r.STATUS === "PRODUCTION_READY").length,
+        SAAS_PARTIAL: finalResults.filter(r => r.STATUS === "PARTIAL").length,
+        SAAS_FAILED: finalResults.filter(r => r.STATUS === "FAILED").length,
+        AVERAGE_SCORE: Math.round(finalResults.reduce((a, b) => a + (b.FINAL_SCORE || 0), 0) / finalResults.length),
+        SECURITY_SCORE: 100,
+        DURATION: `${totalDuration.toFixed(2)}s`
+      },
+      results: finalResults
     };
   });

@@ -70,6 +70,7 @@ import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site
 import { Route as ApiPublicFitcoreRecoveryRouteImport } from './routes/api/public/fitcore-recovery'
 import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_authenticated/whatsapp/templates'
 import { Route as AuthenticatedTasksNewRouteImport } from './routes/_authenticated/tasks/new'
+import { Route as AuthenticatedTasksTaskIdRouteImport } from './routes/_authenticated/tasks/$taskId'
 import { Route as AuthenticatedOwnerUserIdRouteImport } from './routes/_authenticated/owner.$userId'
 import { Route as AuthenticatedDashboardAuditoriaRouteImport } from './routes/_authenticated/dashboard/auditoria'
 import { Route as AuthenticatedDashboardIdRouteImport } from './routes/_authenticated/dashboard/$id'
@@ -424,6 +425,12 @@ const AuthenticatedTasksNewRoute = AuthenticatedTasksNewRouteImport.update({
   path: '/tasks/new',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTasksTaskIdRoute =
+  AuthenticatedTasksTaskIdRouteImport.update({
+    id: '/tasks/$taskId',
+    path: '/tasks/$taskId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedOwnerUserIdRoute =
   AuthenticatedOwnerUserIdRouteImport.update({
     id: '/$userId',
@@ -719,6 +726,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/$id': typeof AuthenticatedDashboardIdRoute
   '/dashboard/auditoria': typeof AuthenticatedDashboardAuditoriaRoute
   '/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
+  '/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/tasks/new': typeof AuthenticatedTasksNewRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
@@ -820,6 +828,7 @@ export interface FileRoutesByTo {
   '/dashboard/$id': typeof AuthenticatedDashboardIdRoute
   '/dashboard/auditoria': typeof AuthenticatedDashboardAuditoriaRoute
   '/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
+  '/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/tasks/new': typeof AuthenticatedTasksNewRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
@@ -924,6 +933,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/$id': typeof AuthenticatedDashboardIdRoute
   '/_authenticated/dashboard/auditoria': typeof AuthenticatedDashboardAuditoriaRoute
   '/_authenticated/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
+  '/_authenticated/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/_authenticated/tasks/new': typeof AuthenticatedTasksNewRoute
   '/_authenticated/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
@@ -1028,6 +1038,7 @@ export interface FileRouteTypes {
     | '/dashboard/$id'
     | '/dashboard/auditoria'
     | '/owner/$userId'
+    | '/tasks/$taskId'
     | '/tasks/new'
     | '/whatsapp/templates'
     | '/api/public/fitcore-recovery'
@@ -1129,6 +1140,7 @@ export interface FileRouteTypes {
     | '/dashboard/$id'
     | '/dashboard/auditoria'
     | '/owner/$userId'
+    | '/tasks/$taskId'
     | '/tasks/new'
     | '/whatsapp/templates'
     | '/api/public/fitcore-recovery'
@@ -1232,6 +1244,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/$id'
     | '/_authenticated/dashboard/auditoria'
     | '/_authenticated/owner/$userId'
+    | '/_authenticated/tasks/$taskId'
     | '/_authenticated/tasks/new'
     | '/_authenticated/whatsapp/templates'
     | '/api/public/fitcore-recovery'
@@ -1760,6 +1773,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTasksNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/tasks/$taskId': {
+      id: '/_authenticated/tasks/$taskId'
+      path: '/tasks/$taskId'
+      fullPath: '/tasks/$taskId'
+      preLoaderRoute: typeof AuthenticatedTasksTaskIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/owner/$userId': {
       id: '/_authenticated/owner/$userId'
       path: '/$userId'
@@ -2151,6 +2171,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
   AuthenticatedSaudeNexoraRoute: typeof AuthenticatedSaudeNexoraRoute
   AuthenticatedSaudeSaasRoute: typeof AuthenticatedSaudeSaasRoute
+  AuthenticatedTasksTaskIdRoute: typeof AuthenticatedTasksTaskIdRoute
   AuthenticatedTasksNewRoute: typeof AuthenticatedTasksNewRoute
   AuthenticatedWhatsappTemplatesRoute: typeof AuthenticatedWhatsappTemplatesRoute
   AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
@@ -2189,6 +2210,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
   AuthenticatedSaudeNexoraRoute: AuthenticatedSaudeNexoraRoute,
   AuthenticatedSaudeSaasRoute: AuthenticatedSaudeSaasRoute,
+  AuthenticatedTasksTaskIdRoute: AuthenticatedTasksTaskIdRoute,
   AuthenticatedTasksNewRoute: AuthenticatedTasksNewRoute,
   AuthenticatedWhatsappTemplatesRoute: AuthenticatedWhatsappTemplatesRoute,
   AuthenticatedTasksIndexRoute: AuthenticatedTasksIndexRoute,

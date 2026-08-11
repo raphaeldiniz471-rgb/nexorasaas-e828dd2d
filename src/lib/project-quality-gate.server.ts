@@ -157,7 +157,7 @@ export class QualityGateBlockedError extends Error {
 // ─── Extração de AuditInput a partir do SystemSpec composto ─────────────
 function toProjectType(sysType?: string, category?: string, spec?: any): AuditInput["detectedType"] {
   const c = String(category ?? sysType ?? spec?.projectIntent ?? "").toLowerCase();
-  if (c.includes("application")) return "application" as any;
+  if (c.includes("application") || c.includes("aplicativo")) return "application" as any;
   if (c.includes("marketplace")) return "marketplace";
   if (c === "web" || c === "landing" || c.includes("institutional")) return "landing";
   if (c.includes("admin") || c.includes("internal")) return "admin";

@@ -9,6 +9,8 @@ import { runForensicAuditFinal } from "./forensic-audit-final.server";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { buildMasterDocumentFromAnswers, persistMasterDocument } from "./master-document.server";
+import { incrementSystemSpecVersion, setRuntimeSpecVersion } from "./system-spec-version-registry.server";
+import { invalidateBusinessRuntimeCache } from "./business-runtime-factory.server";
 
 export const runP5E2ETest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

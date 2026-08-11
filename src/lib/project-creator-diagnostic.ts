@@ -1,4 +1,4 @@
-import { classifyProjectKind } from "./project-intent-classifier"; // Ajustado para importar do local correto
+import { classifyProjectIntent } from "./project-intent-classifier"; // Ajustado para importar do local correto
 import {
   inferPipelineCategory,
   normalizePipelineCategory,

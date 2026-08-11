@@ -7,13 +7,7 @@ import { ArrowLeft, Save, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
@@ -25,29 +19,29 @@ function EditTaskPage() {
   const { taskId } = Route.useParams();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  
+
   const getTaskFn = useServerFn(getTask);
   const updateTaskFn = useServerFn(updateTask);
   const deleteTaskFn = useServerFn(deleteTask);
 
-  const { data: task, isLoading: isFetching } = useQuery({
+  const { data: task, isLoading } = useQuery({
     queryKey: ["task", taskId],
     queryFn: () => getTaskFn({ data: { id: taskId } }),
   });
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [priority, setPriority] = useState("");
-  const [status, setStatus] = useState("");
+  const [priority, setPriority] = useState("medium");
+  const [status, setStatus] = useState("pending");
   const [dueDate, setDueDate] = useState("");
 
   useEffect(() => {
     if (task) {
-      setTitle(task.title);
-      setDescription(task.description || "");
+      setTitle(task.title ?? "");
+      setDescription(task.description ?? "");
       setPriority(task.priority);
       setStatus(task.status);
-      setDueDate(task.due_date ? new Date(task.due_date).toISOString().split('T')[0] : "");
+      setDueDate(task.due_date ? new Date(task.due_date).toISOString().split("T")[0] : "");
     }
   }, [task]);
 
@@ -57,12 +51,10 @@ function EditTaskPage() {
       qc.invalidateQueries({ queryKey: ["tasks"] });
       qc.invalidateQueries({ queryKey: ["task", taskId] });
       qc.invalidateQueries({ queryKey: ["task-stats"] });
-      toast.success("Tarefa atualizada com sucesso!");
+      toast.success("Tarefa atualizada!");
       navigate({ to: "/tasks" });
     },
-    onError: (error: any) => {
-      toast.error(error.message || "Erro ao atualizar tarefa");
-    },
+    onError: (e: any) => toast.error(e.message || "Erro ao atualizar"),
   });
 
   const deleteMutation = useMutation({
@@ -75,25 +67,10 @@ function EditTaskPage() {
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) {
-      toast.error("O título é obrigatório");
-      return;
-    }
-    updateMutation.mutate({
-      title,
-      description,
-      priority,
-      status,
-      due_date: dueDate || null,
-    });
-  };
-
-  if (isFetching) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
       </div>
     );
   }
@@ -103,14 +80,12 @@ function EditTaskPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link to="/tasks">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
+            <Button variant="ghost" size="icon"><ArrowLeft className="h-4 w-4" /></Button>
           </Link>
           <h1 className="text-3xl font-bold tracking-tight">Editar Tarefa</h1>
         </div>
-        <Button 
-          variant="destructive" 
+        <Button
+          variant="destructive"
           size="icon"
           onClick={() => confirm("Excluir esta tarefa?") && deleteMutation.mutate()}
           disabled={deleteMutation.isPending || updateMutation.isPending}
@@ -119,39 +94,27 @@ function EditTaskPage() {
         </Button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!title.trim()) return toast.error("O título é obrigatório");
+          updateMutation.mutate({ title, description, priority, status, due_date: dueDate || null });
+        }}
+        className="space-y-6"
+      >
         <div className="space-y-2">
           <Label htmlFor="title">Título</Label>
-          <Input 
-            id="title" 
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            disabled={updateMutation.isPending}
-          />
+          <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
-
         <div className="space-y-2">
           <Label htmlFor="description">Descrição</Label>
-          <Textarea 
-            id="description" 
-            rows={4}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            disabled={updateMutation.isPending}
-          />
+          <Textarea id="description" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
         </div>
-
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="status">Status</Label>
-            <Select 
-              value={status} 
-              onValueChange={setStatus}
-              disabled={updateMutation.isPending}
-            >
-              <SelectTrigger id="status">
-                <SelectValue placeholder="Selecione o status" />
-              </SelectTrigger>
+            <Label>Status</Label>
+            <Select value={status} onValueChange={setStatus}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="pending">Pendente</SelectItem>
                 <SelectItem value="in_progress">Em Andamento</SelectItem>
@@ -159,17 +122,10 @@ function EditTaskPage() {
               </SelectContent>
             </Select>
           </div>
-
           <div className="space-y-2">
-            <Label htmlFor="priority">Prioridade</Label>
-            <Select 
-              value={priority} 
-              onValueChange={setPriority}
-              disabled={updateMutation.isPending}
-            >
-              <SelectTrigger id="priority">
-                <SelectValue placeholder="Selecione a prioridade" />
-              </SelectTrigger>
+            <Label>Prioridade</Label>
+            <Select value={priority} onValueChange={setPriority}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="low">Baixa</SelectItem>
                 <SelectItem value="medium">Média</SelectItem>
@@ -178,31 +134,15 @@ function EditTaskPage() {
             </Select>
           </div>
         </div>
-
         <div className="space-y-2">
           <Label htmlFor="due_date">Data de Vencimento</Label>
-          <Input 
-            id="due_date" 
-            type="date" 
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-            disabled={updateMutation.isPending}
-          />
+          <Input id="due_date" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
         </div>
-
         <div className="flex justify-end gap-2">
-          <Link to="/tasks">
-            <Button variant="ghost" type="button" disabled={updateMutation.isPending}>
-              Cancelar
-            </Button>
-          </Link>
+          <Link to="/tasks"><Button variant="ghost" type="button">Cancelar</Button></Link>
           <Button type="submit" disabled={updateMutation.isPending}>
-            {updateMutation.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="mr-2 h-4 w-4" />
-            )}
-            Salvar Alterações
+            {updateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            Salvar
           </Button>
         </div>
       </form>

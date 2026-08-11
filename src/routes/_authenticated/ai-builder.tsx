@@ -644,32 +644,24 @@ export function BuilderPage() {
     const versionsCount = detail.data?.versions?.length ?? 0;
     const projectAlreadyHasSystem = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
     const isFirstGeneration = !activeId || (!projectAlreadyHasSystem && versionsCount === 0);
+    
     if (isFirstGeneration) {
       const intent = classifyProjectIntent(t);
       const isSaas = requiresDiscoveryInterview(t);
+      
       if (intent === "application" && t.trim().split(/\s+/).length < 10) {
         toast.info("Para criar um aplicativo, descreva-o detalhadamente (telas, funções, etc).");
         return;
       }
+      
       if (!isSaas) {
+        // APPLICATION entra aqui via requiresDiscoveryInterview(t) === false
         await runSend(t, intent || "website", true);
         return;
       }
+      
       setWizardPrompt(t);
       setWizardOpen(true);
-      return;
-    }
-
-      const featureSignals = /(m[óo]dulos?|funcionalidades?|clientes?|usu[áa]rios?|produtos?|pedidos?|vendas?|financeiro|agenda|relat[óo]rios?|dashboard|crm|estoque|leads?|assinaturas?|planos?|checkout|carrinho|login|cadastro|permiss[õo]es?)/gi;
-      const signalHits = (t.match(featureSignals) || []).length;
-      const inferredCat = inferPipelineCategory(t);
-      const isAutonomous = !!inferredCat && t.length >= 220 && signalHits >= 3;
-      if (!isAutonomous) {
-        setWizardPrompt(t);
-        setWizardOpen(true);
-        return;
-      }
-      await runSend(t, inferredCat, true);
       return;
     }
     // Projeto já existe com spec → Edit Orchestrator Brain (muta page_components/builder_pages).

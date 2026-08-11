@@ -51,7 +51,7 @@ export function auditSaaSLayers(
     landingIsDashboard?: boolean;
   },
 ): SaaSLayersAudit {
-  if (bp.categoria !== "saas") return { ok: true, errors: [], checks: [] };
+  if (bp.categoria !== "saas" && bp.categoria !== "application") return { ok: true, errors: [], checks: [] };
 
   const checks: SaaSLayerCheck[] = (["marketing", "auth", "product"] as SaaSLayer[]).map((layer) => {
     const req = LAYER_REQUIREMENTS[layer];

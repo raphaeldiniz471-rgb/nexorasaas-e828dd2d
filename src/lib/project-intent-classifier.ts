@@ -35,6 +35,25 @@ const RULES: { intent: ProjectIntent; regex: RegExp }[] = [
   },
 ];
 
+/** Normaliza texto: lowercase, sem acentos, pontuação virando espaço. */
+function normalizeText(input: string): string {
+  return (input || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const APPLICATION_KEYWORD_RX =
+  /\b(aplicativos?|apps?|aplicacoes?|aplicacao|web\s*apps?|mobile\s*apps?)\b/;
+
+/** FONTE ÚNICA: intenção explícita de aplicativo no prompt. */
+export function detectExplicitApplicationIntent(prompt: string): boolean {
+  return APPLICATION_KEYWORD_RX.test(normalizeText(prompt));
+}
+
 export function classifyProjectIntent(prompt: string, existingSpec?: any): ProjectIntent | null {
   // 1. APPLICATION INTENT LOCK: Prioridade máxima para o estado persistido
   if (existingSpec?.projectIntent) {
@@ -46,14 +65,13 @@ export function classifyProjectIntent(prompt: string, existingSpec?: any): Proje
 
   const text = (prompt || "").toLowerCase();
   if (!text.trim()) return null;
-  
-  // Regra de Ouro: APPLICATION não é SAAS automaticamente.
-  // Se contiver a palavra "aplicativo" ou "app" e NÃO contiver "saas" explicitamente, é APPLICATION.
-  const hasAppKeyword = /\b(aplicativo|app|web\s*app|mobile\s*app)\b/i.test(text);
-  const hasSaasKeyword = /\b(saas|s\.a\.a\.s)\b/i.test(text);
 
+  // 2. APPLICATION KEYWORD GATE — precede qualquer classificação SaaS.
+  if (detectExplicitApplicationIntent(prompt)) return "application";
+
+  const hasSaasKeyword = /\b(saas|s\.a\.a\.s)\b/i.test(text);
   if (hasSaasKeyword) return "saas";
-  if (hasAppKeyword) return "application";
+
 
   for (const { intent, regex } of RULES) {
     if (regex.test(text)) return intent;

@@ -52,8 +52,8 @@ export async function executeEvolutionStep(
       userIntent,
       status: (forensic.RLS_VERIFIED === "PASSED" && health.ok) ? "SUCCESS" : "DEGRADED",
       duration: (Date.now() - startTime) / 1000,
-      rls: forensic.RLS_VERIFIED,
-      health: health.status
+      rls: forensic.RLS_VERIFIED || "UNKNOWN",
+      health: health.status || "UNKNOWN"
     };
   } catch (e: any) {
     console.error(`[P6-ORCHESTRATOR-FAILED] Iteration ${iteration}:`, e.message);

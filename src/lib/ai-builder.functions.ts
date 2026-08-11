@@ -6,7 +6,7 @@ import { pickBrandFromPool } from "./site-brand-engine.server";
 import { buildDesignPlan } from "./site-design-engine.server";
 import type { NicheKey } from "./site-brain.server";
 import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSemanticRetryDirective } from "./quality-gate.server";
-import { runUniversalBenchmark as runBenchmarkInternal, runP6EvolutionBenchmark as runP6Internal } from "./universal-benchmark-test.server";
+import { runUniversalBenchmark as runBenchmarkInternal } from "./universal-benchmark-test.server";
 
 export const runUniversalBenchmark = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])

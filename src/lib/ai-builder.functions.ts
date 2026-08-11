@@ -6,6 +6,13 @@ import { pickBrandFromPool } from "./site-brand-engine.server";
 import { buildDesignPlan } from "./site-design-engine.server";
 import type { NicheKey } from "./site-brain.server";
 import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSemanticRetryDirective } from "./quality-gate.server";
+import { runUniversalBenchmark as runBenchmarkInternal } from "./universal-benchmark-test.server";
+
+export const runUniversalBenchmark = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .handler(async (args) => {
+    return runBenchmarkInternal(args as any);
+  });
 
 // Heurística local síncrona — detecta nicho a partir do prompt sem chamar LLM.
 const LOCAL_NICHE_HINTS: Array<[NicheKey, RegExp]> = [

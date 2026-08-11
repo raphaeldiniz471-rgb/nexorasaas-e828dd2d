@@ -1204,9 +1204,11 @@ export function BuilderPage() {
               </div>
             )}
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                send(input);
+                const t = input.trim();
+                if (!t || sending) return;
+                await send(t);
               }}
               className="relative mx-auto mb-4 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-white/10 bg-white/[0.04] p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)]"
             >
@@ -1217,7 +1219,10 @@ export function BuilderPage() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
-                    send(input);
+                    const t = input.trim();
+                    if (t && !sending) {
+                      void send(t);
+                    }
                   }
                 }}
                 placeholder="Descreva seu projeto, negócio ou ideia..."

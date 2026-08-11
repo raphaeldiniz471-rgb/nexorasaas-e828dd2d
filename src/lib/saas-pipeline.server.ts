@@ -404,7 +404,7 @@ export async function runSaasPipeline(
 
   const reports: SaasAgentReport[] = [];
   reports.push({ agent: "orchestrator", ok: true, notes: ["prompt recebido"] });
-  const persistentIntent = (specIn.projectIntent as ProjectIntent) || (specIn.intention as any)?.intent || classifyProjectIntent(prompt) || "saas";
+  const persistentIntent = (specIn.projectIntent as ProjectIntent) || (specIn.intention as any)?.intent || classifyProjectIntent(prompt, specIn) || "saas";
   reports.push({ agent: "classifier", ok: true, notes: [`intent=${persistentIntent}`] });
   specIn.projectIntent = persistentIntent;
 

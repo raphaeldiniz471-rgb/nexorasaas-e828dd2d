@@ -7,7 +7,7 @@
 import { withCache } from "./perf-cache.server";
 import { startTrace, recordStep, endTrace, parallelizeIfIndependent } from "./performance-intelligence.server";
 import { enforceAuthority } from "./neural-governance.server";
-import { classifyProjectIntent } from "./project-intent-classifier";
+import { classifyProjectIntent, type ProjectIntent } from "./project-intent-classifier";
 import { resolveNiche, type NicheResolution } from "./niche-intelligence.server";
 import { deriveBaselineRoles } from "./role-baseline-derivation";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -126,7 +126,7 @@ export type SaasProductBlueprint = {
 export type SaasPipelineOutcome = {
   status: "APPROVED" | "BLOCK_DELIVERY";
   errorCode?: string;
-  intent: "saas";
+  intent: ProjectIntent;
   strategy: SaasStrategy;
   blueprint: SaasProductBlueprint;
   spec: Record<string, unknown>;

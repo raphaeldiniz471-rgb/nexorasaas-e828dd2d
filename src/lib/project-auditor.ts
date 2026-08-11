@@ -6,7 +6,7 @@
  */
 import { SAAS_NICHE_BLUEPRINTS, detectNiche, type NicheBlueprint } from "./saas-niche-blueprints";
 
-export type ProjectType = "saas" | "landing" | "marketplace" | "mobile" | "admin" | "institutional";
+export type ProjectType = "saas" | "landing" | "marketplace" | "mobile" | "admin" | "institutional" | "application";
 
 export type AuditInput = {
   requestedPrompt: string;
@@ -90,6 +90,7 @@ const OFFTOPIC_BY_NICHE: Record<string, string[]> = {
 
 function inferProjectType(prompt: string): ProjectType {
   const p = prompt.toLowerCase();
+  if (/aplicativo|app\b|aplica[çc][ãa]o\s+funcional/.test(p) && !/saas/.test(p)) return "application";
   if (/saas|plataforma|sistema|software|dashboard para|gest(ã|a)o/.test(p)) return "saas";
   if (/marketplace|marketplace/.test(p)) return "marketplace";
   if (/app mobile|aplicativo/.test(p)) return "mobile";

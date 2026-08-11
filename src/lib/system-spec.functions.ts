@@ -41,8 +41,8 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       const p = String(prompt || "").toLowerCase();
       
       // Regra de Ouro: APPLICATION não é SAAS
-      if (v.includes("application") || v.includes("aplicativo")) return "application" as any;
-      if (p.includes("aplicativo") && !p.includes("saas")) return "application" as any;
+      if (v === "application" || v === "aplicativo") return "application";
+      if (p.includes("aplicativo") && !p.includes("saas")) return "application";
 
       if (v.includes("institucional") || v.includes("landing") || v.includes("web")) return "web";
       if (v.includes("ecommerce") || v.includes("loja") || v.includes("venda")) return "ecommerce";

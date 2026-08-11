@@ -35,7 +35,15 @@ const RULES: { intent: ProjectIntent; regex: RegExp }[] = [
   },
 ];
 
-export function classifyProjectIntent(prompt: string): ProjectIntent | null {
+export function classifyProjectIntent(prompt: string, existingSpec?: any): ProjectIntent | null {
+  // 1. APPLICATION INTENT LOCK: Prioridade máxima para o estado persistido
+  if (existingSpec?.projectIntent) {
+    return existingSpec.projectIntent as ProjectIntent;
+  }
+  if (existingSpec?.intention?.intent) {
+     return existingSpec.intention.intent as ProjectIntent;
+  }
+
   const text = (prompt || "").toLowerCase();
   if (!text.trim()) return null;
   
@@ -58,8 +66,8 @@ export function classifyProjectIntent(prompt: string): ProjectIntent | null {
   return null;
 }
 
-export function requiresDiscoveryInterview(prompt: string): boolean {
-  const intent = classifyProjectIntent(prompt);
+export function requiresDiscoveryInterview(prompt: string, existingSpec?: any): boolean {
+  const intent = classifyProjectIntent(prompt, existingSpec);
   
   // 3. APPLICATION DEVE TER UM FLUXO PRÓPRIO -> Bypassa entrevista
   if (intent === "application") return false;

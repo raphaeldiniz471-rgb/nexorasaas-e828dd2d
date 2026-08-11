@@ -404,7 +404,8 @@ export async function runSaasPipeline(
 
   const reports: SaasAgentReport[] = [];
   reports.push({ agent: "orchestrator", ok: true, notes: ["prompt recebido"] });
-  reports.push({ agent: "classifier", ok: true, notes: ["intent=saas"] });
+  const persistentIntent = (specIn.projectIntent as ProjectIntent) || classifyProjectIntent(prompt) || "saas";
+  reports.push({ agent: "classifier", ok: true, notes: [`intent=${persistentIntent}`] });
 
   // OTIMIZAÇÃO P0 — CONTEXTO IMUTÁVEL COMPARTILHADO
   const md = extractMasterDocument(specIn);

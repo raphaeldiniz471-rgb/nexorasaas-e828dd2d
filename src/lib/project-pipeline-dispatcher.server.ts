@@ -25,6 +25,10 @@ export function dispatchProjectPipeline(
   _userId?: string | null,
 ): DispatchResultAsync {
   const intent = classifyProjectIntent(prompt) || "saas";
+  // O intent é injetado no spec para persistência e lock do tipo durante o pipeline
+  if (initialSpec && typeof initialSpec === 'object') {
+    (initialSpec as any).projectIntent = intent;
+  }
   return { kind: intent, intent, outcome: runSaasPipeline(prompt, initialSpec) };
 }
 

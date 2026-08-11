@@ -175,12 +175,10 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         .maybeSingle();
       const version = ((prev?.version as number) ?? 0) + 1;
 
-      // S7.1 — Invalidação Obrigatória e Atômica via Factory Authority.
-      // A invalidação DEVE ocorrer ANTES da persistência e do Quality Gate para que o 
-      // novo spec_version seja propagado para o registry de runtime_spec_version.
-      // O tenantId é o próprio projectId na arquitetura Nexora P5.
-      const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
-      await invalidateBusinessRuntimeCache(data.projectId, data.projectId);
+      // A versão já foi incrementada antes da composição. Limpa apenas o
+      // snapshot local para não incrementar a versão uma segunda vez.
+      const { clearBusinessRuntimeMemoryCache } = await import("./business-runtime-factory.server");
+      clearBusinessRuntimeMemoryCache(data.projectId);
 
       const { data: specRow, error: specErr } = await context.supabase
         .from("system_specs")
@@ -208,7 +206,11 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         }
       }
 
-      // Executa o Delivery Gate oficial (incluindo o novo check de consistência).
+      // A materialização concluída passa a ser a versão ativa do runtime.
+      const { setRuntimeSpecVersion } = await import("./system-spec-version-registry.server");
+      await setRuntimeSpecVersion(data.projectId, specVersion);
+
+      // Executa o Delivery Gate oficial sobre o estado persistente e sincronizado.
       await enforceProjectQualityGate(data.prompt, spec, data.category, undefined, data.projectId);
 
 

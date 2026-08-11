@@ -395,3 +395,8 @@ export async function invalidateBusinessRuntimeCache(projectId: string, tenantId
   await incrementRuntimeCacheVersion(projectId, tenantId);
   await incrementSystemSpecVersion(projectId, tenantId);
 }
+
+/** Remove somente o snapshot local; o versionamento persistente é controlado pela orquestração atômica. */
+export function clearBusinessRuntimeMemoryCache(projectId: string): void {
+  CACHE.delete(projectId);
+}

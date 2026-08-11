@@ -149,6 +149,10 @@ const arr = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === "st
 
 function inferNiche(a: MasterAnswers): string | null {
   const raw = [a.systemType, a.systemTypeCustom, a.audience, a.description, a.goal, a.problem].filter(Boolean).join(" ").toLowerCase();
+  
+  // Guard para Application
+  if (raw.includes("aplicativo") && !raw.includes("saas")) return "application";
+
   const map: Record<string, string[]> = {
     academia: ["academia", "fitness", "personal", "musculação"],
     clinica: ["clinica", "clínica", "consultório", "paciente", "odonto", "médic"],

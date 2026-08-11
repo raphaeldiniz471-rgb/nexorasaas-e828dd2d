@@ -40,7 +40,7 @@ export function resolveVisualBlueprint(bp: ProjectBlueprint): VisualBlueprint {
   const style =
     bp.categoria === "saas" ? "SaaS moderno — split hero + mockup real do produto"
     : bp.categoria === "marketplace" ? "Marketplace — hero busca + catálogo destacado"
-    : bp.categoria === "app" ? "Aplicativo — hero mobile mockup"
+    : bp.categoria === "application" ? "Aplicativo — hero mobile mockup"
     : "Landing editorial";
 
   const sections: VisualSection[] = [

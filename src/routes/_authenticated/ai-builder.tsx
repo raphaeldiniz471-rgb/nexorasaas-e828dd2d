@@ -87,7 +87,7 @@ import { saveWizardMasterDocument } from "@/lib/master-document.functions";
 import { proposeEdit, confirmEdit, discardEdit } from "@/lib/editor.functions";
 import { orchestrateEdit } from "@/lib/edit-orchestrator-brain.functions";
 import { inferPipelineCategory, isSystemCategory, pipelineRouter } from "@/lib/pipeline-router";
-import { requiresDiscoveryInterview } from "@/lib/project-intent-classifier";
+import { requiresDiscoveryInterview, classifyProjectIntent } from "@/lib/project-intent-classifier";
 import { buildSiteMasterAnswers } from "@/lib/site-auto-master.server";
 import {
   publishProject,
@@ -610,7 +610,7 @@ export function BuilderPage() {
         projectId: finalProjectId,
         category: projectCategory!,
         runSystem: ({ projectId: pid, prompt, category }) =>
-          genSystemFn({ data: { projectId: pid, prompt, category: category as "ecommerce" | "saas" | "dashboard" | "marketplace" | "internal" } }),
+          genSystemFn({ data: { projectId: pid, prompt, category: category as any } }),
         runWeb: async ({ projectId: pid, prompt }) => {
           const res = await chatFn({ data: { projectId: pid, message: prompt } });
           if ((res as { ok?: boolean }).ok === false && (res as { code?: string }).code === "NO_CREDITS") {
@@ -645,14 +645,20 @@ export function BuilderPage() {
     const projectAlreadyHasSystem = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
     const isFirstGeneration = !activeId || (!projectAlreadyHasSystem && versionsCount === 0);
     if (isFirstGeneration) {
+      const intent = classifyProjectIntent(t);
       const isSaas = requiresDiscoveryInterview(t);
+      if (intent === "application" && t.trim().split(/\s+/).length < 10) {
+        toast.info("Para criar um aplicativo, descreva-o detalhadamente (telas, funções, etc).");
+        return;
+      }
       if (!isSaas) {
-        await runSend(t, inferPipelineCategory(t), true);
+        await runSend(t, intent || "website", true);
         return;
       }
       setWizardPrompt(t);
       setWizardOpen(true);
       return;
+    }
 
       const featureSignals = /(m[óo]dulos?|funcionalidades?|clientes?|usu[áa]rios?|produtos?|pedidos?|vendas?|financeiro|agenda|relat[óo]rios?|dashboard|crm|estoque|leads?|assinaturas?|planos?|checkout|carrinho|login|cadastro|permiss[õo]es?)/gi;
       const signalHits = (t.match(featureSignals) || []).length;

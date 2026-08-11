@@ -36,8 +36,14 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: any) => {
     // NORMALIZAÇÃO: Converte labels de UI amigáveis para valores do enum oficial
-    const normalize = (val: string): SystemCategory => {
+    const normalize = (val: string, prompt: string): SystemCategory => {
       const v = String(val || "").toLowerCase().trim();
+      const p = String(prompt || "").toLowerCase();
+      
+      // Regra de Ouro: APPLICATION não é SAAS
+      if (v.includes("application") || v.includes("aplicativo")) return "application" as any;
+      if (p.includes("aplicativo") && !p.includes("saas")) return "application" as any;
+
       if (v.includes("institucional") || v.includes("landing") || v.includes("web")) return "web";
       if (v.includes("ecommerce") || v.includes("loja") || v.includes("venda")) return "ecommerce";
       if (v.includes("saas") || v.includes("plataforma")) return "saas";
@@ -55,7 +61,7 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
 
     return {
       ...raw,
-      category: normalize(raw.category),
+      category: normalize(raw.category, raw.prompt),
     };
   })
   .handler(async ({ data, context }) => {

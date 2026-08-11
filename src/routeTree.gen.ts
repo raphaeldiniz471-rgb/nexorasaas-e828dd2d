@@ -29,6 +29,7 @@ import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as ApiExecuteTestRouteImport } from './routes/api/execute-test'
+import { Route as ApiExecuteBenchmarkRouteImport } from './routes/api/execute-benchmark'
 import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
 import { Route as AuthenticatedSaudeSaasRouteImport } from './routes/_authenticated/saude-saas'
 import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
@@ -204,6 +205,11 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
 const ApiExecuteTestRoute = ApiExecuteTestRouteImport.update({
   id: '/api/execute-test',
   path: '/api/execute-test',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExecuteBenchmarkRoute = ApiExecuteBenchmarkRouteImport.update({
+  id: '/api/execute-benchmark',
+  path: '/api/execute-benchmark',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAssistantChatRoute = ApiAssistantChatRouteImport.update({
@@ -674,6 +680,7 @@ export interface FileRoutesByFullPath {
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/saude-saas': typeof AuthenticatedSaudeSaasRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
+  '/api/execute-benchmark': typeof ApiExecuteBenchmarkRoute
   '/api/execute-test': typeof ApiExecuteTestRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
@@ -771,6 +778,7 @@ export interface FileRoutesByTo {
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/saude-saas': typeof AuthenticatedSaudeSaasRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
+  '/api/execute-benchmark': typeof ApiExecuteBenchmarkRoute
   '/api/execute-test': typeof ApiExecuteTestRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
@@ -871,6 +879,7 @@ export interface FileRoutesById {
   '/_authenticated/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/_authenticated/saude-saas': typeof AuthenticatedSaudeSaasRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
+  '/api/execute-benchmark': typeof ApiExecuteBenchmarkRoute
   '/api/execute-test': typeof ApiExecuteTestRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/confirm': typeof AuthConfirmRoute
@@ -971,6 +980,7 @@ export interface FileRouteTypes {
     | '/saude-nexora'
     | '/saude-saas'
     | '/api/assistant-chat'
+    | '/api/execute-benchmark'
     | '/api/execute-test'
     | '/auth/callback'
     | '/auth/confirm'
@@ -1068,6 +1078,7 @@ export interface FileRouteTypes {
     | '/saude-nexora'
     | '/saude-saas'
     | '/api/assistant-chat'
+    | '/api/execute-benchmark'
     | '/api/execute-test'
     | '/auth/callback'
     | '/auth/confirm'
@@ -1167,6 +1178,7 @@ export interface FileRouteTypes {
     | '/_authenticated/saude-nexora'
     | '/_authenticated/saude-saas'
     | '/api/assistant-chat'
+    | '/api/execute-benchmark'
     | '/api/execute-test'
     | '/auth_/callback'
     | '/auth_/confirm'
@@ -1237,6 +1249,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAssistantChatRoute: typeof ApiAssistantChatRoute
+  ApiExecuteBenchmarkRoute: typeof ApiExecuteBenchmarkRoute
   ApiExecuteTestRoute: typeof ApiExecuteTestRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
@@ -1422,6 +1435,13 @@ declare module '@tanstack/react-router' {
       path: '/api/execute-test'
       fullPath: '/api/execute-test'
       preLoaderRoute: typeof ApiExecuteTestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/execute-benchmark': {
+      id: '/api/execute-benchmark'
+      path: '/api/execute-benchmark'
+      fullPath: '/api/execute-benchmark'
+      preLoaderRoute: typeof ApiExecuteBenchmarkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/assistant-chat': {
@@ -2127,6 +2147,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAssistantChatRoute: ApiAssistantChatRoute,
+  ApiExecuteBenchmarkRoute: ApiExecuteBenchmarkRoute,
   ApiExecuteTestRoute: ApiExecuteTestRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,
@@ -2182,13 +2203,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

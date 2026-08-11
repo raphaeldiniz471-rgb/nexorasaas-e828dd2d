@@ -79,7 +79,9 @@ import {
   setProjectArchived,
   saveVisualEdit,
   setProjectCategory,
+  runUniversalBenchmark,
 } from "@/lib/ai-builder.functions";
+import { runUniversalBenchmark as runBenchmarkFn } from "@/lib/universal-benchmark-test.server";
 import { generateAndPersistSystem } from "@/lib/system-spec.functions";
 import { saveWizardMasterDocument } from "@/lib/master-document.functions";
 import { proposeEdit, confirmEdit, discardEdit } from "@/lib/editor.functions";

@@ -1259,7 +1259,7 @@ export function BuilderPage() {
                   </button>
                   <Sparkles className="h-4 w-4 text-violet-300" />
                 </div>
-                <Button type="submit" size="icon" disabled={sending || !input.trim()} className="h-10 w-10 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 text-white shadow-[0_0_24px_rgba(124,58,237,0.45)] hover:from-violet-400 hover:to-indigo-600">
+                <Button type="submit" size="icon" disabled={sending || !input.trim()} className="h-10 w-10 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 text-white shadow-[0_0_24px_rgba(124,58,237,0.45)] hover:from-violet-400 hover:to-indigo-600 active:scale-95 transition-transform">
                   {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 </Button>
               </div>

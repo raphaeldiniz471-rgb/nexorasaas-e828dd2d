@@ -1829,7 +1829,7 @@ export function BuilderPage() {
         error={buildError}
         onExit={() => { setBuildOpen(false); setBuildStep(0); }}
       />
-      {classifyProjectIntent(wizardPrompt) === "saas" ? (
+      {!detectExplicitApplicationIntent(wizardPrompt) && classifyProjectIntent(wizardPrompt) === "saas" ? (
         <SaasDiscoveryWizard
           open={wizardOpen}
           prompt={wizardPrompt}

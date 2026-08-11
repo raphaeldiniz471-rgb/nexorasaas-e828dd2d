@@ -129,12 +129,13 @@ export function auditProject(input: AuditInput): AuditReport {
 
   let saasIncomplete = false;
   if (input.detectedType === "saas" || input.detectedType === "application") {
+    const isSaaS = input.detectedType === "saas";
     // SaaS exige landing + área interna. Checa dashboard e módulos.
     const hasInternal =
       input.hasInternalApp ??
       Boolean(input.dashboardMetrics?.length || input.modules?.length);
 
-    if ((!hasInternal || !input.hasAuth) && input.detectedType === "saas") {
+    if (isSaaS && (!hasInternal || !input.hasAuth)) {
       saasIncomplete = true;
       critical.push(
         "SAAS_INCOMPLETE: Projeto contém apenas página de vendas e não possui aplicação interna, autenticação ou área do usuário.",
@@ -144,11 +145,16 @@ export function auditProject(input: AuditInput): AuditReport {
     if (!input.hasAuth) critical.push("SaaS sem fluxo de autenticação.");
     if (!input.hasSignupPage) critical.push("SaaS sem página de cadastro.");
     if (!input.hasLoginPage) critical.push("SaaS sem página de login.");
-    if (!input.hasSignupCta && input.detectedType === "saas") issues.push({ severity: "critical", area: "structure", message: 'Landing sem botão "Criar conta" no topo.' });
-    if (!input.hasLoginCta && input.detectedType === "saas") issues.push({ severity: "critical", area: "structure", message: 'Landing sem botão "Entrar" no topo.' });
-    if (input.primaryCta && /whats|whatsapp/i.test(input.primaryCta)) {
-      critical.push('CTA principal do SaaS não pode ser WhatsApp — use "Criar conta grátis" / "Testar plataforma" / "Começar agora".');
+    
+    // Regra 24 bypass para APPLICATION (dispensa marketing layer)
+    if (isSaaS) {
+      if (!input.hasSignupCta) issues.push({ severity: "critical", area: "structure", message: 'Landing sem botão "Criar conta" no topo.' });
+      if (!input.hasLoginCta) issues.push({ severity: "critical", area: "structure", message: 'Landing sem botão "Entrar" no topo.' });
+      if (input.primaryCta && /whats|whatsapp/i.test(input.primaryCta)) {
+        critical.push('CTA principal do SaaS não pode ser WhatsApp — use "Criar conta grátis" / "Testar plataforma" / "Começar agora".');
+      }
     }
+
     if (!input.hasDatabase) critical.push("SaaS sem banco de dados relacional.");
     if (!input.dashboardMetrics?.length) critical.push("SaaS sem dashboard operacional.");
     if (!input.modules?.length) critical.push("SaaS sem módulos internos.");

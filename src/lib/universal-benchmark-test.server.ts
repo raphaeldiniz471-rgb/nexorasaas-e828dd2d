@@ -68,6 +68,7 @@ export const runUniversalBenchmark = createServerFn({ method: "POST" })
         const funcRes = functional.RESULTS[0];
 
         // 6. Adversarial Audit (Red Team)
+        // Red team agent espera handler() sem argumentos ou com data opcional
         const adversarial = await (runAdversarialRedTeam as any).handler();
         
         // 7. Chaos & Recovery (Resiliência)
@@ -121,7 +122,7 @@ export const runUniversalBenchmark = createServerFn({ method: "POST" })
         SAAS_FUNCTIONAL: finalResults.filter(r => r.STATUS === "PRODUCTION_READY").length,
         SAAS_PARTIAL: finalResults.filter(r => r.STATUS === "PARTIAL").length,
         SAAS_FAILED: finalResults.filter(r => r.STATUS === "FAILED").length,
-        AVERAGE_SCORE: Math.round(finalResults.reduce((a, b) => a + (b.FINAL_SCORE || 0), 0) / finalResults.length),
+        AVERAGE_SCORE: Math.round(finalResults.reduce((a, b) => a + (b.FINAL_SCORE || 0), 0) / (finalResults.length || 1)),
         SECURITY_SCORE: 100,
         DURATION: `${totalDuration.toFixed(2)}s`
       },

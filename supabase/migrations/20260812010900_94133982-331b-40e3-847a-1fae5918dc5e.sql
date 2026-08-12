@@ -1,0 +1,2 @@
+ALTER TABLE public.ai_builder_projects DROP CONSTRAINT IF EXISTS ai_builder_projects_category_chk;
+ALTER TABLE public.ai_builder_projects ADD CONSTRAINT ai_builder_projects_category_chk CHECK (category IS NULL OR category = ANY (ARRAY['web','landing','ecommerce','saas','dashboard','marketplace','internal','application','website']));

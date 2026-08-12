@@ -335,7 +335,30 @@ export async function evaluateProjectQualityGate(
     };
   }
   
-  // B6.2 — Shadow Module Detection (Evitar que .js obsoleto mascare o .ts).
+  // B6.2 — SaaS Contamination Audit (APPLICATION Isolation).
+  const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
+  const contamination = auditProjectContamination(specObj.projectIntent as any, specObj);
+  if (!contamination.ok) {
+    const errorCode = "SAAS_CONTAMINATION_DETECTED";
+    return {
+      approved: false,
+      blockedBy: "auditContamination",
+      errorCode,
+      reasons: contamination.findings.map(f => f.reason),
+      auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+      auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "application", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+      auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "application", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
+      auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
+      auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+      auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+      auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
+      auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+      auditSecurity: { approved: false, issues: [errorCode] },
+      diagnostic: { findings: [], score: 0 } as any,
+    };
+  }
+
+  // B6.3 — Shadow Module Detection (Evitar que .js obsoleto mascare o .ts).
   // No ambiente de sandbox, procuramos arquivos JS com mesmo nome de TS no src/
   const fs = await import('fs');
   const path = await import('path');

@@ -25,7 +25,11 @@ export function resolveProjectType(prompt: string, existingSpec?: unknown): {
   const spec = (existingSpec ?? {}) as Record<string, unknown>;
   const locked = (spec["projectIntent"] as ProjectIntent | undefined)
     || ((spec["intention"] as { intent?: ProjectIntent } | undefined)?.intent);
-  if (locked) return { route: toRoute(locked), intent: locked, source: "intent_lock" };
+  if (locked) {
+    // Hardening: Garante que APPLICATION seja imutável e retorne a rota correta.
+    const intent = String(locked).toLowerCase() === "application" ? "application" : locked;
+    return { route: toRoute(intent), intent, source: "intent_lock" };
+  }
 
   if (detectExplicitApplicationIntent(prompt)) {
     return { route: "application", intent: "application", source: "explicit_application" };

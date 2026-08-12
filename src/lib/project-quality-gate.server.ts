@@ -424,7 +424,9 @@ export async function evaluateProjectQualityGate(
       landingIsDashboard: (auditInput as { landingIsDashboard?: boolean }).landingIsDashboard,
       dashboardRequiresAuth: (auditInput as { dashboardRequiresAuth?: boolean }).dashboardRequiresAuth,
     },
+    intent,
   );
+
 
 
   // 4) diagnoseCreator (informativo — só bloqueia via BLUEPRINT_INCOMPLETE)

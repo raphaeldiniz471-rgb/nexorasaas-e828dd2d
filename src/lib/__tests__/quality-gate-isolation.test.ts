@@ -59,9 +59,12 @@ describe("NEXORA — FASE 10: QUALITY GATE ISOLATION", () => {
         { title: "Dashboard", slug: "dashboard", type: "dashboard" }
       ],
       blueprint: {
+        categoria: "saas",
+        layers: ["marketing", "auth", "product"],
         pages: [{ title: "Dashboard", slug: "dashboard", sections: [{ kind: "page-header" }] }]
       }
     };
+
 
     const result = await evaluateProjectQualityGate(prompt, spec, "saas");
     

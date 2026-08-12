@@ -60,6 +60,10 @@ export function auditSaaSLayers(
   
   if (bp.categoria !== "saas" && !isApp) return { ok: true, errors: [], checks: [] };
 
+  // Log de auditoria para trace de decisão
+  console.log(`[layers-auditor] category=${bp.categoria} intent=${projectIntent} isApp=${isApp}`);
+
+
 
   const checks: SaaSLayerCheck[] = (["marketing", "auth", "product"] as SaaSLayer[]).map((layer) => {
     const req = LAYER_REQUIREMENTS[layer];

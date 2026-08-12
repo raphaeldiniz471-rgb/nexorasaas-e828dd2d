@@ -400,6 +400,15 @@ export function crudLayoutFor(entity: string, i?: ProjectIntent | null): { layou
     return { layout: "cards", why: "entidade é pessoa: ficha e panorama antes da tabela" };
   
   if (prompt.includes("financeiro") || prompt.includes("fluxo") || /fatura|pagamento|lan[çc]amento|conta|financ|receita|despesa|estoque|invent/.test(v))
+    return { layout: "table", why: "entidade financeira/contábil exige precisão tabular e filtros" };
+
+  // APPLICATION_FRONTEND_REFERENCE: Inspiração para interfaces funcionais em Applications
+  if (i?.sourcePrompt?.includes("APPLICATION")) {
+    if (/tarefa|pend[êe]ncia|to-do|task/.test(e)) return { layout: "board", why: "tasks em application seguem o padrão de board/lista funcional da referência" };
+    if (/resumo|dashboard|overview/.test(e)) return { layout: "ops", why: "dashboard funcional focado em operação (Summary/KPIs)" };
+  }
+
+
     return { layout: "ops", why: "entidade é operacional-financeira: números antes da lista" };
   
   return { layout: "table", why: "entidade tabular sem semântica especializada" };

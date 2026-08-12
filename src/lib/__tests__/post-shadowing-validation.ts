@@ -1,4 +1,3 @@
-
 import { evaluateProjectQualityGate } from "../project-quality-gate.server";
 import { auditProjectContamination } from "../project-context-contamination-auditor.server";
 import * as fs from 'fs';
@@ -8,21 +7,27 @@ async function runValidation() {
   console.log("=== NEXORA VALIDATION REPORT ===");
 
   // 1. Source Tree Integrity
-  const srcFiles = [];
-  const walk = (dir) => {
+  const srcFiles: string[] = [];
+  const walk = (dir: string) => {
     const list = fs.readdirSync(dir);
     for (const file of list) {
       const p = path.join(dir, file);
       if (fs.statSync(p).isDirectory()) {
-        if (!file.includes('node_modules') && !file.includes('integrations')) walk(p);
+        if (!file.includes('node_modules') && !file.includes('integrations') && !file.includes('.git') && !file.includes('.lovable')) walk(p);
       } else {
-        if (file.endsWith('.js') || file.endsWith('.d.ts')) srcFiles.push(p);
+        // Ignoramos .d.ts em src/types que são definições legítimas
+        if (file.endsWith('.js') || (file.endsWith('.d.ts') && !p.includes('src/types/'))) {
+            srcFiles.push(p);
+        }
       }
     }
   };
   walk('src');
   console.log(`STALE_SHADOW_ARTIFACT = ${srcFiles.length === 0 ? "PASS" : "FAIL"}`);
-  console.log(`Files found: ${srcFiles.length}`);
+  console.log(`Shadow files found: ${srcFiles.length}`);
+  if (srcFiles.length > 0) {
+      console.log("Files:", srcFiles);
+  }
 
   // 2. B6.3 Validation (Test detect shadow)
   const testFileTs = 'src/lib/shadow-test.ts';
@@ -33,8 +38,8 @@ async function runValidation() {
   const shadowReport = await evaluateProjectQualityGate("test", { systemType: 'application' }, "test");
   console.log(`B6.3 DETECTION = ${shadowReport.errorCode === 'STALE_SHADOW_ARTIFACT' ? "PASS" : "FAIL"}`);
   
-  fs.unlinkSync(testFileTs);
-  fs.unlinkSync(testFileJs);
+  if (fs.existsSync(testFileTs)) fs.unlinkSync(testFileTs);
+  if (fs.existsSync(testFileJs)) fs.unlinkSync(testFileJs);
 
   // 3. Application Smoke Test (Legitimate terms)
   const financeSpec = {
@@ -43,7 +48,8 @@ async function runValidation() {
     blueprint: {
       pages: [
         { slug: 'dashboard', type: 'dashboard', title: 'Finance Dashboard', sourcePipeline: 'APPLICATION' },
-        { slug: 'billing', type: 'feature', title: 'Billing Management', sourcePipeline: 'APPLICATION' }
+        { slug: 'billing', type: 'feature', title: 'Billing Management', sourcePipeline: 'APPLICATION' },
+        { slug: 'pricing-config', type: 'feature', title: 'Pricing Engine', sourcePipeline: 'APPLICATION' }
       ]
     }
   };

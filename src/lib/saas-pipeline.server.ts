@@ -1389,6 +1389,7 @@ export async function runSaasPipeline(
   let visualReferences: unknown[] = [];
   let referenceBriefing = "";
   try {
+    if (!brainPlan.shouldRun("visual_reference_bank")) throw new Error("BRAIN_SKIPPED");
     const mod = await import("./visual-reference-bank.server");
     const [dash, landing] = await Promise.all([
       mod.findReferences({ niche: mdNiche || knowledge.niche || null, category: "dashboard", limit: 4 }),

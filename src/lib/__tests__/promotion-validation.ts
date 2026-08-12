@@ -34,25 +34,23 @@ async function runPromotionValidation() {
   fs.writeFileSync(testFileJs, 'export const t = 1;');
   const shadowReport = await evaluateProjectQualityGate("test", { systemType: 'application' }, "test");
   console.log(`B6.3_GATE = ${shadowReport.errorCode === 'STALE_SHADOW_ARTIFACT' ? "PASS" : "FAIL"}`);
-  fs.unlinkSync(testFileTs);
-  fs.unlinkSync(testFileJs);
+  if (fs.existsSync(testFileTs)) fs.unlinkSync(testFileTs);
+  if (fs.existsSync(testFileJs)) fs.unlinkSync(testFileJs);
 
   // 2. APPLICATION SMOKE TEST (Task Manager)
   const taskPrompt = "Aplicativo de gerenciamento de tarefas pessoais com usuários, tarefas, categorias e status.";
-  const taskResult = await dispatchProjectPipeline(taskPrompt, { systemType: 'application' }, "application");
+  const taskResult = dispatchProjectPipeline(taskPrompt, { systemType: 'application' }, "application");
   const taskOutcome = await taskResult.outcome;
   console.log(`APPLICATION_SMOKE_TEST = ${taskOutcome.status === 'APPROVED' ? "PASS" : "FAIL"} (Engine: ${taskResult.engine})`);
 
   // 3. APPLICATION FINANCE (Legitimate terms)
   const finPrompt = "Sistema financeiro para billing, subscriptions e pricing.";
-  const finResult = await dispatchProjectPipeline(finPrompt, { systemType: 'application' }, "application");
+  const finResult = dispatchProjectPipeline(finPrompt, { systemType: 'application' }, "application");
   const finOutcome = await finResult.outcome;
   const contamination = auditProjectContamination('application', finOutcome.spec);
   console.log(`FINANCE_LEGITIMATE_TERMS = ${finOutcome.status === 'APPROVED' ? "PASS" : "FAIL"} (Level: ${contamination.level})`);
 
   // 4. REAL SAAS CONTAMINATION PROTECTION
-  const contaminatedPrompt = "SaaS com landing page comercial e pricing table.";
-  // Simulamos uma spec contaminada para o auditor
   const contaminatedSpec = {
     projectIntent: 'application',
     blueprint: {
@@ -64,7 +62,7 @@ async function runPromotionValidation() {
 
   // 5. SAAS COMPATIBILITY
   const saasPrompt = "Plataforma SaaS para clínicas veterinárias.";
-  const saasResult = await dispatchProjectPipeline(saasPrompt, {}, "saas");
+  const saasResult = dispatchProjectPipeline(saasPrompt, {}, "saas");
   console.log(`SAAS_COMPATIBILITY = ${saasResult.engine === 'SaaSPipeline' ? "PASS" : "FAIL"}`);
 
   console.log("=== PROMOTION VALIDATION COMPLETE ===");

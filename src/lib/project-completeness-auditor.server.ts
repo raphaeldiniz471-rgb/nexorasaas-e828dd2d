@@ -198,6 +198,9 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
   const isApplication = intent === "application";
   const isWebsite = intent === "website";
 
+  // FASE 10 — INTENT AWARENESS
+  console.log(`[CompletenessAuditor] Audit init: intent=${intent} (isApplication=${isApplication})`);
+
   const entities = asArr(specObj.entities);
   const entityNames = new Set(entities.map((e) => lc(e.name)));
   const classifications = new Map(classifyEntities(entities).map((c) => [c.name, c]));

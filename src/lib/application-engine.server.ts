@@ -62,16 +62,34 @@ export async function runApplicationPipeline(
   push("intent_lock", true, ["projectIntent=application (locked)"]);
 
   // 2. Application Specification (sem entrevista).
-  const appSpec = buildApplicationSpecification(prompt, specIn);
+  const appSpec = await traceStage(applicationTraceId, "application_spec", { engine: "ApplicationEngine" }, async () => {
+    const spec = buildApplicationSpecification(prompt, specIn);
+    validateIntentPurity("application", spec);
+    await takeSnapshot("ApplicationEngine:Spec", spec);
+    return spec;
+  });
+  
   specIn["applicationSpec"] = appSpec as unknown as Record<string, unknown>;
   push("application_spec", true, [`appName=${appSpec.appName}`, `entities=${appSpec.entities.length}`], appSpec);
 
   // 3. DAG REAL — database, backend e frontend derivam do MESMO contrato
   //    (ApplicationSpec) e são materializados concorrentemente.
   const [db, backend, ui] = await Promise.all([
-    ApplicationDatabasePolicy(appSpec),
-    buildApplicationBackend(appSpec),
-    buildApplicationUi(appSpec),
+    traceStage(applicationTraceId, "database", { engine: "ApplicationEngine" }, async () => {
+      const res = await ApplicationDatabasePolicy(appSpec);
+      validateIntentPurity("application", res);
+      return res;
+    }),
+    traceStage(applicationTraceId, "backend", { engine: "ApplicationEngine" }, async () => {
+      const res = await buildApplicationBackend(appSpec);
+      validateIntentPurity("application", res);
+      return res;
+    }),
+    traceStage(applicationTraceId, "frontend", { engine: "ApplicationEngine" }, async () => {
+      const res = await buildApplicationUi(appSpec);
+      validateIntentPurity("application", res);
+      return res;
+    }),
   ]);
 
   specIn["applicationDatabase"] = db as unknown as Record<string, unknown>;

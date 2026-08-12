@@ -144,11 +144,13 @@ export type Database = {
       }
       ai_builder_projects: {
         Row: {
+          architectural_policy_version: number | null
           category: string | null
           cover_image_url: string | null
           created_at: string
           current_version_id: string | null
           id: string
+          intent_lock_active: boolean | null
           is_archived: boolean
           legacy_runtime: boolean
           name: string
@@ -161,11 +163,13 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          architectural_policy_version?: number | null
           category?: string | null
           cover_image_url?: string | null
           created_at?: string
           current_version_id?: string | null
           id?: string
+          intent_lock_active?: boolean | null
           is_archived?: boolean
           legacy_runtime?: boolean
           name?: string
@@ -178,11 +182,13 @@ export type Database = {
           user_id: string
         }
         Update: {
+          architectural_policy_version?: number | null
           category?: string | null
           cover_image_url?: string | null
           created_at?: string
           current_version_id?: string | null
           id?: string
+          intent_lock_active?: boolean | null
           is_archived?: boolean
           legacy_runtime?: boolean
           name?: string
@@ -369,6 +375,54 @@ export type Database = {
           title?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      architectural_knowledge: {
+        Row: {
+          category: string
+          constraints: Json | null
+          created_at: string | null
+          description: string | null
+          examples: Json | null
+          id: string
+          intent: Database["public"]["Enums"]["architectural_intent"]
+          origin: string | null
+          priority: number | null
+          rule_level: Database["public"]["Enums"]["architectural_rule_level"]
+          rule_name: string
+          updated_at: string | null
+          version: number
+        }
+        Insert: {
+          category: string
+          constraints?: Json | null
+          created_at?: string | null
+          description?: string | null
+          examples?: Json | null
+          id?: string
+          intent: Database["public"]["Enums"]["architectural_intent"]
+          origin?: string | null
+          priority?: number | null
+          rule_level: Database["public"]["Enums"]["architectural_rule_level"]
+          rule_name: string
+          updated_at?: string | null
+          version?: number
+        }
+        Update: {
+          category?: string
+          constraints?: Json | null
+          created_at?: string | null
+          description?: string | null
+          examples?: Json | null
+          id?: string
+          intent?: Database["public"]["Enums"]["architectural_intent"]
+          origin?: string | null
+          priority?: number | null
+          rule_level?: Database["public"]["Enums"]["architectural_rule_level"]
+          rule_name?: string
+          updated_at?: string | null
+          version?: number
         }
         Relationships: []
       }
@@ -10558,6 +10612,12 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "user" | "owner"
+      architectural_intent: "application" | "saas" | "website"
+      architectural_rule_level:
+        | "REQUIRED"
+        | "OPTIONAL"
+        | "FORBIDDEN"
+        | "ALLOWED"
       crm_client_status:
         | "lead"
         | "negociacao"
@@ -10710,6 +10770,13 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "user", "owner"],
+      architectural_intent: ["application", "saas", "website"],
+      architectural_rule_level: [
+        "REQUIRED",
+        "OPTIONAL",
+        "FORBIDDEN",
+        "ALLOWED",
+      ],
       crm_client_status: [
         "lead",
         "negociacao",

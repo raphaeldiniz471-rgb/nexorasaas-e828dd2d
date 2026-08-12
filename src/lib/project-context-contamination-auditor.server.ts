@@ -43,11 +43,11 @@ export function auditProjectContamination(
   let score = 0;
 
   // 1. Análise de Tokens de Domínio (Peso Baixo)
-  // Nota: Verificamos o prompt original e a spec, mas termos técnicos isolados são SAFE.
   const specStr = JSON.stringify(spec).toLowerCase();
   const foundDomainTokens = DOMAIN_TOKENS.filter(t => specStr.includes(t));
   if (foundDomainTokens.length > 0) {
-    const tokenScore = Math.min(foundDomainTokens.length * 5, 25);
+    // Reduzimos o peso dos tokens para 2 pontos cada, cap 10.
+    const tokenScore = Math.min(foundDomainTokens.length * 2, 10);
     score += tokenScore;
     
     if (foundDomainTokens.length >= 3) {
@@ -97,7 +97,6 @@ export function auditProjectContamination(
   }
 
   // 3. Verificação de Origem (Source Pipeline) - Peso Crítico
-  // Se qualquer parte da spec declara vir do pipeline SAAS, é contaminação garantida.
   const hasSaasPipelineEvidence = 
     specStr.includes('"sourcepipeline":"saas"') || 
     specStr.includes('"sourcepipeline":"marketing"') ||

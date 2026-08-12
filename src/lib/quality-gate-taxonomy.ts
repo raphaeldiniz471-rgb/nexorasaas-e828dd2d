@@ -32,7 +32,13 @@ export const QUALITY_GATE_TAXONOMY: Record<string, QualityGateRule> = {
   
   // SAAS_ONLY
   "MISSING_SAAS_MARKETING_LAYER": { id: "MISSING_SAAS_MARKETING_LAYER", category: "SAAS_ONLY", description: "Landing page e marketing obrigatórios para SaaS" },
+  "MISSING_SAAS_AUTH_LAYER": { id: "MISSING_SAAS_AUTH_LAYER", category: "SAAS_ONLY", description: "Auth obrigatória para SaaS" },
+  "MISSING_SAAS_PRODUCT_LAYER": { id: "MISSING_SAAS_PRODUCT_LAYER", category: "SAAS_ONLY", description: "Product/Dashboard obrigatório para SaaS" },
+  "CTA_SIGNUP_ROUTE_INVALID": { id: "CTA_SIGNUP_ROUTE_INVALID", category: "SAAS_ONLY", description: "SaaS exige CTA apontando para /signup" },
+  "CTA_LOGIN_ROUTE_INVALID": { id: "CTA_LOGIN_ROUTE_INVALID", category: "SAAS_ONLY", description: "SaaS exige CTA apontando para /login" },
+  "DASHBOARD_NOT_GATED": { id: "DASHBOARD_NOT_GATED", category: "SAAS_ONLY", description: "SaaS exige dashboard privado" },
   "MISSING_SAAS_BILLING": { id: "MISSING_SAAS_BILLING", category: "SAAS_ONLY", description: "Sistema de cobrança/pricing obrigatório para SaaS" },
+
   "LANDING_IS_DASHBOARD": { id: "LANDING_IS_DASHBOARD", category: "SAAS_ONLY", description: "SaaS exige landing page separada do dashboard" },
   "SAAS_DISCOVERY_MISSING": { id: "SAAS_DISCOVERY_MISSING", category: "SAAS_ONLY", description: "SaaS exige entrevista de descoberta" },
   

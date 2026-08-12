@@ -35,13 +35,6 @@ export function auditProjectContamination(
   // NORMALIZAÇÃO: Algumas partes do sistema passam spec.blueprint, outras a spec raiz
   const targetSpec = spec?.blueprint || spec || {};
   
-  // LOG PARA DEPURAÇÃO
-  if (spec?.projectId?.startsWith('test-')) {
-    const findingsSummary = findings.map(f => `${f.key}:${f.level}`).join(',');
-    console.log(`[Auditor:Debug] ${spec.projectId} intent=${intent} score=${score} level=${level} findings=[${findingsSummary}]`);
-  }
-
-
   if (intent !== "application") {
     return { ok: true, level: "SAFE", score: 0, findings: [], explanation: "Not an application project." };
   }
@@ -126,6 +119,12 @@ export function auditProjectContamination(
   if (score >= 100) level = "CONTAMINATED"; 
   else if (score >= 40) level = "WARNING";
 
+  // LOG PARA DEPURAÇÃO (Após cálculo de level e score)
+  if (spec?.projectId?.startsWith('test-')) {
+    const findingsSummary = findings.map(f => `${f.key}:${f.level}`).join(',');
+    console.log(`[Auditor:Debug] ${spec.projectId} intent=${intent} score=${score} level=${level} findings=[${findingsSummary}]`);
+  }
+
   const explanation = findings.length > 0 
     ? `Audit: Score ${score}. Findings: ${findings.map(f => f.reason).join(" | ")}`
     : "No SaaS contamination detected.";
@@ -147,4 +146,3 @@ export function sanitizeApplicationSpec(spec: any): any {
   }
   return clean;
 }
-

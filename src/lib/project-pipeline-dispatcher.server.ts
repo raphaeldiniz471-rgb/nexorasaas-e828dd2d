@@ -9,12 +9,15 @@
  * NichePack) foi eliminado: era um pipeline paralelo capaz de criar
  * arquitetura fora da cadeia oficial.
  */
-import { classifyProjectIntent, type ProjectIntent } from "./project-intent-classifier";
+import { type ProjectIntent } from "./project-intent-classifier";
 import { runSaasPipeline, type SaasPipelineOutcome } from "./saas-pipeline.server";
+import { resolveProjectType } from "./project-type-router.server";
+import { runApplicationPipeline } from "./application-engine.server";
 
 export type DispatchResultAsync = {
   kind: ProjectIntent;
   intent: ProjectIntent;
+  engine: "ApplicationEngine" | "SaaSPipeline" | "WebsitePipeline";
   outcome: Promise<SaasPipelineOutcome>;
 };
 
@@ -24,12 +27,22 @@ export function dispatchProjectPipeline(
   _category?: string,
   _userId?: string | null,
 ): DispatchResultAsync {
-  const intent = (initialSpec as any)?.projectIntent || classifyProjectIntent(prompt) || "saas";
+  const { route, intent } = resolveProjectType(prompt, initialSpec);
   // O intent é injetado no spec para persistência e lock do tipo durante o pipeline
-  if (initialSpec && typeof initialSpec === 'object') {
+  if (initialSpec && typeof initialSpec === "object") {
     (initialSpec as any).projectIntent = intent;
   }
-  return { kind: intent, intent, outcome: runSaasPipeline(prompt, initialSpec) };
+
+  if (route === "application") {
+    return { kind: intent, intent, engine: "ApplicationEngine", outcome: runApplicationPipeline(prompt, initialSpec) };
+  }
+
+  return {
+    kind: intent,
+    intent,
+    engine: route === "website" ? "WebsitePipeline" : "SaaSPipeline",
+    outcome: runSaasPipeline(prompt, initialSpec),
+  };
 }
 
 export const PipelineDispatcher = { dispatchProjectPipeline };

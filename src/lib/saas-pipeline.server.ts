@@ -2031,7 +2031,7 @@ Signature: ${qualityManifest.signature}`;
 
   // Auditoria de Originalidade — compara com projetos anteriores do mesmo nicho.
   const arch = (specIn as any).architecture || architecture;
-  if (arch && arch.niche) {
+  if (arch && arch.niche && brainPlan.shouldRun("originality_audit")) {
     try {
       const originality = await runOriginalityAudit({
         admin: null, // saas-pipeline não recebe admin client; auditoria roda sem par externo (retorna ran=false)

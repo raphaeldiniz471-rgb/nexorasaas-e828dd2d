@@ -28,13 +28,6 @@ const DOMAIN_TOKENS = [
   "payment", "invoice", "customer", "account", "user", "tenant"
 ];
 
-// Estruturas que indicam fortemente contaminação SaaS/Marketing
-const SAAS_STRUCTURAL_INDICATORS = [
-  "landing_page", "marketing_hero", "pricing_table", "testimonials", 
-  "feature_marketing", "commercial_cta", "sales_funnel", "conversion_rate",
-  "start_free_trial", "no_credit_card_required"
-];
-
 export function auditProjectContamination(
   intent: ProjectIntent,
   spec: any
@@ -42,6 +35,11 @@ export function auditProjectContamination(
   // NORMALIZAÇÃO: Algumas partes do sistema passam spec.blueprint, outras a spec raiz
   const targetSpec = spec?.blueprint || spec || {};
   
+  // LOG PARA DEPURAÇÃO
+  if (spec?.projectId?.startsWith('test-')) {
+    console.log(`[Auditor:Debug] ${spec.projectId} intent=${intent} specKeys=${Object.keys(spec).join(',')}`);
+  }
+
   if (intent !== "application") {
     return { ok: true, level: "SAFE", score: 0, findings: [], explanation: "Not an application project." };
   }
@@ -54,7 +52,6 @@ export function auditProjectContamination(
   // 1. Análise de Tokens de Domínio (Peso Baixo)
   const foundDomainTokens = DOMAIN_TOKENS.filter(t => specStr.includes(t));
   if (foundDomainTokens.length > 0) {
-    // Cada token isolado vale 5 pontos, cap em 25 para tokens de domínio.
     const tokenScore = Math.min(foundDomainTokens.length * 5, 25);
     score += tokenScore;
     
@@ -122,51 +119,30 @@ export function auditProjectContamination(
     });
   }
 
-  // Classificação Final: Threshold 100 para bloquear contaminações reais
+  // Classificação Final
   let level: ContaminationLevel = "SAFE";
   if (score >= 100) level = "CONTAMINATED"; 
   else if (score >= 40) level = "WARNING";
 
-  // Explicação detalhada
   const explanation = findings.length > 0 
     ? `Audit: Score ${score}. Findings: ${findings.map(f => f.reason).join(" | ")}`
-    : "No SaaS contamination detected. Domain-valid application structure.";
+    : "No SaaS contamination detected.";
 
-  return {
-    ok: level !== "CONTAMINATED",
-    level,
-    score,
-    findings,
-    explanation
-  };
+  return { ok: level !== "CONTAMINATED", level, score, findings, explanation };
 }
 
-/**
- * Remove cirurgicamente artefatos contaminados, focando em estruturas injetadas.
- */
 export function sanitizeApplicationSpec(spec: any): any {
   if (!spec || typeof spec !== "object") return spec;
-  
   const clean = { ...spec };
   const targetSpec = clean.blueprint || clean;
-  
-  // Remove landing root se injetada pelo pipeline SaaS
-  if (clean.landing && clean.landing.sourcePipeline === "SAAS") {
-    delete clean.landing;
-  }
-
-  // Filtra páginas e componentes puramente comerciais
+  if (clean.landing && clean.landing.sourcePipeline === "SAAS") delete clean.landing;
   if (targetSpec.pages) {
     targetSpec.pages = targetSpec.pages.filter((p: any) => {
-      // Mantém se for dashboard ou se a origem não for o pipeline SaaS
       if (p.type === "dashboard") return true;
       if (p.sourcePipeline === "APPLICATION") return true;
-      
-      // Remove se for claramente uma landing page comercial injetada
-      const isSaaSSlug = /landing|marketing|commercial/i.test(p.slug);
-      return !isSaaSSlug;
+      return !(/landing|marketing|commercial/i.test(p.slug));
     });
   }
-
   return clean;
 }
+

@@ -309,9 +309,10 @@ export async function evaluateProjectQualityGate(
   
   // LOG PARA DEPURAÇÃO EM TESTES
   if (targetProjectId?.startsWith('test-')) {
-    console.log(`[QualityGate:Test] ${targetProjectId}: score=${contamination.score} level=${contamination.level}`);
+    console.log(`[QualityGate:Test] ${targetProjectId}: score=${contamination.score} level=${contamination.level} intent=${specObj.projectIntent}`);
   }
 
+  // No baseline V3, o bloqueio deve ser determinístico para o nível CONTAMINATED.
   if (contamination.level === "CONTAMINATED") {
     const errorCode = "SAAS_CONTAMINATION_DETECTED";
     return {

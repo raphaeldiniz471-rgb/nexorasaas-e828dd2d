@@ -173,16 +173,27 @@ function findingOf(code: string, extra: Partial<CompletenessFinding>): Completen
   };
 }
 
+export type CompletenessOptions = {
+  /** application | saas | website — define quais requisitos são aplicáveis. */
+  intent?: string;
+};
+
 /**
  * Roda o auditor de completude sobre o spec composto.
+ * Semântico: só exige o que o tipo de produto realmente precisa.
  * Puro / síncrono / determinístico.
  */
-export function auditProjectCompleteness(spec: unknown): CompletenessReport {
+export function auditProjectCompleteness(spec: unknown, options: CompletenessOptions = {}): CompletenessReport {
   const findings: CompletenessFinding[] = [];
   const specObj = (spec ?? {}) as Loose;
 
+  const intent = lc(options.intent ?? specObj.projectIntent ?? specObj.intent ?? specObj.systemType ?? "");
+  const isApplication = intent === "application";
+  const isWebsite = intent === "website";
+
   const entities = asArr(specObj.entities);
   const entityNames = new Set(entities.map((e) => lc(e.name)));
+  const classifications = new Map(classifyEntities(entities).map((c) => [c.name, c]));
   const seed = asArr(specObj.seed);
   const seedByEntity = new Map<string, Loose[]>();
   for (const bag of seed) seedByEntity.set(lc(bag.entity), asArr(bag.records));
@@ -195,6 +206,7 @@ export function auditProjectCompleteness(spec: unknown): CompletenessReport {
   const routes = asArr(specObj.routes);
   const permissions = asArr(specObj.permissions);
   const roles = asArr(specObj.roles);
+
 
   // 0) Estrutura completa obrigatória: entidades devem existir mesmo que
   //    banco esteja vazio. Dados reais só existem após uso do cliente.

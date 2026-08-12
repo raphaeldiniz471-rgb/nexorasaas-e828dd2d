@@ -15,14 +15,19 @@ async function ensureTestProject(projectId: string) {
   const existing = await supabaseAdmin.from("ai_builder_projects").select("id").eq("id", projectId).maybeSingle();
   if (existing.data) return;
 
-  await supabaseAdmin.from("ai_builder_projects").upsert({
+  const { data: anyUser } = await supabaseAdmin.from("profiles").select("id").limit(1).maybeSingle();
+  const userId = (anyUser?.id as string) ?? "00000000-0000-0000-0000-000000000000";
+
+  const res = await supabaseAdmin.from("ai_builder_projects").upsert({
     id: projectId,
     name: "Test Project",
     category: "saas",
-    user_id: "00000000-0000-0000-0000-000000000000",
-    preview_token: `token-${projectId}`
+    user_id: userId,
+    preview_token: crypto.randomUUID()
   }, { onConflict: 'id' });
+  if (res.error) console.warn("[test] ensureTestProject:", res.error.message);
 }
+
 
 test("T1: gate estrutural aprova base atual (factory usa version + signatures)", () => {
   const r = auditRuntimeCacheConsistency();

@@ -212,13 +212,17 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         }
       }
 
-      // A materialização concluída passa a ser a versão ativa do runtime.
-      const { setRuntimeSpecVersion } = await import("./system-spec-version-registry.server");
-      const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
-      
-      // B6.1 — Sincronização atômica ANTES do Quality Gate.
-      await setRuntimeSpecVersion(data.projectId, specVersion);
-      await invalidateBusinessRuntimeCache(data.projectId, data.projectId);
+      // Ordem oficial: invalidar (contrato) → rebuild/sync → audit.
+      // O contrato incrementa a spec e re-sincroniza o runtime atomicamente,
+      // portanto NÃO se define runtime version antes (isso deixava spec > runtime).
+      const { invalidateBusinessRuntime } = await import("./runtime-invalidation-contract.server");
+      await invalidateBusinessRuntime({
+        projectId: data.projectId,
+        tenantId: data.projectId,
+        reason: `SYSTEM_SPEC_MATERIALIZED_v${specVersion}`,
+        resync: true,
+      });
+
 
       // Executa o Delivery Gate oficial sobre o estado persistente e sincronizado.
       await enforceProjectQualityGate(data.prompt, spec, data.category, undefined, data.projectId);

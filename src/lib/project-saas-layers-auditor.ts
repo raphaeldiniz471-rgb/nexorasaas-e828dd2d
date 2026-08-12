@@ -24,10 +24,11 @@ const LAYER_REQUIREMENTS: Record<SaaSLayer, string[]> = {
 };
 
 /** Seções mínimas da landing pública de qualquer SaaS. */
-const REQUIRED_LANDING_KINDS = [
+export const REQUIRED_LANDING_KINDS = [
   "hero", "benefits", "features", "how-it-works",
   "testimonials", "pricing", "faq", "cta",
 ];
+
 
 /** CTAs primários proibidos na landing SaaS. */
 const FORBIDDEN_PRIMARY_CTA = /whats|whatsapp|falar (com|conosco)|fale conosco/i;

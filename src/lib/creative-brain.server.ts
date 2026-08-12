@@ -202,8 +202,13 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
       ],
     });
 
+    const isApplication = (intent as any).intent === "application" || input.spec.projectIntent === "application";
+    const flow = isApplication 
+      ? ["signup", "onboarding", ...modules.slice(0, 4).map((m) => m.toLowerCase())]
+      : ["landing", "signup", "onboarding", ...modules.slice(0, 4).map((m) => m.toLowerCase())];
+
     writeCreative(bp, "ui_intent_composer", "ux", {
-      flow: ["landing", "signup", "onboarding", ...modules.slice(0, 4).map((m) => m.toLowerCase())],
+      flow,
       informationArchitecture: modules,
       hierarchy: [intent.goal, intent.problem, ...modules.slice(0, 3)].filter(Boolean),
       onboarding: [

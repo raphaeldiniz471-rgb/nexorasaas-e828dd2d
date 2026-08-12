@@ -61,6 +61,8 @@ export function joinPt(items: string[], max = 3): string {
 /** Extrai a intenção real do projeto (Documento Mestre + manifests do spec). */
 export function buildProjectIntent(spec: unknown): ProjectIntent | null {
   const s = spec as {
+    projectIntent?: string;
+    intention?: { intent?: string; goal?: string; audience?: string; business?: string; summary?: string; niche?: string };
     masterDocument?: {
       identity?: Record<string, unknown>;
       features?: { modules?: string[]; custom?: string };

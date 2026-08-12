@@ -117,17 +117,42 @@ export async function runApplicationPipeline(
     // Sanitização preventiva: remove qualquer rastro de SaaS injetado por engano.
     const cleanSpec = sanitizeApplicationSpec(specIn);
     
-    // Composição de UI via canal oficial, mas alimentado APENAS pela spec técnica.
-    // nichePack=undefined garante que nenhum blueprint de nicho SaaS (pet, clinica, etc) seja carregado.
-    const composed = runOfficialUiCompositionStage(cleanSpec as any, "application", undefined, "default");
+    // FASE 10: Injeção de metadados ANTES da composição para garantir rastreabilidade.
+    const frontendManifest = {
+      dashboard: { items: [], metrics: [] },
+      pages: ui.screens.map(s => ({
+        slug: s.route.replace(/^\//, '') || 'home',
+        title: s.title || s.kind,
+        type: s.kind,
+        entity: s.entity,
+        sections: s.components.map(c => ({ kind: c, props: { entity: s.entity } })),
+        meta: { 
+          origin: "business_runtime",
+          why: "Application Engine materialization",
+          evidence: ["ApplicationUiEngine:Screen"],
+          trace: { origin: "orchestrator" }
+        }
+      }))
+    };
+
+    const finalSpecForComposition = {
+      ...cleanSpec,
+      frontend: frontendManifest,
+      entities: appSpec.entities,
+      projectIntent: "application",
+      intent: "application"
+    };
+
+    // Composição de UI via canal oficial.
+    const composed = runOfficialUiCompositionStage(finalSpecForComposition as any, "application", undefined, "default");
     
-    // FASE 10: Injeção de metadados de backend/db na spec final para visibilidade do auditor
     coreSpec = { 
-      ...cleanSpec, 
+      ...finalSpecForComposition, 
       ...composed,
       applicationBackend: backend,
       applicationDatabase: db,
-      intent: "application"
+      // Garantir que entidades persistam após composição
+      entities: appSpec.entities
     };
     
     push("system_spec", true, ["materialização pura (bypass SaaS)"]);

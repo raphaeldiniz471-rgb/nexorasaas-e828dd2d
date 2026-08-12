@@ -49,7 +49,7 @@ function extractAppName(prompt: string): string {
   return (m?.[1] || "Aplicativo").trim();
 }
 
-const STOP = new Set(["tarefa", "tarefas"]);
+const STOP = new Set(["aplicativo", "sistema"]);
 
 /** Deriva entidades reais do prompt (sem inflar com tabelas de SaaS). */
 function deriveEntities(prompt: string, multiTenant: boolean): ApplicationEntity[] {

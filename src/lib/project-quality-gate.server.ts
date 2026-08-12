@@ -338,7 +338,7 @@ export async function evaluateProjectQualityGate(
     const walkSync = (dir: string) => {
       if (!fs.existsSync(dir)) return;
       const files = fs.readdirSync(dir);
-      files.forEach(file => {
+      for (const file of files) {
         const filePath = path.join(dir, file);
         if (fs.statSync(filePath).isDirectory()) {
           if (!file.includes('node_modules') && !file.includes('.git') && !file.includes('.lovable')) walkSync(filePath);
@@ -351,7 +351,7 @@ export async function evaluateProjectQualityGate(
             if (fs.existsSync(jsxPath)) shadowArtifacts.push(jsxPath);
           }
         }
-      });
+      }
     };
     walkSync('src');
   } catch (e) {

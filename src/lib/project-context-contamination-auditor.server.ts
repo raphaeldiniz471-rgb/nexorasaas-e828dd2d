@@ -120,8 +120,8 @@ export function auditProjectContamination(
   // Classificação Final: Thresholds ajustados para produção. 
   // CONTAMINATED (Block) requer indícios estruturais fortes de SaaS comercial (Marketing/Landing).
   let level: ContaminationLevel = "SAFE";
-  if (score >= 400) level = "CONTAMINATED"; 
-  else if (score >= 100) level = "WARNING";
+  if (score >= 100) level = "CONTAMINATED"; 
+  else if (score >= 40) level = "WARNING";
 
   // Explicação detalhada
   const explanation = findings.length > 0 

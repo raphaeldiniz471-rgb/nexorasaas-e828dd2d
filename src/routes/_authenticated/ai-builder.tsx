@@ -1220,7 +1220,7 @@ export function BuilderPage() {
                 console.log("[ai-builder] Form submitted:", t);
                 await send(t);
               }}
-              className="relative mx-auto mb-4 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-white/10 bg-white/[0.04] p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)]"
+              className="relative mx-auto mb-4 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-white/10 bg-white/[0.04] p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)] z-10"
             >
               <textarea
                 ref={inputRef}

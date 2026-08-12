@@ -25,22 +25,32 @@ export type ApplicationDatabasePolicyResult = {
 
 export function ApplicationDatabasePolicy(spec: ApplicationSpecification): ApplicationDatabasePolicyResult {
   const multiTenant = spec.multiTenant;
-  const tables = spec.entities.map<ApplicationTablePlan>((e) => ({
-    table: e.name,
-    columns: [
-      { name: "id", type: "uuid pk" },
-      { name: "user_id", type: "uuid not null" },
-      ...(multiTenant ? [{ name: "tenant_id", type: "uuid not null" }] : []),
-      ...e.fields,
-      { name: "created_at", type: "timestamptz default now()" },
-    ],
-    rls: {
-      enabled: true,
-      mode: multiTenant ? "tenant_isolation" : "user_isolation",
-      using: multiTenant ? "tenant_id = current_tenant_id()" : "auth.uid() = user_id",
-    },
-    grants: ["GRANT SELECT, INSERT, UPDATE, DELETE ON public.%t TO authenticated", "GRANT ALL ON public.%t TO service_role"],
-  }));
+  const tables = spec.entities.map<ApplicationTablePlan>((e) => {
+    const isGlobal = e.ownership === "public";
+    const mode = multiTenant ? "tenant_isolation" : "user_isolation";
+    
+    return {
+      table: e.name,
+      columns: [
+        { name: "id", type: "uuid pk" },
+        ...(isGlobal ? [] : [
+          { name: "user_id", type: "uuid not null" },
+          ...(multiTenant ? [{ name: "tenant_id", type: "uuid not null" }] : [])
+        ]),
+        ...e.fields,
+        { name: "created_at", type: "timestamptz default now()" },
+      ],
+      rls: {
+        enabled: !isGlobal,
+        mode: isGlobal ? "public_read" : mode,
+        using: isGlobal ? "true" : (multiTenant ? "tenant_id = current_tenant_id()" : "auth.uid() = user_id"),
+      },
+      grants: [
+        `GRANT SELECT${isGlobal ? "" : ", INSERT, UPDATE, DELETE"} ON public.%t TO ${isGlobal ? "anon, authenticated" : "authenticated"}`,
+        "GRANT ALL ON public.%t TO service_role"
+      ],
+    };
+  });
 
   return {
     tables,

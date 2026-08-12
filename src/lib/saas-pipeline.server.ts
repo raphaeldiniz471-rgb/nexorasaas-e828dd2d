@@ -174,7 +174,19 @@ export type NicheKnowledge = {
   pack: any;
 };
 
-async function nicheKnowledgeAgent(prompt: string): Promise<NicheKnowledge> {
+async function nicheKnowledgeAgent(prompt: string, intent?: ProjectIntent): Promise<NicheKnowledge> {
+  // APPLICATION não consome blueprints de nicho SaaS para evitar contaminação.
+  if (intent === "application") {
+    return {
+      niche: "application",
+      nicheSource: "intent_lock",
+      nicheSector: "technical",
+      suggestedModules: [],
+      suggestedEntities: [],
+      suggestedKpis: [],
+      pack: { key: "application", label: "Pure Application", modules: [], entities: [], kpis: [] },
+    };
+  }
   // Niche Intelligence é a autoridade de resolução: biblioteca curada →
   // setor semântico → pack sintetizado. Nunca há estado "no-match".
   const resolution = (await withCache(`niche:${prompt.slice(0, 50)}`, () => resolveNiche(prompt), undefined, true)) as NicheResolution;
@@ -1041,7 +1053,8 @@ export async function runSaasPipeline(
   // lógica operacional real (entidades, estados, regras, workflows, permissões)
   // ANTES do Database Manifest.
   let businessRuntimeManifest: BusinessRuntimeManifest | null = null;
-  if (md) {
+  const intent = (specIn as { projectIntent?: string }).projectIntent;
+  if (md && intent !== "application") {
     const productBlueprintForRuntime =
       ((specIn as { productBlueprint?: unknown }).productBlueprint as ProductBlueprintManifest | null) ??
       runProductReasoning(md);

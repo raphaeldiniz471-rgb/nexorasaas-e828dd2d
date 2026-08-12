@@ -142,7 +142,6 @@ export async function runApplicationPipeline(
   const ok = errors.length === 0;
 
   const reports: SaasAgentReport[] = [
-    ...coreReports,
     ...stages.map((s) => ({ agent: "orchestrator" as const, ok: s.ok, notes: [`${s.stage}: ${s.notes.join(" | ")}`] })),
   ];
 

@@ -58,11 +58,8 @@ export async function runBatch(size: number) {
   }
 }
 
-// Executar o primeiro lote de 10 para validação antes dos 1000 totais
-async function main() {
-  console.log("=== NEXORA STRESS TEST 360° ENGINE START ===");
-  await runBatch(10);
-  console.log("=== BATCH COMPLETED. CHECK nexora_job_queue FOR RESULTS ===");
+// Prevenir execução automática via import
+// O main deve ser disparado via dashboard para rodar no contexto do worker
+if (process.env.NODE_ENV === "test") {
+  console.log("=== NEXORA STRESS TEST 360° ENGINE START (MOCK/TEST) ===");
 }
-
-main();

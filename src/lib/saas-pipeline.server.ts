@@ -415,9 +415,9 @@ export async function runSaasPipeline(
   prompt: string,
   initialSpec: unknown,
 ): Promise<SaasPipelineOutcome> {
-  const specIn = (initialSpec ?? {}) as Record<string, unknown>;
+  let specIn = (initialSpec ?? {}) as Record<string, unknown>;
   const requestId = (specIn.requestId as string) || `req_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-  const persistentIntent = (specIn.projectIntent as ProjectIntent) || classifyProjectIntent(prompt) || "saas";
+  const persistentIntent = (specIn.projectIntent as ProjectIntent) || (specIn.intention as any)?.intent || classifyProjectIntent(prompt, specIn) || "saas";
   
   if (persistentIntent === "application") {
     const contamination = auditProjectContamination("application", specIn);
@@ -432,7 +432,6 @@ export async function runSaasPipeline(
 
   const reports: SaasAgentReport[] = [];
   reports.push({ agent: "orchestrator", ok: true, notes: ["prompt recebido"] });
-  const persistentIntent = (specIn.projectIntent as ProjectIntent) || (specIn.intention as any)?.intent || classifyProjectIntent(prompt, specIn) || "saas";
   reports.push({ agent: "classifier", ok: true, notes: [`intent=${persistentIntent}`] });
   specIn.projectIntent = persistentIntent;
 
@@ -450,7 +449,7 @@ export async function runSaasPipeline(
 
   // OTIMIZAÇÃO P0 — CONTEXTO IMUTÁVEL COMPARTILHADO
   const md = extractMasterDocument(specIn);
-  const nicheResolution = md ? null : await nicheKnowledgeAgent(prompt);
+  const nicheResolution = md ? null : await nicheKnowledgeAgent(prompt, persistentIntent);
   const nichePack = nicheResolution?.pack ?? (md ? null : null);
   
   const pipelineContext = {

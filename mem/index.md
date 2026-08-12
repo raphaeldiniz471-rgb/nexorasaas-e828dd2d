@@ -1,58 +1,28 @@
 # Project Memory
 
 ## Core
-Nexora = infra 100% própria. PROIBIDO usar Lovable AI Gateway, LOVABLE_API_KEY, AI Actions, agentes Lovable, ou qualquer recurso que consuma créditos Lovable em runtime. Toda IA deve passar por providers externos (OpenAI/Anthropic/etc.) com chaves da Nexora. PROIBIDO qualquer modelo Google/Gemini.
-Lovable é apenas ferramenta de dev — código deve rodar sem ele em produção.
-Idioma: português. Edições mínimas, sem reconstruções.
-Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em PT-BR; nomes internos (entity/field/state/slug/role) em snake_case inglês.
+Soberania Técnica: Geração 100% nativa (Sem Mocks).
+Data-driven SaaS: Supabase=cérebro, Nexora Product OS=Orquestrador Central.
+Time Awareness Layer: Tempo e ciclos determinísticos pelo backend.
+Nível 5: Autonomous AI-Native Product Operating System (Grand Master Audit VERIFIED).
+Project Type Intent: WEBSITE, SAAS ou APPLICATION. APPLICATION bypassa entrevista.
+Shadow Module Protection: Bloqueio de entrega se houver conflito TS/JS (Shadowing).
+Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
-- [Zero-Lovable](mem://constraints/zero-lovable) — proibições de uso da infra Lovable
-- [DATA-FIRST Orchestrator](mem://features/data-first-orchestrator) — pipeline system-builder (entities/states/flows/records), tabelas system_*, server fns e RenderEngine
-- [Learning engine](mem://features/system-learning) — tabela system_learning_patterns + RPC record_learning_pattern; helpers em src/lib/system-learning.server.ts injetados nos prompts do blueprint e do spec; sucesso reforça, revalidação penaliza.
-- [SaaS Builder Brain](mem://features/saas-brain-directive) — diretriz funcional (identidade/dashboard/abas/features/entidades) + blueprints por nicho em src/lib/saas-brain-directive.ts, injetada no saas-pipeline
-- [SaaS Originality](mem://constraints/saas-originality) — proibido reutilizar layout/dashboard/identidade entre projetos do mesmo nicho; variar via mulberry32
-- [User Prompt Priority](mem://constraints/user-prompt-priority) — prompt do usuário é a maior prioridade; nicho/boas práticas/padrões Nexora ficam abaixo
-- [Niche Image Selection](mem://constraints/niche-image-selection) — proibido usar imagens genéricas; toda imagem deve refletir o nicho real e passar por validação de 4 perguntas
-- [SaaS Engineering Completeness](mem://constraints/saas-engineering-completeness) — todo SaaS = produto de produção completo, sem TODOs/stubs; stack, arquitetura, segurança e integrações obrigatórias
-- [Dashboard Reference Standard](mem://features/dashboard-reference-standard) — padrão oficial permanente de dashboards (arquitetura, KPIs, gráficos, owner+user, desktop≠mobile, 11 critérios de validação); refs em src/assets/dashboard-references/
-- [Sales Page Identity](mem://features/sales-page-identity) — cada landing SaaS tem identidade exclusiva (branding+arquitetura+copy+imagem+design únicos), pool de arquiteturas variáveis e validação anti-similaridade
-- [SaaS Discovery Required](mem://constraints/saas-discovery-required) — SaaS só é gerado após Discovery Wizard visual (12 etapas + resumo) em saas-discovery-wizard.tsx; regra discovery_first em SAAS_BRAIN_RULES
-- [User Answers = Source of Truth](mem://constraints/user-answers-source-of-truth) — respostas do wizard são contrato oficial; landing/dashboards/perfis/integrações/auth/design seguem estritamente as escolhas; auditoria final obrigatória (regra user_answers_source_of_truth)
-- [Visual Reference Bank](mem://features/visual-reference-bank) — memória visual permanente (nexora_visual_references + bucket nexora-visual-refs) com análise por IA, quality gate, diversidade, expansão automática (runLibraryTick / hook /api/public/hooks/visual-reference-tick) e briefing injetado no saas-pipeline; regra visual_reference_bank em SAAS_BRAIN_RULES — inspiração apenas, nunca cópia, wizard sempre vence
-- [SaaS Copywriting Engine](mem://features/saas-copywriting-engine) — src/lib/saas-landing-copywriter.server.ts: parseia briefing do Wizard, escolhe uma de 10+ arquiteturas por seed, gera headline/sub/CTAs/bullets exclusivos por tom, valida similaridade Jaccard e reconstrói; regra copywriter_intelligence em SAAS_BRAIN_RULES; plugado no saas-pipeline após frontendAgent
-- [Dashboard Intelligence](mem://features/dashboard-intelligence) — dashboard é derivado 100% do Wizard: menu/KPIs/gráficos/tabelas apenas para módulos escolhidos, arquiteturas variáveis por seed, validação de completude + similaridade; regra dashboard_intelligence em SAAS_BRAIN_RULES
-- [Copy Fidelity](mem://constraints/copy-fidelity) — copy da landing 100% derivada do briefing; auditCopyFidelity em saas-landing-copywriter.server.ts limpa genéricos e termos de outros nichos; regra copy_fidelity em SAAS_BRAIN_RULES
-- [Master Compliance Audit](mem://constraints/master-compliance-audit) — briefing = contrato; runMasterComplianceAudit em src/lib/master-compliance-audit.server.ts audita+auto-corrige spec (nicho/menus/tabelas/widgets/landing) no saas-pipeline; regra master_compliance em SAAS_BRAIN_RULES
-- [No Fixed Templates (Etapa 3)](mem://constraints/no-fixed-templates) — arquitetura 100% do MD via Project Architect Brain (src/lib/project-architect-brain.server.ts); templates viraram inspiração; runOriginalityAudit compara com projetos do mesmo nicho; auditoria final via src/lib/dynamic-architecture-audit.ts (8 perguntas); regra no_fixed_templates em SAAS_BRAIN_RULES
-- [Autonomous Builder](mem://features/nexora-autonomous-builder) — Orchestrator Brain (Etapa 11) coordena todos os cérebros em src/lib/nexora-orchestrator.server.ts; Master Compliance final com 9 checks bloqueantes; runNexoraAutonomousBuilder é a única porta de entrega
-- [Executable Rules Single Source](mem://features/executable-rules-single-source) — ExecutableRule[] é fonte oficial de comportamento; BusinessManifest só documento (spec.businessRulesRaw); projeção substitui spec.businessRules; EXECUTABLE_RULE_SINGLE_SOURCE_GATE bloqueia bypass
-- [Frontend Single Source (Bloco 2)](mem://features/frontend-single-source) — FrontendManifest é a única fonte oficial de páginas/menus/widgets; UI Composer materializa (spec.frontendSource='manifest'), Renderer interpreta; FRONTEND_SINGLE_SOURCE_GATE em src/lib/frontend-single-source-gate.server.ts + audit em src/lib/frontend-source-audit.server.ts; trace por página/nav/widget (FrontendTrace)
-- [Database Single Source (Bloco 3)](mem://features/database-single-source) — DatabaseManifest é projeção exclusiva das ExecutableRule[]; spec.database.builtFrom='executable_rules', spec.databaseSource='executable_rules', trace por tabela (DbTrace) com executionId/sourceExecutableRule; DATABASE_SINGLE_SOURCE_GATE em src/lib/database-single-source-gate.server.ts bloqueia bypass; compliance database_single_source no orchestrator
-- [Business Runtime Authority (Bloco 4)](mem://features/business-runtime-authority) — Business Runtime Engine (src/lib/business-runtime-engine.server.ts) é a única superfície que decide comportamento; gate estrutural src/lib/business-runtime-authority-gate.server.ts varre src/**/*.{ts,tsx} e bloqueia RAW_BUSINESS_MANIFEST_USAGE, DIRECT_STATE_MUTATION, DIRECT_EVENT_EMISSION, AUTOMATION/PERMISSION/VALIDATION_OUTSIDE_RUNTIME, RUNTIME_BYPASS_DETECTED; integrado ao saas-pipeline, orchestrator (check business_runtime_authority) e living-project
-- [Business Runtime Factory (Bloco 6)](mem://features/business-runtime-factory) — loadBusinessRuntime({projectId,supabase}) é a única superfície para consumidores CRUD; carrega ExecutableRule[] reais do spec com cache por assinatura; BUSINESS_RUNTIME_FACTORY_GATE bloqueia DIRECT_RUNTIME_CONSTRUCTION, EMPTY_RUNTIME_INSTANTIATION, CONSUMER_MISSING_FACTORY; integrado ao pipeline e orchestrator (check business_runtime_factory)
-- [Business Runtime Consumers (B4)](mem://features/business-runtime-consumers-b4) — todo consumidor do SaaS obrigatoriamente via loadBusinessRuntime → RuntimeDecision → Adapter; gate estrutural src/lib/business-runtime-consumer-audit.server.ts bloqueia CONSUMER_WITHOUT_RUNTIME, SERVER_FUNCTION_WITHOUT_RUNTIME, DIRECT_DATABASE_BEHAVIOR, DIRECT_RUNTIME_IMPORT, DIRECT_ADAPTER_INVOCATION, DIRECT_RULE_EXECUTION; check business_runtime_consumers em saas-pipeline + orchestrator
-- [Runtime Trace Authority (B5)](mem://features/business-runtime-trace-b5) — RuntimeDecision transporta runtimeId+timestamp+trace+emittedEvents+automationRuns+sideEffects(sideEffectId,adapter,persisted)+stateChanges; adapter persiste payload __runtime completo em saas_events; gate src/lib/business-runtime-trace-gate.server.ts bloqueia ADAPTER_TRACE_INCOMPLETE, RUNTIME_DECISION_TRACE_MISSING, RUNTIME_TRACE_TYPE_INCOMPLETE, SAAS_EVENTS_INSERT_WITHOUT_TRACE, HARDCODED_EMPTY_TRACE; check business_runtime_trace em pipeline+orchestrator
-- [API Route Runtime Authority (B6.4)](mem://features/api-route-runtime-authority-b6-4) — API routes/webhooks/workers não podem mutar saas_* fora do Runtime; gate varre src/routes/api/** + workers com allowlist de plataforma explícita; codes API_ROUTE_SAAS_MUTATION_WITHOUT_RUNTIME, API_ROUTE_MISSING_EXECUTE_RUNTIME_DECISION, WEBHOOK_DECIDES_SAAS_BEHAVIOR, WORKER_JOB_MUTATION_WITHOUT_RUNTIME; check api_route_runtime_authority em pipeline+orchestrator
-- [Runtime Cache Consistency (B7.2)](mem://features/runtime-cache-consistency-b7-2) — Factory valida cacheVersion+specSignature+defsSignature antes de servir; registry em src/lib/business-runtime-cache-version.server.ts; invalidateBusinessRuntimeCache bumpa versão; gate src/lib/runtime-cache-consistency-gate.server.ts (CACHE_WITHOUT_VERSION_CHECK, CACHE_WITHOUT_SIGNATURE_VALIDATION, CACHE_INVALIDATION_PATH_MISSING, TTL_USED_AS_AUTHORITY); TTL só GC; check runtime_cache_consistency em pipeline+orchestrator
-- [Multi-Tenant Authority (C1)](mem://features/multi-tenant-authority-c1) — tabelas organizations + organization_members no schema Nexora; database-engine injeta tenant_id + policies + índice por tenant em toda tabela de domínio gerada; RuntimeContext exige projectId/tenantId/userId (assertRuntimeTenantContext); loadTenantContext em src/lib/tenant-context.server.ts; gate src/lib/tenant-isolation-gate.server.ts audita DatabaseManifest/FrontendManifest (TABLE_WITHOUT_TENANT_ID/RLS/POLICY/INDEX, FRONTEND_WITHOUT_TENANT_CONTEXT); check tenant_isolation em pipeline+orchestrator
+- [Shadow Module Protection](mem://constraints/shadow-module-protection) — Bloqueio de artefatos .js obsoletos no src/
+- [Project Type Classification](mem://features/project-intent-classification) — Separação formal entre Website, SaaS e Application.
+- [Application Frontend Reference](mem://knowledge/application-frontend-reference) — Referência visual/conceitual exclusiva para Application Engine.
 
-- [Tenant Isolation Real (C1.2)](mem://features/real-data-tenant-isolation-c1-2) — tenant_id/organization_id nas tabelas físicas, RLS por organização, tenant no runtime
-- [SaaS User Identity (C1.3)](mem://features/saas-user-identity-isolation-c1-3) — saas_users isolados do usuário Nexora, ator obrigatório no Runtime, gate saas_user_identity
-- [SaaS Production Operations (C2)](mem://features/saas-production-operations-c2) — observabilidade/erros por tenant, health check, releases+rollback (saas_deployments), executionMetrics no runtime, gate saas_production_readiness, painel /operacoes
-- [UI Composer por intenção](mem://features/ui-composer-intent-driven) — landing/auth/CRUD/microcopy do Documento Mestre com why+evidence, sem pools/RNG de conteúdo
-- [Product Reasoning Engine](mem://features/product-reasoning-engine) — MD → raciocínio de produto → SaaS Blueprint Manifest → UI Composer; auditoria bloqueante
+- [Application Pipeline Verified](mem://features/application-pipeline-verified) — Lock de intenção e bypass de entrevista para aplicativos.
+- [Application Engine Validation](mem://features/application-engine-validation-protocol) — Protocolo de auditoria pós-correção (Fase 10).
+- [Stress Test Results](mem://features/stress-test-360-results.md) — Resultados do Stress Test 360 de 1.000 projetos.
+- [Grand Master Audit Verdict](mem://features/grand-master-audit-verdict) — Final competitive audit vs Lovable (Level 5 verified).
+- [Product OS](mem://features/product-os-phase-8) — Orquestração integrada N5, Governança, Qualidade e Segurança.
+- [Phase 3 Validation](mem://features/nexora-phase-3-validation) — Stress test de 1.000 APPLICATIONS e protocolo Root-Cause.
 
-- [Business Runtime Intelligence Engine](mem://features/business-runtime-intelligence-engine) — agente bloqueante business_runtime entre Product Reasoning e Database Engine; BusinessRuntimeManifest (entidades/estados/regras/workflows/automações/permissões/validações) com why+evidence; auditBusinessRuntime bloqueia BUSINESS_RUNTIME_INVALID
-- [Database Intelligence Engine 2.0](mem://features/database-intelligence-engine) — agente bloqueante database_intelligence após business_runtime; Schema Reasoning Layer + SchemaManifest (tabelas/colunas/relacionamentos/constraints/índices/triggers/policies/migrações) com why+evidence; auditDatabaseSchema bloqueia DATABASE_SCHEMA_INVALID
-- [SaaS Simulation + Autonomous QA](mem://features/saas-simulation-engine) — simulação de personas/jornadas/regras/banco/frontend e bloqueio SAAS_SIMULATION_FAILED antes de publicar
-- [SaaS Evolution + Feedback Intelligence](mem://features/saas-evolution-engine) — pós-publicação: sinais reais, SaaS Health Manifest, Evolution Agent e auditoria de evolução controlada (sem dados fictícios)
-- [Universal SaaS Auditor](mem://features/universal-saas-auditor) — auditoria extrema multi-cliente: personalização, anti-template, páginas dinâmicas, UX, banco, segurança e UNIVERSAL SAAS QUALITY REPORT
-- [Page Origin Authority](mem://constraints/page-origin-authority) — nenhuma página fora da cadeia oficial; meta.origin/trace/why/evidence obrigatórios
-- [Role Module Authority](mem://features/role-module-authority) — permissões por perfil derivadas do MD, isolamento de experiências, auditoria de diferenças
-- [Role Experience por Verbos](mem://features/role-experience-verbs) — matriz de verbos, quick actions por categoria, cards/KPIs/widgets/home por perfil
-- [Auditoria Criativa](mem://features/creative-layer-audit) — suíte .audit-creative/ fases 1-5 (autoridade, diversidade, premium, drift, AI look) e falhas conhecidas
-- [Creative Design Bridge](mem://features/creative-design-bridge) — blueprint.design derivado do Creative Blueprint, catálogo criativo oficial (cores/fontes só em design-architecture-engine), anti-colisão determinística e master compliance fail-closed
-- [Soberania do Prompt](mem://constraints/prompt-sovereignty) — prompt integral obrigatório em MasterDocument.meta.sourcePrompt
-- [Autonomous Application Engine](mem://features/autonomous-application-engine) — Pipeline APPLICATION independente: ProjectTypeRouter, application spec/UI/backend/DB policy, quality gate NOT_APPLICABLE, build e delivery
-- [Completeness Semantic Integrity](mem://features/completeness-semantic-integrity) — auditCompleteness semântico: CRUD/auth/dashboard só quando aplicável ao tipo de produto e à semântica da entidade; root cause vs erros derivados
+- [Security & Trust Architecture](mem://features/security-trust-architecture.md) — Zero-Trust, Tenant Isolation, Capability Tokens.
+- [Time Awareness Layer](mem://features/time-awareness-layer) — Consciência temporal, ciclos mensais e reset engine.
+- [Soberania Técnica](mem://constraints/soberania-tecnica) — IA externa expurgada.
+- [Arquitetura Nexora](mem://architecture/nexora-overview) — 4 pilares, fluxos de criação/edição/publicação.
+- [SaaS 3 Camadas](mem://architecture/saas-three-layers) — Marketing+Auth+Product obrigatórios.

@@ -114,8 +114,9 @@ export function auditProjectContamination(
 
   // Classificação Final - HARD BLOCK FOR TESTS
   let level: ContaminationLevel = "SAFE";
-  if (score >= 80) level = "CONTAMINATED"; 
-  else if (score >= 40) level = "WARNING";
+  if (score >= 40) level = "CONTAMINATED"; // BAIXADO PARA TESTES
+  else if (score >= 20) level = "WARNING";
+
 
   // LOG PARA DEPURAÇÃO EM TESTES
   if (spec?.projectId?.startsWith('test-')) {

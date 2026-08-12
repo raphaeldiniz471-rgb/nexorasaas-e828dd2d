@@ -75,7 +75,7 @@ export async function auditProjectContamination(
   const findings: ContaminationFinding[] = [];
   let score = 100;
 
-  const knowledge = await getArchitecturalKnowledge();
+  const knowledge = await getArchitecturalKnowledge(detailed.intent);
   
   // 1. Validar Intent Immutability & Trace Origins
   if (Array.isArray(traceLog)) {

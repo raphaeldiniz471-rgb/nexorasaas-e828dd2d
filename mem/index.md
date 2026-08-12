@@ -11,6 +11,7 @@ Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
 - [Shadow Module Protection](mem://constraints/shadow-module-protection) — Bloqueio de artefatos .js obsoletos no src/
+- [Application Knowledge Core](mem://knowledge/application-knowledge-core) — Princípios, arquitetura e regras de decisão para APPLICATIONS.
 - [Project Type Classification](mem://features/project-intent-classification) — Separação formal entre Website, SaaS e Application.
 - [Application Frontend Reference](mem://knowledge/application-frontend-reference) — Referência visual/conceitual exclusiva para Application Engine.
 

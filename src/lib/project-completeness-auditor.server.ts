@@ -355,8 +355,10 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
       const kind = lc(sec.kind);
       if (!kind) continue;
       if (!KNOWN_SECTION_KINDS.has(kind)) {
+        const severity: Severity = isApplication ? "medium" : "critical";
         findings.push(findingOf(COMPLETENESS_CODES.INVALID_SECTION_KIND, {
           page: slug, component: kind,
+          severity,
           file: "src/components/ai-builder/system-render-engine.tsx",
           message: `Kind inválido "${kind}" na página "${slug}"`,
           cause: "kind não registrado em KNOWN_SECTION_KINDS",

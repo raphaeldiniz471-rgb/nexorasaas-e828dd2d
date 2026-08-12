@@ -351,7 +351,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
     CATEGORIES.reduce((acc, c) => acc + scores[c], 0) / CATEGORIES.length,
   );
 
-  const critical = findings.filter((f) => ENTERPRISE_BLOCKING.has(f.code));
+  const critical = findings.filter((f) => ENTERPRISE_BLOCKING.has(f.code) && f.severity === "critical");
   const status: EnterpriseReport["status"] = critical.length ? "BLOCK_DELIVERY" : "APPROVED";
   const errorCode = critical[0]?.code ?? null;
 

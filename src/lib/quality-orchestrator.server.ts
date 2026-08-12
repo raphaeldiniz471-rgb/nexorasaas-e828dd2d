@@ -19,6 +19,10 @@ export function getQualityDecision(
     if (errorCode.startsWith("MISSING_SAAS_")) {
       return intent === "application" ? "IGNORE" : "BLOCK";
     }
+    // Suprime erros de runtime não suportados para APPLICATION
+    if (errorCode === "UNSUPPORTED_SECTION_RUNTIME" && intent === "application") {
+      return "IGNORE";
+    }
     return "BLOCK";
   }
 

@@ -18,7 +18,7 @@ function StressTestDashboard() {
   const startTest = async () => {
     setLoading(true);
     try {
-      const res = await executeStressTestCommand();
+      const res = await executeStressTestCommand({ data: { batchSize: 10 } });
       setResults(res.results);
       toast.success("Stress Test 360° iniciado e lote inicial concluído.");
     } catch (err) {

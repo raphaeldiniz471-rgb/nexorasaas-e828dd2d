@@ -277,12 +277,19 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
     if (needsCrud) {
       const hasCrudPage = pages.some((p) => {
         const slug = lc(p.slug);
-        if (slug.includes(name) || lc(p.entity) === name || lc(p.title).includes(name)) {
+        const pEntity = lc(p.entity);
+        const pTitle = lc(p.title);
+        const pSlug = lc(p.slug);
+        
+        // Match exato por entidade ou menção no título/slug
+        if (pSlug.includes(name) || pEntity === name || pTitle.includes(name)) {
           const sections = asArr(p.sections);
           return sections.some((sec) => {
             const k = lc(sec.kind);
-            // Aceita table, form, kanban ou settings-form como implementação de CRUD
-            return TABLE_KIND_RE.test(k) || k === "form" || k === "cards" || k === "kanban" || k === "settings-form";
+            const sEntity = lc(sec.props?.entity || sec.entity);
+            // Aceita se o componente for do tipo CRUD ou se estiver explicitamente ligado à entidade
+            const isCrudKind = TABLE_KIND_RE.test(k) || k === "form" || k === "cards" || k === "kanban" || k === "settings-form";
+            return isCrudKind && (sEntity === name || !sEntity || pEntity === name);
           });
         }
         return false;

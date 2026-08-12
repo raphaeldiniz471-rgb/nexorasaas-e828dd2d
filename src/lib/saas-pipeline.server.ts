@@ -8,6 +8,11 @@ import { withCache } from "./perf-cache.server";
 import { startTrace, recordStep, endTrace, parallelizeIfIndependent } from "./performance-intelligence.server";
 import { enforceAuthority } from "./neural-governance.server";
 import { classifyProjectIntent, type ProjectIntent } from "./project-intent-classifier";
+import { selectBrains } from "./brain-selection.server";
+import {
+  startCreationTrace, recordSkippedStage, endCreationTrace,
+  renderCreationPerformanceTrace, creationTraceSummary,
+} from "./creation-performance-trace.server";
 import { resolveNiche, type NicheResolution } from "./niche-intelligence.server";
 import { deriveBaselineRoles } from "./role-baseline-derivation";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -407,6 +412,18 @@ export async function runSaasPipeline(
   const persistentIntent = (specIn.projectIntent as ProjectIntent) || (specIn.intention as any)?.intent || classifyProjectIntent(prompt, specIn) || "saas";
   reports.push({ agent: "classifier", ok: true, notes: [`intent=${persistentIntent}`] });
   specIn.projectIntent = persistentIntent;
+
+  // IMPACT-DRIVEN BRAIN SELECTION + CREATION PERFORMANCE TRACE.
+  startCreationTrace(requestId, persistentIntent);
+  const brainPlan = selectBrains(persistentIntent, specIn);
+  for (const b of brainPlan.skipped) recordSkippedStage(requestId, b, brainPlan.reasons[b] ?? "sem impacto");
+  (specIn as { brainSelection?: unknown }).brainSelection = {
+    executed: brainPlan.executed, skipped: brainPlan.skipped, reasons: brainPlan.reasons,
+  };
+  reports.push({
+    agent: "orchestrator", ok: true,
+    notes: [`brains_executados=${brainPlan.executed.length}`, `brains_pulados=${brainPlan.skipped.join(",") || "—"}`],
+  });
 
   // OTIMIZAÇÃO P0 — CONTEXTO IMUTÁVEL COMPARTILHADO
   const md = extractMasterDocument(specIn);
@@ -1372,6 +1389,7 @@ export async function runSaasPipeline(
   let visualReferences: unknown[] = [];
   let referenceBriefing = "";
   try {
+    if (!brainPlan.shouldRun("visual_reference_bank")) throw new Error("BRAIN_SKIPPED");
     const mod = await import("./visual-reference-bank.server");
     const [dash, landing] = await Promise.all([
       mod.findReferences({ niche: mdNiche || knowledge.niche || null, category: "dashboard", limit: 4 }),
@@ -1474,7 +1492,7 @@ export async function runSaasPipeline(
   // criativa (nenhum artefato anterior é reconstruído).
   // Sem Documento Mestre não há substância criativa: a cadeia legada segue
   // (e é bloqueada pelos gates seguintes) — o Creative Brain não inventa.
-  if (md) {
+  if (md && brainPlan.shouldRun("creative_brain")) {
     const { runCreativeBrain, CreativeBrainBlockedError } = await import("./creative-brain.server");
     const { auditCreativeBlueprint } = await import("./creative-audit.server");
     const { loadCreativeMemory, recordCreativeMemory } = await import("./creative-memory.server");
@@ -1633,6 +1651,7 @@ export async function runSaasPipeline(
 
   // Copywriter Inteligente da Landing — reescreve copy usando o briefing do Wizard.
   try {
+    if (!brainPlan.shouldRun("landing_copywriter")) throw new Error("BRAIN_SKIPPED");
     const { rewriteLandingWithCopywriter } = await import("./saas-landing-copywriter.server");
     const cw = rewriteLandingWithCopywriter(spec, prompt, saasNiche?.slug ?? knowledge.niche ?? null);
     if (cw.rewritten) {
@@ -1970,6 +1989,7 @@ Signature: ${qualityManifest.signature}`;
   // SAAS_PRESENTATION_PAGE_QUALITY — auditoria informativa da landing.
   // NÃO bloqueia entrega; apenas anexa relatório para observabilidade.
   try {
+    if (!brainPlan.shouldRun("saas_presentation_audit")) throw new Error("BRAIN_SKIPPED");
     const bp2 = (spec as { blueprint?: { pages?: Array<{ slug?: string; sections?: unknown[] }> } }).blueprint;
     const landing = bp2?.pages?.find((p) => (p.slug ?? "") === "" || p.slug === "home");
     const sections = (landing?.sections ?? []) as Array<{ kind: string; title?: string; props?: Record<string, unknown> }>;
@@ -2011,7 +2031,7 @@ Signature: ${qualityManifest.signature}`;
 
   // Auditoria de Originalidade — compara com projetos anteriores do mesmo nicho.
   const arch = (specIn as any).architecture || architecture;
-  if (arch && arch.niche) {
+  if (arch && arch.niche && brainPlan.shouldRun("originality_audit")) {
     try {
       const originality = await runOriginalityAudit({
         admin: null, // saas-pipeline não recebe admin client; auditoria roda sem par externo (retorna ran=false)
@@ -2036,6 +2056,9 @@ Signature: ${qualityManifest.signature}`;
   }
 
   await endTrace(requestId);
+  endCreationTrace(requestId);
+  (spec as { creationTrace?: unknown }).creationTrace = creationTraceSummary(requestId);
+  if (process.env["NEXORA_TRACE_LOG"] === "1") console.log(renderCreationPerformanceTrace(requestId));
   return pipelineResult;
 }
 

@@ -176,7 +176,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   
   const isolationOk = userOwned.length === 0 || userOwned.every((e) => {
     // Para APPLICATION, verificamos se a entidade tem flags de isolamento se o campo não estiver explícito
-    if (specObj.intent === "application" && (e.rls || e.rlsEnabled || e.isolated)) return true;
+    if (lc(specObj.intent || specObj.projectIntent) === "application" && (e.rls || e.rlsEnabled || e.isolated)) return true;
     const cols = asArr(e.fields || e.columns);
     return cols.some((f) => tenantFields.test(lc(f.name || f)));
   });

@@ -57,8 +57,12 @@ export function auditSaaSLayers(
   // para evitar duplicação de lógica, embora o orchestrator já vá tratar o errorCode.
   // No entanto, para ser explícito:
   const isApp = projectIntent === "application";
+  const cat = bp.categoria || "saas";
   
-  if (bp.categoria !== "saas" && !isApp) return { ok: true, errors: [], checks: [] };
+  if (cat !== "saas" && !isApp) return { ok: true, errors: [], checks: [] };
+
+  console.log(`[layers-auditor] cat=${cat} intent=${projectIntent} layers=[${bp.layers.join(",")}]`);
+
 
   // Log de auditoria para trace de decisão
   console.log(`[layers-auditor] category=${bp.categoria} intent=${projectIntent} isApp=${isApp}`);

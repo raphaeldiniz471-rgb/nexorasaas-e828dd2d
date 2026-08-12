@@ -137,6 +137,7 @@ export async function runApplicationPipeline(
   const quality = runApplicationQualityGate({ spec: appSpec, db, ui, backend });
   
   // FASE 10 — Purity enforcement no Quality Gate real
+  const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
   const contaminationCheck = auditProjectContamination("application", specIn);
   if (contaminationCheck.level === "CONTAMINATED") {
     quality.ok = false;
@@ -153,7 +154,7 @@ export async function runApplicationPipeline(
 
   // 6. BACKGROUND DEEP AUDIT
   const projectId = (specIn["projectId"] as string) ?? "unknown";
-  if (projectId !== "unknown" && projectId !== "test") {
+  if (projectId !== "unknown" && projectId !== "test" && projectId !== "test-lock" && projectId !== "test-contamination" && projectId !== "test-valid") {
     void enqueueJob({
       tenantId: "system",
       projectId,

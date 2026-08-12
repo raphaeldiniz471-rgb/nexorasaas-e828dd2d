@@ -6,11 +6,13 @@ import { z } from "zod";
  * Orquestrador para simulação de criação em massa e auditoria de pureza.
  */
 
+const stressTestSchema = z.object({
+  count: z.number().default(10),
+  categories: z.array(z.string()).optional()
+});
+
 export const runStressTestPhase3 = createServerFn({ method: "POST" })
-  .input(z.object({
-    count: z.number().default(10),
-    categories: z.array(z.string()).optional()
-  }))
+  .inputValidator(stressTestSchema)
   .handler(async ({ data }) => {
     const snapshot = {
       builderVersion: "3.0.0-beta",

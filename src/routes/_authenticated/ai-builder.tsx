@@ -640,14 +640,19 @@ export function BuilderPage() {
   const send = async (text: string) => {
     const t = text.trim();
     if (!t || sending) return;
+    console.log("[ai-builder] send called with:", t);
     // Primeira geração do projeto (sem versões ainda) → abre o briefing.
     const versionsCount = detail.data?.versions?.length ?? 0;
     const projectAlreadyHasSystem = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
     const isFirstGeneration = !activeId || (!projectAlreadyHasSystem && versionsCount === 0);
     
+    console.log("[ai-builder] isFirstGeneration:", isFirstGeneration, "activeId:", activeId, "versionsCount:", versionsCount);
+
     if (isFirstGeneration) {
       // APPLICATION KEYWORD GATE — decisão oficial ANTES de qualquer fluxo SaaS.
-      if (detectExplicitApplicationIntent(t)) {
+      const isExplicitApp = detectExplicitApplicationIntent(t);
+      console.log("[ai-builder] detectExplicitApplicationIntent:", isExplicitApp);
+      if (isExplicitApp) {
         setWizardOpen(false);
         setWizardPrompt("");
         await runSend(t, "application", true);

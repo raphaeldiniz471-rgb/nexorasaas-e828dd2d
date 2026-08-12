@@ -79,7 +79,7 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
   const notifications = /notifica|lembrete|alerta/.test(p);
   const analytics = /relatorio|analytics|estatistica|grafico/.test(p);
 
-  const screens = ["dashboard", ...entities.map((e) => `${e.name}-list`), ...entities.map((e) => `${e.name}-form`), "perfil"];
+  const screens = ["dashboard", ...entities.map((e) => `${e.name}-list`), ...entities.map((e) => `${e.name}-form`), "perfil", "login", "signup", "recover-password"];
   if (analytics) screens.push("relatorios");
 
   return {

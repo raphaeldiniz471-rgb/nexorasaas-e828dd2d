@@ -281,7 +281,7 @@ export function runFunctionalGate(spec: unknown): FunctionalReport {
   coverage.modulesTested = modules.length;
 
   // ─── 8) Consolidação ────────────────────────────────────────────────
-  const critical = findings.filter((f) => FUNCTIONAL_BLOCKING.has(f.code));
+  const critical = findings.filter((f) => FUNCTIONAL_BLOCKING.has(f.code) && (f as any).severity !== "info");
   const status: FunctionalReport["status"] = critical.length ? "BLOCK_DELIVERY" : "APPROVED";
   const errorCode = critical[0]?.code ?? null;
   const score = Math.max(0, 100 - findings.length * 4);

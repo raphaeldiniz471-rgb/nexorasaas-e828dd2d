@@ -456,6 +456,19 @@ export async function evaluateProjectQualityGate(
 
   const { getQualityDecision } = await import("./quality-orchestrator.server");
 
+  // Injetar Spec de aplicação nas auditorias se existir
+  const applicationSpec = {
+    applicationUi: (specObj as any).applicationUi,
+    applicationBackend: (specObj as any).applicationBackend,
+    applicationDb: (specObj as any).applicationDb,
+    applicationDatabase: (specObj as any).applicationDatabase || (specObj as any).applicationDb,
+  };
+  const fullSpec = projectId ? specObj : { ...specObj, ...applicationSpec };
+
+  console.log(`[QualityGate] Evaluated spec has applicationDatabase: ${!!(fullSpec as any).applicationDatabase}`);
+
+
+
   const collectErrors = (report: any, auditorName: string) => {
     const errors = report.criticalErrors || report.errors || [];
     const codes = report.criticalCodes || report.errors || [report.errorCode].filter(Boolean) || [];
@@ -478,16 +491,16 @@ export async function evaluateProjectQualityGate(
   if (reportRules.status === "BLOCK_DELIVERY") collectErrors(reportRules, "auditProjectRules");
 
   const nichePack = detectNiche(prompt);
-  const renderReport = auditRender(specObj, nichePack);
+  const renderReport = auditRender(fullSpec, nichePack);
   if (renderReport.status === "BLOCK_DELIVERY") collectErrors(renderReport, "auditRender");
 
-  const completenessReport = auditProjectCompleteness(specObj, { intent });
+  const completenessReport = auditProjectCompleteness(fullSpec, { intent });
   if (completenessReport.status === "BLOCK_DELIVERY") collectErrors(completenessReport, "auditCompleteness");
   
-  const functionalReport = runFunctionalGate(specObj);
+  const functionalReport = runFunctionalGate(fullSpec);
   if (functionalReport.status === "BLOCK_DELIVERY") collectErrors(functionalReport, "auditFunctional");
   
-  const enterpriseReport = runEnterpriseGate(specObj);
+  const enterpriseReport = runEnterpriseGate(fullSpec);
   if (enterpriseReport.status === "BLOCK_DELIVERY") collectErrors(enterpriseReport, "auditEnterprise");
 
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {

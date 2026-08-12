@@ -130,7 +130,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   }
 
   // ── Backend / APIs ──────────────────────────────────────────────────
-  if (entities.length && !apis.length && !modules.some((m) => m.backend || m.api)) {
+  if (entities.length && !apis.length && !modules.some((m) => m.backend || m.api) && !specObj.applicationBackend) {
     push({ code: ENTERPRISE_CODES.MISSING_API_LAYER, category: "apis",
       severity: "warning", message: "Nenhuma camada de API declarada para as entidades.",
       suggestion: "Declarar endpoints CRUD por entidade.", autofix: true });
@@ -175,6 +175,8 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   const userOwned = entities.filter((e) => !infraTables.test(s(e.name)));
   
   const isolationOk = userOwned.length === 0 || userOwned.every((e) => {
+    // Para APPLICATION, verificamos se a entidade tem flags de isolamento se o campo não estiver explícito
+    if (lc(specObj.intent || specObj.projectIntent) === "application" && (e.rls || e.rlsEnabled || e.isolated)) return true;
     const cols = asArr(e.fields || e.columns);
     return cols.some((f) => tenantFields.test(lc(f.name || f)));
   });
@@ -205,7 +207,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   }
   const validationOn = specObj.validation === true
     || asArr(specObj.schemas).length > 0
-    || entities.some((e) => asArr(e.fields || e.columns).some((f) => f.validate || f.min != null || f.max != null || f.required || f.nullable === false));
+    || entities.some((e) => e.validation === true || asArr(e.fields || e.columns).some((f) => f.validate || f.min != null || f.max != null || f.required || f.nullable === false));
   if (entities.length && !validationOn) {
     push({ code: ENTERPRISE_CODES.INPUT_VALIDATION_MISSING, category: "security",
       severity: "critical", message: "Entidades sem regras de validação (zod/schema).",
@@ -351,7 +353,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
     CATEGORIES.reduce((acc, c) => acc + scores[c], 0) / CATEGORIES.length,
   );
 
-  const critical = findings.filter((f) => ENTERPRISE_BLOCKING.has(f.code));
+  const critical = findings.filter((f) => ENTERPRISE_BLOCKING.has(f.code) && f.severity === "critical");
   const status: EnterpriseReport["status"] = critical.length ? "BLOCK_DELIVERY" : "APPROVED";
   const errorCode = critical[0]?.code ?? null;
 

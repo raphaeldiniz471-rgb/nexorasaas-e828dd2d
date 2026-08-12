@@ -42,7 +42,7 @@ export function buildApplicationBackend(spec: ApplicationSpecification): Applica
   return {
     required: true,
     serverFunctions: fns,
-    apiRoutes: spec.integrations.length ? spec.integrations.map((i) => `/api/public/${i}`) : [],
+    apiRoutes: ["/api/auth", ...(spec.integrations.length ? spec.integrations.map((i) => `/api/public/${i}`) : [])],
     errorHandling: "typed-result",
   };
 }

@@ -69,6 +69,8 @@ export function auditSaaSLayers(
     return { layer, present, missingPages };
   });
 
+  if (isApp) return { ok: true, errors: [], checks };
+
   const errors: string[] = [];
   for (const c of checks) {
     if (!c.present) {

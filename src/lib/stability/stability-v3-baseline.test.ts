@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import { runApplicationPipeline } from '../application-engine.server';
-import { classifyProjectIntent } from '../project-intent-classifier';
 
 describe('Nexora Stability V3 — Baseline Requirements', () => {
   it('should maintain intent lock for application traces', async () => {
@@ -16,7 +15,7 @@ describe('Nexora Stability V3 — Baseline Requirements', () => {
 
   it('should block SaaS contamination in pure applications', async () => {
     const prompt = "Aplicativo To-Do";
-    const contaminatedSpec = {
+    const contaminatedSpec: any = {
       projectId: 'test-contamination',
       projectIntent: 'application',
       blueprint: {
@@ -34,28 +33,27 @@ describe('Nexora Stability V3 — Baseline Requirements', () => {
     
     const outcome = await runApplicationPipeline(prompt, contaminatedSpec);
     // Score esperado: 50 (page landing) + 30 (section pricing) + 70 (sourcePipeline) = 150
-    // Contaminated threshold = 400. Vamos forçar um score maior para o teste passar com 400
-    contaminatedSpec.blueprint.pages.push({ slug: 'mkt', type: 'landing', sourcePipeline: 'SAAS', sections: Array(10).fill({kind: 'pricing', sourcePipeline: 'SAAS'}) });
-    
-    const outcomeExtreme = await runApplicationPipeline(prompt, contaminatedSpec);
-    expect(outcomeExtreme.status).toBe('BLOCK_DELIVERY');
+    // Threshold agora é 100. Deve bloquear.
+    expect(outcome.status).toBe('BLOCK_DELIVERY');
+    expect(outcome.errorCode).toBe('APPLICATION_DELIVERY_BLOCKED');
   });
 
   it('should pass if domain tokens are used legitimately in context', async () => {
     const prompt = "Aplicativo de Finanças com faturamento e billing";
-    const validAppSpec = {
+    const validAppSpec: any = {
       projectId: 'test-valid',
       projectIntent: 'application',
       appName: 'FinanceApp',
-      entities: [{ name: 'invoices', fields: ['amount', 'due_date'] }],
+      entities: [{ name: 'invoices', fields: [{ name: 'amount', type: 'number' }] }],
       blueprint: {
         pages: [
-          { slug: 'dashboard', type: 'dashboard', sections: [{ kind: 'table', entity: 'invoices' }] }
+          { slug: 'dashboard', type: 'dashboard', title: 'Painel', sections: [{ kind: 'table', entity: 'invoices' }] }
         ]
       }
     };
     
     const outcome = await runApplicationPipeline(prompt, validAppSpec);
+    // Score esperado: 10 (tokens billing/faturamento). Threshold 100. Deve passar.
     expect(outcome.status).toBe('APPROVED');
   });
 });

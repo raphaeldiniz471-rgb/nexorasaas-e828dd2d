@@ -34,7 +34,7 @@ export function dispatchProjectPipeline(
   }
 
   if (route === "application") {
-    return { kind: intent, intent, engine: "ApplicationEngine", outcome: runApplicationPipeline(prompt, initialSpec) };
+    return { kind: intent, intent, engine: "ApplicationEngine", outcome: runApplicationPipeline(prompt, initialSpec as Record<string, unknown>) };
   }
 
   return {

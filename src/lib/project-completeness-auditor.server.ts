@@ -277,11 +277,11 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
     if (needsCrud) {
       const hasCrudPage = pages.some((p) => {
         const slug = lc(p.slug);
-        if (slug.includes(name) || lc(p.entity) === name || lc(p.title).includes(name)) {
+        if (slug === name || slug.includes(name) || lc(p.entity) === name || lc(p.title).includes(name)) {
           const sections = asArr(p.sections);
           return sections.some((sec) => {
             const k = lc(sec.kind);
-            // Aceita table, form, kanban ou settings-form como implementação de CRUD
+            // Aceita table, form, kanban, cards ou settings-form como implementação de CRUD
             return TABLE_KIND_RE.test(k) || k === "form" || k === "cards" || k === "kanban" || k === "settings-form";
           });
         }

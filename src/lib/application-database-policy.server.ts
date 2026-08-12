@@ -1,14 +1,4 @@
-/**
- * NEXORA — APPLICATION DATABASE POLICY (Fase 9).
- * Contrato de banco exclusivo de APPLICATION: deriva tabelas das entidades reais.
- * Nunca injeta tabelas de SaaS (tenants, plans, subscriptions, billing, crm_*)
- * a menos que o aplicativo seja explicitamente multi-tenant.
- */
-import type { ApplicationSpecification } from "./application-spec.server";
-
-export const SAAS_ONLY_TABLES = ["plans", "subscriptions", "billing", "invoices", "crm_accounts", "tenants"] as const;
-
-export type OwnershipModel = "USER_SCOPED" | "TENANT_SCOPED" | "GLOBAL" | "SYSTEM_SCOPED";
+import { ApplicationSpecification } from "./application-spec.server";
 
 export type ApplicationTablePlan = {
   table: string;
@@ -17,44 +7,66 @@ export type ApplicationTablePlan = {
   grants: string[];
 };
 
+export const SAAS_ONLY_TABLES = ["plans", "subscriptions", "billing", "invoices", "crm_accounts", "tenants"] as const;
+
 export type ApplicationDatabasePolicyResult = {
   tables: ApplicationTablePlan[];
   forbidden: string[];
   multiTenant: boolean;
 };
 
+/**
+ * NEXORA — APPLICATION DATABASE POLICY (Fase 9/10).
+ * Versão robusta que garante user_id/tenant_id e RLS em todas as entidades de negócio.
+ */
 export function ApplicationDatabasePolicy(spec: ApplicationSpecification): ApplicationDatabasePolicyResult {
   const multiTenant = spec.multiTenant;
+  
   const tables = spec.entities.map<ApplicationTablePlan>((e) => {
-    const isGlobal = e.ownership === "public";
+    const isGlobal = e.ownership === ("public" as any) || e.ownership === ("system" as any);
     const mode = multiTenant ? "tenant_isolation" : "user_isolation";
     
+    // Garantir colunas de sistema
+    const systemColumns = [
+      { name: "id", type: "uuid primary key default gen_random_uuid()" },
+      { name: "created_at", type: "timestamptz default now()" },
+      { name: "updated_at", type: "timestamptz default now()" }
+    ];
+
+    const ownershipColumns = isGlobal ? [] : [
+      { name: "user_id", type: "uuid references auth.users(id) default auth.uid()" },
+      ...(multiTenant ? [{ name: "tenant_id", type: "uuid not null" }] : [])
+    ];
+
+    // Mapeamento de tipos simplificado para o spec
+    const fields = (e.fields || []).map(f => ({
+      name: f.name,
+      type: f.type === "string" ? "text" : (f.type === "number" ? "numeric" : f.type)
+    }));
+
     return {
       table: e.name,
       columns: [
-        { name: "id", type: "uuid pk" },
-        ...(isGlobal ? [] : [
-          { name: "user_id", type: "uuid not null" },
-          ...(multiTenant ? [{ name: "tenant_id", type: "uuid not null" }] : [])
-        ]),
-        ...e.fields,
-        { name: "created_at", type: "timestamptz default now()" },
+        ...systemColumns,
+        ...ownershipColumns,
+        ...fields
       ],
       rls: {
         enabled: !isGlobal,
         mode: isGlobal ? "public_read" : mode,
-        using: isGlobal ? "true" : (multiTenant ? "tenant_id = current_tenant_id()" : "auth.uid() = user_id"),
+        using: isGlobal ? "true" : (multiTenant ? "tenant_id = (select auth.jwt() ->> 'tenant_id')::uuid" : "auth.uid() = user_id"),
       },
       grants: [
-        `GRANT SELECT${isGlobal ? "" : ", INSERT, UPDATE, DELETE"} ON public.%t TO ${isGlobal ? "anon, authenticated" : "authenticated"}`,
-        "GRANT ALL ON public.%t TO service_role"
+        `GRANT SELECT, INSERT, UPDATE, DELETE ON public.${e.name} TO authenticated`,
+        `GRANT ALL ON public.${e.name} TO service_role`,
+        ...(isGlobal ? [`GRANT SELECT ON public.${e.name} TO anon`] : [])
       ],
     };
   });
 
   return {
     tables,
-    forbidden: multiTenant ? [] : SAAS_ONLY_TABLES.filter((t) => !spec.database.entities.includes(t)),
+    forbidden: multiTenant ? [] : (SAAS_ONLY_TABLES as unknown as string[]).filter((t: string) => !spec.entities.some(e => e.name === t)),
     multiTenant,
   };
 }

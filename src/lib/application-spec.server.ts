@@ -70,7 +70,7 @@ function deriveEntities(prompt: string, multiTenant: boolean): ApplicationEntity
   return out.filter((e) => !STOP.has(e.name));
 }
 
-export function buildApplicationSpecification(prompt: string, hints?: Record<string, unknown>): ApplicationSpecification {
+export function runApplicationSpecification(prompt: string, hints?: Record<string, unknown>): ApplicationSpecification {
   const p = norm(prompt);
   const multiTenant = /multi[-\s]*tenant|varias?\s+empresas|equipes?\s+separadas|organizac(ao|oes)/.test(p);
   const ai = /\b(ia|inteligencia artificial|ai|gpt|llm|chatbot)\b/.test(p);

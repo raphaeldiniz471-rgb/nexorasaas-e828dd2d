@@ -121,7 +121,14 @@ export async function runApplicationPipeline(
     // nichePack=undefined garante que nenhum blueprint de nicho SaaS (pet, clinica, etc) seja carregado.
     const composed = runOfficialUiCompositionStage(cleanSpec as any, "application", undefined, "default");
     
-    coreSpec = { ...cleanSpec, ...composed };
+    // FASE 10: Injeção de metadados de backend/db na spec final para visibilidade do auditor
+    coreSpec = { 
+      ...cleanSpec, 
+      ...composed,
+      applicationBackend: backend,
+      applicationDatabase: db,
+      intent: "application"
+    };
     
     push("system_spec", true, ["materialização pura (bypass SaaS)"]);
     push("architecture", true, ["arquitetura técnica 100% isolada"]);

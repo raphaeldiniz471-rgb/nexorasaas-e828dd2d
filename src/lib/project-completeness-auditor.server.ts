@@ -281,7 +281,8 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
           const sections = asArr(p.sections);
           return sections.some((sec) => {
             const k = lc(sec.kind);
-            return TABLE_KIND_RE.test(k) || k === "form" || k === "cards" || k === "kanban";
+            // Aceita table, form, kanban ou settings-form como implementação de CRUD
+            return TABLE_KIND_RE.test(k) || k === "form" || k === "cards" || k === "kanban" || k === "settings-form";
           });
         }
         return false;

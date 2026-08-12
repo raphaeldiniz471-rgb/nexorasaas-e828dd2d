@@ -121,7 +121,8 @@ export function classifyEntity(entIn: unknown): EntityClassification {
     : semantic === "BUSINESS_ENTITY" || semantic === "CONFIG_ENTITY" || semantic === "FILE_ENTITY";
 
   const mutable = operations.create || operations.update || operations.delete;
-  const requiresCrudScreen = userFacing && mutable && !NON_CRUD.has(semantic);
+  // CONFIG_ENTITY também requer uma tela (settings-form), mas o auditor foi atualizado para reconhecê-la.
+  const requiresCrudScreen = userFacing && mutable && (semantic === "BUSINESS_ENTITY" || semantic === "CONFIG_ENTITY");
 
   return { name, semantic, userFacing, operations, requiresCrudScreen, reason };
 }

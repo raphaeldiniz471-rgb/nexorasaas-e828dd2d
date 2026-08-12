@@ -8,10 +8,12 @@ import type { ApplicationSpecification } from "./application-spec.server";
 
 export const SAAS_ONLY_TABLES = ["plans", "subscriptions", "billing", "invoices", "crm_accounts", "tenants"] as const;
 
+export type OwnershipModel = "USER_SCOPED" | "TENANT_SCOPED" | "GLOBAL" | "SYSTEM_SCOPED";
+
 export type ApplicationTablePlan = {
   table: string;
   columns: { name: string; type: string }[];
-  rls: { enabled: true; mode: "user_isolation" | "tenant_isolation"; using: string };
+  rls: { enabled: boolean; mode: "user_isolation" | "tenant_isolation" | "public_read"; using: string };
   grants: string[];
 };
 

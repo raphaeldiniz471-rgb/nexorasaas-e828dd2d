@@ -488,24 +488,41 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
     }
   }
 
-  // 7) Auth pages / Dashboard obrigatórios ----------------------------
+  // 7) Auth Strategy Matrix → rotas exigidas -------------------------
+  //    Só exige o que a estratégia de autenticação declarou.
   const hasLogin = pages.some((p) => /login|entrar|sign[-_ ]?in/i.test(s(p.slug)));
   const hasSignup = pages.some((p) => /signup|sign[-_ ]?up|cadastro|criar[-_ ]?conta|register/i.test(s(p.slug)));
   const hasRecovery = pages.some((p) => /recover|reset|esqueci|forgot/i.test(s(p.slug)));
   const hasDashboard = pages.some((p) => lc(p.type) === "dashboard");
   const kind = lc((specObj as { systemType?: string; kind?: string }).systemType ?? (specObj as { kind?: string }).kind);
-  const isSaaS = kind === "saas" || pages.length > 3;
-  if (isSaaS) {
-    for (const [ok, name] of [[hasLogin, "login"], [hasSignup, "signup"], [hasRecovery, "recovery"]] as const) {
-      if (!ok) findings.push(findingOf(COMPLETENESS_CODES.MISSING_AUTH_PAGE, {
-        message: `Página de auth "${name}" ausente`, severity: "high",
-        cause: "SaaS 3-layers exige marketing + auth + product",
-      }));
+  const auth = ((specObj.authentication ?? specObj.auth ?? {}) as Loose);
+  const authRequired = auth.required !== false && !isWebsite;
+  const authBlob = JSON.stringify(auth ?? {}).toLowerCase();
+  const requiresSignup = auth.signup === true || auth.selfServiceSignup === true || /signup|sign[-_ ]?up|cadastro|register/.test(authBlob) || (!isApplication && kind === "saas");
+  const requiresRecovery = auth.recovery === true || auth.passwordRecovery === true || /recover|reset|forgot|esqueci/.test(authBlob);
+  const isSaaS = kind === "saas" || (!isApplication && !isWebsite && pages.length > 3);
+
+  if (authRequired) {
+    const matrix: Array<readonly [boolean, boolean, string]> = [
+      [true, hasLogin, "login"],
+      [requiresSignup, hasSignup, "signup"],
+      [requiresRecovery, hasRecovery, "recovery"],
+    ];
+    for (const [required, present, name] of matrix) {
+      if (required && !present) {
+        findings.push(findingOf(COMPLETENESS_CODES.MISSING_AUTH_PAGE, {
+          message: `Página de auth "${name}" ausente`, severity: "high",
+          cause: "exigida pela estratégia de autenticação declarada no projeto",
+        }));
+      }
     }
-    if (!hasDashboard) findings.push(findingOf(COMPLETENESS_CODES.MISSING_DASHBOARD, {
+  }
+  if (isSaaS && !hasDashboard) {
+    findings.push(findingOf(COMPLETENESS_CODES.MISSING_DASHBOARD, {
       message: "Nenhuma página type=dashboard encontrada",
     }));
   }
+
 
   // 8) CRUD sub-parts + duplicatas por página -------------------------
   for (const page of pages) {

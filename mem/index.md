@@ -55,3 +55,4 @@ Todos os textos VISÍVEIS gerados pela IA (blueprint + spec) obrigatoriamente em
 - [Creative Design Bridge](mem://features/creative-design-bridge) — blueprint.design derivado do Creative Blueprint, catálogo criativo oficial (cores/fontes só em design-architecture-engine), anti-colisão determinística e master compliance fail-closed
 - [Soberania do Prompt](mem://constraints/prompt-sovereignty) — prompt integral obrigatório em MasterDocument.meta.sourcePrompt
 - [Autonomous Application Engine](mem://features/autonomous-application-engine) — Pipeline APPLICATION independente: ProjectTypeRouter, application spec/UI/backend/DB policy, quality gate NOT_APPLICABLE, build e delivery
+- [Completeness Semantic Integrity](mem://features/completeness-semantic-integrity) — auditCompleteness semântico: CRUD/auth/dashboard só quando aplicável ao tipo de produto e à semântica da entidade; root cause vs erros derivados

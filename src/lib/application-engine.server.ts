@@ -124,20 +124,23 @@ export async function runApplicationPipeline(
   push("delivery", deployment.status === "DEPLOYED", [deployment.status, deployment.reason ?? "ok"]);
 
   // 6. BACKGROUND DEEP AUDIT
-  void enqueueJob({
-    tenantId: "system",
-    projectId: (specIn["projectId"] as string) ?? "unknown",
-    type: "ai_batch",
-    priority: "BACKGROUND",
-    payload: {
-      action: "DEEP_AUDIT",
-      appSpec,
-      db,
-      ui,
-      backend,
-      traceId: applicationTraceId
-    }
-  }).catch(e => console.error("[ApplicationEngine] Failed to enqueue background audit:", e));
+  const projectId = (specIn["projectId"] as string) ?? "unknown";
+  if (projectId !== "unknown" && projectId !== "test") {
+    void enqueueJob({
+      tenantId: "system",
+      projectId,
+      type: "ai_batch",
+      priority: "BACKGROUND",
+      payload: {
+        action: "DEEP_AUDIT",
+        appSpec,
+        db,
+        ui,
+        backend,
+        traceId: applicationTraceId
+      }
+    }).catch(e => console.error("[ApplicationEngine] Failed to enqueue background audit:", e));
+  }
 
   const errors = [...quality.errors, ...build.errors, ...(coreOk ? [] : ["CORE_COMPOSITION_FAILED"])];
   const ok = errors.length === 0;

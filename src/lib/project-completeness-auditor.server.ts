@@ -620,8 +620,10 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
 /** Serializa o relatório para log estruturado. */
 export function formatCompletenessReport(report: CompletenessReport): string {
   const lines = [
-    `[completeness] ${report.status} score=${report.score} findings=${report.findings.length}`,
+    `[completeness] ${report.status} score=${report.score} findings=${report.findings.length}` +
+      (report.rootCauses?.length ? ` root=${report.rootCauses.join(",")} derived=${report.derivedCount ?? 0}` : ""),
   ];
+
   for (const f of report.findings.slice(0, 30)) {
     lines.push(
       `  · [${f.severity}] ${f.code} ${f.entity ? `entity=${f.entity} ` : ""}${f.page ? `page=${f.page} ` : ""}${f.component ? `at=${f.component} ` : ""}— ${f.message}${f.suggestion ? ` → ${f.suggestion}` : ""}`,

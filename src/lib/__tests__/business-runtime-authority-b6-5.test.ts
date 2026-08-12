@@ -83,27 +83,27 @@ function sources(): Array<{ file: string; src: string }> {
 const FILES = sources();
 
 describe("Business Runtime Authority — Adapter", () => {
-  it("nenhum arquivo invoca o Adapter fora do host autorizado", () => {
+  it("nenhum arquivo invoca o Adapter fora do host autorizado", async () => {
     const offenders = FILES.filter(
       ({ file, src }) => ADAPTER_CALL.test(src) && !ADAPTER_CALLER_WHITELIST.has(file),
     ).map((f) => f.file);
     expect(offenders).toEqual([]);
   });
 
-  it("detecta invocação ilegal em código sintético (gate ativo)", () => {
+  it("detecta invocação ilegal em código sintético (gate ativo)", async () => {
     const fake = `await runtimeExecuteEntityLifecycle(runtime, input);`;
     expect(ADAPTER_CALL.test(fake)).toBe(true);
   });
 });
 
 describe("Business Runtime Authority — Manifest", () => {
-  it("o Adapter não acessa saas_entity_defs diretamente", () => {
+  it("o Adapter não acessa saas_entity_defs diretamente", async () => {
     const adapter = FILES.find((f) => f.file === ADAPTER_FILE);
     expect(adapter).toBeDefined();
     expect(ADAPTER_MANIFEST_READ.test(adapter!.src)).toBe(false);
   });
 
-  it("o Adapter usa a camada oficial de projeção do Runtime", () => {
+  it("o Adapter usa a camada oficial de projeção do Runtime", async () => {
     const adapter = FILES.find((f) => f.file === ADAPTER_FILE)!;
     expect(adapter.src).toContain("persistEntityDefProjection");
     expect(adapter.src).toContain("readKpiProjection");
@@ -111,7 +111,7 @@ describe("Business Runtime Authority — Manifest", () => {
 });
 
 describe("Business Runtime Authority — State", () => {
-  it("nenhuma mutação literal de estado fora do Runtime", () => {
+  it("nenhuma mutação literal de estado fora do Runtime", async () => {
     const offenders = FILES.filter(({ file, src }) => {
       if (file === ADAPTER_FILE) return false;
       if (RAW_WHITELIST_FILES.has(file) || PLATFORM_INFRA_WHITELIST.has(file)) return false;
@@ -121,13 +121,13 @@ describe("Business Runtime Authority — State", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("detecta mutação literal em código sintético (gate ativo)", () => {
+  it("detecta mutação literal em código sintético (gate ativo)", async () => {
     expect(OBJ_STATE_MUT.test(`await db.insert({ status: "approved" })`)).toBe(true);
   });
 });
 
 describe("Business Runtime Authority — fluxo autorizado", () => {
-  it("event-engine continua persistindo trilha e consultando a decisão", () => {
+  it("event-engine continua persistindo trilha e consultando a decisão", async () => {
     const adapter = FILES.find((f) => f.file === ADAPTER_FILE)!;
     expect(adapter.src).toContain("decision.sideEffects");
     expect(adapter.src).toContain("persistPlatformTrace");

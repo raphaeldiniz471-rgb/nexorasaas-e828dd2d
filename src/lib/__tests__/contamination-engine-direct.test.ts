@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { auditProjectContamination, sanitizeApplicationSpec } from '../project-context-contamination-auditor.server';
 
 describe('Project Context Contamination Auditor — Score Engine', () => {
-  it('should block real contamination (score >= 100)', () => {
+  it('should block real contamination (score >= 100)', async () => {
     const spec = {
       projectIntent: 'application',
       sourcePipeline: 'SAAS',
@@ -25,7 +25,7 @@ describe('Project Context Contamination Auditor — Score Engine', () => {
     expect(result.score).toBeGreaterThanOrEqual(100);
   });
 
-  it('should allow legitimate domain tokens (score < 40)', () => {
+  it('should allow legitimate domain tokens (score < 40)', async () => {
     const spec = {
       projectIntent: 'application',
       appName: 'BillingApp',
@@ -48,7 +48,7 @@ describe('Project Context Contamination Auditor — Score Engine', () => {
     expect(result.score).toBeLessThan(40);
   });
 
-  it('should warn on suspicious clusters (40 <= score < 100)', () => {
+  it('should warn on suspicious clusters (40 <= score < 100)', async () => {
     const spec = {
       projectIntent: 'application',
       blueprint: {
@@ -73,7 +73,7 @@ describe('Project Context Contamination Auditor — Score Engine', () => {
     expect(result2.ok).toBe(true);
   });
 
-  it('should sanitize contaminated specs', () => {
+  it('should sanitize contaminated specs', async () => {
     const spec = {
       landing: { sourcePipeline: 'SAAS' },
       blueprint: {

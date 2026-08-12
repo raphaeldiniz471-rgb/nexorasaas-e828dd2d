@@ -199,11 +199,6 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
   const isApplication = intent === "application";
   const isWebsite = intent === "website";
 
-  // FASE 10 — INTENT AWARENESS
-  const intent = lc(options.intent ?? specObj.projectIntent ?? specObj.intent ?? specObj.systemType ?? "");
-  const isApplication = intent === "application";
-  const isWebsite = intent === "website";
-
   console.log(`[CompletenessAuditor] Audit init: intent=${intent} (isApplication=${isApplication}) entities=${specObj.entities?.length || 0}`);
 
   

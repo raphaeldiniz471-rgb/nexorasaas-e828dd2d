@@ -227,7 +227,6 @@ export function runFunctionalGate(spec: unknown): FunctionalReport {
       || (entityName ? seededEntities.has(entityName) : false);
     if (!rowsProvided) {
       push({ code: FUNCTIONAL_CODES.TABLE_EMPTY_UNEXPECTED, page: s(page.slug),
-        severity: "info",
         message: `Tabela em ${s(page.slug)} sem registros nem seed vinculado.`,
         suggestion: "Estado vazio deve ser tratado na UI; nenhum dado sintético é gerado.", autofix: false });
     }

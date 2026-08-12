@@ -112,7 +112,11 @@ export const BLOCKING_CODES = new Set<string>([
   ...Object.values(COMPLETENESS_CODES),
   ...FUNCTIONAL_BLOCKING,
   ...ENTERPRISE_BLOCKING,
+  "MISSING_SAAS_MARKETING_LAYER",
+  "MISSING_SAAS_AUTH_LAYER",
+  "MISSING_SAAS_PRODUCT_LAYER",
 ]);
+
 
 
 import { QUALITY_GATE_TAXONOMY, type QualityGateCategory } from "./quality-gate-taxonomy";

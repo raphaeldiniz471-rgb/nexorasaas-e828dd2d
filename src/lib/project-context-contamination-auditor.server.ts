@@ -66,8 +66,9 @@ export function auditProjectContamination(
   }
 
   // 2. Análise Estrutural (Peso Alto)
-  if (spec.blueprint?.pages) {
-    for (const page of spec.blueprint.pages) {
+  const blueprint = spec.blueprint || spec;
+  if (blueprint.pages) {
+    for (const page of blueprint.pages) {
       const slug = String(page.slug || "").toLowerCase();
       const type = String(page.type || "").toLowerCase();
       
@@ -101,10 +102,10 @@ export function auditProjectContamination(
   }
 
   // 3. Verificação de Origem (Source Pipeline) - Peso Crítico
-  // Checagem robusta de evidência de pipeline SAAS
   const hasSaasPipeline = specStr.includes('"sourcepipeline":"saas"') || 
                           (spec.meta?.sourcePipeline === "SAAS") ||
-                          (spec.sourcePipeline === "SAAS");
+                          (spec.sourcePipeline === "SAAS") ||
+                          (blueprint.sourcePipeline === "SAAS");
 
   if (hasSaasPipeline) {
     score += 70;
@@ -118,7 +119,6 @@ export function auditProjectContamination(
   }
 
   // Classificação Final: Thresholds ajustados para produção. 
-  // CONTAMINATED (Block) requer indícios estruturais fortes de SaaS comercial (Marketing/Landing).
   let level: ContaminationLevel = "SAFE";
   if (score >= 100) level = "CONTAMINATED"; 
   else if (score >= 40) level = "WARNING";
@@ -151,8 +151,9 @@ export function sanitizeApplicationSpec(spec: any): any {
   }
 
   // Filtra páginas e componentes puramente comerciais
-  if (clean.blueprint?.pages) {
-    clean.blueprint.pages = clean.blueprint.pages.filter((p: any) => {
+  const blueprint = clean.blueprint || clean;
+  if (blueprint.pages) {
+    blueprint.pages = blueprint.pages.filter((p: any) => {
       // Mantém se for dashboard ou se a origem não for o pipeline SaaS
       if (p.type === "dashboard") return true;
       if (p.sourcePipeline === "APPLICATION") return true;

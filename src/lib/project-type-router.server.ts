@@ -26,8 +26,12 @@ export function resolveProjectType(prompt: string, existingSpec?: unknown): {
   const locked = (spec["projectIntent"] as ProjectIntent | undefined)
     || ((spec["intention"] as { intent?: ProjectIntent } | undefined)?.intent);
   if (locked) {
-    // Hardening: Garante que APPLICATION seja imutável e retorne a rota correta.
+    // FASE 6 — INTENT LOCK HARDENING
     const intent = String(locked).toLowerCase() === "application" ? "application" : locked;
+    
+    // Log de autoridade do lock
+    console.log(`[IntentLock] AUTHORITY_LOCK_ACTIVE: intent=${intent} route=${toRoute(intent)}`);
+    
     return { route: toRoute(intent), intent, source: "intent_lock" };
   }
 

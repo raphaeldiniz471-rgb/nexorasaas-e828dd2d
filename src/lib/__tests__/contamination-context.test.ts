@@ -10,7 +10,7 @@ describe("SaaS Contamination Auditor - Context Analysis", () => {
         { name: "subscription", fields: ["plan", "expires_at"] }
       ]
     };
-    const result = auditProjectContamination("application", spec);
+    const result = await auditProjectContamination("application", spec);
     expect(result.level).not.toBe("CONTAMINATED");
     expect(result.ok).toBe(true);
   });
@@ -25,7 +25,7 @@ describe("SaaS Contamination Auditor - Context Analysis", () => {
         { name: "payments", fields: [] }
       ]
     };
-    const result = auditProjectContamination("application", spec);
+    const result = await auditProjectContamination("application", spec);
     expect(result.level).toBe("SAFE");
     expect(result.ok).toBe(true);
   });
@@ -35,7 +35,7 @@ describe("SaaS Contamination Auditor - Context Analysis", () => {
       projectIntent: "application",
       entities: [{ name: "task" }]
     };
-    const result = auditProjectContamination("application", spec);
+    const result = await auditProjectContamination("application", spec);
     expect(result.level).toBe("SAFE");
     expect(result.ok).toBe(true);
   });
@@ -54,7 +54,7 @@ describe("SaaS Contamination Auditor - Context Analysis", () => {
         ]
       }
     };
-    const result = auditProjectContamination("application", spec);
+    const result = await auditProjectContamination("application", spec);
     expect(result.level).toBe("CONTAMINATED");
     expect(result.ok).toBe(false);
   });
@@ -64,7 +64,7 @@ describe("SaaS Contamination Auditor - Context Analysis", () => {
       projectIntent: "application",
       description: "Um sistema para gerenciar pricing e subscriptions de clientes."
     };
-    const result = auditProjectContamination("application", spec);
+    const result = await auditProjectContamination("application", spec);
     expect(result.ok).toBe(true);
   });
 
@@ -73,14 +73,14 @@ describe("SaaS Contamination Auditor - Context Analysis", () => {
       projectIntent: "application",
       meta: { sourcePipeline: "SAAS" }
     };
-    const result = auditProjectContamination("application", spec);
+    const result = await auditProjectContamination("application", spec);
     expect(result.level).toBe("CONTAMINATED");
     expect(result.ok).toBe(false);
   });
 
   it("TESTE 7: APPLICATION limpa (SAFE)", () => {
     const spec = { projectIntent: "application", entities: [] };
-    const result = auditProjectContamination("application", spec);
+    const result = await auditProjectContamination("application", spec);
     expect(result.level).toBe("SAFE");
     expect(result.ok).toBe(true);
   });

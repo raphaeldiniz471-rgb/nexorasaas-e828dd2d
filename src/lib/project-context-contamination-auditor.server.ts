@@ -78,7 +78,7 @@ export async function auditProjectContamination(
           value: ex,
           level: "WARNING",
           reason: `Uso de padrão proibido para APPLICATION: ${rule.description} (Exemplo: ${ex})`,
-          origin: rule.origin
+          origin: "architectural_policy"
         });
       }
     }

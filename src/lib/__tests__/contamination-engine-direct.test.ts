@@ -18,7 +18,7 @@ describe('Project Context Contamination Auditor — Score Engine', () => {
       }
     };
     
-    const result = auditProjectContamination('application', spec);
+    const result = await auditProjectContamination('application', spec);
     // Score: 70 (sourcePipeline) + 50 (page landing) + 30 (section pricing) = 150
     expect(result.level).toBe('CONTAMINATED');
     expect(result.ok).toBe(false);
@@ -41,7 +41,7 @@ describe('Project Context Contamination Auditor — Score Engine', () => {
       }
     };
     
-    const result = auditProjectContamination('application', spec);
+    const result = await auditProjectContamination('application', spec);
     // Score: ~5-10 (billing token).
     expect(result.level).toBe('SAFE');
     expect(result.ok).toBe(true);
@@ -62,12 +62,12 @@ describe('Project Context Contamination Auditor — Score Engine', () => {
       }
     };
     
-    const result = auditProjectContamination('application', spec);
+    const result = await auditProjectContamination('application', spec);
     // Score: 30 (section pricing) + 5 (token pricing) = 35. 
     // Vamos adicionar mais um pra atingir WARNING (40)
     spec.blueprint.pages[0].sections.push({ kind: 'feature', sourcePipeline: 'APPLICATION' });
     
-    const result2 = auditProjectContamination('application', spec);
+    const result2 = await auditProjectContamination('application', spec);
     // 30 (pricing) + 30 (feature) + tokens... = 60+
     expect(result2.level).toBe('WARNING');
     expect(result2.ok).toBe(true);

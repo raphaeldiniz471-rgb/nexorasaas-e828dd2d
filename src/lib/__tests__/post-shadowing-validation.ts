@@ -57,7 +57,7 @@ async function runValidation() {
       ]
     }
   };
-  const financeAudit = auditProjectContamination('application', financeSpec);
+  const financeAudit = await auditProjectContamination('application', financeSpec);
   console.log(`FINANCE_APPLICATION (billing/pricing) = ${financeAudit.level !== 'CONTAMINATED' ? "PASS" : "FAIL"} (Level: ${financeAudit.level})`);
 
   // 4. Real Contamination Protection
@@ -70,7 +70,7 @@ async function runValidation() {
       ]
     }
   };
-  const contaminationAudit = auditProjectContamination('application', contaminatedSpec);
+  const contaminationAudit = await auditProjectContamination('application', contaminatedSpec);
   console.log(`CONTAMINATION_PROTECTION = ${contaminationAudit.level === 'CONTAMINATED' ? "PASS" : "FAIL"} (Score: ${contaminationAudit.score})`);
 
   console.log("=== VALIDATION COMPLETE ===");

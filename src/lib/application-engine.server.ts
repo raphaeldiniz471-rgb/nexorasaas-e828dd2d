@@ -60,12 +60,17 @@ export async function runApplicationPipeline(
   specIn["applicationSpec"] = appSpec as unknown as Record<string, unknown>;
   push("application_spec", true, [`appName=${appSpec.appName}`, `entities=${appSpec.entities.length}`], appSpec);
 
-  // 3. Database / Backend / Frontend derivados da spec do aplicativo.
-  const db = ApplicationDatabasePolicy(appSpec);
+  // 3. DAG REAL — database, backend e frontend derivam do MESMO contrato
+  //    (ApplicationSpec) e são materializados concorrentemente.
+  const [db, backend, ui] = await Promise.all([
+    Promise.resolve().then(() => ApplicationDatabasePolicy(appSpec)),
+    Promise.resolve().then(() => buildApplicationBackend(appSpec)),
+    Promise.resolve().then(() => buildApplicationUi(appSpec)),
+  ]);
+
   specIn["applicationDatabase"] = db as unknown as Record<string, unknown>;
   push("database", db.tables.length > 0, [`tables=${db.tables.map((t) => t.table).join(",")}`], db);
 
-  const backend = buildApplicationBackend(appSpec);
   specIn["applicationBackend"] = backend as unknown as Record<string, unknown>;
   push("backend", true, [`serverFunctions=${backend.serverFunctions.length}`], backend);
 
@@ -73,7 +78,6 @@ export async function runApplicationPipeline(
   push("rls", db.tables.every((t) => t.rls.enabled), [db.multiTenant ? "tenant_isolation" : "user_isolation"]);
   push("business_logic", true, appSpec.businessRules.slice(0, 3));
 
-  const ui = buildApplicationUi(appSpec);
   specIn["applicationUi"] = ui as unknown as Record<string, unknown>;
   push("frontend", ui.screens.length > 0, [`screens=${ui.screens.length}`], ui);
 

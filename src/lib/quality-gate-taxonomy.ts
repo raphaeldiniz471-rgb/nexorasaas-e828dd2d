@@ -29,6 +29,8 @@ export const QUALITY_GATE_TAXONOMY: Record<string, QualityGateRule> = {
   "SECURITY_VULNERABILITY": { id: "SECURITY_VULNERABILITY", category: "SHARED_CRITICAL", description: "Vulnerabilidade de segurança crítica" },
   "STALE_SHADOW_ARTIFACT": { id: "STALE_SHADOW_ARTIFACT", category: "SHARED_CRITICAL", description: "Artefatos .js obsoletos mascarando o código .ts" },
   "RUNTIME_CACHE_INVALIDATION_MISSING": { id: "RUNTIME_CACHE_INVALIDATION_MISSING", category: "SHARED_CRITICAL", description: "Inconsistência de versão entre Spec e Runtime" },
+  "SAAS_CONTAMINATION_DETECTED": { id: "SAAS_CONTAMINATION_DETECTED", category: "SHARED_CRITICAL", description: "Detecção de vazamento de blueprints SaaS em projeto APPLICATION" },
+  "PURITY_VIOLATION": { id: "PURITY_VIOLATION", category: "SHARED_CRITICAL", description: "Violação de isolamento arquitetural V3" },
   
   // SAAS_ONLY
   "MISSING_SAAS_MARKETING_LAYER": { id: "MISSING_SAAS_MARKETING_LAYER", category: "SAAS_ONLY", description: "Landing page e marketing obrigatórios para SaaS" },

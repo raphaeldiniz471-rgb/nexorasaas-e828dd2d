@@ -138,7 +138,7 @@ export async function runApplicationPipeline(
   
   // FASE 10 — Purity enforcement no Quality Gate real
   const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
-  const contaminationCheck = auditProjectContamination("application", specIn);
+  const contaminationCheck = await auditProjectContamination("application", specIn);
   if (contaminationCheck.level === "CONTAMINATED") {
     quality.ok = false;
     quality.errors.push(`PURITY_VIOLATION: ${contaminationCheck.explanation}`);

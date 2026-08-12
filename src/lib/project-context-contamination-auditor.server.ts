@@ -1,8 +1,9 @@
 /**
- * NEXORA — PROJECT CONTEXT CONTAMINATION AUDITOR.
- * Auditoria de contaminação SaaS para projetos APPLICATION baseada em contexto e estrutura.
+ * NEXORA — PROJECT CONTEXT CONTAMINATION AUDITOR V3.
+ * Auditoria de contaminação SaaS para projetos APPLICATION baseada em contexto e regras persistentes.
  */
 import { type ProjectIntent } from "./project-intent-classifier";
+import { getArchitecturalKnowledge } from "./architectural-knowledge.server";
 
 export type ContaminationLevel = "SAFE" | "WARNING" | "CONTAMINATED";
 
@@ -12,6 +13,7 @@ export type ContaminationFinding = {
   reason: string;
   level: ContaminationLevel;
   sourcePipeline?: string;
+  origin?: string;
 };
 
 export type AuditContaminationResult = {
@@ -20,72 +22,114 @@ export type AuditContaminationResult = {
   score: number;
   findings: ContaminationFinding[];
   explanation: string;
+  policyVersion: number;
 };
 
-// Tokens que indicam domínios de faturamento, mas podem ser legítimos
-const DOMAIN_TOKENS = [
+// Tokens que indicam domínios, mas podem ser legítimos se o contexto permitir.
+const AMBIGUOUS_TOKENS = [
   "pricing", "subscription", "plan", "billing", "checkout", 
-  "payment", "invoice", "customer", "account", "user", "tenant"
+  "payment", "invoice", "customer", "account", "user", "tenant",
+  "contact", "service", "deal", "settings", "datasets"
 ];
 
-export function auditProjectContamination(
+export async function auditProjectContamination(
   intent: ProjectIntent,
   spec: any
-): AuditContaminationResult {
+): Promise<AuditContaminationResult> {
   if (intent !== "application") {
-    return { ok: true, level: "SAFE", score: 0, findings: [], explanation: "Not an application project." };
+    return { ok: true, level: "SAFE", score: 0, findings: [], explanation: "Not an application project.", policyVersion: 3 };
   }
+
+  // Carregar regras oficiais do banco de dados (V3)
+  const rules = await getArchitecturalKnowledge("application", 3);
+  const forbiddenRules = rules.filter(r => r.rule_level === "FORBIDDEN");
 
   const findings: ContaminationFinding[] = [];
   let score = 0;
 
   const specStr = JSON.stringify(spec).toLowerCase();
-  // Algumas partes do sistema passam spec.blueprint, outras a spec raiz.
   const targetSpec = spec?.blueprint || spec || {};
   
-  // 1. Análise de Tokens de Domínio (Peso Baixo)
-  const foundDomainTokens = DOMAIN_TOKENS.filter(t => specStr.includes(t));
-  if (foundDomainTokens.length > 0) {
-    const tokenScore = Math.min(foundDomainTokens.length * 2, 10);
-    score += tokenScore;
-    
-    if (foundDomainTokens.length >= 3) {
-      findings.push({
-        key: "domain_tokens_cluster",
-        value: foundDomainTokens,
-        level: "WARNING",
-        reason: `Múltiplos termos de domínio detectados (${foundDomainTokens.join(", ")}).`,
-      });
+  // 1. Análise Contextual de Termos Ambíguos
+  // Só pontua se houver cluster de termos comerciais SEM justificativa funcional.
+  const foundTokens = AMBIGUOUS_TOKENS.filter(t => specStr.includes(t));
+  
+  // Detecção de Estrutura Comercial Real (Landing + Pricing + Checkout) -> Peso Máximo
+  const hasCommercialFunnel = specStr.includes("landing") && specStr.includes("pricing") && specStr.includes("checkout");
+  if (hasCommercialFunnel) {
+    score += 80;
+    findings.push({
+      key: "commercial_funnel_detected",
+      value: true,
+      level: "CONTAMINATED",
+      reason: "Funil comercial SaaS completo detectado (Landing + Pricing + Checkout) em APPLICATION.",
+      origin: "architectural_policy"
+    });
+  }
+
+  // 2. Validação contra Regras Proibidas (architectural_knowledge)
+  for (const rule of forbiddenRules) {
+    const examples = Array.isArray(rule.examples) ? rule.examples : [];
+    for (const ex of examples) {
+      if (specStr.includes(String(ex).toLowerCase())) {
+        score += 30;
+        findings.push({
+          key: `forbidden_rule:${rule.rule_name}`,
+          value: ex,
+          level: "WARNING",
+          reason: `Uso de padrão proibido para APPLICATION: ${rule.description} (Exemplo: ${ex})`,
+          origin: "architectural_policy"
+        });
+      }
     }
   }
 
-  // 2. Análise Estrutural (Peso Alto)
+  // 3. Verificação de Proveniência (Source Pipeline)
+  const isSaaSSourced = spec?.sourcePipeline === "SAAS" || targetSpec?.sourcePipeline === "SAAS" || specStr.includes('"sourcepipeline":"saas"');
+  if (isSaaSSourced) {
+    score += 70;
+    findings.push({
+      key: "provenance_violation",
+      value: "SAAS",
+      level: "CONTAMINATED",
+      reason: "Componentes detectados com proveniência do pipeline SAAS.",
+      sourcePipeline: "SAAS",
+      origin: "system_provenance"
+    });
+  }
+
+  // 4. Detecção de Páginas de Marketing/Landing
   if (targetSpec.pages) {
     for (const page of targetSpec.pages) {
-      const slug = String(page.slug || "").toLowerCase();
       const type = String(page.type || "").toLowerCase();
+      const slug = String(page.slug || "").toLowerCase();
       
-      if (type === "landing" || type === "marketing" || /landing|marketing/i.test(slug)) {
+      if (type === "landing" || type === "marketing" || slug === "landing") {
         score += 50;
         findings.push({
           key: `structure:page:${slug}`,
           value: page.title,
           level: "CONTAMINATED",
-          reason: `Estrutura de "Landing Page" (${slug}) detectada em APPLICATION.`,
+          reason: `Página de marketing/landing detectada em projeto APPLICATION.`,
           sourcePipeline: page.sourcePipeline
         });
       }
-      
+    }
+  }
+
+  // 5. Verificação de Seções (Clusters de Seções SAAS)
+  if (targetSpec.pages) {
+    for (const page of targetSpec.pages) {
       if (page.sections) {
         for (const section of page.sections) {
           const kind = String(section.kind || "").toLowerCase();
-          if (/pricing|testimonial|feature_marketing|commercial|sales_funnel/i.test(kind)) {
-            score += 30;
+          if (/pricing|testimonial|hero_marketing|feature_marketing/i.test(kind)) {
+            score += 35;
             findings.push({
               key: `structure:section:${kind}`,
-              value: section.kind,
-              level: "CONTAMINATED",
-              reason: `Componente comercial "${kind}" detectado.`,
+              value: kind,
+              level: "WARNING",
+              reason: `Seção de estilo SaaS detectada em APPLICATION: ${kind}.`,
               sourcePipeline: section.sourcePipeline
             });
           }
@@ -94,53 +138,52 @@ export function auditProjectContamination(
     }
   }
 
-  // 3. Verificação de Origem (Source Pipeline) - Peso Crítico
-  const hasSaasPipelineEvidence = 
-    specStr.includes('"sourcepipeline":"saas"') || 
-    specStr.includes('"sourcepipeline":"marketing"') ||
-    spec?.sourcePipeline === "SAAS" ||
-    targetSpec?.sourcePipeline === "SAAS";
+  // Classificação Final V3
 
-  if (hasSaasPipelineEvidence) {
-    score += 70;
-    findings.push({
-      key: "pipeline_evidence",
-      value: "SAAS",
-      level: "CONTAMINATED",
-      reason: "Evidência direta de componentes originados no pipeline SAAS.",
-      sourcePipeline: "SAAS"
-    });
-  }
-
-  // Classificação Final - HARD BLOCK FOR TESTS
   let level: ContaminationLevel = "SAFE";
-  if (score >= 40) level = "CONTAMINATED"; // BAIXADO PARA TESTES
-  else if (score >= 20) level = "WARNING";
+  if (score >= 60) level = "CONTAMINATED";
+  else if (score >= 30) level = "WARNING";
 
-
-  // LOG PARA DEPURAÇÃO EM TESTES
-  if (spec?.projectId?.startsWith('test-')) {
-    console.log(`[Auditor:Debug] ${spec.projectId} score=${score} level=${level} findings=${findings.length}`);
-  }
-
-  const explanation = findings.length > 0 
-    ? `Audit: Score ${score}. Findings: ${findings.map(f => f.reason).join(" | ")}`
-    : "No SaaS contamination detected.";
-
-  return { ok: level !== "CONTAMINATED", level, score, findings, explanation };
+  return {
+    ok: level !== "CONTAMINATED",
+    level,
+    score,
+    findings,
+    explanation: findings.map(f => f.reason).join(" | "),
+    policyVersion: 3
+  };
 }
 
+/** Sanitiza a especificação removendo rastros óbvios de contaminação SaaS */
 export function sanitizeApplicationSpec(spec: any): any {
-  if (!spec || typeof spec !== "object") return spec;
-  const clean = { ...spec };
-  const targetSpec = clean.blueprint || clean;
-  if (clean.landing && clean.landing.sourcePipeline === "SAAS") delete clean.landing;
-  if (targetSpec.pages) {
-    targetSpec.pages = targetSpec.pages.filter((p: any) => {
-      if (p.type === "dashboard") return true;
-      if (p.sourcePipeline === "APPLICATION") return true;
-      return !(/landing|marketing|commercial/i.test(p.slug));
+  if (!spec) return spec;
+  const newSpec = JSON.parse(JSON.stringify(spec));
+  
+  // Remove menção ao pipeline SaaS
+  if (newSpec.sourcePipeline === "SAAS") delete newSpec.sourcePipeline;
+  if (newSpec.meta?.sourcePipeline === "SAAS") delete newSpec.meta.sourcePipeline;
+  if (newSpec.landing?.sourcePipeline === "SAAS") delete newSpec.landing;
+  
+  // Remove páginas de landing/marketing automáticas
+  if (newSpec.blueprint?.pages) {
+    newSpec.blueprint.pages = newSpec.blueprint.pages.filter((p: any) => {
+      const type = String(p.type || "").toLowerCase();
+      const slug = String(p.slug || "").toLowerCase();
+      return type !== "landing" && type !== "marketing" && slug !== "landing";
     });
   }
-  return clean;
+  
+  // Remove seções comerciais óbvias
+  if (newSpec.blueprint?.pages) {
+    for (const page of newSpec.blueprint.pages) {
+      if (page.sections) {
+        page.sections = page.sections.filter((s: any) => {
+          const kind = String(s.kind || "").toLowerCase();
+          return !/pricing|testimonial|hero_marketing|feature_marketing/i.test(kind);
+        });
+      }
+    }
+  }
+
+  return newSpec;
 }

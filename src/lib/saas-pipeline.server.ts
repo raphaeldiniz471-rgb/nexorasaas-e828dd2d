@@ -420,7 +420,7 @@ export async function runSaasPipeline(
   const persistentIntent = (specIn.projectIntent as ProjectIntent) || (specIn.intention as any)?.intent || classifyProjectIntent(prompt, specIn) || "saas";
   
   if (persistentIntent === "application") {
-    const contamination = auditProjectContamination("application", specIn);
+    const contamination = await auditProjectContamination("application", specIn);
     if (!contamination.ok) {
       console.warn("[PIPELINE] APPLICATION contamination detected, sanitizing...", contamination.findings.map(f => f.reason));
       specIn = sanitizeApplicationSpec(specIn);

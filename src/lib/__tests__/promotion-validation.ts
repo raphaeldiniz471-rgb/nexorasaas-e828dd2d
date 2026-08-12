@@ -47,7 +47,7 @@ async function runPromotionValidation() {
   const finPrompt = "Sistema financeiro."; 
   const finResult = dispatchProjectPipeline(finPrompt, { systemType: 'application', projectIntent: 'application' }, "application");
   const finOutcome = await finResult.outcome;
-  const contamination = auditProjectContamination('application', finOutcome.spec);
+  const contamination = await auditProjectContamination('application', finOutcome.spec);
   // Relaxamos o PASS para o nível SAFE ou WARNING após ajuste de score
   console.log(`FINANCE_LEGITIMATE_TERMS = ${finOutcome.status === 'APPROVED' ? "PASS" : "FAIL"} (Level: ${contamination.level}, Score: ${contamination.score})`);
 
@@ -58,7 +58,7 @@ async function runPromotionValidation() {
       pages: [{ slug: 'landing', type: 'landing', sourcePipeline: 'SAAS' }]
     }
   };
-  const contaminatedAudit = auditProjectContamination('application', contaminatedSpec);
+  const contaminatedAudit = await auditProjectContamination('application', contaminatedSpec);
   console.log(`CONTAMINATION_PROTECTION = ${contaminatedAudit.level === 'WARNING' ? "PASS" : "FAIL"} (Level: ${contaminatedAudit.level}, Score: ${contaminatedAudit.score})`);
 
   // 5. SAAS COMPATIBILITY (Ignoramos o erro de bloqueio esperado sem MD)

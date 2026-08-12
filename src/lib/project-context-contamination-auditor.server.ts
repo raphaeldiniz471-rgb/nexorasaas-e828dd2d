@@ -39,6 +39,9 @@ export function auditProjectContamination(
   intent: ProjectIntent,
   spec: any
 ): AuditContaminationResult {
+  // NORMALIZAÇÃO: Algumas partes do sistema passam spec.blueprint, outras a spec raiz
+  const targetSpec = spec?.blueprint || spec || {};
+  
   if (intent !== "application") {
     return { ok: true, level: "SAFE", score: 0, findings: [], explanation: "Not an application project." };
   }
@@ -66,11 +69,11 @@ export function auditProjectContamination(
   }
 
   // 2. Análise Estrutural (Peso Alto)
-  const blueprint = spec.blueprint || spec;
-  if (blueprint.pages) {
-    for (const page of blueprint.pages) {
+  if (targetSpec.pages) {
+    for (const page of targetSpec.pages) {
       const slug = String(page.slug || "").toLowerCase();
       const type = String(page.type || "").toLowerCase();
+      const source = String(page.sourcePipeline || "").toUpperCase();
       
       if (type === "landing" || /landing|marketing/i.test(slug)) {
         score += 50;
@@ -79,21 +82,22 @@ export function auditProjectContamination(
           value: page.title,
           level: "CONTAMINATED",
           reason: `Estrutura de "Landing Page" (${slug}) injetada em projeto APPLICATION.`,
-          sourcePipeline: page.sourcePipeline
+          sourcePipeline: source
         });
       }
       
       if (page.sections) {
         for (const section of page.sections) {
           const kind = String(section.kind || "").toLowerCase();
+          const sSource = String(section.sourcePipeline || "").toUpperCase();
           if (/pricing|testimonial|feature|cta|hero|commercial/i.test(kind)) {
             score += 30;
             findings.push({
               key: `structure:section:${kind}`,
               value: section.kind,
               level: "CONTAMINATED",
-              reason: `Componente de marketing "${kind}" detectado.`,
-              sourcePipeline: section.sourcePipeline
+              reason: `Componente de marketing "${kind}" detectado na página "${slug}".`,
+              sourcePipeline: sSource
             });
           }
         }
@@ -103,9 +107,9 @@ export function auditProjectContamination(
 
   // 3. Verificação de Origem (Source Pipeline) - Peso Crítico
   const hasSaasPipeline = specStr.includes('"sourcepipeline":"saas"') || 
-                          (spec.meta?.sourcePipeline === "SAAS") ||
-                          (spec.sourcePipeline === "SAAS") ||
-                          (blueprint.sourcePipeline === "SAAS");
+                          (spec?.meta?.sourcePipeline === "SAAS") ||
+                          (spec?.sourcePipeline === "SAAS") ||
+                          (targetSpec?.sourcePipeline === "SAAS");
 
   if (hasSaasPipeline) {
     score += 70;
@@ -118,7 +122,7 @@ export function auditProjectContamination(
     });
   }
 
-  // Classificação Final: Thresholds ajustados para produção. 
+  // Classificação Final: Threshold 100 para bloquear contaminações reais
   let level: ContaminationLevel = "SAFE";
   if (score >= 100) level = "CONTAMINATED"; 
   else if (score >= 40) level = "WARNING";
@@ -144,6 +148,7 @@ export function sanitizeApplicationSpec(spec: any): any {
   if (!spec || typeof spec !== "object") return spec;
   
   const clean = { ...spec };
+  const targetSpec = clean.blueprint || clean;
   
   // Remove landing root se injetada pelo pipeline SaaS
   if (clean.landing && clean.landing.sourcePipeline === "SAAS") {
@@ -151,9 +156,8 @@ export function sanitizeApplicationSpec(spec: any): any {
   }
 
   // Filtra páginas e componentes puramente comerciais
-  const blueprint = clean.blueprint || clean;
-  if (blueprint.pages) {
-    blueprint.pages = blueprint.pages.filter((p: any) => {
+  if (targetSpec.pages) {
+    targetSpec.pages = targetSpec.pages.filter((p: any) => {
       // Mantém se for dashboard ou se a origem não for o pipeline SaaS
       if (p.type === "dashboard") return true;
       if (p.sourcePipeline === "APPLICATION") return true;

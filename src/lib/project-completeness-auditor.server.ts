@@ -262,25 +262,30 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
         cause: "Orquestrador não gerou schema.fields",
       }));
     }
-    // CRUD heurístico: precisa aparecer em ao menos uma página com table/list ou form
-    const hasCrudPage = pages.some((p) => {
-      const slug = lc(p.slug);
-      if (slug.includes(name) || lc(p.entity) === name || lc(p.title).includes(name)) {
-        const sections = asArr(p.sections);
-        return sections.some((sec) => {
-          const k = lc(sec.kind);
-          return TABLE_KIND_RE.test(k) || k === "form" || k === "cards" || k === "kanban";
-        });
+    // CRUD semântico: só entidades de negócio, expostas e mutáveis exigem tela.
+    const klass = classifications.get(name);
+    const needsCrud = !isWebsite && (klass ? klass.requiresCrudScreen : true);
+    if (needsCrud) {
+      const hasCrudPage = pages.some((p) => {
+        const slug = lc(p.slug);
+        if (slug.includes(name) || lc(p.entity) === name || lc(p.title).includes(name)) {
+          const sections = asArr(p.sections);
+          return sections.some((sec) => {
+            const k = lc(sec.kind);
+            return TABLE_KIND_RE.test(k) || k === "form" || k === "cards" || k === "kanban";
+          });
+        }
+        return false;
+      });
+      if (!hasCrudPage) {
+        findings.push(findingOf(COMPLETENESS_CODES.ENTITY_WITHOUT_CRUD, {
+          entity: name, file: "src/lib/ui-composer.server.ts",
+          message: `Entidade de negócio "${name}" sem página CRUD (table/form)`,
+          cause: `entidade classificada como ${klass?.semantic ?? "BUSINESS_ENTITY"} e exposta ao usuário`,
+        }));
       }
-      return false;
-    });
-    if (!hasCrudPage) {
-      findings.push(findingOf(COMPLETENESS_CODES.ENTITY_WITHOUT_CRUD, {
-        entity: name, file: "src/lib/ui-composer.server.ts",
-        message: `Entidade "${name}" sem página CRUD (table/form)`,
-        cause: "ui-composer não materializou página para a entidade",
-      }));
     }
+
     // PRODUCTION_MODE: banco inicia vazio — entidades sem seed são o
     // comportamento correto. Regra desativada (nenhum finding emitido).
     void seedByEntity;

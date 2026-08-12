@@ -524,7 +524,7 @@ export async function evaluateProjectQualityGate(
   }
 
   // 8) auditProjectCompleteness — última barreira antes da materialização.
-  const completenessReport = auditProjectCompleteness(specObj);
+  const completenessReport = auditProjectCompleteness(specObj, { intent });
 
   if (completenessReport.status === "BLOCK_DELIVERY") {
     collectErrors(completenessReport, "auditCompleteness");

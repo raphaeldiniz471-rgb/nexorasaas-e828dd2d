@@ -63,9 +63,9 @@ export async function runApplicationPipeline(
   // 3. DAG REAL — database, backend e frontend derivam do MESMO contrato
   //    (ApplicationSpec) e são materializados concorrentemente.
   const [db, backend, ui] = await Promise.all([
-    Promise.resolve().then(() => ApplicationDatabasePolicy(appSpec)),
-    Promise.resolve().then(() => buildApplicationBackend(appSpec)),
-    Promise.resolve().then(() => buildApplicationUi(appSpec)),
+    ApplicationDatabasePolicy(appSpec),
+    buildApplicationBackend(appSpec),
+    buildApplicationUi(appSpec),
   ]);
 
   specIn["applicationDatabase"] = db as unknown as Record<string, unknown>;
@@ -80,6 +80,7 @@ export async function runApplicationPipeline(
 
   specIn["applicationUi"] = ui as unknown as Record<string, unknown>;
   push("frontend", ui.screens.length > 0, [`screens=${ui.screens.length}`], ui);
+
 
   // 4. Materialização via núcleo compartilhado (infra técnica reutilizada).
   let coreReports: SaasAgentReport[] = [];
@@ -103,7 +104,7 @@ export async function runApplicationPipeline(
 
   push("functional_verification", coreOk, [coreOk ? "artefatos materializados" : "materialização incompleta"]);
 
-  // 5. Application Quality Gate (somente regras aplicáveis).
+  // 5. FAST QUALITY GATE (Somente o essencial para funcionalidade).
   const quality = runApplicationQualityGate({ spec: appSpec, db, ui, backend });
   push("quality_gate", quality.ok, [...quality.errors, ...quality.warnings, `checks=${quality.checks.length}`]);
 
@@ -112,6 +113,9 @@ export async function runApplicationPipeline(
 
   const deployment = runApplicationDeployment({ build, quality, version: (specIn["version"] as number) ?? 1 });
   push("delivery", deployment.status === "DEPLOYED", [deployment.status, deployment.reason ?? "ok"]);
+
+  // Próximo turno: Mover Deep Audit para background
+
 
   const errors = [...quality.errors, ...build.errors, ...(coreOk ? [] : ["CORE_COMPOSITION_FAILED"])];
   const ok = errors.length === 0;

@@ -5,6 +5,7 @@
  * Mede duração por etapa e contadores (AI calls, DB calls, cache, retries,
  * agentes pulados) para permitir comparação BEFORE vs AFTER sem métricas falsas.
  */
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export type CreationStageRecord = {
   stage: string;
@@ -46,6 +47,31 @@ export function startCreationTrace(traceId: string, intent: string): CreationTra
   };
   traces.set(traceId, trace);
   return trace;
+}
+
+/** Proxy para supabaseAdmin que instrumenta chamadas durante a criação. */
+export function instrumentedDb(traceId: string) {
+  return new Proxy(supabaseAdmin, {
+    get(target, prop, receiver) {
+      const val = Reflect.get(target, prop, receiver);
+      if (prop === "from") {
+        return (table: string) => {
+          const queryBuilder = val.call(target, table);
+          return new Proxy(queryBuilder, {
+            get(qTarget, qProp, qReceiver) {
+              const qVal = Reflect.get(qTarget, qProp, qReceiver);
+              if (typeof qVal === "function" && ["select", "insert", "update", "delete", "upsert"].includes(qProp as string)) {
+                countCreationEvent(traceId, "dbCalls");
+                return qVal.bind(qTarget);
+              }
+              return qVal;
+            },
+          });
+        };
+      }
+      return val;
+    },
+  });
 }
 
 export function getCreationTrace(traceId: string): CreationTrace | null {

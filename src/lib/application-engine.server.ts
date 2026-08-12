@@ -63,10 +63,16 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     // Composição de UI via canal oficial.
     const composed = await composeUI(finalSpecForComposition as any, "application", undefined, "default");
     
-    // Assegurar fallback para arrays vazios se composeUI falhar ou retornar nulo
+    // Normalização rigorosa do contrato de UI para evitar erros de propriedade ausente (ex: route)
+    const rawPages = (composed as any)?.blueprint?.pages || (composed as any)?.screens || [];
+    const normalizedScreens = rawPages.map((p: any) => ({
+      ...p,
+      route: p.route || p.slug || (p.path ? (p.path.startsWith('/') ? p.path : '/' + p.path) : undefined)
+    })).filter((p: any) => p.route !== undefined);
+
     ui = {
-      screens: (composed as any)?.screens || (composed as any)?.blueprint?.pages || [],
-      navigation: (composed as any)?.navigation || (composed as any)?.blueprint?.navigation || [],
+      screens: normalizedScreens,
+      navigation: (composed as any)?.blueprint?.navigation || (composed as any)?.navigation || [],
       ...(composed as any)
     };
     
@@ -78,19 +84,7 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
       entities: appSpec.entities,
       blueprint: {
         ...(composed as any)?.blueprint || {},
-        pages: [
-          ...((composed as any)?.blueprint?.pages || []),
-          ...appSpec.entities.map(ent => ({
-            slug: ent.name,
-            title: ent.name.charAt(0).toUpperCase() + ent.name.slice(1),
-            type: "entity-crud",
-            entity: ent.name,
-            sections: [
-              { kind: "table", entity: ent.name, props: { searchable: true, pagination: true } },
-              { kind: "form", entity: ent.name, props: { type: "create" } }
-            ]
-          }))
-        ]
+        pages: normalizedScreens
       }
     };
     
@@ -152,7 +146,7 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     },
     blueprint: {
       publicPages: [],
-      internalPages: (ui.screens || []).map((s: any) => s.route || s.slug) || [],
+      internalPages: ui.screens.map((s: any) => s.route),
       entities: appSpec.entities.map((e) => e.name),
       modules: appSpec.modules,
       permissions: appSpec.permissions,

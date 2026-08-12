@@ -22,8 +22,8 @@ export function runApplicationBuild(input: {
   const seen = new Set<string>();
   const routes: string[] = [];
 
-  for (const s of input.ui.screens) {
-    let route = s.route.startsWith("/") ? s.route : `/${s.route}`;
+  for (const s of (input.ui.screens || [])) {
+    let route = (s.route || "").startsWith("/") ? s.route : `/${s.route || ""}`;
     if (seen.has(route)) {
       repairs.push(`rota duplicada normalizada: ${route}`);
       continue;

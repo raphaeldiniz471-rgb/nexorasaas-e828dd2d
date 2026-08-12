@@ -1361,17 +1361,21 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   // `applyNavigationFromManifest` — ou do CRUD por entidade real.
   // MARKETING + AUTH: camadas contratuais (não são páginas de negócio) —
   // landing pública e entrada de sessão, exigidas pelo contrato R24.
-  const isSaaSCat = cat === "saas" || cat === "internal" || cat === "app" || cat === "marketplace";
-  const layerPages: Array<{ slug: string; title: string; type: BlueprintPage["type"] }> = [
-    // slug canônico da landing definido AQUI (autoridade). A materialização
-    // apenas persiste — não reescreve mais slug/tipo.
-    { slug: "home", title: "Home", type: "landing" as BlueprintPage["type"] },
-
-    { slug: "planos", title: "Planos", type: "landing" as BlueprintPage["type"] },
-    { slug: "signup", title: "Criar conta", type: "auth" as BlueprintPage["type"] },
-    { slug: "login", title: "Login", type: "auth" as BlueprintPage["type"] },
-    { slug: "recuperar-senha", title: "Recuperar senha", type: "auth" as BlueprintPage["type"] },
-  ];
+  const isApplication = (spec as any).projectIntent === "application" || (spec as any).intention?.intent === "application";
+  const isSaaSCat = !isApplication && (cat === "saas" || cat === "internal" || cat === "app" || cat === "marketplace");
+  const layerPages: Array<{ slug: string; title: string; type: BlueprintPage["type"] }> = isApplication
+    ? [
+        { slug: "login", title: "Entrar", type: "auth" as BlueprintPage["type"] },
+        { slug: "signup", title: "Criar conta", type: "auth" as BlueprintPage["type"] },
+        { slug: "recuperar-senha", title: "Recuperar senha", type: "auth" as BlueprintPage["type"] },
+      ]
+    : [
+        { slug: "home", title: "Home", type: "landing" as BlueprintPage["type"] },
+        { slug: "planos", title: "Planos", type: "landing" as BlueprintPage["type"] },
+        { slug: "signup", title: "Criar conta", type: "auth" as BlueprintPage["type"] },
+        { slug: "login", title: "Login", type: "auth" as BlueprintPage["type"] },
+        { slug: "recuperar-senha", title: "Recuperar senha", type: "auth" as BlueprintPage["type"] },
+      ];
   for (const g of layerPages) {
     const key = g.slug || "home";
     if (!bySlug.has(key)) {
@@ -1379,8 +1383,10 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
         slug: g.slug, title: g.title, type: g.type, module: entities[0], sections: [],
         meta: {
           origin: "r24_contract_layer",
-          why: "camada MARKETING/AUTH obrigatória pelo contrato R24 do Nexora",
-          evidence: ["contract:R24", `layer:${g.type}`],
+          why: isApplication 
+            ? `camada AUTH necessária para APPLICATION`
+            : "camada MARKETING/AUTH obrigatória pelo contrato R24 do Nexora",
+          evidence: ["contract:R24", `layer:${g.type}`, `intent:${isApplication ? 'application' : 'saas'}`],
           trace: { origin: "r24_contract_layer", chain: ["master_document", "product_reasoning", "business_runtime", "frontend_manifest", "ui_composer"] },
         },
       } as BlueprintPage;

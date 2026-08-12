@@ -135,6 +135,14 @@ export async function runApplicationPipeline(
 
   // 5. FAST QUALITY GATE (Somente o essencial para funcionalidade).
   const quality = runApplicationQualityGate({ spec: appSpec, db, ui, backend });
+  
+  // FASE 10 — Purity enforcement no Quality Gate real
+  const contaminationCheck = auditProjectContamination("application", specIn);
+  if (contaminationCheck.level === "CONTAMINATED") {
+    quality.ok = false;
+    quality.errors.push(`PURITY_VIOLATION: ${contaminationCheck.explanation}`);
+  }
+
   push("quality_gate", quality.ok, [...quality.errors, ...quality.warnings, `checks=${quality.checks.length}`]);
 
   const build = runApplicationBuild({ ui, db });

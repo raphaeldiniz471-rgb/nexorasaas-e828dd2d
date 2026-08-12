@@ -314,7 +314,7 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
   if (isApplication) {
     const backend = (specObj.applicationBackend ?? specObj.backend ?? {}) as Loose;
     const fns = asArr(backend.serverFunctions ?? backend.functions);
-    const db = (specObj.applicationDatabase ?? specObj.database ?? {}) as Loose;
+    const db = (specObj.applicationDatabase ?? specObj.applicationDb ?? specObj.database ?? {}) as Loose;
     const tables = asArr(db.tables);
 
     if (entities.length > 0 && !tables.length) {

@@ -457,7 +457,13 @@ export async function evaluateProjectQualityGate(
   const { getQualityDecision } = await import("./quality-orchestrator.server");
 
   // Injetar Spec de aplicação nas auditorias se existir
-  const fullSpec = projectId ? specObj : { ...specObj, applicationUi: (specObj as any).applicationUi, applicationBackend: (specObj as any).applicationBackend, applicationDb: (specObj as any).applicationDb };
+  const applicationSpec = {
+    applicationUi: (specObj as any).applicationUi,
+    applicationBackend: (specObj as any).applicationBackend,
+    applicationDb: (specObj as any).applicationDb,
+    applicationDatabase: (specObj as any).applicationDatabase || (specObj as any).applicationDb,
+  };
+  const fullSpec = projectId ? specObj : { ...specObj, ...applicationSpec };
 
 
   const collectErrors = (report: any, auditorName: string) => {

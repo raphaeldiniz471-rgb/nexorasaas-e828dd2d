@@ -34,12 +34,25 @@ async function verify() {
       applicationUi: ui,
       applicationBackend: backend,
       applicationDb: db,
+      applicationDatabase: db, // Alias para compatibilidade
       intent: "application",
       projectIntent: "application",
       pages: ui.screens.map(s => ({
         slug: s.route,
         type: s.kind,
-        sections: s.components.map(c => ({ kind: c }))
+        navigation: true,
+        sections: s.components.map(c => ({ 
+          kind: c,
+          props: {
+            entity: s.entity,
+            href: s.route,
+            label: s.title
+          }
+        }))
+      })),
+      navigation: ui.navigation.map(n => ({
+        label: n.label,
+        href: n.route
       }))
     };
 

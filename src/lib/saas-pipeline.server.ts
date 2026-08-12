@@ -1651,6 +1651,7 @@ export async function runSaasPipeline(
 
   // Copywriter Inteligente da Landing — reescreve copy usando o briefing do Wizard.
   try {
+    if (!brainPlan.shouldRun("landing_copywriter")) throw new Error("BRAIN_SKIPPED");
     const { rewriteLandingWithCopywriter } = await import("./saas-landing-copywriter.server");
     const cw = rewriteLandingWithCopywriter(spec, prompt, saasNiche?.slug ?? knowledge.niche ?? null);
     if (cw.rewritten) {

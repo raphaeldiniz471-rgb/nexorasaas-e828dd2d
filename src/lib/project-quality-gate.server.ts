@@ -475,7 +475,7 @@ export async function evaluateProjectQualityGate(
 
   const collectErrors = (report: any, auditorName: string) => {
     const errors = report.criticalErrors || report.errors || [];
-    const codes = report.criticalCodes || [report.errorCode].filter(Boolean) || [];
+    const codes = report.criticalCodes || report.errors || [report.errorCode].filter(Boolean) || [];
     
     for (const code of codes) {
       const decision = getQualityDecision(code, intent);
@@ -492,6 +492,7 @@ export async function evaluateProjectQualityGate(
       }
     }
   };
+
 
   // 0) Niche library
   if (reportNiche.status === "BLOCK_DELIVERY") {

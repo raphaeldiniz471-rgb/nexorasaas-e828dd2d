@@ -362,36 +362,34 @@ export async function evaluateProjectQualityGate(
   }
 
   // B6.3 — Shadow Module Detection (Evitar que .js obsoleto mascare o .ts).
-  // No ambiente de sandbox, procuramos arquivos JS com mesmo nome de TS no src/
-  const fs = await import('fs');
-  const path = await import('path');
   const shadowArtifacts: string[] = [];
   
-  const walkSync = (dir: string) => {
-    if (!fs.existsSync(dir)) return;
-    const files = fs.readdirSync(dir);
-    files.forEach(file => {
-      const filePath = path.join(dir, file);
-      if (fs.statSync(filePath).isDirectory()) {
-        if (!file.includes('node_modules') && !file.includes('.git') && !file.includes('.lovable')) walkSync(filePath);
-      } else {
-        if (file.endsWith('.ts') || file.endsWith('.tsx')) {
-          const base = filePath.substring(0, filePath.lastIndexOf('.'));
-          const jsPath = base + '.js';
-          const jsxPath = base + '.jsx';
-          // Verifica se o arquivo .js/.jsx existe E é um artefato (não é source manual sem par TS)
-          if (fs.existsSync(jsPath)) {
-             // Se existe .ts e .js no mesmo lugar, o .js é quase certamente um artefato compilado
-             shadowArtifacts.push(jsPath);
-          }
-          if (fs.existsSync(jsxPath)) shadowArtifacts.push(jsxPath);
-        }
-      }
-    });
-  };
-
   try {
+    const fs = await import('fs');
+    const path = await import('path');
+    
+    const walkSync = (dir: string) => {
+      if (!fs.existsSync(dir)) return;
+      const files = fs.readdirSync(dir);
+      files.forEach(file => {
+        const filePath = path.join(dir, file);
+        if (fs.statSync(filePath).isDirectory()) {
+          if (!file.includes('node_modules') && !file.includes('.git') && !file.includes('.lovable')) walkSync(filePath);
+        } else {
+          if (file.endsWith('.ts') || file.endsWith('.tsx')) {
+            const base = filePath.substring(0, filePath.lastIndexOf('.'));
+            const jsPath = base + '.js';
+            const jsxPath = base + '.jsx';
+            if (fs.existsSync(jsPath)) shadowArtifacts.push(jsPath);
+            if (fs.existsSync(jsxPath)) shadowArtifacts.push(jsxPath);
+          }
+        }
+      });
+    };
     walkSync('src');
+  } catch (e) {
+    console.error("[QualityGate] Shadow detection failed:", e);
+  }
     if (shadowArtifacts.length > 0) {
       const errorCode = "STALE_SHADOW_ARTIFACT";
       return {

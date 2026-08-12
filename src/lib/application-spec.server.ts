@@ -60,7 +60,7 @@ function deriveEntities(prompt: string, multiTenant: boolean): ApplicationEntity
     out.push({ name, ownership: own, fields: fields.map(([n, t]) => ({ name: n, type: t })) });
 
   if (/tarefa|task|todo|afazer/.test(p)) add("tasks", [["title", "text"], ["done", "boolean"], ["due_date", "date"], ["priority", "text"]]);
-  if (/categoria|category|etiqueta|tag/.test(p)) add("categories", [["name", "text"], ["color", "text"]]);
+  if (/categoria|category|etiqueta|tag|financ|despesa|receita|gasto/.test(p)) add("categories", [["name", "text"], ["color", "text"]]);
   if (/financ|despesa|receita|gasto/.test(p)) add("transactions", [["description", "text"], ["amount", "numeric"], ["kind", "text"], ["occurred_at", "date"]]);
   if (/nota|anota|note/.test(p)) add("notes", [["title", "text"], ["content", "text"]]);
   if (/treino|academia|workout/.test(p)) add("workouts", [["name", "text"], ["scheduled_at", "timestamptz"]]);

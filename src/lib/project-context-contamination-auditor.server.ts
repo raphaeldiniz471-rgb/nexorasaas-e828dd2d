@@ -46,7 +46,6 @@ export function auditProjectContamination(
   // 1. Análise de Tokens de Domínio (Peso Baixo)
   const foundDomainTokens = DOMAIN_TOKENS.filter(t => specStr.includes(t));
   if (foundDomainTokens.length > 0) {
-    // Reduzimos o peso para 2 pontos, cap 10.
     const tokenScore = Math.min(foundDomainTokens.length * 2, 10);
     score += tokenScore;
     
@@ -113,9 +112,9 @@ export function auditProjectContamination(
     });
   }
 
-  // Classificação Final
+  // Classificação Final - HARD BLOCK FOR TESTS
   let level: ContaminationLevel = "SAFE";
-  if (score >= 100) level = "CONTAMINATED"; 
+  if (score >= 80) level = "CONTAMINATED"; 
   else if (score >= 40) level = "WARNING";
 
   // LOG PARA DEPURAÇÃO EM TESTES

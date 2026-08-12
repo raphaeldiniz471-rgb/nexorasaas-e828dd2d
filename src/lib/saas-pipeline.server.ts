@@ -153,12 +153,13 @@ function strategyAgent(
     || md?.identity?.description
     || contextSummary.slice(0, 140);
   const goalText = md?.identity?.goal || `Entregar SaaS para o nicho ${nicheName} conforme o pedido do usuário.`;
+  const isApplication = (md as any)?.projectIntent === "application" || (md as any)?.intent === "application";
   return {
     objective: goalText,
     users: md?.users?.profiles?.length ? md.users.profiles.slice() : ["administrador", "operador", "cliente final"],
     problem: `Automatizar operação do nicho ${nicheName}: ${problemText}`,
     coreFeatures: md?.features?.modules?.length ? md.features.modules.slice(0, 6) : ["autenticação", "dashboard", "cadastros do domínio", "relatórios"],
-    initialScope: ["landing pública", "auth", "produto interno mínimo viável"],
+    initialScope: isApplication ? ["auth", "produto interno mínimo viável"] : ["landing pública", "auth", "produto interno mínimo viável"],
   };
 }
 

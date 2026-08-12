@@ -104,7 +104,8 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
     integrations: (md.integrations ?? []).map((i) => str(i.service)).filter(Boolean),
     roles: (md.users?.profiles ?? []).map(nameOf).filter(Boolean),
     dashboards: (md.dashboards ?? []).map(nameOf).filter(Boolean),
-    landingEnabled: md.landing?.enabled !== false,
+    // NEXORA P5 — APPLICATION é funcional por padrão. Ausência de instrução não autoriza landing.
+    landingEnabled: md.landing?.enabled ?? (s?.intention?.intent === "application" || (s as any).projectIntent === "application" ? false : true),
     landingElements: (md.landing?.elements ?? []).filter(Boolean),
     styles: (md.branding?.styles ?? []).filter(Boolean),
     palette: str(md.branding?.palette),

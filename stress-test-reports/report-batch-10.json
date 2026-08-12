@@ -1,0 +1,402 @@
+[
+  {
+    "projectId": "stress-test-451-clínica",
+    "category": "Clínica",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-452-academia",
+    "category": "Academia",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-453-restaurante",
+    "category": "Restaurante",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-454-estoque",
+    "category": "Estoque",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-455-inventário",
+    "category": "Inventário",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-456-projetos",
+    "category": "Projetos",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-457-tarefas",
+    "category": "Tarefas",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-458-eventos",
+    "category": "Eventos",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-459-reservas",
+    "category": "Reservas",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-460-logística",
+    "category": "Logística",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-461-entregas",
+    "category": "Entregas",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-462-escola",
+    "category": "Escola",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-463-cursos",
+    "category": "Cursos",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-464-biblioteca",
+    "category": "Biblioteca",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-465-rh",
+    "category": "RH",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-466-funcionários",
+    "category": "Funcionários",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-467-compras",
+    "category": "Compras",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-468-fornecedores",
+    "category": "Fornecedores",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-469-pedidos",
+    "category": "Pedidos",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-470-orçamentos",
+    "category": "Orçamentos",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-471-oficina",
+    "category": "Oficina",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-472-frota",
+    "category": "Frota",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-473-imobiliária",
+    "category": "Imobiliária",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-474-serviços",
+    "category": "Serviços",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-475-documentos",
+    "category": "Documentos",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-476-contratos",
+    "category": "Contratos",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-477-analytics",
+    "category": "Analytics",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-478-gestão-empresarial",
+    "category": "Gestão empresarial",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-479-gestão-pessoal",
+    "category": "Gestão pessoal",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-480-crm",
+    "category": "CRM",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-481-financeiro",
+    "category": "Financeiro",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-482-agenda",
+    "category": "Agenda",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-483-clínica",
+    "category": "Clínica",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-484-academia",
+    "category": "Academia",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-485-restaurante",
+    "category": "Restaurante",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-486-estoque",
+    "category": "Estoque",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-487-inventário",
+    "category": "Inventário",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-488-projetos",
+    "category": "Projetos",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-489-tarefas",
+    "category": "Tarefas",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-490-eventos",
+    "category": "Eventos",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-491-reservas",
+    "category": "Reservas",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-492-logística",
+    "category": "Logística",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-493-entregas",
+    "category": "Entregas",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-494-escola",
+    "category": "Escola",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-495-cursos",
+    "category": "Cursos",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-496-biblioteca",
+    "category": "Biblioteca",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-497-rh",
+    "category": "RH",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-498-funcionários",
+    "category": "Funcionários",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-499-compras",
+    "category": "Compras",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-500-fornecedores",
+    "category": "Fornecedores",
+    "complexity": "média",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 's.route.startsWith')",
+    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  }
+]

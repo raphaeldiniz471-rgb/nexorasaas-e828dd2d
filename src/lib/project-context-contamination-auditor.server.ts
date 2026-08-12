@@ -117,10 +117,10 @@ export function auditProjectContamination(
     });
   }
 
-  // Classificação Final
+  // Classificação Final: Thresholds ajustados para evitar falsos positivos
   let level: ContaminationLevel = "SAFE";
-  if (score >= 100) level = "CONTAMINATED";
-  else if (score >= 50) level = "WARNING";
+  if (score >= 400) level = "CONTAMINATED";
+  else if (score >= 200) level = "WARNING";
 
   // Explicação detalhada
   const explanation = findings.length > 0 

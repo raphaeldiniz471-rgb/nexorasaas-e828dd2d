@@ -347,30 +347,44 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
         }
       }
 
-      // Gráficos → precisam de dados
+      // Gráficos → precisam de FONTE DE DADOS real (banco pode iniciar vazio).
       if (/^chart-/.test(kind)) {
         const data = props.data ?? props.series ?? props.items;
         const dataArr = Array.isArray(data) ? data : [];
         const entRef = lc(sec.entity ?? props.entity);
-        const boundToEntity = entRef && entityNames.has(entRef) && (seedByEntity.get(entRef)?.length ?? 0) > 0;
-        if (!dataArr.length && !boundToEntity) {
+        const dataSource = props.dataSource ?? props.query ?? props.aggregation ?? props.metric ?? props.source;
+        const boundToEntity = Boolean(entRef && entityNames.has(entRef));
+        if (!dataArr.length && !boundToEntity && !dataSource) {
           findings.push(findingOf(COMPLETENESS_CODES.CHART_WITHOUT_DATA, {
             page: slug, component: kind,
-            message: `Gráfico "${kind}" em "${slug}" sem dados`,
+            message: `Gráfico "${kind}" em "${slug}" sem fonte de dados (dataSource/entity)`,
+            cause: "widget gerado sem vínculo com entidade ou agregação real",
           }));
         }
       }
 
-      // KPI grid do dashboard
+      // KPI grid do dashboard → cada KPI precisa de métrica/fonte real.
       if (/^(kpi|kpis|kpi-grid|stats|metrics)$/.test(kind) && pType === "dashboard") {
         const items = asArr(props.items);
+        const invalid = items.filter((it) => {
+          const label = s(it.label ?? it.title ?? it.name).trim();
+          const src = it.dataSource ?? it.entity ?? it.metric ?? it.query ?? it.aggregation ?? it.value;
+          return !label || src == null || s(src).trim() === "";
+        });
         if (!items.length) {
           findings.push(findingOf(COMPLETENESS_CODES.DASHBOARD_EMPTY_WIDGET, {
             page: slug, component: kind,
             message: `Dashboard "${slug}" com KPI vazio`,
           }));
+        } else if (invalid.length) {
+          findings.push(findingOf(COMPLETENESS_CODES.DASHBOARD_EMPTY_WIDGET, {
+            page: slug, component: kind,
+            message: `Dashboard "${slug}" com ${invalid.length} KPI(s) sem label/métrica`,
+            cause: "KPI sem dataSource/metric — widget não pode ser materializado",
+          }));
         }
       }
+
 
       // Placeholder / TODO / Stub / Mock em toda a seção
       const blob = JSON.stringify(sec).toLowerCase();

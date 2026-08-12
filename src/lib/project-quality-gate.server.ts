@@ -338,13 +338,16 @@ export async function evaluateProjectQualityGate(
   // B6.2 — SaaS Contamination Audit (APPLICATION Isolation).
   const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
   const contamination = auditProjectContamination(specObj.projectIntent as any, specObj);
-  if (!contamination.ok) {
+  if (contamination.level === "CONTAMINATED") {
     const errorCode = "SAAS_CONTAMINATION_DETECTED";
     return {
       approved: false,
       blockedBy: "auditContamination",
       errorCode,
-      reasons: contamination.findings.map(f => f.reason),
+      reasons: [
+        `Score: ${contamination.score}`,
+        ...contamination.findings.map(f => f.reason)
+      ],
       auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
       auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "application", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
       auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "application", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,

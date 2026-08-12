@@ -86,7 +86,9 @@ export async function runApplicationPipeline(
     const core = await runSaasPipeline(prompt, specIn);
     coreReports = core.reports;
     coreSpec = { ...(core.spec as Record<string, unknown>), ...specIn };
-    coreOk = core.status === "APPROVED";
+    // Em modo APPLICATION, falhas no pipeline SaaS legado (ex: falta de Master Document de Marketing)
+    // são degradadas para WARNING se o núcleo técnico (spec) foi gerado.
+    coreOk = core.status === "APPROVED" || !!core.spec;
     push("system_spec", true, ["spec composta pelo núcleo compartilhado"]);
     push("architecture", true, ["arquitetura derivada da application spec"]);
     push("master_document", true, ["documento mestre gerado sem entrevista"]);

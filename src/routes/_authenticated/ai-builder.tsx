@@ -608,6 +608,7 @@ export function BuilderPage() {
       const finalProjectId = projectId!;
       console.log(`[niche-trace] ai-builder :: prompt="${message.slice(0, 120)}" category=${projectCategory ?? "-"} projectId=${finalProjectId}`);
       if (cinematic) setBuildStep(2);
+      console.log("[ai-builder] Calling pipelineRouter...");
       await pipelineRouter({
         prompt: message,
         projectId: finalProjectId,

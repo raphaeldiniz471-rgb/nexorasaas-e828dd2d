@@ -45,10 +45,10 @@ async function runPromotionValidation() {
 
   // 3. APPLICATION FINANCE (Legitimate terms)
   const finPrompt = "Sistema financeiro para billing, subscriptions e pricing.";
-  const finResult = dispatchProjectPipeline(finPrompt, { systemType: 'application' }, "application");
+  const finResult = dispatchProjectPipeline(finPrompt, { systemType: 'application', projectIntent: 'application' }, "application");
   const finOutcome = await finResult.outcome;
   const contamination = auditProjectContamination('application', finOutcome.spec);
-  console.log(`FINANCE_LEGITIMATE_TERMS = ${finOutcome.status === 'APPROVED' ? "PASS" : "FAIL"} (Level: ${contamination.level})`);
+  console.log(`FINANCE_LEGITIMATE_TERMS = ${finOutcome.status === 'APPROVED' ? "PASS" : "FAIL"} (Level: ${contamination.level}, Score: ${contamination.score})`);
 
   // 4. REAL SAAS CONTAMINATION PROTECTION
   const contaminatedSpec = {

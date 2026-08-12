@@ -483,7 +483,8 @@ export async function runSaasPipeline(
   });
 
   // REGRA Nexora P5: Bloqueio hard de materialização de SaaS sem Master Document Válido/Completo
-  if (!md && isSaasPrompt(prompt)) {
+  const isSaas = persistentIntent === "saas" || (!persistentIntent && isSaasPrompt(prompt));
+  if (!md && isSaas) {
     throw new Error("PIPELINE_BLOCKED: Nenhum SaaS pode iniciar a materialização sem um Master Document válido gerado via Interview Engine.");
   }
 

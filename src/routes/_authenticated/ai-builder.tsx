@@ -563,6 +563,7 @@ export function BuilderPage() {
     let projectCategory: string | null =
       overrideCategory ?? inferredCategory ?? savedProjectCategory;
     if (!projectId) {
+      console.log("[ai-builder] Creating new project for category:", projectCategory);
       const row = await createFn({ data: { name: "Novo projeto", category: projectCategory ?? undefined } });
       projectId = row.id;
       // Não perder a categoria inferida caso o refetch/insert ainda retorne nulo.
@@ -570,7 +571,9 @@ export function BuilderPage() {
       projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? projectCategory ?? null;
       setActiveId(projectId);
       await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+      console.log("[ai-builder] Project created with ID:", projectId);
     } else if (projectCategory && projectCategory !== savedProjectCategory) {
+      console.log("[ai-builder] Updating project category to:", projectCategory);
       await setCategoryFn({ data: { id: projectId, category: projectCategory } });
     }
     // CATEGORY GATE — bloqueia qualquer geração sem categoria.

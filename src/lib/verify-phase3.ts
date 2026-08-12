@@ -46,7 +46,10 @@ async function verify() {
     // 3. Auditoria
     const result = await evaluateProjectQualityGate(prompt, compositeSpec, "application", {
       userId: "00000000-0000-0000-0000-000000000000",
-      tenantId: "00000000-0000-0000-0000-000000000000"
+      tenantId: "00000000-0000-0000-0000-000000000000",
+      role: "admin",
+      capabilities: ["QUALITY_CHECK"],
+      traceId: "test-trace"
     });
 
     console.log(`Status: ${result.approved ? "✅ APROVADO" : "❌ BLOQUEADO"}`);

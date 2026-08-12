@@ -17,6 +17,8 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { assertNoSyntheticRecords } from "./zero-fake-data-gate.server";
+import { classifyEntities } from "./entity-semantics";
+
 
 type Loose = Record<string, any>;
 
@@ -69,6 +71,11 @@ export type CompletenessReport = {
   errorCode: string | null;
   criticalErrors: string[];
   findings: CompletenessFinding[];
+  /** Códigos estruturais que originaram cascatas de erros derivados. */
+  rootCauses?: string[];
+  /** Quantidade de erros derivados agrupados sob as causas raiz. */
+  derivedCount?: number;
+
   score: number;
   checkedAt: string;
 };
@@ -173,16 +180,27 @@ function findingOf(code: string, extra: Partial<CompletenessFinding>): Completen
   };
 }
 
+export type CompletenessOptions = {
+  /** application | saas | website — define quais requisitos são aplicáveis. */
+  intent?: string;
+};
+
 /**
  * Roda o auditor de completude sobre o spec composto.
+ * Semântico: só exige o que o tipo de produto realmente precisa.
  * Puro / síncrono / determinístico.
  */
-export function auditProjectCompleteness(spec: unknown): CompletenessReport {
+export function auditProjectCompleteness(spec: unknown, options: CompletenessOptions = {}): CompletenessReport {
   const findings: CompletenessFinding[] = [];
   const specObj = (spec ?? {}) as Loose;
 
+  const intent = lc(options.intent ?? specObj.projectIntent ?? specObj.intent ?? specObj.systemType ?? "");
+  const isApplication = intent === "application";
+  const isWebsite = intent === "website";
+
   const entities = asArr(specObj.entities);
   const entityNames = new Set(entities.map((e) => lc(e.name)));
+  const classifications = new Map(classifyEntities(entities).map((c) => [c.name, c]));
   const seed = asArr(specObj.seed);
   const seedByEntity = new Map<string, Loose[]>();
   for (const bag of seed) seedByEntity.set(lc(bag.entity), asArr(bag.records));
@@ -195,6 +213,7 @@ export function auditProjectCompleteness(spec: unknown): CompletenessReport {
   const routes = asArr(specObj.routes);
   const permissions = asArr(specObj.permissions);
   const roles = asArr(specObj.roles);
+
 
   // 0) Estrutura completa obrigatória: entidades devem existir mesmo que
   //    banco esteja vazio. Dados reais só existem após uso do cliente.
@@ -248,25 +267,30 @@ export function auditProjectCompleteness(spec: unknown): CompletenessReport {
         cause: "Orquestrador não gerou schema.fields",
       }));
     }
-    // CRUD heurístico: precisa aparecer em ao menos uma página com table/list ou form
-    const hasCrudPage = pages.some((p) => {
-      const slug = lc(p.slug);
-      if (slug.includes(name) || lc(p.entity) === name || lc(p.title).includes(name)) {
-        const sections = asArr(p.sections);
-        return sections.some((sec) => {
-          const k = lc(sec.kind);
-          return TABLE_KIND_RE.test(k) || k === "form" || k === "cards" || k === "kanban";
-        });
+    // CRUD semântico: só entidades de negócio, expostas e mutáveis exigem tela.
+    const klass = classifications.get(name);
+    const needsCrud = !isWebsite && (klass ? klass.requiresCrudScreen : true);
+    if (needsCrud) {
+      const hasCrudPage = pages.some((p) => {
+        const slug = lc(p.slug);
+        if (slug.includes(name) || lc(p.entity) === name || lc(p.title).includes(name)) {
+          const sections = asArr(p.sections);
+          return sections.some((sec) => {
+            const k = lc(sec.kind);
+            return TABLE_KIND_RE.test(k) || k === "form" || k === "cards" || k === "kanban";
+          });
+        }
+        return false;
+      });
+      if (!hasCrudPage) {
+        findings.push(findingOf(COMPLETENESS_CODES.ENTITY_WITHOUT_CRUD, {
+          entity: name, file: "src/lib/ui-composer.server.ts",
+          message: `Entidade de negócio "${name}" sem página CRUD (table/form)`,
+          cause: `entidade classificada como ${klass?.semantic ?? "BUSINESS_ENTITY"} e exposta ao usuário`,
+        }));
       }
-      return false;
-    });
-    if (!hasCrudPage) {
-      findings.push(findingOf(COMPLETENESS_CODES.ENTITY_WITHOUT_CRUD, {
-        entity: name, file: "src/lib/ui-composer.server.ts",
-        message: `Entidade "${name}" sem página CRUD (table/form)`,
-        cause: "ui-composer não materializou página para a entidade",
-      }));
     }
+
     // PRODUCTION_MODE: banco inicia vazio — entidades sem seed são o
     // comportamento correto. Regra desativada (nenhum finding emitido).
     void seedByEntity;
@@ -328,30 +352,44 @@ export function auditProjectCompleteness(spec: unknown): CompletenessReport {
         }
       }
 
-      // Gráficos → precisam de dados
+      // Gráficos → precisam de FONTE DE DADOS real (banco pode iniciar vazio).
       if (/^chart-/.test(kind)) {
         const data = props.data ?? props.series ?? props.items;
         const dataArr = Array.isArray(data) ? data : [];
         const entRef = lc(sec.entity ?? props.entity);
-        const boundToEntity = entRef && entityNames.has(entRef) && (seedByEntity.get(entRef)?.length ?? 0) > 0;
-        if (!dataArr.length && !boundToEntity) {
+        const dataSource = props.dataSource ?? props.query ?? props.aggregation ?? props.metric ?? props.source;
+        const boundToEntity = Boolean(entRef && entityNames.has(entRef));
+        if (!dataArr.length && !boundToEntity && !dataSource) {
           findings.push(findingOf(COMPLETENESS_CODES.CHART_WITHOUT_DATA, {
             page: slug, component: kind,
-            message: `Gráfico "${kind}" em "${slug}" sem dados`,
+            message: `Gráfico "${kind}" em "${slug}" sem fonte de dados (dataSource/entity)`,
+            cause: "widget gerado sem vínculo com entidade ou agregação real",
           }));
         }
       }
 
-      // KPI grid do dashboard
+      // KPI grid do dashboard → cada KPI precisa de métrica/fonte real.
       if (/^(kpi|kpis|kpi-grid|stats|metrics)$/.test(kind) && pType === "dashboard") {
         const items = asArr(props.items);
+        const invalid = items.filter((it) => {
+          const label = s(it.label ?? it.title ?? it.name).trim();
+          const src = it.dataSource ?? it.entity ?? it.metric ?? it.query ?? it.aggregation ?? it.value;
+          return !label || src == null || s(src).trim() === "";
+        });
         if (!items.length) {
           findings.push(findingOf(COMPLETENESS_CODES.DASHBOARD_EMPTY_WIDGET, {
             page: slug, component: kind,
             message: `Dashboard "${slug}" com KPI vazio`,
           }));
+        } else if (invalid.length) {
+          findings.push(findingOf(COMPLETENESS_CODES.DASHBOARD_EMPTY_WIDGET, {
+            page: slug, component: kind,
+            message: `Dashboard "${slug}" com ${invalid.length} KPI(s) sem label/métrica`,
+            cause: "KPI sem dataSource/metric — widget não pode ser materializado",
+          }));
         }
       }
+
 
       // Placeholder / TODO / Stub / Mock em toda a seção
       const blob = JSON.stringify(sec).toLowerCase();
@@ -455,24 +493,41 @@ export function auditProjectCompleteness(spec: unknown): CompletenessReport {
     }
   }
 
-  // 7) Auth pages / Dashboard obrigatórios ----------------------------
+  // 7) Auth Strategy Matrix → rotas exigidas -------------------------
+  //    Só exige o que a estratégia de autenticação declarou.
   const hasLogin = pages.some((p) => /login|entrar|sign[-_ ]?in/i.test(s(p.slug)));
   const hasSignup = pages.some((p) => /signup|sign[-_ ]?up|cadastro|criar[-_ ]?conta|register/i.test(s(p.slug)));
   const hasRecovery = pages.some((p) => /recover|reset|esqueci|forgot/i.test(s(p.slug)));
   const hasDashboard = pages.some((p) => lc(p.type) === "dashboard");
   const kind = lc((specObj as { systemType?: string; kind?: string }).systemType ?? (specObj as { kind?: string }).kind);
-  const isSaaS = kind === "saas" || pages.length > 3;
-  if (isSaaS) {
-    for (const [ok, name] of [[hasLogin, "login"], [hasSignup, "signup"], [hasRecovery, "recovery"]] as const) {
-      if (!ok) findings.push(findingOf(COMPLETENESS_CODES.MISSING_AUTH_PAGE, {
-        message: `Página de auth "${name}" ausente`, severity: "high",
-        cause: "SaaS 3-layers exige marketing + auth + product",
-      }));
+  const auth = ((specObj.authentication ?? specObj.auth ?? {}) as Loose);
+  const authRequired = auth.required !== false && !isWebsite;
+  const authBlob = JSON.stringify(auth ?? {}).toLowerCase();
+  const requiresSignup = auth.signup === true || auth.selfServiceSignup === true || /signup|sign[-_ ]?up|cadastro|register/.test(authBlob) || (!isApplication && kind === "saas");
+  const requiresRecovery = auth.recovery === true || auth.passwordRecovery === true || /recover|reset|forgot|esqueci/.test(authBlob);
+  const isSaaS = kind === "saas" || (!isApplication && !isWebsite && pages.length > 3);
+
+  if (authRequired) {
+    const matrix: Array<readonly [boolean, boolean, string]> = [
+      [true, hasLogin, "login"],
+      [requiresSignup, hasSignup, "signup"],
+      [requiresRecovery, hasRecovery, "recovery"],
+    ];
+    for (const [required, present, name] of matrix) {
+      if (required && !present) {
+        findings.push(findingOf(COMPLETENESS_CODES.MISSING_AUTH_PAGE, {
+          message: `Página de auth "${name}" ausente`, severity: "high",
+          cause: "exigida pela estratégia de autenticação declarada no projeto",
+        }));
+      }
     }
-    if (!hasDashboard) findings.push(findingOf(COMPLETENESS_CODES.MISSING_DASHBOARD, {
+  }
+  if (isSaaS && !hasDashboard) {
+    findings.push(findingOf(COMPLETENESS_CODES.MISSING_DASHBOARD, {
       message: "Nenhuma página type=dashboard encontrada",
     }));
   }
+
 
   // 8) CRUD sub-parts + duplicatas por página -------------------------
   for (const page of pages) {
@@ -523,9 +578,31 @@ export function auditProjectCompleteness(spec: unknown): CompletenessReport {
     }
   }
 
-  // ----- Consolidação -------------------------------------------------
+  // ----- Consolidação + causa raiz / erros derivados -------------------
   const criticals = findings.filter((f) => BLOCKING.has(f.code));
-  const errorCode = criticals[0]?.code ?? null;
+
+  // Erros estruturais que geram cascata. Quando presentes, os demais são
+  // marcados como derivados e não contam como problemas independentes.
+  const ROOT_CODES = [
+    COMPLETENESS_CODES.MISSING_ENTITIES,
+    COMPLETENESS_CODES.BLUEPRINT_MANIFEST_MISMATCH,
+    COMPLETENESS_CODES.EMPTY_PAGE,
+    COMPLETENESS_CODES.BROKEN_ROUTE,
+  ] as string[];
+  const DERIVED_OF_ROOT = new Set<string>([
+    COMPLETENESS_CODES.BROKEN_MENU,
+    COMPLETENESS_CODES.ENTITY_WITHOUT_CRUD,
+    COMPLETENESS_CODES.TABLE_WITHOUT_ENTITY,
+    COMPLETENESS_CODES.CHART_WITHOUT_DATA,
+    COMPLETENESS_CODES.DASHBOARD_EMPTY_WIDGET,
+    COMPLETENESS_CODES.MISSING_EMPTY_STATE,
+  ]);
+  const rootCauses = [...new Set(criticals.filter((f) => ROOT_CODES.includes(f.code)).map((f) => f.code))];
+  const derivedCount = rootCauses.length
+    ? findings.filter((f) => DERIVED_OF_ROOT.has(f.code)).length
+    : 0;
+
+  const errorCode = (rootCauses[0] ?? criticals[0]?.code) ?? null;
   const score = Math.max(0, 100 - findings.length * 3 - criticals.length * 7);
 
   return {
@@ -533,15 +610,20 @@ export function auditProjectCompleteness(spec: unknown): CompletenessReport {
     errorCode,
     criticalErrors: criticals.map((f) => `${f.code}: ${f.message}`),
     findings,
+    rootCauses,
+    derivedCount,
     score,
     checkedAt: new Date().toISOString(),
   };
+
 }
 /** Serializa o relatório para log estruturado. */
 export function formatCompletenessReport(report: CompletenessReport): string {
   const lines = [
-    `[completeness] ${report.status} score=${report.score} findings=${report.findings.length}`,
+    `[completeness] ${report.status} score=${report.score} findings=${report.findings.length}` +
+      (report.rootCauses?.length ? ` root=${report.rootCauses.join(",")} derived=${report.derivedCount ?? 0}` : ""),
   ];
+
   for (const f of report.findings.slice(0, 30)) {
     lines.push(
       `  · [${f.severity}] ${f.code} ${f.entity ? `entity=${f.entity} ` : ""}${f.page ? `page=${f.page} ` : ""}${f.component ? `at=${f.component} ` : ""}— ${f.message}${f.suggestion ? ` → ${f.suggestion}` : ""}`,

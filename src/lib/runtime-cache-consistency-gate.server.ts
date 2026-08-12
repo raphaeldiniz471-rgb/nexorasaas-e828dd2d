@@ -69,13 +69,14 @@ function auditFactory(src: string): CacheConsistencyFinding[] {
       evidence: "factory não compara cacheVersion === currentVersion",
     });
   }
-  if (!/incrementRuntimeCacheVersion\s*\(/.test(src)) {
+  if (!/incrementRuntimeCacheVersion\s*\(/.test(src) && !/invalidateBusinessRuntime\s*\(/.test(src)) {
     findings.push({
       code: "CACHE_INVALIDATION_PATH_MISSING",
       file: FACTORY_FILE,
-      evidence: "invalidateBusinessRuntimeCache não incrementa o registry de versão",
+      evidence: "invalidateBusinessRuntimeCache não delega ao contrato oficial de invalidação",
     });
   }
+
   return findings;
 }
 

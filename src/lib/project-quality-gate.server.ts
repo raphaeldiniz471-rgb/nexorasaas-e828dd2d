@@ -499,31 +499,37 @@ export async function evaluateProjectQualityGate(
     collectErrors(layerCheck, "auditSaaSLayers");
   }
 
-  // 3) auditProjectRules
-  if (reportRules.status === "BLOCK_DELIVERY") {
-    collectErrors(reportRules, "auditProjectRules");
-  }
+  // 4) auditRender — Marco 2: projeto renderizado deve corresponder ao NichePack
+  const nichePack = detectNiche(prompt);
+  const renderReport = auditRender(specObj, nichePack);
 
-  // 4) auditRender
   if (renderReport.status === "BLOCK_DELIVERY") {
     collectErrors(renderReport, "auditRender");
   }
 
-  // 5) auditProjectCompleteness
+  // 8) auditProjectCompleteness — última barreira antes da materialização.
+  const completenessReport = auditProjectCompleteness(specObj);
+
   if (completenessReport.status === "BLOCK_DELIVERY") {
     collectErrors(completenessReport, "auditCompleteness");
   }
+  console.log(formatCompletenessReport(completenessReport));
 
-  // 6) runFunctionalGate
+  // 9) runFunctionalGate — Etapa 5.1: simulação funcional determinística.
+  const functionalReport = runFunctionalGate(specObj);
+
   if (functionalReport.status === "BLOCK_DELIVERY") {
     collectErrors(functionalReport, "auditFunctional");
   }
+  console.log(formatFunctionalReport(functionalReport));
 
-  // 7) runEnterpriseGate
+  // 10) runEnterpriseGate — Etapa 5.2: auditoria empresarial (arch/db/security/perf/…).
+  const enterpriseReport = runEnterpriseGate(specObj);
+
   if (enterpriseReport.status === "BLOCK_DELIVERY") {
-    // Para Enterprise, o isSaaSProject já era um filtro, agora delegamos ao Decision Engine
     collectErrors(enterpriseReport, "auditEnterprise");
   }
+  console.log(formatEnterpriseReport(enterpriseReport));
 
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
     const decision = getQualityDecision("BLUEPRINT_INCOMPLETE", intent);

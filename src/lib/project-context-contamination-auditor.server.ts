@@ -55,23 +55,29 @@ const AMBIGUOUS_TOKENS = [
  * Avalia a pureza do projeto e rastreia a proveniência de cada elemento.
  */
 export async function auditProjectContamination(
-  intent: DetailedIntent,
+  intent: DetailedIntent | ProjectIntent,
   spec: any,
   traceLog: TraceEvidence[] = []
 ): Promise<AuditContaminationResult> {
-  const isApplication = intent.intent === "application";
+  // Normalizar intent para DetailedIntent
+  const detailed: DetailedIntent = typeof intent === "string" 
+    ? { intent, landingEnabled: intent !== "application" }
+    : intent;
+
+  const isApplication = detailed.intent === "application";
   const findings: ContaminationFinding[] = [];
   let score = 100;
 
   const knowledge = await getArchitecturalKnowledge();
-  const policy = knowledge.find(k => k.intent === intent.intent) || { rules: {} as any };
-
+  // Corrigindo acesso a rules: find pode retornar undefined
+  const kEntry = knowledge.find(k => k.intent === detailed.intent);
+  
   // 1. Validar Intent Immutability & Trace Origins
   for (const trace of traceLog) {
-    if (trace.intent !== intent.intent) {
+    if (trace.intent !== detailed.intent) {
       findings.push({
         key: "intent_mutation",
-        value: { original: intent.intent, mutant: trace.intent },
+        value: { original: detailed.intent, mutant: trace.intent },
         reason: "INTENT_MUTATION_DETECTED: O intent foi alterado durante o pipeline.",
         level: "CONTAMINATED",
         trace
@@ -97,7 +103,7 @@ export async function auditProjectContamination(
     const slug = (page.route || page.name || "").toLowerCase();
     
     // Bloqueio de injeção automática de landing em APPLICATION
-    if (isApplication && !intent.landingEnabled && (slug.includes("home") || slug.includes("landing"))) {
+    if (isApplication && !detailed.landingEnabled && (slug.includes("home") || slug.includes("landing"))) {
       findings.push({
         key: "automatic_landing_injection",
         value: slug,

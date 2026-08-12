@@ -5,6 +5,16 @@
 import { type ProjectIntent } from "./project-intent-classifier";
 import { getArchitecturalKnowledge } from "./architectural-knowledge.server";
 
+export interface TraceEvidence {
+  projectId: string;
+  traceId: string;
+  intent: string;
+  provenance: "USER_REQUESTED" | "SAAS_SPEC" | "SYSTEM_POLICY" | "LEGACY" | "UNKNOWN";
+  createdByBrain?: string;
+  sourceRule?: string;
+}
+
+
 export type ContaminationLevel = "SAFE" | "WARNING" | "CONTAMINATED";
 
 export type ContaminationFinding = {

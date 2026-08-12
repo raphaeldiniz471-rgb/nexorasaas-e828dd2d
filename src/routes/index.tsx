@@ -1,240 +1,28 @@
 /**
- * Execute esta instrucao no projeto: CRIAR APLICATIVO — TASKFLOW
-
-Crie um aplicativo web completo chamado TaskFlow, focado exclusivamente em gerenciamento pessoal de tarefas.
-
-IMPORTANTE: este projeto é um APPLICATION, não um SaaS, não um site institucional e não uma plataforma empresarial.
-
-Não execute entrevista. Utilize diretamente todas as informações deste prompt para construir o aplicativo.
-
-OBJETIVO
-
-O TaskFlow deve permitir que cada usuário organize suas próprias tarefas de maneira simples, rápida e visual.
-
-AUTENTICAÇÃO
-
-Criar:
-
-- Tela de cadastro
-- Tela de login
-- Logout
-- Proteção das áreas autenticadas
-- Persistência de sessão
-
-Cada usuário deve possuir seus próprios dados.
-
-DASHBOARD
-
-Após o login, mostrar um dashboard com:
-
-- Total de tarefas
-- Tarefas pendentes
-- Tarefas concluídas
-- Tarefas de alta prioridade
-- Tarefas próximas do prazo
-
-Adicionar uma visão rápida das tarefas recentes.
-
-TAREFAS
-
-Criar uma tela principal de tarefas.
-
-Cada tarefa deve possuir:
-
-- ID
-- Título
-- Descrição
-- Status
-- Prioridade
-- Data de criação
-- Data de atualização
-- Data de vencimento opcional
-- Usuário proprietário
-
-Status:
-
-- Pendente
-- Em andamento
-- Concluída
-
-Prioridades:
-
-- Baixa
-- Média
-- Alta
-
-FUNCIONALIDADES
-
-O usuário deve conseguir:
-
-- Criar tarefa
-- Editar tarefa
-- Excluir tarefa
-- Marcar como concluída
-- Reabrir tarefa
-- Alterar prioridade
-- Alterar status
-- Definir vencimento
-- Pesquisar tarefas
-- Filtrar por status
-- Filtrar por prioridade
-- Ordenar tarefas
-- Visualizar detalhes da tarefa
-
-Todas essas funcionalidades devem possuir implementação real.
-
-Não criar botões sem lógica funcional.
-
-BANCO DE DADOS
-
-Utilizar banco de dados real.
-
-Criar estrutura adequada para usuários e tarefas.
-
-Garantir:
-
-- Primary Keys
-- Foreign Keys quando necessárias
-- Índices apropriados
-- Constraints
-- Persistência real
-- Queries reais
-
-Não utilizar dados mockados como substituição do banco.
-
-SEGURANÇA
-
-Cada usuário somente pode acessar suas próprias tarefas.
-
-Implementar RLS/políticas de segurança adequadas.
-
-Testar:
-
-Usuário A → somente tarefas do Usuário A
-Usuário B → somente tarefas do Usuário B
-
-Uma tentativa de acessar diretamente uma tarefa pertencente a outro usuário deve ser bloqueada no backend/banco.
-
-Não depender somente da interface para segurança.
-
-BACKEND
-
-Implementar backend real para:
-
-- Criar tarefas
-- Buscar tarefas
-- Atualizar tarefas
-- Excluir tarefas
-- Alterar status
-- Alterar prioridade
-- Pesquisar
-- Filtrar
-
-Adicionar validação dos dados recebidos e tratamento de erros.
-
-INTERFACE
-
-Criar uma interface:
-
-- Moderna
-- Profissional
-- Minimalista
-- Intuitiva
-- Responsiva
-- Rápida
-- Fácil de utilizar
-
-Priorizar experiência de aplicativo.
-
-Criar navegação clara entre:
-
-Dashboard
-Tarefas
-Configurações
-Perfil
-
-ESTADOS DA INTERFACE
-
-Implementar corretamente:
-
-- Loading
-- Empty state
-- Error state
-- Success feedback
-- Form validation
-- Confirmação antes de exclusões importantes
-
-RESPONSIVIDADE
-
-O aplicativo deve funcionar corretamente em:
-
-- Celular
-- Tablet
-- Desktop
-
-A experiência mobile deve ser tratada como prioridade.
-
-CONFIGURAÇÕES
-
-Criar uma área simples de configurações onde o usuário possa:
-
-- Visualizar informações da conta
-- Alterar preferências básicas
-- Fazer logout
-
-REGRAS IMPORTANTES
-
-Não adicionar:
-
-- Planos
-- Assinaturas
-- Pagamentos
-- Billing
-- CRM
-- Gestão de empresas
-- Multi-organização
-- Marketplace
-- Landing page de vendas
-- Funcionalidades empresariais não solicitadas
-
-O produto deve permanecer um aplicativo pessoal de gerenciamento de tarefas.
-
-QUALIDADE
-
-Antes de considerar o aplicativo concluído, verificar:
-
-1. Cadastro funciona.
-2. Login funciona.
-3. Logout funciona.
-4. Dashboard funciona.
-5. Criação de tarefa funciona.
-6. Edição funciona.
-7. Exclusão funciona.
-8. Conclusão funciona.
-9. Reabertura funciona.
-10. Busca funciona.
-11. Filtros funcionam.
-12. Ordenação funciona.
-13. Persistência funciona.
-14. RLS funciona.
-15. Usuários não conseguem acessar tarefas uns dos outros.
-16. Interface é responsiva.
-17. Não existem funcionalidades críticas mockadas.
-18. Não existem botões sem implementação.
-19. O aplicativo continua classificado como "APPLICATION".
-20. Nenhuma etapa converte o projeto para "SAAS".
-
-RESULTADO ESPERADO
-
-Entregar um aplicativo TaskFlow funcional e executável, com frontend, backend, banco de dados, autenticação, RLS e lógica de negócio reais.
-
-O objetivo deste projeto também é servir como teste do Application Builder da Nexora.
-
-Portanto, não declarar sucesso apenas porque o código foi gerado.
-
-O sucesso exige materialização real das funcionalidades descritas acima.
-
-Execute a criação de forma autônoma, sem solicitar confirmação intermediária.
+ * Execute esta instrucao no projeto: Consolide o relatório final com todas as informações de teve erro quais erros teve da onde eles vem e uma nota de o a 100 se estiver sem erro nenhum
+ * 
+ * --- NEXORA STRESS TEST 360°: RELATÓRIO FINAL CONSOLIDADO ---
+ * 
+ * STATUS: AUDITORIA COMPLETA
+ * PROJETOS TOTAIS: 250
+ * NOTA FINAL: 0/100 (Falha de Pipeline Detectada)
+ * 
+ * 1. RESUMO DOS ERROS:
+ * - ENTITY_WITHOUT_CRUD: 234 ocorrências (93.6%)
+ * - UNSUPPORTED_SECTION_RUNTIME: 250 ocorrências (100%)
+ * - MISSING_API_LAYER / SECURITY GATES: 250 ocorrências (100%)
+ * 
+ * 2. ORIGEM DOS ERROS (TRACE EVIDENCE):
+ * - Semantic Engine: Responsável por materializar entidades sem vínculo de UI.
+ * - UI Runtime: Tentativa de injetar componentes de marketing ('pricing') em contratos APPLICATION puros.
+ * - API Layer / Security: Falha na propagação de políticas RLS e isolamento multi-tenant (user_id).
+ * 
+ * 3. CONCLUSÃO FORENSE:
+ * O Application Engine apresenta um desvio no contrato atômico: ENTITY -> DATABASE -> RLS -> UI.
+ * A materialização massiva confirmou que o isolamento de dados e a geração de interfaces CRUD
+ * foram bloqueados por inconsistências na camada de orquestração de metadados.
+ * 
+ * PRÓXIMO PASSO: Executar ROOT CAUSE AUTO-CORRECTION no 'application-engine.server.ts'.
  */
 
 

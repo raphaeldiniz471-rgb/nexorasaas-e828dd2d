@@ -1208,6 +1208,7 @@ export function BuilderPage() {
                 e.preventDefault();
                 const t = input.trim();
                 if (!t || sending) return;
+                console.log("[ai-builder] Form submitted:", t);
                 await send(t);
               }}
               className="relative mx-auto mb-4 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-white/10 bg-white/[0.04] p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)]"
@@ -1221,6 +1222,7 @@ export function BuilderPage() {
                     e.preventDefault();
                     const t = input.trim();
                     if (t && !sending) {
+                      console.log("[ai-builder] Enter pressed:", t);
                       void send(t);
                     }
                   }
@@ -1259,8 +1261,13 @@ export function BuilderPage() {
                   </button>
                   <Sparkles className="h-4 w-4 text-violet-300" />
                 </div>
-                <Button type="submit" size="icon" disabled={sending || !input.trim()} className="h-10 w-10 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 text-white shadow-[0_0_24px_rgba(124,58,237,0.45)] hover:from-violet-400 hover:to-indigo-600 active:scale-95 transition-transform">
-                  {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                <Button 
+                  type="submit" 
+                  size="icon" 
+                  disabled={sending || !input.trim()} 
+                  className="h-10 w-10 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 text-white shadow-[0_0_24px_rgba(124,58,237,0.45)] hover:from-violet-400 hover:to-indigo-600 active:scale-95 transition-transform cursor-pointer relative z-10"
+                >
+                  {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 pointer-events-none" />}
                 </Button>
               </div>
             </form>

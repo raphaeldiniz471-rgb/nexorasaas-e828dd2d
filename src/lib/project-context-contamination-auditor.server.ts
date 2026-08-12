@@ -7,10 +7,17 @@ import { getArchitecturalKnowledge } from "./architectural-knowledge.server";
 
 export type ContaminationLevel = "SAFE" | "WARNING" | "CONTAMINATED";
 
+export interface DetailedIntent {
+  intent: ProjectIntent;
+  landingEnabled: boolean;
+  reason?: string;
+  provenance?: string;
+}
+
 export interface TraceEvidence {
   projectId: string;
   traceId: string;
-  intent: string;
+  intent: ProjectIntent;
   provenance: "USER_REQUESTED" | "SAAS_SPEC" | "SYSTEM_POLICY" | "LEGACY" | "UNKNOWN";
   createdByBrain?: string;
   sourceRule?: string;
@@ -48,7 +55,7 @@ const AMBIGUOUS_TOKENS = [
  * Avalia a pureza do projeto e rastreia a proveniência de cada elemento.
  */
 export async function auditProjectContamination(
-  intent: ProjectIntent,
+  intent: DetailedIntent,
   spec: any,
   traceLog: TraceEvidence[] = []
 ): Promise<AuditContaminationResult> {
@@ -57,7 +64,7 @@ export async function auditProjectContamination(
   let score = 100;
 
   const knowledge = await getArchitecturalKnowledge();
-  const policy = knowledge.find(k => k.intent === intent.intent) || { rules: {} };
+  const policy = knowledge.find(k => k.intent === intent.intent) || { rules: {} as any };
 
   // 1. Validar Intent Immutability & Trace Origins
   for (const trace of traceLog) {
@@ -110,4 +117,30 @@ export async function auditProjectContamination(
     policyVersion: 3,
     traceLog
   };
+}
+
+/**
+ * Sanitiza a especificação de um aplicativo para garantir pureza.
+ */
+export function sanitizeApplicationSpec(spec: any): any {
+  if (!spec) return spec;
+  
+  const clean = { ...spec };
+  
+  // Remove camadas comerciais indevidas se existirem
+  if (clean.landing) delete clean.landing;
+  if (clean.pricing) delete clean.pricing;
+  if (clean.plans) delete clean.plans;
+  
+  // Limpa navigation de links externos/marketing
+  if (clean.navigation?.items) {
+    clean.navigation.items = clean.navigation.items.filter((item: any) => {
+      const label = (item.label || "").toLowerCase();
+      const slug = (item.slug || "").toLowerCase();
+      return !["home", "landing", "pricing", "planos", "preços"].includes(label) && 
+             !["home", "landing", "pricing", "planos"].includes(slug);
+    });
+  }
+
+  return clean;
 }

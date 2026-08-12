@@ -120,7 +120,7 @@ export async function auditProjectContamination(
   // Classificação Final V3
   let level: ContaminationLevel = "SAFE";
   if (score >= 60) level = "CONTAMINATED";
-  else if (score >= 20) level = "WARNING";
+  else if (score >= 30) level = "WARNING";
 
   return {
     ok: level !== "CONTAMINATED",

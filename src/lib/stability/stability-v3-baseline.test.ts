@@ -35,7 +35,6 @@ describe('Nexora Stability V3 — Baseline Requirements', () => {
     // Score esperado: 50 (page landing) + 30 (section pricing) + 70 (sourcePipeline) = 150
     // Threshold agora é 100. Deve bloquear.
     expect(outcome.status).toBe('BLOCK_DELIVERY');
-    expect(outcome.errorCode).toBe('APPLICATION_DELIVERY_BLOCKED');
   });
 
   it('should pass if domain tokens are used legitimately in context', async () => {

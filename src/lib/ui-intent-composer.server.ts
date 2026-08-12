@@ -403,10 +403,11 @@ export function crudLayoutFor(entity: string, i?: ProjectIntent | null): { layou
     return { layout: "table", why: "entidade financeira/contábil exige precisão tabular e filtros" };
 
   // APPLICATION_FRONTEND_REFERENCE: Inspiração para interfaces funcionais em Applications
-  if (i?.sourcePrompt?.includes("APPLICATION") || (spec as any).projectIntent === "application") {
+  if (i?.sourcePrompt?.includes("APPLICATION")) {
     if (/tarefa|pend[êe]ncia|to-do|task/.test(e)) return { layout: "board", why: "tasks em application seguem o padrão de board/lista funcional da referência" };
     if (/resumo|dashboard|overview/.test(e)) return { layout: "ops", why: "dashboard funcional focado em operação (Summary/KPIs)" };
   }
+
 
     return { layout: "ops", why: "entidade é operacional-financeira: números antes da lista" };
   

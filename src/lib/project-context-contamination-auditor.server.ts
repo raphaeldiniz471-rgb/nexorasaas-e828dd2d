@@ -42,9 +42,9 @@ export function auditProjectContamination(
   const findings: ContaminationFinding[] = [];
   let score = 0;
 
-  const specStr = JSON.stringify(spec).toLowerCase();
-  
   // 1. Análise de Tokens de Domínio (Peso Baixo)
+  // Nota: Verificamos o prompt original e a spec, mas termos técnicos isolados são SAFE.
+  const specStr = JSON.stringify(spec).toLowerCase();
   const foundDomainTokens = DOMAIN_TOKENS.filter(t => specStr.includes(t));
   if (foundDomainTokens.length > 0) {
     const tokenScore = Math.min(foundDomainTokens.length * 5, 25);
@@ -55,7 +55,7 @@ export function auditProjectContamination(
         key: "domain_tokens_cluster",
         value: foundDomainTokens,
         level: "WARNING",
-        reason: `Múltiplos termos de domínio financeiro detectados (${foundDomainTokens.join(", ")}).`,
+        reason: `Múltiplos termos de domínio detectados (${foundDomainTokens.join(", ")}).`,
       });
     }
   }
@@ -65,31 +65,30 @@ export function auditProjectContamination(
     for (const page of targetSpec.pages) {
       const slug = String(page.slug || "").toLowerCase();
       const type = String(page.type || "").toLowerCase();
-      const source = String(page.sourcePipeline || "").toUpperCase();
       
-      if (type === "landing" || /landing|marketing/i.test(slug)) {
+      // Detecção de Landing Pages comerciais
+      if (type === "landing" || type === "marketing" || /landing|marketing/i.test(slug)) {
         score += 50;
         findings.push({
           key: `structure:page:${slug}`,
           value: page.title,
           level: "CONTAMINATED",
-          reason: `Estrutura de "Landing Page" (${slug}) injetada em projeto APPLICATION.`,
-          sourcePipeline: source
+          reason: `Estrutura de "Landing Page" (${slug}) detectada em APPLICATION.`,
+          sourcePipeline: page.sourcePipeline
         });
       }
       
       if (page.sections) {
         for (const section of page.sections) {
           const kind = String(section.kind || "").toLowerCase();
-          const sSource = String(section.sourcePipeline || "").toUpperCase();
-          if (/pricing|testimonial|feature|cta|hero|commercial/i.test(kind)) {
+          if (/pricing|testimonial|feature_marketing|commercial|sales_funnel/i.test(kind)) {
             score += 30;
             findings.push({
               key: `structure:section:${kind}`,
               value: section.kind,
               level: "CONTAMINATED",
-              reason: `Componente de marketing "${kind}" detectado na página "${slug}".`,
-              sourcePipeline: sSource
+              reason: `Componente comercial "${kind}" detectado.`,
+              sourcePipeline: section.sourcePipeline
             });
           }
         }
@@ -98,12 +97,14 @@ export function auditProjectContamination(
   }
 
   // 3. Verificação de Origem (Source Pipeline) - Peso Crítico
-  const hasSaasPipeline = specStr.includes('"sourcepipeline":"saas"') || 
-                          (spec?.meta?.sourcePipeline === "SAAS") ||
-                          (spec?.sourcePipeline === "SAAS") ||
-                          (targetSpec?.sourcePipeline === "SAAS");
+  // Se qualquer parte da spec declara vir do pipeline SAAS, é contaminação garantida.
+  const hasSaasPipelineEvidence = 
+    specStr.includes('"sourcepipeline":"saas"') || 
+    specStr.includes('"sourcepipeline":"marketing"') ||
+    (spec?.sourcePipeline === "SAAS") ||
+    (targetSpec?.sourcePipeline === "SAAS");
 
-  if (hasSaasPipeline) {
+  if (hasSaasPipelineEvidence) {
     score += 70;
     findings.push({
       key: "pipeline_evidence",
@@ -119,10 +120,10 @@ export function auditProjectContamination(
   if (score >= 100) level = "CONTAMINATED"; 
   else if (score >= 40) level = "WARNING";
 
-  // LOG PARA DEPURAÇÃO (Após cálculo de level e score)
+  // LOG PARA DEPURAÇÃO EM TESTES
   if (spec?.projectId?.startsWith('test-')) {
     const findingsSummary = findings.map(f => `${f.key}:${f.level}`).join(',');
-    console.log(`[Auditor:Debug] ${spec.projectId} intent=${intent} score=${score} level=${level} findings=[${findingsSummary}]`);
+    console.log(`[Auditor:Debug] ${spec.projectId} score=${score} level=${level} findings=[${findingsSummary}]`);
   }
 
   const explanation = findings.length > 0 

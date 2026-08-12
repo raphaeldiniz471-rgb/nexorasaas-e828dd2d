@@ -1,18 +1,25 @@
 import { runForensicValidation } from "./forensic-validator.server";
-import { supabase } from "@/integrations/supabase/client";
+import { runBatch } from "./stress-test-executor.server";
+
+// Polyfill para import.meta.env em scripts Node.js fora do Vite
+if (typeof (globalThis as any).import === 'undefined') {
+  (globalThis as any).import = {
+    meta: {
+      env: {
+        VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL,
+        VITE_SUPABASE_ANON_KEY: process.env.VITE_SUPABASE_ANON_KEY,
+      }
+    }
+  };
+}
 
 async function main() {
-  console.log("Starting Nexora Forensic Validation & Initial Stress Test...");
+  console.log("Starting Nexora Forensic Validation & Initial Stress Test (with Env Polyfill)...");
   try {
-    // 1. Validação Forense Inicial
     const results = await runForensicValidation();
     console.log("Forensic Results:", JSON.stringify(results, null, 2));
 
-    // 2. Tentar rodar o batch via stress-test-executor
-    // Importação dinâmica para evitar loops de carregamento
-    const { runBatch } = await import("./stress-test-executor.server");
-    await runBatch(5); // Começar com 5 para verificação rápida
-
+    await runBatch(5); 
   } catch (e) {
     console.error("Validation failed with error:", e);
     process.exit(1);

@@ -20,7 +20,7 @@ export async function runBatch(size: number) {
     const category = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
     const complexity = COMPLEXITIES[Math.floor(Math.random() * COMPLEXITIES.length)];
     const projectId = `stress-${Date.now()}-${i}`;
-    const prompt = `Create a ${complexity} ${category} application with focus on efficiency and multi-tenant isolation. Include settings and profile management.`;
+    const prompt = `Criar um aplicativo ${complexity} de ${category} com foco em eficiência e isolamento multi-tenant. Incluir configurações e gestão de perfil.`;
 
     console.log(`[STRESS TEST] [${i+1}/${size}] Project: ${projectId} | Category: ${category}`);
     

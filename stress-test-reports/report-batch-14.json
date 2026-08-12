@@ -1,0 +1,402 @@
+[
+  {
+    "projectId": "stress-test-651-reservas",
+    "category": "Reservas",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-652-logística",
+    "category": "Logística",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-653-entregas",
+    "category": "Entregas",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-654-escola",
+    "category": "Escola",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-655-cursos",
+    "category": "Cursos",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-656-biblioteca",
+    "category": "Biblioteca",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-657-rh",
+    "category": "RH",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-658-funcionários",
+    "category": "Funcionários",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-659-compras",
+    "category": "Compras",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-660-fornecedores",
+    "category": "Fornecedores",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-661-pedidos",
+    "category": "Pedidos",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-662-orçamentos",
+    "category": "Orçamentos",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-663-oficina",
+    "category": "Oficina",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-664-frota",
+    "category": "Frota",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-665-imobiliária",
+    "category": "Imobiliária",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-666-serviços",
+    "category": "Serviços",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-667-documentos",
+    "category": "Documentos",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-668-contratos",
+    "category": "Contratos",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-669-analytics",
+    "category": "Analytics",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-670-gestão-empresarial",
+    "category": "Gestão empresarial",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-671-gestão-pessoal",
+    "category": "Gestão pessoal",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-672-crm",
+    "category": "CRM",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-673-financeiro",
+    "category": "Financeiro",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-674-agenda",
+    "category": "Agenda",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-675-clínica",
+    "category": "Clínica",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-676-academia",
+    "category": "Academia",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-677-restaurante",
+    "category": "Restaurante",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-678-estoque",
+    "category": "Estoque",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-679-inventário",
+    "category": "Inventário",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-680-projetos",
+    "category": "Projetos",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-681-tarefas",
+    "category": "Tarefas",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-682-eventos",
+    "category": "Eventos",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-683-reservas",
+    "category": "Reservas",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-684-logística",
+    "category": "Logística",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-685-entregas",
+    "category": "Entregas",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-686-escola",
+    "category": "Escola",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-687-cursos",
+    "category": "Cursos",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-688-biblioteca",
+    "category": "Biblioteca",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-689-rh",
+    "category": "RH",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-690-funcionários",
+    "category": "Funcionários",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-691-compras",
+    "category": "Compras",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-692-fornecedores",
+    "category": "Fornecedores",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-693-pedidos",
+    "category": "Pedidos",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-694-orçamentos",
+    "category": "Orçamentos",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-695-oficina",
+    "category": "Oficina",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-696-frota",
+    "category": "Frota",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-697-imobiliária",
+    "category": "Imobiliária",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-698-serviços",
+    "category": "Serviços",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-699-documentos",
+    "category": "Documentos",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  },
+  {
+    "projectId": "stress-test-700-contratos",
+    "category": "Contratos",
+    "complexity": "complexa",
+    "approved": false,
+    "error": "undefined is not an object (evaluating 'ui.screens.length')",
+    "stack": "TypeError: undefined is not an object (evaluating 'ui.screens.length')\n    at runApplicationQualityGate (/dev-server/src/lib/application-quality-gate.server.ts:30:24)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:100:19)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+  }
+]

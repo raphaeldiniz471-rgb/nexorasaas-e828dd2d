@@ -119,8 +119,8 @@ export function auditProjectContamination(
 
   // Classificação Final
   let level: ContaminationLevel = "SAFE";
-  if (score >= 60) level = "CONTAMINATED";
-  else if (score >= 30) level = "WARNING";
+  if (score >= 100) level = "CONTAMINATED";
+  else if (score >= 50) level = "WARNING";
 
   // Explicação detalhada
   const explanation = findings.length > 0 

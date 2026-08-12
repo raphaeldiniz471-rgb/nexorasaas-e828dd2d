@@ -29,7 +29,8 @@ describe('FinanceFlow E2E Audit', () => {
     
     // Validar UI
     const screens = (result.spec.applicationUi as any).screens.map((s: any) => s.route);
-    expect(screens).toContain('/dashboard');
+    // Em APPLICATION, a rota principal '/' é o dashboard.
+    expect(screens).toContain('/');
     expect(screens).toContain('/transactions');
   });
 });

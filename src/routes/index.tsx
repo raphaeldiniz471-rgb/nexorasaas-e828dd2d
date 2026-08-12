@@ -1,28 +1,12 @@
 /**
- * Execute esta instrucao no projeto: Consolide o relatório final com todas as informações de teve erro quais erros teve da onde eles vem e uma nota de o a 100 se estiver sem erro nenhum
+ * NEXORA AI BUILDER — APPLICATION KNOWLEDGE CORE
  * 
- * --- NEXORA STRESS TEST 360°: RELATÓRIO FINAL CONSOLIDADO ---
+ * Base de conhecimento oficial para todos os cérebros responsáveis pela criação de APPLICATIONS.
+ * Objetivo: Ensinar princípios de função, isolamento (Anti-SaaS) e arquitetura baseada em intenção.
  * 
- * STATUS: AUDITORIA COMPLETA
- * PROJETOS TOTAIS: 250
- * NOTA FINAL: 0/100 (Falha de Pipeline Detectada)
- * 
- * 1. RESUMO DOS ERROS:
- * - ENTITY_WITHOUT_CRUD: 234 ocorrências (93.6%)
- * - UNSUPPORTED_SECTION_RUNTIME: 250 ocorrências (100%)
- * - MISSING_API_LAYER / SECURITY GATES: 250 ocorrências (100%)
- * 
- * 2. ORIGEM DOS ERROS (TRACE EVIDENCE):
- * - Semantic Engine: Responsável por materializar entidades sem vínculo de UI.
- * - UI Runtime: Tentativa de injetar componentes de marketing ('pricing') em contratos APPLICATION puros.
- * - API Layer / Security: Falha na propagação de políticas RLS e isolamento multi-tenant (user_id).
- * 
- * 3. CONCLUSÃO FORENSE:
- * O Application Engine apresenta um desvio no contrato atômico: ENTITY -> DATABASE -> RLS -> UI.
- * A materialização massiva confirmou que o isolamento de dados e a geração de interfaces CRUD
- * foram bloqueados por inconsistências na camada de orquestração de metadados.
- * 
- * PRÓXIMO PASSO: Executar ROOT CAUSE AUTO-CORRECTION no 'application-engine.server.ts'.
+ * REFERENCE = conhecimento.
+ * APPLICATION SPEC = contrato do projeto.
+ * BRAIN = raciocínio.
  */
 
 

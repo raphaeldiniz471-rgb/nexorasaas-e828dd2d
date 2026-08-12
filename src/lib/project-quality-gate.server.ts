@@ -1,17 +1,5 @@
 /**
  * Nexora — QUALITY GATE OBRIGATÓRIO do Criador de Projetos.
- *
- * Executa em runtime, ANTES de qualquer persistência no banco:
- *   1) auditProject()          — qualidade + contexto do artefato
- *   2) auditProjectRules()     — aderência às regras 0–18 (compliance)
- *   3) auditSaaSLayers()       — regra 24: marketing+auth+product
- *   4) diagnoseCreator()       — diagnóstico de causa raiz
- *
- * Nenhuma tabela pode receber dados sem que este gate retorne approved=true.
- * Códigos que bloqueiam: BLOCK_DELIVERY, GENERIC_TEMPLATE_DETECTED,
- * WRONG_DOMAIN_MODULE, WRONG_DASHBOARD, WRONG_SEED_DATA, WRONG_VISUAL_CONTEXT,
- * BLUEPRINT_INCOMPLETE, MISSING_SAAS_*_LAYER, PROJECT_CONTEXT_FAILED,
- * CROSS_NICHE_CONTAMINATION, FORBIDDEN_PRIMARY_CTA.
  */
 import {
   auditProject,
@@ -30,7 +18,6 @@ import { auditRender, type RenderAuditReport } from "./project-render-auditor";
 import { detectNiche } from "./niche-library.server";
 import { isRuntimeConsistent } from "./system-spec-version-registry.server";
 import { securityGate, SecurityContext } from "./security-intelligence.server";
-
 
 import {
   auditProjectCompleteness,
@@ -54,8 +41,6 @@ import {
   type EnterpriseReport,
   type EnterpriseTechnicalReport,
 } from "./project-enterprise-gate.server";
-
-
 
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",
@@ -108,16 +93,10 @@ export const BLOCKING_CODES = new Set<string>([
   "BUILDER_PAGES_NOT_MATERIALIZED",
   "STALE_SHADOW_ARTIFACT",
 
-
   ...Object.values(COMPLETENESS_CODES),
   ...FUNCTIONAL_BLOCKING,
   ...ENTERPRISE_BLOCKING,
-  "MISSING_SAAS_MARKETING_LAYER",
-  "MISSING_SAAS_AUTH_LAYER",
-  "MISSING_SAAS_PRODUCT_LAYER",
 ]);
-
-
 
 import { QUALITY_GATE_TAXONOMY, type QualityGateCategory } from "./quality-gate-taxonomy";
 
@@ -139,13 +118,8 @@ export type QualityGateResult = {
   taxonomyReport?: Record<string, QualityGateCategory>;
 };
 
-/** Status consolidado emitido pelo Quality Gate (orquestrador). */
 export type GateStatus = "APPROVED" | "BLOCK_DELIVERY";
 
-/**
- * Consolidador puro: recebe o resultado dos auditores e decide o status
- * final. Não executa regras — apenas orquestra a decisão.
- */
 export function consolidateGateStatus(result: QualityGateResult): GateStatus {
   return result.approved ? "APPROVED" : "BLOCK_DELIVERY";
 }
@@ -163,7 +137,6 @@ export class QualityGateBlockedError extends Error {
   }
 }
 
-// ─── Extração de AuditInput a partir do SystemSpec composto ─────────────
 function toProjectType(sysType?: string, category?: string, spec?: any): AuditInput["detectedType"] {
   const c = String(category ?? sysType ?? spec?.projectIntent ?? "").toLowerCase();
   if (c.includes("application") || c.includes("aplicativo")) return "application" as any;
@@ -238,7 +211,6 @@ function buildAuditInput(prompt: string, spec: Loose, category?: string): AuditI
   const hasSignupCta = /criar conta|cadastr|come[çc]ar|come[çc]ar agora/.test(landingBlob);
   const hasLoginCta = /"entrar"|>entrar<|\bentrar\b|login/.test(landingBlob);
 
-  // Extrai hrefs dos CTAs "criar conta" e "entrar" da landing
   let signupCtaHref: string | undefined;
   let loginCtaHref: string | undefined;
   const walk = (v: unknown): void => {
@@ -293,16 +265,12 @@ function buildAuditInput(prompt: string, spec: Loose, category?: string): AuditI
   };
 }
 
-
 function pickCriticalCode(codes: string[] | undefined): string | null {
   if (!codes?.length) return null;
   const blocking = codes.find((c) => BLOCKING_CODES.has(c));
-
-
   return blocking ?? codes[0] ?? null;
 }
 
-/** Executa os auditores em ordem. Retorna resultado — não lança. */
 export async function evaluateProjectQualityGate(
   prompt: string,
   spec: unknown,
@@ -363,7 +331,6 @@ export async function evaluateProjectQualityGate(
 
   // B6.3 — Shadow Module Detection (Evitar que .js obsoleto mascare o .ts).
   const shadowArtifacts: string[] = [];
-  
   try {
     const fs = await import('fs');
     const path = await import('path');
@@ -390,61 +357,42 @@ export async function evaluateProjectQualityGate(
   } catch (e) {
     console.error("[QualityGate] Shadow detection failed:", e);
   }
-    if (shadowArtifacts.length > 0) {
-      const errorCode = "STALE_SHADOW_ARTIFACT";
-      return {
-        approved: false,
-        blockedBy: "auditShadowModules",
-        errorCode,
-        reasons: [
-          `STALE_SHADOW_ARTIFACT: Detectados artefatos compilados em src/ que sombreiam o código fonte TypeScript.`,
-          `Arquivos detectados: ${shadowArtifacts.join(", ")}`,
-          `Remova estes arquivos manualmente ou via script de limpeza para garantir a execução do código atualizado.`
-        ],
-        auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
-        auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
-        auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
-        auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
-        auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
-        auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
-        auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
-        auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
-        auditSecurity: { approved: false, issues: [errorCode] },
-        diagnostic: { findings: [], score: 0 } as any,
-      };
-    }
-  } catch (e) {
-    // Falha silenciosa se fs não estiver disponível ou erro de permissão, 
-    // mas em TanStack Start / Node.js compat deve funcionar.
-    console.error("Shadow audit failed:", e);
+
+  if (shadowArtifacts.length > 0) {
+    const errorCode = "STALE_SHADOW_ARTIFACT";
+    return {
+      approved: false,
+      blockedBy: "auditShadowModules",
+      errorCode,
+      reasons: [
+        `STALE_SHADOW_ARTIFACT: Detectados artefatos compilados em src/ que sombreiam o código fonte TypeScript.`,
+        `Arquivos detectados: ${shadowArtifacts.join(", ")}`,
+        `Remova estes arquivos manualmente ou via script de limpeza para garantir a execução do código atualizado.`
+      ],
+      auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+      auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+      auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
+      auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
+      auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+      auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+      auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
+      auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+      auditSecurity: { approved: false, issues: [errorCode] },
+      diagnostic: { findings: [], score: 0 } as any,
+    };
   }
-
-
-
-
 
   const auditInput = buildAuditInput(prompt, specObj, category);
   auditInput.detectedType = toProjectType(String(specObj.systemType), category, specObj);
 
-
-
-  // [niche-trace] entrada do quality gate
   const specNiche = (specObj as { intention?: { niche?: string } }).intention?.niche ?? null;
   const specEntities = asArr((specObj as { entities?: unknown }).entities).map((e) => s((e as { name?: string }).name ?? ""));
   console.log(`[niche-trace] project-quality-gate :: category=${category ?? "-"} specNiche=${specNiche ?? "-"} entities=[${specEntities.join(",")}]`);
 
-  // 0) auditNicheLibrary — Biblioteca Oficial de Nichos DEVE estar 100% completa
   const reportNiche = auditNicheLibrary(prompt);
-
-  // 1) auditProject
   const reportProject = auditProject(auditInput);
-
-  // 2) auditProjectRules
   const reportRules = auditProjectRules(auditInput);
-
-  // 3) auditSaaSLayers
   const projectBlueprint: ProjectBlueprint = resolveBlueprint(prompt);
-  // Fonte oficial de páginas materializadas: spec.blueprint.pages (composer) → spec.pages (bruto) → projectBlueprint.paginas.
   const blueprintPages = asArr((specObj as { blueprint?: { pages?: unknown } }).blueprint?.pages);
   const rawPages = blueprintPages.length ? blueprintPages : asArr(specObj.pages);
   const generatedPages = rawPages.map((p) => s((p as { title?: string; slug?: string }).title ?? (p as { slug?: string }).slug ?? ""));
@@ -454,7 +402,6 @@ export async function evaluateProjectQualityGate(
 
   const layerCheck = auditSaaSLayers(
     { categoria: projectBlueprint.categoria, layers: projectBlueprint.layers },
-
     {
       pages: generatedPages.length ? generatedPages : projectBlueprint.paginas,
       modules: auditInput.modules ?? [],
@@ -468,9 +415,6 @@ export async function evaluateProjectQualityGate(
     intent,
   );
 
-
-
-  // 4) diagnoseCreator (informativo — só bloqueia via BLUEPRINT_INCOMPLETE)
   const diagnostic = diagnoseCreator({
     prompt,
     categoryChosen: category ?? null,
@@ -487,12 +431,6 @@ export async function evaluateProjectQualityGate(
   let blockedBy: string | null = null;
   let errorCode: string | null = null;
 
-
-
-
-
-
-  // Phase 7: Security Audit (Priority 0)
   const auditSecurity = { approved: true, issues: [] as string[] };
   if (securityContext) {
     if (!securityContext.userId || !securityContext.tenantId) {
@@ -518,67 +456,27 @@ export async function evaluateProjectQualityGate(
           errorCode = code;
         }
         reasons.push(`${code}: ${errors.join(" | ")}`);
-      } else if (decision === "WARN") {
-        console.log(`[quality-gate] WARNING for ${intent}: ${code}`);
-      } else {
-        console.log(`[quality-gate] IGNORED for ${intent}: ${code}`);
       }
     }
   };
 
-
-  // 0) Niche library
-  if (reportNiche.status === "BLOCK_DELIVERY") {
-    collectErrors(reportNiche, "auditNicheLibrary");
-  }
-
-  // 1) auditProject
-  if (reportProject.status === "BLOCK_DELIVERY" || reportProject.status === "PROJECT_CONTEXT_FAILED") {
-    collectErrors(reportProject, "auditProject");
-  }
-
-  // 2) auditSaaSLayers
-  if (!layerCheck.ok) {
-    collectErrors(layerCheck, "auditSaaSLayers");
-  }
-
-  // 3) auditProjectRules
-  if (reportRules.status === "BLOCK_DELIVERY") {
-    collectErrors(reportRules, "auditProjectRules");
-  }
-
-  // 4) auditRender — Marco 2: projeto renderizado deve corresponder ao NichePack
+  if (reportNiche.status === "BLOCK_DELIVERY") collectErrors(reportNiche, "auditNicheLibrary");
+  if (reportProject.status === "BLOCK_DELIVERY" || reportProject.status === "PROJECT_CONTEXT_FAILED") collectErrors(reportProject, "auditProject");
+  if (!layerCheck.ok) collectErrors(layerCheck, "auditSaaSLayers");
+  if (reportRules.status === "BLOCK_DELIVERY") collectErrors(reportRules, "auditProjectRules");
 
   const nichePack = detectNiche(prompt);
   const renderReport = auditRender(specObj, nichePack);
+  if (renderReport.status === "BLOCK_DELIVERY") collectErrors(renderReport, "auditRender");
 
-  if (renderReport.status === "BLOCK_DELIVERY") {
-    collectErrors(renderReport, "auditRender");
-  }
-
-  // 8) auditProjectCompleteness — última barreira antes da materialização.
   const completenessReport = auditProjectCompleteness(specObj, { intent });
-
-  if (completenessReport.status === "BLOCK_DELIVERY") {
-    collectErrors(completenessReport, "auditCompleteness");
-  }
-  console.log(formatCompletenessReport(completenessReport));
-
-  // 9) runFunctionalGate — Etapa 5.1: simulação funcional determinística.
+  if (completenessReport.status === "BLOCK_DELIVERY") collectErrors(completenessReport, "auditCompleteness");
+  
   const functionalReport = runFunctionalGate(specObj);
-
-  if (functionalReport.status === "BLOCK_DELIVERY") {
-    collectErrors(functionalReport, "auditFunctional");
-  }
-  console.log(formatFunctionalReport(functionalReport));
-
-  // 10) runEnterpriseGate — Etapa 5.2: auditoria empresarial (arch/db/security/perf/…).
+  if (functionalReport.status === "BLOCK_DELIVERY") collectErrors(functionalReport, "auditFunctional");
+  
   const enterpriseReport = runEnterpriseGate(specObj);
-
-  if (enterpriseReport.status === "BLOCK_DELIVERY") {
-    collectErrors(enterpriseReport, "auditEnterprise");
-  }
-  console.log(formatEnterpriseReport(enterpriseReport));
+  if (enterpriseReport.status === "BLOCK_DELIVERY") collectErrors(enterpriseReport, "auditEnterprise");
 
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
     const decision = getQualityDecision("BLUEPRINT_INCOMPLETE", intent);
@@ -589,7 +487,6 @@ export async function evaluateProjectQualityGate(
     }
   }
 
-  // Final decision
   const approved = blockedBy === null;
 
   return {
@@ -605,13 +502,11 @@ export async function evaluateProjectQualityGate(
     auditCompleteness: completenessReport,
     auditFunctional: functionalReport,
     auditEnterprise: enterpriseReport,
-    auditSecurity: auditSecurity || { approved: true, issues: [] },
+    auditSecurity: auditSecurity,
     diagnostic,
   };
 }
 
-
-/** Wrapper que LANÇA QualityGateBlockedError quando reprovado. */
 export async function enforceProjectQualityGate(
   prompt: string,
   spec: unknown,
@@ -620,24 +515,15 @@ export async function enforceProjectQualityGate(
   projectId?: string
 ): Promise<QualityGateResult> {
   const result = await evaluateProjectQualityGate(prompt, spec, category, securityContext, projectId);
-
-
   if (!result.approved) {
     console.warn(`[quality-gate] BLOCK_DELIVERY: ${result.errorCode} by ${result.blockedBy}`);
     throw new QualityGateBlockedError(result);
   }
-
-  console.log(`[quality-gate] APPROVED: ${result.diagnostic.rootCause} (prompt size=${prompt.length})`);
   return result;
 }
 
-/**
- * Guarda final: garante que o projeto atingiu padrão empresarial máximo
- * antes de qualquer publicação. Lança QualityGateBlockedError se reprovar.
- */
 export function assertPublishReady(result: QualityGateResult): void {
   if (!result.approved || !isPublishAllowed(result.auditEnterprise)) {
     throw new QualityGateBlockedError(result);
   }
 }
-

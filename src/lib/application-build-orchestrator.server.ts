@@ -22,8 +22,13 @@ export function runApplicationBuild(input: {
   const seen = new Set<string>();
   const routes: string[] = [];
 
-  for (const s of (input.ui.screens || [])) {
-    let route = (s.route || "").startsWith("/") ? s.route : `/${s.route || ""}`;
+  const screens = input.ui.screens || [];
+
+  for (const s of screens) {
+    if (!s) continue;
+    const rawRoute = s.route || (s as any).slug || (s as any).path || "";
+    let route = rawRoute.startsWith("/") ? rawRoute : `/${rawRoute}`;
+    
     if (seen.has(route)) {
       repairs.push(`rota duplicada normalizada: ${route}`);
       continue;
@@ -32,13 +37,19 @@ export function runApplicationBuild(input: {
     routes.push(route);
   }
 
-  if (!routes.includes("/")) errors.push("ROUTE_VALIDATION: rota raiz ausente");
-  for (const t of input.db.tables) {
+  if (!routes.includes("/")) {
+    errors.push("ROUTE_VALIDATION: rota raiz ausente");
+  }
+
+  const tables = input.db.tables || [];
+  for (const t of tables) {
     if (!t.columns.some((c) => c.name === "id")) errors.push(`DB_VALIDATION: ${t.table} sem id`);
     if (!t.rls.enabled) errors.push(`DB_VALIDATION: ${t.table} sem RLS`);
   }
-  for (const f of input.db.forbidden) {
-    if (input.db.tables.some((t) => t.table === f)) errors.push(`DB_VALIDATION: tabela SaaS proibida em APPLICATION: ${f}`);
+
+  const forbidden = input.db.forbidden || [];
+  for (const f of forbidden) {
+    if (tables.some((t) => t.table === f)) errors.push(`DB_VALIDATION: tabela SaaS proibida em APPLICATION: ${f}`);
   }
 
   return { ok: errors.length === 0, errors, repairs, routes };

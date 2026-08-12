@@ -4,399 +4,846 @@
     "category": "Compras",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 278,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-52-fornecedores",
     "category": "Fornecedores",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 253,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-53-pedidos",
     "category": "Pedidos",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 255,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-54-orçamentos",
     "category": "Orçamentos",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 251,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-55-oficina",
     "category": "Oficina",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 254,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-56-frota",
     "category": "Frota",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 267,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-57-imobiliária",
     "category": "Imobiliária",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 253,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-58-serviços",
     "category": "Serviços",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 264,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-59-documentos",
     "category": "Documentos",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 253,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-60-contratos",
     "category": "Contratos",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 258,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-61-analytics",
     "category": "Analytics",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 261,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-62-gestão-empresarial",
     "category": "Gestão empresarial",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 251,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-63-gestão-pessoal",
     "category": "Gestão pessoal",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 261,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-64-crm",
     "category": "CRM",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 268,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-65-financeiro",
     "category": "Financeiro",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"categories\" sem página CRUD (table/form) | ENTITY_WITHOUT_CRUD: Entidade de negócio \"transactions\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 291,
+    "metrics": {
+      "entities": 2,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-66-agenda",
     "category": "Agenda",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 260,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-67-clínica",
     "category": "Clínica",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 250,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-68-academia",
     "category": "Academia",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"workouts\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 252,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-69-restaurante",
     "category": "Restaurante",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 254,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-70-estoque",
     "category": "Estoque",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 258,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-71-inventário",
     "category": "Inventário",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 243,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-72-projetos",
     "category": "Projetos",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 252,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-73-tarefas",
     "category": "Tarefas",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"tasks\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 250,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-74-eventos",
     "category": "Eventos",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 253,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-75-reservas",
     "category": "Reservas",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 242,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-76-logística",
     "category": "Logística",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 269,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-77-entregas",
     "category": "Entregas",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 260,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-78-escola",
     "category": "Escola",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 248,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-79-cursos",
     "category": "Cursos",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 250,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-80-biblioteca",
     "category": "Biblioteca",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 258,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-81-rh",
     "category": "RH",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 265,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-82-funcionários",
     "category": "Funcionários",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 259,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-83-compras",
     "category": "Compras",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 252,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-84-fornecedores",
     "category": "Fornecedores",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 252,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-85-pedidos",
     "category": "Pedidos",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 260,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-86-orçamentos",
     "category": "Orçamentos",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 258,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-87-oficina",
     "category": "Oficina",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 247,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-88-frota",
     "category": "Frota",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 259,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-89-imobiliária",
     "category": "Imobiliária",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 256,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-90-serviços",
     "category": "Serviços",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 251,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-91-documentos",
     "category": "Documentos",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 249,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-92-contratos",
     "category": "Contratos",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 247,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-93-analytics",
     "category": "Analytics",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 253,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-94-gestão-empresarial",
     "category": "Gestão empresarial",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 244,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-95-gestão-pessoal",
     "category": "Gestão pessoal",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 256,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-96-crm",
     "category": "CRM",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 245,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-97-financeiro",
     "category": "Financeiro",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"categories\" sem página CRUD (table/form) | ENTITY_WITHOUT_CRUD: Entidade de negócio \"transactions\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 257,
+    "metrics": {
+      "entities": 2,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-98-agenda",
     "category": "Agenda",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 244,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-99-clínica",
     "category": "Clínica",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 266,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   },
   {
     "projectId": "stress-test-100-academia",
     "category": "Academia",
     "complexity": "simples",
     "approved": false,
-    "error": "undefined is not an object (evaluating 's.route.startsWith')",
-    "stack": "TypeError: undefined is not an object (evaluating 's.route.startsWith')\n    at runApplicationBuild (/dev-server/src/lib/application-build-orchestrator.server.ts:26:19)\n    at runApplicationPipeline (/dev-server/src/lib/application-engine.server.ts:117:17)\n    at async runSingleTest (/dev-server/src/lib/stress-test-engine.server.ts:30:26)\n    at async executeStressTest360 (/dev-server/src/lib/stress-test-engine.server.ts:71:26)\n    at async main (/dev-server/src/lib/run-stress-test.ts:6:27)"
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"workouts\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 258,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
   }
 ]

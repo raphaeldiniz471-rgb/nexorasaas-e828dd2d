@@ -114,17 +114,28 @@ export async function traceStage<T>(
   }
 }
 
-export function recordSkippedStage(traceId: string, stage: string, reason: string): void {
+export function recordSkippedStage(traceId: string, stage: string, reason: string, data?: any): void {
   const t = traces.get(traceId);
   if (!t) return;
   const now = Date.now();
   t.stages.push({
-    stage, engine: "skipped", startTime: now, endTime: now, duration: 0,
-    dependencies: [], status: "skipped", aiCalls: 0, dbCalls: 0,
-    cacheHits: 0, cacheMisses: 0, retries: 0, notes: [reason],
+    stage,
+    engine: "skipped",
+    startTime: now,
+    endTime: now,
+    duration: 0,
+    dependencies: [],
+    status: "skipped",
+    aiCalls: 0,
+    dbCalls: 0,
+    cacheHits: 0,
+    cacheMisses: 0,
+    retries: 0,
+    notes: [reason, data ? JSON.stringify(data) : ""].filter(Boolean),
   });
   markAgentSkipped(traceId, stage);
 }
+
 
 function pushStage(
   t: CreationTrace | undefined,

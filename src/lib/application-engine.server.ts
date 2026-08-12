@@ -14,8 +14,10 @@ import { runApplicationQualityGate, type ApplicationQualityReport } from "./appl
 import { runApplicationBuild } from "./application-build-orchestrator.server";
 import { runApplicationDeployment } from "./application-deployment-pipeline.server";
 import { enqueueJob } from "./job-queue.server";
-import { startCreationTrace, recordSkippedStage, endCreationTrace, instrumentedDb } from "./creation-performance-trace.server";
+import { startCreationTrace, recordSkippedStage, endCreationTrace, instrumentedDb, traceStage } from "./creation-performance-trace.server";
 import type { SaasPipelineOutcome, SaasAgentReport } from "./saas-pipeline.server";
+import { validateIntentPurity } from "./stability/intent-purity-guard.server";
+import { takeSnapshot } from "./stability/snapshot-registry.server";
 
 export type ApplicationStage =
   | "intent_lock" | "application_spec" | "master_document" | "system_spec" | "architecture"

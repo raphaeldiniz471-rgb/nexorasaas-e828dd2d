@@ -412,8 +412,12 @@ export async function evaluateProjectQualityGate(
   const rawPages = blueprintPages.length ? blueprintPages : asArr(specObj.pages);
   const generatedPages = rawPages.map((p) => s((p as { title?: string; slug?: string }).title ?? (p as { slug?: string }).slug ?? ""));
   console.log(`[niche-trace] project-quality-gate :: generatedPages=[${generatedPages.join(",")}] source=${blueprintPages.length ? "blueprint.pages" : "spec.pages"}`);
+  
+  const intent = auditInput.detectedType;
+
   const layerCheck = auditSaaSLayers(
     { categoria: projectBlueprint.categoria, layers: projectBlueprint.layers },
+
     {
       pages: generatedPages.length ? generatedPages : projectBlueprint.paginas,
       modules: auditInput.modules ?? [],
@@ -463,7 +467,6 @@ export async function evaluateProjectQualityGate(
     }
   }
 
-  const intent = auditInput.detectedType;
   const { getQualityDecision } = await import("./quality-orchestrator.server");
 
   const collectErrors = (report: any, auditorName: string) => {

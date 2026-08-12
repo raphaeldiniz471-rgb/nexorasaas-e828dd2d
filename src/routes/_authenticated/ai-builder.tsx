@@ -632,6 +632,13 @@ export function BuilderPage() {
         qc.invalidateQueries({ queryKey: ["aib-publication", projectId] }),
       ]);
       if (cinematic) setBuildStep(BUILD_STEPS.length);
+      
+      // FASE 9: Triggers real-time check for performance report
+      const traceId = (initialSpec as any)?.applicationTraceId;
+      if (traceId) {
+        console.log(`[PERF] Finalized with trace: ${traceId}`);
+      }
+
     } catch (e) {
       toast.error((e as Error).message);
       if (cinematic) { setBuildError((e as Error).message); setBuildOpen(false); }

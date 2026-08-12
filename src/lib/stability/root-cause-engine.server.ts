@@ -7,7 +7,7 @@ import { getCreationTrace } from "../creation-performance-trace.server";
 
 export type FailureOrigin = {
   stage: string;
-  agent?: string;
+  engine?: string;
   contractViolation?: string;
   evidence: any;
 };
@@ -17,17 +17,17 @@ export async function diagnosticFailure(traceId: string): Promise<FailureOrigin 
   if (!trace) return null;
 
   // 1. Procurar por erros fatais nos estágios
-  const failedStage = trace.stages?.find(s => s.status === 'error' || s.ok === false);
+  const failedStage = trace.stages?.find(s => s.status === 'failed');
   if (failedStage) {
     return {
-      stage: failedStage.name || failedStage.stage,
-      agent: failedStage.agent || 'orchestrator',
-      evidence: failedStage.notes || failedStage.error
+      stage: failedStage.stage,
+      engine: failedStage.engine,
+      evidence: failedStage.notes
     };
   }
 
   // 2. Procurar por inconsistência de contrato (Entity Drift)
-  if (trace.type === 'application') {
+  if (trace.intent === 'application') {
     // Validação específica de ApplicationEngine
   }
 

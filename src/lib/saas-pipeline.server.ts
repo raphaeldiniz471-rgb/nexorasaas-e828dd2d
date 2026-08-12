@@ -10,7 +10,7 @@ import { enforceAuthority } from "./neural-governance.server";
 import { classifyProjectIntent, type ProjectIntent } from "./project-intent-classifier";
 import { selectBrains } from "./brain-selection.server";
 import {
-  startCreationTrace, traceStage, recordSkippedStage, endCreationTrace,
+  startCreationTrace, recordSkippedStage, endCreationTrace,
   renderCreationPerformanceTrace, creationTraceSummary,
 } from "./creation-performance-trace.server";
 import { resolveNiche, type NicheResolution } from "./niche-intelligence.server";

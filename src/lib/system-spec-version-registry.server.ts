@@ -94,6 +94,12 @@ export async function getRuntimeSpecVersion(projectId?: string | null): Promise<
 /** Registra que o runtime foi atualizado para uma versão específica da spec. */
 export async function setRuntimeSpecVersion(projectId: string | null, version: number, hash: string = ''): Promise<void> {
   const key = projectId || GLOBAL_KEY;
+  // Monotonicidade: o runtime nunca regride (v12 → v10 é proibido).
+  if (key !== GLOBAL_KEY) {
+    const current = RUNTIME_VERSIONS.get(key) ?? (await getRuntimeSpecVersion(key));
+    if (version < current) return;
+  }
+
   RUNTIME_VERSIONS.set(key, version);
 
   if (key !== GLOBAL_KEY) {

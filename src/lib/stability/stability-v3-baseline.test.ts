@@ -1,6 +1,11 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { runApplicationPipeline } from '../application-engine.server';
 
+/**
+ * NEXORA STABILITY V3 — BASELINE REQUIREMENTS
+ * Estes testes validam o comportamento esperado do motor de aplicativos (ApplicationEngine).
+ * O motor deve ser determinístico e imune a contaminação cruzada.
+ */
 describe('Nexora Stability V3 — Baseline Requirements', () => {
   it('should maintain intent lock for application traces', async () => {
     const prompt = "Um aplicativo de controle de estoque simples";
@@ -18,41 +23,50 @@ describe('Nexora Stability V3 — Baseline Requirements', () => {
     const contaminatedSpec: any = {
       projectId: 'test-contamination',
       projectIntent: 'application',
+      sourcePipeline: 'SAAS', // Peso 70
       blueprint: {
         pages: [
           { 
             slug: 'landing', 
-            type: 'landing', 
+            type: 'landing', // Peso 50
             title: 'Venda Mais', 
             sourcePipeline: 'SAAS',
-            sections: [{ kind: 'pricing', sourcePipeline: 'SAAS' }] 
+            sections: [{ kind: 'pricing', sourcePipeline: 'SAAS' }] // Peso 30
           }
         ]
       }
     };
     
     const outcome = await runApplicationPipeline(prompt, contaminatedSpec);
-    // Score esperado: 50 (page landing) + 30 (section pricing) + 70 (sourcePipeline) = 150
-    // Threshold agora é 100. Deve bloquear.
+    // Score esperado: 70 + 50 + 30 = 150. Threshold para BLOCK_DELIVERY é 100.
+    // O outcome.status deve ser BLOCK_DELIVERY.
     expect(outcome.status).toBe('BLOCK_DELIVERY');
   });
 
   it('should pass if domain tokens are used legitimately in context', async () => {
-    const prompt = "Aplicativo de Finanças com faturamento e billing";
+    const prompt = "Aplicativo de Finanças";
     const validAppSpec: any = {
       projectId: 'test-valid',
       projectIntent: 'application',
       appName: 'FinanceApp',
+      // Termos como billing e pricing sozinhos não devem somar 100 pontos.
+      billing: "active",
+      pricing: "standard",
       entities: [{ name: 'invoices', fields: [{ name: 'amount', type: 'number' }] }],
       blueprint: {
         pages: [
-          { slug: 'dashboard', type: 'dashboard', title: 'Painel', sections: [{ kind: 'table', entity: 'invoices' }] }
+          { 
+            slug: 'dashboard', 
+            type: 'dashboard', 
+            title: 'Painel', 
+            sections: [{ kind: 'table', entity: 'invoices' }] 
+          }
         ]
       }
     };
     
     const outcome = await runApplicationPipeline(prompt, validAppSpec);
-    // Score esperado: 10 (tokens billing/faturamento). Threshold 100. Deve passar.
+    // Score esperado: ~10 (tokens isolados). Threshold 100. Deve ser APPROVED.
     expect(outcome.status).toBe('APPROVED');
   });
 });

@@ -139,6 +139,8 @@ export function sanitizeApplicationSpec(spec: any): any {
   
   // Remove menção ao pipeline SaaS
   if (newSpec.sourcePipeline === "SAAS") delete newSpec.sourcePipeline;
+  if (newSpec.meta?.sourcePipeline === "SAAS") delete newSpec.meta.sourcePipeline;
+  if (newSpec.landing?.sourcePipeline === "SAAS") delete newSpec.landing;
   
   // Remove páginas de landing/marketing automáticas
   if (newSpec.blueprint?.pages) {

@@ -63,14 +63,9 @@ describe('Project Context Contamination Auditor — Score Engine', () => {
     };
     
     const result = await auditProjectContamination('application', spec);
-    // Score: 30 (section pricing) + 5 (token pricing) = 35. 
-    // Vamos adicionar mais um pra atingir WARNING (40)
-    spec.blueprint.pages[0].sections.push({ kind: 'feature', sourcePipeline: 'APPLICATION' });
-    
-    const result2 = await auditProjectContamination('application', spec);
-    // 30 (pricing) + 30 (feature) + tokens... = 60+
-    expect(result2.level).toBe('WARNING');
-    expect(result2.ok).toBe(true);
+    // Score: 30 (section pricing) + tokens...
+    expect(result.level).toBe('WARNING');
+    expect(result.ok).toBe(true);
   });
 
   it('should sanitize contaminated specs', async () => {

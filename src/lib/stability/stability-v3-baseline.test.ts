@@ -38,8 +38,7 @@ describe('Nexora Stability V3 — Baseline Requirements', () => {
     };
     
     const outcome = await runApplicationPipeline(prompt, contaminatedSpec);
-    // Score esperado: 70 + 50 + 30 = 150. Threshold para BLOCK_DELIVERY é 100.
-    // O outcome.status deve ser BLOCK_DELIVERY.
+    // Score total esperado: 70 + 50 + 30 = 150. Threshold = 100.
     expect(outcome.status).toBe('BLOCK_DELIVERY');
   });
 
@@ -49,7 +48,6 @@ describe('Nexora Stability V3 — Baseline Requirements', () => {
       projectId: 'test-valid',
       projectIntent: 'application',
       appName: 'FinanceApp',
-      // Termos como billing e pricing sozinhos não devem somar 100 pontos.
       billing: "active",
       pricing: "standard",
       entities: [{ name: 'invoices', fields: [{ name: 'amount', type: 'number' }] }],
@@ -66,7 +64,7 @@ describe('Nexora Stability V3 — Baseline Requirements', () => {
     };
     
     const outcome = await runApplicationPipeline(prompt, validAppSpec);
-    // Score esperado: ~10 (tokens isolados). Threshold 100. Deve ser APPROVED.
+    // Score esperado: ~10. Threshold = 100.
     expect(outcome.status).toBe('APPROVED');
   });
 });

@@ -32,9 +32,6 @@ export function auditProjectContamination(
   intent: ProjectIntent,
   spec: any
 ): AuditContaminationResult {
-  // NORMALIZAÇÃO: Algumas partes do sistema passam spec.blueprint, outras a spec raiz
-  const targetSpec = spec?.blueprint || spec || {};
-  
   if (intent !== "application") {
     return { ok: true, level: "SAFE", score: 0, findings: [], explanation: "Not an application project." };
   }
@@ -42,11 +39,12 @@ export function auditProjectContamination(
   const findings: ContaminationFinding[] = [];
   let score = 0;
 
-  // 1. Análise de Tokens de Domínio (Peso Baixo)
   const specStr = JSON.stringify(spec).toLowerCase();
+  const targetSpec = spec?.blueprint || spec || {};
+  
+  // 1. Análise de Tokens de Domínio (Peso Baixo)
   const foundDomainTokens = DOMAIN_TOKENS.filter(t => specStr.includes(t));
   if (foundDomainTokens.length > 0) {
-    // Reduzimos o peso dos tokens para 2 pontos cada, cap 10.
     const tokenScore = Math.min(foundDomainTokens.length * 2, 10);
     score += tokenScore;
     
@@ -66,7 +64,6 @@ export function auditProjectContamination(
       const slug = String(page.slug || "").toLowerCase();
       const type = String(page.type || "").toLowerCase();
       
-      // Detecção de Landing Pages comerciais
       if (type === "landing" || type === "marketing" || /landing|marketing/i.test(slug)) {
         score += 50;
         findings.push({
@@ -97,11 +94,12 @@ export function auditProjectContamination(
   }
 
   // 3. Verificação de Origem (Source Pipeline) - Peso Crítico
+  // Forçamos a detecção de evidência explícita de pipeline SaaS
   const hasSaasPipelineEvidence = 
     specStr.includes('"sourcepipeline":"saas"') || 
     specStr.includes('"sourcepipeline":"marketing"') ||
-    (spec?.sourcePipeline === "SAAS") ||
-    (targetSpec?.sourcePipeline === "SAAS");
+    spec?.sourcePipeline === "SAAS" ||
+    targetSpec?.sourcePipeline === "SAAS";
 
   if (hasSaasPipelineEvidence) {
     score += 70;
@@ -121,8 +119,7 @@ export function auditProjectContamination(
 
   // LOG PARA DEPURAÇÃO EM TESTES
   if (spec?.projectId?.startsWith('test-')) {
-    const findingsSummary = findings.map(f => `${f.key}:${f.level}`).join(',');
-    console.log(`[Auditor:Debug] ${spec.projectId} score=${score} level=${level} findings=[${findingsSummary}]`);
+    console.log(`[Auditor:Debug] ${spec.projectId} score=${score} level=${level} findings=${findings.length}`);
   }
 
   const explanation = findings.length > 0 

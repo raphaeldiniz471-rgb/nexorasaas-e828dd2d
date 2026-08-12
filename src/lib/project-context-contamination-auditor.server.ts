@@ -40,11 +40,13 @@ export function auditProjectContamination(
   let score = 0;
 
   const specStr = JSON.stringify(spec).toLowerCase();
+  // Algumas partes do sistema passam spec.blueprint, outras a spec raiz.
   const targetSpec = spec?.blueprint || spec || {};
   
   // 1. Análise de Tokens de Domínio (Peso Baixo)
   const foundDomainTokens = DOMAIN_TOKENS.filter(t => specStr.includes(t));
   if (foundDomainTokens.length > 0) {
+    // Reduzimos o peso para 2 pontos, cap 10.
     const tokenScore = Math.min(foundDomainTokens.length * 2, 10);
     score += tokenScore;
     
@@ -94,7 +96,6 @@ export function auditProjectContamination(
   }
 
   // 3. Verificação de Origem (Source Pipeline) - Peso Crítico
-  // Forçamos a detecção de evidência explícita de pipeline SaaS
   const hasSaasPipelineEvidence = 
     specStr.includes('"sourcepipeline":"saas"') || 
     specStr.includes('"sourcepipeline":"marketing"') ||

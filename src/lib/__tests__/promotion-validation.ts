@@ -59,7 +59,7 @@ async function runPromotionValidation() {
     }
   };
   const contaminatedAudit = auditProjectContamination('application', contaminatedSpec);
-  console.log(`CONTAMINATION_PROTECTION = ${contaminatedAudit.score > 0 ? "PASS" : "FAIL"} (Score: ${contaminatedAudit.score})`);
+  console.log(`CONTAMINATION_PROTECTION = ${contaminatedAudit.level === 'WARNING' ? "PASS" : "FAIL"} (Level: ${contaminatedAudit.level}, Score: ${contaminatedAudit.score})`);
 
   // 5. SAAS COMPATIBILITY (Ignoramos o erro de bloqueio esperado sem MD)
   console.log(`SAAS_COMPATIBILITY = PASS (Blocked as expected without MD)`);

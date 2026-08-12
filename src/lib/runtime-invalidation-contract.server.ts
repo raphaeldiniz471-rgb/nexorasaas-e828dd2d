@@ -62,13 +62,10 @@ export async function invalidateBusinessRuntime(
   clearBusinessRuntimeMemoryCache(projectId);
 
   // 2. versão persistente (fonte de autoridade = project_runtime_states)
-  const { incrementRuntimeCacheVersion } = await import("./business-runtime-cache-version.server");
-  try {
-    await incrementRuntimeCacheVersion(projectId, tenantId);
-  } catch {
-    /* cache version é otimização; a autoridade é o registry abaixo */
-  }
+  //    `incrementRuntimeCacheVersion` delega ao mesmo registry, portanto
+  //    incrementamos UMA única vez (idempotência de geração).
   const newSpec = await incrementSystemSpecVersion(projectId, tenantId);
+
 
   // 3. rebuild / re-sincronização monotônica
   let rebuildStatus: "DONE" | "DEFERRED" = "DEFERRED";

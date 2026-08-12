@@ -202,7 +202,7 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
       ],
     });
 
-    const isApplication = (intent as any).intent === "application" || input.spec.projectIntent === "application";
+    // Uso do isApplication já definido acima
     const flow = isApplication 
       ? ["signup", "onboarding", ...modules.slice(0, 4).map((m) => m.toLowerCase())]
       : ["landing", "signup", "onboarding", ...modules.slice(0, 4).map((m) => m.toLowerCase())];

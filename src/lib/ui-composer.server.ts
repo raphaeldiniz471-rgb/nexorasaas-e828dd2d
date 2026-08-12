@@ -1404,7 +1404,7 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
 
   // PRODUCT LAYER GATE — sem página de produto derivada (manifest ou entidade
   // real), o pipeline BLOQUEIA. Nenhum fallback é criado.
-  const isApplication = (spec as any).projectIntent === "application" || (spec as any).intention?.intent === "application";
+  // Uso do isApplication já definido acima
   const contractSlugs = new Set(["home", "planos", "signup", "login", "recuperar-senha"]);
   const productPages = pages.filter((p) => !contractSlugs.has(norm(p.slug) || "home"));
   

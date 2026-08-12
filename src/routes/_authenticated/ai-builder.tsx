@@ -632,6 +632,8 @@ export function BuilderPage() {
         qc.invalidateQueries({ queryKey: ["aib-publication", projectId] }),
       ]);
       if (cinematic) setBuildStep(BUILD_STEPS.length);
+
+
     } catch (e) {
       toast.error((e as Error).message);
       if (cinematic) { setBuildError((e as Error).message); setBuildOpen(false); }

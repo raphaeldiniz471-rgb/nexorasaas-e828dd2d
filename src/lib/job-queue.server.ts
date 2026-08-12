@@ -1,11 +1,8 @@
 /**
  * NEXORA — JOB QUEUE & SCHEDULER (FASE 6)
  *
- * Gerencia a execução assíncrona de tarefas pesadas:
- * - Geração de projetos
- * - Builds e Deployments
- * - AI reasoning longo
- * - Migrations
+ * Gerencia a execução assíncrona de tarefas pesadas.
+ * FASE 9: Suporte para Deep Audit assíncrono.
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { startTrace, recordStep, endTrace } from "./performance-intelligence.server";
@@ -64,7 +61,6 @@ export async function enqueueJob(args: {
  * Processador de Job com Retry & Exponential Backoff.
  */
 export async function processNextJob(): Promise<void> {
-  // Pega o próximo job da fila conforme prioridade
   const { data: jobRaw } = await supabaseAdmin
     .from("nexora_job_queue" as any)
     .select("*")
@@ -76,7 +72,6 @@ export async function processNextJob(): Promise<void> {
 
   if (!jobRaw) return;
   const job = jobRaw as any;
-
   const jobId = job.id;
   const traceId = job.trace_id;
 
@@ -84,14 +79,19 @@ export async function processNextJob(): Promise<void> {
     startTrace(traceId);
     recordStep(traceId, `starting_job:${jobId}`, { type: job.type });
 
-    // Marca como RUNNING
     await supabaseAdmin
       .from("nexora_job_queue" as any)
       .update({ status: "RUNNING", started_at: new Date().toISOString() })
       .eq("id", jobId);
 
-    // Simulando delay de processamento
-    await new Promise(resolve => setTimeout(resolve, 500));
+    // FASE 9: Processamento de DEEP_AUDIT
+    if (job.type === "ai_batch" && job.payload?.action === "DEEP_AUDIT") {
+       const { runDeepAuditBackground } = await import("./deep-audit-worker.server");
+       await runDeepAuditBackground(job.payload);
+    } else {
+       // Outros jobs (legado)
+       await new Promise(resolve => setTimeout(resolve, 500));
+    }
 
     await supabaseAdmin
       .from("nexora_job_queue" as any)
@@ -102,7 +102,6 @@ export async function processNextJob(): Promise<void> {
   } catch (e) {
     const attempts = job.attempts + 1;
     const maxAttempts = 3;
-    
     const status = attempts < maxAttempts ? "RETRYING" : "FAILED";
     
     await supabaseAdmin

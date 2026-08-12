@@ -5,6 +5,7 @@
  * Mede duração por etapa e contadores (AI calls, DB calls, cache, retries,
  * agentes pulados) para permitir comparação BEFORE vs AFTER sem métricas falsas.
  */
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export type CreationStageRecord = {
   stage: string;
@@ -48,6 +49,31 @@ export function startCreationTrace(traceId: string, intent: string): CreationTra
   return trace;
 }
 
+/** Proxy para supabaseAdmin que instrumenta chamadas durante a criação. */
+export function instrumentedDb(traceId: string) {
+  return new Proxy(supabaseAdmin, {
+    get(target, prop, receiver) {
+      const val = Reflect.get(target, prop, receiver);
+      if (prop === "from") {
+        return (table: string) => {
+          const queryBuilder = val.call(target, table);
+          return new Proxy(queryBuilder, {
+            get(qTarget, qProp, qReceiver) {
+              const qVal = Reflect.get(qTarget, qProp, qReceiver);
+              if (typeof qVal === "function" && ["select", "insert", "update", "delete", "upsert"].includes(qProp as string)) {
+                countCreationEvent(traceId, "dbCalls");
+                return qVal.bind(qTarget);
+              }
+              return qVal;
+            },
+          });
+        };
+      }
+      return val;
+    },
+  });
+}
+
 export function getCreationTrace(traceId: string): CreationTrace | null {
   return traces.get(traceId) ?? null;
 }
@@ -88,17 +114,28 @@ export async function traceStage<T>(
   }
 }
 
-export function recordSkippedStage(traceId: string, stage: string, reason: string): void {
+export function recordSkippedStage(traceId: string, stage: string, reason: string, data?: any): void {
   const t = traces.get(traceId);
   if (!t) return;
   const now = Date.now();
   t.stages.push({
-    stage, engine: "skipped", startTime: now, endTime: now, duration: 0,
-    dependencies: [], status: "skipped", aiCalls: 0, dbCalls: 0,
-    cacheHits: 0, cacheMisses: 0, retries: 0, notes: [reason],
+    stage,
+    engine: "skipped",
+    startTime: now,
+    endTime: now,
+    duration: 0,
+    dependencies: [],
+    status: "skipped",
+    aiCalls: 0,
+    dbCalls: 0,
+    cacheHits: 0,
+    cacheMisses: 0,
+    retries: 0,
+    notes: [reason, data ? JSON.stringify(data) : ""].filter(Boolean),
   });
   markAgentSkipped(traceId, stage);
 }
+
 
 function pushStage(
   t: CreationTrace | undefined,

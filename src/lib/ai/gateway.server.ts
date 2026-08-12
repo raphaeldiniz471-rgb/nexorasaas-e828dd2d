@@ -14,6 +14,7 @@
 import { generateText, type LanguageModel } from "ai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
+import { dedupedCall } from "@/lib/ai-request-dedup.server";
 
 
 type GenerateTextReturn = Awaited<ReturnType<typeof generateText>>;
@@ -244,125 +245,113 @@ export interface GenerateResult {
 }
 
 export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
-  if (opts.rateLimit !== false && !checkRate(opts.userId)) {
-    throw new Error("RATE_LIMIT: muitas requisições, tente em alguns segundos");
-  }
+  const systemSpecVersion = (opts.request as any)?.systemSpecVersion ?? "0";
+  const traceId = (opts as any).traceId;
 
-  // Hard enforcement de regras do Cérebro (globais + por área).
-  if (opts.ruleCategory) {
-    const req = opts.request as { prompt?: string; messages?: Array<{ content?: unknown }> };
-    let text = typeof req.prompt === "string" ? req.prompt : "";
-    if (Array.isArray(req.messages)) {
-      text += "\n" + req.messages.map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content ?? ""))).join("\n");
-    }
-    if (text.trim()) {
-      const { enforceRules } = await import("@/lib/nexora-brain-enforce.server");
-      await enforceRules({
-        category: opts.ruleCategory,
-        text,
-        userId: opts.userId ?? null,
-        action: opts.ruleAction,
-      });
-    }
-  }
+  // FASE 9 — AI REQUEST DEDUP & CACHE SNAPSHOTS
+  const ck = opts.cacheable ? cacheKey(opts.taskType, opts.request) : null;
 
-  // FASE 5 — Orchestrator awareness (recomendação, não substitui gateway).
-  const flow = opts.flow ?? opts.ruleCategory ?? opts.taskType;
-  if (opts.brainName && flow) {
-    void (async () => {
-      try {
-        const { orchestrateTask } = await import("@/lib/ai-orchestrator.server");
-        await orchestrateTask({
-          flow,
-          brainName: opts.brainName,
-          niche: opts.niche,
-          includeMemory: false,
-          evolutionAware: true,
-        });
-      } catch (e) {
-        console.warn("[ai-gateway] orchestrator log failed", (e as Error)?.message);
+  return dedupedCall(
+    {
+      projectId: opts.projectId,
+      agent: opts.brainName ?? "unknown",
+      operation: opts.flow ?? opts.taskType,
+      input: opts.request,
+      systemSpecVersion,
+      traceId,
+    },
+    async () => {
+      if (opts.rateLimit !== false && !checkRate(opts.userId)) {
+        throw new Error("RATE_LIMIT: muitas requisições, tente em alguns segundos");
       }
-    })();
 
-    // FASE 5.1 — Autoregistro do cérebro (fire-and-forget, dedup por sessão).
-    if (!registeredBrains.has(`${opts.brainName}::${flow}`)) {
-      registeredBrains.add(`${opts.brainName}::${flow}`);
-      void (async () => {
-        try {
-          const { registerBrain } = await import("@/lib/brain-registry.server");
-          await registerBrain({
-            brainName: opts.brainName!,
-            flow: flow!,
-            purpose: `Auto-registered on first execution (${opts.taskType})`,
-            active: true,
-          });
-        } catch (e) {
-          console.warn("[ai-gateway] brain autoregister failed", (e as Error)?.message);
+      // 1. Check local cache first if applicable (redundancy for dedup)
+      if (ck) {
+        const hit = cacheGet(ck);
+        if (hit) return { ...hit, cached: true };
+      }
+
+      // 2. Rules enforcement
+      if (opts.ruleCategory) {
+        const req = opts.request as { prompt?: string; messages?: Array<{ content?: unknown }> };
+        let text = typeof req.prompt === "string" ? req.prompt : "";
+        if (Array.isArray(req.messages)) {
+          text += "\n" + req.messages.map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content ?? ""))).join("\n");
         }
-      })();
-    }
-  }
-
-  // FASE 5 — Brain Memory injection: prepend contexto ao system prompt.
-  const useMemory = opts.useMemory !== false && !!opts.brainName && !!flow;
-  const requestBody = { ...(opts.request as Record<string, unknown>) } as Parameters<typeof generateText>[0];
-  if (useMemory) {
-    try {
-      const { retrieveBrainMemory, formatMemoriesAsContext } = await import("@/lib/brain-memory.server");
-      const mems = await retrieveBrainMemory({
-        brainName: opts.brainName!,
-        flow: flow!,
-        niche: opts.niche,
-        limit: 10,
-      });
-      const ctx = formatMemoriesAsContext(mems);
-      if (ctx) {
-        const currentSystem = (requestBody as { system?: string }).system ?? "";
-        (requestBody as { system?: string }).system = currentSystem
-          ? `${ctx}\n\n---\n${currentSystem}`
-          : ctx;
+        if (text.trim()) {
+          const { enforceRules } = await import("@/lib/nexora-brain-enforce.server");
+          await enforceRules({
+            category: opts.ruleCategory,
+            text,
+            userId: opts.userId ?? null,
+            action: opts.ruleAction,
+          });
+        }
       }
-    } catch (e) {
-      console.warn("[ai-gateway] memory prefetch failed", (e as Error)?.message);
-    }
-  }
 
-  // FASE 7.6 — Brain Runtime primeiro (fire-and-forget: registra trace, memória e KPI).
-  if (opts.brainName && flow) {
-    void (async () => {
-      try {
-        const { runBrainRuntime } = await import("@/lib/brain-runtime.functions");
-        const prompt = (opts.request as { prompt?: string }).prompt ?? "";
-        await runBrainRuntime({
-          data: {
-            brainId: `brain_${opts.brainName!.toLowerCase().replace(/\s+/g, "_")}`,
-            taskRef: flow!,
-            objective: typeof prompt === "string" ? prompt.slice(0, 500) : flow!,
-            domain: opts.ruleCategory ?? flow!,
-            context: { niche: opts.niche, projectId: opts.projectId },
-            allowFallback: false,
-          },
-        });
-      } catch (e) {
-        console.warn("[ai-gateway] brain runtime trace failed", (e as Error)?.message);
+      // 3. Orchestrator log & Brain Autoregister
+      const flow = opts.flow ?? opts.ruleCategory ?? opts.taskType;
+      if (opts.brainName && flow) {
+        void (async () => {
+          try {
+            const { orchestrateTask } = await import("@/lib/ai-orchestrator.server");
+            await orchestrateTask({
+              flow,
+              brainName: opts.brainName,
+              niche: opts.niche,
+              includeMemory: false,
+              evolutionAware: true,
+            });
+          } catch {}
+        })();
+        if (!registeredBrains.has(`${opts.brainName}::${flow}`)) {
+          registeredBrains.add(`${opts.brainName}::${flow}`);
+          void (async () => {
+            try {
+              const { registerBrain } = await import("@/lib/brain-registry.server");
+              await registerBrain({
+                brainName: opts.brainName!,
+                flow,
+                purpose: `Auto-registered on first execution (${opts.taskType})`,
+                active: true,
+              });
+            } catch {}
+          })();
+        }
       }
-    })();
-  }
 
-  const ck = opts.cacheable ? cacheKey(opts.taskType, requestBody) : null;
-  if (ck) {
-    const hit = cacheGet(ck);
-    if (hit) return { ...hit, cached: true };
-  }
+      // 4. Memory Injection
+      const requestBody = { ...(opts.request as Record<string, unknown>) } as Parameters<typeof generateText>[0];
+      if (opts.useMemory !== false && opts.brainName && flow) {
+        try {
+          const { retrieveBrainMemory, formatMemoriesAsContext } = await import("@/lib/brain-memory.server");
+          const mems = await retrieveBrainMemory({ brainName: opts.brainName, flow, niche: opts.niche, limit: 10 });
+          const ctx = formatMemoriesAsContext(mems);
+          if (ctx) {
+            const currentSystem = (requestBody as { system?: string }).system ?? "";
+            (requestBody as { system?: string }).system = currentSystem ? `${ctx}\n\n---\n${currentSystem}` : ctx;
+          }
+        } catch {}
+      }
 
+      // 5. Core execution
+      const result = await coreGenerate(opts, requestBody, ck, flow);
+      return result;
+    }
+  );
+}
+
+async function coreGenerate(
+  opts: GenerateOptions,
+  requestBody: Parameters<typeof generateText>[0],
+  ck: string | null,
+  flow: string | undefined
+): Promise<GenerateResult> {
+  const startedAt = Date.now();
   const chain = opts.chain ?? buildChain(opts.taskType);
   if (!chain.length) throw new Error("ai-gateway: nenhum provider configurado");
 
-
-
   let lastErr: unknown;
-  const startedAt = Date.now();
-
   for (let i = 0; i < chain.length; i++) {
     const { provider, model } = chain[i];
     const attemptStart = Date.now();
@@ -371,8 +360,10 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         ...requestBody,
         model: getModel(provider, model),
       } as Parameters<typeof generateText>[0]);
+      
       const latency = Date.now() - attemptStart;
       breakerRecordSuccess(provider);
+      
       await logCall({
         userId: opts.userId,
         taskType: opts.taskType,
@@ -387,11 +378,9 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         native: false,
       });
 
-      // FASE 5 — Cost tracking a partir do usage retornado pelo SDK.
+      // Cost tracking
       try {
-        const usage = (result as unknown as {
-          usage?: { promptTokens?: number; completionTokens?: number; inputTokens?: number; outputTokens?: number };
-        }).usage;
+        const usage = (result as any).usage;
         const tokensInput = Number(usage?.promptTokens ?? usage?.inputTokens ?? 0);
         const tokensOutput = Number(usage?.completionTokens ?? usage?.outputTokens ?? 0);
         const { trackAICost } = await import("@/lib/cost-intelligence.server");
@@ -401,29 +390,23 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
           model: `${provider}/${model}`,
           tokensInput,
           tokensOutput,
-          meta: {
-            provider,
-            userId: opts.userId ?? null,
-            projectId: opts.projectId ?? null,
-            attempts: i + 1,
-            latencyMs: latency,
-          },
+          meta: { provider, userId: opts.userId ?? null, projectId: opts.projectId ?? null, attempts: i + 1, latencyMs: latency },
         });
-      } catch (e) {
-        console.warn("[ai-gateway] cost tracking failed", (e as Error)?.message);
-      }
+      } catch {}
 
       const out: GenerateResult = {
         text: result.text,
-        output: (result as unknown as { output?: unknown }).output,
+        output: (result as any).output,
         provider,
         model,
         attempts: i + 1,
         latencyMs: Date.now() - startedAt,
         raw: result,
       };
+      
       if (ck) cacheSet(ck, out, opts.cacheTtlMs ?? 3600_000);
-      // FASE 7.6 — KPI oficial de independência: cada chamada real ao provider = used_gateway.
+
+      // Brain execution memory log
       if (opts.brainName) {
         void (async () => {
           try {
@@ -440,32 +423,20 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
               confidence: 0.7,
               used_gateway: true,
             });
-
-          } catch { /* noop */ }
-        })();
-        // FASE 8.1 — Self-Growth ingest após fallback do gateway (aprende do output externo).
-        void (async () => {
-          try {
-            const sg = await import("@/lib/brain-self-growth.server");
-            const brainId = `brain_${opts.brainName!.toLowerCase().replace(/\s+/g, "_")}`;
-            await sg.knowledgeFactoryIngest({
-              brainId, brainName: opts.brainName!,
-              task: flow ?? opts.taskType, output: result.text ?? "", quality: 0.7,
-            });
-            await sg.selfGrowthTick(opts.brainName!);
-          } catch { /* noop */ }
+          } catch {}
         })();
       }
+      
       return out;
-
-
     } catch (err) {
       lastErr = err;
       const latency = Date.now() - attemptStart;
       const msg = err instanceof Error ? err.message : String(err);
       console.error(`[ai-gateway] ${provider}/${model} attempt ${i + 1} failed:`, msg);
+      
       const permanent = isProviderBillingError(err) || /401|403|invalid.*key|unauthorized/i.test(msg);
       breakerRecordFailure(provider, permanent);
+      
       await logCall({
         userId: opts.userId,
         taskType: opts.taskType,
@@ -481,20 +452,6 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
         native: false,
       });
 
-      // FASE 5.0 — Cost tracking também em falha (tokens=0, mantém histórico completo).
-      try {
-        const { trackAICost } = await import("@/lib/cost-intelligence.server");
-        trackAICost({
-          flow: flow ?? "unknown",
-          brain: opts.brainName ?? null,
-          model: `${provider}/${model}`,
-          tokensInput: 0,
-          tokensOutput: 0,
-          meta: { provider, status: "error", errorCode: msg.slice(0, 200), attempts: i + 1, latencyMs: latency },
-        });
-      } catch { /* noop */ }
-
-      // Retry inteligente: erros permanentes/billing/não-transientes → pula direto pro próximo provider.
       if ((permanent || isProviderBillingError(err) || !isTransient(err)) && i < chain.length - 1) {
         continue;
       }
@@ -505,6 +462,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
   }
   throw lastErr ?? new Error("ai-gateway: all models failed");
 }
+
 
 /**
  * Cadeia de modelos resolvida em runtime (para consumidores de streaming).

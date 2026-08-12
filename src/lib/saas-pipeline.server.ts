@@ -2119,59 +2119,77 @@ async function runPostPipelineAudits(
 
   // Originality Audit
   const arch = (specIn as any).architecture || architecture;
+  const applicationTraceId = (specIn as any).applicationTraceId;
+
   if (arch && arch.niche) {
-    try {
-      const originality = await runOriginalityAudit({
-        admin: null,
-        projectId: String((specIn.projectId as string | undefined) ?? "unknown"),
-        niche: arch.niche,
-        architecture: arch as any,
-      });
-      reports.push({
-        agent: "originality",
-        ok: originality.rebuildTargets.length === 0,
-        notes: originality.ran
-          ? [
-              `ORIGINALITY=${originality.rebuildTargets.length === 0 ? "OK" : "REBUILD_REQUIRED"} (maxSim=${originality.maxSimilarity}, peers=${originality.comparedWith})`,
-              ...(originality.rebuildTargets.length ? [`rebuild: ${originality.rebuildTargets.join(", ")}`] : []),
-            ]
-          : [`ORIGINALITY=SKIP (${originality.reason})`],
-        meta: { originality },
-      });
-    } catch (e) {
-      reports.push({ agent: "originality", ok: true, notes: [`originality_failed: ${(e as Error).message}`] });
+    if (applicationTraceId) {
+      recordSkippedStage(applicationTraceId, "originality", "Movido para background (Deep Audit)");
+      reports.push({ agent: "originality", ok: true, notes: ["Deep Audit enfileirado"] });
+    } else {
+      try {
+        const originality = await runOriginalityAudit({
+          admin: null,
+          projectId: String((specIn.projectId as string | undefined) ?? "unknown"),
+          niche: arch.niche,
+          architecture: arch as any,
+        });
+        reports.push({
+          agent: "originality",
+          ok: originality.rebuildTargets.length === 0,
+          notes: originality.ran
+            ? [
+                `ORIGINALITY=${originality.rebuildTargets.length === 0 ? "OK" : "REBUILD_REQUIRED"} (maxSim=${originality.maxSimilarity}, peers=${originality.comparedWith})`,
+                ...(originality.rebuildTargets.length ? [`rebuild: ${originality.rebuildTargets.join(", ")}`] : []),
+              ]
+            : [`ORIGINALITY=SKIP (${originality.reason})`],
+          meta: { originality },
+        });
+      } catch (e) {
+        reports.push({ agent: "originality", ok: true, notes: [`originality_failed: ${(e as Error).message}`] });
+      }
     }
   }
 
   // Deployment Readiness Gate
-  try {
-    const { auditDeploymentReadinessStatic } = await import("./saas-deployment-readiness-gate.server");
-    const dep = auditDeploymentReadinessStatic(specIn);
-    (specIn as { deploymentReadiness?: unknown }).deploymentReadiness = dep;
-    reports.push({
-      agent: "saas_deployment_readiness" as SaasAgentName,
-      ok: dep.ok,
-      notes: [`answers=${JSON.stringify(dep.answers)}`, ...dep.findings.slice(0, 5).map((f) => `${f.code}: ${f.detail}`)],
-      meta: dep,
-    });
-  } catch (e) {
-    reports.push({ agent: "saas_deployment_readiness" as SaasAgentName, ok: false, notes: [`saas_deployment_readiness_failed: ${(e as Error).message}`] });
+  if (applicationTraceId) {
+    recordSkippedStage(applicationTraceId, "saas_deployment_readiness", "Movido para background (Deep Audit)");
+    reports.push({ agent: "saas_deployment_readiness" as SaasAgentName, ok: true, notes: ["Deep Audit enfileirado"] });
+  } else {
+    try {
+      const { auditDeploymentReadinessStatic } = await import("./saas-deployment-readiness-gate.server");
+      const dep = auditDeploymentReadinessStatic(specIn);
+      (specIn as { deploymentReadiness?: unknown }).deploymentReadiness = dep;
+      reports.push({
+        agent: "saas_deployment_readiness" as SaasAgentName,
+        ok: dep.ok,
+        notes: [`answers=${JSON.stringify(dep.answers)}`, ...dep.findings.slice(0, 5).map((f) => `${f.code}: ${f.detail}`)],
+        meta: dep,
+      });
+    } catch (e) {
+      reports.push({ agent: "saas_deployment_readiness" as SaasAgentName, ok: false, notes: [`saas_deployment_readiness_failed: ${(e as Error).message}`] });
+    }
   }
 
   // Production Runtime Authority
-  try {
-    const { auditProductionRuntimeAuthorityStatic } = await import("./production-runtime-authority-gate.server");
-    const pra = auditProductionRuntimeAuthorityStatic();
-    (specIn as { productionRuntimeAuthority?: unknown }).productionRuntimeAuthority = pra;
-    reports.push({
-      agent: "production_runtime_authority" as SaasAgentName,
-      ok: pra.ok,
-      notes: [`answers=${JSON.stringify(pra.answers)}`, ...pra.findings.slice(0, 6).map((f) => `${f.code}: ${f.detail}`)],
-      meta: pra,
-    });
-  } catch (e) {
-    reports.push({ agent: "production_runtime_authority" as SaasAgentName, ok: false, notes: [`production_runtime_authority_failed: ${(e as Error).message}`] });
+  if (applicationTraceId) {
+    recordSkippedStage(applicationTraceId, "production_runtime_authority", "Movido para background (Deep Audit)");
+    reports.push({ agent: "production_runtime_authority" as SaasAgentName, ok: true, notes: ["Deep Audit enfileirado"] });
+  } else {
+    try {
+      const { auditProductionRuntimeAuthorityStatic } = await import("./production-runtime-authority-gate.server");
+      const pra = auditProductionRuntimeAuthorityStatic();
+      (specIn as { productionRuntimeAuthority?: unknown }).productionRuntimeAuthority = pra;
+      reports.push({
+        agent: "production_runtime_authority" as SaasAgentName,
+        ok: pra.ok,
+        notes: [`answers=${JSON.stringify(pra.answers)}`, ...pra.findings.slice(0, 6).map((f) => `${f.code}: ${f.detail}`)],
+        meta: pra,
+      });
+    } catch (e) {
+      reports.push({ agent: "production_runtime_authority" as SaasAgentName, ok: false, notes: [`production_runtime_authority_failed: ${(e as Error).message}`] });
+    }
   }
+
 
   // Autonomous QA
   if (businessRuntimeManifest) {

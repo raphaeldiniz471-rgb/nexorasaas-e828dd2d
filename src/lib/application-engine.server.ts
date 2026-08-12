@@ -4,9 +4,7 @@
  * Orquestração EXCLUSIVA de aplicativos. Nunca abre entrevista, nunca aplica
  * regras de marketing/billing/tenant de SaaS, e nunca converte o projeto.
  *
- * Reuso de infraestrutura técnica (seção 23): a composição/materialização de
- * artefatos usa o núcleo compartilhado do pipeline; a AUTORIDADE de contrato,
- * quality gate, build e delivery é 100% do Application Engine.
+ * FASE 9: MATERIALIZAÇÃO RÁPIDA (FAST PATH) & BACKGROUND AUDIT.
  */
 import { buildApplicationSpecification, type ApplicationSpecification } from "./application-spec.server";
 import { ApplicationDatabasePolicy } from "./application-database-policy.server";
@@ -15,6 +13,8 @@ import { buildApplicationBackend } from "./application-backend-engine.server";
 import { runApplicationQualityGate, type ApplicationQualityReport } from "./application-quality-gate.server";
 import { runApplicationBuild } from "./application-build-orchestrator.server";
 import { runApplicationDeployment } from "./application-deployment-pipeline.server";
+import { enqueueJob } from "./job-queue.server";
+import { startCreationTrace, recordSkippedStage, endCreationTrace, instrumentedDb } from "./creation-performance-trace.server";
 import type { SaasPipelineOutcome, SaasAgentReport } from "./saas-pipeline.server";
 
 export type ApplicationStage =
@@ -49,6 +49,10 @@ export async function runApplicationPipeline(
   const push = (stage: ApplicationStage, ok: boolean, notes: string[], artifact?: unknown) =>
     stages.push({ stage, ok, notes, artifact });
 
+  // 0. Instrumentation & Trace
+  startCreationTrace(applicationTraceId, "application");
+  const dbAdmin = instrumentedDb(applicationTraceId);
+
   // 1. Intent Lock persistente — autoridade durante todo o ciclo.
   specIn["projectIntent"] = "application";
   specIn["applicationTraceId"] = applicationTraceId;
@@ -63,9 +67,9 @@ export async function runApplicationPipeline(
   // 3. DAG REAL — database, backend e frontend derivam do MESMO contrato
   //    (ApplicationSpec) e são materializados concorrentemente.
   const [db, backend, ui] = await Promise.all([
-    Promise.resolve().then(() => ApplicationDatabasePolicy(appSpec)),
-    Promise.resolve().then(() => buildApplicationBackend(appSpec)),
-    Promise.resolve().then(() => buildApplicationUi(appSpec)),
+    ApplicationDatabasePolicy(appSpec),
+    buildApplicationBackend(appSpec),
+    buildApplicationUi(appSpec),
   ]);
 
   specIn["applicationDatabase"] = db as unknown as Record<string, unknown>;
@@ -80,6 +84,7 @@ export async function runApplicationPipeline(
 
   specIn["applicationUi"] = ui as unknown as Record<string, unknown>;
   push("frontend", ui.screens.length > 0, [`screens=${ui.screens.length}`], ui);
+
 
   // 4. Materialização via núcleo compartilhado (infra técnica reutilizada).
   let coreReports: SaasAgentReport[] = [];
@@ -103,7 +108,7 @@ export async function runApplicationPipeline(
 
   push("functional_verification", coreOk, [coreOk ? "artefatos materializados" : "materialização incompleta"]);
 
-  // 5. Application Quality Gate (somente regras aplicáveis).
+  // 5. FAST QUALITY GATE (Somente o essencial para funcionalidade).
   const quality = runApplicationQualityGate({ spec: appSpec, db, ui, backend });
   push("quality_gate", quality.ok, [...quality.errors, ...quality.warnings, `checks=${quality.checks.length}`]);
 
@@ -113,6 +118,22 @@ export async function runApplicationPipeline(
   const deployment = runApplicationDeployment({ build, quality, version: (specIn["version"] as number) ?? 1 });
   push("delivery", deployment.status === "DEPLOYED", [deployment.status, deployment.reason ?? "ok"]);
 
+  // 6. BACKGROUND DEEP AUDIT
+  void enqueueJob({
+    tenantId: "system",
+    projectId: (specIn["projectId"] as string) ?? "unknown",
+    type: "ai_batch",
+    priority: "BACKGROUND",
+    payload: {
+      action: "DEEP_AUDIT",
+      appSpec,
+      db,
+      ui,
+      backend,
+      traceId: applicationTraceId
+    }
+  }).catch(e => console.error("[ApplicationEngine] Failed to enqueue background audit:", e));
+
   const errors = [...quality.errors, ...build.errors, ...(coreOk ? [] : ["CORE_COMPOSITION_FAILED"])];
   const ok = errors.length === 0;
 
@@ -120,6 +141,12 @@ export async function runApplicationPipeline(
     ...coreReports,
     ...stages.map((s) => ({ agent: "orchestrator" as const, ok: s.ok, notes: [`${s.stage}: ${s.notes.join(" | ")}`] })),
   ];
+
+  // Finalize trace
+  try {
+    await endCreationTrace(applicationTraceId);
+  } catch {}
+
 
   return {
     status: ok ? "APPROVED" : "BLOCK_DELIVERY",

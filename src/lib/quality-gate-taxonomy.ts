@@ -50,7 +50,11 @@ export const QUALITY_GATE_TAXONOMY: Record<string, QualityGateRule> = {
   "MOCK_DATA_DETECTED": { id: "MOCK_DATA_DETECTED", category: "APPLICATION_REQUIRED", description: "Uso de dados fakes em funcionalidade que exige persistência real" },
   "BACKEND_NOT_LINKED": { id: "BACKEND_NOT_LINKED", category: "APPLICATION_REQUIRED", description: "UI não integrada com Server Functions" },
   
+  // RLS & Database
+  "DATABASE_POLICY_MISSING": { id: "DATABASE_POLICY_MISSING", category: "APPLICATION_REQUIRED", description: "Faltando contrato de persistência/RLS" },
+
   // SHARED_WARNING
   "PERFORMANCE_WARNING": { id: "PERFORMANCE_WARNING", category: "SHARED_WARNING", description: "Diferencial de performance abaixo do ideal" },
   "EMPTY_STATE_MISSING": { id: "EMPTY_STATE_MISSING", category: "SHARED_WARNING", description: "Melhoria sugerida: estados vazios em listas" },
+  "INVALID_SECTION_KIND": { id: "INVALID_SECTION_KIND", category: "SHARED_WARNING", description: "Kind de seção desconhecido (Aviso)" },
 };

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { auditProjectContamination } from "../project-context-contamination-auditor.server";
 
 describe("SaaS Contamination Auditor - Context Analysis", () => {
-  it("TESTE 1: APPLICATION financeira com tokens isolados (SAFE)", () => {
+  it("TESTE 1: APPLICATION financeira com tokens isolados (SAFE)", async () => {
     const spec = {
       projectIntent: "application",
       entities: [
@@ -15,7 +15,7 @@ describe("SaaS Contamination Auditor - Context Analysis", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("TESTE 2: APPLICATION de cobrança com muitos tokens mas sem estrutura SaaS (WARNING/SAFE)", () => {
+  it("TESTE 2: APPLICATION de cobrança com muitos tokens mas sem estrutura SaaS (WARNING/SAFE)", async () => {
     const spec = {
       projectIntent: "application",
       entities: [
@@ -30,7 +30,7 @@ describe("SaaS Contamination Auditor - Context Analysis", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("TESTE 3: APPLICATION simples (SAFE)", () => {
+  it("TESTE 3: APPLICATION simples (SAFE)", async () => {
     const spec = {
       projectIntent: "application",
       entities: [{ name: "task" }]
@@ -40,7 +40,7 @@ describe("SaaS Contamination Auditor - Context Analysis", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("TESTE 4: APPLICATION contaminada com Landing Page + Componentes SAAS (BLOCK)", () => {
+  it("TESTE 4: APPLICATION contaminada com Landing Page + Componentes SAAS (BLOCK)", async () => {
     const spec = {
       projectIntent: "application",
       blueprint: {
@@ -59,7 +59,7 @@ describe("SaaS Contamination Auditor - Context Analysis", () => {
     expect(result.ok).toBe(false);
   });
 
-  it("TESTE 5: APPLICATION com tokens em strings de usuário (SAFE/WARNING)", () => {
+  it("TESTE 5: APPLICATION com tokens em strings de usuário (SAFE/WARNING)", async () => {
     const spec = {
       projectIntent: "application",
       description: "Um sistema para gerenciar pricing e subscriptions de clientes."
@@ -68,7 +68,7 @@ describe("SaaS Contamination Auditor - Context Analysis", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("TESTE 6: APPLICATION com evidência direta de Pipeline SAAS (BLOCK)", () => {
+  it("TESTE 6: APPLICATION com evidência direta de Pipeline SAAS (BLOCK)", async () => {
     const spec = {
       projectIntent: "application",
       meta: { sourcePipeline: "SAAS" }
@@ -78,7 +78,7 @@ describe("SaaS Contamination Auditor - Context Analysis", () => {
     expect(result.ok).toBe(false);
   });
 
-  it("TESTE 7: APPLICATION limpa (SAFE)", () => {
+  it("TESTE 7: APPLICATION limpa (SAFE)", async () => {
     const spec = { projectIntent: "application", entities: [] };
     const result = await auditProjectContamination("application", spec);
     expect(result.level).toBe("SAFE");

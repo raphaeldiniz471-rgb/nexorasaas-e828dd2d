@@ -14,7 +14,7 @@ export class PurityViolationError extends Error {
   }
 }
 
-export function validateIntentPurity(intent: ProjectIntent, artifact: any): void {
+export async function validateIntentPurity(intent: ProjectIntent, artifact: any): void {
   if (intent !== 'application') return;
 
   const audit = await auditProjectContamination(intent, artifact);

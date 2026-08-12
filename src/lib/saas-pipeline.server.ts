@@ -413,6 +413,18 @@ export async function runSaasPipeline(
   reports.push({ agent: "classifier", ok: true, notes: [`intent=${persistentIntent}`] });
   specIn.projectIntent = persistentIntent;
 
+  // IMPACT-DRIVEN BRAIN SELECTION + CREATION PERFORMANCE TRACE.
+  startCreationTrace(requestId, persistentIntent);
+  const brainPlan = selectBrains(persistentIntent, specIn);
+  for (const b of brainPlan.skipped) recordSkippedStage(requestId, b, brainPlan.reasons[b] ?? "sem impacto");
+  (specIn as { brainSelection?: unknown }).brainSelection = {
+    executed: brainPlan.executed, skipped: brainPlan.skipped, reasons: brainPlan.reasons,
+  };
+  reports.push({
+    agent: "orchestrator", ok: true,
+    notes: [`brains_executados=${brainPlan.executed.length}`, `brains_pulados=${brainPlan.skipped.join(",") || "—"}`],
+  });
+
   // OTIMIZAÇÃO P0 — CONTEXTO IMUTÁVEL COMPARTILHADO
   const md = extractMasterDocument(specIn);
   const nicheResolution = md ? null : await nicheKnowledgeAgent(prompt);

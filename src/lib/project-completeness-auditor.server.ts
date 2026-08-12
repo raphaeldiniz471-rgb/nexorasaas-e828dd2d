@@ -71,6 +71,11 @@ export type CompletenessReport = {
   errorCode: string | null;
   criticalErrors: string[];
   findings: CompletenessFinding[];
+  /** Códigos estruturais que originaram cascatas de erros derivados. */
+  rootCauses?: string[];
+  /** Quantidade de erros derivados agrupados sob as causas raiz. */
+  derivedCount?: number;
+
   score: number;
   checkedAt: string;
 };

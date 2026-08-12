@@ -368,17 +368,22 @@ export async function evaluateProjectQualityGate(
   const shadowArtifacts: string[] = [];
   
   const walkSync = (dir: string) => {
+    if (!fs.existsSync(dir)) return;
     const files = fs.readdirSync(dir);
     files.forEach(file => {
       const filePath = path.join(dir, file);
       if (fs.statSync(filePath).isDirectory()) {
-        if (!file.includes('node_modules') && !file.includes('.git')) walkSync(filePath);
+        if (!file.includes('node_modules') && !file.includes('.git') && !file.includes('.lovable')) walkSync(filePath);
       } else {
         if (file.endsWith('.ts') || file.endsWith('.tsx')) {
           const base = filePath.substring(0, filePath.lastIndexOf('.'));
           const jsPath = base + '.js';
           const jsxPath = base + '.jsx';
-          if (fs.existsSync(jsPath)) shadowArtifacts.push(jsPath);
+          // Verifica se o arquivo .js/.jsx existe E é um artefato (não é source manual sem par TS)
+          if (fs.existsSync(jsPath)) {
+             // Se existe .ts e .js no mesmo lugar, o .js é quase certamente um artefato compilado
+             shadowArtifacts.push(jsPath);
+          }
           if (fs.existsSync(jsxPath)) shadowArtifacts.push(jsxPath);
         }
       }
@@ -393,7 +398,11 @@ export async function evaluateProjectQualityGate(
         approved: false,
         blockedBy: "auditShadowModules",
         errorCode,
-        reasons: [`Detectados artefatos compilados no diretório src/ que causam shadowing: ${shadowArtifacts.slice(0, 3).join(", ")}`],
+        reasons: [
+          `STALE_SHADOW_ARTIFACT: Detectados artefatos compilados em src/ que sombreiam o código fonte TypeScript.`,
+          `Arquivos detectados: ${shadowArtifacts.join(", ")}`,
+          `Remova estes arquivos manualmente ou via script de limpeza para garantir a execução do código atualizado.`
+        ],
         auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
         auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
         auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,

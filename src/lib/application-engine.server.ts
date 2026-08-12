@@ -143,7 +143,10 @@ export async function runApplicationPipeline(
   ];
 
   // Finalize trace
-  void endCreationTrace(applicationTraceId).catch(() => {});
+  try {
+    await endCreationTrace(applicationTraceId);
+  } catch {}
+
 
   return {
     status: ok ? "APPROVED" : "BLOCK_DELIVERY",

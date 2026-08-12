@@ -305,7 +305,7 @@ export async function evaluateProjectQualityGate(
   
   // B6.2 — SaaS Contamination Audit (APPLICATION Isolation).
   const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
-  const contamination = auditProjectContamination(specObj.projectIntent as any, specObj);
+  const contamination = await auditProjectContamination(specObj.projectIntent as any, specObj);
   
   // LOG PARA DEPURAÇÃO EM TESTES
   if (targetProjectId?.startsWith('test-')) {

@@ -91,6 +91,7 @@ export async function runApplicationPipeline(
   const { sanitizeApplicationSpec } = await import("./project-context-contamination-auditor.server");
   const { runOfficialUiCompositionStage } = await import("./project-pipeline.server");
   
+  let coreSpec: Record<string, unknown> = specIn;
   let coreOk = true;
   try {
     // Sanitização preventiva: remove qualquer rastro de SaaS injetado por engano.

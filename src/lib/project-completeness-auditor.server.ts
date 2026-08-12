@@ -314,11 +314,22 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
   if (isApplication) {
     const backend = (specObj.applicationBackend ?? specObj.backend ?? {}) as Loose;
     const fns = asArr(backend.serverFunctions ?? backend.functions);
-    if (!fns.length) {
+    const db = (specObj.applicationDatabase ?? specObj.database ?? {}) as Loose;
+    const tables = asArr(db.tables);
+
+    if (entities.length > 0 && !tables.length) {
+      findings.push(findingOf(COMPLETENESS_CODES.DATABASE_INCONSISTENT, {
+        message: "Entidades definidas mas nenhuma tabela materializada no Database Policy",
+        severity: "critical",
+        cause: "ApplicationDatabasePolicy falhou ao gerar o schema das tabelas"
+      }));
+    }
+
+    if (entities.length > 0 && !fns.length) {
       findings.push(findingOf(COMPLETENESS_CODES.MISSING_API_LAYER, {
         message: "Aplicação funcional sem camada de API/Server Functions definida",
         severity: "critical",
-        cause: "ApplicationEngine não materializou funções de servidor para lógica de negócio",
+        cause: "ApplicationBackendEngine não materializou funções de servidor para as entidades",
       }));
     }
   }

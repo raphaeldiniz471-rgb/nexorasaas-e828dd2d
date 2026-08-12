@@ -7,10 +7,10 @@ import { z } from "zod";
  */
 
 export const runStressTestPhase3 = createServerFn({ method: "POST" })
-  .validator((data: unknown) => z.object({
+  .input(z.object({
     count: z.number().default(10),
     categories: z.array(z.string()).optional()
-  }).parse(data))
+  }))
   .handler(async ({ data }) => {
     const snapshot = {
       builderVersion: "3.0.0-beta",

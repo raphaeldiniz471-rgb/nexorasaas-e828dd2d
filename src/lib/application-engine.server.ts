@@ -39,7 +39,7 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
 
   // 4. UI COMPOSITION (FRONTEND)
   let coreSpec: any = {};
-  let ui: any = { screens: [] };
+  let ui: any = { screens: [], navigation: [] };
   let coreOk = true;
 
   try {
@@ -62,7 +62,13 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
 
     // Composição de UI via canal oficial.
     const composed = await composeUI(finalSpecForComposition as any, "application", undefined, "default");
-    ui = composed;
+    
+    // Assegurar fallback para arrays vazios se composeUI falhar ou retornar nulo
+    ui = {
+      screens: (composed as any)?.screens || (composed as any)?.blueprint?.pages || [],
+      navigation: (composed as any)?.navigation || (composed as any)?.blueprint?.navigation || [],
+      ...(composed as any)
+    };
     
     coreSpec = { 
       ...finalSpecForComposition, 
@@ -146,7 +152,7 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     },
     blueprint: {
       publicPages: [],
-      internalPages: ui.screens?.map((s: any) => s.route) || [],
+      internalPages: (ui.screens || []).map((s: any) => s.route || s.slug) || [],
       entities: appSpec.entities.map((e) => e.name),
       modules: appSpec.modules,
       permissions: appSpec.permissions,

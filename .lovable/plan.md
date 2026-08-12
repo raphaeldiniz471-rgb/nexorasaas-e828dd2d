@@ -1,41 +1,32 @@
-# Plan: Nexora AI Builder V3 — Programa de Estabilização Total
+# Plano de Auditoria e Correção Forense 360° — Fase 2: Eliminação de Contaminação
 
-Este plano implementa a Fase 0 e Fase 1 do Programa de Estabilização V3, focando em congelar o estado atual, mapear a arquitetura e estabelecer as bases para o Root Cause Engine.
+O objetivo desta fase é eliminar estruturalmente as fontes de contaminação comercial em projetos de tipo `application`, corrigindo contratos arquiteturais e garantindo comportamentos determinísticos entre `APPLICATION` e `SAAS`.
 
-## User Review Required
+## Mudanças Técnicas
 
-> [!IMPORTANT]
-> Este é um programa de estabilização estrutural. O AI Builder passará a operar sob um regime de "Zero Tolerance" para contaminação e inconsistência de contrato.
+### 1. Niche Library (`src/lib/niche-library.server.ts`)
+- **Isolamento de Conhecimento:** Modificar o loop de inicialização da `NICHE_LIBRARY` para que a função `_stdLanding` (que injeta seções de marketing) seja pulada ou substituída por um objeto vazio se o nicho for carregado para um contexto `application`.
+- **Separação Funcional vs Comercial:** Garantir que o backfill de dados obrigatórios não force componentes comerciais em aplicativos.
 
-- **Mudança na Entrega**: Projetos que falharem em Quality Gates profundos (background) agora serão sinalizados para auto-correção imediata.
-- **Isolamento**: O Intent Lock será reforçado para impedir qualquer "vazamento" de lógica SaaS em Applications.
+### 2. UI Intent Composer (`src/lib/ui-intent-composer.server.ts`)
+- **Landing Policy:** Alterar `landingEnabled` para ser `false` por padrão.
+- **Lógica Determinística:** Implementar regra explícita: `intent === "application"` resulta em `landingEnabled = false`, a menos que haja uma solicitação explícita do usuário (proveniência `USER_REQUEST`).
+- **Eliminação de Inferências:** Remover lógicas que transformam "ausência de instrução" em "ativação de landing".
 
-## Proposed Changes
+### 3. Creative Brain (`src/lib/creative-brain.server.ts`)
+- **Brain Mode:** Introduzir verificações de intenção antes da geração de conteúdos narrativos.
+- **Application UI Mode:** Garantir que, para projetos `application`, o cérebro opere focando em UI funcional (dashboards, workflows, CRUD) e não em narrativa de marketing.
+- **Bloqueio de Seções:** Impedir a geração automática de seções como `pricing`, `sales CTA` e `marketing hero` para aplicativos.
 
-### FASE 0 & 1: Snapshot e Mapeamento
-- Criar `src/lib/stability/snapshot-registry.server.ts` para registrar versões de componentes críticos.
-- Criar `src/lib/stability/architecture-map.ts` documentando o fluxo real do usuário até a entrega.
+### 4. SaaS Pipeline (`src/lib/saas-pipeline.server.ts`)
+- **Strategy Agent:** Tornar o `initialScope` ciente da intenção. Projetos `application` não devem incluir "landing pública" no escopo inicial.
+- **Niche Knowledge Agent:** Reforçar o guard de isolamento para evitar qualquer vazamento de blueprints SaaS em aplicativos.
 
-### FASE 4, 5 & 6: Root Cause Engine & Intent Lock
-- Implementar `src/lib/stability/root-cause-engine.server.ts` para rastrear a origem de entidades e páginas.
-- Refatorar `src/lib/project-type-router.server.ts` para garantir que o `intent` seja imutável uma vez resolvido (Intent Lock).
-- Introduzir `src/lib/stability/intent-purity-guard.server.ts` para validar a saída de cada agente contra o intent bloqueado.
+### 5. UI Composer (`src/lib/ui-composer.server.ts`)
+- **R24 Layer Hardening:** Refinar a camada de contrato R24 para que não injete páginas de marketing em projetos `application`.
+- **Rastreabilidade de Proveniência:** Garantir que toda página injetada tenha sua origem (`meta.origin`) e proveniência corretamente marcadas.
 
-### FASE 9 & 10: Contract-First & Entity Completeness
-- Atualizar `src/lib/application-engine.server.ts` para validar que toda entidade materializada possui correspondência exata no `ApplicationSpec`.
-- Hardening do `project-completeness-auditor.server.ts` para detectar `MISSING_API_LAYER` ou `ENTITY_WITHOUT_CRUD` na origem.
-
-## Technical Details
-
-- **Stability Registry**: Um novo singleton que armazena o hash de todos os "brains" ativos para detectar mudanças silenciosas na lógica de IA.
-- **Trace Evolution**: O `CreationPerformanceTrace` será expandido para incluir `traceOrigin` de cada elemento do contrato (ex: `entity.users` -> `origin: ApplicationSpecAgent`).
-- **Purity Gates**: Novos guards no `SaasPipeline` que lançam erros fatais se detectarem tokens de marketing em specs de `application`.
-
-## Verification Plan
-
-### Testes de Regressão Automatizados
-- Executar `src/lib/__tests__/promotion-validation.ts` após cada mudança estrutural.
-- Criar `src/lib/__tests__/stability-v3-baseline.test.ts` cobrindo os 37 cenários da matriz universal.
-
-### Auditoria de Contaminação
-- Testar deliberadamente a inserção de "pricing" em um To-Do List e validar se o `ContextScoreEngine` bloqueia se for estrutural, mas permite se for apenas o termo (ex: custo de tarefa).
+## Verificação e Auditoria Final
+- **Testes de Regressão:** Validar que projetos `saas` continuam gerando landings comerciais corretamente.
+- **Testes de Isolamento:** Criar projetos `application` (Task Manager, CRM Interno) e verificar se o `Contamination Auditor` retorna score zero de marketing.
+- **Intent Integrity:** Verificar se a intenção permanece imutável do prompt até a materialização.

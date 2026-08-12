@@ -13,7 +13,7 @@ const CATEGORIES = [
 
 const COMPLEXITIES = ["simples", "média", "complexa", "avançada"];
 
-async function runBatch(size: number) {
+export async function runBatch(size: number) {
   console.log(`[STRESS TEST] Starting batch of ${size} projects...`);
   
   for (let i = 0; i < size; i++) {
@@ -37,8 +37,7 @@ async function runBatch(size: number) {
           category, 
           complexity, 
           approved: gate.approved, 
-          reasons: gate.reasons,
-          evidence: gate.evidence
+          reasons: gate.reasons
         },
         status: gate.approved ? 'completed' : 'failed'
       });

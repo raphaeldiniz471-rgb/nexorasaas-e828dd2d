@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { buildApplicationSpecification } from "../application-spec.server";
+import { runApplicationSpecification as buildApplicationSpecification } from "../application-spec.server";
 import { ApplicationDatabasePolicy, SAAS_ONLY_TABLES } from "../application-database-policy.server";
 import { buildApplicationUi } from "../application-ui-engine.server";
 import { buildApplicationBackend } from "../application-backend-engine.server";

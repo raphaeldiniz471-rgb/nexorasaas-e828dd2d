@@ -2,17 +2,18 @@ import { runApplicationSpecification, type ApplicationSpecification } from "./ap
 import { buildApplicationBackend, type ApplicationBackendManifest } from "./application-backend-engine.server";
 import { ApplicationDatabasePolicy, type ApplicationDatabasePolicyResult } from "./application-database-policy.server";
 import { composeUI } from "./ui-composer.server";
-import { evaluateApplicationQuality } from "./application-quality-gate.server";
+import { runApplicationQualityGate } from "./application-quality-gate.server";
 import { runApplicationBuild } from "./application-build-orchestrator.server";
-import { deployApplication } from "./application-deployment-pipeline.server";
+import { runApplicationDeployment } from "./application-deployment-pipeline.server";
 import { enqueueJob } from "./job-queue.server";
-import type { SaasAgentReport } from "./saas-pipeline.server";
+import type { SaasAgentReport, SaasPipelineOutcome } from "./saas-pipeline.server";
+import type { ProjectIntent } from "./project-intent-classifier";
 
 /**
  * NEXORA — APPLICATION ENGINE PIPELINE (Fase 9).
  * Orquestrador central da materialização de aplicativos puros.
  */
-export async function runApplicationPipeline(prompt: string, specIn: Record<string, unknown> = {}) {
+export async function runApplicationPipeline(prompt: string, specIn: Record<string, unknown> = {}): Promise<SaasPipelineOutcome & { applicationTraceId?: string; stages: any[]; application: any }> {
   const stages: { stage: string; ok: boolean; notes: string[] }[] = [];
   const push = (stage: string, ok: boolean, notes: string[]) => {
     stages.push({ stage, ok, notes });
@@ -96,7 +97,7 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
   push("functional_verification", coreOk, [coreOk ? "artefatos materializados" : "materialização incompleta"]);
 
   // 5. QUALITY GATE
-  const quality = evaluateApplicationQuality({ spec: appSpec, db, ui, backend });
+  const quality = runApplicationQualityGate({ spec: appSpec, db, ui, backend });
   
   const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
   const contaminationCheck = await auditProjectContamination("application", specIn as any);
@@ -110,7 +111,7 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
   const build = runApplicationBuild({ ui, db });
   push("build", build.ok, [...build.errors, ...build.repairs, `routes=${build.routes.length}`]);
 
-  const deployment = deployApplication({ build, quality, version: (specIn["version"] as number) ?? 1 });
+  const deployment = runApplicationDeployment({ build, quality, version: (specIn["version"] as number) ?? 1 });
   push("delivery", deployment.status === "DEPLOYED", [deployment.status, deployment.reason ?? "ok"]);
 
   // 6. BACKGROUND DEEP AUDIT
@@ -135,7 +136,7 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
   return {
     status: ok ? ("APPROVED" as const) : ("BLOCK_DELIVERY" as const),
     ...(ok ? {} : { errorCode: "APPLICATION_DELIVERY_BLOCKED" }),
-    intent: "application",
+    intent: "application" as ProjectIntent,
     strategy: {
       objective: `Entregar o aplicativo ${appSpec.appName}.`,
       users: appSpec.targetUsers,
@@ -156,6 +157,7 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     gate: { ok, errors },
     stages,
     application: { spec: appSpec, quality, interviewExecuted: false, engine: "ApplicationEngine" },
+    applicationTraceId: "dummy-trace-id"
   };
 }
 

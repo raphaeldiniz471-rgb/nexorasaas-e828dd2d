@@ -24,10 +24,11 @@ export function runApplicationQualityGate(input: {
   backend: ApplicationBackendManifest;
 }): ApplicationQualityReport {
   const { spec, db, ui, backend } = input;
+  const screens = ui.screens || [];
   const checks: ApplicationCheck[] = [];
   const add = (id: string, status: CheckStatus, note: string) => checks.push({ id, status, note });
 
-  add("FUNCTIONAL", ui.screens.length >= 2 ? "PASS" : "FAIL", `screens=${ui.screens.length}`);
+  add("FUNCTIONAL", screens.length >= 2 ? "PASS" : "FAIL", `screens=${screens.length}`);
   add("DATABASE", db.tables.length ? "PASS" : "FAIL", `tables=${db.tables.map((t) => t.table).join(",")}`);
   add("AUTH", spec.authentication.required ? "PASS" : "NOT_APPLICABLE", "auth por e-mail");
   add(

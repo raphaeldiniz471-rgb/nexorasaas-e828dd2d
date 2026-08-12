@@ -55,50 +55,57 @@ const AMBIGUOUS_TOKENS = [
  * Avalia a pureza do projeto e rastreia a proveniência de cada elemento.
  */
 export async function auditProjectContamination(
-  intent: DetailedIntent | ProjectIntent,
+  intent: DetailedIntent | ProjectIntent | any,
   spec: any,
   traceLog: TraceEvidence[] = []
 ): Promise<AuditContaminationResult> {
   // Normalizar intent para DetailedIntent
-  const detailed: DetailedIntent = typeof intent === "string" 
-    ? { intent, landingEnabled: intent !== "application" }
-    : intent;
+  let detailed: DetailedIntent;
+  
+  if (typeof intent === "string") {
+    detailed = { intent: intent as ProjectIntent, landingEnabled: intent !== "application" };
+  } else if (intent && typeof intent === "object" && "intent" in intent) {
+    detailed = intent as DetailedIntent;
+  } else {
+    // Fallback para tipos desconhecidos ou nulos
+    detailed = { intent: "saas" as ProjectIntent, landingEnabled: true };
+  }
 
   const isApplication = detailed.intent === "application";
   const findings: ContaminationFinding[] = [];
   let score = 100;
 
   const knowledge = await getArchitecturalKnowledge();
-  // Corrigindo acesso a rules: find pode retornar undefined
-  const kEntry = knowledge.find(k => k.intent === detailed.intent);
   
   // 1. Validar Intent Immutability & Trace Origins
-  for (const trace of traceLog) {
-    if (trace.intent !== detailed.intent) {
-      findings.push({
-        key: "intent_mutation",
-        value: { original: detailed.intent, mutant: trace.intent },
-        reason: "INTENT_MUTATION_DETECTED: O intent foi alterado durante o pipeline.",
-        level: "CONTAMINATED",
-        trace
-      });
-      score -= 50;
-    }
-    
-    if (isApplication && trace.provenance === "SAAS_SPEC") {
-      findings.push({
-        key: "unauthorized_provenance",
-        value: trace.provenance,
-        reason: "SAAS_SPEC_IN_APPLICATION: Injeção de especificação SaaS em projeto APPLICATION.",
-        level: "CONTAMINATED",
-        trace
-      });
-      score -= 30;
+  if (Array.isArray(traceLog)) {
+    for (const trace of traceLog) {
+      if (trace.intent !== detailed.intent) {
+        findings.push({
+          key: "intent_mutation",
+          value: { original: detailed.intent, mutant: trace.intent },
+          reason: "INTENT_MUTATION_DETECTED: O intent foi alterado durante o pipeline.",
+          level: "CONTAMINATED",
+          trace
+        });
+        score -= 50;
+      }
+      
+      if (isApplication && trace.provenance === "SAAS_SPEC") {
+        findings.push({
+          key: "unauthorized_provenance",
+          value: trace.provenance,
+          reason: "SAAS_SPEC_IN_APPLICATION: Injeção de especificação SaaS em projeto APPLICATION.",
+          level: "CONTAMINATED",
+          trace
+        });
+        score -= 30;
+      }
     }
   }
 
   // 2. Auditoria de Páginas & Seções (Baseline R24)
-  const pages = spec.frontend?.screens ?? [];
+  const pages = spec?.frontend?.screens ?? [];
   for (const page of pages) {
     const slug = (page.route || page.name || "").toLowerCase();
     

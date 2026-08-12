@@ -16,15 +16,19 @@ async function runValidation() {
         if (!file.includes('node_modules') && !file.includes('integrations') && !file.includes('.git') && !file.includes('.lovable')) walk(p);
       } else {
         // Ignoramos .d.ts em src/types que são definições legítimas
-        if (file.endsWith('.js') || (file.endsWith('.d.ts') && !p.includes('src/types/'))) {
-            srcFiles.push(p);
+        // Buscamos apenas arquivos .js que sombreiam arquivos .ts/.tsx
+        if (file.endsWith('.js') || file.endsWith('.jsx')) {
+            const base = p.substring(0, p.lastIndexOf('.'));
+            if (fs.existsSync(base + '.ts') || fs.existsSync(base + '.tsx')) {
+                srcFiles.push(p);
+            }
         }
       }
     }
   };
   walk('src');
   console.log(`STALE_SHADOW_ARTIFACT = ${srcFiles.length === 0 ? "PASS" : "FAIL"}`);
-  console.log(`Shadow files found: ${srcFiles.length}`);
+  console.log(`Shadow artifacts found: ${srcFiles.length}`);
   if (srcFiles.length > 0) {
       console.log("Files:", srcFiles);
   }

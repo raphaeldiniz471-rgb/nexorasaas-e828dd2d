@@ -563,6 +563,7 @@ export function BuilderPage() {
     let projectCategory: string | null =
       overrideCategory ?? inferredCategory ?? savedProjectCategory;
     if (!projectId) {
+      console.log("[ai-builder] Creating new project for category:", projectCategory);
       const row = await createFn({ data: { name: "Novo projeto", category: projectCategory ?? undefined } });
       projectId = row.id;
       // Não perder a categoria inferida caso o refetch/insert ainda retorne nulo.
@@ -570,7 +571,9 @@ export function BuilderPage() {
       projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? projectCategory ?? null;
       setActiveId(projectId);
       await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+      console.log("[ai-builder] Project created with ID:", projectId);
     } else if (projectCategory && projectCategory !== savedProjectCategory) {
+      console.log("[ai-builder] Updating project category to:", projectCategory);
       await setCategoryFn({ data: { id: projectId, category: projectCategory } });
     }
     // CATEGORY GATE — bloqueia qualquer geração sem categoria.
@@ -605,6 +608,7 @@ export function BuilderPage() {
       const finalProjectId = projectId!;
       console.log(`[niche-trace] ai-builder :: prompt="${message.slice(0, 120)}" category=${projectCategory ?? "-"} projectId=${finalProjectId}`);
       if (cinematic) setBuildStep(2);
+      console.log("[ai-builder] Calling pipelineRouter...");
       await pipelineRouter({
         prompt: message,
         projectId: finalProjectId,
@@ -640,14 +644,19 @@ export function BuilderPage() {
   const send = async (text: string) => {
     const t = text.trim();
     if (!t || sending) return;
+    console.log("[ai-builder] send called with:", t);
     // Primeira geração do projeto (sem versões ainda) → abre o briefing.
     const versionsCount = detail.data?.versions?.length ?? 0;
     const projectAlreadyHasSystem = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
     const isFirstGeneration = !activeId || (!projectAlreadyHasSystem && versionsCount === 0);
     
+    console.log("[ai-builder] isFirstGeneration:", isFirstGeneration, "activeId:", activeId, "versionsCount:", versionsCount);
+
     if (isFirstGeneration) {
       // APPLICATION KEYWORD GATE — decisão oficial ANTES de qualquer fluxo SaaS.
-      if (detectExplicitApplicationIntent(t)) {
+      const isExplicitApp = detectExplicitApplicationIntent(t);
+      console.log("[ai-builder] detectExplicitApplicationIntent:", isExplicitApp);
+      if (isExplicitApp) {
         setWizardOpen(false);
         setWizardPrompt("");
         await runSend(t, "application", true);
@@ -1208,9 +1217,10 @@ export function BuilderPage() {
                 e.preventDefault();
                 const t = input.trim();
                 if (!t || sending) return;
+                console.log("[ai-builder] Form submitted:", t);
                 await send(t);
               }}
-              className="relative mx-auto mb-4 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-white/10 bg-white/[0.04] p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)]"
+              className="relative mx-auto mb-4 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-white/10 bg-white/[0.04] p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)] z-10"
             >
               <textarea
                 ref={inputRef}
@@ -1221,6 +1231,7 @@ export function BuilderPage() {
                     e.preventDefault();
                     const t = input.trim();
                     if (t && !sending) {
+                      console.log("[ai-builder] Enter pressed:", t);
                       void send(t);
                     }
                   }
@@ -1259,8 +1270,13 @@ export function BuilderPage() {
                   </button>
                   <Sparkles className="h-4 w-4 text-violet-300" />
                 </div>
-                <Button type="submit" size="icon" disabled={sending || !input.trim()} className="h-10 w-10 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 text-white shadow-[0_0_24px_rgba(124,58,237,0.45)] hover:from-violet-400 hover:to-indigo-600 active:scale-95 transition-transform">
-                  {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                <Button 
+                  type="submit" 
+                  size="icon" 
+                  disabled={sending || !input.trim()} 
+                  className="h-10 w-10 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 text-white shadow-[0_0_24px_rgba(124,58,237,0.45)] hover:from-violet-400 hover:to-indigo-600 active:scale-95 transition-transform cursor-pointer relative z-[30]"
+                >
+                  {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 pointer-events-none" />}
                 </Button>
               </div>
             </form>

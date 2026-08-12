@@ -5918,6 +5918,39 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_job_queue: {
+        Row: {
+          attempts: number | null
+          created_at: string | null
+          id: string
+          payload: Json | null
+          project_id: string | null
+          status: string | null
+          task_type: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          attempts?: number | null
+          created_at?: string | null
+          id?: string
+          payload?: Json | null
+          project_id?: string | null
+          status?: string | null
+          task_type?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          attempts?: number | null
+          created_at?: string | null
+          id?: string
+          payload?: Json | null
+          project_id?: string | null
+          status?: string | null
+          task_type?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       nexora_learning_events: {
         Row: {
           brain_name: string

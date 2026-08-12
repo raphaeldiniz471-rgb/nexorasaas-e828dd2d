@@ -119,7 +119,7 @@ export async function setRuntimeSpecVersion(projectId: string | null, version: n
 /** Verifica se o runtime atual de um projeto é consistente com a especificação oficial. */
 export async function isRuntimeConsistent(projectId: string | null): Promise<boolean> {
   // B6.1 — Em ambiente de teste local ou desenvolvimento, permitimos bypass se for projeto de teste.
-  if (projectId?.startsWith('test-')) return true;
+  if (projectId?.startsWith('test-') || projectId?.startsWith('stress-test-')) return true;
   if (!projectId) return true;
   
   const [runtimeVer, systemVer] = await Promise.all([

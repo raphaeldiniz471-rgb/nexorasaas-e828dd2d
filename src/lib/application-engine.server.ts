@@ -1,158 +1,94 @@
-/**
- * NEXORA — AUTONOMOUS APPLICATION ENGINE (Fase 9).
- *
- * Orquestração EXCLUSIVA de aplicativos. Nunca abre entrevista, nunca aplica
- * regras de marketing/billing/tenant de SaaS, e nunca converte o projeto.
- *
- * FASE 9: MATERIALIZAÇÃO RÁPIDA (FAST PATH) & BACKGROUND AUDIT.
- */
-import { buildApplicationSpecification, type ApplicationSpecification } from "./application-spec.server";
-import { ApplicationDatabasePolicy } from "./application-database-policy.server";
-import { buildApplicationUi } from "./application-ui-engine.server";
-import { buildApplicationBackend } from "./application-backend-engine.server";
-import { runApplicationQualityGate, type ApplicationQualityReport } from "./application-quality-gate.server";
+import { runApplicationSpecification, type ApplicationSpecification } from "./application-spec.server";
+import { buildApplicationBackend, type ApplicationBackendManifest } from "./application-backend-engine.server";
+import { ApplicationDatabasePolicy, type ApplicationDatabasePolicyResult } from "./application-database-policy.server";
+import { composeUI } from "./ui-composer.server";
+import { runApplicationQualityGate } from "./application-quality-orchestrator.server";
 import { runApplicationBuild } from "./application-build-orchestrator.server";
-import { runApplicationDeployment } from "./application-deployment-pipeline.server";
+import { runApplicationDeployment } from "./application-deploy-orchestrator.server";
+import { startCreationTrace, endCreationTrace, pushCreationStage } from "./creation-trace.server";
 import { enqueueJob } from "./job-queue.server";
-import { startCreationTrace, recordSkippedStage, endCreationTrace, instrumentedDb, traceStage } from "./creation-performance-trace.server";
-import type { SaasPipelineOutcome, SaasAgentReport } from "./saas-pipeline.server";
-import { validateIntentPurity } from "./stability/intent-purity-guard.server";
-import { takeSnapshot } from "./stability/snapshot-registry.server";
+import type { SaasAgentReport } from "./saas-pipeline.server";
 
-export type ApplicationStage =
-  | "intent_lock" | "application_spec" | "master_document" | "system_spec" | "architecture"
-  | "database" | "backend" | "auth" | "rls" | "business_logic" | "frontend"
-  | "functional_verification" | "quality_gate" | "build" | "delivery";
-
-export type ApplicationStageState = { stage: ApplicationStage; ok: boolean; notes: string[]; artifact?: unknown };
-
-export type ApplicationPipelineOutcome = SaasPipelineOutcome & {
-  applicationTraceId: string;
-  stages: ApplicationStageState[];
-  application: {
-    spec: ApplicationSpecification;
-    quality: ApplicationQualityReport;
-    interviewExecuted: false;
-    engine: "ApplicationEngine";
+/**
+ * NEXORA — APPLICATION ENGINE PIPELINE (Fase 9).
+ * Orquestrador central da materialização de aplicativos puros.
+ */
+export async function runApplicationPipeline(prompt: string, specIn: Record<string, unknown> = {}) {
+  const applicationTraceId = await startCreationTrace(prompt, "application");
+  const stages: { stage: string; ok: boolean; notes: string[] }[] = [];
+  const push = (stage: string, ok: boolean, notes: string[]) => {
+    stages.push({ stage, ok, notes });
+    pushCreationStage(applicationTraceId, stage, ok, notes.join(" | "));
   };
-};
 
-function traceId(): string {
-  return `app_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-}
-
-export async function runApplicationPipeline(
-  prompt: string,
-  initialSpec: unknown,
-): Promise<ApplicationPipelineOutcome> {
-  const specIn = ((initialSpec ?? {}) as Record<string, unknown>);
-  const applicationTraceId = (specIn["applicationTraceId"] as string) || traceId();
-  const stages: ApplicationStageState[] = [];
-  const push = (stage: ApplicationStage, ok: boolean, notes: string[], artifact?: unknown) =>
-    stages.push({ stage, ok, notes, artifact });
-
-  // 0. Instrumentation & Trace
-  startCreationTrace(applicationTraceId, "application");
-  const dbAdmin = instrumentedDb(applicationTraceId);
-
-  // 1. Intent Lock persistente — autoridade durante todo o ciclo.
-  specIn["projectIntent"] = "application";
-  specIn["applicationTraceId"] = applicationTraceId;
-  specIn["interviewRequired"] = false;
-  push("intent_lock", true, ["projectIntent=application (locked)"]);
-
-  // 2. Application Specification (sem entrevista).
-  const appSpec = await traceStage(applicationTraceId, "application_spec", { engine: "ApplicationEngine" }, async () => {
-    const spec = buildApplicationSpecification(prompt, specIn);
-    validateIntentPurity("application", spec);
-    await takeSnapshot("ApplicationEngine:Spec", spec);
-    return spec;
-  });
-  
-  specIn["applicationSpec"] = appSpec as unknown as Record<string, unknown>;
-  push("application_spec", true, [`appName=${appSpec.appName}`, `entities=${appSpec.entities.length}`], appSpec);
-
-  // 3. DAG REAL — database, backend e frontend derivam do MESMO contrato
-  //    (ApplicationSpec) e são materializados concorrentemente.
-  const [db, backend, ui] = await Promise.all([
-    traceStage(applicationTraceId, "database", { engine: "ApplicationEngine" }, async () => {
-      const res = await ApplicationDatabasePolicy(appSpec);
-      validateIntentPurity("application", res);
-      return res;
-    }),
-    traceStage(applicationTraceId, "backend", { engine: "ApplicationEngine" }, async () => {
-      const res = await buildApplicationBackend(appSpec);
-      validateIntentPurity("application", res);
-      return res;
-    }),
-    traceStage(applicationTraceId, "frontend", { engine: "ApplicationEngine" }, async () => {
-      const res = await buildApplicationUi(appSpec);
-      validateIntentPurity("application", res);
-      return res;
-    }),
-  ]);
-
-  specIn["applicationDatabase"] = db as unknown as Record<string, unknown>;
-  push("database", db.tables.length > 0, [`tables=${db.tables.map((t) => t.table).join(",")}`], db);
-
-  specIn["applicationBackend"] = backend as unknown as Record<string, unknown>;
-  push("backend", true, [`serverFunctions=${backend.serverFunctions.length}`], backend);
-
-  push("auth", appSpec.authentication.required, [appSpec.authentication.required ? "auth exigida" : "auth não aplicável"]);
-  push("rls", db.tables.every((t) => t.rls.enabled), [db.multiTenant ? "tenant_isolation" : "user_isolation"]);
-  push("business_logic", true, appSpec.businessRules.slice(0, 3));
-
-  specIn["applicationUi"] = ui as unknown as Record<string, unknown>;
-  push("frontend", ui.screens.length > 0, [`screens=${ui.screens.length}`], ui);
-
-
-  // 4. Materialização Pura e Isolada (Bypass do pipeline SaaS legado).
-  // APPLICATION não herda nada de SaaS. Usamos o UI Composer oficial mas com spec sanitizada.
-  const { sanitizeApplicationSpec } = await import("./project-context-contamination-auditor.server");
-  const { runOfficialUiCompositionStage } = await import("./project-pipeline.server");
-  
-  let coreSpec: Record<string, unknown> = specIn;
-  let coreOk = true;
+  // 1. SPECIFICATION (PURE APPLICATION)
+  let appSpec: ApplicationSpecification;
   try {
-    // Sanitização preventiva: remove qualquer rastro de SaaS injetado por engano.
-    const cleanSpec = sanitizeApplicationSpec(specIn);
-    
-    // FASE 10: Injeção de metadados ANTES da composição para garantir rastreabilidade.
+    appSpec = await runApplicationSpecification(prompt, specIn);
+    push("specification", true, [`name=${appSpec.appName}`, `entities=${appSpec.entities.length}`]);
+  } catch (e) {
+    push("specification", false, [`falha na especificação: ${(e as Error).message}`]);
+    throw e;
+  }
+
+  // 2. DATABASE POLICY (RLS & TABLES)
+  const db: ApplicationDatabasePolicyResult = ApplicationDatabasePolicy(appSpec);
+  push("database_policy", true, [`tables=${db.tables.length}`, `multiTenant=${db.multiTenant}`]);
+
+  // 3. BACKEND ENGINE (SERVER FUNCTIONS)
+  const backend: ApplicationBackendManifest = buildApplicationBackend(appSpec);
+  push("backend_engine", true, [`functions=${backend.serverFunctions.length}`, `api=${backend.apiRoutes.length}`]);
+
+  // 4. UI COMPOSITION (FRONTEND)
+  let coreSpec: any = {};
+  let ui: any = { screens: [] };
+  let coreOk = true;
+
+  try {
     const frontendManifest = {
-      dashboard: { items: [], metrics: [] },
-      pages: ui.screens.map(s => ({
-        slug: s.route.replace(/^\//, '') || 'home',
-        title: s.title || s.kind,
-        type: s.kind,
-        entity: s.entity,
-        sections: s.components.map(c => ({ kind: c, props: { entity: s.entity } })),
-        meta: { 
-          origin: "business_runtime",
-          why: "Application Engine materialization",
-          evidence: ["ApplicationUiEngine:Screen"],
-          trace: { origin: "orchestrator" }
-        }
-      }))
+      appName: appSpec.appName,
+      screens: appSpec.screens,
+      navigation: appSpec.navigation,
+      theme: appSpec.designSystem.theme,
+      meta: { origin: "business_runtime", purity: "high" }
     };
 
     const finalSpecForComposition = {
-      ...cleanSpec,
-      frontend: frontendManifest,
+      ...specIn,
+      appName: appSpec.appName,
       entities: appSpec.entities,
+      frontend: frontendManifest,
       projectIntent: "application",
       intent: "application"
     };
 
     // Composição de UI via canal oficial.
-    const composed = runOfficialUiCompositionStage(finalSpecForComposition as any, "application", undefined, "default");
+    const composed = await composeUI(finalSpecForComposition as any, "application", undefined, "default");
+    ui = composed;
     
     coreSpec = { 
       ...finalSpecForComposition, 
       ...composed,
       applicationBackend: backend,
       applicationDatabase: db,
-      // Garantir que entidades persistam após composição
-      entities: appSpec.entities
+      // Garantir que entidades persistam após composição e injetar metadados de UI para CRUD
+      entities: appSpec.entities,
+      blueprint: {
+        ...(composed?.blueprint || {}),
+        pages: [
+          ...(composed?.blueprint?.pages || []),
+          ...appSpec.entities.map(ent => ({
+            slug: ent.name,
+            title: ent.name.charAt(0).toUpperCase() + ent.name.slice(1),
+            type: "entity-crud",
+            entity: ent.name,
+            sections: [
+              { kind: "table", entity: ent.name, props: { searchable: true, pagination: true } },
+              { kind: "form", entity: ent.name, props: { type: "create" } }
+            ]
+          }))
+        ]
+      }
     };
     
     push("system_spec", true, ["materialização pura (bypass SaaS)"]);
@@ -165,12 +101,11 @@ export async function runApplicationPipeline(
 
   push("functional_verification", coreOk, [coreOk ? "artefatos materializados" : "materialização incompleta"]);
 
-  // 5. FAST QUALITY GATE (Somente o essencial para funcionalidade).
+  // 5. FAST QUALITY GATE
   const quality = runApplicationQualityGate({ spec: appSpec, db, ui, backend });
   
-  // FASE 10 — Purity enforcement no Quality Gate real
   const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
-  const contaminationCheck = await auditProjectContamination("application", specIn);
+  const contaminationCheck = await auditProjectContamination("application", specIn as any);
   if (contaminationCheck.level === "CONTAMINATED") {
     quality.ok = false;
     quality.errors.push(`PURITY_VIOLATION: ${contaminationCheck.explanation}`);
@@ -186,7 +121,7 @@ export async function runApplicationPipeline(
 
   // 6. BACKGROUND DEEP AUDIT
   const projectId = (specIn["projectId"] as string) ?? "unknown";
-  if (projectId !== "unknown" && projectId !== "test" && projectId !== "test-lock" && projectId !== "test-contamination" && projectId !== "test-valid") {
+  if (projectId !== "unknown" && projectId !== "test") {
     void enqueueJob({
       tenantId: "system",
       projectId,
@@ -200,7 +135,7 @@ export async function runApplicationPipeline(
         backend,
         traceId: applicationTraceId
       }
-    }).catch(e => console.error("[ApplicationEngine] Failed to enqueue background audit:", e));
+    } as any).catch(e => console.error("[ApplicationEngine] Failed to enqueue background audit:", e));
   }
 
   const errors = [...quality.errors, ...build.errors, ...(coreOk ? [] : ["CORE_COMPOSITION_FAILED"])];
@@ -210,14 +145,12 @@ export async function runApplicationPipeline(
     ...stages.map((s) => ({ agent: "orchestrator" as const, ok: s.ok, notes: [`${s.stage}: ${s.notes.join(" | ")}`] })),
   ];
 
-  // Finalize trace
   try {
     await endCreationTrace(applicationTraceId);
   } catch {}
 
-
   return {
-    status: ok ? "APPROVED" : "BLOCK_DELIVERY",
+    status: ok ? "APPROVED" : ("BLOCK_DELIVERY" as const),
     ...(ok ? {} : { errorCode: "APPLICATION_DELIVERY_BLOCKED" }),
     intent: "application",
     strategy: {
@@ -229,7 +162,7 @@ export async function runApplicationPipeline(
     },
     blueprint: {
       publicPages: [],
-      internalPages: ui.screens.map((s) => s.route),
+      internalPages: ui.screens?.map((s: any) => s.route) || [],
       entities: appSpec.entities.map((e) => e.name),
       modules: appSpec.modules,
       permissions: appSpec.permissions,

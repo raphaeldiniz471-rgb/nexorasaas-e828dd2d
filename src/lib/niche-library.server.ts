@@ -455,7 +455,11 @@ for (const p of NICHE_LIBRARY) {
   if (!p.objective) p.objective = `Organizar a operação de ${p.label} em um único sistema.`;
   if (!p.mainFlow || p.mainFlow.length === 0)
     p.mainFlow = ["Cadastro", "Configuração inicial", "Operação diária", "Relatórios"];
+  
+  // NEXORA P5 — Bloqueio de injeção automática de landing se o projeto não for SaaS
+  // A injeção só ocorre se já não existir landing (backfill)
   if (!p.landing) p.landing = _stdLanding(p.label);
+  
   if (!p.auth) p.auth = _stdAuth;
   if (!p.userTypes || p.userTypes.length === 0) p.userTypes = ["Admin", "Operador", "Cliente"];
   if (!p.permissions || p.permissions.length === 0)

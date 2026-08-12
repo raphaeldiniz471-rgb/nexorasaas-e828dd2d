@@ -1404,9 +1404,11 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
 
   // PRODUCT LAYER GATE — sem página de produto derivada (manifest ou entidade
   // real), o pipeline BLOQUEIA. Nenhum fallback é criado.
+  // Uso do isApplication já definido acima
   const contractSlugs = new Set(["home", "planos", "signup", "login", "recuperar-senha"]);
   const productPages = pages.filter((p) => !contractSlugs.has(norm(p.slug) || "home"));
-  if (isSaaSCat && productPages.length === 0) {
+  
+  if (!isApplication && isSaaSCat && productPages.length === 0) {
     throw new UiCompositionBlockedError(
       "MISSING_PRODUCT_LAYER_SOURCE: nenhuma página de PRODUCT derivada do FrontendManifest ou de entidades reais. Fallbacks globais foram removidos — corrija o Documento Mestre / Frontend Engine.",
     );

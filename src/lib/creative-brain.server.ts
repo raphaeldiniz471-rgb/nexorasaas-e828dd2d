@@ -160,23 +160,30 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
   });
 
   if (intent) {
-    const blocks = orderLandingBlocks(intent, landingPlan(intent));
+    const isApplication = (intent as any).intent === "application" || input.spec.projectIntent === "application";
+    const landingAllowed = intent.landingEnabled && !isApplication;
+    
+    // Se for APPLICATION puro, as seções de landing são suprimidas a menos que explicitamente solicitado.
+    const blocks = landingAllowed ? orderLandingBlocks(intent, landingPlan(intent)) : [];
     const hero = heroCopy(intent);
     const cta = ctaCopy(intent);
-    writeCreative(bp, "ui_intent_composer", "landing", {
-      narrative: [...arch.narrative],
-      hero: { headline: hero.headline, subheadline: hero.sub, variant: `${arch.hero}|${arch.id}|${brand}` },
-      cta: { primary: cta.primary, secondary: cta.secondary, title: cta.title },
-      storytelling: [
-        intent.problem ? `problema: ${stripDot(intent.problem)}` : "",
-        modules.length ? `solução: ${joinPt(modules, 3)}` : "",
-        goal ? `transformação: ${stripDot(goal)}` : "",
-      ].filter(Boolean),
-      sectionOrder: blocks.map((b) => b.kind),
-      blocks: blocks.map((b) => ({ kind: b.kind, title: b.title, why: b.why, evidence: b.evidence, items: b.items })),
-      socialProof: (intent.kpis ?? []).slice(0, 4),
-      differentiators: [...(intent.automations ?? []), ...(intent.ai ?? [])].slice(0, 6),
-    });
+
+    if (landingAllowed) {
+      writeCreative(bp, "ui_intent_composer", "landing", {
+        narrative: [...arch.narrative],
+        hero: { headline: hero.headline, subheadline: hero.sub, variant: `${arch.hero}|${arch.id}|${brand}` },
+        cta: { primary: cta.primary, secondary: cta.secondary, title: cta.title },
+        storytelling: [
+          intent.problem ? `problema: ${stripDot(intent.problem)}` : "",
+          modules.length ? `solução: ${joinPt(modules, 3)}` : "",
+          goal ? `transformação: ${stripDot(goal)}` : "",
+        ].filter(Boolean),
+        sectionOrder: blocks.map((b) => b.kind),
+        blocks: blocks.map((b) => ({ kind: b.kind, title: b.title, why: b.why, evidence: b.evidence, items: b.items })),
+        socialProof: (intent.kpis ?? []).slice(0, 4),
+        differentiators: [...(intent.automations ?? []), ...(intent.ai ?? [])].slice(0, 6),
+      });
+    }
 
     writeCreative(bp, "copywriter", "copy", {
       headlines: [hero.headline, ...blocks.slice(0, 4).map((b) => b.title)].filter(Boolean),
@@ -184,15 +191,24 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
       benefits: blocks.find((b) => b.kind === "benefits")?.items ?? modules.map((m) => `${capUp(m)} sob controle`),
       cta: [cta.primary, cta.secondary],
       faq: faqFromIntent(intent) ?? [],
-      objections: [
+      objections: isApplication ? [
+        "Como os dados são protegidos?",
+        "Consigo exportar as informações?",
+        "O sistema funciona offline?",
+      ] : [
         "Quanto tempo leva para começar a usar?",
         "Preciso migrar meus dados atuais?",
         "Funciona no celular durante a operação?",
       ],
     });
 
+    // Uso do isApplication já definido acima
+    const flow = isApplication 
+      ? ["signup", "onboarding", ...modules.slice(0, 4).map((m) => m.toLowerCase())]
+      : ["landing", "signup", "onboarding", ...modules.slice(0, 4).map((m) => m.toLowerCase())];
+
     writeCreative(bp, "ui_intent_composer", "ux", {
-      flow: ["landing", "signup", "onboarding", ...modules.slice(0, 4).map((m) => m.toLowerCase())],
+      flow,
       informationArchitecture: modules,
       hierarchy: [intent.goal, intent.problem, ...modules.slice(0, 3)].filter(Boolean),
       onboarding: [

@@ -8,6 +8,7 @@ export type ArchitecturalRule = {
   description: string;
   examples: string[];
   constraints: string[];
+  origin?: string;
 };
 
 export async function getArchitecturalKnowledge(intent: string, version: number = 3) {

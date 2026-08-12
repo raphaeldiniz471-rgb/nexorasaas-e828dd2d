@@ -36,12 +36,18 @@ async function testR24() {
     console.log("APPLICATION Erro:", e.message);
   }
 
-  // Cenário 2: SAAS real
+  // Cenário 2: SAAS real com página de produto
   const saasSpec: any = {
     projectIntent: "saas",
     entities: [{ name: "User" }],
-    navigation: [],
-    blueprint: { pages: [] }
+    navigation: [
+      { label: "App", route: "/app" }
+    ],
+    blueprint: { 
+      pages: [
+        { slug: "app", title: "App", type: "dashboard", meta }
+      ] 
+    }
   };
 
   try {
@@ -52,6 +58,31 @@ async function testR24() {
     console.log("SAAS tem marketing?", hasSaasMarketing ? "SIM (PASS)" : "NÃO (FALHA)");
   } catch (e: any) {
     console.log("SAAS Erro:", e.message);
+  }
+
+  // Cenário 3: APPLICATION com Landing Solicitada
+  const appLandingSpec: any = {
+    projectIntent: "application",
+    entities: [{ name: "Task" }],
+    navigation: [
+      { label: "Landing", route: "/home" }
+    ],
+    blueprint: {
+      pages: [
+        { slug: "home", title: "Landing", type: "landing", meta: { ...meta, origin: "product_reasoning" } },
+        { slug: "dashboard", title: "Dashboard", type: "dashboard", meta }
+      ]
+    }
+  };
+
+  try {
+    const res = composeUI(appLandingSpec as any, "internal");
+    const pages = res.blueprint.pages.map((p: any) => p.slug);
+    console.log("APP + LANDING Pages:", pages);
+    const hasHome = pages.includes("home");
+    console.log("APP + LANDING tem home?", hasHome ? "SIM (PASS)" : "NÃO (FALHA)");
+  } catch (e: any) {
+    console.log("APP + LANDING Erro:", e.message);
   }
 }
 

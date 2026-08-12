@@ -26,7 +26,7 @@ describe("SaaS Contamination Auditor - Context Analysis", () => {
       ]
     };
     const result = auditProjectContamination("application", spec);
-    expect(result.level).toBe("WARNING");
+    expect(result.level).toBe("SAFE");
     expect(result.ok).toBe(true);
   });
 

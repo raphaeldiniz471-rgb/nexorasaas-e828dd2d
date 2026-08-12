@@ -12,7 +12,7 @@ const stressTestSchema = z.object({
 });
 
 export const runStressTestPhase3 = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => stressTestSchema.parse(d))
+  .inputValidator(stressTestSchema)
   .handler(async ({ data }) => {
     const snapshot = {
       builderVersion: "3.0.0-beta",

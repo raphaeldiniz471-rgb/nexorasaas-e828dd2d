@@ -499,7 +499,13 @@ export async function evaluateProjectQualityGate(
     collectErrors(layerCheck, "auditSaaSLayers");
   }
 
+  // 3) auditProjectRules
+  if (reportRules.status === "BLOCK_DELIVERY") {
+    collectErrors(reportRules, "auditProjectRules");
+  }
+
   // 4) auditRender — Marco 2: projeto renderizado deve corresponder ao NichePack
+
   const nichePack = detectNiche(prompt);
   const renderReport = auditRender(specObj, nichePack);
 

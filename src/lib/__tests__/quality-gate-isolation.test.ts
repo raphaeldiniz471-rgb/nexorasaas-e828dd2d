@@ -53,14 +53,22 @@ describe("NEXORA — FASE 10: QUALITY GATE ISOLATION", () => {
     const spec = {
       projectIntent: "saas",
       systemType: "saas",
+      entities: [{ name: "leads", schema: { fields: [{ name: "email", type: "text" }] } }],
+      permissions: [{ role: "admin", actions: ["all"] }],
       pages: [
         { title: "Dashboard", slug: "dashboard", type: "dashboard" }
-      ]
+      ],
+      blueprint: {
+        pages: [{ title: "Dashboard", slug: "dashboard", sections: [{ kind: "page-header" }] }]
+      }
     };
 
     const result = await evaluateProjectQualityGate(prompt, spec, "saas");
     
+    // Como é SaaS, deve conter o erro de marketing
+    const hasSaaSMarketingError = result.reasons.some(r => r.includes("MISSING_SAAS_MARKETING_LAYER"));
+    expect(hasSaaSMarketingError).toBe(true);
     expect(result.approved).toBe(false);
-    expect(result.errorCode).toContain("MISSING_SAAS_MARKETING_LAYER");
   });
 });
+

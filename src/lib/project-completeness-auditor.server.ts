@@ -573,9 +573,31 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
     }
   }
 
-  // ----- Consolidação -------------------------------------------------
+  // ----- Consolidação + causa raiz / erros derivados -------------------
   const criticals = findings.filter((f) => BLOCKING.has(f.code));
-  const errorCode = criticals[0]?.code ?? null;
+
+  // Erros estruturais que geram cascata. Quando presentes, os demais são
+  // marcados como derivados e não contam como problemas independentes.
+  const ROOT_CODES = [
+    COMPLETENESS_CODES.MISSING_ENTITIES,
+    COMPLETENESS_CODES.BLUEPRINT_MANIFEST_MISMATCH,
+    COMPLETENESS_CODES.EMPTY_PAGE,
+    COMPLETENESS_CODES.BROKEN_ROUTE,
+  ] as string[];
+  const DERIVED_OF_ROOT = new Set<string>([
+    COMPLETENESS_CODES.BROKEN_MENU,
+    COMPLETENESS_CODES.ENTITY_WITHOUT_CRUD,
+    COMPLETENESS_CODES.TABLE_WITHOUT_ENTITY,
+    COMPLETENESS_CODES.CHART_WITHOUT_DATA,
+    COMPLETENESS_CODES.DASHBOARD_EMPTY_WIDGET,
+    COMPLETENESS_CODES.MISSING_EMPTY_STATE,
+  ]);
+  const rootCauses = [...new Set(criticals.filter((f) => ROOT_CODES.includes(f.code)).map((f) => f.code))];
+  const derivedCount = rootCauses.length
+    ? findings.filter((f) => DERIVED_OF_ROOT.has(f.code)).length
+    : 0;
+
+  const errorCode = (rootCauses[0] ?? criticals[0]?.code) ?? null;
   const score = Math.max(0, 100 - findings.length * 3 - criticals.length * 7);
 
   return {
@@ -583,9 +605,12 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
     errorCode,
     criticalErrors: criticals.map((f) => `${f.code}: ${f.message}`),
     findings,
+    rootCauses,
+    derivedCount,
     score,
     checkedAt: new Date().toISOString(),
   };
+
 }
 /** Serializa o relatório para log estruturado. */
 export function formatCompletenessReport(report: CompletenessReport): string {

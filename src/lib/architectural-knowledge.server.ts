@@ -14,7 +14,7 @@ export async function getArchitecturalKnowledge(intent: string, version: number 
   const { data, error } = await supabase
     .from("architectural_knowledge")
     .select("*")
-    .eq("intent", intent)
+    .eq("intent", intent as any)
     .eq("version", version);
 
   if (error) {

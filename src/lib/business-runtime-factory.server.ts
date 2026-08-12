@@ -389,12 +389,17 @@ export function buildRuntimeFromSpecInMemory(
   return buildLoaded(projectId || "in-memory", spec, mode, legacy, []);
 }
 
-/** Invalida forçadamente o cache e marca a spec como stale no banco. */
+/**
+ * Invalida o runtime via CONTRATO OFICIAL: limpa cache, incrementa a versão
+ * persistente e re-sincroniza o runtime para a versão mais recente válida
+ * (ordem: invalidate → rebuild → audit). Idempotente e monotônico.
+ */
 export async function invalidateBusinessRuntimeCache(projectId: string, tenantId: string): Promise<void> {
   CACHE.delete(projectId);
-  await incrementRuntimeCacheVersion(projectId, tenantId);
-  await incrementSystemSpecVersion(projectId, tenantId);
+  const { invalidateBusinessRuntime } = await import("./runtime-invalidation-contract.server");
+  await invalidateBusinessRuntime({ projectId, tenantId, reason: "SYSTEM_SPEC_CHANGED", resync: true });
 }
+
 
 /** Remove somente o snapshot local; o versionamento persistente é controlado pela orquestração atômica. */
 export function clearBusinessRuntimeMemoryCache(projectId: string): void {

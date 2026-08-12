@@ -50,8 +50,16 @@ export function auditSaaSLayers(
     dashboardRequiresAuth?: boolean;
     landingIsDashboard?: boolean;
   },
+  projectIntent?: string,
 ): SaaSLayersAudit {
-  if (bp.categoria !== "saas") return { ok: true, errors: [], checks: [] };
+  // Se for aplicativo e a categoria foi detectada como saas pelo blueprint, 
+  // permitimos que o orquestrador filtre via Taxonomia, mas aqui marcamos como ok se for application
+  // para evitar duplicação de lógica, embora o orchestrator já vá tratar o errorCode.
+  // No entanto, para ser explícito:
+  const isApp = projectIntent === "application";
+  
+  if (bp.categoria !== "saas" && !isApp) return { ok: true, errors: [], checks: [] };
+
 
   const checks: SaaSLayerCheck[] = (["marketing", "auth", "product"] as SaaSLayer[]).map((layer) => {
     const req = LAYER_REQUIREMENTS[layer];

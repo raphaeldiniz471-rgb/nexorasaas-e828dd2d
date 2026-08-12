@@ -465,6 +465,9 @@ export async function evaluateProjectQualityGate(
   };
   const fullSpec = projectId ? specObj : { ...specObj, ...applicationSpec };
 
+  console.log(`[QualityGate] Evaluated spec has applicationDatabase: ${!!(fullSpec as any).applicationDatabase}`);
+
+
 
   const collectErrors = (report: any, auditorName: string) => {
     const errors = report.criticalErrors || report.errors || [];

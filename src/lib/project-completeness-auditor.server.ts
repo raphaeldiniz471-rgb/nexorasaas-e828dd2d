@@ -317,9 +317,12 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
     const db = (specObj.applicationDatabase ?? specObj.applicationDb ?? specObj.database ?? {}) as Loose;
     const tables = asArr(db.tables);
 
-    if (entities.length > 0 && !tables.length) {
+    const applicationDb = (specObj.applicationDatabase ?? specObj.applicationDb ?? specObj.database ?? {}) as Loose;
+    const dbTables = asArr(applicationDb.tables);
+
+    if (entities.length > 0 && !dbTables.length) {
       findings.push(findingOf(COMPLETENESS_CODES.DATABASE_INCONSISTENT, {
-        message: "Entidades definidas mas nenhuma tabela materializada no Database Policy",
+        message: `Entidades definidas mas nenhuma tabela materializada no Database Policy (Tables: ${dbTables.length})`,
         severity: "critical",
         cause: "ApplicationDatabasePolicy falhou ao gerar o schema das tabelas"
       }));

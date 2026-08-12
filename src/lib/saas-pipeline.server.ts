@@ -2056,6 +2056,9 @@ Signature: ${qualityManifest.signature}`;
   }
 
   await endTrace(requestId);
+  endCreationTrace(requestId);
+  (spec as { creationTrace?: unknown }).creationTrace = creationTraceSummary(requestId);
+  if (process.env["NEXORA_TRACE_LOG"] === "1") console.log(renderCreationPerformanceTrace(requestId));
   return pipelineResult;
 }
 

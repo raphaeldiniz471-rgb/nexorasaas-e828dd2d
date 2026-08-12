@@ -2,10 +2,9 @@ import { runApplicationSpecification, type ApplicationSpecification } from "./ap
 import { buildApplicationBackend, type ApplicationBackendManifest } from "./application-backend-engine.server";
 import { ApplicationDatabasePolicy, type ApplicationDatabasePolicyResult } from "./application-database-policy.server";
 import { composeUI } from "./ui-composer.server";
-import { runApplicationQualityGate } from "./application-quality-orchestrator.server";
+import { evaluateApplicationQuality } from "./application-quality-gate.server";
 import { runApplicationBuild } from "./application-build-orchestrator.server";
-import { runApplicationDeployment } from "./application-deploy-orchestrator.server";
-import { startCreationTrace, endCreationTrace, pushCreationStage } from "./creation-trace.server";
+import { deployApplication } from "./application-deployment-pipeline.server";
 import { enqueueJob } from "./job-queue.server";
 import type { SaasAgentReport } from "./saas-pipeline.server";
 
@@ -14,11 +13,9 @@ import type { SaasAgentReport } from "./saas-pipeline.server";
  * Orquestrador central da materialização de aplicativos puros.
  */
 export async function runApplicationPipeline(prompt: string, specIn: Record<string, unknown> = {}) {
-  const applicationTraceId = await startCreationTrace(prompt, "application");
   const stages: { stage: string; ok: boolean; notes: string[] }[] = [];
   const push = (stage: string, ok: boolean, notes: string[]) => {
     stages.push({ stage, ok, notes });
-    pushCreationStage(applicationTraceId, stage, ok, notes.join(" | "));
   };
 
   // 1. SPECIFICATION (PURE APPLICATION)
@@ -71,12 +68,11 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
       ...composed,
       applicationBackend: backend,
       applicationDatabase: db,
-      // Garantir que entidades persistam após composição e injetar metadados de UI para CRUD
       entities: appSpec.entities,
       blueprint: {
-        ...(composed?.blueprint || {}),
+        ...(composed as any)?.blueprint || {},
         pages: [
-          ...(composed?.blueprint?.pages || []),
+          ...((composed as any)?.blueprint?.pages || []),
           ...appSpec.entities.map(ent => ({
             slug: ent.name,
             title: ent.name.charAt(0).toUpperCase() + ent.name.slice(1),
@@ -92,8 +88,6 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     };
     
     push("system_spec", true, ["materialização pura (bypass SaaS)"]);
-    push("architecture", true, ["arquitetura técnica 100% isolada"]);
-    push("master_document", true, ["MD provisionado sem marketing"]);
   } catch (e) {
     coreOk = false;
     push("system_spec", false, [`falha na materialização: ${(e as Error).message}`]);
@@ -101,8 +95,8 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
 
   push("functional_verification", coreOk, [coreOk ? "artefatos materializados" : "materialização incompleta"]);
 
-  // 5. FAST QUALITY GATE
-  const quality = runApplicationQualityGate({ spec: appSpec, db, ui, backend });
+  // 5. QUALITY GATE
+  const quality = evaluateApplicationQuality({ spec: appSpec, db, ui, backend });
   
   const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
   const contaminationCheck = await auditProjectContamination("application", specIn as any);
@@ -116,7 +110,7 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
   const build = runApplicationBuild({ ui, db });
   push("build", build.ok, [...build.errors, ...build.repairs, `routes=${build.routes.length}`]);
 
-  const deployment = runApplicationDeployment({ build, quality, version: (specIn["version"] as number) ?? 1 });
+  const deployment = deployApplication({ build, quality, version: (specIn["version"] as number) ?? 1 });
   push("delivery", deployment.status === "DEPLOYED", [deployment.status, deployment.reason ?? "ok"]);
 
   // 6. BACKGROUND DEEP AUDIT
@@ -127,15 +121,8 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
       projectId,
       type: "ai_batch",
       priority: "BACKGROUND",
-      payload: {
-        action: "DEEP_AUDIT",
-        appSpec,
-        db,
-        ui,
-        backend,
-        traceId: applicationTraceId
-      }
-    } as any).catch(e => console.error("[ApplicationEngine] Failed to enqueue background audit:", e));
+      payload: { action: "DEEP_AUDIT", appSpec, db, ui, backend }
+    } as any).catch(() => {});
   }
 
   const errors = [...quality.errors, ...build.errors, ...(coreOk ? [] : ["CORE_COMPOSITION_FAILED"])];
@@ -145,12 +132,8 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     ...stages.map((s) => ({ agent: "orchestrator" as const, ok: s.ok, notes: [`${s.stage}: ${s.notes.join(" | ")}`] })),
   ];
 
-  try {
-    await endCreationTrace(applicationTraceId);
-  } catch {}
-
   return {
-    status: ok ? "APPROVED" : ("BLOCK_DELIVERY" as const),
+    status: ok ? ("APPROVED" as const) : ("BLOCK_DELIVERY" as const),
     ...(ok ? {} : { errorCode: "APPLICATION_DELIVERY_BLOCKED" }),
     intent: "application",
     strategy: {
@@ -171,7 +154,6 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     spec: coreSpec,
     reports,
     gate: { ok, errors },
-    applicationTraceId,
     stages,
     application: { spec: appSpec, quality, interviewExecuted: false, engine: "ApplicationEngine" },
   };

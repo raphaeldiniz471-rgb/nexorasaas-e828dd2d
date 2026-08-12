@@ -18,7 +18,7 @@ async function ensureProject() {
   if (!anyUser?.id) return false;
   const { error } = await supabaseAdmin.from("ai_builder_projects").upsert({
     id: PID, name: "Runtime Contract Test", category: "application",
-    user_id: anyUser.id as string, preview_token: `token-${PID}`,
+    user_id: anyUser.id as string, preview_token: crypto.randomUUID(),
   }, { onConflict: "id" });
   return !error;
 }

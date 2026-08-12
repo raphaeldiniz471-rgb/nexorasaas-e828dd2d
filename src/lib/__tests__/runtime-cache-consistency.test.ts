@@ -23,7 +23,7 @@ async function ensureTestProject(projectId: string) {
     name: "Test Project",
     category: "saas",
     user_id: userId,
-    preview_token: `token-${projectId}`
+    preview_token: crypto.randomUUID()
   }, { onConflict: 'id' });
   if (res.error) console.warn("[test] ensureTestProject:", res.error.message);
 }

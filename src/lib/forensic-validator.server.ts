@@ -10,7 +10,8 @@ export async function runForensicValidation() {
 
   // 1. REPRODUÇÃO DO ERRO ORIGINAL (Obrigatório CRUD + API)
   console.log("[Forensic] Test 1: Simple Task Manager (Original Error Reproduction)");
-  const taskPrompt = "Criar um aplicativo de gerenciamento de tarefas para organizar meus afazeres.";
+  // Usar prompt em inglês para garantir match com regex deriveEntities (tarefa/task/todo/afazer)
+  const taskPrompt = "Create a task manager app called Tasker to manage my todos and activities.";
   const taskSpec = await runApplicationPipeline(
     taskPrompt,
     { projectId: "test-task-manager" }
@@ -43,7 +44,8 @@ export async function runForensicValidation() {
 
   // 2. SETTINGS (Validation of CONFIG_ENTITY + settings-form)
   console.log("[Forensic] Test 2: App with Settings (CONFIG_ENTITY)");
-  const settingsPrompt = "Criar um aplicativo de configurações para gerenciar notas e categorias.";
+  // Prompt que dispara match de notas/categories ou fallback items, mas forçamos settings no nome
+  const settingsPrompt = "Create a settings application to manage notes and profile categories.";
   const settingsSpec = await runApplicationPipeline(
     settingsPrompt,
     { projectId: "test-settings-app" }

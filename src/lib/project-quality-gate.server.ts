@@ -112,13 +112,19 @@ export const BLOCKING_CODES = new Set<string>([
   ...Object.values(COMPLETENESS_CODES),
   ...FUNCTIONAL_BLOCKING,
   ...ENTERPRISE_BLOCKING,
+  "MISSING_SAAS_MARKETING_LAYER",
+  "MISSING_SAAS_AUTH_LAYER",
+  "MISSING_SAAS_PRODUCT_LAYER",
 ]);
 
 
+
+import { QUALITY_GATE_TAXONOMY, type QualityGateCategory } from "./quality-gate-taxonomy";
+
 export type QualityGateResult = {
   approved: boolean;
-  blockedBy: string | null;      // nome do auditor que bloqueou
-  errorCode: string | null;      // primeiro código crítico encontrado
+  blockedBy: string | null;
+  errorCode: string | null;
   reasons: string[];
   auditNiche: NicheAuditReport;
   auditProject: AuditReport;
@@ -130,6 +136,7 @@ export type QualityGateResult = {
   auditEnterprise: EnterpriseReport;
   auditSecurity: { approved: boolean; issues: string[] };
   diagnostic: DiagnosticReport;
+  taxonomyReport?: Record<string, QualityGateCategory>;
 };
 
 /** Status consolidado emitido pelo Quality Gate (orquestrador). */
@@ -409,8 +416,12 @@ export async function evaluateProjectQualityGate(
   const rawPages = blueprintPages.length ? blueprintPages : asArr(specObj.pages);
   const generatedPages = rawPages.map((p) => s((p as { title?: string; slug?: string }).title ?? (p as { slug?: string }).slug ?? ""));
   console.log(`[niche-trace] project-quality-gate :: generatedPages=[${generatedPages.join(",")}] source=${blueprintPages.length ? "blueprint.pages" : "spec.pages"}`);
+  
+  const intent = auditInput.detectedType;
+
   const layerCheck = auditSaaSLayers(
     { categoria: projectBlueprint.categoria, layers: projectBlueprint.layers },
+
     {
       pages: generatedPages.length ? generatedPages : projectBlueprint.paginas,
       modules: auditInput.modules ?? [],
@@ -421,7 +432,9 @@ export async function evaluateProjectQualityGate(
       landingIsDashboard: (auditInput as { landingIsDashboard?: boolean }).landingIsDashboard,
       dashboardRequiresAuth: (auditInput as { dashboardRequiresAuth?: boolean }).dashboardRequiresAuth,
     },
+    intent,
   );
+
 
 
   // 4) diagnoseCreator (informativo — só bloqueia via BLUEPRINT_INCOMPLETE)
@@ -458,91 +471,89 @@ export async function evaluateProjectQualityGate(
     }
   }
 
+  const { getQualityDecision } = await import("./quality-orchestrator.server");
+
+  const collectErrors = (report: any, auditorName: string) => {
+    const errors = report.criticalErrors || report.errors || [];
+    const codes = report.criticalCodes || report.errors || [report.errorCode].filter(Boolean) || [];
+    
+    for (const code of codes) {
+      const decision = getQualityDecision(code, intent);
+      if (decision === "BLOCK") {
+        if (!blockedBy) {
+          blockedBy = auditorName;
+          errorCode = code;
+        }
+        reasons.push(`${code}: ${errors.join(" | ")}`);
+      } else if (decision === "WARN") {
+        console.log(`[quality-gate] WARNING for ${intent}: ${code}`);
+      } else {
+        console.log(`[quality-gate] IGNORED for ${intent}: ${code}`);
+      }
+    }
+  };
+
+
   // 0) Niche library
-  if (!blockedBy && reportNiche.status === "BLOCK_DELIVERY") {
-    blockedBy = "auditNicheLibrary";
-    errorCode = reportNiche.errorCode ?? "NICHE_LIBRARY_INCOMPLETE";
-    reasons.push(
-      `NichePack "${reportNiche.nicheKey}" incompleto (score=${reportNiche.score}/100). Faltando: ${reportNiche.missing.slice(0, 6).join(" · ")}`,
-    );
+  if (reportNiche.status === "BLOCK_DELIVERY") {
+    collectErrors(reportNiche, "auditNicheLibrary");
   }
 
-  const projCode = pickCriticalCode(reportProject.criticalCodes);
-  if (!blockedBy && (reportProject.status === "BLOCK_DELIVERY" || reportProject.status === "PROJECT_CONTEXT_FAILED")) {
-    blockedBy = "auditProject";
-    errorCode = reportProject.status === "PROJECT_CONTEXT_FAILED"
-      ? "PROJECT_CONTEXT_FAILED"
-      : (projCode ?? "BLOCK_DELIVERY");
-    reasons.push(...reportProject.criticalErrors);
+  // 1) auditProject
+  if (reportProject.status === "BLOCK_DELIVERY" || reportProject.status === "PROJECT_CONTEXT_FAILED") {
+    collectErrors(reportProject, "auditProject");
   }
 
-  if (!blockedBy && !layerCheck.ok) {
-    blockedBy = "auditSaaSLayers";
-    errorCode = layerCheck.errors.find((e) => BLOCKING_CODES.has(e)) ?? layerCheck.errors[0] ?? "MISSING_SAAS_LAYER";
-    reasons.push(...layerCheck.errors);
+  // 2) auditSaaSLayers
+  if (!layerCheck.ok) {
+    collectErrors(layerCheck, "auditSaaSLayers");
   }
 
-  if (!blockedBy && reportRules.status === "BLOCK_DELIVERY") {
-    blockedBy = "auditProjectRules";
-    errorCode = "BLOCK_DELIVERY";
-    reasons.push(...reportRules.criticalErrors);
+  // 3) auditProjectRules
+  if (reportRules.status === "BLOCK_DELIVERY") {
+    collectErrors(reportRules, "auditProjectRules");
   }
 
-  // 5) auditRender — Marco 2: projeto renderizado deve corresponder ao NichePack
+  // 4) auditRender — Marco 2: projeto renderizado deve corresponder ao NichePack
+
   const nichePack = detectNiche(prompt);
   const renderReport = auditRender(specObj, nichePack);
 
-  if (!blockedBy && renderReport.status === "BLOCK_DELIVERY") {
-    blockedBy = "auditRender";
-    errorCode = renderReport.errorCode ?? "RENDER_MISMATCH";
-    reasons.push(...renderReport.criticalErrors);
+  if (renderReport.status === "BLOCK_DELIVERY") {
+    collectErrors(renderReport, "auditRender");
   }
 
   // 8) auditProjectCompleteness — última barreira antes da materialização.
   const completenessReport = auditProjectCompleteness(specObj);
 
-  if (!blockedBy && completenessReport.status === "BLOCK_DELIVERY") {
-    blockedBy = "auditCompleteness";
-    errorCode = completenessReport.errorCode ?? "BLOCK_DELIVERY";
-    reasons.push(...completenessReport.criticalErrors.slice(0, 8));
+  if (completenessReport.status === "BLOCK_DELIVERY") {
+    collectErrors(completenessReport, "auditCompleteness");
   }
   console.log(formatCompletenessReport(completenessReport));
 
   // 9) runFunctionalGate — Etapa 5.1: simulação funcional determinística.
   const functionalReport = runFunctionalGate(specObj);
 
-  if (!blockedBy && functionalReport.status === "BLOCK_DELIVERY") {
-    blockedBy = "auditFunctional";
-    errorCode = functionalReport.errorCode ?? "PAGE_RENDER_FAILED";
-    reasons.push(...functionalReport.criticalErrors.slice(0, 8));
+  if (functionalReport.status === "BLOCK_DELIVERY") {
+    collectErrors(functionalReport, "auditFunctional");
   }
   console.log(formatFunctionalReport(functionalReport));
 
   // 10) runEnterpriseGate — Etapa 5.2: auditoria empresarial (arch/db/security/perf/…).
-  //     Só é bloqueante para projetos SaaS. Para landing/website/e-commerce/CRM
-  //     legado ela roda em modo consultivo (relatório sem block) porque seus
-  //     auto-reparos encadeiam checks (CORS/CSRF/ORPHAN_RELATION) que o pipeline
-  //     legado de 1 passe não consegue resolver.
-  const catLc = String(category ?? "").toLowerCase();
-  const sysTypeLc = String((specObj as { systemType?: string }).systemType ?? "").toLowerCase();
-  const isSaaSProject = /saas|plataforma|sistema/.test(catLc) || /saas/.test(sysTypeLc);
   const enterpriseReport = runEnterpriseGate(specObj);
 
-  if (!blockedBy && isSaaSProject && enterpriseReport.status === "BLOCK_DELIVERY") {
-    blockedBy = "auditEnterprise";
-    errorCode = enterpriseReport.errorCode ?? "BLOCK_DELIVERY";
-    reasons.push(...enterpriseReport.criticalErrors.slice(0, 8));
-  } else if (!isSaaSProject && enterpriseReport.status === "BLOCK_DELIVERY") {
-    console.log(`[quality-gate] enterprise advisory (non-saas) code=${enterpriseReport.errorCode} — não bloqueia entrega.`);
+  if (enterpriseReport.status === "BLOCK_DELIVERY") {
+    collectErrors(enterpriseReport, "auditEnterprise");
   }
   console.log(formatEnterpriseReport(enterpriseReport));
 
-
-
   if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
-    blockedBy = "diagnoseCreator";
-    errorCode = "BLUEPRINT_INCOMPLETE";
-    reasons.push(`root_cause=${diagnostic.rootCause}`);
+    const decision = getQualityDecision("BLUEPRINT_INCOMPLETE", intent);
+    if (decision === "BLOCK") {
+      blockedBy = "diagnoseCreator";
+      errorCode = "BLUEPRINT_INCOMPLETE";
+      reasons.push(`root_cause=${diagnostic.rootCause}`);
+    }
   }
 
   // Final decision

@@ -86,24 +86,29 @@ export async function runApplicationPipeline(
   push("frontend", ui.screens.length > 0, [`screens=${ui.screens.length}`], ui);
 
 
-  // 4. Materialização via núcleo compartilhado (infra técnica reutilizada).
-  let coreReports: SaasAgentReport[] = [];
+  // 4. Materialização Pura e Isolada (Bypass do pipeline SaaS legado).
+  // APPLICATION não herda nada de SaaS. Usamos o UI Composer oficial mas com spec sanitizada.
+  const { sanitizeApplicationSpec } = await import("./project-context-contamination-auditor.server");
+  const { runOfficialUiCompositionStage } = await import("./project-pipeline.server");
+  
   let coreSpec: Record<string, unknown> = specIn;
   let coreOk = true;
   try {
-    const { runSaasPipeline } = await import("./saas-pipeline.server");
-    const core = await runSaasPipeline(prompt, specIn);
-    coreReports = core.reports;
-    coreSpec = { ...(core.spec as Record<string, unknown>), ...specIn };
-    // Em modo APPLICATION, falhas no pipeline SaaS legado (ex: falta de Master Document de Marketing)
-    // são degradadas para WARNING se o núcleo técnico (spec) foi gerado.
-    coreOk = core.status === "APPROVED" || !!core.spec;
-    push("system_spec", true, ["spec composta pelo núcleo compartilhado"]);
-    push("architecture", true, ["arquitetura derivada da application spec"]);
-    push("master_document", true, ["documento mestre gerado sem entrevista"]);
+    // Sanitização preventiva: remove qualquer rastro de SaaS injetado por engano.
+    const cleanSpec = sanitizeApplicationSpec(specIn);
+    
+    // Composição de UI via canal oficial, mas alimentado APENAS pela spec técnica.
+    // nichePack=undefined garante que nenhum blueprint de nicho SaaS (pet, clinica, etc) seja carregado.
+    const composed = runOfficialUiCompositionStage(cleanSpec as any, "application", undefined, "default");
+    
+    coreSpec = { ...cleanSpec, ...composed };
+    
+    push("system_spec", true, ["materialização pura (bypass SaaS)"]);
+    push("architecture", true, ["arquitetura técnica 100% isolada"]);
+    push("master_document", true, ["MD provisionado sem marketing"]);
   } catch (e) {
     coreOk = false;
-    push("system_spec", false, [`falha na composição: ${(e as Error).message}`]);
+    push("system_spec", false, [`falha na materialização: ${(e as Error).message}`]);
   }
 
   push("functional_verification", coreOk, [coreOk ? "artefatos materializados" : "materialização incompleta"]);
@@ -138,7 +143,6 @@ export async function runApplicationPipeline(
   const ok = errors.length === 0;
 
   const reports: SaasAgentReport[] = [
-    ...coreReports,
     ...stages.map((s) => ({ agent: "orchestrator" as const, ok: s.ok, notes: [`${s.stage}: ${s.notes.join(" | ")}`] })),
   ];
 

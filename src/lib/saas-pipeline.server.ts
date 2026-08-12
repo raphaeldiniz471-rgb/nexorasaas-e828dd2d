@@ -9,6 +9,7 @@ import { startTrace, recordStep, endTrace, parallelizeIfIndependent } from "./pe
 import { enforceAuthority } from "./neural-governance.server";
 import { classifyProjectIntent, type ProjectIntent } from "./project-intent-classifier";
 import { selectBrains } from "./brain-selection.server";
+import { auditProjectContamination, sanitizeApplicationSpec } from "./project-context-contamination-auditor.server";
 import {
   startCreationTrace, recordSkippedStage, endCreationTrace,
   renderCreationPerformanceTrace, creationTraceSummary,
@@ -174,7 +175,19 @@ export type NicheKnowledge = {
   pack: any;
 };
 
-async function nicheKnowledgeAgent(prompt: string): Promise<NicheKnowledge> {
+async function nicheKnowledgeAgent(prompt: string, intent?: ProjectIntent): Promise<NicheKnowledge> {
+  // APPLICATION não consome blueprints de nicho SaaS para evitar contaminação.
+  if (intent === "application") {
+    return {
+      niche: "application",
+      nicheSource: "intent_lock",
+      nicheSector: "technical",
+      suggestedModules: [],
+      suggestedEntities: [],
+      suggestedKpis: [],
+      pack: { key: "application", label: "Pure Application", modules: [], entities: [], kpis: [] },
+    };
+  }
   // Niche Intelligence é a autoridade de resolução: biblioteca curada →
   // setor semântico → pack sintetizado. Nunca há estado "no-match".
   const resolution = (await withCache(`niche:${prompt.slice(0, 50)}`, () => resolveNiche(prompt), undefined, true)) as NicheResolution;
@@ -402,14 +415,23 @@ export async function runSaasPipeline(
   prompt: string,
   initialSpec: unknown,
 ): Promise<SaasPipelineOutcome> {
-  const specIn = (initialSpec ?? {}) as Record<string, unknown>;
+  let specIn = (initialSpec ?? {}) as Record<string, unknown>;
   const requestId = (specIn.requestId as string) || `req_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const persistentIntent = (specIn.projectIntent as ProjectIntent) || (specIn.intention as any)?.intent || classifyProjectIntent(prompt, specIn) || "saas";
+  
+  if (persistentIntent === "application") {
+    const contamination = auditProjectContamination("application", specIn);
+    if (!contamination.ok) {
+      console.warn("[PIPELINE] APPLICATION contamination detected, sanitizing...", contamination.findings.map(f => f.reason));
+      specIn = sanitizeApplicationSpec(specIn);
+    }
+  }
+
   startTrace(requestId);
   recordStep(requestId, "pipeline_start");
 
   const reports: SaasAgentReport[] = [];
   reports.push({ agent: "orchestrator", ok: true, notes: ["prompt recebido"] });
-  const persistentIntent = (specIn.projectIntent as ProjectIntent) || (specIn.intention as any)?.intent || classifyProjectIntent(prompt, specIn) || "saas";
   reports.push({ agent: "classifier", ok: true, notes: [`intent=${persistentIntent}`] });
   specIn.projectIntent = persistentIntent;
 
@@ -427,7 +449,7 @@ export async function runSaasPipeline(
 
   // OTIMIZAÇÃO P0 — CONTEXTO IMUTÁVEL COMPARTILHADO
   const md = extractMasterDocument(specIn);
-  const nicheResolution = md ? null : await nicheKnowledgeAgent(prompt);
+  const nicheResolution = md ? null : await nicheKnowledgeAgent(prompt, persistentIntent);
   const nichePack = nicheResolution?.pack ?? (md ? null : null);
   
   const pipelineContext = {
@@ -1041,7 +1063,8 @@ export async function runSaasPipeline(
   // lógica operacional real (entidades, estados, regras, workflows, permissões)
   // ANTES do Database Manifest.
   let businessRuntimeManifest: BusinessRuntimeManifest | null = null;
-  if (md) {
+  const intent = (specIn as { projectIntent?: string }).projectIntent;
+  if (md && intent !== "application") {
     const productBlueprintForRuntime =
       ((specIn as { productBlueprint?: unknown }).productBlueprint as ProductBlueprintManifest | null) ??
       runProductReasoning(md);
@@ -1492,7 +1515,7 @@ export async function runSaasPipeline(
   // criativa (nenhum artefato anterior é reconstruído).
   // Sem Documento Mestre não há substância criativa: a cadeia legada segue
   // (e é bloqueada pelos gates seguintes) — o Creative Brain não inventa.
-  if (md && brainPlan.shouldRun("creative_brain")) {
+  if (md && persistentIntent !== "application" && brainPlan.shouldRun("creative_brain")) {
     const { runCreativeBrain, CreativeBrainBlockedError } = await import("./creative-brain.server");
     const { auditCreativeBlueprint } = await import("./creative-audit.server");
     const { loadCreativeMemory, recordCreativeMemory } = await import("./creative-memory.server");

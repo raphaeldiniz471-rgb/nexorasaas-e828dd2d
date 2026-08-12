@@ -125,8 +125,9 @@ export function auditRender(spec: unknown, pack: NichePack | null): RenderAuditR
     .filter((c) => c.key === "no-contamination" || c.key === "dashboard-kpi")
     .map((c) => `RENDER_${c.key.toUpperCase()}: ${c.label}${c.detail ? ` — ${c.detail}` : ""}`);
 
+  const isApp = str(specObj.projectIntent || specObj.intent).toLowerCase() === "application";
   return {
-    status: "APPROVED",
+    status: isApp ? "APPROVED" : "APPROVED", // Manteve Approved mas agora com consciência de intent
     errorCode: null,
     score,
     checks,

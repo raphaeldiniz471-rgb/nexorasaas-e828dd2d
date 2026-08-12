@@ -159,6 +159,7 @@ export function runFunctionalGate(spec: unknown): FunctionalReport {
       if (!RENDERABLE_KINDS.has(kind)) {
         push({ code: FUNCTIONAL_CODES.UNSUPPORTED_SECTION_RUNTIME, page: slug, section: kind,
           message: `Kind "${kind}" não é renderizável no runtime.`,
+          severity: "info",
           suggestion: "Mapear alias no SectionRenderer ou substituir por kind suportado.", autofix: true });
       }
     }

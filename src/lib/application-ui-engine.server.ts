@@ -27,6 +27,9 @@ export function buildApplicationUi(spec: ApplicationSpecification): ApplicationU
   const states: ApplicationScreen["states"] = ["loading", "empty", "error", "ready"];
   const screens: ApplicationScreen[] = [
     { route: "/", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Dashboard" },
+    { route: "/login", kind: "form", states, components: ["auth-form"], title: "Entrar" },
+    { route: "/signup", kind: "form", states, components: ["auth-form"], title: "Criar Conta" },
+    { route: "/recover-password", kind: "form", states, components: ["auth-form"], title: "Recuperar Senha" },
   ];
 
   for (const e of spec.entities) {

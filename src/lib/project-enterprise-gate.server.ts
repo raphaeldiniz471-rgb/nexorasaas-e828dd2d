@@ -130,7 +130,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   }
 
   // ── Backend / APIs ──────────────────────────────────────────────────
-  if (entities.length && !apis.length && !modules.some((m) => m.backend || m.api)) {
+  if (entities.length && !apis.length && !modules.some((m) => m.backend || m.api) && !specObj.applicationBackend) {
     push({ code: ENTERPRISE_CODES.MISSING_API_LAYER, category: "apis",
       severity: "warning", message: "Nenhuma camada de API declarada para as entidades.",
       suggestion: "Declarar endpoints CRUD por entidade.", autofix: true });

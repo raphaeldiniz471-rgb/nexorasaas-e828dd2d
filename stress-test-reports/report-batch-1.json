@@ -9,7 +9,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 378,
+    "duration": 1227,
     "metrics": {
       "entities": 2,
       "pages": 4,
@@ -25,7 +25,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 284,
+    "duration": 696,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -42,7 +42,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 294,
+    "duration": 667,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -59,7 +59,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 305,
+    "duration": 274,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -76,7 +76,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 262,
+    "duration": 252,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -93,7 +93,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 252,
+    "duration": 235,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -110,7 +110,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 257,
+    "duration": 475,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -127,7 +127,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 261,
+    "duration": 238,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -144,7 +144,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 258,
+    "duration": 235,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -160,7 +160,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 251,
+    "duration": 240,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -177,7 +177,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 261,
+    "duration": 234,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -194,7 +194,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 253,
+    "duration": 248,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -211,7 +211,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 248,
+    "duration": 244,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -228,7 +228,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 254,
+    "duration": 246,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -245,7 +245,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 247,
+    "duration": 240,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -262,7 +262,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 253,
+    "duration": 241,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -279,7 +279,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 257,
+    "duration": 232,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -296,7 +296,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 273,
+    "duration": 303,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -313,7 +313,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 260,
+    "duration": 241,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -330,7 +330,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 280,
+    "duration": 231,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -347,7 +347,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 255,
+    "duration": 238,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -364,7 +364,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 259,
+    "duration": 249,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -381,7 +381,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 253,
+    "duration": 234,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -398,7 +398,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 263,
+    "duration": 244,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -415,7 +415,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 253,
+    "duration": 243,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -432,7 +432,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 249,
+    "duration": 253,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -449,7 +449,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 257,
+    "duration": 235,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -466,7 +466,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 243,
+    "duration": 255,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -483,7 +483,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 269,
+    "duration": 250,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -500,7 +500,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 245,
+    "duration": 262,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -517,7 +517,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 249,
+    "duration": 255,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -534,7 +534,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 282,
+    "duration": 243,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -551,7 +551,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 250,
+    "duration": 247,
     "metrics": {
       "entities": 2,
       "pages": 4,
@@ -567,7 +567,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 263,
+    "duration": 258,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -584,7 +584,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 267,
+    "duration": 248,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -601,7 +601,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 272,
+    "duration": 232,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -618,7 +618,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 257,
+    "duration": 237,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -635,7 +635,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 267,
+    "duration": 234,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -652,7 +652,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 255,
+    "duration": 234,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -669,7 +669,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 249,
+    "duration": 226,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -686,7 +686,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 260,
+    "duration": 242,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -702,7 +702,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 282,
+    "duration": 246,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -719,7 +719,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 252,
+    "duration": 247,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -736,7 +736,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 256,
+    "duration": 226,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -753,7 +753,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 262,
+    "duration": 240,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -770,7 +770,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 252,
+    "duration": 231,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -787,7 +787,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 253,
+    "duration": 229,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -804,7 +804,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 250,
+    "duration": 230,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -821,7 +821,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 245,
+    "duration": 237,
     "metrics": {
       "entities": 1,
       "pages": 4,
@@ -838,7 +838,7 @@
       "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
       "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
     ],
-    "duration": 255,
+    "duration": 240,
     "metrics": {
       "entities": 1,
       "pages": 4,

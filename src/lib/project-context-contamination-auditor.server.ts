@@ -117,7 +117,29 @@ export async function auditProjectContamination(
     }
   }
 
+  // 5. Verificação de Seções (Clusters de Seções SAAS)
+  if (targetSpec.pages) {
+    for (const page of targetSpec.pages) {
+      if (page.sections) {
+        for (const section of page.sections) {
+          const kind = String(section.kind || "").toLowerCase();
+          if (/pricing|testimonial|hero_marketing|feature_marketing/i.test(kind)) {
+            score += 35;
+            findings.push({
+              key: `structure:section:${kind}`,
+              value: kind,
+              level: "WARNING",
+              reason: `Seção de estilo SaaS detectada em APPLICATION: ${kind}.`,
+              sourcePipeline: section.sourcePipeline
+            });
+          }
+        }
+      }
+    }
+  }
+
   // Classificação Final V3
+
   let level: ContaminationLevel = "SAFE";
   if (score >= 60) level = "CONTAMINATED";
   else if (score >= 30) level = "WARNING";

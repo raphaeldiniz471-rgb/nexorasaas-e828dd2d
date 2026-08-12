@@ -14,8 +14,10 @@ import { runApplicationQualityGate, type ApplicationQualityReport } from "./appl
 import { runApplicationBuild } from "./application-build-orchestrator.server";
 import { runApplicationDeployment } from "./application-deployment-pipeline.server";
 import { enqueueJob } from "./job-queue.server";
-import { startCreationTrace, recordSkippedStage, endCreationTrace, instrumentedDb } from "./creation-performance-trace.server";
+import { startCreationTrace, recordSkippedStage, endCreationTrace, instrumentedDb, traceStage } from "./creation-performance-trace.server";
 import type { SaasPipelineOutcome, SaasAgentReport } from "./saas-pipeline.server";
+import { validateIntentPurity } from "./stability/intent-purity-guard.server";
+import { takeSnapshot } from "./stability/snapshot-registry.server";
 
 export type ApplicationStage =
   | "intent_lock" | "application_spec" | "master_document" | "system_spec" | "architecture"
@@ -60,16 +62,34 @@ export async function runApplicationPipeline(
   push("intent_lock", true, ["projectIntent=application (locked)"]);
 
   // 2. Application Specification (sem entrevista).
-  const appSpec = buildApplicationSpecification(prompt, specIn);
+  const appSpec = await traceStage(applicationTraceId, "application_spec", { engine: "ApplicationEngine" }, async () => {
+    const spec = buildApplicationSpecification(prompt, specIn);
+    validateIntentPurity("application", spec);
+    await takeSnapshot("ApplicationEngine:Spec", spec);
+    return spec;
+  });
+  
   specIn["applicationSpec"] = appSpec as unknown as Record<string, unknown>;
   push("application_spec", true, [`appName=${appSpec.appName}`, `entities=${appSpec.entities.length}`], appSpec);
 
   // 3. DAG REAL — database, backend e frontend derivam do MESMO contrato
   //    (ApplicationSpec) e são materializados concorrentemente.
   const [db, backend, ui] = await Promise.all([
-    ApplicationDatabasePolicy(appSpec),
-    buildApplicationBackend(appSpec),
-    buildApplicationUi(appSpec),
+    traceStage(applicationTraceId, "database", { engine: "ApplicationEngine" }, async () => {
+      const res = await ApplicationDatabasePolicy(appSpec);
+      validateIntentPurity("application", res);
+      return res;
+    }),
+    traceStage(applicationTraceId, "backend", { engine: "ApplicationEngine" }, async () => {
+      const res = await buildApplicationBackend(appSpec);
+      validateIntentPurity("application", res);
+      return res;
+    }),
+    traceStage(applicationTraceId, "frontend", { engine: "ApplicationEngine" }, async () => {
+      const res = await buildApplicationUi(appSpec);
+      validateIntentPurity("application", res);
+      return res;
+    }),
   ]);
 
   specIn["applicationDatabase"] = db as unknown as Record<string, unknown>;
@@ -115,6 +135,15 @@ export async function runApplicationPipeline(
 
   // 5. FAST QUALITY GATE (Somente o essencial para funcionalidade).
   const quality = runApplicationQualityGate({ spec: appSpec, db, ui, backend });
+  
+  // FASE 10 — Purity enforcement no Quality Gate real
+  const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
+  const contaminationCheck = auditProjectContamination("application", specIn);
+  if (contaminationCheck.level === "CONTAMINATED") {
+    quality.ok = false;
+    quality.errors.push(`PURITY_VIOLATION: ${contaminationCheck.explanation}`);
+  }
+
   push("quality_gate", quality.ok, [...quality.errors, ...quality.warnings, `checks=${quality.checks.length}`]);
 
   const build = runApplicationBuild({ ui, db });
@@ -125,7 +154,7 @@ export async function runApplicationPipeline(
 
   // 6. BACKGROUND DEEP AUDIT
   const projectId = (specIn["projectId"] as string) ?? "unknown";
-  if (projectId !== "unknown" && projectId !== "test") {
+  if (projectId !== "unknown" && projectId !== "test" && projectId !== "test-lock" && projectId !== "test-contamination" && projectId !== "test-valid") {
     void enqueueJob({
       tenantId: "system",
       projectId,

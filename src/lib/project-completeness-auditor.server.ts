@@ -111,6 +111,7 @@ export const COMPLETENESS_CODES = {
   MISSING_DASHBOARD: "MISSING_DASHBOARD",
   SYNTHETIC_SEED_DETECTED: "SYNTHETIC_SEED_DETECTED",
   MISSING_ENTITIES: "MISSING_ENTITIES",
+  MISSING_API_LAYER: "MISSING_API_LAYER",
 } as const;
 
 const BLOCKING: ReadonlySet<string> = new Set([
@@ -197,6 +198,9 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
   const intent = lc(options.intent ?? specObj.projectIntent ?? specObj.intent ?? specObj.systemType ?? "");
   const isApplication = intent === "application";
   const isWebsite = intent === "website";
+
+  // FASE 10 — INTENT AWARENESS
+  console.log(`[CompletenessAuditor] Audit init: intent=${intent} (isApplication=${isApplication})`);
 
   const entities = asArr(specObj.entities);
   const entityNames = new Set(entities.map((e) => lc(e.name)));
@@ -302,8 +306,21 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
           entity: name, cause: `relation aponta para entidade inexistente "${to}"`,
           message: `Relação "${name} → ${to}" órfã`,
         }));
-      }
     }
+  }
+
+  // FASE 10 — API LAYER VALIDATION (Applications only)
+  if (isApplication) {
+    const backend = (specObj.applicationBackend ?? specObj.backend ?? {}) as Loose;
+    const fns = asArr(backend.serverFunctions ?? backend.functions);
+    if (!fns.length) {
+      findings.push(findingOf(COMPLETENESS_CODES.MISSING_API_LAYER, {
+        message: "Aplicação funcional sem camada de API/Server Functions definida",
+        severity: "critical",
+        cause: "ApplicationEngine não materializou funções de servidor para lógica de negócio",
+      }));
+    }
+  }
   }
 
   // 3) Páginas / seções / botões / gráficos ----------------------------

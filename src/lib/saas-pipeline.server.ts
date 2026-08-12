@@ -1989,6 +1989,7 @@ Signature: ${qualityManifest.signature}`;
   // SAAS_PRESENTATION_PAGE_QUALITY — auditoria informativa da landing.
   // NÃO bloqueia entrega; apenas anexa relatório para observabilidade.
   try {
+    if (!brainPlan.shouldRun("saas_presentation_audit")) throw new Error("BRAIN_SKIPPED");
     const bp2 = (spec as { blueprint?: { pages?: Array<{ slug?: string; sections?: unknown[] }> } }).blueprint;
     const landing = bp2?.pages?.find((p) => (p.slug ?? "") === "" || p.slug === "home");
     const sections = (landing?.sections ?? []) as Array<{ kind: string; title?: string; props?: Record<string, unknown> }>;

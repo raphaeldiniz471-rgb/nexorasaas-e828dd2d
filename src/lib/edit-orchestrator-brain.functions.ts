@@ -28,6 +28,11 @@ const actionSchema = z.object({
         "reorder_component",
         "update_page",
         "update_design",
+        "update_text",
+        "update_style",
+        "update_image",
+        "update_link",
+        "move_section",
       ]),
       pageId: z.string().nullable(),
       componentId: z.string().nullable(),
@@ -38,10 +43,13 @@ const actionSchema = z.object({
       pageFields: z.unknown().nullable(),
       design: z.unknown().nullable(),
       reason: z.string(),
+      property: z.string().nullable().optional(),
+      value: z.unknown().nullable().optional(),
     }),
   ),
   summary: z.string(),
   intent: z.string(),
+  confidence: z.number().optional(),
 });
 
 type PlanAction = z.infer<typeof actionSchema>["actions"][number];

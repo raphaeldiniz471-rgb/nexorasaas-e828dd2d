@@ -238,7 +238,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   const hasLogin = slugs.some((sl) => /login|entrar/.test(sl));
   const hasSignup = slugs.some((sl) => /signup|cadastr|register|criar[-_ ]?conta/.test(sl));
   const hasRecovery = slugs.some((sl) => /recover|senha|forgot|reset/.test(sl));
-  if (!hasLogin || !hasSignup) {
+  if ((!hasLogin || !hasSignup) && !specObj.applicationUi) {
     push({ code: ENTERPRISE_CODES.AUTH_SESSION_MISSING, category: "auth",
       severity: "critical", message: "Login/Signup ausentes.", autofix: true });
   }

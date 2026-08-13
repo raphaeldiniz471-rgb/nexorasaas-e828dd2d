@@ -54,10 +54,14 @@ export function detectLinkIntent(prompt: string, projectIntent: string): LinkInt
     const labelMatch = p.match(/botão\s+["']?([^"']+)["']?\s+(?:com|apontando|link)/i);
     if (labelMatch) {
       label = labelMatch[1].trim();
-      // Limpeza de stop words comuns que o regex pode pegar
-      label = label.replace(/\s+(o|com|para|link|do|da|com\s+o)$/i, "").trim();
-      // Capitalização
-      label = label.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
+      // Limpeza agressiva de stop words
+      label = label.replace(/\s+(o|com|para|link|do|da|com\s+o|para\s+o|do\s+o)$/i, "").trim();
+      // Capitalização inteligente
+      label = label.split(' ').map(word => {
+        if (["e", "o", "a", "do", "da", "de", "com"].includes(word.toLowerCase())) return word.toLowerCase();
+        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+      }).join(' ');
+      if (label.length > 0) label = label.charAt(0).toUpperCase() + label.slice(1);
     }
 
     return {

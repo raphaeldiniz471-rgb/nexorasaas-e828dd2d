@@ -578,6 +578,17 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
     };
   }
 
+  // 5.1) Adicionar Página
+  if (/(adicione|crie|monte|fa[çc]a).*(p[aá]gina|tela)/.test(p)) {
+    const pageName = quoted[0] || "Nova Página";
+    return {
+      intent: "add_page",
+      summary: `Criando nova página: "${pageName}".`,
+      confidence: 0.8,
+      actions: [{ ...noopAction, op: "add_component", type: "page_placeholder", pageFields: { title: pageName }, reason: "página pedida" }]
+    };
+  }
+
   // 6) Alvo identificado, pedido genérico → deixa o LLM decidir; aqui não NOOP silencioso.
   const pg = targetPage ?? snap[0];
   return {

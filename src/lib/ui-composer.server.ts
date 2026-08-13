@@ -696,6 +696,7 @@ export function landingBriefFromMaster(spec: unknown): LandingBrief | null {
   const md = (spec as { masterDocument?: Record<string, unknown> } | null)?.masterDocument as
     | { identity?: Record<string, unknown>; features?: { modules?: string[] }; rules?: { automations?: string[]; ai?: string[] }; integrations?: Array<{ service?: string }>; meta?: { sourcePrompt?: string | null } }
     | undefined;
+  const projectIntent = (spec as any)?.projectIntent || (spec as any)?.intention?.intent || "website";
   if (!md?.identity) return null;
   const id = md.identity as Record<string, string | null>;
   const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");

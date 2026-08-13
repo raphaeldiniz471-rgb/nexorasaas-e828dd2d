@@ -147,7 +147,7 @@ Regras de Ouro:
 
 Soberania: USER INTENT > AI ASSUMPTION. O usuário é o chefe. Se ele pediu verde, coloque verde agora.`;
 
-*/;
+
 
   const userMsg = `PROJETO (snapshot compacto):\n${JSON.stringify(args.snapshot).slice(0, 14000)}\n\nPEDIDO:\n${args.prompt}\n\nRetorne JSON com pelo menos uma action executável.`;
 

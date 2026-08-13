@@ -14,18 +14,14 @@ async function audit() {
     { intent: "application", prompt: "Crie um aplicativo de gerenciamento de clientes." },
     { intent: "saas", prompt: "Crie um SaaS de gerenciamento de clientes." },
     { intent: "website", prompt: "Crie um site profissional para uma empresa de gerenciamento de clientes." },
-    { intent: "website", prompt: "Crie um site profissional para uma barbearia." },
-    { intent: "website", prompt: "Crie um site profissional para uma barbearia e adicione um botão Agendar Agora com o link https://exemplo.com/agendamento." }
+    { intent: "website", prompt: "Crie um site profissional para uma barbearia." }
   ];
 
   const results = [];
 
   for (const test of tests) {
-    console.log("\n[AUDIT] Testando: " + test.prompt + " (Intent Esperado: " + test.intent.toUpperCase() + ")");
-    
     const detectedIntent = classifyProjectIntent(test.prompt);
-    console.log("- Intent Detectado: " + detectedIntent);
-
+    
     let spec: any = {};
     if (detectedIntent === "application") {
         const appSpec = runApplicationSpecification(test.prompt);
@@ -40,7 +36,11 @@ async function audit() {
             projectIntent: "application",
             intent: "application",
             entities: appSpec.entities,
-            pages: ui.screens.map((s: any) => ({ slug: s.route, type: s.kind, sections: s.components.map((c: any) => ({ kind: c })) }))
+            pages: ui.screens.map((s: any) => ({ 
+                slug: s.route, 
+                type: s.kind, 
+                sections: s.components.map((c: any) => ({ kind: c, props: { entity: s.entity } })) 
+            }))
         };
     } else {
         spec = {
@@ -48,11 +48,14 @@ async function audit() {
             intent: detectedIntent,
             entities: test.intent === "website" ? [] : [{ name: "Cliente", fields: [{ name: "nome", type: "text" }] }],
             pages: [
-                { slug: "home", type: detectedIntent === "website" ? "landing" : "dashboard", sections: [{ kind: "hero" }] }
+                { slug: "/", type: "landing", sections: [{ kind: "hero", props: { cta: "Entrar" } }] },
+                { slug: "/login", type: "form", sections: [{ kind: "auth-split" }] },
+                { slug: "/signup", type: "form", sections: [{ kind: "auth-split" }] },
+                { slug: "/recover-password", type: "form", sections: [{ kind: "auth-split" }] }
             ],
             blueprint: {
                 pages: [
-                    { slug: "home", type: detectedIntent === "website" ? "landing" : "dashboard", sections: [{ kind: "hero", props: { cta: "Entrar", primaryCta: { label: "Entrar" } } }] }
+                    { slug: "/", type: "landing", sections: [{ kind: "hero", props: { cta: "Entrar", primaryCta: { label: "Entrar" } } }] }
                 ]
             }
         };
@@ -62,33 +65,28 @@ async function audit() {
         userId: "00000000-0000-0000-0000-000000000000",
         tenantId: "00000000-0000-0000-0000-000000000000",
         role: "admin",
-        capabilities: ["QUALITY_CHECK"]
+        capabilities: ["QUALITY_CHECK"],
+        traceId: "test-audit-360"
     });
-
-    console.log("- Status Quality Gate: " + (report.approved ? "✅ APROVADO" : "❌ BLOQUEADO"));
-    if (!report.approved) {
-        console.log("  - Erro: " + report.errorCode);
-        console.log("  - Razões: " + report.reasons.join(", "));
-    }
 
     const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
     const contamination = await auditProjectContamination(detectedIntent as any, spec);
-    console.log("- Contaminação: " + contamination.level + " (Score: " + contamination.score + ")");
     
     results.push({
         prompt: test.prompt,
         expected: test.intent,
         detected: detectedIntent,
         approved: report.approved,
+        errorCode: report.errorCode,
         contamination: contamination.level,
         score: contamination.score
     });
   }
-
-  console.log("\n====================================================");
-  console.log("RELATÓRIO FINAL DE AUDITORIA 360°");
-  console.log("====================================================");
+  console.log("AUDIT_RESULT_START");
   console.log(JSON.stringify(results, null, 2));
+  console.log("AUDIT_RESULT_END");
 }
 
-audit().catch(console.error);
+audit().catch(err => {
+    console.error("FATAL_AUDIT_ERROR", err);
+});

@@ -293,7 +293,7 @@ async function executeAction(
       );
     }
 
-    if (a.op === "reorder_component") {
+    if (a.op === "move_section") {
       if (!a.componentId || typeof a.orderIndex !== "number")
         return fail("page_components", a.componentId, "INVALID_ACTION", "orderIndex ausente");
       const { data: prev } = await supabase
@@ -308,8 +308,13 @@ async function executeAction(
       const { data: verify } = await supabase.from("page_components").select("order_index").eq("id", a.componentId).maybeSingle();
       if (!verify || verify.order_index !== a.orderIndex)
         return fail("page_components", a.componentId, "MUTATION_REJECTED", "reorder não verificado");
-      console.log(`[mutation-engine] reorder_component id=${a.componentId} order=${a.orderIndex}`);
+      console.log(`[mutation-engine] move_section id=${a.componentId} order=${a.orderIndex}`);
       return { ok: true, entity: "page_components", entityId: a.componentId, before: prev as Json, after: updated as Json, verified: true };
+    }
+
+    if (a.op === "reorder_component") {
+      // Reuso da lógica de move_section
+      return executeAction(supabase, userId, projectId, { ...a, op: "move_section" } as PlanAction);
     }
 
     if (a.op === "update_page") {

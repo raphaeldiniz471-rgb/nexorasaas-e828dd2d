@@ -89,7 +89,7 @@ async function plan<T>(input: NexoraPlanInput<T>): Promise<NexoraPlanResult<T>> 
 
   } catch (e) {
     if (NoObjectGeneratedError.isInstance(e)) {
-      throw new Error("Não consegui interpretar o pedido. Reformule com mais detalhes.");
+      throw new Error("Não consegui interpretar o pedido. Mas eu deveria ter conseguido. Tente ser um pouco mais específico com o nome da seção, ou apenas diga 'mude tudo para verde'.");
     }
     const msg = e instanceof Error ? e.message : String(e);
     if (msg.includes("NEXORA_CORE_EMPTY_DETAILED")) {

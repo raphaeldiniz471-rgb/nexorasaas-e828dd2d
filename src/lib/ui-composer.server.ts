@@ -808,7 +808,7 @@ function landingFromIntent(
     evidence: heroCopy(intent).evidence,
     primaryCta: intent.linkIntent.intentDetected && intent.linkIntent.destination
       ? { label: intent.linkIntent.label || cbp?.landing.cta.primary || cta.primary, href: intent.linkIntent.destination }
-      : (lc(intent.niche || intent.business) === "website" ? undefined : { label: cbp?.landing.cta.primary || cta.primary, href: "/signup" }),
+      : (lc(intent.niche || intent.business) === "website" && !intent.linkIntent.intentDetected ? undefined : { label: cbp?.landing.cta.primary || cta.primary, href: "/signup" }),
     secondaryCta: (lc(intent.niche || intent.business) === "website" && !intent.linkIntent.intentDetected)
       ? undefined
       : { label: cbp?.landing.cta.secondary || cta.secondary, href: "/login" },
@@ -1123,7 +1123,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       ...(brief?.linkIntent.intentDetected && brief.linkIntent.destination ? {
         href: brief.linkIntent.destination,
         primaryCta: { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination }
-      } : (lc(brief?.niche || brief?.business) !== "website" ? {
+      } : (lc(brief?.niche || brief?.business) !== "website" || brief?.linkIntent.intentDetected ? {
         href: "/signup",
         primaryCta: { label: ctaLabel, href: "/signup" }
       } : {})),
@@ -1176,7 +1176,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
         ...(brief?.linkIntent.intentDetected && brief.linkIntent.destination ? {
           href: brief.linkIntent.destination,
           primaryCta: { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination }
-        } : (lc(brief?.niche || brief?.business) !== "website" ? {
+        } : (lc(brief?.niche || brief?.business) !== "website" || brief?.linkIntent.intentDetected ? {
           href: "/signup",
           primaryCta: { label: ctaLabel, href: "/signup" }
         } : {})),

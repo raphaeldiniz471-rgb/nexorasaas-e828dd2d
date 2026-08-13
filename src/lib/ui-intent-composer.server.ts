@@ -290,12 +290,14 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
     items: faqFromIntent(i),
   });
 
-  add({
-    kind: "cta",
-    title: cta.title,
-    why: "conversão para o objetivo declarado do negócio",
-    evidence: [{ field: "identity.goal", value: i.goal || i.name }],
-  });
+  if (i.linkIntent.intentDetected) {
+    add({
+      kind: "cta",
+      title: cta.title,
+      why: "conversão para o objetivo declarado do negócio via intenção explícita de link",
+      evidence: [{ field: "identity.goal", value: i.goal || i.name }],
+    });
+  }
 
   return orderLandingBlocks(i, blocks);
 }

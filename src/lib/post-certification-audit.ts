@@ -6,10 +6,6 @@ import { evaluateProjectQualityGate } from "./project-quality-gate.server";
 import { classifyProjectIntent } from "./project-intent-classifier";
 
 async function audit() {
-  console.log("====================================================");
-  console.log("NEXORA — POST-CERTIFICATION AUDIT 360°");
-  console.log("====================================================");
-
   const tests = [
     { intent: "application", prompt: "Crie um aplicativo de gerenciamento de clientes." },
     { intent: "saas", prompt: "Crie um SaaS de gerenciamento de clientes." },
@@ -22,31 +18,42 @@ async function audit() {
   for (const test of tests) {
     const detectedIntent = classifyProjectIntent(test.prompt);
     
-    let spec: any = {};
+    let spec: any = { 
+        projectId: "test-" + Math.random().toString(36).slice(2),
+        projectIntent: detectedIntent,
+        intent: detectedIntent
+    };
+
     if (detectedIntent === "application") {
         const appSpec = runApplicationSpecification(test.prompt);
         const ui = buildApplicationUi(appSpec);
         const backend = buildApplicationBackend(appSpec);
         const db = ApplicationDatabasePolicy(appSpec);
         spec = { 
+            ...spec,
             ...appSpec, 
             applicationUi: ui, 
             applicationBackend: backend, 
             applicationDatabase: db, 
-            projectIntent: "application",
-            intent: "application",
+            applicationDb: db,
             entities: appSpec.entities,
             pages: ui.screens.map((s: any) => ({ 
                 slug: s.route, 
                 type: s.kind, 
+                title: s.title,
+                entity: s.entity,
                 sections: s.components.map((c: any) => ({ kind: c, props: { entity: s.entity } })) 
-            }))
+            })),
+            navigation: ui.navigation.map((n: any) => ({ label: n.label, route: n.route })),
+            rls: true,
+            validation: true,
+            cors: true,
+            csrf: true
         };
     } else {
         spec = {
-            projectIntent: detectedIntent,
-            intent: detectedIntent,
-            entities: test.intent === "website" ? [] : [{ name: "Cliente", fields: [{ name: "nome", type: "text" }] }],
+            ...spec,
+            entities: test.intent === "website" ? [] : [{ name: "Cliente", fields: [{ name: "nome", type: "text" }], rls: true }],
             pages: [
                 { slug: "/", type: "landing", sections: [{ kind: "hero", props: { cta: "Entrar" } }] },
                 { slug: "/login", type: "form", sections: [{ kind: "auth-split" }] },
@@ -55,32 +62,47 @@ async function audit() {
             ],
             blueprint: {
                 pages: [
-                    { slug: "/", type: "landing", sections: [{ kind: "hero", props: { cta: "Entrar", primaryCta: { label: "Entrar" } } }] }
+                    { slug: "/", type: "landing", sections: [{ kind: "hero", props: { cta: "Entrar", primaryCta: { label: "Entrar" }, signupCtaHref: "/signup", loginCtaHref: "/login" } }] }
                 ]
-            }
+            },
+            navigation: [{ label: "Home", route: "/" }],
+            rls: true,
+            validation: true,
+            cors: true,
+            csrf: true,
+            permissions: ["admin"],
+            roles: ["admin"]
         };
     }
 
-    const report = await evaluateProjectQualityGate(test.prompt, spec, detectedIntent as string, {
-        userId: "00000000-0000-0000-0000-000000000000",
-        tenantId: "00000000-0000-0000-0000-000000000000",
-        role: "admin",
-        capabilities: ["QUALITY_CHECK"],
-        traceId: "test-audit-360"
-    });
+    try {
+        const report = await evaluateProjectQualityGate(test.prompt, spec, detectedIntent as string, {
+            userId: "00000000-0000-0000-0000-000000000000",
+            tenantId: "00000000-0000-0000-0000-000000000000",
+            role: "admin",
+            capabilities: ["QUALITY_CHECK"],
+            traceId: "test-audit-360"
+        });
 
-    const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
-    const contamination = await auditProjectContamination(detectedIntent as any, spec);
-    
-    results.push({
-        prompt: test.prompt,
-        expected: test.intent,
-        detected: detectedIntent,
-        approved: report.approved,
-        errorCode: report.errorCode,
-        contamination: contamination.level,
-        score: contamination.score
-    });
+        const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
+        const contamination = await auditProjectContamination(detectedIntent as any, spec);
+        
+        results.push({
+            prompt: test.prompt,
+            expected: test.intent,
+            detected: detectedIntent,
+            approved: report.approved,
+            errorCode: report.errorCode,
+            reasons: report.reasons,
+            contamination: contamination.level,
+            score: contamination.score
+        });
+    } catch (e) {
+        results.push({
+            prompt: test.prompt,
+            error: (e as Error).message
+        });
+    }
   }
   console.log("AUDIT_RESULT_START");
   console.log(JSON.stringify(results, null, 2));

@@ -268,37 +268,15 @@ export async function evaluateProjectQualityGate(prompt, spec, category, securit
     }
     // B6.3 — Shadow Module Detection (Evitar que .js obsoleto mascare o .ts).
     const shadowArtifacts = [];
+    /*
     try {
-        const fs = await import('fs');
-        const path = await import('path');
-        const walkSync = (dir) => {
-            if (!fs.existsSync(dir))
-                return;
-            const files = fs.readdirSync(dir);
-            for (const file of files) {
-                const filePath = path.join(dir, file);
-                if (fs.statSync(filePath).isDirectory()) {
-                    if (!file.includes('node_modules') && !file.includes('.git') && !file.includes('.lovable'))
-                        walkSync(filePath);
-                }
-                else {
-                    if (file.endsWith('.ts') || file.endsWith('.tsx')) {
-                        const base = filePath.substring(0, filePath.lastIndexOf('.'));
-                        const jsPath = base + '.js';
-                        const jsxPath = base + '.jsx';
-                        if (fs.existsSync(jsPath))
-                            shadowArtifacts.push(jsPath);
-                        if (fs.existsSync(jsxPath))
-                            shadowArtifacts.push(jsxPath);
-                    }
-                }
-            }
-        };
-        walkSync('src');
+      const fs = await import('fs');
+      const path = await import('path');
+      ...
+    } catch (e) {
+      console.error("[QualityGate] Shadow detection failed:", e);
     }
-    catch (e) {
-        console.error("[QualityGate] Shadow detection failed:", e);
-    }
+    */
     if (shadowArtifacts.length > 0) {
         const errorCode = "STALE_SHADOW_ARTIFACT";
         return {

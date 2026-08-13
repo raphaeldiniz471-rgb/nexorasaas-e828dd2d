@@ -61,6 +61,7 @@ export function generateClarification(
   if (missing.length === 0) return null;
 
   const firstMissing = missing[0];
+  const p = prompt.toLowerCase();
   
   if (firstMissing === "target") {
     // Opções baseadas no snapshot real
@@ -91,10 +92,10 @@ export function generateClarification(
       intent,
       question: "Onde exatamente você deseja aplicar essa alteração?",
       missingParameters: missing,
-      options: options.slice(0, 6), // Limita para não poluir o chat
+      options: options.slice(0, 8), // Limita para não poluir o chat
       allowCustomInput: true,
       projectContext: {
-        pageId: page?.id,
+        pageId: snapshot[0]?.id,
         availableTargets: options.map(o => o.label)
       }
     };

@@ -8,6 +8,7 @@
  * EVOLUÇÃO AUTONOMOUS CONVERSATIONAL: incorpora memória de projeto e contexto
  * conversacional contínuo para refinamento superior.
  */
+import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
 
 export type UiEvidence = { field: string; value: string };
 

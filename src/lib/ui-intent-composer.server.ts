@@ -38,6 +38,7 @@ export type ProjectIntent = {
   typography: string;
   entities: string[];
   kpis: string[];
+  linkIntent: LinkIntent;
 };
 
 export type UiBlock = {

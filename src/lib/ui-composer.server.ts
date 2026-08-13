@@ -798,8 +798,12 @@ function landingFromIntent(
     subtitle: bpHero?.subheadline || heroCopy(intent).sub,
     why: "promessa central = objetivo declarado na entrevista",
     evidence: heroCopy(intent).evidence,
-    primaryCta: { label: cbp?.landing.cta.primary || cta.primary, href: "/signup" },
-    secondaryCta: { label: cbp?.landing.cta.secondary || cta.secondary, href: "/login" },
+    primaryCta: intent.linkIntent.intentDetected && intent.linkIntent.destination
+      ? { label: intent.linkIntent.label || cbp?.landing.cta.primary || cta.primary, href: intent.linkIntent.destination }
+      : (lc(intent.niche || intent.business) === "website" ? undefined : { label: cbp?.landing.cta.primary || cta.primary, href: "/signup" }),
+    secondaryCta: (lc(intent.niche || intent.business) === "website" && !intent.linkIntent.intentDetected)
+      ? undefined
+      : { label: cbp?.landing.cta.secondary || cta.secondary, href: "/login" },
     ...(images.hero ? { image: images.hero } : {}),
   };
 

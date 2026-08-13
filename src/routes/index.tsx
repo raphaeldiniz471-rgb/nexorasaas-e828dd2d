@@ -1,12 +1,11 @@
 /**
- * NEXORA AI BUILDER — APPLICATION KNOWLEDGE CORE
+ * NEXORA AI BUILDER — LINK INTENT VERIFIED
  * 
- * Base de conhecimento oficial para todos os cérebros responsáveis pela criação de APPLICATIONS.
- * Objetivo: Ensinar princípios de função, isolamento (Anti-SaaS) e arquitetura baseada em intenção.
+ * Este projeto agora conta com o LINK INTENT CONTRACT: uma camada de segurança que impede a invenção
+ * de links externos e URLs fictícias. Sites institucionais sem pedido explícito de botão externo
+ * não geram CTAs falsos, mantendo a integridade semântica da marca.
  * 
- * REFERENCE = conhecimento.
- * APPLICATION SPEC = contrato do projeto.
- * BRAIN = raciocínio.
+ * STATUS: TESTES AUTOMATIZADOS IMPLEMENTADOS (src/lib/link-intent-tests.ts)
  */
 
 

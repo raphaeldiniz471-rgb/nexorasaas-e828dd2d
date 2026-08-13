@@ -672,7 +672,7 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
       plan = { actions: heur.actions, summary: heur.summary, intent: heur.intent, clarification: null };
     } else {
       try {
-        plan = await planActions({ prompt: data.prompt, snapshot, userId, projectId: data.projectId });
+        plan = await planActions({ prompt: effectivePrompt, snapshot, userId, projectId: data.projectId });
       } catch (e) {
         console.warn(`[edit-orchestrator] LLM falhou: ${(e as Error).message}`);
         plan = { actions: [], summary: "", intent: "", clarification: null };
@@ -680,7 +680,7 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
     }
 
     // Se o LLM pedir clarificação
-    if (plan.clarification) {
+    if (plan.clarification && !choice) {
       return {
         status: "clarification_needed" as const,
         clarification: plan.clarification,

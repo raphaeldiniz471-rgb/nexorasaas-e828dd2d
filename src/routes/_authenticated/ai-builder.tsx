@@ -680,6 +680,14 @@ export function BuilderPage() {
       return;
     }
 
+    // Projetos legados têm HTML versionado, mas não possuem SystemSpec/páginas
+    // estruturais. Neles, preserve e edite o HTML atual pelo fluxo compatível.
+    if (activeId && !projectAlreadyHasSystem && versionsCount > 0) {
+      const category = (detail.data?.project as { category?: string | null } | undefined)?.category ?? "website";
+      await runSend(t, category);
+      return;
+    }
+
     // Projeto já existe com spec → Edit Orchestrator Brain (muta page_components/builder_pages).
     if (activeId) {
       setSending(true);

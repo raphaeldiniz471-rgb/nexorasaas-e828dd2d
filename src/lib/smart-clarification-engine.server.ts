@@ -31,9 +31,7 @@ export function detectAmbiguity(prompt: string, intent: string): string[] {
 
   if (intent === "change_color" || p.includes("cor")) {
     const hasColor = /#[0-9a-f]{3,6}|azul|verde|vermelho|preto|branco|cinza|amarelo|roxo|rosa|laranja|ciano|turquesa/i.test(p);
-    const hasTarget = /botão|fundo|texto|cabeçalho|header|footer|hero|seção|título/i.test(p);
     if (!hasColor) missing.push("color");
-    if (!hasTarget) missing.push("target");
   }
 
   if (intent === "update_text" || (p.includes("texto") && !p.includes("cor"))) {

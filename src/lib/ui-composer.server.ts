@@ -1053,8 +1053,14 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     if (heroImage) heroProps.image = heroImage;
     if (L?.pain) heroProps.pain = L.pain;
     if (L?.transformation) heroProps.transformation = L.transformation;
-    heroProps.primaryCta = { label: ctaLabel, href: "/signup" };
-    heroProps.secondaryCta = { label: secondaryLabel, href: "/login" };
+    if (brief?.linkIntent.intentDetected && brief.linkIntent.destination) {
+      heroProps.primaryCta = { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination };
+    } else if (lc(brief?.niche || brief?.business) !== "website") {
+      heroProps.primaryCta = { label: ctaLabel, href: "/signup" };
+    }
+    if (lc(brief?.niche || brief?.business) !== "website" || brief?.linkIntent.intentDetected) {
+      heroProps.secondaryCta = { label: secondaryLabel, href: "/login" };
+    }
 
     // Títulos comerciais rotativos — mesmo nicho, apresentação sempre distinta.
     const benefitsTitle = pick(

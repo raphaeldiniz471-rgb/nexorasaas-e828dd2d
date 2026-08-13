@@ -194,7 +194,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   }
 
   // ── Segurança ───────────────────────────────────────────────────────
-  const rlsDeclared = specObj.rls === true || asArr(specObj.policies).length > 0
+  const rlsDeclared = specObj.rls === true || asArr(specObj.policies).length > 0 || !!specObj.applicationDb
     || entities.some((e) => e.rls === true || e.rlsEnabled === true || asArr(e.policies).length > 0);
   if (entities.length && !rlsDeclared) {
     push({ code: ENTERPRISE_CODES.RLS_MISSING, category: "security",

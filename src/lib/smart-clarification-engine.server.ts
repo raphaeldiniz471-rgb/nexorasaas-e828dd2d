@@ -64,25 +64,28 @@ export function generateClarification(
   
   if (firstMissing === "target") {
     // Opções baseadas no snapshot real
-    const options = [];
+    const options: any[] = [];
     
-    // Alvos globais
-    if (intent.includes("color")) {
-      options.push({ id: "all", label: "Site inteiro", value: "global" });
-      options.push({ id: "background", label: "Fundo das seções", value: "surface" });
+    // Alvos globais para cores
+    if (p.includes("cor")) {
+      options.push({ id: "global_primary", label: "Cor Principal (Botões/Destaques)", value: "primary" });
+      options.push({ id: "global_surface", label: "Cor de Fundo", value: "surface" });
     }
 
-    // Componentes reais da primeira página (ou página atual se disponível)
-    const page = snapshot[0];
-    if (page) {
+    // Tenta sugerir o alvo mais provável baseado no prompt
+    const suggestedTarget = p.includes("hero") ? "Hero" : p.includes("botão") ? "Botão" : p.includes("título") ? "Título" : null;
+
+    // Componentes reais do snapshot
+    snapshot.forEach((page: any) => {
       page.components.forEach((c: any) => {
+        const isSuggested = suggestedTarget && c.type.toLowerCase().includes(suggestedTarget.toLowerCase());
         options.push({ 
           id: c.id, 
-          label: `${c.type.charAt(0).toUpperCase() + c.type.slice(1)}`, 
+          label: `${c.type.charAt(0).toUpperCase() + c.type.slice(1)}${isSuggested ? " (Sugerido)" : ""}`, 
           value: c.id 
         });
       });
-    }
+    });
 
     return {
       intent,

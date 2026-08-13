@@ -53,7 +53,7 @@ async function audit() {
     } else {
         spec = {
             ...spec,
-            entities: test.intent === "website" ? [] : [{ name: "Cliente", fields: [{ name: "nome", type: "text" }], rls: true }],
+            entities: test.intent === "website" ? [] : [{ name: "Cliente", fields: [{ name: "nome", type: "text", required: true, validate: true }], rls: true, rlsEnabled: true }],
             pages: [
                 { slug: "/", type: "landing", sections: [{ kind: "hero", props: { cta: "Entrar" } }] },
                 { slug: "/login", type: "form", sections: [{ kind: "auth-split" }] },

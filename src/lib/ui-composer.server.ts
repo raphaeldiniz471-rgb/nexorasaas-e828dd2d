@@ -687,6 +687,9 @@ export type LandingBrief = {
   name: string; slogan: string; goal: string; problem: string;
   audience: string; description: string; modules: string[];
   automations: string[]; ai: string[]; integrations: string[];
+  linkIntent: LinkIntent;
+  niche?: string;
+  business?: string;
 };
 
 export function landingBriefFromMaster(spec: unknown): LandingBrief | null {

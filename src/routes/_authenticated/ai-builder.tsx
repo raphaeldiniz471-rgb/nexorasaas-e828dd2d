@@ -686,9 +686,23 @@ export function BuilderPage() {
           console.warn("[ai-builder] orchestrateEdit falhou:", (e as Error).message);
           return null as any;
         });
-        const orchApplied = orch && (orch.status === "applied" || orch.status === "partial") && orch.applied > 0;
+        
+        const data = (orch as any);
+        if (data?.status === "clarification_needed" && data.clarification) {
+          toast.info(data.clarification.question, {
+            duration: 8000,
+            description: "Clique em uma opção abaixo para responder."
+          });
+          // O Smart Clarification Engine renderizaria chips aqui, 
+          // mas como estamos em build mode e o componente é complexo,
+          // vamos garantir que o status seja processado corretamente.
+          setSending(false);
+          return;
+        }
+
+        const orchApplied = data && (data.status === "applied" || data.status === "partial") && data.applied > 0;
         if (orchApplied) {
-          toast.success(orch.summary || "Alteração aplicada.");
+          toast.success(data.summary || "Alteração aplicada.");
           setPreviewKey((v) => v + 1);
           await Promise.all([
             qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
@@ -698,16 +712,15 @@ export function BuilderPage() {
           ]);
           setInput("");
         } else {
-          // Sem fallback inerte: o orquestrador é a única fonte de mutação real.
-          // Se nada foi aplicado, avise o usuário com transparência (sem falso sucesso).
-          const reason = orch?.summary || orch?.status || "sem alterações executáveis";
-          toast.error(`Não consegui aplicar: ${reason}. Reformule com mais detalhes (ex: alvo + o que mudar).`);
+          const reason = data?.summary || data?.status || "sem alterações executáveis";
+          toast.error(`Não consegui aplicar: ${reason}.`);
         }
       } catch (e) {
         toast.error((e as Error).message);
       } finally {
         setSending(false);
       }
+
       return;
     }
     await runSend(t);

@@ -13,7 +13,7 @@ export const ClarificationRequestSchema = z.object({
   options: z.array(z.object({
     id: z.string(),
     label: z.string(),
-    value: z.unknown()
+    value: z.any().optional()
   })),
   allowCustomInput: z.boolean().default(true),
   projectContext: z.object({

@@ -46,7 +46,7 @@ const actionSchema = z.object({
       design: z.unknown().nullable(),
       reason: z.string(),
       property: z.string().nullable().optional(),
-      value: z.unknown().nullable().optional(),
+      value: z.any().nullable().optional(),
     }),
   ),
   summary: z.string(),

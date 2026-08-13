@@ -808,10 +808,8 @@ function landingFromIntent(
     evidence: heroCopy(intent).evidence,
     primaryCta: intent.linkIntent.intentDetected && intent.linkIntent.destination
       ? { label: intent.linkIntent.label || cbp?.landing.cta.primary || cta.primary, href: intent.linkIntent.destination }
-      : (lc(intent.niche || intent.business) === "website" && !intent.linkIntent.intentDetected ? undefined : { label: cbp?.landing.cta.primary || cta.primary, href: "/signup" }),
-    secondaryCta: (lc(intent.niche || intent.business) === "website" && !intent.linkIntent.intentDetected)
-      ? undefined
-      : { label: cbp?.landing.cta.secondary || cta.secondary, href: "/login" },
+      : undefined,
+    secondaryCta: undefined,
     ...(images.hero ? { image: images.hero } : {}),
   };
 
@@ -888,7 +886,7 @@ function landingFromIntent(
         p.href = "/signup";
         p.primaryCta = { label: cta.primary, href: "/signup" };
       }
-      if (lc(intent.niche || intent.business) !== "website" || intent.linkIntent.intentDetected) {
+      if (intent.linkIntent.intentDetected) {
         p.secondaryCta = { label: cta.secondary, href: "/login" };
       }
       if (images.benefits) p.image = images.benefits;
@@ -1063,10 +1061,8 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     if (L?.transformation) heroProps.transformation = L.transformation;
     if (brief?.linkIntent.intentDetected && brief.linkIntent.destination) {
       heroProps.primaryCta = { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination };
-    } else if (lc(brief?.niche || brief?.business) !== "website") {
-      heroProps.primaryCta = { label: ctaLabel, href: "/signup" };
     }
-    if (lc(brief?.niche || brief?.business) !== "website" || brief?.linkIntent.intentDetected) {
+    if (brief?.linkIntent.intentDetected) {
       heroProps.secondaryCta = { label: secondaryLabel, href: "/login" };
     }
 
@@ -1123,11 +1119,8 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       ...(brief?.linkIntent.intentDetected && brief.linkIntent.destination ? {
         href: brief.linkIntent.destination,
         primaryCta: { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination }
-      } : (lc(brief?.niche || brief?.business) !== "website" || brief?.linkIntent.intentDetected ? {
-        href: "/signup",
-        primaryCta: { label: ctaLabel, href: "/signup" }
-      } : {})),
-      secondaryCta: (lc(brief?.niche || brief?.business) === "website" && !brief?.linkIntent.intentDetected) ? undefined : { label: secondaryLabel, href: "/login" },
+      } : {}),
+      secondaryCta: (brief?.linkIntent.intentDetected) ? { label: secondaryLabel, href: "/login" } : undefined,
       ...(finalImage ? { image: finalImage } : {}) 
     } } as Section;
 
@@ -1176,11 +1169,8 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
         ...(brief?.linkIntent.intentDetected && brief.linkIntent.destination ? {
           href: brief.linkIntent.destination,
           primaryCta: { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination }
-        } : (lc(brief?.niche || brief?.business) !== "website" || brief?.linkIntent.intentDetected ? {
-          href: "/signup",
-          primaryCta: { label: ctaLabel, href: "/signup" }
-        } : {})),
-        secondaryCta: (lc(brief?.niche || brief?.business) === "website" && !brief?.linkIntent.intentDetected) ? undefined : { label: secondaryLabel, href: "/login" }
+        } : {}),
+        secondaryCta: (brief?.linkIntent.intentDetected) ? { label: secondaryLabel, href: "/login" } : undefined
       } } as Section,
       stats: { kind: "stats", title: metricsTitle, props: { zone: "transformation" } } as Section,
       media: { kind: "media", title: timelineTitle, props: { zone: "solution" } } as Section,

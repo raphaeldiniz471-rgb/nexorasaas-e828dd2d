@@ -778,9 +778,15 @@ function landingFromIntent(
     ? cbpBlocks
     : landingPlan(intent);
 
-  // NEXORA P0.4: Garantia de Ritmo de Composição (Ritmo Narrativo)
-  // Se a landing tiver poucas seções ou faltar padrões SaaS, o Auditor Premium Landing bloqueia.
-  const requiredKinds = ["benefits", "features", "how-it-works", "pricing", "cta"];
+  // NEXORA — RITMO NARRATIVO DINÂMICO
+  // Se for um WEBSITE puro com prompt curto, mantemos o minimalismo (apenas hero + seções cruciais).
+  // Se houver intenção de SaaS ou substância no briefing, garantimos o ritmo completo.
+  const isMinimalWebsite = intent.niche?.toLowerCase().includes("website") || (!intent.modules.length && !intent.problem);
+  
+  const requiredKinds = isMinimalWebsite 
+    ? ["features", "cta"] // Sites ultra-objetivos
+    : ["benefits", "features", "how-it-works", "pricing", "cta"]; // SaaS/Landing completa
+    
   for (const k of requiredKinds) {
     if (!plan.some(b => b.kind === k)) {
       const b = landingPlan(intent).find(x => x.kind === k);
@@ -919,7 +925,7 @@ function landingFromIntent(
   // Contrato MARKETING (R24): se o briefing não gerou evidência para um papel
   // obrigatório, ele é criado com justificativa de contrato — nunca com copy
   // genérica de pool.
-  if (slug !== "planos" && slug !== "pricing") {
+  if (slug !== "planos" && slug !== "pricing" && !isMinimalWebsite) {
     const present = new Set(body.map((s) => (s as { kind: string }).kind));
     const REQUIRED: Array<[string, string]> = [
       ["benefits", intent.audience ? `Ganhos para ${intent.audience.toLowerCase()}` : `Ganhos com ${intent.name || "a plataforma"}`],
@@ -929,7 +935,7 @@ function landingFromIntent(
     ];
     for (const [kind, title] of REQUIRED) {
       if (present.has(kind)) continue;
-      const s = toSection({ kind, title, why: "papel obrigatório da camada MARKETING (contrato SaaS 3-Layers)", evidence: [{ field: "identity.name", value: intent.name || intent.niche }] }, zoneOf(kind));
+      const s = toSection({ kind, title, why: "papel obrigatório da camada MARKETING (SaaS 3-Layers)", evidence: [{ field: "identity.name", value: intent.name || intent.niche }] }, zoneOf(kind));
       if (kind === "testimonials") {
         (s as unknown as { props: Record<string, unknown> }).props.testimonials =
           generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);

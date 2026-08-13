@@ -52,7 +52,13 @@ export function detectLinkIntent(prompt: string, projectIntent: string): LinkInt
     
     // Tenta extrair label entre aspas ou antes da URL
     const labelMatch = p.match(/botão\s+["']?([^"']+)["']?\s+(?:com|apontando|link)/i);
-    if (labelMatch) label = labelMatch[1].trim();
+    if (labelMatch) {
+      label = labelMatch[1].trim();
+      // Limpeza de stop words comuns que o regex pode pegar
+      label = label.replace(/\s+(o|com|para|link|do|da)$/i, "").trim();
+      // Capitalização
+      label = label.charAt(0).toUpperCase() + label.slice(1);
+    }
 
     return {
       intentDetected: true,

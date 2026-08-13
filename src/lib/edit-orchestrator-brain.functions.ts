@@ -360,31 +360,41 @@ async function executeAction(
         .eq("project_id", projectId).eq("user_id", userId)
         .order("version", { ascending: false }).limit(1).maybeSingle();
       if (!spec) return fail("system_specs", null, "PAGE_NOT_FOUND", "spec ativa não encontrada");
+      
       const before = (spec.manifest ?? {}) as any;
       const currentDesign = before?.blueprint?.design ?? {};
-      const mergedDesign = mergeJson(currentDesign, a.design);
+      
+      // Patch de design inteligente
+      const designPatch = a.design as any;
+      const mergedDesign = mergeJson(currentDesign, designPatch);
+      
       // Marca as chaves personalizadas para que revalidateProjectDesign NÃO sobrescreva.
       const prevCustomized = (currentDesign as any)?._customized ?? {};
       const newCustomized: Record<string, boolean> = { ...prevCustomized };
-      for (const k of Object.keys(a.design as Record<string, unknown>)) {
+      for (const k of Object.keys(designPatch)) {
         if (k === "_customized" || k === "userLocked" || k === "tokens") continue;
         newCustomized[k] = true;
       }
       const nextDesign = { ...mergedDesign, _customized: newCustomized, userLocked: true };
+      
       if (deepEqual(currentDesign, nextDesign))
         return fail("system_specs", spec.id, "NO_CHANGE_DETECTED", "design idêntico");
+      
       const nextManifest = mergeJson(before, { blueprint: { design: nextDesign } });
       const { data: created, error } = await supabase.from("system_specs").insert({
         project_id: projectId, user_id: userId,
         system_type: spec.system_type ?? "saas",
         manifest: nextManifest, version: (spec.version ?? 0) + 1,
-        intention: { source: "edit_orchestrator", action: "update_design" } as any,
+        intention: { source: "edit_orchestrator", action: "update_design", reason: a.reason } as any,
       }).select("id,version").single();
+      
       if (error) return fail("system_specs", spec.id, mapErr(error), error.message);
+      
       // Spec regravada: invalida o Business Runtime cacheado do projeto.
       const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
       await invalidateBusinessRuntimeCache(projectId, projectId);
-      console.log(`[mutation-engine] update_design v${created.version} keys=${Object.keys(a.design as any).join(",")}`);
+      
+      console.log(`[mutation-engine] update_design v${created.version} verified=true`);
       return { ok: true, entity: "system_specs", entityId: created.id,
         before: { design: currentDesign } as Json, after: { design: nextDesign } as Json, verified: true };
     }

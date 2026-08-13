@@ -4,7 +4,7 @@
  * Regra global: Só deve ter um botão se o cliente pedir explicitamente no prompt.
  * Verbos de ação obrigatórios (adicione, coloque, crie) e supressão de fallbacks SaaS.
  * 
- * STATUS: LINK INTENT CONTRACT EXPLICIT_ONLY VERIFIED
+ * STATUS: LINK INTENT CONTRACT EXPLICIT_ONLY VERIFIED | AI BUILDER HARDENED
  */
 
 

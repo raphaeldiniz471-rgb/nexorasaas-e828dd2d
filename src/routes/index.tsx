@@ -1,10 +1,10 @@
 /**
- * NEXORA AI BUILDER — LINK INTENT CONTRACT: EXPLICIT_ONLY
+ * NEXORA AI BUILDER — LANDING_RHYTHM_NORMALIZED
  * 
- * Regra global: Só deve ter um botão se o cliente pedir explicitamente no prompt.
- * Verbos de ação obrigatórios (adicione, coloque, crie) e supressão de fallbacks SaaS.
+ * Regra global: Respeita o minimalismo em sites simples (hero + seções cruciais) 
+ * e garante o ritmo narrativo completo (3-Layers) em projetos com substância SaaS.
  * 
- * STATUS: LINK INTENT CONTRACT EXPLICIT_ONLY VERIFIED | AI BUILDER HARDENED
+ * STATUS: LANDING_RHYTHM_NORMALIZED | AI BUILDER HARDENED
  */
 
 

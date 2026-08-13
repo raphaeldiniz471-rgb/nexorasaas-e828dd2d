@@ -720,7 +720,9 @@ export function BuilderPage() {
           ]);
           setInput("");
         } else {
-          const reason = data?.summary || data?.status || "sem alterações executáveis";
+          const detailMsg = (data?.results ?? []).find((r: any) => !r.ok)?.errorDetail;
+          const reason = detailMsg || data?.summary || data?.status || "sem alterações executáveis";
+
           toast.error(`Não consegui aplicar: ${reason}.`);
         }
       } catch (e) {

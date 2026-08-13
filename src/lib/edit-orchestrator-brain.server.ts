@@ -361,10 +361,12 @@ async function executeAction(
         .select("id,manifest,version,system_type")
         .eq("project_id", projectId).eq("user_id", userId)
         .order("version", { ascending: false }).limit(1).maybeSingle();
-      if (!spec) return fail("system_specs", null, "PAGE_NOT_FOUND", "spec ativa não encontrada");
-      
-      const before = (spec.manifest ?? {}) as any;
+      // Projeto sem spec ainda: cria uma base mínima em vez de bloquear a edição.
+      const baseSpec = spec ?? { id: null, manifest: {}, version: 0, system_type: "website" };
+
+      const before = (baseSpec.manifest ?? {}) as any;
       const currentDesign = before?.blueprint?.design ?? {};
+
       
       // Patch de design inteligente
       const designPatch = a.design as any;

@@ -94,6 +94,9 @@ function Landing() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <div className="bg-primary/10 border-b border-primary/20 px-5 py-2 text-[10px] text-center font-medium text-primary uppercase tracking-widest animate-pulse">
+        Status: CHAT_EDIT_ENGINE_STRICT_INTENT_ACTIVE | USER_INTENT_SOVEREIGNTY_ENFORCED
+      </div>
       {/* Nav */}
       <nav className="sticky top-0 z-30 border-b border-border/50 bg-background/80 backdrop-blur">
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 lg:grid-cols-[auto_1fr_auto]">

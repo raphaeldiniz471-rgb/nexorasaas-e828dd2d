@@ -11,7 +11,7 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
       prompt: z.string().trim().min(1).max(4000),
       currentPageId: z.string().uuid().optional().nullable(),
       selectedComponentId: z.string().uuid().optional().nullable(),
-      context: z.record(z.unknown()).optional(),
+      context: z.record(z.string(), z.unknown()).optional(),
     }).parse(d),
   )
   .handler(orchestrateEditHandler);

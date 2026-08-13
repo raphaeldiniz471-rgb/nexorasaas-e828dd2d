@@ -712,6 +712,9 @@ export function landingBriefFromMaster(spec: unknown): LandingBrief | null {
     automations: (md.rules?.automations ?? []).filter(Boolean),
     ai: (md.rules?.ai ?? []).filter(Boolean),
     integrations: (md.integrations ?? []).map((i) => str(i.service)).filter(Boolean),
+    linkIntent: detectLinkIntent(str(md.meta?.sourcePrompt), projectIntent),
+    niche: str(id.niche || id.type),
+    business: str(id.business),
   };
   // Sem substância suficiente, mantém o caminho legado (pack do nicho).
   const substance = [brief.goal, brief.problem, brief.description].filter(Boolean).length + (brief.modules.length ? 1 : 0);

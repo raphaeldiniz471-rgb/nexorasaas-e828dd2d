@@ -28,6 +28,11 @@ const actionSchema = z.object({
         "reorder_component",
         "update_page",
         "update_design",
+        "update_text",
+        "update_style",
+        "update_image",
+        "update_link",
+        "move_section",
       ]),
       pageId: z.string().nullable(),
       componentId: z.string().nullable(),
@@ -38,10 +43,13 @@ const actionSchema = z.object({
       pageFields: z.unknown().nullable(),
       design: z.unknown().nullable(),
       reason: z.string(),
+      property: z.string().nullable().optional(),
+      value: z.unknown().nullable().optional(),
     }),
   ),
   summary: z.string(),
   intent: z.string(),
+  confidence: z.number().optional(),
 });
 
 type PlanAction = z.infer<typeof actionSchema>["actions"][number];
@@ -121,12 +129,16 @@ Regras de execução:
   * update_design com paleta refinada, tipografia e/ou darkMode.
   * update_component em hero/CTA principal com copy mais forte.
 - op:
-  - update_component → componentId + apenas os campos content/styles a alterar (merge parcial JSONB).
+  - update_text      → componentId + property ("title", "subtitle", "primaryCta", etc.) + value (string).
+  - update_style     → componentId + property ("backgroundColor", "color", "borderRadius", etc.) + value.
+  - update_image     → componentId + value (URL da imagem).
+  - update_link      → componentId + value (URL ou objeto {url, label}).
+  - move_section     → componentId + orderIndex.
+  - update_component → componentId + content/styles (merge parcial JSONB).
   - add_component    → pageId + type + content + orderIndex.
   - remove_component → componentId.
-  - reorder_component→ componentId + orderIndex.
-  - update_page      → pageId + pageFields ({title?, slug?, status?, meta?}).
-  - update_design    → design (merge em manifest.blueprint.design: primary,accent,surface,text,radius,darkMode,typography).
+  - update_page      → pageId + pageFields ({title?, slug?, status?}).
+  - update_design    → design (merge em manifest.blueprint.design: primary, accent, surface, text, radius, darkMode, typography).
 - Preserve arquitetura Marketing → Auth → Product. Nunca remova landing/auth/dashboard.
 - Faça o MENOR conjunto de ações possível para atender exatamente o pedido.
 - Se o alvo for ambíguo mas o pedido for claro (ex: "troque o botão para 'Entrar'"), escolha o componente mais provável (nav/header/hero/cta) e execute.
@@ -210,9 +222,9 @@ async function executeAction(
   };
 
   try {
-    if (a.op === "update_component") {
+    if (a.op === "update_component" || a.op === "update_text" || a.op === "update_style" || a.op === "update_image" || a.op === "update_link") {
       if (!a.componentId) return fail("page_components", null, "INVALID_ACTION", "componentId ausente");
-      // PRE: capturar estado atual
+      
       const { data: prev, error: prevErr } = await supabase
         .from("page_components")
         .select("id,content,styles,order_index,type,page_id,updated_at")
@@ -220,35 +232,52 @@ async function executeAction(
       if (prevErr) return fail("page_components", a.componentId, mapErr(prevErr), prevErr.message);
       if (!prev) return fail("page_components", a.componentId, "COMPONENT_NOT_FOUND");
 
-      const nextContent = a.content == null ? prev.content : mergeJson(prev.content, a.content);
-      const nextStyles = a.styles == null ? prev.styles : mergeJson(prev.styles, a.styles);
+      let nextContent = prev.content;
+      let nextStyles = prev.styles;
+
+      if (a.op === "update_text") {
+        const key = a.property || "title";
+        nextContent = mergeJson(prev.content, { [key]: a.value });
+      } else if (a.op === "update_style") {
+        const key = a.property;
+        if (!key) return fail("page_components", a.componentId, "INVALID_ACTION", "property ausente para update_style");
+        nextStyles = mergeJson(prev.styles, { [key]: a.value });
+      } else if (a.op === "update_image") {
+        nextContent = mergeJson(prev.content, { image: a.value || a.content });
+      } else if (a.op === "update_link") {
+        const linkData = typeof a.value === 'string' ? { url: a.value } : a.value;
+        nextContent = mergeJson(prev.content, { link: linkData });
+      } else {
+        nextContent = a.content == null ? prev.content : mergeJson(prev.content, a.content);
+        nextStyles = a.styles == null ? prev.styles : mergeJson(prev.styles, a.styles);
+      }
+
       const patch: any = { content: nextContent, styles: nextStyles };
       if (typeof a.orderIndex === "number") patch.order_index = a.orderIndex;
 
-      // Nada mudou?
       if (deepEqual(nextContent, prev.content) && deepEqual(nextStyles, prev.styles)
           && (typeof a.orderIndex !== "number" || a.orderIndex === prev.order_index)) {
         return fail("page_components", a.componentId, "NO_CHANGE_DETECTED", "patch idêntico ao estado atual");
       }
 
-      // MUTATE
       const { data: updated, error } = await supabase
         .from("page_components").update(patch)
         .eq("id", a.componentId).eq("user_id", userId)
         .select("id,content,styles,order_index,type,page_id,updated_at").single();
       if (error) return fail("page_components", a.componentId, mapErr(error), error.message);
 
-      // POST: reler e verificar
       const { data: verify } = await supabase
         .from("page_components").select("id,content,styles,order_index,updated_at")
         .eq("id", a.componentId).eq("user_id", userId).maybeSingle();
+      
       const verified = !!verify
         && deepEqual(verify.content, nextContent)
         && deepEqual(verify.styles, nextStyles)
         && (typeof a.orderIndex !== "number" || verify.order_index === a.orderIndex);
+      
       if (!verified) return fail("page_components", a.componentId, "MUTATION_REJECTED", "verificação pós-escrita falhou");
 
-      console.log(`[mutation-engine] update_component id=${a.componentId} verified=true keys=${Object.keys(a.content ?? {}).join(",")}`);
+      console.log(`[mutation-engine] ${a.op} id=${a.componentId} verified=true`);
       return { ok: true, entity: "page_components", entityId: a.componentId, before: prev as Json, after: updated as Json, verified: true };
     }
 
@@ -264,7 +293,7 @@ async function executeAction(
       );
     }
 
-    if (a.op === "reorder_component") {
+    if (a.op === "move_section") {
       if (!a.componentId || typeof a.orderIndex !== "number")
         return fail("page_components", a.componentId, "INVALID_ACTION", "orderIndex ausente");
       const { data: prev } = await supabase
@@ -279,8 +308,13 @@ async function executeAction(
       const { data: verify } = await supabase.from("page_components").select("order_index").eq("id", a.componentId).maybeSingle();
       if (!verify || verify.order_index !== a.orderIndex)
         return fail("page_components", a.componentId, "MUTATION_REJECTED", "reorder não verificado");
-      console.log(`[mutation-engine] reorder_component id=${a.componentId} order=${a.orderIndex}`);
+      console.log(`[mutation-engine] move_section id=${a.componentId} order=${a.orderIndex}`);
       return { ok: true, entity: "page_components", entityId: a.componentId, before: prev as Json, after: updated as Json, verified: true };
+    }
+
+    if (a.op === "reorder_component") {
+      // Reuso da lógica de move_section
+      return executeAction(supabase, userId, projectId, { ...a, op: "move_section" } as PlanAction);
     }
 
     if (a.op === "update_page") {
@@ -326,31 +360,41 @@ async function executeAction(
         .eq("project_id", projectId).eq("user_id", userId)
         .order("version", { ascending: false }).limit(1).maybeSingle();
       if (!spec) return fail("system_specs", null, "PAGE_NOT_FOUND", "spec ativa não encontrada");
+      
       const before = (spec.manifest ?? {}) as any;
       const currentDesign = before?.blueprint?.design ?? {};
-      const mergedDesign = mergeJson(currentDesign, a.design);
+      
+      // Patch de design inteligente
+      const designPatch = a.design as any;
+      const mergedDesign = mergeJson(currentDesign, designPatch);
+      
       // Marca as chaves personalizadas para que revalidateProjectDesign NÃO sobrescreva.
       const prevCustomized = (currentDesign as any)?._customized ?? {};
       const newCustomized: Record<string, boolean> = { ...prevCustomized };
-      for (const k of Object.keys(a.design as Record<string, unknown>)) {
+      for (const k of Object.keys(designPatch)) {
         if (k === "_customized" || k === "userLocked" || k === "tokens") continue;
         newCustomized[k] = true;
       }
       const nextDesign = { ...mergedDesign, _customized: newCustomized, userLocked: true };
+      
       if (deepEqual(currentDesign, nextDesign))
         return fail("system_specs", spec.id, "NO_CHANGE_DETECTED", "design idêntico");
+      
       const nextManifest = mergeJson(before, { blueprint: { design: nextDesign } });
       const { data: created, error } = await supabase.from("system_specs").insert({
         project_id: projectId, user_id: userId,
         system_type: spec.system_type ?? "saas",
         manifest: nextManifest, version: (spec.version ?? 0) + 1,
-        intention: { source: "edit_orchestrator", action: "update_design" } as any,
+        intention: { source: "edit_orchestrator", action: "update_design", reason: a.reason } as any,
       }).select("id,version").single();
+      
       if (error) return fail("system_specs", spec.id, mapErr(error), error.message);
+      
       // Spec regravada: invalida o Business Runtime cacheado do projeto.
       const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
       await invalidateBusinessRuntimeCache(projectId, projectId);
-      console.log(`[mutation-engine] update_design v${created.version} keys=${Object.keys(a.design as any).join(",")}`);
+      
+      console.log(`[mutation-engine] update_design v${created.version} verified=true`);
       return { ok: true, entity: "system_specs", entityId: created.id,
         before: { design: currentDesign } as Json, after: { design: nextDesign } as Json, verified: true };
     }
@@ -531,6 +575,17 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
       intent: "remove_component",
       summary: `Removemos o componente "${targetComp.type}".`, confidence: 0.75,
       actions: [{ ...noopAction, op: "remove_component", componentId: targetComp.id, reason: "remoção pedida" }],
+    };
+  }
+
+  // 5.1) Adicionar Página
+  if (/(adicione|crie|monte|fa[çc]a).*(p[aá]gina|tela)/.test(p)) {
+    const pageName = quoted[0] || "Nova Página";
+    return {
+      intent: "add_page",
+      summary: `Criando nova página: "${pageName}".`,
+      confidence: 0.8,
+      actions: [{ ...noopAction, op: "add_component", type: "page_placeholder", pageFields: { title: pageName }, reason: "página pedida" }]
     };
   }
 

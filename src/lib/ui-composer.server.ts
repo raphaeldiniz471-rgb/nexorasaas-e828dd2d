@@ -1118,7 +1118,18 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const pricingSec = { kind: "pricing", title: pricingTitle, props: { zone: "transformation" } } as Section;
     const faqSec = { kind: "faq", title: faqTitle,
       props: { zone: "transformation", ...(L?.faq?.length ? { items: L.faq } : {}) } } as Section;
-    const ctaSec = { kind: "cta", title: ctaTitle, props: { zone: "final", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: secondaryLabel, href: "/login" }, ...(finalImage ? { image: finalImage } : {}) } } as Section;
+    const ctaSec = { kind: "cta", title: ctaTitle, props: { 
+      zone: "final", 
+      ...(brief?.linkIntent.intentDetected && brief.linkIntent.destination ? {
+        href: brief.linkIntent.destination,
+        primaryCta: { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination }
+      } : (lc(brief?.niche || brief?.business) !== "website" ? {
+        href: "/signup",
+        primaryCta: { label: ctaLabel, href: "/signup" }
+      } : {})),
+      secondaryCta: (lc(brief?.niche || brief?.business) === "website" && !brief?.linkIntent.intentDetected) ? undefined : { label: secondaryLabel, href: "/login" },
+      ...(finalImage ? { image: finalImage } : {}) 
+    } } as Section;
 
     // ARCHITECTURE DECISION ENGINE — a narrativa, o conjunto de seções, o
     // hero, a navegação e o estilo dos componentes nascem da ARQUITETURA

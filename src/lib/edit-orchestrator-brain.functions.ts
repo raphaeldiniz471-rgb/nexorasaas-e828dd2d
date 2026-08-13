@@ -655,8 +655,14 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
 
 
     // 3) PLANEJAR — tenta heurística determinística primeiro
+    // Se veio contexto de clarificação, funde a escolha do usuário ao prompt original.
+    const choice = (data.context as any)?.choice;
+    const effectivePrompt = choice
+      ? `${data.prompt}\n\n[ESCLARECIMENTO DO USUÁRIO] Alvo/valor escolhido: ${choice.label} (${String(choice.value)}). Execute agora sem pedir nova clarificação.`
+      : data.prompt;
+
     let plan: z.infer<typeof actionSchema>;
-    const heur = expandIntent(data.prompt, snapshot, {
+    const heur = expandIntent(effectivePrompt, snapshot, {
       currentPageId: data.currentPageId, selectedComponentId: data.selectedComponentId,
     });
     

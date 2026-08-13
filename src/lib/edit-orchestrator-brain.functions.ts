@@ -129,11 +129,12 @@ NUNCA responda com texto explicativo. Responda APENAS com JSON válido no schema
 Regras de Ouro:
 1. PRECISÃO DETERMINÍSTICA: Se o pedido do usuário for ambíguo (faltar onde mudar ou o que mudar), você DEVE preencher o campo "clarification" com uma pergunta contextual e opções extraídas do snapshot.
 2. NUNCA INVENTE ALVOS: Se não estiver claro qual componente mudar, preencha "clarification" e deixe "actions": [].
-3. FLUXO DE CLARIFICAÇÃO:
+3. FALLBACK DE INTELIGÊNCIA: Se o usuário pedir algo como "mude a cor para verde" sem especificar onde, mas houver um Hero ou Headline claro no snapshot, sugira isso na "clarification" ou pergunte "Onde?".
+4. FLUXO DE CLARIFICAÇÃO:
    - Se o usuário pedir "mude a cor", pergunte "Onde?" e forneça opções de componentes reais do snapshot.
    - Se o usuário pedir "mude o texto", pergunte "Qual texto?" e liste componentes com texto.
-4. SOBERANIA DA INTENÇÃO: Se o pedido estiver completo ("mude a cor do botão hero para azul"), execute imediatamente usando as operações (op).
-5. OPERAÇÕES (op):
+5. SOBERANIA DA INTENÇÃO: Se o pedido estiver completo ("mude a cor do botão hero para azul"), execute imediatamente usando as operações (op).
+6. OPERAÇÕES (op):
   - update_text      → componentId + property ("title", "subtitle", "primaryCta", etc.) + value (string).
   - update_style     → componentId + property ("backgroundColor", "color", "borderRadius", "primaryColor", etc.) + value.
   - update_image     → componentId + value (URL da imagem).
@@ -145,7 +146,7 @@ Regras de Ouro:
   - update_page      → pageId + pageFields ({title?, slug?, status?}).
   - update_design    → design (merge em manifest.blueprint.design: primary, accent, surface, text, radius, darkMode, typography).
 
-Retorne "actions": [] e preencha "clarification" se precisar de informações ausentes. Não tente adivinhar se houver dúvida.`;
+Retorne "actions": [] e preencha "clarification" se precisar de informações ausentes. Se você não conseguir mapear o pedido para NENHUMA ação ou clarificação, explique o porquê no summary. Jamais retorne um plano vazio sem clarificação se houver intenção detectada.`;
 
 
   const userMsg = `PROJETO (snapshot compacto):\n${JSON.stringify(args.snapshot).slice(0, 14000)}\n\nPEDIDO:\n${args.prompt}\n\nRetorne JSON.`;
@@ -593,10 +594,14 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
   }
 
   // 6) Alvo identificado, pedido genérico → deixa o LLM decidir; aqui não NOOP silencioso.
+  // 6) Alvo identificado, pedido genérico ou sem alvo → deixa o LLM decidir.
+  // Se chegamos aqui sem ações, não retornamos erro silencioso se houver um target comp mais provável.
   const pg = targetPage ?? snap[0];
   return {
     intent: "needs_specifics",
-    summary: `Não identifiquei alteração executável em "${pg?.title ?? "projeto"}". Diga o alvo (seção/botão/cor) e o valor.`,
+    summary: targetComp 
+      ? `Não identifiquei uma alteração clara para "${targetComp.type}". Tente ser mais específico (ex: "mude o título de ${targetComp.type} para 'Olá'").`
+      : `Não identifiquei alteração executável em "${pg?.title ?? "projeto"}". Diga o alvo (seção/botão/cor) e o valor.`,
     confidence: 0.1, actions: [],
   };
 }

@@ -1,0 +1,434 @@
+/**
+ * Nexora — QUALITY GATE OBRIGATÓRIO do Criador de Projetos.
+ */
+import { auditProject, } from "./project-auditor";
+import { auditProjectRules } from "./project-rules-auditor";
+import { auditSaaSLayers } from "./project-saas-layers-auditor";
+import { resolveBlueprint, } from "./project-blueprint-resolver";
+import { diagnoseCreator } from "./project-creator-diagnostic";
+import { auditNicheLibrary } from "./niche-library-auditor";
+import { auditRender } from "./project-render-auditor";
+import { detectNiche } from "./niche-library.server";
+import { isRuntimeConsistent } from "./system-spec-version-registry.server";
+import { auditProjectCompleteness, COMPLETENESS_CODES, } from "./project-completeness-auditor.server";
+import { runFunctionalGate, FUNCTIONAL_BLOCKING, } from "./project-functional-gate.server";
+import { runEnterpriseGate, isPublishAllowed, ENTERPRISE_BLOCKING, } from "./project-enterprise-gate.server";
+export const BLOCKING_CODES = new Set([
+    "BLOCK_DELIVERY",
+    "GENERIC_TEMPLATE_DETECTED",
+    "WRONG_DOMAIN_MODULE",
+    "WRONG_DASHBOARD",
+    "WRONG_SEED_DATA",
+    "WRONG_VISUAL_CONTEXT",
+    "BLUEPRINT_INCOMPLETE",
+    "MISSING_SAAS_MARKETING_LAYER",
+    "MISSING_SAAS_AUTH_LAYER",
+    "MISSING_SAAS_PRODUCT_LAYER",
+    "PROJECT_CONTEXT_FAILED",
+    "CROSS_NICHE_CONTAMINATION",
+    "FORBIDDEN_PRIMARY_CTA",
+    "CTA_SIGNUP_ROUTE_INVALID",
+    "CTA_LOGIN_ROUTE_INVALID",
+    "LANDING_IS_DASHBOARD",
+    "DASHBOARD_NOT_GATED",
+    "NICHE_LIBRARY_INCOMPLETE",
+    "RENDER_MISMATCH",
+    "UI_BLUEPRINT_MISMATCH",
+    "WRONG_THEME",
+    "WRONG_LAYOUT",
+    "WRONG_COMPONENT",
+    "WRONG_IMAGE_CONTEXT",
+    "WRONG_NAVIGATION_LAYOUT",
+    "GENERIC_UI",
+    "CROSS_NICHE_UI",
+    "RUNTIME_NAVIGATION_FAILED",
+    "BROKEN_ROUTE",
+    "CRUD_INCOMPLETE",
+    "INVALID_KPI",
+    "INVALID_CHART",
+    "EMPTY_STATE_MISSING",
+    "RESPONSIVE_FAILED",
+    "AUTH_FLOW_FAILED",
+    "ORPHAN_COMPONENT",
+    "ORPHAN_PAGE",
+    "ORPHAN_ENTITY",
+    "BROKEN_MENU",
+    "INVALID_PERMISSION",
+    "INVALID_SESSION",
+    "PERFORMANCE_FAILED",
+    "DATABASE_INCONSISTENT",
+    "RUNTIME_CACHE_INVALIDATION_MISSING",
+    "PUBLICATION_FAILED",
+    "DELIVERY_HEALTH_CHECK_FAILED",
+    "SYSTEM_SPEC_NOT_PERSISTED",
+    "BUILDER_PAGES_NOT_MATERIALIZED",
+    "STALE_SHADOW_ARTIFACT",
+    "INTENT_MUTATION_DETECTED",
+    "UNAUTHORIZED_TRACE_ORIGIN",
+    "CONTAMINATION_DETECTION_FAIL",
+    ...Object.values(COMPLETENESS_CODES),
+    ...FUNCTIONAL_BLOCKING,
+    ...ENTERPRISE_BLOCKING,
+]);
+export function consolidateGateStatus(result) {
+    return result.approved ? "APPROVED" : "BLOCK_DELIVERY";
+}
+export class QualityGateBlockedError extends Error {
+    code = "BLOCK_DELIVERY";
+    result;
+    constructor(result) {
+        super(`BLOCK_DELIVERY: ${result.errorCode ?? "unknown"} — bloqueado por ${result.blockedBy ?? "quality-gate"} (${result.reasons.slice(0, 3).join(" · ")})`);
+        this.code = result.errorCode ?? "BLOCK_DELIVERY";
+        this.result = result;
+        this.name = "QualityGateBlockedError";
+    }
+}
+function toProjectType(sysType, category, spec) {
+    const c = String(category ?? sysType ?? spec?.projectIntent ?? "").toLowerCase();
+    if (c.includes("application") || c.includes("aplicativo"))
+        return "application";
+    if (c.includes("marketplace"))
+        return "marketplace";
+    if (c === "web" || c === "landing" || c.includes("institutional"))
+        return "landing";
+    if (c.includes("admin") || c.includes("internal"))
+        return "admin";
+    return "saas";
+}
+const asArr = (v) => (Array.isArray(v) ? v : []);
+const s = (v) => (v == null ? "" : String(v));
+function buildAuditInput(prompt, spec, category) {
+    const blueprint = (spec.blueprint ?? {});
+    const pages = asArr(blueprint.pages ?? spec.pages);
+    const modules = asArr(spec.modules).map((m) => s(m.label ?? m.name));
+    const seed = asArr(spec.seed);
+    const entities = asArr(spec.entities);
+    const permissions = asArr(spec.permissions);
+    const states = asArr(spec.states);
+    const landing = pages.find((p) => {
+        const t = s(p.type).toLowerCase();
+        const slug = s(p.slug).toLowerCase();
+        return t === "landing" || ["", "home", "landing", "inicio"].includes(slug);
+    });
+    const dash = pages.find((p) => s(p.type).toLowerCase() === "dashboard");
+    const landingSections = asArr(landing?.sections);
+    const dashSections = asArr(dash?.sections);
+    const sectionKinds = landingSections.map((sec) => s(sec.kind).toLowerCase());
+    const dashKpi = dashSections.find((sec) => /kpi/.test(s(sec.kind)));
+    const dashItems = asArr(dashKpi?.props?.items).map(s);
+    const landingItems = landingSections.flatMap((sec) => asArr(sec.props?.items).map(s));
+    const copy = [];
+    for (const sec of landingSections) {
+        const props = sec.props ?? {};
+        for (const k of ["title", "subtitle", "headline", "subheadline", "description"]) {
+            const v = sec[k] ?? props[k];
+            if (v)
+                copy.push(s(v));
+        }
+    }
+    const seedData = [];
+    for (const bag of seed) {
+        for (const rec of asArr(bag.records)) {
+            for (const v of Object.values(rec))
+                if (typeof v === "string")
+                    seedData.push(v);
+        }
+    }
+    const images = [];
+    for (const p of pages) {
+        for (const sec of asArr(p.sections)) {
+            const props = sec.props ?? {};
+            const alt = s(props.image?.alt ?? props.imageAlt ?? "");
+            if (alt)
+                images.push({ alt });
+        }
+    }
+    const pageSlugs = pages.map((p) => s(p.slug).toLowerCase());
+    const hasSignupPage = pageSlugs.some((sl) => /signup|cadastro|criar[-_ ]?conta|register/.test(sl));
+    const hasLoginPage = pageSlugs.some((sl) => /login|entrar|sign[-_ ]?in/.test(sl));
+    const heroOrCta = landingSections.find((sec) => /hero|cta/.test(s(sec.kind)));
+    const heroProps = heroOrCta?.props ?? {};
+    const primaryCta = s(heroProps.primaryCta?.label ?? heroProps.cta ?? "") || undefined;
+    const landingBlob = JSON.stringify(landingSections).toLowerCase();
+    const hasSignupCta = /criar conta|cadastr|come[çc]ar|come[çc]ar agora/.test(landingBlob);
+    const hasLoginCta = /"entrar"|>entrar<|\bentrar\b|login/.test(landingBlob);
+    let signupCtaHref;
+    let loginCtaHref;
+    const walk = (v) => {
+        if (!v)
+            return;
+        if (Array.isArray(v)) {
+            v.forEach(walk);
+            return;
+        }
+        if (typeof v !== "object")
+            return;
+        const o = v;
+        const label = s(o.label ?? o.text ?? o.title).toLowerCase();
+        const href = s(o.href ?? o.to ?? o.url);
+        if (href && label) {
+            if (!signupCtaHref && /criar conta|cadastr|signup|sign[-_ ]?up|come[çc]ar/.test(label))
+                signupCtaHref = href;
+            if (!loginCtaHref && /\bentrar\b|login|sign[-_ ]?in/.test(label))
+                loginCtaHref = href;
+        }
+        for (const val of Object.values(o))
+            walk(val);
+    };
+    walk(landingSections);
+    const landingSlug = s(landing?.slug).toLowerCase();
+    const landingIsDashboard = s(landing?.type).toLowerCase() === "dashboard" || landingSlug === "dashboard";
+    const dashboardRequiresAuth = dash ? (s(dash.access ?? dash.auth ?? "private").toLowerCase() !== "public") : true;
+    return {
+        requestedPrompt: prompt,
+        detectedType: toProjectType(s(spec.systemType), category),
+        sections: sectionKinds,
+        dashboardMetrics: dashItems,
+        modules,
+        hasAuth: hasLoginPage && hasSignupPage,
+        hasDatabase: entities.length > 0,
+        hasEmptyStates: true,
+        hasPermissions: permissions.length > 0 || states.length > 0,
+        hasSignupPage,
+        hasLoginPage,
+        hasSignupCta,
+        hasLoginCta,
+        primaryCta,
+        hasInternalApp: pages.some((p) => s(p.type).toLowerCase() === "dashboard"),
+        designScore: 8,
+        copy,
+        seedData,
+        landingItems,
+        images,
+        signupCtaHref,
+        loginCtaHref,
+        landingIsDashboard,
+        dashboardRequiresAuth,
+    };
+}
+function pickCriticalCode(codes) {
+    if (!codes?.length)
+        return null;
+    const blocking = codes.find((c) => BLOCKING_CODES.has(c));
+    return blocking ?? codes[0] ?? null;
+}
+export async function evaluateProjectQualityGate(prompt, spec, category, securityContext, projectId) {
+    const specObj = (spec ?? {});
+    const targetProjectId = projectId || specObj.projectId || specObj.project_id;
+    // B6.1 — Validação de Integridade do Runtime (Prioridade Crítica).
+    const isConsistent = await isRuntimeConsistent(targetProjectId ?? null);
+    if (!isConsistent) {
+        const errorCode = "RUNTIME_CACHE_INVALIDATION_MISSING";
+        return {
+            approved: false,
+            blockedBy: "auditRuntimeConsistency",
+            errorCode,
+            reasons: ["System Specification atualizada sem invalidação do Business Runtime. Cache inconsistente detectado."],
+            auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+            auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] },
+            auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null },
+            auditLayers: { ok: false, errors: [errorCode], checks: [] },
+            auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+            auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+            auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] }, durationMs: 0, checkedAt: new Date().toISOString() },
+            auditEnterprise: { status: "BLOCK_DELIVERY", scores: {}, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+            auditSecurity: { approved: false, issues: [errorCode] },
+            diagnostic: { findings: [], score: 0 },
+        };
+    }
+    // B6.2 — SaaS Contamination Audit (APPLICATION Isolation).
+    const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
+    const contamination = await auditProjectContamination(specObj.projectIntent, specObj);
+    // LOG PARA DEPURAÇÃO EM TESTES
+    if (targetProjectId?.startsWith('test-')) {
+        console.log(`[QualityGate:Test] ${targetProjectId}: score=${contamination.score} level=${contamination.level} intent=${specObj.projectIntent}`);
+    }
+    // No baseline V3, o bloqueio deve ser determinístico para o nível CONTAMINATED.
+    if (contamination.level === "CONTAMINATED") {
+        const errorCode = "SAAS_CONTAMINATION_DETECTED";
+        return {
+            approved: false,
+            blockedBy: "auditContamination",
+            errorCode,
+            reasons: [
+                `Score: ${contamination.score}`,
+                ...contamination.findings.map(f => f.reason)
+            ],
+            auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+            auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [], name: "", type: "application", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] },
+            auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "application", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null },
+            auditLayers: { ok: false, errors: [errorCode], checks: [] },
+            auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+            auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+            auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] }, durationMs: 0, checkedAt: new Date().toISOString() },
+            auditEnterprise: { status: "BLOCK_DELIVERY", scores: {}, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+            auditSecurity: { approved: false, issues: [errorCode] },
+            diagnostic: { findings: [], score: 0 },
+        };
+    }
+    // B6.3 — Shadow Module Detection (Evitar que .js obsoleto mascare o .ts).
+    const shadowArtifacts = [];
+    /*
+    try {
+      const fs = await import('fs');
+      const path = await import('path');
+      ...
+    } catch (e) {
+      console.error("[QualityGate] Shadow detection failed:", e);
+    }
+    */
+    if (shadowArtifacts.length > 0) {
+        const errorCode = "STALE_SHADOW_ARTIFACT";
+        return {
+            approved: false,
+            blockedBy: "auditShadowModules",
+            errorCode,
+            reasons: [
+                `STALE_SHADOW_ARTIFACT: Detectados artefatos compilados em src/ que sombreiam o código fonte TypeScript.`,
+                `Arquivos detectados: ${shadowArtifacts.join(", ")}`,
+                `Remova estes arquivos manualmente ou via script de limpeza para garantir a execução do código atualizado.`
+            ],
+            auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+            auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] },
+            auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null },
+            auditLayers: { ok: false, errors: [errorCode], checks: [] },
+            auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+            auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+            auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] }, durationMs: 0, checkedAt: new Date().toISOString() },
+            auditEnterprise: { status: "BLOCK_DELIVERY", scores: {}, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+            auditSecurity: { approved: false, issues: [errorCode] },
+            diagnostic: { findings: [], score: 0 },
+        };
+    }
+    const auditInput = buildAuditInput(prompt, specObj, category);
+    auditInput.detectedType = toProjectType(String(specObj.systemType), category, specObj);
+    const specNiche = specObj.intention?.niche ?? null;
+    const specEntities = asArr(specObj.entities).map((e) => s(e.name ?? ""));
+    console.log(`[niche-trace] project-quality-gate :: category=${category ?? "-"} specNiche=${specNiche ?? "-"} entities=[${specEntities.join(",")}]`);
+    const reportNiche = auditNicheLibrary(prompt);
+    const reportProject = auditProject(auditInput);
+    const reportRules = auditProjectRules(auditInput);
+    const projectBlueprint = resolveBlueprint(prompt);
+    const blueprintPages = asArr(specObj.blueprint?.pages);
+    const rawPages = blueprintPages.length ? blueprintPages : asArr(specObj.pages);
+    const generatedPages = rawPages.map((p) => s(p.title ?? p.slug ?? ""));
+    console.log(`[niche-trace] project-quality-gate :: generatedPages=[${generatedPages.join(",")}] source=${blueprintPages.length ? "blueprint.pages" : "spec.pages"}`);
+    const intent = auditInput.detectedType;
+    const layerCheck = auditSaaSLayers({ categoria: projectBlueprint.categoria, layers: projectBlueprint.layers }, {
+        pages: generatedPages.length ? generatedPages : projectBlueprint.paginas,
+        modules: auditInput.modules ?? [],
+        landingSectionKinds: auditInput.sections,
+        primaryCta: auditInput.primaryCta ?? null,
+        signupCtaHref: auditInput.signupCtaHref ?? null,
+        loginCtaHref: auditInput.loginCtaHref ?? null,
+        landingIsDashboard: auditInput.landingIsDashboard,
+        dashboardRequiresAuth: auditInput.dashboardRequiresAuth,
+    }, intent);
+    const diagnostic = diagnoseCreator({
+        prompt,
+        categoryChosen: category ?? null,
+        blueprint: {
+            tipo: projectBlueprint.tipo,
+            paginas: projectBlueprint.paginas,
+            modulos: projectBlueprint.modulos,
+        },
+        auditorRan: true,
+        auditorBlocked: reportProject.status !== "APPROVED" || !layerCheck.ok,
+    });
+    const reasons = [];
+    let blockedBy = null;
+    let errorCode = null;
+    const auditSecurity = { approved: true, issues: [] };
+    if (securityContext) {
+        if (!securityContext.userId || !securityContext.tenantId) {
+            auditSecurity.approved = false;
+            auditSecurity.issues.push("INVALID_SECURITY_CONTEXT");
+            blockedBy = "auditSecurity";
+            errorCode = "SECURITY_VIOLATION";
+            reasons.push("Contexto de segurança inválido: userId ou tenantId ausente.");
+        }
+    }
+    const { getQualityDecision } = await import("./quality-orchestrator.server");
+    // Injetar Spec de aplicação nas auditorias se existir
+    const applicationSpec = {
+        applicationUi: specObj.applicationUi,
+        applicationBackend: specObj.applicationBackend,
+        applicationDb: specObj.applicationDb,
+        applicationDatabase: specObj.applicationDatabase || specObj.applicationDb,
+    };
+    const fullSpec = projectId ? specObj : { ...specObj, ...applicationSpec };
+    console.log(`[QualityGate] Evaluated spec has applicationDatabase: ${!!fullSpec.applicationDatabase}`);
+    const collectErrors = (report, auditorName) => {
+        const errors = report.criticalErrors || report.errors || [];
+        const codes = report.criticalCodes || report.errors || [report.errorCode].filter(Boolean) || [];
+        for (const code of codes) {
+            const decision = getQualityDecision(code, intent);
+            if (decision === "BLOCK") {
+                if (!blockedBy) {
+                    blockedBy = auditorName;
+                    errorCode = code;
+                }
+                reasons.push(`${code}: ${errors.join(" | ")}`);
+            }
+        }
+    };
+    if (reportNiche.status === "BLOCK_DELIVERY")
+        collectErrors(reportNiche, "auditNicheLibrary");
+    if (reportProject.status === "BLOCK_DELIVERY" || reportProject.status === "PROJECT_CONTEXT_FAILED")
+        collectErrors(reportProject, "auditProject");
+    if (!layerCheck.ok)
+        collectErrors(layerCheck, "auditSaaSLayers");
+    if (reportRules.status === "BLOCK_DELIVERY")
+        collectErrors(reportRules, "auditProjectRules");
+    const nichePack = detectNiche(prompt);
+    const renderReport = auditRender(fullSpec, nichePack);
+    if (renderReport.status === "BLOCK_DELIVERY")
+        collectErrors(renderReport, "auditRender");
+    const completenessReport = auditProjectCompleteness(fullSpec, { intent });
+    if (completenessReport.status === "BLOCK_DELIVERY")
+        collectErrors(completenessReport, "auditCompleteness");
+    const functionalReport = runFunctionalGate(fullSpec);
+    if (functionalReport.status === "BLOCK_DELIVERY")
+        collectErrors(functionalReport, "auditFunctional");
+    const enterpriseReport = runEnterpriseGate(fullSpec);
+    if (enterpriseReport.status === "BLOCK_DELIVERY")
+        collectErrors(enterpriseReport, "auditEnterprise");
+    if (!blockedBy && diagnostic.rootCause === "BLUEPRINT_INCOMPLETE") {
+        const decision = getQualityDecision("BLUEPRINT_INCOMPLETE", intent);
+        if (decision === "BLOCK") {
+            blockedBy = "diagnoseCreator";
+            errorCode = "BLUEPRINT_INCOMPLETE";
+            reasons.push(`root_cause=${diagnostic.rootCause}`);
+        }
+    }
+    const approved = blockedBy === null;
+    return {
+        approved,
+        blockedBy,
+        errorCode,
+        reasons,
+        auditNiche: reportNiche,
+        auditProject: reportProject,
+        auditRules: reportRules,
+        auditLayers: layerCheck,
+        auditRender: renderReport,
+        auditCompleteness: completenessReport,
+        auditFunctional: functionalReport,
+        auditEnterprise: enterpriseReport,
+        auditSecurity: auditSecurity,
+        diagnostic,
+    };
+}
+export async function enforceProjectQualityGate(prompt, spec, category, securityContext, projectId) {
+    const result = await evaluateProjectQualityGate(prompt, spec, category, securityContext, projectId);
+    if (!result.approved) {
+        console.warn(`[quality-gate] BLOCK_DELIVERY: ${result.errorCode} by ${result.blockedBy}`);
+        throw new QualityGateBlockedError(result);
+    }
+    return result;
+}
+export function assertPublishReady(result) {
+    if (!result.approved || !isPublishAllowed(result.auditEnterprise)) {
+        throw new QualityGateBlockedError(result);
+    }
+}

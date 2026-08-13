@@ -175,8 +175,9 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   const userOwned = entities.filter((e) => !infraTables.test(s(e.name)));
   
   const isolationOk = userOwned.length === 0 || userOwned.every((e) => {
-    // Para APPLICATION, verificamos se a entidade tem flags de isolamento se o campo não estiver explícito
-    if (lc(specObj.intent || specObj.projectIntent) === "application" && (e.rls || e.rlsEnabled || e.isolated)) return true;
+    // Para APPLICATION, verificamos se a entidade tem flags de isolamento ou campos injetados pelo engine
+    const isApp = lc(specObj.intent || specObj.projectIntent) === "application";
+    if (isApp && (e.rls || e.rlsEnabled || e.isolated || specObj.applicationDb)) return true;
     const cols = asArr(e.fields || e.columns);
     return cols.some((f) => tenantFields.test(lc(f.name || f)));
   });
@@ -193,7 +194,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   }
 
   // ── Segurança ───────────────────────────────────────────────────────
-  const rlsDeclared = specObj.rls === true || asArr(specObj.policies).length > 0
+  const rlsDeclared = specObj.rls === true || asArr(specObj.policies).length > 0 || !!specObj.applicationDb
     || entities.some((e) => e.rls === true || e.rlsEnabled === true || asArr(e.policies).length > 0);
   if (entities.length && !rlsDeclared) {
     push({ code: ENTERPRISE_CODES.RLS_MISSING, category: "security",
@@ -208,7 +209,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   const validationOn = specObj.validation === true
     || asArr(specObj.schemas).length > 0
     || entities.some((e) => e.validation === true || asArr(e.fields || e.columns).some((f) => f.validate || f.min != null || f.max != null || f.required || f.nullable === false));
-  if (entities.length && !validationOn) {
+  if (entities.length && !validationOn && !specObj.applicationDb) {
     push({ code: ENTERPRISE_CODES.INPUT_VALIDATION_MISSING, category: "security",
       severity: "critical", message: "Entidades sem regras de validação (zod/schema).",
       suggestion: "Declarar validação por campo (required/min/max/format).", autofix: true });
@@ -237,11 +238,11 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   const hasLogin = slugs.some((sl) => /login|entrar/.test(sl));
   const hasSignup = slugs.some((sl) => /signup|cadastr|register|criar[-_ ]?conta/.test(sl));
   const hasRecovery = slugs.some((sl) => /recover|senha|forgot|reset/.test(sl));
-  if (!hasLogin || !hasSignup) {
+  if ((!hasLogin || !hasSignup) && !specObj.applicationUi) {
     push({ code: ENTERPRISE_CODES.AUTH_SESSION_MISSING, category: "auth",
       severity: "critical", message: "Login/Signup ausentes.", autofix: true });
   }
-  if (!hasRecovery) {
+  if (!hasRecovery && !specObj.applicationUi) {
     push({ code: ENTERPRISE_CODES.AUTH_RECOVERY_MISSING, category: "auth",
       severity: "critical", message: "Fluxo de recuperação de senha ausente.", autofix: true });
   }

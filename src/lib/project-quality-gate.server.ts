@@ -344,8 +344,8 @@ export async function evaluateProjectQualityGate(
   // B6.3 — Shadow Module Detection (Evitar que .js obsoleto mascare o .ts).
   const shadowArtifacts: string[] = [];
   try {
-    const fs = await import('fs');
-    const path = await import('path');
+    const fs = await import('node:fs');
+    const path = await import('node:path');
     
     const walkSync = (dir: string) => {
       if (!fs.existsSync(dir)) return;
@@ -369,6 +369,7 @@ export async function evaluateProjectQualityGate(
   } catch (e) {
     console.error("[QualityGate] Shadow detection failed:", e);
   }
+
 
   if (shadowArtifacts.length > 0) {
     const errorCode = "STALE_SHADOW_ARTIFACT";

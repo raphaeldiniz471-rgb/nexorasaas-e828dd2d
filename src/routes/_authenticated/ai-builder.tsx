@@ -1246,12 +1246,16 @@ export function BuilderPage() {
                         key={opt.id}
                         type="button"
                         onClick={async () => {
-                          const originalPrompt = clarification.prompt;
-                          const context = { missingParams: clarification.missingParams, choice: opt };
+                          const originalPrompt = clarification.prompt || input;
+                          const isUuid = typeof opt.value === "string" && /^[0-9a-f-]{36}$/i.test(opt.value);
+                          const context = {
+                            missingParameters: clarification.missingParameters ?? [],
+                            choice: { id: opt.id, label: opt.label, value: opt.value ?? opt.id },
+                          };
                           setClarification(null);
                           setSending(true);
                           try {
-                            const orch = await orchestrateEditFn({ data: { projectId: activeId!, prompt: originalPrompt, context } });
+                            const orch = await orchestrateEditFn({ data: { projectId: activeId!, prompt: originalPrompt, context, selectedComponentId: isUuid ? opt.value : null } });
                             if (orch.status === "applied" || orch.status === "partial") {
                               toast.success(orch.summary);
                               setPreviewKey(v => v + 1);

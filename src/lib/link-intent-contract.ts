@@ -55,9 +55,9 @@ export function detectLinkIntent(prompt: string, projectIntent: string): LinkInt
     if (labelMatch) {
       label = labelMatch[1].trim();
       // Limpeza de stop words comuns que o regex pode pegar
-      label = label.replace(/\s+(o|com|para|link|do|da)$/i, "").trim();
+      label = label.replace(/\s+(o|com|para|link|do|da|com\s+o)$/i, "").trim();
       // Capitalização
-      label = label.charAt(0).toUpperCase() + label.slice(1);
+      label = label.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
     }
 
     return {

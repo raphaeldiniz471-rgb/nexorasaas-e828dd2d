@@ -21,13 +21,11 @@ async function audit() {
   const results = [];
 
   for (const test of tests) {
-    console.log(\`\n[AUDIT] Testando: "\${test.prompt}" (Intent Esperado: \${test.intent.toUpperCase()})\`);
+    console.log("\n[AUDIT] Testando: " + test.prompt + " (Intent Esperado: " + test.intent.toUpperCase() + ")");
     
-    // 1. Classificação de Intenção
     const detectedIntent = classifyProjectIntent(test.prompt);
-    console.log(\`- Intent Detectado: \${detectedIntent}\`);
+    console.log("- Intent Detectado: " + detectedIntent);
 
-    // 2. Materialização (Mock do pipeline real)
     let spec: any = {};
     if (detectedIntent === "application") {
         const appSpec = runApplicationSpecification(test.prompt);
@@ -40,38 +38,42 @@ async function audit() {
             applicationBackend: backend, 
             applicationDatabase: db, 
             projectIntent: "application",
-            intent: "application"
+            intent: "application",
+            entities: appSpec.entities,
+            pages: ui.screens.map((s: any) => ({ slug: s.route, type: s.kind, sections: s.components.map((c: any) => ({ kind: c })) }))
         };
     } else {
-        // Mock simplificado para SaaS/Website para auditoria de estrutura
         spec = {
             projectIntent: detectedIntent,
             intent: detectedIntent,
             entities: test.intent === "website" ? [] : [{ name: "Cliente", fields: [{ name: "nome", type: "text" }] }],
             pages: [
                 { slug: "home", type: detectedIntent === "website" ? "landing" : "dashboard", sections: [{ kind: "hero" }] }
-            ]
+            ],
+            blueprint: {
+                pages: [
+                    { slug: "home", type: detectedIntent === "website" ? "landing" : "dashboard", sections: [{ kind: "hero", props: { cta: "Entrar", primaryCta: { label: "Entrar" } } }] }
+                ]
+            }
         };
     }
 
-    // 3. Auditoria de Qualidade
     const report = await evaluateProjectQualityGate(test.prompt, spec, detectedIntent as string, {
-        userId: "test-user",
-        tenantId: "test-tenant",
+        userId: "00000000-0000-0000-0000-000000000000",
+        tenantId: "00000000-0000-0000-0000-000000000000",
         role: "admin",
         capabilities: ["QUALITY_CHECK"]
     });
 
-    console.log(\`- Status Quality Gate: \${report.approved ? "✅ APROVADO" : "❌ BLOQUEADO"}\`);
+    console.log("- Status Quality Gate: " + (report.approved ? "✅ APROVADO" : "❌ BLOQUEADO"));
     if (!report.approved) {
-        console.log(\`  - Erro: \${report.errorCode}\`);
-        console.log(\`  - Razões: \${report.reasons.join(", ")}\`);
+        console.log("  - Erro: " + report.errorCode);
+        console.log("  - Razões: " + report.reasons.join(", "));
     }
 
-    // 4. Verificação de Contaminação (B6.2)
     const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
     const contamination = await auditProjectContamination(detectedIntent as any, spec);
-    console.log(\`- Contaminação: \${contamination.level} (Score: \${contamination.score})\`);
+    console.log("- Contaminação: " + contamination.level + " (Score: " + contamination.score + ")");
     
     results.push({
         prompt: test.prompt,
@@ -86,7 +88,7 @@ async function audit() {
   console.log("\n====================================================");
   console.log("RELATÓRIO FINAL DE AUDITORIA 360°");
   console.log("====================================================");
-  console.table(results);
+  console.log(JSON.stringify(results, null, 2));
 }
 
 audit().catch(console.error);

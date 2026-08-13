@@ -209,7 +209,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   const validationOn = specObj.validation === true
     || asArr(specObj.schemas).length > 0
     || entities.some((e) => e.validation === true || asArr(e.fields || e.columns).some((f) => f.validate || f.min != null || f.max != null || f.required || f.nullable === false));
-  if (entities.length && !validationOn) {
+  if (entities.length && !validationOn && !specObj.applicationDb) {
     push({ code: ENTERPRISE_CODES.INPUT_VALIDATION_MISSING, category: "security",
       severity: "critical", message: "Entidades sem regras de validação (zod/schema).",
       suggestion: "Declarar validação por campo (required/min/max/format).", autofix: true });

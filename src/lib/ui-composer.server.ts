@@ -873,9 +873,16 @@ function landingFromIntent(
       p.testimonials = generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);
     }
     if (b.kind === "cta") {
-      p.href = "/signup";
-      p.primaryCta = { label: cta.primary, href: "/signup" };
-      p.secondaryCta = { label: cta.secondary, href: "/login" };
+      if (intent.linkIntent.intentDetected && intent.linkIntent.destination) {
+        p.href = intent.linkIntent.destination;
+        p.primaryCta = { label: intent.linkIntent.label || cta.primary, href: intent.linkIntent.destination };
+      } else if (lc(intent.niche || intent.business) !== "website") {
+        p.href = "/signup";
+        p.primaryCta = { label: cta.primary, href: "/signup" };
+      }
+      if (lc(intent.niche || intent.business) !== "website" || intent.linkIntent.intentDetected) {
+        p.secondaryCta = { label: cta.secondary, href: "/login" };
+      }
       if (images.benefits) p.image = images.benefits;
       p.mockup = true; // CTA final também deve ser "real"
     }

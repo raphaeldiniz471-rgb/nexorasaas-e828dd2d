@@ -631,6 +631,9 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
     if (missingParams.length > 0 && !data.context) {
       const clarification = generateClarification(data.projectId, data.prompt, "unknown", missingParams, snapshot);
       if (clarification) {
+        // Preservar o prompt original para que o frontend possa re-enviar com contexto
+        (clarification as any).prompt = data.prompt;
+        
         console.log(`[edit-orchestrator] clarification-needed missing=${missingParams.join(",")}`);
         return {
           status: "clarification_needed" as const,
@@ -644,6 +647,7 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
         };
       }
     }
+
 
     // 3) PLANEJAR — tenta heurística determinística primeiro
     let plan: z.infer<typeof actionSchema>;

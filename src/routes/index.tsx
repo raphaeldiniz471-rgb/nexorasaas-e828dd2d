@@ -1,11 +1,10 @@
 /**
- * NEXORA AI BUILDER — LINK INTENT VERIFIED
+ * NEXORA AI BUILDER — LINK INTENT CONTRACT: EXPLICIT_ONLY
  * 
- * Este projeto agora conta com o LINK INTENT CONTRACT: uma camada de segurança que impede a invenção
- * de links externos e URLs fictícias. Sites institucionais sem pedido explícito de botão externo
- * não geram CTAs falsos, mantendo a integridade semântica da marca.
+ * Regra global: Só deve ter um botão se o cliente pedir explicitamente no prompt.
+ * Verbos de ação obrigatórios (adicione, coloque, crie) e supressão de fallbacks SaaS.
  * 
- * STATUS: TESTES AUTOMATIZADOS IMPLEMENTADOS (src/lib/link-intent-tests.ts)
+ * STATUS: LINK INTENT CONTRACT EXPLICIT_ONLY VERIFIED
  */
 
 

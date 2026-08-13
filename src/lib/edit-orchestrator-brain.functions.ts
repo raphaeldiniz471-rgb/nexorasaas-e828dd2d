@@ -129,12 +129,16 @@ Regras de execução:
   * update_design com paleta refinada, tipografia e/ou darkMode.
   * update_component em hero/CTA principal com copy mais forte.
 - op:
-  - update_component → componentId + apenas os campos content/styles a alterar (merge parcial JSONB).
+  - update_text      → componentId + property ("title", "subtitle", "primaryCta", etc.) + value (string).
+  - update_style     → componentId + property ("backgroundColor", "color", "borderRadius", etc.) + value.
+  - update_image     → componentId + value (URL da imagem).
+  - update_link      → componentId + value (URL ou objeto {url, label}).
+  - move_section     → componentId + orderIndex.
+  - update_component → componentId + content/styles (merge parcial JSONB).
   - add_component    → pageId + type + content + orderIndex.
   - remove_component → componentId.
-  - reorder_component→ componentId + orderIndex.
-  - update_page      → pageId + pageFields ({title?, slug?, status?, meta?}).
-  - update_design    → design (merge em manifest.blueprint.design: primary,accent,surface,text,radius,darkMode,typography).
+  - update_page      → pageId + pageFields ({title?, slug?, status?}).
+  - update_design    → design (merge em manifest.blueprint.design: primary, accent, surface, text, radius, darkMode, typography).
 - Preserve arquitetura Marketing → Auth → Product. Nunca remova landing/auth/dashboard.
 - Faça o MENOR conjunto de ações possível para atender exatamente o pedido.
 - Se o alvo for ambíguo mas o pedido for claro (ex: "troque o botão para 'Entrar'"), escolha o componente mais provável (nav/header/hero/cta) e execute.

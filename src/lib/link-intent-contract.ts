@@ -35,8 +35,8 @@ export function detectLinkIntent(prompt: string, projectIntent: string): LinkInt
   const hasActionVerb = actionVerbs.some(v => p.includes(v)) || p.includes("botão") || p.includes("link");
   
   const intentKeywords = [
-    "botão", "link", "cta", "agendar", "whatsapp", "instagram", 
-    "redes sociais", "saiba mais", "conheça", "contato"
+    "botão", "link", "cta", "whatsapp", "instagram", 
+    "redes sociais", "saiba mais", "conheça"
   ];
   const hasIntentKeyword = intentKeywords.some(kw => p.includes(kw));
   

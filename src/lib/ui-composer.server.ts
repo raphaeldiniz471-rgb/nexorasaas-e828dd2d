@@ -18,6 +18,9 @@ import { generateNicheTestimonials } from "./testimonials-generator";
 import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture, type Architecture } from "./design-architecture-engine";
 import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
 import { runHeroIntelligence, type HeroStrategy } from "./ui/hero-intelligence.server";
+import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
+
+const lc = (s: any) => String(s || "").toLowerCase();
 import { auditHeroQuality } from "./ui/hero-quality-auditor.server";
 import { runComponentIntelligence, type ComponentStrategy } from "./ui/component-intelligence.server";
 import { auditComponentQuality } from "./ui/component-quality-auditor.server";
@@ -684,12 +687,16 @@ export type LandingBrief = {
   name: string; slogan: string; goal: string; problem: string;
   audience: string; description: string; modules: string[];
   automations: string[]; ai: string[]; integrations: string[];
+  linkIntent: LinkIntent;
+  niche?: string;
+  business?: string;
 };
 
 export function landingBriefFromMaster(spec: unknown): LandingBrief | null {
   const md = (spec as { masterDocument?: Record<string, unknown> } | null)?.masterDocument as
     | { identity?: Record<string, unknown>; features?: { modules?: string[] }; rules?: { automations?: string[]; ai?: string[] }; integrations?: Array<{ service?: string }>; meta?: { sourcePrompt?: string | null } }
     | undefined;
+  const projectIntent = (spec as any)?.projectIntent || (spec as any)?.intention?.intent || "website";
   if (!md?.identity) return null;
   const id = md.identity as Record<string, string | null>;
   const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -705,6 +712,9 @@ export function landingBriefFromMaster(spec: unknown): LandingBrief | null {
     automations: (md.rules?.automations ?? []).filter(Boolean),
     ai: (md.rules?.ai ?? []).filter(Boolean),
     integrations: (md.integrations ?? []).map((i) => str(i.service)).filter(Boolean),
+    linkIntent: detectLinkIntent(str(md.meta?.sourcePrompt), projectIntent),
+    niche: str(id.niche || id.type),
+    business: str(id.business),
   };
   // Sem substância suficiente, mantém o caminho legado (pack do nicho).
   const substance = [brief.goal, brief.problem, brief.description].filter(Boolean).length + (brief.modules.length ? 1 : 0);
@@ -796,8 +806,12 @@ function landingFromIntent(
     subtitle: bpHero?.subheadline || heroCopy(intent).sub,
     why: "promessa central = objetivo declarado na entrevista",
     evidence: heroCopy(intent).evidence,
-    primaryCta: { label: cbp?.landing.cta.primary || cta.primary, href: "/signup" },
-    secondaryCta: { label: cbp?.landing.cta.secondary || cta.secondary, href: "/login" },
+    primaryCta: intent.linkIntent.intentDetected && intent.linkIntent.destination
+      ? { label: intent.linkIntent.label || cbp?.landing.cta.primary || cta.primary, href: intent.linkIntent.destination }
+      : (lc(intent.niche || intent.business) === "website" ? undefined : { label: cbp?.landing.cta.primary || cta.primary, href: "/signup" }),
+    secondaryCta: (lc(intent.niche || intent.business) === "website" && !intent.linkIntent.intentDetected)
+      ? undefined
+      : { label: cbp?.landing.cta.secondary || cta.secondary, href: "/login" },
     ...(images.hero ? { image: images.hero } : {}),
   };
 
@@ -867,9 +881,16 @@ function landingFromIntent(
       p.testimonials = generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);
     }
     if (b.kind === "cta") {
-      p.href = "/signup";
-      p.primaryCta = { label: cta.primary, href: "/signup" };
-      p.secondaryCta = { label: cta.secondary, href: "/login" };
+      if (intent.linkIntent.intentDetected && intent.linkIntent.destination) {
+        p.href = intent.linkIntent.destination;
+        p.primaryCta = { label: intent.linkIntent.label || cta.primary, href: intent.linkIntent.destination };
+      } else if (lc(intent.niche || intent.business) !== "website") {
+        p.href = "/signup";
+        p.primaryCta = { label: cta.primary, href: "/signup" };
+      }
+      if (lc(intent.niche || intent.business) !== "website" || intent.linkIntent.intentDetected) {
+        p.secondaryCta = { label: cta.secondary, href: "/login" };
+      }
       if (images.benefits) p.image = images.benefits;
       p.mockup = true; // CTA final também deve ser "real"
     }
@@ -1040,8 +1061,14 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     if (heroImage) heroProps.image = heroImage;
     if (L?.pain) heroProps.pain = L.pain;
     if (L?.transformation) heroProps.transformation = L.transformation;
-    heroProps.primaryCta = { label: ctaLabel, href: "/signup" };
-    heroProps.secondaryCta = { label: secondaryLabel, href: "/login" };
+    if (brief?.linkIntent.intentDetected && brief.linkIntent.destination) {
+      heroProps.primaryCta = { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination };
+    } else if (lc(brief?.niche || brief?.business) !== "website") {
+      heroProps.primaryCta = { label: ctaLabel, href: "/signup" };
+    }
+    if (lc(brief?.niche || brief?.business) !== "website" || brief?.linkIntent.intentDetected) {
+      heroProps.secondaryCta = { label: secondaryLabel, href: "/login" };
+    }
 
     // Títulos comerciais rotativos — mesmo nicho, apresentação sempre distinta.
     const benefitsTitle = pick(
@@ -1091,7 +1118,18 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const pricingSec = { kind: "pricing", title: pricingTitle, props: { zone: "transformation" } } as Section;
     const faqSec = { kind: "faq", title: faqTitle,
       props: { zone: "transformation", ...(L?.faq?.length ? { items: L.faq } : {}) } } as Section;
-    const ctaSec = { kind: "cta", title: ctaTitle, props: { zone: "final", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: secondaryLabel, href: "/login" }, ...(finalImage ? { image: finalImage } : {}) } } as Section;
+    const ctaSec = { kind: "cta", title: ctaTitle, props: { 
+      zone: "final", 
+      ...(brief?.linkIntent.intentDetected && brief.linkIntent.destination ? {
+        href: brief.linkIntent.destination,
+        primaryCta: { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination }
+      } : (lc(brief?.niche || brief?.business) !== "website" ? {
+        href: "/signup",
+        primaryCta: { label: ctaLabel, href: "/signup" }
+      } : {})),
+      secondaryCta: (lc(brief?.niche || brief?.business) === "website" && !brief?.linkIntent.intentDetected) ? undefined : { label: secondaryLabel, href: "/login" },
+      ...(finalImage ? { image: finalImage } : {}) 
+    } } as Section;
 
     // ARCHITECTURE DECISION ENGINE — a narrativa, o conjunto de seções, o
     // hero, a navegação e o estilo dos componentes nascem da ARQUITETURA
@@ -1133,7 +1171,17 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       integrations: { kind: "integrations", title: integrationsTitle, props: { zone: "solution" } } as Section,
       timeline: { kind: "timeline", title: timelineTitle, props: { zone: "solution" } } as Section,
       metrics: { kind: "metrics", title: metricsTitle, props: { zone: "transformation" } } as Section,
-      cta: { kind: "cta", title: midCtaTitle, props: { zone: "solution", href: "/signup", primaryCta: { label: ctaLabel, href: "/signup" }, secondaryCta: { label: secondaryLabel, href: "/login" } } } as Section,
+      cta: { kind: "cta", title: midCtaTitle, props: { 
+        zone: "solution", 
+        ...(brief?.linkIntent.intentDetected && brief.linkIntent.destination ? {
+          href: brief.linkIntent.destination,
+          primaryCta: { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination }
+        } : (lc(brief?.niche || brief?.business) !== "website" ? {
+          href: "/signup",
+          primaryCta: { label: ctaLabel, href: "/signup" }
+        } : {})),
+        secondaryCta: (lc(brief?.niche || brief?.business) === "website" && !brief?.linkIntent.intentDetected) ? undefined : { label: secondaryLabel, href: "/login" }
+      } } as Section,
       stats: { kind: "stats", title: metricsTitle, props: { zone: "transformation" } } as Section,
       media: { kind: "media", title: timelineTitle, props: { zone: "solution" } } as Section,
       map: { kind: "map", title: "Onde a plataforma atua", props: { zone: "solution" } } as Section,

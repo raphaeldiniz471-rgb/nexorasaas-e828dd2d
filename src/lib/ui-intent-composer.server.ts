@@ -8,6 +8,7 @@
  * EVOLUÇÃO AUTONOMOUS CONVERSATIONAL: incorpora memória de projeto e contexto
  * conversacional contínuo para refinamento superior.
  */
+import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
 
 export type UiEvidence = { field: string; value: string };
 
@@ -37,6 +38,7 @@ export type ProjectIntent = {
   typography: string;
   entities: string[];
   kpis: string[];
+  linkIntent: LinkIntent;
 };
 
 export type UiBlock = {
@@ -118,6 +120,7 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
       .filter((w) => w.kind === "kpi")
       .map((w) => str(w.label))
       .filter(Boolean),
+    linkIntent: detectLinkIntent(str(md.meta?.sourcePrompt), s?.projectIntent || (s as any).projectIntent || "website"),
   };
 
   const substance = [intent.goal, intent.problem, intent.description].filter(Boolean).length

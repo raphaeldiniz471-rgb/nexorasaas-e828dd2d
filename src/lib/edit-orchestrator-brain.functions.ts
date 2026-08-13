@@ -18,6 +18,8 @@ const FLOW = "editor.orchestrate";
 type Json = Record<string, unknown>;
 type JsonValue = string | number | boolean | null | JsonValue[] | { [k: string]: JsonValue };
 
+import { ClarificationRequestSchema, type ClarificationRequest } from "./smart-clarification-engine.server";
+
 const actionSchema = z.object({
   actions: z.array(
     z.object({
@@ -44,15 +46,17 @@ const actionSchema = z.object({
       design: z.unknown().nullable(),
       reason: z.string(),
       property: z.string().nullable().optional(),
-      value: z.unknown().nullable().optional(),
+      value: z.any().nullable().optional(),
     }),
   ),
   summary: z.string(),
   intent: z.string(),
-  confidence: z.number().optional(),
+  confidence: z.number().optional().nullable(),
+  clarification: ClarificationRequestSchema.nullable().optional(),
 });
 
 type PlanAction = z.infer<typeof actionSchema>["actions"][number];
+
 
 // ---------- Loader de contexto (compacto p/ o modelo) ----------
 async function loadProjectSnapshot(supabase: any, projectId: string, userId: string) {
@@ -121,23 +125,14 @@ async function planActions(args: {
 }) {
   const system = `Você é o Nexora Edit Orchestrator Brain — um engenheiro de software de elite que edita projetos existentes.
 NUNCA responda com texto explicativo. Responda APENAS com JSON válido no schema.
-Sua obrigação absoluta é PRODUZIR AÇÕES EXECUTÁVEIS. Nunca devolva actions=[] quando o pedido for uma alteração, mesmo que vago.
 
 Regras de Ouro:
-1. NÃO EXIJA DETALHES. Se o usuário pedir "mude a cor para verde", não peça para ele dizer onde. IDENTIFIQUE o alvo mais provável no snapshot (ex: o texto principal, o botão, o cabeçalho) e APLIQUE a mudança imediatamente.
-2. FALLBACK INTELIGENTE DE COR:
-   - Se o usuário pedir para mudar a cor do texto sem especificar o alvo:
-     a) Busque o componente 'Hero' ou 'Headline'.
-     b) Aplique 'update_style' na propriedade 'color' ou 'primaryColor' desse componente.
-     c) Se não houver Hero, use o primeiro componente da página.
-3. TRADUÇÃO DE INTENÇÃO:
-   - "Mude a cor do texto para verde" → update_style na seção Hero ou CTA (componentes que definem a identidade) alterando 'color' ou 'primaryColor'.
-   - "Fundo escuro" → update_design com { "darkMode": true }.
-   - "Botão redondo" → update_design com { "radius": "pill" } ou update_style no botão específico.
-4. PRIORIDADE DE ALVO:
-   - Se o pedido for geral, aplique no Hero (primeiro componente da primeira página) ou no Design Global (update_design).
-   - Se mencionar "texto", procure por propriedades 'title', 'subtitle' ou 'label'.
-   - Se mencionar "imagem", procure por 'image'.
+1. PRECISÃO DETERMINÍSTICA: Se o pedido do usuário for ambíguo (faltar onde mudar ou o que mudar), você DEVE preencher o campo "clarification" com uma pergunta contextual e opções extraídas do snapshot.
+2. NUNCA INVENTE ALVOS: Se não estiver claro qual componente mudar, preencha "clarification" e deixe "actions": [].
+3. FLUXO DE CLARIFICAÇÃO:
+   - Se o usuário pedir "mude a cor", pergunte "Onde?" e forneça opções de componentes reais do snapshot.
+   - Se o usuário pedir "mude o texto", pergunte "Qual texto?" e liste componentes com texto.
+4. SOBERANIA DA INTENÇÃO: Se o pedido estiver completo ("mude a cor do botão hero para azul"), execute imediatamente usando as operações (op).
 5. OPERAÇÕES (op):
   - update_text      → componentId + property ("title", "subtitle", "primaryCta", etc.) + value (string).
   - update_style     → componentId + property ("backgroundColor", "color", "borderRadius", "primaryColor", etc.) + value.
@@ -150,11 +145,10 @@ Regras de Ouro:
   - update_page      → pageId + pageFields ({title?, slug?, status?}).
   - update_design    → design (merge em manifest.blueprint.design: primary, accent, surface, text, radius, darkMode, typography).
 
-Soberania: USER INTENT > AI ASSUMPTION. O usuário é o chefe. Se ele pediu verde, coloque verde agora.`;
+Retorne "actions": [] e preencha "clarification" se precisar de informações ausentes. Não tente adivinhar se houver dúvida.`;
 
 
-
-  const userMsg = `PROJETO (snapshot compacto):\n${JSON.stringify(args.snapshot).slice(0, 14000)}\n\nPEDIDO:\n${args.prompt}\n\nRetorne JSON com pelo menos uma action executável.`;
+  const userMsg = `PROJETO (snapshot compacto):\n${JSON.stringify(args.snapshot).slice(0, 14000)}\n\nPEDIDO:\n${args.prompt}\n\nRetorne JSON.`;
 
   const { output } = await nexoraCore.plan({
     schema: actionSchema,
@@ -169,6 +163,7 @@ Soberania: USER INTENT > AI ASSUMPTION. O usuário é o chefe. Se ele pediu verd
   });
   return output as z.infer<typeof actionSchema>;
 }
+
 
 // ---------- Utilidades ----------
 function mergeJson(base: any, patch: any): any {
@@ -606,6 +601,8 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
   };
 }
 
+import { detectAmbiguity, generateClarification } from "./smart-clarification-engine.server";
+
 // ---------- Server fn pública ----------
 export const orchestrateEdit = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -615,6 +612,7 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
       prompt: z.string().trim().min(1).max(4000),
       currentPageId: z.string().uuid().optional().nullable(),
       selectedComponentId: z.string().uuid().optional().nullable(),
+      context: z.record(z.unknown()).optional(), // Para preservar contexto multi-mensagem
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -628,51 +626,70 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
     }
     const snapshot = compactSnapshot(raw);
 
-    // 2) PLANEJAR — tenta heurística determinística primeiro (execução real, sem custo LLM)
+    // 2) DETECTAR AMBIGUIDADE (Smart Clarification Engine V1)
+    const missingParams = detectAmbiguity(data.prompt, "unknown");
+    if (missingParams.length > 0 && !data.context) {
+      const clarification = generateClarification(data.projectId, data.prompt, "unknown", missingParams, snapshot);
+      if (clarification) {
+        console.log(`[edit-orchestrator] clarification-needed missing=${missingParams.join(",")}`);
+        return {
+          status: "clarification_needed" as const,
+          clarification,
+          intent: "ambiguous",
+          summary: clarification.question,
+          applied: 0,
+          failed: 0,
+          results: [],
+          elapsedMs: Date.now() - t0,
+        };
+      }
+    }
+
+    // 3) PLANEJAR — tenta heurística determinística primeiro
     let plan: z.infer<typeof actionSchema>;
     const heur = expandIntent(data.prompt, snapshot, {
       currentPageId: data.currentPageId, selectedComponentId: data.selectedComponentId,
     });
-    if (heur.actions.length > 0 && heur.confidence >= 0.7) {
+    
+    // Se a heurística bater com alta confiança e não houver clarificação pendente
+    if (heur.actions.length > 0 && heur.confidence >= 0.85) {
       console.log(`[edit-orchestrator] heuristic-hit intent="${heur.intent}" conf=${heur.confidence}`);
-      plan = { actions: heur.actions, summary: heur.summary, intent: heur.intent };
+      plan = { actions: heur.actions, summary: heur.summary, intent: heur.intent, clarification: null };
     } else {
       try {
         plan = await planActions({ prompt: data.prompt, snapshot, userId, projectId: data.projectId });
       } catch (e) {
         console.warn(`[edit-orchestrator] LLM falhou: ${(e as Error).message}`);
-        plan = { actions: [], summary: "", intent: "" };
-      }
-      // fallback: heurística mesmo com confiança baixa
-      if (!plan.actions?.length && heur.actions.length) {
-        console.log(`[edit-orchestrator] heuristic-fallback intent="${heur.intent}"`);
-        plan = { actions: heur.actions, summary: heur.summary, intent: heur.intent };
-      } else if (plan.actions?.length) {
-        console.log(`[edit-orchestrator] intent="${plan.intent}" actions=${plan.actions.length}`);
+        plan = { actions: [], summary: "", intent: "", clarification: null };
       }
     }
 
-    // 3) EXECUTAR + 4) VALIDAR + 5) REGISTRAR
+    // Se o LLM pedir clarificação
+    if (plan.clarification) {
+      return {
+        status: "clarification_needed" as const,
+        clarification: plan.clarification,
+        intent: plan.intent,
+        summary: plan.summary,
+        applied: 0,
+        failed: 0,
+        results: [],
+        elapsedMs: Date.now() - t0,
+      };
+    }
+
+    // 4) EXECUTAR + 5) VALIDAR + 6) REGISTRAR
     const results: Array<{ action: PlanAction; result: ExecResult }> = [];
     for (const a of plan.actions) {
-      console.log(`[edit-orchestrator] executing op=${a.op} target=${a.componentId ?? a.pageId ?? "-"}`);
       const r = await executeAction(supabase, userId, data.projectId, a);
       results.push({ action: a, result: r });
-      console.log(`[edit-orchestrator] result ok=${r.ok} verified=${r.verified} err=${r.errorCode ?? "-"}`);
       await audit(supabase, userId, data.projectId, r.ok ? a.op : `${a.op}_failed`,
         r.entity, r.entityId, r.before, r.ok ? r.after : ({ error: r.errorCode, detail: r.errorDetail } as Json));
     }
 
-    // Registro consolidado da intenção
     const applied = results.filter((r) => r.result.ok && r.result.verified).length;
     const failed = results.length - applied;
-    await audit(
-      supabase, userId, data.projectId, "orchestrate",
-      "ai_builder_projects", data.projectId,
-      { prompt: data.prompt } as Json,
-      { intent: plan.intent, summary: plan.summary, actions: results.length, applied, failed, elapsedMs: Date.now() - t0 } as Json,
-    );
-
+    
     const status = results.length === 0 ? ("noop" as const)
       : failed === 0 ? ("applied" as const)
       : applied === 0 ? ("failed" as const)
@@ -693,8 +710,10 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
         reason: r.action.reason,
         errorCode: r.result.errorCode ?? null,
         errorDetail: r.result.errorDetail ?? null,
+
       })),
       elapsedMs: Date.now() - t0,
     };
   });
+
 

@@ -31,8 +31,8 @@ export function detectLinkIntent(prompt: string, projectIntent: string): LinkInt
   // Regra 2: Verbos de ação obrigatórios para intenção de botão (NEXORA_LINK_CONTRACT_STRICT)
   // Palavras como "agendar" por si só podem ser contexto do negócio, não um pedido de botão.
   // Exigimos verbos que indiquem criação/adição.
-  const actionVerbs = ["adicione", "coloque", "crie", "inclua", "insira", "quero um botão", "quero o link"];
-  const hasActionVerb = actionVerbs.some(v => p.includes(v));
+  const actionVerbs = ["adicione", "coloque", "crie", "inclua", "insira", "quero um botão", "quero o link", "aponte para", "direcione para"];
+  const hasActionVerb = actionVerbs.some(v => p.includes(v)) || p.includes("botão") || p.includes("link");
   
   const intentKeywords = [
     "botão", "link", "cta", "agendar", "whatsapp", "instagram", 

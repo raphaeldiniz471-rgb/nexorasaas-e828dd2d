@@ -680,7 +680,7 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
     }
 
     // Se o LLM pedir clarificação
-    if (plan.clarification) {
+    if (plan.clarification && !choice) {
       return {
         status: "clarification_needed" as const,
         clarification: plan.clarification,

@@ -51,7 +51,7 @@ const actionSchema = z.object({
   ),
   summary: z.string(),
   intent: z.string(),
-  confidence: z.number().optional(),
+  confidence: z.number().optional().nullable(),
   clarification: ClarificationRequestSchema.nullable().optional(),
 });
 
@@ -127,12 +127,12 @@ async function planActions(args: {
 NUNCA responda com texto explicativo. Responda APENAS com JSON válido no schema.
 
 Regras de Ouro:
-1. PRECISÃO DETERMINÍSTICA: Se o pedido do usuário for ambíguo (faltar onde mudar ou o que mudar), você DEVE preencher o campo "clarification" com uma pergunta contextual e opções.
-2. NUNCA INVENTE ALVOS: Se não estiver claro qual componente mudar, peça clarificação.
+1. PRECISÃO DETERMINÍSTICA: Se o pedido do usuário for ambíguo (faltar onde mudar ou o que mudar), você DEVE preencher o campo "clarification" com uma pergunta contextual e opções extraídas do snapshot.
+2. NUNCA INVENTE ALVOS: Se não estiver claro qual componente mudar, preencha "clarification" e deixe "actions": [].
 3. FLUXO DE CLARIFICAÇÃO:
-   - Se o usuário pedir "mude a cor", pergunte "Onde?" e forneça opções de componentes do snapshot.
-   - Se o usuário pedir "mude o texto", pergunte "Qual?" e forneça opções de textos existentes.
-4. SOBERANIA DA INTENÇÃO: Se o pedido estiver completo, execute imediatamente.
+   - Se o usuário pedir "mude a cor", pergunte "Onde?" e forneça opções de componentes reais do snapshot.
+   - Se o usuário pedir "mude o texto", pergunte "Qual texto?" e liste componentes com texto.
+4. SOBERANIA DA INTENÇÃO: Se o pedido estiver completo ("mude a cor do botão hero para azul"), execute imediatamente usando as operações (op).
 5. OPERAÇÕES (op):
   - update_text      → componentId + property ("title", "subtitle", "primaryCta", etc.) + value (string).
   - update_style     → componentId + property ("backgroundColor", "color", "borderRadius", "primaryColor", etc.) + value.
@@ -145,7 +145,8 @@ Regras de Ouro:
   - update_page      → pageId + pageFields ({title?, slug?, status?}).
   - update_design    → design (merge em manifest.blueprint.design: primary, accent, surface, text, radius, darkMode, typography).
 
-Retorne "actions": [] e preencha "clarification" se precisar de informações.`;
+Retorne "actions": [] e preencha "clarification" se precisar de informações ausentes. Não tente adivinhar se houver dúvida.`;
+
 
   const userMsg = `PROJETO (snapshot compacto):\n${JSON.stringify(args.snapshot).slice(0, 14000)}\n\nPEDIDO:\n${args.prompt}\n\nRetorne JSON.`;
 
@@ -708,6 +709,8 @@ export const orchestrateEdit = createServerFn({ method: "POST" })
         verified: r.result.verified,
         reason: r.action.reason,
         errorCode: r.result.errorCode ?? null,
+        errorDetail: r.result.errorDetail ?? null,
+
       })),
       elapsedMs: Date.now() - t0,
     };

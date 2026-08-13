@@ -28,35 +28,33 @@ export function detectLinkIntent(prompt: string, projectIntent: string): LinkInt
   const urls = p.match(urlRegex);
   const hasExplicitUrl = !!urls && urls.length > 0;
   
-  // Regra 2: Detectar termos de intenção de botão/CTA
+  // Regra 2: Verbos de ação obrigatórios para intenção de botão (NEXORA_LINK_CONTRACT_STRICT)
+  // Palavras como "agendar" por si só podem ser contexto do negócio, não um pedido de botão.
+  // Exigimos verbos que indiquem criação/adição.
+  const actionVerbs = ["adicione", "coloque", "crie", "inclua", "insira", "quero um botão", "quero o link"];
+  const hasActionVerb = actionVerbs.some(v => p.includes(v));
+  
   const intentKeywords = [
     "botão", "link", "cta", "agendar", "whatsapp", "instagram", 
     "redes sociais", "saiba mais", "conheça", "contato"
   ];
   const hasIntentKeyword = intentKeywords.some(kw => p.includes(kw));
-
-  // Regra 3: Rastreabilidade de Intenção Semântica
-  const isApplication = projectIntent === "application";
   
   // Decisão de Intenção
   // Só detectamos intenção de link externo se:
   // 1. Houver uma URL explícita fornecida pelo usuário.
-  // 2. Houver um pedido explícito de botão (mesmo sem URL, mas trataremos como destination: none).
+  // 2. Houver um pedido explícito de botão (keyword + verbo de ação).
   
   if (hasExplicitUrl) {
-    // Identificar label aproximada se houver (ex: "botão Agendar com o link...")
     let label = "Começar";
     if (p.includes("whatsapp")) label = "WhatsApp";
     if (p.includes("instagram")) label = "Instagram";
     if (p.includes("agendar")) label = "Agendar Agora";
     
-    // Tenta extrair label entre aspas ou antes da URL
     const labelMatch = p.match(/botão\s+["']?([^"']+)["']?\s+(?:com|apontando|link)/i);
     if (labelMatch) {
       label = labelMatch[1].trim();
-      // Limpeza agressiva de stop words
       label = label.replace(/\s+(o|com|para|link|do|da|com\s+o|para\s+o|do\s+o)$/i, "").trim();
-      // Capitalização inteligente
       label = label.split(' ').map(word => {
         if (["e", "o", "a", "do", "da", "de", "com"].includes(word.toLowerCase())) return word.toLowerCase();
         return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
@@ -74,11 +72,11 @@ export function detectLinkIntent(prompt: string, projectIntent: string): LinkInt
     };
   }
 
-  if (hasIntentKeyword && (p.includes("adicione") || p.includes("coloque") || p.includes("quero"))) {
-    // Pedido explícito mas SEM URL fornecida
+  // Se houver intenção de botão MAS sem URL, exigimos o verbo de ação explícito.
+  if (hasIntentKeyword && hasActionVerb) {
     return {
       intentDetected: true,
-      label: "Saiba mais", // Placeholder de label, mas sem destination
+      label: "Saiba mais", 
       destination: undefined,
       destinationType: "none",
       source: "user_prompt",
@@ -86,7 +84,7 @@ export function detectLinkIntent(prompt: string, projectIntent: string): LinkInt
     };
   }
 
-  // Por padrão, se não houver pedido explícito, não há intenção de link externo automático.
+  // Por padrão, se não houver pedido explícito + verbo de ação, não há intenção de link.
   return {
     intentDetected: false,
     destinationType: "none",

@@ -18,6 +18,8 @@ import { generateNicheTestimonials } from "./testimonials-generator";
 import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture, type Architecture } from "./design-architecture-engine";
 import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
 import { runHeroIntelligence, type HeroStrategy } from "./ui/hero-intelligence.server";
+
+const lc = (s: any) => String(s || "").toLowerCase();
 import { auditHeroQuality } from "./ui/hero-quality-auditor.server";
 import { runComponentIntelligence, type ComponentStrategy } from "./ui/component-intelligence.server";
 import { auditComponentQuality } from "./ui/component-quality-auditor.server";

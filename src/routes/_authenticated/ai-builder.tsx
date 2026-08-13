@@ -1279,50 +1279,6 @@ export function BuilderPage() {
                   </div>
                 </div>
               ) : (
-              {clarification ? (
-                <div className="mb-3 space-y-3 rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
-                  <div className="text-xs font-semibold text-violet-300">{clarification.question}</div>
-                  <div className="flex flex-wrap gap-2">
-                    {clarification.options.map((opt: any) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={async () => {
-                          const originalPrompt = clarification.prompt;
-                          const context = { missingParams: clarification.missingParams, choice: opt };
-                          setClarification(null);
-                          setSending(true);
-                          try {
-                            const orch = await orchestrateEditFn({ data: { projectId: activeId!, prompt: originalPrompt, context } });
-                            if (orch.status === "applied" || orch.status === "partial") {
-                              toast.success(orch.summary);
-                              setPreviewKey(v => v + 1);
-                              qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
-                              setInput("");
-                            } else {
-                              toast.error(`Não consegui aplicar: ${orch.summary}`);
-                            }
-                          } catch (e) {
-                            toast.error((e as Error).message);
-                          } finally {
-                            setSending(false);
-                          }
-                        }}
-                        className="rounded-full border border-violet-400/30 bg-violet-500/20 px-3 py-1 text-[11px] font-medium text-white transition hover:bg-violet-500/40"
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setClarification(null)}
-                      className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-white/60 hover:bg-white/10"
-                    >
-                      Cancelar
-                    </button>
-                  </div>
-                </div>
-              ) : (
                 <textarea
                   ref={inputRef}
                   value={input}
@@ -1343,7 +1299,6 @@ export function BuilderPage() {
                 />
               )}
 
-              )}
 
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3 text-white/45">

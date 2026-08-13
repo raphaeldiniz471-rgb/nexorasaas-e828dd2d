@@ -147,8 +147,7 @@ Regras de Ouro:
 
 Soberania: USER INTENT > AI ASSUMPTION. O usuário é o chefe. Se ele pediu verde, coloque verde agora.`;
 
-Exemplos de saída (apenas formato):
-{"actions":[{"op":"update_component","componentId":"<id>","content":{"primaryCta":"Começar grátis"},"reason":"pedido de troca de CTA","pageId":null,"type":null,"styles":null,"orderIndex":null,"pageFields":null,"design":null}],"summary":"CTA principal atualizado.","intent":"update_cta"}`;
+*/;
 
   const userMsg = `PROJETO (snapshot compacto):\n${JSON.stringify(args.snapshot).slice(0, 14000)}\n\nPEDIDO:\n${args.prompt}\n\nRetorne JSON com pelo menos uma action executável.`;
 

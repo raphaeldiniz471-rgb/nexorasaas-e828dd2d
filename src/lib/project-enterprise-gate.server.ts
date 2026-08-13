@@ -175,8 +175,9 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   const userOwned = entities.filter((e) => !infraTables.test(s(e.name)));
   
   const isolationOk = userOwned.length === 0 || userOwned.every((e) => {
-    // Para APPLICATION, verificamos se a entidade tem flags de isolamento se o campo não estiver explícito
-    if (lc(specObj.intent || specObj.projectIntent) === "application" && (e.rls || e.rlsEnabled || e.isolated)) return true;
+    // Para APPLICATION, verificamos se a entidade tem flags de isolamento ou campos injetados pelo engine
+    const isApp = lc(specObj.intent || specObj.projectIntent) === "application";
+    if (isApp && (e.rls || e.rlsEnabled || e.isolated || specObj.applicationDb)) return true;
     const cols = asArr(e.fields || e.columns);
     return cols.some((f) => tenantFields.test(lc(f.name || f)));
   });

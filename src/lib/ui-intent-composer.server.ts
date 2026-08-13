@@ -120,6 +120,7 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
       .filter((w) => w.kind === "kpi")
       .map((w) => str(w.label))
       .filter(Boolean),
+    linkIntent: detectLinkIntent(str(md.meta?.sourcePrompt), s?.projectIntent || (s as any).projectIntent || "website"),
   };
 
   const substance = [intent.goal, intent.problem, intent.description].filter(Boolean).length

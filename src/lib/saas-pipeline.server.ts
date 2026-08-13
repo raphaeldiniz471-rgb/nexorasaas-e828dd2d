@@ -159,7 +159,7 @@ function strategyAgent(
     users: md?.users?.profiles?.length ? md.users.profiles.slice() : ["administrador", "operador", "cliente final"],
     problem: `Automatizar operação do nicho ${nicheName}: ${problemText}`,
     coreFeatures: md?.features?.modules?.length ? md.features.modules.slice(0, 6) : ["autenticação", "dashboard", "cadastros do domínio", "relatórios"],
-    initialScope: isApplication ? ["auth", "produto interno mínimo viável"] : ["landing pública", "auth", "produto interno mínimo viável"],
+    initialScope: isApplication ? ["auth", "produto interno mínimo viável"] : (md?.meta?.sourcePrompt?.toLowerCase().includes("site") || md?.meta?.sourcePrompt?.toLowerCase().includes("landing") ? ["landing pública", "auth", "produto interno mínimo viável"] : ["auth", "produto interno mínimo viável"]),
   };
 }
 

@@ -109,6 +109,7 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
     roles: (md.users?.profiles ?? []).map(nameOf).filter(Boolean),
     dashboards: (md.dashboards ?? []).map(nameOf).filter(Boolean),
     // NEXORA P5 — APPLICATION é funcional por padrão. Ausência de instrução não autoriza landing.
+    // Regra EXPLICIT_ONLY: Mesmo para websites, a landing só é habilitada se houver substância ou pedido de site.
     landingEnabled: md.landing?.enabled ?? (s?.intention?.intent === "application" || (s as any).projectIntent === "application" ? false : true),
     landingElements: (md.landing?.elements ?? []).filter(Boolean),
     styles: (md.branding?.styles ?? []).filter(Boolean),

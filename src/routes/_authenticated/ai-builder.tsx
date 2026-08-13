@@ -689,12 +689,14 @@ export function BuilderPage() {
           return null as any;
         });
         
-        const data = (orch as any);
+        const data = orch as any;
         if (data?.status === "clarification_needed" && data.clarification) {
+          console.log("[ai-builder] Clarification needed:", data.clarification);
           setClarification(data.clarification);
           setSending(false);
           return;
         }
+
         setClarification(null);
 
 

@@ -242,7 +242,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
     push({ code: ENTERPRISE_CODES.AUTH_SESSION_MISSING, category: "auth",
       severity: "critical", message: "Login/Signup ausentes.", autofix: true });
   }
-  if (!hasRecovery) {
+  if (!hasRecovery && !specObj.applicationUi) {
     push({ code: ENTERPRISE_CODES.AUTH_RECOVERY_MISSING, category: "auth",
       severity: "critical", message: "Fluxo de recuperação de senha ausente.", autofix: true });
   }

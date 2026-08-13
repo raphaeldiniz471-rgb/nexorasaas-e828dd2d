@@ -361,10 +361,12 @@ async function executeAction(
         .select("id,manifest,version,system_type")
         .eq("project_id", projectId).eq("user_id", userId)
         .order("version", { ascending: false }).limit(1).maybeSingle();
-      if (!spec) return fail("system_specs", null, "PAGE_NOT_FOUND", "spec ativa não encontrada");
-      
-      const before = (spec.manifest ?? {}) as any;
+      // Projeto sem spec ainda: cria uma base mínima em vez de bloquear a edição.
+      const baseSpec = spec ?? { id: null, manifest: {}, version: 0, system_type: "website" };
+
+      const before = (baseSpec.manifest ?? {}) as any;
       const currentDesign = before?.blueprint?.design ?? {};
+
       
       // Patch de design inteligente
       const designPatch = a.design as any;
@@ -380,17 +382,17 @@ async function executeAction(
       const nextDesign = { ...mergedDesign, _customized: newCustomized, userLocked: true };
       
       if (deepEqual(currentDesign, nextDesign))
-        return fail("system_specs", spec.id, "NO_CHANGE_DETECTED", "design idêntico");
+        return fail("system_specs", baseSpec.id, "NO_CHANGE_DETECTED", "design idêntico");
       
       const nextManifest = mergeJson(before, { blueprint: { design: nextDesign } });
       const { data: created, error } = await supabase.from("system_specs").insert({
         project_id: projectId, user_id: userId,
-        system_type: spec.system_type ?? "saas",
-        manifest: nextManifest, version: (spec.version ?? 0) + 1,
+        system_type: baseSpec.system_type ?? "saas",
+        manifest: nextManifest, version: (baseSpec.version ?? 0) + 1,
         intention: { source: "edit_orchestrator", action: "update_design", reason: a.reason } as any,
       }).select("id,version").single();
       
-      if (error) return fail("system_specs", spec.id, mapErr(error), error.message);
+      if (error) return fail("system_specs", baseSpec.id, mapErr(error), error.message);
       
       // Spec regravada: invalida o Business Runtime cacheado do projeto.
       const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");

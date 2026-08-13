@@ -218,9 +218,9 @@ async function executeAction(
   };
 
   try {
-    if (a.op === "update_component") {
+    if (a.op === "update_component" || a.op === "update_text" || a.op === "update_style" || a.op === "update_image" || a.op === "update_link") {
       if (!a.componentId) return fail("page_components", null, "INVALID_ACTION", "componentId ausente");
-      // PRE: capturar estado atual
+      
       const { data: prev, error: prevErr } = await supabase
         .from("page_components")
         .select("id,content,styles,order_index,type,page_id,updated_at")
@@ -228,35 +228,52 @@ async function executeAction(
       if (prevErr) return fail("page_components", a.componentId, mapErr(prevErr), prevErr.message);
       if (!prev) return fail("page_components", a.componentId, "COMPONENT_NOT_FOUND");
 
-      const nextContent = a.content == null ? prev.content : mergeJson(prev.content, a.content);
-      const nextStyles = a.styles == null ? prev.styles : mergeJson(prev.styles, a.styles);
+      let nextContent = prev.content;
+      let nextStyles = prev.styles;
+
+      if (a.op === "update_text") {
+        const key = a.property || "title";
+        nextContent = mergeJson(prev.content, { [key]: a.value });
+      } else if (a.op === "update_style") {
+        const key = a.property;
+        if (!key) return fail("page_components", a.componentId, "INVALID_ACTION", "property ausente para update_style");
+        nextStyles = mergeJson(prev.styles, { [key]: a.value });
+      } else if (a.op === "update_image") {
+        nextContent = mergeJson(prev.content, { image: a.value || a.content });
+      } else if (a.op === "update_link") {
+        const linkData = typeof a.value === 'string' ? { url: a.value } : a.value;
+        nextContent = mergeJson(prev.content, { link: linkData });
+      } else {
+        nextContent = a.content == null ? prev.content : mergeJson(prev.content, a.content);
+        nextStyles = a.styles == null ? prev.styles : mergeJson(prev.styles, a.styles);
+      }
+
       const patch: any = { content: nextContent, styles: nextStyles };
       if (typeof a.orderIndex === "number") patch.order_index = a.orderIndex;
 
-      // Nada mudou?
       if (deepEqual(nextContent, prev.content) && deepEqual(nextStyles, prev.styles)
           && (typeof a.orderIndex !== "number" || a.orderIndex === prev.order_index)) {
         return fail("page_components", a.componentId, "NO_CHANGE_DETECTED", "patch idêntico ao estado atual");
       }
 
-      // MUTATE
       const { data: updated, error } = await supabase
         .from("page_components").update(patch)
         .eq("id", a.componentId).eq("user_id", userId)
         .select("id,content,styles,order_index,type,page_id,updated_at").single();
       if (error) return fail("page_components", a.componentId, mapErr(error), error.message);
 
-      // POST: reler e verificar
       const { data: verify } = await supabase
         .from("page_components").select("id,content,styles,order_index,updated_at")
         .eq("id", a.componentId).eq("user_id", userId).maybeSingle();
+      
       const verified = !!verify
         && deepEqual(verify.content, nextContent)
         && deepEqual(verify.styles, nextStyles)
         && (typeof a.orderIndex !== "number" || verify.order_index === a.orderIndex);
+      
       if (!verified) return fail("page_components", a.componentId, "MUTATION_REJECTED", "verificação pós-escrita falhou");
 
-      console.log(`[mutation-engine] update_component id=${a.componentId} verified=true keys=${Object.keys(a.content ?? {}).join(",")}`);
+      console.log(`[mutation-engine] ${a.op} id=${a.componentId} verified=true`);
       return { ok: true, entity: "page_components", entityId: a.componentId, before: prev as Json, after: updated as Json, verified: true };
     }
 

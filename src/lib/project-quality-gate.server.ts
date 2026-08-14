@@ -534,10 +534,11 @@ export async function evaluateProjectQualityGate(
   }
 
   // B6.2 Context Block Overwrite (Prioridade Final Determinística)
-  if ((contamination as any).level === "CONTAMINATED" || (auditCompleteness as any).errorCode === "PROJECT_CONTEXT_FAILED") {
+  if ((contamination as any).level === "CONTAMINATED" || (completenessReport as any).errorCode === "PROJECT_CONTEXT_FAILED") {
     blockedBy = "auditContamination";
     errorCode = "PROJECT_CONTEXT_FAILED";
   }
+
 
 
   const approved = blockedBy === null;

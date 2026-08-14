@@ -339,9 +339,31 @@ function SystemRenderEngineInner({
   /* eslint-disable-next-line */
   }, [projectId]);
 
-// Auto-refinamento: quando o spec marca needs_revalidation, recarrega tokens
-// oficiais, aplica ao blueprint e zera a flag silenciosamente.
-useEffect(() => {
+  // Auto-refinamento e sincronização Realtime.
+  useEffect(() => {
+    if (!projectId || readOnly) return;
+
+    // Subscreve a mudanças nas tabelas de materialização para atualização instantânea do preview.
+    const channel = supabase
+      .channel(`project-updates-${projectId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'builder_pages', filter: `project_id=eq.${projectId}` }, () => {
+        console.log("[render-engine] builder_pages changed, reloading...");
+        void reload();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'page_components', filter: `user_id=eq.${bundle?.spec?.user_id}` }, () => {
+        // Nota: page_components não tem project_id direto, filtramos por user_id e recarregamos se houver mudança.
+        console.log("[render-engine] page_components changed, reloading...");
+        void reload();
+      })
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [projectId, bundle?.spec?.user_id]);
+
+  // Auto-refinamento: quando o spec marca needs_revalidation, recarrega tokens
+
   const spec = bundle?.spec as { id?: string; needs_revalidation?: boolean } | undefined;
   if (!spec?.id || !spec.needs_revalidation || revalidating || readOnly) return;
   setRevalidating(true);

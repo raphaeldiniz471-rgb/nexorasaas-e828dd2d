@@ -120,10 +120,11 @@ function Landing() {
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-5 py-16 lg:flex-row lg:py-24">
           <div className="w-full animate-float-up lg:w-1/2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-              NEXORA — CONTENT ARCHITECTURE & NARRATIVE SOVEREIGNTY V18
+              NEXORA — V18 BLIND NARRATIVE REALITY AUDIT
             </p>
             <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl text-balance">
-              V18: O NEGÓCIO DETERMINA A NARRATIVA
+              V18: BLIND NARRATIVE REALITY AUDIT
+            <p className="mt-2 text-lg text-muted-foreground uppercase tracking-wider">AUDITORIA ADVERSARIAL PÓS-V17</p>
             </h1>
 
             <div className="mt-8 overflow-x-auto rounded-xl border border-border/60 bg-card/50 p-4">

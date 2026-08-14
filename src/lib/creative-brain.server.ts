@@ -65,8 +65,9 @@ export async function runCreativeBrain(input: CreativeBrainInput): Promise<Creat
       const critique = DesignQualityEngine.analyze(
         bp.designSystem.architecture as any,
         intent,
-        bp.ui.landing
+        bp.landing
       );
+
       
       if (critique.score.total > bestScore) {
         best = bp;

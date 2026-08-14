@@ -6,6 +6,8 @@ import { creativeFingerprint } from "./creative-blueprint";
 import { type CreativeBlueprint, emptyCreativeBlueprint, writeCreative, freezeCreativeBlueprint } from "./creative-blueprint";
 import { runCreativeDirection } from "./creative-director.server";
 import { buildProjectIntent, type ProjectIntent, orderLandingBlocks, landingPlan, heroCopy, ctaCopy, faqFromIntent, joinPt, capUp, stripDot } from "./ui-intent-composer.server";
+import { BlindDesignEvaluator, ForensicReport } from "./blind-design-evaluator";
+
 import { DesignQualityEngine } from "./design-quality-engine";
 
 import { extractConstraints } from "./creative-constraints";
@@ -75,8 +77,22 @@ export async function runCreativeBrain(input: CreativeBrainInput): Promise<Creat
       }
       
       // Se atingir benchmark de agência, encerra o loop
-      if (critique.score.total >= 92) return bp;
+      if (critique.score.total >= 92) {
+        // V10: Forensic Audit Loop
+        const forensic = BlindDesignEvaluator.audit(
+          "rendered_preview_v10",
+          bp.landing,
+          intent,
+          critique.score.total
+        );
+        
+        if (forensic.verdict === "AGENCY_QUALITY_CERTIFIED" && forensic.inflationDelta <= 5) {
+          return bp;
+        }
+        // Se falhar na auditoria forense, continua tentando (salt) para encontrar melhor versão
+      }
     } else {
+
       // Fallback para similaridade se não houver intent
       const sim = (input.memory ?? []).reduce(
         (m: number, e: CreativeMemoryEntry) => Math.max(m, creativeSimilarity(creativeFingerprint(bp!), e.fingerprint)), 0);

@@ -40,7 +40,7 @@ export function MySitesPage() {
             <Link to="/dominios"><Globe className="h-4 w-4" /> Domínios</Link>
           </Button>
           <Button asChild size="sm" className="gap-1">
-            <Link to="/ai-builder"><Plus className="h-4 w-4" /> Novo site</Link>
+            <Link to="/dashboard"><Plus className="h-4 w-4" /> Novo site</Link>
           </Button>
         </div>
       </header>
@@ -50,7 +50,7 @@ export function MySitesPage() {
       ) : !sites.data?.length ? (
         <Card className="p-10 text-center space-y-3">
           <div className="text-sm text-muted-foreground">Você ainda não criou nenhum site.</div>
-          <Button asChild size="sm"><Link to="/ai-builder">Abrir AI Builder</Link></Button>
+          <Button asChild size="sm"><Link to="/dashboard">Abrir AI Builder</Link></Button>
         </Card>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">

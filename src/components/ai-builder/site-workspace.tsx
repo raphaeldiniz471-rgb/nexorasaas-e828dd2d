@@ -80,7 +80,7 @@ export function SiteWorkspace({
     }
     setSaving(true);
     try {
-      await saveFn({ data: { projectId, html: next } });
+      await saveFn({ data: { projectId, html: next } } as any);
       await qc.invalidateQueries({ queryKey: ["ai-builder-project", projectId] });
       toast.success("Alterações salvas");
     } catch (e) {

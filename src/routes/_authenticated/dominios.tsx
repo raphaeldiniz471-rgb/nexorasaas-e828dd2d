@@ -86,7 +86,7 @@ export function DomainsPage() {
             <p className="text-xs text-muted-foreground">Disponível para todos os planos — gerencie no AI Builder.</p>
           </div>
           <Button asChild size="sm" variant="outline">
-            <Link to="/ai-builder">Abrir AI Builder</Link>
+            <Link to="/dashboard">Abrir AI Builder</Link>
           </Button>
         </div>
       </Card>

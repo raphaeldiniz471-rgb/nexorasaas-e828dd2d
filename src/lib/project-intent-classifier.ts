@@ -10,7 +10,8 @@ export type ProjectIntent =
   | "website"
   | "marketplace"
   | "internal"
-  | "ecommerce";
+  | "ecommerce"
+  | "dashboard";
 
 const RULES: { intent: ProjectIntent; regex: RegExp }[] = [
   {
@@ -32,6 +33,10 @@ const RULES: { intent: ProjectIntent; regex: RegExp }[] = [
   {
     intent: "application",
     regex: /\b(aplicativo|app\b|aplica[çc][ãa]o\s+funcional|web\s*app|aplicativo\s+de\s+lista\s+de\s+tarefas|aplicativo\s+mobile|aplicativo\s+web)\b/i,
+  },
+  {
+    intent: "dashboard",
+    regex: /\b(dashboard|painel\s+de\s+controle|painel\s+administrativo)\b/i,
   },
 ];
 

@@ -363,17 +363,19 @@ function SystemRenderEngineInner({
   }, [projectId, bundle?.spec?.user_id]);
 
   // Auto-refinamento: quando o spec marca needs_revalidation, recarrega tokens
+  // oficiais, aplica ao blueprint e zera a flag silenciosamente.
+  useEffect(() => {
+    const spec = bundle?.spec as { id?: string; needs_revalidation?: boolean } | undefined;
+    if (!spec?.id || !spec.needs_revalidation || revalidating || readOnly) return;
+    setRevalidating(true);
+    void (async () => {
+      try { await revalidateDesign({ data: { projectId } }); await reload(); }
+      catch (e) { console.error("[revalidate]", e); }
+      finally { setRevalidating(false); }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bundle?.spec?.id, (bundle?.spec as { needs_revalidation?: boolean } | undefined)?.needs_revalidation]);
 
-  const spec = bundle?.spec as { id?: string; needs_revalidation?: boolean } | undefined;
-  if (!spec?.id || !spec.needs_revalidation || revalidating || readOnly) return;
-  setRevalidating(true);
-  void (async () => {
-    try { await revalidateDesign({ data: { projectId } }); await reload(); }
-    catch (e) { console.error("[revalidate]", e); }
-    finally { setRevalidating(false); }
-  })();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [bundle?.spec?.id, (bundle?.spec as { needs_revalidation?: boolean } | undefined)?.needs_revalidation]);
 
 
   // Constrói Page[] a partir de builder_pages + page_components (formato bruto).

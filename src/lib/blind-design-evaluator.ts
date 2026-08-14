@@ -34,7 +34,7 @@ export class BlindDesignEvaluator {
     
     // 3. Collision & Genericity
     const templateCollision = structure.blocks.length > 8 ? "DETECTED" : "NONE";
-    const genericityScore = intent === "application" ? 95 : 88;
+    const genericityScore = (intent as any) === "application" ? 95 : 88;
 
     let verdict: ForensicReport["verdict"] = "AGENCY_QUALITY_CERTIFIED";
     const findings: string[] = [];

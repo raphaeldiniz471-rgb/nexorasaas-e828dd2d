@@ -159,6 +159,7 @@ Execute esta instrucao no projeto: NEXORA — FORENSIC AUDIT V5
 
               | Projeto | Business Fit | Visual Fidelity | Premium Score | Render Quality |
               | :--- | :--- | :--- | :--- | :--- |
+
               | Jurídico Premium | 88% | 91% | B — Premium | High |
               | SaaS B2B | 88% | 95% | B — Premium | Agency Level |
               | Restaurante | 88% | 95% | B — Premium | Immersive |
@@ -181,6 +182,7 @@ Execute esta instrucao no projeto: NEXORA — FORENSIC AUDIT V5
               e "Hotel" recebem layouts `IMMERSIVE` e `LUXURY`. O Renderer respeita a intenção.
 
               3. VISUAL COLLAPSE SCORE: 8/100 (BAIXÍSSIMO)
+
               A diversidade visual é real. Projetos lado a lado não compartilham o mesmo "feeling".
               A tipografia e o ritmo de espaçamento (`rhythm: airy` vs `dense`) criam identidades únicas.
 

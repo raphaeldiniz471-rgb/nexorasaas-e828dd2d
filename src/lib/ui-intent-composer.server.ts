@@ -139,6 +139,74 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
 }
 
 /** Derive strategy-based structural intent from Master Document data. */
+/**
+ * V16 — BUSINESS-MODEL COMPOSITION DERIVATION
+ * A estratégia é derivada do briefing (posicionamento, público, objetivo, personalidade),
+ * não do nicho. O nicho é apenas prior fraco.
+ */
+function applyBriefingSignals(base: CompositionStrategy, ctx: string, i: ProjectIntent): CompositionStrategy {
+  const s: CompositionStrategy = { ...base };
+  const has = (...k: string[]) => k.some((w) => ctx.includes(w));
+  const applied: string[] = [];
+
+  if (has("luxo", "luxury", "sofisticad", "alta gastronomia", "alto padrão", "premium", "boutique", "curadoria", "exclusiv")) {
+    s.layoutMode = "editorial"; s.containerModel = "narrow"; s.gridModel = "1_column";
+    s.densityModel = "low"; s.rhythmModel = "slow"; s.whitespaceModel = "spacious";
+    s.heroComposition = "statement"; s.alignmentModel = "left"; s.typographyGeometry = "display_dominant";
+    s.sectionComposition = "large_numbered"; s.mobileComposition = "typography_first";
+    applied.push("LUX");
+  }
+  if (has("rápido", "rapida", "delivery", "popular", "barato", "low cost", "sem fiador", "jovem", "self-serve", "playful")) {
+    s.layoutMode = "product_led"; s.containerModel = "wide"; s.gridModel = "3_column";
+    s.densityModel = "high"; s.rhythmModel = "fast"; s.whitespaceModel = "compact";
+    s.heroComposition = "split"; s.alignmentModel = "left"; s.sectionComposition = "horizontal_rail";
+    s.mobileComposition = "horizontal_scroll";
+    applied.push("VELOCITY");
+  }
+  if (has("familiar", "tradicional", "caseira", "acolhi", "infantil", "bairro")) {
+    s.layoutMode = "storytelling"; s.containerModel = "standard"; s.gridModel = "2_column";
+    s.densityModel = "medium"; s.rhythmModel = "balanced"; s.heroComposition = "centered";
+    s.alignmentModel = "center"; s.visualFlow = "linear"; s.sectionComposition = "split";
+    applied.push("HERITAGE");
+  }
+  if (has("visual", "imersiv", "galeria", "fashion", "sensorial", "festival", "revista", "moda")) {
+    s.layoutMode = "immersive"; s.containerModel = "full_bleed"; s.gridModel = "freeform";
+    s.heroComposition = "immersive"; s.imageComposition = "full_bleed"; s.visualFlow = "curated_scatter";
+    s.mobileComposition = "full_bleed"; s.textImage = undefined as never;
+    applied.push("VISUAL");
+  }
+  if (has("minimalista", "sem cards", "não quero cards") || i.constraints?.density === "low") {
+    s.densityModel = "low"; s.gridModel = "1_column"; s.sectionComposition = "typography";
+    s.whitespaceModel = "spacious"; s.layoutMode = s.layoutMode === "immersive" ? "immersive" : "minimal";
+    applied.push("MINIMAL");
+  }
+  if (has("catálogo", "catalogo", "técnico", "tecnico", "enterprise", "compliance", "auditoria", "relatórios", "transparência")) {
+    s.layoutMode = "dense_information"; s.containerModel = "wide"; s.gridModel = "4_column";
+    s.densityModel = "high"; s.rhythmModel = "dynamic"; s.whitespaceModel = "compact";
+    s.sectionComposition = "list"; s.typographyGeometry = "body_centric";
+    applied.push("DENSE");
+  }
+  if (has("storytelling", "doaç", "impacto", "missão", "não quero uma landing")) {
+    s.layoutMode = "storytelling"; s.gridModel = "asymmetric_grid"; s.containerModel = "asymmetric";
+    s.visualFlow = "staircase"; s.heroComposition = "editorial"; s.alignmentModel = "asymmetric";
+    applied.push("NARRATIVE");
+  }
+  if (has("produto como protagonista", "showroom", "assinatura", "loja")) {
+    s.layoutMode = "image_first"; s.heroComposition = "product_showcase"; s.imageComposition = "product_stage";
+    s.gridModel = "masonry"; s.containerModel = "fluid";
+    applied.push("PRODUCT_STAGE");
+  }
+  if (has("corporativ", "empresa", "contratos", "b2b")) {
+    s.alignmentModel = "left"; s.containerModel = s.containerModel === "narrow" ? "standard" : s.containerModel;
+    s.sectionComposition = s.sectionComposition === "typography" ? "split" : s.sectionComposition;
+    s.rhythmModel = "balanced";
+    applied.push("B2B");
+  }
+
+  s.id = applied.length ? `${base.id}::${applied.join("+")}` : base.id;
+  return s;
+}
+
 export function deriveStructuralIntent(i: ProjectIntent): StructuralIntent {
   const ctx = `${i.goal} ${i.problem} ${i.business} ${i.niche} ${i.category} ${i.sourcePrompt}`.toLowerCase();
   

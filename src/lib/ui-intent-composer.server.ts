@@ -303,128 +303,64 @@ export function ctaCopy(i: ProjectIntent): { primary: string; secondary: string;
 /**
  * LANDING PLAN V2 — Section Eligibility and Pattern Selection.
  */
-export function landingPlan(i: ProjectIntent): UiBlock[] {
-  const constraints = i.constraints || {};
-  const isCardProhibited = constraints.prohibitedComponents?.some(c => CARD_FAMILY.includes(c));
-  
-  const si = deriveStructuralIntent(i);
-  const blocks: UiBlock[] = [];
-  const add = (b: UiBlock) => blocks.push(b);
-  const cta = ctaCopy(i);
-
-  // 1. SECTION ELIGIBILITY (Baseada na estratégia do StructuralIntent)
-  
-  // Benefits/Problem - Suprimido em portfolios visuais puros ou se cards forem proibidos e não houver alternativa
-  if (i.problem && si.pagePurpose !== "portfolio") {
-    const kind = isCardProhibited ? "editorial-text" : "benefits";
-    add({
-      kind,
-      title: i.audience ? `O que muda na rotina de ${i.audience.toLowerCase()}` : `O fim de ${stripDot(i.problem).toLowerCase()}`,
-      why: "problema principal declarado precisa de endereçamento antes da solução",
-      evidence: [{ field: "identity.problem", value: i.problem }],
-      items: i.modules.length ? i.modules.slice(0, 6).map((m) => `${capUp(m)} sem retrabalho`) : undefined,
-    });
+/**
+ * LANDING PLAN V17 — Content-Driven Section Generation.
+ * Substitui o modelo de sequência fixa por arquitetura de conteúdo narrativa.
+ */
+export function landingPlan(
+  i: ProjectIntent, 
+  thesis?: CreativeThesis, 
+  business?: BusinessArchitecture
+): UiBlock[] {
+  if (!thesis || !business) {
+    // Fallback minimal se chamado sem o pipeline V17 completo
+    return [{
+      kind: "hero",
+      title: i.name,
+      why: "fallback minimal por ausência de thesis/business",
+      evidence: []
+    }];
   }
 
-  // Features - Suprimido em restaurantes (usa cardápio/cards no lugar)
-  if (i.modules.length && si.pagePurpose !== "restaurant") {
-    const kind = isCardProhibited ? "editorial-grid" : "features";
-    add({
-      kind,
-      title: i.modules.length > 3 ? `${i.modules.length} módulos que sustentam a operação` : `${joinPt(i.modules, 3)} em um só lugar`,
-      why: "cada módulo escolhido na entrevista precisa estar visível na oferta",
-      evidence: i.modules.map((m) => ({ field: "features.modules", value: m })),
-      items: i.modules.map((m) => `Módulo de ${m.toLowerCase()}`),
-    });
-  }
+  const architecture = ContentArchitectureEngine.generate(i, thesis, business);
+  const contents = BusinessContentGeneratorV17.generate(i, architecture, thesis);
 
-  // Process/How-it-works - Relevante para SaaS e Serviços complexos
-  if ((i.modules.length >= 2 || i.automations.length) && si.processImportance !== "low") {
-    add({
-      kind: "how-it-works",
-      title: i.goal ? `Como ${stripDot(i.goal).toLowerCase()} na prática` : "O fluxo operacional, ponta a ponta",
-      why: "fluxo operacional derivado da sequência de módulos/automações",
-      evidence: i.modules.slice(0, 3).map(m => ({ field: "features.modules", value: m })),
-      items: (i.modules.length >= 2 ? i.modules.slice(0, 4) : i.automations.slice(0, 4)).map((m, idx) => `${idx + 1}. ${capUp(m)}`),
-    });
-  }
-
-  // Visual/Catalog - Específico para restaurantes e portfolios
-  if (si.pagePurpose === "restaurant" || si.pagePurpose === "portfolio") {
-    if (!isCardProhibited) {
-      add({
-        kind: "cards",
-        title: si.pagePurpose === "restaurant" ? "Pratos e Experiência" : "Projetos Selecionados",
-        why: "negócios visuais exigem vitrine de conteúdo",
-        evidence: [{ field: "pagePurpose", value: si.pagePurpose }],
-      });
-    } else {
-      add({
-        kind: "gallery",
-        title: si.pagePurpose === "restaurant" ? "Nossa Cozinha" : "Galeria de Projetos",
-        why: "alternativa a cards em contextos visuais",
-        evidence: [{ field: "pagePurpose", value: si.pagePurpose }],
-      });
+  return architecture.sections.map(section => {
+    const content = contents.find(c => c.sectionId === section.sectionId);
+    
+    // Mapeamento de VisualRole V17 para Kind de Bloco legado/UI
+    let kind = "hero";
+    switch (section.visualRole) {
+      case "heroic_visual": kind = section.sectionId === "hero" ? "hero" : "cta"; break;
+      case "data_display": kind = "features"; break;
+      case "narrative_text": kind = "benefits"; break;
+      case "proof_grid": kind = "testimonials"; break;
+      case "interactive": kind = "how-it-works"; break;
     }
-  }
 
-  // Integrations - Apenas se existirem
-  if (i.integrations.length) {
-    add({
-      kind: "integrations",
-      title: `Conecta com ${joinPt(i.integrations, 3)}`,
-      why: "integrações selecionadas na entrevista",
-      evidence: i.integrations.map((s) => ({ field: "integrations", value: s })),
-      items: i.integrations.map((s) => `Integração com ${s}`),
-    });
-  }
+    // Sobrescrita específica por propósito
+    if (section.purpose === "signature_products") kind = "cards";
+    if (section.purpose === "final_action") kind = "cta";
 
-  // Social Proof - Relevância aumentada em Trust alto
-  if (i.audience || si.socialProofImportance === "high") {
-    const kind = isCardProhibited ? "editorial-testimonials" : "testimonials";
-    add({
+    return {
       kind,
-      title: `Quem já usa: ${i.audience?.toLowerCase() || "Nossos clientes"}`,
-      why: "público-alvo declarado sustenta a prova social",
-      evidence: [{ field: "identity.audience", value: i.audience || "global" }],
-    });
-  }
-
-  // Pricing - Condicional a intenção de venda/business model
-  const wantsPricing = /assinatura|mensal|plano|saas|recorr|pre[çc]o/i.test(`${i.business} ${i.landingElements.join(" ")} ${i.sourcePrompt}`);
-  if (wantsPricing || si.pagePurpose === "saas") {
-    const kind = isCardProhibited ? "pricing-table" : "pricing";
-    add({
-      kind,
-      title: i.business ? `Planos para ${stripDot(i.business).toLowerCase()}` : "Planos e preços",
-      why: "modelo de cobrança declarado ou inerente ao SaaS",
-      evidence: [{ field: "business", value: i.business || "saas" }],
-    });
-  }
-
-  // FAQ - Suprimido em landing minimalistas/portfolios
-  if (si.storytellingNeed === "extensive" || si.pagePurpose === "saas") {
-    add({
-      kind: "faq",
-      title: "Dúvidas antes de começar",
-      why: "objeções precisam de resposta antes da conversão",
-      evidence: [{ field: "storytellingNeed", value: si.storytellingNeed }],
-      items: faqFromIntent(i),
-    });
-  }
-
-  // Final CTA - Apenas se houver intenção de link
-  if (i.linkIntent.intentDetected) {
-    add({
-      kind: "cta",
-      title: cta.title,
-      why: "conversão para o objetivo declarado via intenção de link",
-      evidence: [{ field: "identity.goal", value: i.goal || i.name }],
-    });
-  }
-
-  return orderLandingBlocks(i, blocks, si);
+      title: content?.headline || section.purpose,
+      why: `${section.businessReason} | ${section.positionReason}`,
+      evidence: [{ field: "sectionId", value: section.sectionId }, { field: "source", value: content?.source || "unknown" }],
+      items: section.requiredContent,
+      props: {
+        body: content?.body,
+        cta: content?.cta,
+        v17: {
+          purpose: section.purpose,
+          customerQuestion: section.customerQuestion,
+          businessReason: section.businessReason
+        }
+      }
+    };
+  });
 }
+
 
 /**
  * ORDER LANDING BLOCKS V2 — Pattern Selection & Contextual Priority.

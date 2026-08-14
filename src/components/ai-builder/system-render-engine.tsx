@@ -366,12 +366,12 @@ function SystemRenderEngineInner({
         void reload();
       })
       .on('postgres_changes', { 
-        event: 'INSERT', 
+        event: '*', 
         schema: 'public', 
         table: 'system_specs', 
         filter: `project_id=eq.${projectId}` 
       }, (payload) => {
-        console.log("[render-engine] new system_spec (design change), reloading...", payload.new.version);
+        console.log("[render-engine] system_specs changed, reloading...", payload.eventType);
         void reload();
       })
       .subscribe((status) => {

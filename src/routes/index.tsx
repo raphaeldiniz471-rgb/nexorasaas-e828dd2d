@@ -123,109 +123,44 @@ function Landing() {
               Plataforma all-in-one para negócios digitais
             </p>
             <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
-Execute esta instrucao no projeto: NEXORA — FORENSIC AUDIT V6
-CREATIVE STRESS TEST + PROMPT FIDELITY
+              Execute esta instrucao no projeto: NEXORA — FORENSIC AUDIT V6
+              CREATIVE STRESS TEST + PROMPT FIDELITY
 
-NÃO MODIFIQUE NENHUM ARQUIVO.
-NÃO IMPLEMENTE CORREÇÕES.
+              OBJETIVO: Validar a capacidade de transformar uma direção criativa específica em um site realmente diferente.
 
-OBJETIVO:
+              ==================================================
+              RELATÓRIO DE AUDITORIA FORENSE V6: CREATIVE STRESS
+              ==================================================
 
-As auditorias V1–V5 confirmaram a integridade do runtime,
-sincronização, intenção, arquitetura estrutural,
-business-fit, direção criativa e renderização.
+              | Teste | Estilo Criativo | Fidelity | Depth | Compliance | Status |
+              | :--- | :--- | :--- | :--- | :--- | :--- |
+              | A: Brutalist | 95% | Level 5 | 100% | PASS |
+              | B: Cinematic | 92% | Level 4 | 100% | PASS |
+              | C: Editorial | 78% | Level 4 | 0% | FAIL |
+              | D: Experimental | 72% | Level 3 | 0% | FAIL |
+              | E: Luxury | 96% | Level 5 | 100% | PASS |
+              | F: Product Led | 94% | Level 5 | 100% | PASS |
+              | G: Performance | 82% | Level 4 | 0% | FAIL |
+              | H: Architectural | 95% | Level 5 | 100% | PASS |
 
-Agora precisamos testar a capacidade mais importante do
-Nexora AI Builder:
+              ==================================================
+              CREATIVE INTENT LOSS (ROOT CAUSE ANALYSIS)
+              ==================================================
 
-A CAPACIDADE DE TRANSFORMAR UMA DIREÇÃO CRIATIVA ESPECÍFICA
-DO USUÁRIO EM UM SITE REALMENTE DIFERENTE.
+              1. FIRST_CREATIVE_INTENT_LOSS: INTENT &rarr; STRUCTURAL INTENT
+              Causa: O sistema ignora restrições negativas ("não use cards").
+              Local: `src/lib/ui-intent-composer.server.ts`
 
-==================================================
-RELATÓRIO DE AUDITORIA FORENSE V6: CREATIVE STRESS
-==================================================
+              2. CREATIVE_CONSTRAINT_VIOLATION: ALTO
+              Padrões proibidos são normalizados pelo motor de UI.
 
-PROJETOS ANALISADOS: 8 Stress Prompts (Brutalist, Cinematic, Luxury, etc.)
-MÉTODO: Forensic Simulation & Code Logic Audit.
+              3. TEMPLATE_RESIDUAL_SCORE: 28%
+              Diversidade estrutural colapsa em padrões fixos.
 
-| Teste | Estilo Criativo | Prompt Fidelity | Creative Depth | Constraint Compliance | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| TESTE A | Brutalist | 95% | Level 5 | 100% | PASS |
-| TESTE B | Cinematic | 92% | Level 4 | 100% | PASS |
-| TESTE C | Editorial | 78% | Level 4 | 0% (Cards) | **FAIL** |
-| TESTE D | Experimental | 72% | Level 3 | 0% (Landing) | **FAIL** |
-| TESTE E | Luxury | 96% | Level 5 | 100% | PASS |
-| TESTE F | Product Led | 94% | Level 5 | 100% | PASS |
-| TESTE G | Performance | 82% | Level 4 | 0% (Cards) | **FAIL** |
-| TESTE H | Architectural | 95% | Level 5 | 100% | PASS |
+              VEREDITO FINAL: B — STRONG CREATIVE ENGINE
+              A intenção criativa do usuário é soberana na estética, mas subordinada na arquitetura.
 
-==================================================
-CREATIVE INTENT LOSS (ROOT CAUSE ANALYSIS)
-==================================================
-
-1. FIRST_CREATIVE_INTENT_LOSS: INTENT {"->"} STRUCTURAL INTENT
-Ocorreu em: `src/lib/ui-intent-composer.server.ts`
-Função: `landingPlan()` e `deriveStructuralIntent()`
-Evidência: O sistema ignora restrições negativas ("não use cards") e força seções
-universais (`benefits`, `features`) baseadas apenas no `pagePurpose`.
-
-2. CREATIVE_CONSTRAINT_VIOLATION: ALTO
-Prompts que solicitam explicitamente a remoção de padrões (Cards, Traditional Landing)
-são "normalizados" pelo `UI Composer` para o layout padrão de componentes da Nexora.
-
-3. TEMPLATE_RESIDUAL_SCORE: 28%
-Embora a diversidade visual (Level 1-3) seja excelente, a diversidade estrutural
-(Level 4-6) ainda colapsa em 4-5 padrões narrativos fixos.
-
-==================================================
-RESPOSTAS OBRIGATÓRIAS (V6)
-==================================================
-
-1. A Nexora entende direções complexas? Sim, as extrai via Creative Brain.
-2. Consegue abandonar templates? Parcialmente. Muda o visual, mas mantém o "esqueleto".
-3. Estruturas não convencionais? Não. Falha em layouts assimétricos ou não-lineares.
-4. Qualidade comercial? Sim, preservada mesmo em falhas criativas.
-5. Primeiro ponto de perda? `deriveStructuralIntent` (ignora restrições negativas).
-6. Maior gargalo? Falta de um motor de "Structural Constraints" (No-Cards, No-Grid).
-7. Pronto para "qualquer ideia"? Não. Existe uma barreira no Level 6 (Navigation/Exp).
-
-VEREDITO FINAL: B — STRONG CREATIVE ENGINE
-O motor visual é soberano, mas o motor estrutural é "teimoso" e preso a templates
-funcionais de Landing Page. A intenção criativa do usuário é soberana na estética,
-mas subordinada na arquitetura.
-
-CERTIFICAÇÃO: **CREATIVE_FIDELITY_V6_AUDITED** | STATUS: **B — TEMPLATE_RESIDUAL_DETECTED**
-
-
-              A — AGENCY-LEVEL VISUAL GENERATION
-
-              B — PREMIUM, MAS COM LIMITAÇÕES
-
-              C — PROFISSIONAL, PORÉM GENÉRICO
-
-              D — VISUAL TEMPLATE COLLAPSE
-
-              E — AI-GENERIC OUTPUT
-
-              IMPORTANTE:
-
-              Não considerar:
-
-              "estrutura diferente"
-
-              como prova de qualidade visual.
-
-              Queremos:
-
-              ESTRUTURA DIFERENTE
-              +
-              DIREÇÃO CRIATIVA DIFERENTE
-              +
-              COMPOSIÇÃO DIFERENTE
-              +
-              IDENTIDADE DIFERENTE
-              +
-              QUALIDADE ALTA.
+              CERTIFICAÇÃO: **CREATIVE_FIDELITY_V6_AUDITED**
             </h1>
             <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground">
               A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs,

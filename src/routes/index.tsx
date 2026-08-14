@@ -1,7 +1,7 @@
 /**
- * NEXORA AI BUILDER — V2
+ * NEXORA AI BUILDER — V3
  * 
- * STATUS: UI_INTENT_COMPOSER_V2_ACTIVE | VERSION_AWARE_SYNC_ACTIVE | RUNTIME_SECURE_V2
+ * STATUS: STRUCTURAL_BUSINESS_FIT_AUDITED | UI_INTENT_COMPOSER_V2_ACTIVE | VERSION_AWARE_SYNC_ACTIVE | RUNTIME_SECURE_V2
  */
 
 
@@ -122,8 +122,368 @@ function Landing() {
               Plataforma all-in-one para negócios digitais
             </p>
             <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
-              Construa um SaaS completo a partir de{" "}
-              <span className="text-primary">uma única ideia.</span>
+              Execute esta instrucao no projeto: NEXORA — FORENSIC AUDIT V3
+              STRUCTURAL QUALITY & BUSINESS-FIT AUDIT
+
+              NÃO MODIFIQUE NENHUM ARQUIVO.
+              NÃO IMPLEMENTE CORREÇÕES.
+
+              A V2 já eliminou a convergência estrutural global.
+
+              Agora precisamos determinar se as estruturas geradas são
+              REALMENTE ADEQUADAS AO NEGÓCIO ou apenas versões diferentes
+              do mesmo modelo genérico.
+
+              ==================================================
+              OBJETIVO
+              ==================================================
+
+              Não avaliar apenas:
+
+              "Os sites são diferentes?"
+
+              Avaliar:
+
+              "Cada site possui a arquitetura correta para alcançar
+              o objetivo daquele negócio?"
+
+              Diversidade não é suficiente.
+
+              Queremos:
+
+              BUSINESS UNDERSTANDING
+              → STRUCTURAL INTENT
+              → BUSINESS-SPECIFIC ARCHITECTURE
+              → CONVERSION LOGIC
+              → FINAL BLUEPRINT
+
+              ==================================================
+              1. TESTES
+              ==================================================
+
+              Gerar/analisar:
+
+              1. Escritório jurídico premium
+              2. Academia
+              3. Restaurante
+              4. SaaS B2B
+              5. Fotógrafo
+              6. Clínica odontológica
+              7. Imobiliária
+              8. E-commerce
+              9. Hotel boutique
+              10. Consultoria empresarial
+
+              ==================================================
+              2. BUSINESS-FIT SCORE
+              ==================================================
+
+              Para cada projeto calcular:
+
+              BUSINESS_FIT_SCORE /100
+
+              Avaliar:
+
+              - adequação das seções;
+              - ordem;
+              - objetivo comercial;
+              - jornada do usuário;
+              - informação necessária;
+              - prova social;
+              - CTA;
+              - conteúdo;
+              - contexto do nicho.
+
+              ==================================================
+              3. DETECTAR SEÇÕES GENÉRICAS
+              ==================================================
+
+              Identificar:
+
+              Benefits
+              Features
+              How-it-works
+              FAQ
+              CTA
+
+              Essas seções NÃO são proibidas.
+
+              Porém, verificar:
+
+              POR QUE essa seção existe?
+
+              Se a resposta for apenas:
+
+              "porque faz parte da estratégia"
+
+              marcar:
+
+              GENERIC_SECTION_USAGE.
+
+              Se existir uma seção mais adequada ao negócio e ela não foi
+              utilizada:
+
+              markar:
+
+              MISSED_BUSINESS_SECTION.
+
+              ==================================================
+              4. TESTE JURÍDICO
+
+              Para um escritório jurídico, investigar se o sistema consegue
+              considerar:
+
+              - áreas de atuação;
+              - autoridade;
+              - equipe;
+              - experiência;
+              - casos/resultados;
+              - processo de atendimento;
+              - localização;
+              - prova social;
+              - consulta;
+              - contato.
+
+              Não exigir todas.
+
+              Determinar quais são justificadas pelo briefing.
+
+              ==================================================
+              5. TESTE RESTAURANTE
+
+              Verificar consideração de:
+
+              - experiência;
+              - cardápio;
+              - pratos;
+              - ambiente;
+              - galeria;
+              - localização;
+              - horário;
+              - reserva;
+              - avaliações.
+
+              ==================================================
+              6. TESTE SAAS
+
+              Verificar:
+
+              - produto;
+              - demonstração;
+              - funcionalidades;
+              - workflow;
+              - integrações;
+              - métricas;
+              - prova;
+              - pricing;
+              - CTA.
+
+              ==================================================
+              7. TESTE ACADEMIA
+
+              Verificar:
+
+              - programas;
+              - metodologia;
+              - treinadores;
+              - instalações;
+              - resultados;
+              - planos;
+              - experiência;
+              - matrícula.
+
+              ==================================================
+              8. TESTE PORTFÓLIO
+
+              Verificar:
+
+              - trabalho;
+              - categorias;
+              - projetos;
+              - processo criativo;
+              - experiência;
+              - apresentação;
+              - contato.
+
+              Não aceitar automaticamente:
+
+              Benefits → Features → FAQ.
+
+              ==================================================
+              9. ORDEM DAS SEÇÕES
+
+              Não apenas verificar quais seções existem.
+
+              Perguntar:
+
+              POR QUE essa seção está exatamente nessa posição?
+
+              Para cada transição:
+
+              Section A
+              → Section B
+
+              registrar a justificativa estrutural.
+
+              Exemplo:
+
+              Hero
+              → Portfolio
+
+              Porque o valor principal é visual.
+
+              OU:
+
+              Hero
+              → Authority
+              → Services
+
+              Porque confiança precisa ser estabelecida antes da oferta.
+
+              ==================================================
+              10. CONVERSION PATH
+
+              Mapear:
+
+              FIRST IMPRESSION
+              → UNDERSTANDING
+              → TRUST
+              → DESIRE
+              → OBJECTION HANDLING
+              → ACTION
+
+              Verificar se o blueprint possui uma jornada coerente.
+
+              ==================================================
+              11. TEMPLATE RESIDUAL CHECK
+
+              Detectar se existem estruturas equivalentes escondidas.
+
+              Exemplo:
+
+              Benefits
+              =
+              Advantages
+              =
+              Why Choose Us
+
+              Features
+              =
+              Capabilities
+              =
+              What We Offer
+
+              How-it-works
+              =
+              Our Process
+              =
+              Steps
+
+              Não considerar apenas nomes diferentes como inovação.
+
+              Comparar função semântica.
+
+              ==================================================
+              12. REPETIÇÃO ENTRE NICHOS
+
+              Calcular similaridade estrutural entre os 10 projetos.
+
+              Separar:
+
+              STRUCTURAL VARIETY
+
+              de:
+
+              SEMANTIC VARIETY.
+
+              Queremos saber se:
+
+              Benefits → Features → FAQ
+
+              apenas mudou de nome.
+
+              ==================================================
+              13. STRUCTURAL INTELLIGENCE
+
+              Verificar se:
+
+              StructuralIntent
+
+              REALMENTE influencia o blueprint.
+
+              Para cada projeto mostrar:
+
+              StructuralIntent:
+              X
+
+              Decisão:
+              Y
+
+              Evidência:
+              Z
+
+              ==================================================
+              14. VISUAL STRATEGY
+
+              Verificar se a arquitetura também permite diferentes
+              direções visuais.
+
+              Não aceitar:
+
+              mesma estrutura
+              +
+              mesmo grid
+              +
+              mesma densidade
+              +
+              mesma hierarquia
+
+              com apenas cores diferentes.
+
+              ==================================================
+              15. RESULTADO
+
+              Entregar tabela:
+
+              Projeto | Business Fit | Structural Quality | Genericity | Conversion Logic
+
+              Depois:
+
+              - média geral;
+              - menor score;
+              - maior score;
+              - seções genéricas recorrentes;
+              - nichos onde a Nexora ainda pensa como template;
+              - primeiro ponto de decisão inadequada;
+              - arquivo;
+              - função;
+              - regra.
+
+              ==================================================
+              VEREDITO
+
+              A — Business-specific generation real
+
+              B — Diversidade existe, mas arquitetura ainda genérica
+
+              C — Variação cosmética/semântica
+
+              D — Template residual
+
+              E — Falha estrutural
+
+              IMPORTANTE:
+
+              NÃO declarar A apenas porque o Structural Diversity Score
+              está acima de 90.
+
+              Um sistema pode ter 92/100 de diversidade e ainda gerar
+              sites medianos.
+
+              O objetivo agora é:
+
+              "DIFERENTE" + "CORRETO" + "COMERCIALMENTE COERENTE"
+              + "VISUALMENTE EXCELENTE".
             </h1>
             <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground">
               A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs,

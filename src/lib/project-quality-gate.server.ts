@@ -485,13 +485,14 @@ export async function evaluateProjectQualityGate(
     for (const code of codes) {
       const decision = getQualityDecision(code, intent);
       if (decision === "BLOCK") {
-        if (!blockedBy) {
+        if (!blockedBy || (errorCode !== "PROJECT_CONTEXT_FAILED" && errorCode !== "SECURITY_VIOLATION")) {
           blockedBy = auditorName;
           errorCode = code;
         }
         reasons.push(`${code}: ${errors.join(" | ")}`);
       }
     }
+
   };
 
   if (reportNiche.status === "BLOCK_DELIVERY") collectErrors(reportNiche, "auditNicheLibrary");

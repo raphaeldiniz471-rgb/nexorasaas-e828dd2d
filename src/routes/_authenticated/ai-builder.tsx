@@ -176,6 +176,7 @@ export function BuilderPage() {
   const discardEditFn = useServerFn(discardEdit);
   const orchestrateEditFn = useServerFn(orchestrateEdit);
   const [pendingEdit, setPendingEdit] = useState<{ id: string; plan: { summary: string; ops: unknown[]; scope: string } } | null>(null);
+  const [lastTargetId, setLastTargetId] = useState<string | null>(null);
 
 
 

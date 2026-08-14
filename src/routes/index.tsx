@@ -1,10 +1,10 @@
 /**
- * NEXORA AI BUILDER — LANDING_RHYTHM_NORMALIZED
+ * NEXORA AI BUILDER — VERSION_AWARE_SYNC_ACTIVE
  * 
- * Regra global: Respeita o minimalismo em sites simples (hero + seções cruciais) 
- * e garante o ritmo narrativo completo (3-Layers) em projetos com substância SaaS.
+ * Regra global: Sincronização atômica baseada em versão (Revision Lock).
+ * Eliminação total de dependências temporais (setTimeout/delays).
  * 
- * STATUS: LANDING_RHYTHM_NORMALIZED | AI BUILDER HARDENED
+ * STATUS: VERSION_AWARE_SYNC_ACTIVE | RUNTIME_SECURE_V2
  */
 
 

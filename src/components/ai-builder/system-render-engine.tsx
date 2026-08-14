@@ -328,9 +328,28 @@ function SystemRenderEngineInner({
   // ignoram o filtro (backwards-compatible).
   const [previewRole, setPreviewRole] = useState<string | null>(null);
 
-  const reload = async () => {
+  const reload = async (incomingVersion?: number) => {
     if (readOnly) { setLoading(false); return; }
-    try { setBundle(await fetchSpec({ data: { projectId } })); }
+    
+    // REVISION LOCK: Se recebermos uma versão, garantimos que ela é mais nova que a atual.
+    const currentVersion = (bundle?.spec as any)?.spec_version || (bundle?.spec as any)?.version || 0;
+    if (incomingVersion !== undefined && incomingVersion <= currentVersion) {
+      console.log(`[render-engine] ignoring stale version ${incomingVersion} <= ${currentVersion}`);
+      return;
+    }
+
+    try { 
+      const newBundle = await fetchSpec({ data: { projectId } });
+      const newVersion = (newBundle?.spec as any)?.spec_version || (newBundle?.spec as any)?.version || 0;
+      
+      // Segunda verificação após o fetch (race condition protection)
+      if (newVersion <= currentVersion && currentVersion > 0) {
+        console.log(`[render-engine] fetched version ${newVersion} is not newer than ${currentVersion}, ignoring`);
+        return;
+      }
+
+      setBundle(newBundle); 
+    }
     finally { setLoading(false); }
   };
   useEffect(() => {
@@ -352,6 +371,7 @@ function SystemRenderEngineInner({
         table: 'builder_pages', 
         filter: `project_id=eq.${projectId}` 
       }, (payload) => {
+        // builder_pages não tem spec_version, mas o reload() vai verificar o bundle final.
         console.log("[render-engine] builder_pages changed, reloading...", payload.eventType);
         void reload();
       })
@@ -359,7 +379,6 @@ function SystemRenderEngineInner({
         event: '*', 
         schema: 'public', 
         table: 'page_components', 
-        // Nota: page_components não tem project_id direto, usamos o user_id injetado.
         filter: `user_id=eq.${bundle?.spec?.user_id || '00000000-0000-0000-0000-000000000000'}` 
       }, (payload) => {
         console.log("[render-engine] page_components changed, reloading...", payload.eventType);
@@ -371,8 +390,9 @@ function SystemRenderEngineInner({
         table: 'system_specs', 
         filter: `project_id=eq.${projectId}` 
       }, (payload) => {
-        console.log("[render-engine] system_specs changed, reloading...", payload.eventType);
-        void reload();
+        const newVer = (payload.new as any)?.spec_version || (payload.new as any)?.version;
+        console.log("[render-engine] system_specs changed, incoming version:", newVer);
+        void reload(newVer);
       })
       .subscribe((status) => {
         console.log(`[render-engine] realtime subscription status: ${status}`);

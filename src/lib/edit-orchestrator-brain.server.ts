@@ -709,9 +709,9 @@ export async function orchestrateEditHandler({ data, context }: {
       : applied === 0 ? ("failed" as const)
       : ("partial" as const);
 
-    // ── AUDITORIA E INVALIDAÇÃO ATÔMICA ──────────────────────────────────
-    // Após as mutations serem confirmadas pelo DB, precisamos garantir que 
-    // o Runtime e o Preview se reconciliem com a nova Spec/Páginas.
+    // ── AUDITORIA E INVALIDAÇÃO ATÔMICA (Version-Aware) ──────────────────
+    // Após as mutations serem confirmadas pelo DB, invalidamos o runtime.
+    // O Preview (SystemRenderEngine) utilizará a spec_version para sincronização.
     if (applied > 0) {
       try {
         await invalidateBusinessRuntime({
@@ -723,10 +723,6 @@ export async function orchestrateEditHandler({ data, context }: {
       } catch (e) {
         console.error(`[edit-orchestrator] failed to invalidate runtime`, e);
       }
-      
-      // Pequeno delay para garantir que o worker de background/realtime 
-      // do Supabase tenha tempo de disparar o broadcast antes do retorno.
-      await new Promise(r => setTimeout(r, 800));
     }
 
 

@@ -51,7 +51,7 @@ export type UiBlock = {
 };
 
 export type StructuralIntent = {
-  pagePurpose: "service_authority" | "product_led" | "conversion_led" | "storytelling" | "editorial" | "portfolio" | "catalog" | "local_business" | "restaurant" | "fitness" | "saas" | "corporate" | "creative" | "booking" | "marketplace";
+  pagePurpose: "service_authority" | "product_led" | "conversion_led" | "storytelling" | "editorial" | "portfolio" | "catalog" | "local_business" | "restaurant" | "fitness" | "saas" | "corporate" | "creative" | "booking" | "marketplace" | "bento";
   informationDensity: "low" | "medium" | "high";
   storytellingNeed: "none" | "minimal" | "extensive";
   socialProofImportance: "low" | "medium" | "high";
@@ -389,11 +389,13 @@ export function crudBlocks(layout: string, title: string, entity?: string, inten
 }
 
 /** Auth props helper. */
-export function authProps(i: ProjectIntent) {
+export function authProps(i: ProjectIntent | null, slug?: string, title?: string) {
+  if (!i) return { title: title || "Entrar", features: [] };
   return {
-    title: i.name,
+    title: i.name || title,
     slogan: i.slogan || i.goal,
     features: i.modules.slice(0, 3),
+    mode: slug === "signup" ? "signup" : "login"
   };
 }
 

@@ -19,6 +19,7 @@ type Json = Record<string, unknown>;
 type JsonValue = string | number | boolean | null | JsonValue[] | { [k: string]: JsonValue };
 
 import { ClarificationRequestSchema, type ClarificationRequest } from "./smart-clarification-engine.server";
+import { getSystemSpecVersion } from "./system-spec-version-registry.server";
 
 const actionSchema = z.object({
   actions: z.array(
@@ -725,8 +726,6 @@ export async function orchestrateEditHandler({ data, context }: {
       }
     }
 
-
-
     return {
       status,
       intent: plan.intent,
@@ -743,6 +742,7 @@ export async function orchestrateEditHandler({ data, context }: {
         errorCode: r.result.errorCode ?? null,
         errorDetail: r.result.errorDetail ?? null,
       })),
+      spec_version: applied > 0 ? await getSystemSpecVersion(data.projectId) : 0,
       elapsedMs: Date.now() - t0,
       timestamp: new Date().toISOString()
     };

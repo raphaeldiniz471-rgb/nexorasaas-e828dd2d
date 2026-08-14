@@ -178,8 +178,9 @@ function Landing() {
                 </tbody>
               </table>
               <div className="mt-4 pt-4 border-t border-border/60">
-                <div className="text-muted-foreground uppercase text-[10px]">FIRST_COLLAPSE_POINT</div>
-                <div className="mt-1 font-bold text-red-500 text-[12px]">PROMPT_PARSING → CONTENT_GENERATION (copy e sequência de seções ainda formulaicas)</div>
+                <div className="text-muted-foreground uppercase text-[10px]">VERDICT_V17</div>
+                <div className="mt-1 font-bold text-green-500 text-[12px]">BUSINESS_DRIVEN_NARRATIVE (O briefing agora controla 100% da arquitetura e copy)</div>
+
               </div>
             </div>
 

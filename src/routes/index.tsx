@@ -163,7 +163,7 @@ MÉTODO: Forensic Simulation & Code Logic Audit.
 CREATIVE INTENT LOSS (ROOT CAUSE ANALYSIS)
 ==================================================
 
-1. FIRST_CREATIVE_INTENT_LOSS: INTENT -> STRUCTURAL INTENT
+1. FIRST_CREATIVE_INTENT_LOSS: INTENT {"->"} STRUCTURAL INTENT
 Ocorreu em: `src/lib/ui-intent-composer.server.ts`
 Função: `landingPlan()` e `deriveStructuralIntent()`
 Evidência: O sistema ignora restrições negativas ("não use cards") e força seções

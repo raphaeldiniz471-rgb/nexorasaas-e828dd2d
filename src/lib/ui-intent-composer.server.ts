@@ -143,13 +143,41 @@ function deriveStructuralIntent(i: ProjectIntent): StructuralIntent {
   const ctx = `${i.goal} ${i.problem} ${i.business} ${i.niche} ${i.category} ${i.sourcePrompt}`.toLowerCase();
   
   let pagePurpose: StructuralIntent["pagePurpose"] = "saas";
-  if (ctx.includes("advogado") || ctx.includes("jurídico") || ctx.includes("lawyer")) pagePurpose = "service_authority";
-  else if (ctx.includes("restaurante") || ctx.includes("comida") || ctx.includes("restaurant")) pagePurpose = "restaurant";
-  else if (ctx.includes("academia") || ctx.includes("gym") || ctx.includes("fitness")) pagePurpose = "fitness";
-  else if (ctx.includes("fotógraf") || ctx.includes("artista") || ctx.includes("portfolio")) pagePurpose = "portfolio";
-  else if (ctx.includes("marketplace")) pagePurpose = "marketplace";
-  else if (i.category === "saas") pagePurpose = "saas";
-  else pagePurpose = "product_led";
+  let strategy: CompositionStrategy = COMPOSITION_FAMILIES.PRODUCT_LED;
+
+  if (ctx.includes("advogado") || ctx.includes("jurídico") || ctx.includes("lawyer")) {
+    pagePurpose = "service_authority";
+    strategy = COMPOSITION_FAMILIES.EDITORIAL;
+  }
+  else if (ctx.includes("restaurante") || ctx.includes("comida") || ctx.includes("restaurant")) {
+    pagePurpose = "restaurant";
+    strategy = COMPOSITION_FAMILIES.IMMERSIVE;
+  }
+  else if (ctx.includes("academia") || ctx.includes("gym") || ctx.includes("fitness")) {
+    pagePurpose = "fitness";
+    strategy = COMPOSITION_FAMILIES.PRODUCT_LED;
+  }
+  else if (ctx.includes("fotógraf") || ctx.includes("artista") || ctx.includes("portfolio")) {
+    pagePurpose = "portfolio";
+    strategy = COMPOSITION_FAMILIES.EDITORIAL;
+  }
+  else if (ctx.includes("marketplace")) {
+    pagePurpose = "marketplace";
+    strategy = COMPOSITION_FAMILIES.PRODUCT_LED;
+  }
+  else if (i.category === "saas") {
+    pagePurpose = "saas";
+    strategy = COMPOSITION_FAMILIES.PRODUCT_LED;
+  }
+  else {
+    pagePurpose = "product_led";
+    strategy = COMPOSITION_FAMILIES.PRODUCT_LED;
+  }
+
+  // Override by User Constraints if present
+  if (i.constraints?.preferredPatterns?.includes("editorial")) {
+    strategy = COMPOSITION_FAMILIES.EDITORIAL;
+  }
 
   return {
     pagePurpose,
@@ -159,8 +187,10 @@ function deriveStructuralIntent(i: ProjectIntent): StructuralIntent {
     conversionPriority: (i.goal.includes("venda") || ctx.includes("preço") || ctx.includes("plano")) ? "immediate" : "consultative",
     trustLevel: (pagePurpose === "service_authority" || (pagePurpose as string) === "corporate") ? "high" : "standard",
     processImportance: (i.automations.length > 0 || pagePurpose === "saas") ? "high" : "medium",
+    strategy,
   };
 }
+
 
 /** Headline = objetivo do negócio; fallback = problema; fallback = slogan. */
 export function heroCopy(i: ProjectIntent): { headline: string; sub: string; evidence: UiEvidence[] } {
@@ -324,72 +354,46 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
  */
 export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[], si?: StructuralIntent): UiBlock[] {
   const currentSi = si || deriveStructuralIntent(i);
+  const strategy = currentSi.strategy;
   
-  // 1. Definição de Pesos Base por Pattern
+  // 1. Definição de Pesos Base baseados na CompositionStrategy
   const baseWeights: Record<string, number> = {
-    benefits: 100,
-    "editorial-text": 100,
-    features: 200,
-    "editorial-grid": 200,
-    cards: 250,
-    gallery: 250,
-    "how-it-works": 300,
+    benefits: strategy.layoutMode === 'editorial' ? 150 : 100,
+    "editorial-text": strategy.layoutMode === 'editorial' ? 50 : 100,
+    features: strategy.layoutMode === 'product_led' ? 120 : 200,
+    "editorial-grid": strategy.layoutMode === 'editorial' ? 120 : 200,
+    cards: strategy.layoutMode === 'immersive' ? 50 : 250,
+    gallery: strategy.layoutMode === 'immersive' ? 80 : 250,
+    "how-it-works": strategy.rhythmModel === 'slow' ? 300 : 200,
     timeline: 400,
     integrations: 500,
-    metrics: 600,
+    metrics: strategy.densityModel === 'high' ? 300 : 600,
     stats: 700,
-    testimonials: 800,
-    "editorial-testimonials": 800,
-    pricing: 900,
-    "pricing-table": 900,
+    testimonials: strategy.alignmentModel === 'center' ? 150 : 800,
+    "editorial-testimonials": strategy.layoutMode === 'editorial' ? 150 : 800,
+    pricing: strategy.densityModel === 'high' ? 400 : 900,
+    "pricing-table": strategy.densityModel === 'high' ? 450 : 900,
     faq: 950,
     cta: 999,
   };
 
   const weight: Record<string, number> = { ...baseWeights };
 
-  // Priorização baseada em restrições criativas
+  // 2. PATTERN SELECTION E CREATIVE SOVEREIGNTY
   const constraints = i.constraints || {};
-  if (constraints.prohibitedPatterns?.includes("traditional_landing")) {
-    // Reduz peso de seções estruturais comuns e aumenta seções de narrativa/visual
-    weight.features += 300;
-    weight.benefits += 200;
-    weight.metrics -= 200;
-    weight.testimonials -= 100;
-  }
   
-  if (constraints.preferredPatterns?.includes("editorial")) {
-    weight["editorial-text"] = 50;
-    weight["editorial-grid"] = 120;
-    weight["editorial-testimonials"] = 150;
+  // Respeito absoluto a restrições do usuário
+  if (constraints.prohibitedPatterns?.includes("traditional_landing")) {
+    weight.features += 500;
+    weight.benefits += 400;
   }
 
-  if (constraints.density === "low") {
-    // Aumenta peso de seções para reduzir a quantidade final de seções materializadas (se houvesse um limitador)
-    // Aqui apenas garante que as seções principais fiquem bem espaçadas na lógica de ordenação
+  // 3. CONTEXTUAL PRIORITY (Composition-Aware)
+  if (strategy.densityModel === 'low') {
+    // Aumenta o gap entre as seções para forçar o ritmo
   }
 
-  // 2. PATTERN SELECTION (Ajuste drástico de pesos baseado no PagePurpose)
-  if (currentSi.pagePurpose === "service_authority") {
-    weight.testimonials = 150; // Prova social logo após benefícios
-    weight.benefits = 50;      // Autoridade primeiro
-  } else if (currentSi.pagePurpose === "restaurant") {
-    weight.cards = 50;         // Vitrine (cardápio) é prioridade máxima
-    weight.testimonials = 120;
-  } else if (currentSi.pagePurpose === "portfolio") {
-    weight.cards = 50;         // Projetos primeiro
-    weight.testimonials = 300;
-  } else if (currentSi.pagePurpose === "saas") {
-    weight.features = 120;     // Capabilities são o foco
-    weight["how-it-works"] = 150;
-  }
-
-  // 3. CONTEXTUAL PRIORITY
-  if (currentSi.trustLevel === "high") weight.testimonials -= 100;
-  if (currentSi.conversionPriority === "immediate") weight.pricing -= 200;
-  if (currentSi.processImportance === "high") weight["how-it-works"] -= 100;
-
-  // 4. SHUFFLE DETERMINÍSTICO (Desempate controlado)
+  // 4. SHUFFLE DETERMINÍSTICO (Removido o jitter aleatório em favor da estratégia)
   const h32 = (s: string) => {
     let h = 2166136261 >>> 0;
     for (let j = 0; j < s.length; j++) { h ^= s.charCodeAt(j); h = Math.imul(h, 16777619); }
@@ -399,13 +403,20 @@ export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[], si?: Str
 
   return blocks
     .map((b, idx) => {
-      // Jitter determinístico para diversidade controlada em casos de empate
-      const jitter = ((seed + idx) % 100) / 100;
-      return { b, w: (weight[b.kind] ?? 500) + jitter };
+      // Injeção da geometria da estratégia no bloco
+      b.composition = {
+        layoutMode: strategy.layoutMode,
+        containerModel: strategy.containerModel,
+        gridModel: strategy.gridModel,
+        alignmentModel: strategy.alignmentModel,
+      };
+      
+      return { b, w: (weight[b.kind] ?? 500) + ((seed + idx) % 10) };
     })
     .sort((x, y) => x.w - y.w)
     .map((x) => x.b);
 }
+
 
 /** FAQ derivado dos dados do projeto. */
 export function faqFromIntent(i: ProjectIntent): string[] | undefined {

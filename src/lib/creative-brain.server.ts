@@ -5,8 +5,11 @@ import { creativeSimilarity, type CreativeMemoryEntry } from "./creative-memory.
 import { creativeFingerprint } from "./creative-blueprint";
 import { type CreativeBlueprint, emptyCreativeBlueprint, writeCreative, freezeCreativeBlueprint } from "./creative-blueprint";
 import { runCreativeDirection } from "./creative-director.server";
-import { buildProjectIntent, type ProjectIntent, orderLandingBlocks, landingPlan, heroCopy, ctaCopy, faqFromIntent, joinPt, capUp, stripDot } from "./ui-intent-composer.server";
+import { buildProjectIntent, type ProjectIntent, orderLandingBlocks, landingPlan, heroCopy, ctaCopy, faqFromIntent, joinPt, capUp, stripDot, deriveStructuralIntent } from "./ui-intent-composer.server";
 import { BlindDesignEvaluator, ForensicReport } from "./blind-design-evaluator";
+import { UiCompositionEnforcerV14 } from "./ui-composition-enforcer-v14.server";
+import { GeometricStructuralForensicsV13 } from "./geometric-structural-forensics-v13";
+
 
 import { DesignQualityEngine } from "./design-quality-engine";
 
@@ -89,8 +92,20 @@ export async function runCreativeBrain(input: CreativeBrainInput): Promise<Creat
         // V11 Requirement: Strict check for Agency Level + Constraint Compliance
         if (forensic.verdict === "AGENCY_QUALITY_CERTIFIED" && forensic.inflationDelta <= 5) {
           const v11Compliant = !intent.constraints?.prohibitedComponents || intent.constraints.prohibitedComponents.every((c: string) => !forensic.findings.includes(`CONSTRAINT_VIOLATION:${c}`));
-          if (v11Compliant) return bp;
+          
+          if (v11Compliant) {
+            // V14: Structural Composition Sovereignty Enforcer
+            const si = deriveStructuralIntent(intent);
+            bp = UiCompositionEnforcerV14.enforce(bp, si.strategy);
+            
+            // Re-audit geometric collision before final return
+            const v13Report = await GeometricStructuralForensicsV13.execute([{ blueprint: bp, intent }]);
+            if (v13Report.status === "A" || v13Report.metrics.geometricTemplateCollision < 5) {
+               return bp;
+            }
+          }
         }
+
       }
     } else {
 

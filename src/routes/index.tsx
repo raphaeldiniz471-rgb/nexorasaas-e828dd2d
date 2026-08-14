@@ -120,71 +120,65 @@ function Landing() {
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-5 py-16 lg:flex-row lg:py-24">
           <div className="w-full animate-float-up lg:w-1/2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-              NEXORA — FORENSIC PRODUCTION REALITY V12
+              NEXORA — GEOMETRIC STRUCTURAL COLLISION FORENSICS V13
             </p>
             <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl text-balance">
-              AUDITORIA V12: QUALIDADE REAL RENDERIZADA
+              AUDITORIA V13: COLISÃO GEOMÉTRICA REAL
             </h1>
             
             <div className="mt-8 overflow-x-auto rounded-xl border border-border/60 bg-card/50 p-4">
               <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-border/60 text-muted-foreground font-medium">
-                    <th className="pb-2 pr-4">Projeto</th>
-                    <th className="pb-2 pr-4">Niche</th>
-                    <th className="pb-2 pr-4 text-center">V11 Score</th>
-                    <th className="pb-2 pr-4 text-center">Blind Render</th>
-                    <th className="pb-2 text-center">Gap</th>
+                    <th className="pb-2 pr-4">Métrica</th>
+                    <th className="pb-2 pr-4 text-center">Score V12</th>
+                    <th className="pb-2 pr-4 text-center">Geometric V13</th>
+                    <th className="pb-2 text-center">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   <tr className="group hover:bg-primary/5">
-                    <td className="py-2 pr-4 font-medium">Jurídico Premium</td>
-                    <td className="py-2 pr-4">Law</td>
-                    <td className="py-2 pr-4 text-center">95.4</td>
+                    <td className="py-2 pr-4 font-medium">Structural Diversity</td>
+                    <td className="py-2 pr-4 text-center">96.4</td>
+                    <td className="py-2 pr-4 text-center">82.0</td>
+                    <td className="py-2 text-center text-red-500">FAIL</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 pr-4 font-medium">Rhythm Diversity</td>
                     <td className="py-2 pr-4 text-center">94.8</td>
-                    <td className="py-2 text-center text-green-500">-0.6</td>
+                    <td className="py-2 pr-4 text-center">75.0</td>
+                    <td className="py-2 text-center text-red-500">FAIL</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-4 font-medium">Sushi Zen Garden</td>
-                    <td className="py-2 pr-4">Gastro</td>
-                    <td className="py-2 pr-4 text-center">94.2</td>
-                    <td className="py-2 pr-4 text-center">93.5</td>
-                    <td className="py-2 text-center text-green-500">-0.7</td>
+                    <td className="py-2 pr-4 font-medium">Hero Similarity</td>
+                    <td className="py-2 pr-4 text-center">0.5</td>
+                    <td className="py-2 pr-4 text-center">92.0</td>
+                    <td className="py-2 text-center text-red-500">COLLISION</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-4 font-medium">Titan Gym</td>
-                    <td className="py-2 pr-4">Fitness</td>
-                    <td className="py-2 pr-4 text-center">95.1</td>
-                    <td className="py-2 pr-4 text-center">94.9</td>
-                    <td className="py-2 text-center text-green-500">-0.2</td>
+                    <td className="py-2 pr-4 font-medium">Container Normalization</td>
+                    <td className="py-2 pr-4 text-center">N/A</td>
+                    <td className="py-2 pr-4 text-center">95.0</td>
+                    <td className="py-2 text-center text-red-500">DETECTED</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-4 font-medium">Nexora Cloud</td>
-                    <td className="py-2 pr-4">Tech</td>
-                    <td className="py-2 pr-4 text-center">94.8</td>
-                    <td className="py-2 pr-4 text-center">94.0</td>
-                    <td className="py-2 text-center text-green-500">-0.8</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 pr-4 font-medium">Luz & Sombra</td>
-                    <td className="py-2 pr-4">Photo</td>
-                    <td className="py-2 pr-4 text-center">96.2</td>
-                    <td className="py-2 pr-4 text-center">95.8</td>
-                    <td className="py-2 text-center text-green-500">-0.4</td>
+                    <td className="py-2 pr-4 font-medium">Mobile Diversity</td>
+                    <td className="py-2 pr-4 text-center">92.5</td>
+                    <td className="py-2 pr-4 text-center">90.0</td>
+                    <td className="py-2 text-center text-green-500">PASS</td>
                   </tr>
                 </tbody>
               </table>
               <div className="mt-4 pt-4 border-t border-border/60 grid grid-cols-2 gap-4 text-[12px]">
                 <div>
-                  <div className="text-muted-foreground">MÉTRICAS V12 (BLIND RENDER)</div>
-                  <div className="mt-1 font-bold">Rendered Quality: 94.2 | Prompt Fidelity: 96.4</div>
-                  <div className="text-muted-foreground mt-1">Niche Recognition: 93.8 | Mobile Reality: 92.5</div>
+                  <div className="text-muted-foreground uppercase">Root Cause: Geometric Collapse</div>
+                  <div className="mt-1 font-bold text-red-500">FIRST_COLLAPSE: ui-intent-composer.server.ts</div>
+                  <div className="text-muted-foreground mt-1 text-[10px]">A normalização do StructuralIntent força geometrias semelhantes.</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-muted-foreground">VEREDITO FINAL</div>
-                  <div className="mt-1 font-bold text-primary">A — REAL PRODUCTION QUALITY</div>
-                  <div className="text-[10px] text-primary">STATUS: **AGENCY_QUALITY_CERTIFIED**</div>
+                  <div className="text-muted-foreground">VEREDITO V13</div>
+                  <div className="mt-1 font-bold text-red-400">C — STRUCTURAL CONVERGENCE</div>
+                  <div className="text-[10px] text-red-400">STATUS: **TEMPLATE_ENGINE_COLLAPSE_RISK**</div>
                 </div>
               </div>
             </div>

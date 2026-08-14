@@ -232,13 +232,6 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
       typography: s(a.typography),
       extras: arr(a.designExtras),
     },
-    branding: {
-      brandName: s(a.name),
-      styles: arr(a.designStyles),
-      palette: s(a.palette),
-      typography: s(a.typography),
-      extras: arr(a.designExtras),
-    },
     landing: {
       enabled: a.hasLanding === true,
       pages: a.hasLanding === true ? arr(a.landingPages) : [],

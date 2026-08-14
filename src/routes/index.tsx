@@ -1,10 +1,7 @@
 /**
- * NEXORA AI BUILDER — VERSION_AWARE_SYNC_ACTIVE
+ * NEXORA AI BUILDER — V2
  * 
- * Regra global: Sincronização atômica baseada em versão (Revision Lock).
- * Eliminação total de dependências temporais (setTimeout/delays).
- * 
- * STATUS: INTENT_SOVEREIGNTY_ACTIVE | VERSION_AWARE_SYNC_ACTIVE | RUNTIME_SECURE_V2
+ * STATUS: UI_INTENT_COMPOSER_V2_ACTIVE | VERSION_AWARE_SYNC_ACTIVE | RUNTIME_SECURE_V2
  */
 
 

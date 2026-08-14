@@ -172,7 +172,7 @@ function applyBriefingSignals(base: CompositionStrategy, ctx: string, i: Project
   if (has("visual", "imersiv", "galeria", "fashion", "sensorial", "festival", "revista", "moda")) {
     s.layoutMode = "immersive"; s.containerModel = "full_bleed"; s.gridModel = "freeform";
     s.heroComposition = "immersive"; s.imageComposition = "full_bleed"; s.visualFlow = "curated_scatter";
-    s.mobileComposition = "full_bleed"; s.textImage = undefined as never;
+    s.mobileComposition = "full_bleed";
     applied.push("VISUAL");
   }
   if (has("minimalista", "sem cards", "não quero cards") || i.constraints?.density === "low") {

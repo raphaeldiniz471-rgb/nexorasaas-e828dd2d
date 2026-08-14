@@ -29,7 +29,8 @@ export class DesignQualityEngine {
     blueprint: any
   ): DesignCritique {
     const weaknesses: string[] = [];
-    const recommendations: string [];
+    const recommendations: string[] = [];
+
 
     // 1. Spacing Quality Analyzer
     const spacingScore = this.analyzeSpacing(arch, intent, weaknesses);

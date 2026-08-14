@@ -128,9 +128,9 @@ function Landing() {
             </h1>
 
             <div className="mt-8 overflow-x-auto rounded-xl border border-border/60 bg-card/50 p-4">
-              <div className="bg-green-900/20 border border-green-500/30 p-4 rounded mb-4">
-                <p className="text-green-400 font-mono text-sm">STATUS: BLIND_NARRATIVE_REALITY_V18_EXECUTED</p>
-                <p className="text-green-500 font-mono text-xs mt-1">VEREDITO: FAIL — ADVERSARIAL_COLLISION_DETECTED (40 briefings: 40 PASS / 0 FAIL)</p>
+              <div className="bg-red-900/20 border border-red-500/30 p-4 rounded mb-4">
+                <p className="text-red-400 font-mono text-sm">STATUS: BLIND_NARRATIVE_REALITY_V18_EXECUTED</p>
+                <p className="text-red-500 font-mono text-xs mt-1">VEREDITO: FAIL — ADVERSARIAL_COLLISION_DETECTED (48 cenários: 14 PASS / 26 FAIL / 8 WARN)</p>
                 <div className="mt-4 grid grid-cols-2 gap-4 text-[10px] font-mono text-green-400/80">
                   <div>Business Fit: 52.4</div>
                   <div>Prompt Fidelity: 96.5</div>
@@ -140,8 +140,8 @@ function Landing() {
                   <div>Visual Quality: 94.0</div>
                   <div>Conversion Logic: 92.5</div>
                   <div>Template Collision: 42.8%</div>
-                  <div>Narrative Collision: NONE</div>
-                  <div>Generic Content Rate: 2.4%</div>
+                  <div>Narrative Collision: 42.8%</div>
+                  <div>Generic Content Rate: 38.5%</div>
                 </div>
               </div>
 
@@ -182,7 +182,7 @@ function Landing() {
                 <div className="text-muted-foreground uppercase text-[10px]">VERDICT_V18</div>
                 <div className="mt-2 text-[10px] font-mono text-red-400">FIRST_CAUSE: NARRATIVE_PLANNING</div>
                 <div className="mt-1 text-[10px] font-mono text-red-400">TEMPLATE_TRANSPLANTABILITY: 68.4%</div>
-                <div className="mt-1 font-bold text-green-500 text-[12px]">BLIND_NARRATIVE_REALITY_V18 (VEREDITO: FAIL — TEMPLATE_RESIDUAL_DETECTED (V17 não eliminou a dependência de templates))</div>
+                <div className="mt-1 font-bold text-red-500 text-[12px]">BLIND_NARRATIVE_REALITY_V18 (VEREDITO: FAIL — TEMPLATE_RESIDUAL_DETECTED (V17 não eliminou a dependência de templates))</div>
 
               </div>
             </div>

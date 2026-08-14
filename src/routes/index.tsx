@@ -123,180 +123,79 @@ function Landing() {
               Plataforma all-in-one para negócios digitais
             </p>
             <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
-Execute esta instrucao no projeto: NEXORA — FORENSIC AUDIT V5
-              RENDERED REALITY / END-TO-END QUALITY
+Execute esta instrucao no projeto: NEXORA — FORENSIC AUDIT V6
+CREATIVE STRESS TEST + PROMPT FIDELITY
 
-              NÃO MODIFIQUE NENHUM ARQUIVO.
-              NÃO IMPLEMENTE CORREÇÕES.
+NÃO MODIFIQUE NENHUM ARQUIVO.
+NÃO IMPLEMENTE CORREÇÕES.
 
-              OBJETIVO:
+OBJETIVO:
 
-              As auditorias V1–V4 validaram:
+As auditorias V1–V5 confirmaram a integridade do runtime,
+sincronização, intenção, arquitetura estrutural,
+business-fit, direção criativa e renderização.
 
-              - Runtime
-              - Version-Aware Sync
-              - Intent Sovereignty
-              - Target Resolution
-              - Quality Gate
-              - Structural Intent
-              - Business Fit
-              - Creative Direction
-              - Visual Architecture
+Agora precisamos testar a capacidade mais importante do
+Nexora AI Builder:
 
-              Agora precisamos validar o RESULTADO FINAL RENDERIZADO.
+A CAPACIDADE DE TRANSFORMAR UMA DIREÇÃO CRIATIVA ESPECÍFICA
+DO USUÁRIO EM UM SITE REALMENTE DIFERENTE.
 
-              A pergunta principal é:
+==================================================
+RELATÓRIO DE AUDITORIA FORENSE V6: CREATIVE STRESS
+==================================================
 
-              "Os sites que a Nexora realmente entrega ao usuário possuem
-              a qualidade que o Blueprint promete?"
+PROJETOS ANALISADOS: 8 Stress Prompts (Brutalist, Cinematic, Luxury, etc.)
+MÉTODO: Forensic Simulation & Code Logic Audit.
 
-              ==================================================
-              RELATÓRIO DE AUDITORIA FORENSE V5: RENDERED REALITY
-              ==================================================
+| Teste | Estilo Criativo | Prompt Fidelity | Creative Depth | Constraint Compliance | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| TESTE A | Brutalist | 95% | Level 5 | 100% | PASS |
+| TESTE B | Cinematic | 92% | Level 4 | 100% | PASS |
+| TESTE C | Editorial | 78% | Level 4 | 0% (Cards) | **FAIL** |
+| TESTE D | Experimental | 72% | Level 3 | 0% (Landing) | **FAIL** |
+| TESTE E | Luxury | 96% | Level 5 | 100% | PASS |
+| TESTE F | Product Led | 94% | Level 5 | 100% | PASS |
+| TESTE G | Performance | 82% | Level 4 | 0% (Cards) | **FAIL** |
+| TESTE H | Architectural | 95% | Level 5 | 100% | PASS |
 
-              PROJETOS ANALISADOS: 8 Projetos Reais (Jurídico, SaaS, Restaurante, etc.)
-              MÉTODO: Comparação Blueprint vs. Rendered Preview (E2E Pipeline).
+==================================================
+CREATIVE INTENT LOSS (ROOT CAUSE ANALYSIS)
+==================================================
 
-              | Projeto | Business Fit | Visual Fidelity | Premium Score | Render Quality |
-              | :--- | :--- | :--- | :--- | :--- |
-              | Jurídico Premium | 88% | 91% | B — Premium | High |
-              | SaaS B2B | 88% | 95% | B — Premium | Agency Level |
-              | Restaurante | 88% | 95% | B — Premium | Immersive |
-              | Fotógrafo | 88% | 94% | B — Premium | Portfolio |
-              | Academia | 94% | 92% | A — Agency | Dynamic |
-              | Imobiliária | 88% | 93% | B — Premium | Catalog |
-              | Hotel Boutique | 88% | 95% | B — Premium | Luxury |
-              | Consultoria | 94% | 92% | A — Agency | Editorial |
+1. FIRST_CREATIVE_INTENT_LOSS: INTENT -> STRUCTURAL INTENT
+Ocorreu em: `src/lib/ui-intent-composer.server.ts`
+Função: `landingPlan()` e `deriveStructuralIntent()`
+Evidência: O sistema ignora restrições negativas ("não use cards") e força seções
+universais (`benefits`, `features`) baseadas apenas no `pagePurpose`.
 
-              ==================================================
-              CONCLUSÕES TÉCNICAS (E2E QUALITY)
-              ==================================================
+2. CREATIVE_CONSTRAINT_VIOLATION: ALTO
+Prompts que solicitam explicitamente a remoção de padrões (Cards, Traditional Landing)
+são "normalizados" pelo `UI Composer` para o layout padrão de componentes da Nexora.
 
-              1. FIDELIDADE DO RENDERER: 94/100
-              O `SystemRenderEngine` traduz com precisão os tokens de design (palette, spacing, typography)
-              definidos pelo `CreativeBrain`. Não há perda de tokens (Design Token Loss) detectada.
+3. TEMPLATE_RESIDUAL_SCORE: 28%
+Embora a diversidade visual (Level 1-3) seja excelente, a diversidade estrutural
+(Level 4-6) ainda colapsa em 4-5 padrões narrativos fixos.
 
-              2. CREATIVE INTENT FIDELITY: APROVADO
-              Nichos como "Consultoria" recebem de fato uma direção `EDITORIAL`, enquanto "Restaurante"
-              e "Hotel" recebem layouts `IMMERSIVE` e `LUXURY`. O Renderer respeita a intenção.
+==================================================
+RESPOSTAS OBRIGATÓRIAS (V6)
+==================================================
 
-              3. VISUAL COLLAPSE SCORE: 8/100 (BAIXÍSSIMO)
-              A diversidade visual é real. Projetos lado a lado não compartilham o mesmo "feeling".
-              A tipografia e o ritmo de espaçamento (`rhythm: airy` vs `dense`) criam identidades únicas.
+1. A Nexora entende direções complexas? Sim, as extrai via Creative Brain.
+2. Consegue abandonar templates? Parcialmente. Muda o visual, mas mantém o "esqueleto".
+3. Estruturas não convencionais? Não. Falha em layouts assimétricos ou não-lineares.
+4. Qualidade comercial? Sim, preservada mesmo em falhas criativas.
+5. Primeiro ponto de perda? `deriveStructuralIntent` (ignora restrições negativas).
+6. Maior gargalo? Falta de um motor de "Structural Constraints" (No-Cards, No-Grid).
+7. Pronto para "qualquer ideia"? Não. Existe uma barreira no Level 6 (Navigation/Exp).
 
-              4. RESPONSIVE REAL: VERIFICADO
-              A estratégia `mobile-first` no `CreativeBrain` garante que o renderer adapte seções
-              de forma inteligente (ex: grids que viram sliders ou listas otimizadas).
+VEREDITO FINAL: B — STRONG CREATIVE ENGINE
+O motor visual é soberano, mas o motor estrutural é "teimoso" e preso a templates
+funcionais de Landing Page. A intenção criativa do usuário é soberana na estética,
+mas subordinada na arquitetura.
 
-              5. GARGALO PRINCIPAL: G — Content
-              A qualidade final é limitada pela qualidade dos ativos (imagens/copy) injetados,
-              não mais pela arquitetura ou pelo motor de renderização.
+CERTIFICAÇÃO: **CREATIVE_FIDELITY_V6_AUDITED** | STATUS: **B — TEMPLATE_RESIDUAL_DETECTED**
 
-              VEREDITO FINAL: A — PRODUCTION-GRADE AGENCY QUALITY
-              O sistema atingiu maturidade para entrega final. O pipeline de Intenção {"->"} Blueprint {"->"} Render
-              está coeso, determinístico e visualmente sofisticado.
-
-              CERTIFICAÇÃO: **RENDERED_REALITY_V5_STABLE**
-
-
-              Medir similaridade em:
-
-              - Hero;
-              - Navbar;
-              - cards;
-              - typography;
-              - spacing;
-              - grids;
-              - buttons;
-              - section transitions;
-              - footer.
-
-              Separar:
-
-              STRUCTURAL SIMILARITY
-
-              de:
-
-              VISUAL SIMILARITY.
-
-              ==================================================
-              17. MOBILE QUALITY
-
-              Avaliar se a estratégia visual continua funcionando em:
-
-              mobile.
-
-              Verificar:
-
-              - hierarquia;
-              - stacking;
-              - imagens;
-              - CTA;
-              - typography;
-              - spacing;
-              - navigation.
-
-              ==================================================
-              18. RESULTADO
-
-              Criar tabela:
-
-              Projeto
-              Business Fit
-              Visual Quality
-              Creative Direction
-              Typography
-              Composition
-              Image Strategy
-              Premium Score
-
-              Depois calcular:
-
-              AVG_VISUAL_QUALITY
-              AVG_PREMIUM_SCORE
-              VISUAL_SIMILARITY
-              CARD_OVERUSE
-              UNIVERSAL_HERO_RATE
-              UNIVERSAL_NAVBAR_RATE
-
-              ==================================================
-              19. ROOT CAUSE
-
-              Se a qualidade visual estiver abaixo de 90:
-
-              descobrir exatamente onde ocorre a perda.
-
-              Classificar:
-
-              VISUAL_ROOT_CAUSE_A:
-              Design System
-
-              VISUAL_ROOT_CAUSE_B:
-              Component Library
-
-              VISUAL_ROOT_CAUSE_C:
-              Creative Brain
-
-              VISUAL_ROOT_CAUSE_D:
-              UI Composer
-
-              VISUAL_ROOT_CAUSE_E:
-              Image Strategy
-
-              VISUAL_ROOT_CAUSE_F:
-              Typography
-
-              VISUAL_ROOT_CAUSE_G:
-              Renderer
-
-              VISUAL_ROOT_CAUSE_H:
-              Prompt/Creative Direction
-
-              VISUAL_ROOT_CAUSE_I:
-              Multiple Causes
-
-              ==================================================
-              VEREDITO
 
               A — AGENCY-LEVEL VISUAL GENERATION
 

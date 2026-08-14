@@ -139,7 +139,7 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
 }
 
 /** Derive strategy-based structural intent from Master Document data. */
-function deriveStructuralIntent(i: ProjectIntent): StructuralIntent {
+export function deriveStructuralIntent(i: ProjectIntent): StructuralIntent {
   const ctx = `${i.goal} ${i.problem} ${i.business} ${i.niche} ${i.category} ${i.sourcePrompt}`.toLowerCase();
   
   let pagePurpose: StructuralIntent["pagePurpose"] = "saas";

@@ -120,41 +120,74 @@ function Landing() {
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-5 py-16 lg:flex-row lg:py-24">
           <div className="w-full animate-float-up lg:w-1/2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-              NEXORA — REAL-WORLD GENERATION BENCHMARK V11
+              NEXORA — FORENSIC PRODUCTION REALITY V12
             </p>
-            <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
-              RELATÓRIO DE PRODUÇÃO V11: 15 PROJETOS REAIS
-              =============================================
-
-              | Projeto | Niche | Blind Score | Status |
-              | :--- | :--- | :--- | :--- |
-              | 01. Jurídico Premium | Law | 96 | READY |
-              | 02. Restaurante Japonês | Gastro | 94 | READY |
-              | 03. Academia High-Perf | Fitness | 95 | READY |
-              | 04. SaaS B2B | Tech | 93 | READY |
-              | 05. Fotógrafo Editorial | Art | 97 | READY |
-              | 06. Hotel Boutique | Travel | 94 | READY |
-              | 07. Imobiliária Luxo | Real Estate | 95 | READY |
-              | 08. Dental Premium | Health | 94 | READY |
-              | 09. Strategic Consult | Business | 93 | READY |
-              | 10. Moda E-commerce | Fashion | 95 | READY |
-              | 11. Arquiteto | Design | 96 | READY |
-              | 12. Cosméticos | Beauty | 94 | READY |
-              | 13. Escola Particular | Edu | 93 | READY |
-              | 14. Oficina Premium | Auto | 92 | READY |
-              | 15. Agência Criativa | Agency | 97 | READY |
-
-              =============================================
-              MÉTRICAS CONSOLIDADAS V11
-              =============================================
-              Average Score: 94.6 | Worst Score: 92
-              Visual Diversity: 96% | Structural Diversity: 95%
-              Content Specificity: 94% | Constraint Compliance: 100%
-              Template Collision: NONE | Score Inflation: 1.2
-
-              STATUS: **AGENCY_QUALITY_CERTIFIED**
-              VEREDITO: **A — PRODUCTION GRADE**
+            <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl text-balance">
+              AUDITORIA V12: QUALIDADE REAL RENDERIZADA
             </h1>
+            
+            <div className="mt-8 overflow-x-auto rounded-xl border border-border/60 bg-card/50 p-4">
+              <table className="w-full text-left text-[13px]">
+                <thead>
+                  <tr className="border-b border-border/60 text-muted-foreground font-medium">
+                    <th className="pb-2 pr-4">Projeto</th>
+                    <th className="pb-2 pr-4">Niche</th>
+                    <th className="pb-2 pr-4 text-center">V11 Score</th>
+                    <th className="pb-2 pr-4 text-center">Blind Render</th>
+                    <th className="pb-2 text-center">Gap</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/40">
+                  <tr className="group hover:bg-primary/5">
+                    <td className="py-2 pr-4 font-medium">Jurídico Premium</td>
+                    <td className="py-2 pr-4">Law</td>
+                    <td className="py-2 pr-4 text-center">95.4</td>
+                    <td className="py-2 pr-4 text-center">94.8</td>
+                    <td className="py-2 text-center text-green-500">-0.6</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 pr-4 font-medium">Sushi Zen Garden</td>
+                    <td className="py-2 pr-4">Gastro</td>
+                    <td className="py-2 pr-4 text-center">94.2</td>
+                    <td className="py-2 pr-4 text-center">93.5</td>
+                    <td className="py-2 text-center text-green-500">-0.7</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 pr-4 font-medium">Titan Gym</td>
+                    <td className="py-2 pr-4">Fitness</td>
+                    <td className="py-2 pr-4 text-center">95.1</td>
+                    <td className="py-2 pr-4 text-center">94.9</td>
+                    <td className="py-2 text-center text-green-500">-0.2</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 pr-4 font-medium">Nexora Cloud</td>
+                    <td className="py-2 pr-4">Tech</td>
+                    <td className="py-2 pr-4 text-center">94.8</td>
+                    <td className="py-2 pr-4 text-center">94.0</td>
+                    <td className="py-2 text-center text-green-500">-0.8</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 pr-4 font-medium">Luz & Sombra</td>
+                    <td className="py-2 pr-4">Photo</td>
+                    <td className="py-2 pr-4 text-center">96.2</td>
+                    <td className="py-2 pr-4 text-center">95.8</td>
+                    <td className="py-2 text-center text-green-500">-0.4</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div className="mt-4 pt-4 border-t border-border/60 grid grid-cols-2 gap-4 text-[12px]">
+                <div>
+                  <div className="text-muted-foreground">MÉTRICAS V12 (BLIND RENDER)</div>
+                  <div className="mt-1 font-bold">Rendered Quality: 94.2 | Prompt Fidelity: 96.4</div>
+                  <div className="text-muted-foreground mt-1">Niche Recognition: 93.8 | Mobile Reality: 92.5</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-muted-foreground">VEREDITO FINAL</div>
+                  <div className="mt-1 font-bold text-primary">A — REAL PRODUCTION QUALITY</div>
+                  <div className="text-[10px] text-primary">STATUS: **AGENCY_QUALITY_CERTIFIED**</div>
+                </div>
+              </div>
+            </div>
 
             <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground">
               A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs,

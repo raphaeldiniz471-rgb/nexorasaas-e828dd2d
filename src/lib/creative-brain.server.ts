@@ -6,6 +6,8 @@ import { creativeFingerprint } from "./creative-blueprint";
 import { type CreativeBlueprint, emptyCreativeBlueprint, writeCreative, freezeCreativeBlueprint } from "./creative-blueprint";
 import { runCreativeDirection } from "./creative-director.server";
 import { buildProjectIntent, type ProjectIntent, orderLandingBlocks, landingPlan, heroCopy, ctaCopy, faqFromIntent, joinPt, capUp, stripDot } from "./ui-intent-composer.server";
+import { DesignQualityEngine } from "./design-quality-engine";
+
 import { extractConstraints } from "./creative-constraints";
 import { decideArchitecture, personalizeArchitecture, architectureTokens, PALETTE_NAMES, TYPE_PAIRS, PRIMARY_COLORS } from "./design-architecture-engine";
 import { type FrontendManifest } from "./frontend-engine.server";
@@ -46,9 +48,10 @@ const MAX_SALT = 12;
 export async function runCreativeBrain(input: CreativeBrainInput): Promise<CreativeBlueprint> {
   const md = extractMasterDocument(input.spec);
   let best: CreativeBlueprint | null = null;
-  let bestSim = 1;
+  let bestScore = -1;
   
   const nicheBp = input.nicheSlug ? resolveNicheBlueprint(input.nicheSlug) : null;
+  const intent = buildProjectIntent(input.spec);
 
   for (let salt = 0; salt < MAX_SALT; salt++) {
     let bp = composeCreativeBlueprint(input, salt, nicheBp, md);
@@ -57,13 +60,32 @@ export async function runCreativeBrain(input: CreativeBrainInput): Promise<Creat
       bp = await runCreativeDirection(bp, md, input.nicheSlug || "SaaS");
     }
 
-    const sim = (input.memory ?? []).reduce(
-      (m: number, e: CreativeMemoryEntry) => Math.max(m, creativeSimilarity(creativeFingerprint(bp!), e.fingerprint)), 0);
-    if (sim < bestSim) { best = bp; bestSim = sim; }
-    if (sim <= SIM_TARGET) return bp;
+    // V9: Design Quality Engine (Self-Critique Loop)
+    if (intent && bp.designSystem.architecture) {
+      const critique = DesignQualityEngine.analyze(
+        bp.designSystem.architecture as any,
+        intent,
+        bp.landing
+      );
+
+      
+      if (critique.score.total > bestScore) {
+        best = bp;
+        bestScore = critique.score.total;
+      }
+      
+      // Se atingir benchmark de agência, encerra o loop
+      if (critique.score.total >= 92) return bp;
+    } else {
+      // Fallback para similaridade se não houver intent
+      const sim = (input.memory ?? []).reduce(
+        (m: number, e: CreativeMemoryEntry) => Math.max(m, creativeSimilarity(creativeFingerprint(bp!), e.fingerprint)), 0);
+      if (sim <= SIM_TARGET) return bp;
+    }
   }
-  return best as CreativeBlueprint;
+  return best || composeCreativeBlueprint(input, 0, nicheBp, md);
 }
+
 
 function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preResolvedNiche?: any, md?: any): CreativeBlueprint {
   const { spec, category } = input;

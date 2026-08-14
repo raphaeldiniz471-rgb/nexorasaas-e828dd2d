@@ -571,7 +571,11 @@ export async function evaluateProjectQualityGate(
     auditEnterprise: enterpriseReport,
     auditSecurity: auditSecurity,
     diagnostic,
+    taxonomyReport: {
+      "CONTEXT": { name: "Context Integrity", status: (contamination as any).level === "CONTAMINATED" ? "BLOCK_DELIVERY" : "APPROVED", score: (contamination as any).score || 0 } as any
+    }
   };
+
 }
 
 export async function enforceProjectQualityGate(

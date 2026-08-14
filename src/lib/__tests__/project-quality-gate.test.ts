@@ -74,11 +74,17 @@ describe("project-quality-gate (FASE 7)", () => {
     const spec = academiaSpec() as any;
     spec.projectIntent = "application";
     spec.intent = "application";
-    spec.pages = [{ slug: "home", type: "landing", sections: [{ kind: "hero" }] }];
+    // Forçar a contaminação via frontend.screens para o auditor de contaminação V3
+    spec.frontend = {
+      screens: [
+        { route: "home", type: "landing", sections: [{ kind: "hero" }] }
+      ]
+    };
     const result = await evaluateProjectQualityGate("Crie um aplicativo de academia", spec, "application");
     expect(result.approved).toBe(false);
     expect(result.errorCode).toBe("PROJECT_CONTEXT_FAILED");
   });
+
 
 
 

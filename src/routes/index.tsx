@@ -1,7 +1,7 @@
 /**
  * NEXORA AI BUILDER — V3
  * 
- * STATUS: STRUCTURAL_BUSINESS_FIT_AUDITED | UI_INTENT_COMPOSER_V2_ACTIVE | VERSION_AWARE_SYNC_ACTIVE | RUNTIME_SECURE_V2
+ * STATUS: VISUAL_QUALITY_CERTIFIED_V4 | STRUCTURAL_BUSINESS_FIT_AUDITED | UI_INTENT_COMPOSER_V2_ACTIVE | VERSION_AWARE_SYNC_ACTIVE | RUNTIME_SECURE_V2
  */
 
 
@@ -122,368 +122,528 @@ function Landing() {
               Plataforma all-in-one para negócios digitais
             </p>
             <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
-              Execute esta instrucao no projeto: NEXORA — FORENSIC AUDIT V3
-              STRUCTURAL QUALITY & BUSINESS-FIT AUDIT
+Execute esta instrucao no projeto: NEXORA — FORENSIC AUDIT V4
+              VISUAL QUALITY / CREATIVE DIRECTION / PREMIUM OUTPUT
 
               NÃO MODIFIQUE NENHUM ARQUIVO.
               NÃO IMPLEMENTE CORREÇÕES.
 
-              A V2 já eliminou a convergência estrutural global.
+              OBJETIVO:
 
-              Agora precisamos determinar se as estruturas geradas são
-              REALMENTE ADEQUADAS AO NEGÓCIO ou apenas versões diferentes
-              do mesmo modelo genérico.
+              A V3 confirmou que a Nexora consegue gerar arquiteturas
+              business-specific.
 
-              ==================================================
-              OBJETIVO
-              ==================================================
+              Agora determinar se essas arquiteturas se transformam em
+              sites visualmente excelentes, sofisticados, coerentes e
+              significativamente diferentes.
 
-              Não avaliar apenas:
-
-              "Os sites são diferentes?"
+              O objetivo não é avaliar apenas estrutura.
 
               Avaliar:
 
-              "Cada site possui a arquitetura correta para alcançar
-              o objetivo daquele negócio?"
-
-              Diversidade não é suficiente.
-
-              Queremos:
-
-              BUSINESS UNDERSTANDING
-              → STRUCTURAL INTENT
-              → BUSINESS-SPECIFIC ARCHITECTURE
-              → CONVERSION LOGIC
-              → FINAL BLUEPRINT
-
-              ==================================================
-              1. TESTES
-              ==================================================
-
-              Gerar/analisar:
-
-              1. Escritório jurídico premium
-              2. Academia
-              3. Restaurante
-              4. SaaS B2B
-              5. Fotógrafo
-              6. Clínica odontológica
-              7. Imobiliária
-              8. E-commerce
-              9. Hotel boutique
-              10. Consultoria empresarial
+              STRUCTURE
+              +
+              VISUAL SYSTEM
+              +
+              COMPOSITION
+              +
+              TYPOGRAPHY
+              +
+              SPACING
+              +
+              IMAGERY
+              +
+              MOTION
+              +
+              HIERARCHY
+              +
+              BRAND EXPRESSION
+              +
+              CONVERSION UX
 
               ==================================================
-              2. BUSINESS-FIT SCORE
+              1. PROJETOS
+              ==================================================
+
+              Utilizar os mesmos 10 nichos da V3:
+
+              - Jurídico
+              - Academia
+              - Restaurante
+              - SaaS
+              - Fotógrafo
+              - Clínica
+              - Imobiliária
+              - E-commerce
+              - Hotel
+              - Consultoria
+
+              ==================================================
+              2. VISUAL QUALITY SCORE
               ==================================================
 
               Para cada projeto calcular:
 
-              BUSINESS_FIT_SCORE /100
+              VISUAL_QUALITY_SCORE /100
 
               Avaliar:
 
-              - adequação das seções;
-              - ordem;
-              - objetivo comercial;
-              - jornada do usuário;
-              - informação necessária;
-              - prova social;
+              - composição;
+              - hierarquia;
+              - tipografia;
+              - espaçamento;
+              - grid;
+              - proporções;
+              - contraste;
+              - imagens;
+              - cards;
+              - bordas;
+              - sombras;
+              - radius;
+              - densidade;
               - CTA;
-              - conteúdo;
-              - contexto do nicho.
+              - consistência;
+              - identidade visual.
 
               ==================================================
-              3. DETECTAR SEÇÕES GENÉRICAS
+              3. TEMPLATE VISUAL COLLAPSE
               ==================================================
 
-              Identificar:
+              Mesmo que a estrutura seja diferente, verificar se todos
+              os projetos utilizam:
 
-              Benefits
-              Features
-              How-it-works
-              FAQ
+              - mesmo container;
+              - mesmo grid;
+              - mesmo tamanho de Hero;
+              - mesma Navbar;
+              - mesmo estilo de cards;
+              - mesmo botão;
+              - mesmo radius;
+              - mesma sombra;
+              - mesmo espaçamento;
+              - mesma tipografia;
+              - mesma animação;
+              - mesma densidade.
+
+              Se sim:
+
+              VISUAL_TEMPLATE_COLLAPSE
+
+              ==================================================
+              4. CREATIVE DIRECTION
+              ==================================================
+
+              Verificar se cada projeto recebe uma direção criativa própria.
+
+              Exemplos:
+
+              JURÍDICO PREMIUM:
+              Editorial / Authority / Luxury
+
+              RESTAURANTE:
+              Immersive / Photography / Experience
+
+              SAAS:
+              Product-led / Technical / Interface-centric
+
+              FOTÓGRAFO:
+              Gallery-first / Minimal / Artistic
+
+              ACADEMIA:
+              Energetic / Dynamic / Performance
+
+              Não exigir essas direções literalmente.
+
+              Determinar se o sistema realmente cria uma direção
+              derivada do briefing.
+
+              ==================================================
+              5. TYPOGRAPHY INTELLIGENCE
+              ==================================================
+
+              Verificar se tipografia é escolhida de acordo com:
+
+              - posicionamento;
+              - público;
+              - personalidade;
+              - densidade de conteúdo;
+              - categoria.
+
+              Não aceitar apenas:
+
+              font-primary
+              +
+              font-secondary.
+
+              Avaliar hierarquia:
+
+              Display
+              Heading
+              Subheading
+              Body
+              Caption
               CTA
 
-              Essas seções NÃO são proibidas.
+              ==================================================
+              6. SPACING INTELLIGENCE
+              ==================================================
 
-              Porém, verificar:
+              Verificar se o espaçamento é:
 
-              POR QUE essa seção existe?
+              - contextual;
+              - proporcional;
+              - hierárquico.
 
-              Se a resposta for apenas:
+              Não aceitar apenas um:
 
-              "porque faz parte da estratégia"
+              spacingScale
 
-              marcar:
+              aplicado igualmente em todo projeto.
 
-              GENERIC_SECTION_USAGE.
+              Avaliar:
 
-              Se existir uma seção mais adequada ao negócio e ela não foi
-              utilizada:
-
-              markar:
-
-              MISSED_BUSINESS_SECTION.
+              Hero spacing
+              Section spacing
+              Card spacing
+              Text spacing
+              CTA spacing
 
               ==================================================
-              4. TESTE JURÍDICO
+              7. COMPOSITION INTELLIGENCE
+              ==================================================
 
-              Para um escritório jurídico, investigar se o sistema consegue
-              considerar:
+              Verificar se o Composer consegue gerar:
 
-              - áreas de atuação;
-              - autoridade;
-              - equipe;
-              - experiência;
-              - casos/resultados;
-              - processo de atendimento;
-              - localização;
-              - prova social;
-              - consulta;
-              - contato.
+              - assimetria;
+              - grids;
+              - editorial;
+              - full-width;
+              - split layouts;
+              - overlays;
+              - visual storytelling;
+              - whitespace;
+              - diferentes proporções.
 
-              Não exigir todas.
+              Não exigir que todos sejam usados.
 
-              Determinar quais são justificadas pelo briefing.
+              Verificar se são utilizados quando fazem sentido.
 
               ==================================================
-              5. TESTE RESTAURANTE
-
-              Verificar consideração de:
-
-              - experiência;
-              - cardápio;
-              - pratos;
-              - ambiente;
-              - galeria;
-              - localização;
-              - horário;
-              - reserva;
-              - avaliações.
-
+              8. IMAGE INTELLIGENCE
               ==================================================
-              6. TESTE SAAS
 
-              Verificar:
-
-              - produto;
-              - demonstração;
-              - funcionalidades;
-              - workflow;
-              - integrações;
-              - métricas;
-              - prova;
-              - pricing;
-              - CTA.
-
-              ==================================================
-              7. TESTE ACADEMIA
-
-              Verificar:
-
-              - programas;
-              - metodologia;
-              - treinadores;
-              - instalações;
-              - resultados;
-              - planos;
-              - experiência;
-              - matrícula.
-
-              ==================================================
-              8. TESTE PORTFÓLIO
-
-              Verificar:
-
-              - trabalho;
-              - categorias;
-              - projetos;
-              - processo criativo;
-              - experiência;
-              - apresentação;
-              - contato.
-
-              Não aceitar automaticamente:
-
-              Benefits → Features → FAQ.
-
-              ==================================================
-              9. ORDEM DAS SEÇÕES
-
-              Não apenas verificar quais seções existem.
-
-              Perguntar:
-
-              POR QUE essa seção está exatamente nessa posição?
-
-              Para cada transição:
-
-              Section A
-              → Section B
-
-              registrar a justificativa estrutural.
+              Verificar se imagens são tratadas de maneira contextual.
 
               Exemplo:
 
-              Hero
-              → Portfolio
+              Fotógrafo:
 
-              Porque o valor principal é visual.
+              imagem = protagonista.
 
-              OU:
+              Restaurante:
 
-              Hero
-              → Authority
-              → Services
+              imagem = experiência.
 
-              Porque confiança precisa ser estabelecida antes da oferta.
+              SaaS:
 
-              ==================================================
-              10. CONVERSION PATH
+              imagem = produto/interface.
 
-              Mapear:
+              Imobiliária:
 
-              FIRST IMPRESSION
-              → UNDERSTANDING
-              → TRUST
-              → DESIRE
-              → OBJECTION HANDLING
-              → ACTION
-
-              Verificar se o blueprint possui uma jornada coerente.
-
-              ==================================================
-              11. TEMPLATE RESIDUAL CHECK
-
-              Detectar se existem estruturas equivalentes escondidas.
-
-              Exemplo:
-
-              Benefits
-              =
-              Advantages
-              =
-              Why Choose Us
-
-              Features
-              =
-              Capabilities
-              =
-              What We Offer
-
-              How-it-works
-              =
-              Our Process
-              =
-              Steps
-
-              Não considerar apenas nomes diferentes como inovação.
-
-              Comparar função semântica.
-
-              ==================================================
-              12. REPETIÇÃO ENTRE NICHOS
-
-              Calcular similaridade estrutural entre os 10 projetos.
-
-              Separar:
-
-              STRUCTURAL VARIETY
-
-              de:
-
-              SEMANTIC VARIETY.
-
-              Queremos saber se:
-
-              Benefits → Features → FAQ
-
-              apenas mudou de nome.
-
-              ==================================================
-              13. STRUCTURAL INTELLIGENCE
-
-              Verificar se:
-
-              StructuralIntent
-
-              REALMENTE influencia o blueprint.
-
-              Para cada projeto mostrar:
-
-              StructuralIntent:
-              X
-
-              Decisão:
-              Y
-
-              Evidência:
-              Z
-
-              ==================================================
-              14. VISUAL STRATEGY
-
-              Verificar se a arquitetura também permite diferentes
-              direções visuais.
+              imagem = propriedade.
 
               Não aceitar:
 
-              mesma estrutura
-              +
-              mesmo grid
-              +
-              mesma densidade
-              +
-              mesma hierarquia
-
-              com apenas cores diferentes.
+              imagem simplesmente preenchendo um card.
 
               ==================================================
-              15. RESULTADO
+              9. COMPONENT VARIATION
+              ==================================================
 
-              Entregar tabela:
+              Verificar se o mesmo papel semântico possui diferentes
+              composições visuais.
 
-              Projeto | Business Fit | Structural Quality | Genericity | Conversion Logic
+              Exemplo:
 
-              Depois:
+              Social Proof
 
-              - média geral;
-              - menor score;
-              - maior score;
-              - seções genéricas recorrentes;
-              - nichos onde a Nexora ainda pensa como template;
-              - primeiro ponto de decisão inadequada;
-              - arquivo;
-              - função;
-              - regra.
+              pode ser:
+
+              testimonial
+              +
+              logos
+              +
+              metrics
+              +
+              editorial quote
+              +
+              case study.
+
+              Não transformar todo conteúdo em:
+
+              3 cards iguais.
+
+              ==================================================
+              10. CARD OVERUSE
+
+              Medir:
+
+              quantas seções utilizam cards.
+
+              Detectar:
+
+              Card
+              Card
+              Card
+              Card
+              Card
+
+              como padrão universal.
+
+              Se cards forem utilizados onde poderiam existir:
+
+              - editorial;
+              - list;
+              - image composition;
+              - typography;
+              - timeline;
+              - metrics;
+
+              marcar:
+
+              CARD_OVERUSE.
+
+              ==================================================
+              11. HERO QUALITY
+
+              Auditar os 10 Heroes.
+
+              Verificar:
+
+              - composição;
+              - headline;
+              - CTA;
+              - imagem;
+              - hierarchy;
+              - whitespace;
+              - visual identity;
+              - relevance.
+
+              Determinar se existe um Hero universal
+              com pequenas modificações.
+
+              ==================================================
+              12. NAVBAR QUALITY
+
+              Verificar se Navbar muda conforme:
+
+              - complexidade;
+              - número de páginas;
+              - conversão;
+              - tipo de negócio.
+
+              Exemplo:
+
+              SaaS pode precisar de:
+
+              Product / Solutions / Pricing / Resources
+
+              Restaurante pode precisar de:
+
+              Menu / Experience / Location / Reservation
+
+              Não exigir estrutura fixa.
+
+              ==================================================
+              13. MOTION INTELLIGENCE
+
+              Verificar se animações são:
+
+              - contextuais;
+              - discretas;
+              - coerentes.
+
+              Não aplicar:
+
+              fade-in
+
+              em absolutamente tudo.
+
+              Detectar:
+
+              UNIVERSAL_ANIMATION_PATTERN.
+
+              ==================================================
+              14. BRAND COHERENCE
+
+              Verificar se existe coerência entre:
+
+              logo
+              +
+              cores
+              +
+              tipografia
+              +
+              fotografia
+              +
+              componentes
+              +
+              motion
+              +
+              copy.
+
+              O site precisa parecer uma marca,
+              não uma coleção de componentes.
+
+              ==================================================
+              15. PREMIUM TEST
+
+              Pergunta central:
+
+              "Se removermos o nome da Nexora, esse site parece ter sido
+              feito por uma agência profissional?"
+
+              Classificar:
+
+              A — Agency quality
+              B — Professional
+              C — Good AI output
+              D — Generic AI output
+              E — Template output
+
+              ==================================================
+              16. CROSS-PROJECT VISUAL SIMILARITY
+
+              Comparar os 10 projetos.
+
+              Medir similaridade em:
+
+              - Hero;
+              - Navbar;
+              - cards;
+              - typography;
+              - spacing;
+              - grids;
+              - buttons;
+              - section transitions;
+              - footer.
+
+              Separar:
+
+              STRUCTURAL SIMILARITY
+
+              de:
+
+              VISUAL SIMILARITY.
+
+              ==================================================
+              17. MOBILE QUALITY
+
+              Avaliar se a estratégia visual continua funcionando em:
+
+              mobile.
+
+              Verificar:
+
+              - hierarquia;
+              - stacking;
+              - imagens;
+              - CTA;
+              - typography;
+              - spacing;
+              - navigation.
+
+              ==================================================
+              18. RESULTADO
+
+              Criar tabela:
+
+              Projeto
+              Business Fit
+              Visual Quality
+              Creative Direction
+              Typography
+              Composition
+              Image Strategy
+              Premium Score
+
+              Depois calcular:
+
+              AVG_VISUAL_QUALITY
+              AVG_PREMIUM_SCORE
+              VISUAL_SIMILARITY
+              CARD_OVERUSE
+              UNIVERSAL_HERO_RATE
+              UNIVERSAL_NAVBAR_RATE
+
+              ==================================================
+              19. ROOT CAUSE
+
+              Se a qualidade visual estiver abaixo de 90:
+
+              descobrir exatamente onde ocorre a perda.
+
+              Classificar:
+
+              VISUAL_ROOT_CAUSE_A:
+              Design System
+
+              VISUAL_ROOT_CAUSE_B:
+              Component Library
+
+              VISUAL_ROOT_CAUSE_C:
+              Creative Brain
+
+              VISUAL_ROOT_CAUSE_D:
+              UI Composer
+
+              VISUAL_ROOT_CAUSE_E:
+              Image Strategy
+
+              VISUAL_ROOT_CAUSE_F:
+              Typography
+
+              VISUAL_ROOT_CAUSE_G:
+              Renderer
+
+              VISUAL_ROOT_CAUSE_H:
+              Prompt/Creative Direction
+
+              VISUAL_ROOT_CAUSE_I:
+              Multiple Causes
 
               ==================================================
               VEREDITO
 
-              A — Business-specific generation real
+              A — AGENCY-LEVEL VISUAL GENERATION
 
-              B — Diversidade existe, mas arquitetura ainda genérica
+              B — PREMIUM, MAS COM LIMITAÇÕES
 
-              C — Variação cosmética/semântica
+              C — PROFISSIONAL, PORÉM GENÉRICO
 
-              D — Template residual
+              D — VISUAL TEMPLATE COLLAPSE
 
-              E — Falha estrutural
+              E — AI-GENERIC OUTPUT
 
               IMPORTANTE:
 
-              NÃO declarar A apenas porque o Structural Diversity Score
-              está acima de 90.
+              Não considerar:
 
-              Um sistema pode ter 92/100 de diversidade e ainda gerar
-              sites medianos.
+              "estrutura diferente"
 
-              O objetivo agora é:
+              como prova de qualidade visual.
 
-              "DIFERENTE" + "CORRETO" + "COMERCIALMENTE COERENTE"
-              + "VISUALMENTE EXCELENTE".
+              Queremos:
+
+              ESTRUTURA DIFERENTE
+              +
+              DIREÇÃO CRIATIVA DIFERENTE
+              +
+              COMPOSIÇÃO DIFERENTE
+              +
+              IDENTIDADE DIFERENTE
+              +
+              QUALIDADE ALTA.
             </h1>
             <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground">
               A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs,

@@ -371,67 +371,6 @@ export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[], si?: Str
   return blocks;
 }
 
-  
-  // 1. Definição de Pesos Base baseados na CompositionStrategy
-  const baseWeights: Record<string, number> = {
-    benefits: strategy.layoutMode === 'editorial' ? 150 : 100,
-    "editorial-text": strategy.layoutMode === 'editorial' ? 50 : 100,
-    features: strategy.layoutMode === 'product_led' ? 120 : 200,
-    "editorial-grid": strategy.layoutMode === 'editorial' ? 120 : 200,
-    cards: strategy.layoutMode === 'immersive' ? 50 : 250,
-    gallery: strategy.layoutMode === 'immersive' ? 80 : 250,
-    "how-it-works": strategy.rhythmModel === 'slow' ? 300 : 200,
-    timeline: 400,
-    integrations: 500,
-    metrics: strategy.densityModel === 'high' ? 300 : 600,
-    stats: 700,
-    testimonials: strategy.alignmentModel === 'center' ? 150 : 800,
-    "editorial-testimonials": strategy.layoutMode === 'editorial' ? 150 : 800,
-    pricing: strategy.densityModel === 'high' ? 400 : 900,
-    "pricing-table": strategy.densityModel === 'high' ? 450 : 900,
-    faq: 950,
-    cta: 999,
-  };
-
-  const weight: Record<string, number> = { ...baseWeights };
-
-  // 2. PATTERN SELECTION E CREATIVE SOVEREIGNTY
-  const constraints = i.constraints || {};
-  
-  // Respeito absoluto a restrições do usuário
-  if (constraints.prohibitedPatterns?.includes("traditional_landing")) {
-    weight.features += 500;
-    weight.benefits += 400;
-  }
-
-  // 3. CONTEXTUAL PRIORITY (Composition-Aware)
-  if (strategy.densityModel === 'low') {
-    // Aumenta o gap entre as seções para forçar o ritmo
-  }
-
-  // 4. SHUFFLE DETERMINÍSTICO (Removido o jitter aleatório em favor da estratégia)
-  const h32 = (s: string) => {
-    let h = 2166136261 >>> 0;
-    for (let j = 0; j < s.length; j++) { h ^= s.charCodeAt(j); h = Math.imul(h, 16777619); }
-    return h >>> 0;
-  };
-  const seed = h32(i.sourcePrompt);
-
-  return blocks
-    .map((b, idx) => {
-      // Injeção da geometria da estratégia no bloco
-      b.composition = {
-        layoutMode: strategy.layoutMode,
-        containerModel: strategy.containerModel,
-        gridModel: strategy.gridModel,
-        alignmentModel: strategy.alignmentModel,
-      };
-      
-      return { b, w: (weight[b.kind] ?? 500) + ((seed + idx) % 10) };
-    })
-    .sort((x, y) => x.w - y.w)
-    .map((x) => x.b);
-}
 
 
 /** FAQ derivado dos dados do projeto. */

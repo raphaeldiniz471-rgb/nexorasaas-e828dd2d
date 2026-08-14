@@ -78,7 +78,7 @@ export async function runCreativeBrain(input: CreativeBrainInput): Promise<Creat
 
 
   for (let salt = 0; salt < MAX_SALT; salt++) {
-    let bp = composeCreativeBlueprint(input, salt, nicheBp, md);
+    let bp = composeCreativeBlueprint(input, salt, nicheBp, md, thesis, businessArch);
     
     if (md) {
       bp = await runCreativeDirection(bp, md, input.nicheSlug || "SaaS");

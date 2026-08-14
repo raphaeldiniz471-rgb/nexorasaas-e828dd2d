@@ -7,13 +7,13 @@
  * sem depender de pesos estáticos universais.
  */
 import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
+import { type CreativeConstraints, CARD_FAMILY } from "./creative-constraints";
 
 export type UiEvidence = { field: string; value: string };
 
 export type ProjectIntent = {
   language?: string;
   theme?: string;
-  /** ORIGINAL_USER_PROMPT — prompt integral do usuário. */
   sourcePrompt: string;
   name: string;
   slogan: string;
@@ -37,8 +37,8 @@ export type ProjectIntent = {
   entities: string[];
   kpis: string[];
   linkIntent: LinkIntent;
-  // Meta-data for structural intelligence
   category: string;
+  constraints?: CreativeConstraints;
 };
 
 export type UiBlock = {
@@ -128,6 +128,7 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
       .map((w) => str(w.label))
       .filter(Boolean),
     linkIntent: detectLinkIntent(str(md.meta?.sourcePrompt), s?.projectIntent || (s as any).projectIntent || "website"),
+    constraints: (s as any).constraints,
   };
 
   const substance = [intent.goal, intent.problem, intent.description].filter(Boolean).length
@@ -194,6 +195,9 @@ export function ctaCopy(i: ProjectIntent): { primary: string; secondary: string;
  * LANDING PLAN V2 — Section Eligibility and Pattern Selection.
  */
 export function landingPlan(i: ProjectIntent): UiBlock[] {
+  const constraints = i.constraints || {};
+  const isCardProhibited = constraints.prohibitedComponents?.some(c => CARD_FAMILY.includes(c));
+  
   const si = deriveStructuralIntent(i);
   const blocks: UiBlock[] = [];
   const add = (b: UiBlock) => blocks.push(b);
@@ -201,10 +205,11 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
 
   // 1. SECTION ELIGIBILITY (Baseada na estratégia do StructuralIntent)
   
-  // Benefits/Problem - Suprimido em portfolios visuais puros
+  // Benefits/Problem - Suprimido em portfolios visuais puros ou se cards forem proibidos e não houver alternativa
   if (i.problem && si.pagePurpose !== "portfolio") {
+    const kind = isCardProhibited ? "editorial-text" : "benefits";
     add({
-      kind: "benefits",
+      kind,
       title: i.audience ? `O que muda na rotina de ${i.audience.toLowerCase()}` : `O fim de ${stripDot(i.problem).toLowerCase()}`,
       why: "problema principal declarado precisa de endereçamento antes da solução",
       evidence: [{ field: "identity.problem", value: i.problem }],
@@ -214,8 +219,9 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
 
   // Features - Suprimido em restaurantes (usa cardápio/cards no lugar)
   if (i.modules.length && si.pagePurpose !== "restaurant") {
+    const kind = isCardProhibited ? "editorial-grid" : "features";
     add({
-      kind: "features",
+      kind,
       title: i.modules.length > 3 ? `${i.modules.length} módulos que sustentam a operação` : `${joinPt(i.modules, 3)} em um só lugar`,
       why: "cada módulo escolhido na entrevista precisa estar visível na oferta",
       evidence: i.modules.map((m) => ({ field: "features.modules", value: m })),
@@ -236,12 +242,21 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
 
   // Visual/Catalog - Específico para restaurantes e portfolios
   if (si.pagePurpose === "restaurant" || si.pagePurpose === "portfolio") {
-    add({
-      kind: "cards",
-      title: si.pagePurpose === "restaurant" ? "Pratos e Experiência" : "Projetos Selecionados",
-      why: "negócios visuais exigem vitrine de conteúdo",
-      evidence: [{ field: "pagePurpose", value: si.pagePurpose }],
-    });
+    if (!isCardProhibited) {
+      add({
+        kind: "cards",
+        title: si.pagePurpose === "restaurant" ? "Pratos e Experiência" : "Projetos Selecionados",
+        why: "negócios visuais exigem vitrine de conteúdo",
+        evidence: [{ field: "pagePurpose", value: si.pagePurpose }],
+      });
+    } else {
+      add({
+        kind: "gallery",
+        title: si.pagePurpose === "restaurant" ? "Nossa Cozinha" : "Galeria de Projetos",
+        why: "alternativa a cards em contextos visuais",
+        evidence: [{ field: "pagePurpose", value: si.pagePurpose }],
+      });
+    }
   }
 
   // Integrations - Apenas se existirem
@@ -257,8 +272,9 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
 
   // Social Proof - Relevância aumentada em Trust alto
   if (i.audience || si.socialProofImportance === "high") {
+    const kind = isCardProhibited ? "editorial-testimonials" : "testimonials";
     add({
-      kind: "testimonials",
+      kind,
       title: `Quem já usa: ${i.audience?.toLowerCase() || "Nossos clientes"}`,
       why: "público-alvo declarado sustenta a prova social",
       evidence: [{ field: "identity.audience", value: i.audience || "global" }],
@@ -268,8 +284,9 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
   // Pricing - Condicional a intenção de venda/business model
   const wantsPricing = /assinatura|mensal|plano|saas|recorr|pre[çc]o/i.test(`${i.business} ${i.landingElements.join(" ")} ${i.sourcePrompt}`);
   if (wantsPricing || si.pagePurpose === "saas") {
+    const kind = isCardProhibited ? "pricing-table" : "pricing";
     add({
-      kind: "pricing",
+      kind,
       title: i.business ? `Planos para ${stripDot(i.business).toLowerCase()}` : "Planos e preços",
       why: "modelo de cobrança declarado ou inerente ao SaaS",
       evidence: [{ field: "business", value: i.business || "saas" }],
@@ -309,20 +326,46 @@ export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[], si?: Str
   // 1. Definição de Pesos Base por Pattern
   const baseWeights: Record<string, number> = {
     benefits: 100,
+    "editorial-text": 100,
     features: 200,
+    "editorial-grid": 200,
     cards: 250,
+    gallery: 250,
     "how-it-works": 300,
     timeline: 400,
     integrations: 500,
     metrics: 600,
     stats: 700,
     testimonials: 800,
+    "editorial-testimonials": 800,
     pricing: 900,
+    "pricing-table": 900,
     faq: 950,
     cta: 999,
   };
 
   const weight: Record<string, number> = { ...baseWeights };
+
+  // Priorização baseada em restrições criativas
+  const constraints = i.constraints || {};
+  if (constraints.prohibitedPatterns?.includes("traditional_landing")) {
+    // Reduz peso de seções estruturais comuns e aumenta seções de narrativa/visual
+    weight.features += 300;
+    weight.benefits += 200;
+    weight.metrics -= 200;
+    weight.testimonials -= 100;
+  }
+  
+  if (constraints.preferredPatterns?.includes("editorial")) {
+    weight["editorial-text"] = 50;
+    weight["editorial-grid"] = 120;
+    weight["editorial-testimonials"] = 150;
+  }
+
+  if (constraints.density === "low") {
+    // Aumenta peso de seções para reduzir a quantidade final de seções materializadas (se houvesse um limitador)
+    // Aqui apenas garante que as seções principais fiquem bem espaçadas na lógica de ordenação
+  }
 
   // 2. PATTERN SELECTION (Ajuste drástico de pesos baseado no PagePurpose)
   if (currentSi.pagePurpose === "service_authority") {
@@ -381,7 +424,13 @@ export function crudBlocks(layout: string, title: string, entity?: string, inten
   } else if (layout === "board") {
     blocks.push({ kind: "kanban", title, why: "fluxo de estágios", evidence: [] });
   } else if (layout === "cards") {
-    blocks.push({ kind: "cards", title, why: "vitrine visual", evidence: [] });
+    const constraints = intent?.constraints;
+    const isCardProhibited = constraints?.prohibitedComponents?.some(c => CARD_FAMILY.includes(c));
+    if (isCardProhibited) {
+      blocks.push({ kind: "gallery", title, why: "alternativa a vitrine visual (cards proibidos)", evidence: [] });
+    } else {
+      blocks.push({ kind: "cards", title, why: "vitrine visual", evidence: [] });
+    }
   } else {
     blocks.push({ kind: "table", title, why: "gestão de dados tabular", evidence: [] });
   }

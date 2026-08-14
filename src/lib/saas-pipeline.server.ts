@@ -20,6 +20,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 import { detectNiche as detectSaasNiche } from "./saas-niche-blueprints";
 import { runOfficialUiCompositionStage, PipelineStageBlockedError } from "./project-pipeline.server";
+import { runCompositionWithEnforcement } from "./ui-composition-enforcer.server";
 
 import { runProductReasoning, auditProductBlueprint } from "./product-reasoning-engine.server";
 import type { ProductBlueprintManifest } from "./product-blueprint.manifest";
@@ -274,7 +275,7 @@ function frontendAgent(
   try {
     return {
       ok: true,
-      spec: runOfficialUiCompositionStage(spec, "saas", (knowledge.pack ?? undefined) as never, variant),
+      spec: runCompositionWithEnforcement(spec, "saas", (knowledge.pack ?? undefined) as never, variant),
     };
   } catch (e) {
     if (e instanceof PipelineStageBlockedError) return { ok: false, code: e.code, detail: e.message };

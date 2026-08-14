@@ -6,6 +6,7 @@ import { creativeFingerprint } from "./creative-blueprint";
 import { type CreativeBlueprint, emptyCreativeBlueprint, writeCreative, freezeCreativeBlueprint } from "./creative-blueprint";
 import { runCreativeDirection } from "./creative-director.server";
 import { buildProjectIntent, type ProjectIntent, orderLandingBlocks, landingPlan, heroCopy, ctaCopy, faqFromIntent, joinPt, capUp, stripDot } from "./ui-intent-composer.server";
+import { extractConstraints } from "./creative-constraints";
 import { decideArchitecture, personalizeArchitecture, architectureTokens, PALETTE_NAMES, TYPE_PAIRS, PRIMARY_COLORS } from "./design-architecture-engine";
 import { type FrontendManifest } from "./frontend-engine.server";
 import { type RoleExperienceManifest } from "./role-experience-engine.server";
@@ -68,6 +69,10 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
   const { spec, category } = input;
   const variant = salt === 0 ? input.variant : `${input.variant}::v${salt}`;
   const intent: ProjectIntent | null = buildProjectIntent(spec);
+  if (intent && md?.meta?.sourcePrompt) {
+    intent.constraints = extractConstraints(md.meta.sourcePrompt);
+    (spec as any).constraints = intent.constraints;
+  }
   const s = spec as {
     intention?: { goal?: string; audience?: string; business?: string; summary?: string; niche?: string };
     entities?: Array<{ name: string }>;

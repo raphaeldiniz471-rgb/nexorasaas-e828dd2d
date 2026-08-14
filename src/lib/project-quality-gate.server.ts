@@ -444,6 +444,14 @@ export async function evaluateProjectQualityGate(
   let blockedBy: string | null = null;
   let errorCode: string | null = null;
 
+  // Prioridade 0: Contaminação de Contexto (Global Block)
+  if ((contamination as any).level === "CONTAMINATED") {
+    blockedBy = "auditContamination";
+    errorCode = "PROJECT_CONTEXT_FAILED";
+    reasons.push("PROJECT_CONTEXT_FAILED: Contaminação de contexto detectada entre SaaS e Application.");
+  }
+
+
   const auditSecurity = { approved: true, issues: [] as string[] };
   if (securityContext) {
     if (!securityContext.userId || !securityContext.tenantId) {
@@ -487,8 +495,9 @@ export async function evaluateProjectQualityGate(
   };
 
   if (reportNiche.status === "BLOCK_DELIVERY") collectErrors(reportNiche, "auditNicheLibrary");
+  if (!layerCheck.ok && (contamination as any).level !== "CONTAMINATED") collectErrors(layerCheck, "auditSaaSLayers");
   if (reportProject.status === "BLOCK_DELIVERY" || reportProject.status === "PROJECT_CONTEXT_FAILED") collectErrors(reportProject, "auditProject");
-  if (!layerCheck.ok) collectErrors(layerCheck, "auditSaaSLayers");
+
   if (reportRules.status === "BLOCK_DELIVERY") collectErrors(reportRules, "auditProjectRules");
 
   const nichePack = detectNiche(prompt);
@@ -496,7 +505,18 @@ export async function evaluateProjectQualityGate(
   if (renderReport.status === "BLOCK_DELIVERY") collectErrors(renderReport, "auditRender");
 
   const completenessReport = auditProjectCompleteness(fullSpec, { intent });
+
+  // B6.2 Context Block Overwrite (Prioridade sobre erros de camada SaaS se houver contaminação)
+  if ((contamination as any).level === "CONTAMINATED") {
+    completenessReport.status = "BLOCK_DELIVERY";
+    (completenessReport as any).errorCode = "PROJECT_CONTEXT_FAILED";
+    (completenessReport as any).criticalCodes = ["PROJECT_CONTEXT_FAILED"];
+    (completenessReport as any).criticalErrors = ["PROJECT_CONTEXT_FAILED: Contaminação de contexto detectada."];
+  }
+
+
   if (completenessReport.status === "BLOCK_DELIVERY") collectErrors(completenessReport, "auditCompleteness");
+
   
   const functionalReport = runFunctionalGate(fullSpec);
   if (functionalReport.status === "BLOCK_DELIVERY") collectErrors(functionalReport, "auditFunctional");
@@ -513,7 +533,14 @@ export async function evaluateProjectQualityGate(
     }
   }
 
+  // B6.2 Context Block Overwrite (Prioridade Final Determinística)
+  if ((contamination as any).level === "CONTAMINATED") {
+    blockedBy = "auditContamination";
+    errorCode = "PROJECT_CONTEXT_FAILED";
+  }
+
   const approved = blockedBy === null;
+
 
   return {
     approved,

@@ -21,7 +21,9 @@ export type EntitySemantic =
   | "RELATION_ENTITY"
   | "FILE_ENTITY"
   | "INTERNAL_RUNTIME_ENTITY"
-  | "READ_ONLY_ENTITY";
+  | "READ_ONLY_ENTITY"
+  | "PROGRAMMATIC_ENTITY"
+  | "INTEGRATION_ENTITY";
 
 export type EntityOperations = { create: boolean; read: boolean; update: boolean; delete: boolean };
 
@@ -41,7 +43,7 @@ const FULL: EntityOperations = { create: true, read: true, update: true, delete:
 const NAME_RULES: Array<[RegExp, EntitySemantic]> = [
   [/^(sessions?|auth[_-]?.*|users?|accounts?|profiles?|user[_-]?roles?|permissions?|roles?|invites?|invitations?|tokens?|credentials?)$/i, "AUTH_ENTITY"],
   [/(audit|logs?|history|events?|activity|activities|trail)$/i, "AUDIT_ENTITY"],
-  [/(metrics?|analytics|stats|kpis?|snapshots?|usage|telemetry)$/i, "ANALYTICS_ENTITY"],
+  [/(metrics?|analytics|stats|kpis?|snapshots?|usage|telemetry|summar(y|ies)|statistics?|report(ing|s)?|aggregat(e|ion|ed)|overview|insights|trends)$/i, "ANALYTICS_ENTITY"],
   [/^(settings?|config|configurations?|preferences?|feature[_-]?flags?)$/i, "CONFIG_ENTITY"],
   [/^(files?|uploads?|documents?|attachments?|media|assets?)$/i, "FILE_ENTITY"],
   [/^(notifications?|jobs?|queues?|webhooks?|migrations?|cache|runtime[_-]?.*|system[_-]?.*)$/i, "SYSTEM_ENTITY"],
@@ -56,6 +58,8 @@ const NON_CRUD: ReadonlySet<EntitySemantic> = new Set([
   "INTERNAL_RUNTIME_ENTITY",
   "READ_ONLY_ENTITY",
   "SYSTEM_ENTITY",
+  "PROGRAMMATIC_ENTITY",
+  "INTEGRATION_ENTITY",
 ]);
 
 const lc = (v: unknown) => (v == null ? "" : String(v)).toLowerCase().trim();

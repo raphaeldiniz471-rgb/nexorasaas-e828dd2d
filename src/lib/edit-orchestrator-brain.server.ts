@@ -708,9 +708,9 @@ export async function orchestrateEditHandler({ data, context }: {
       : ("partial" as const);
 
     // AGUARDAR PROPAGAÇÃO E SINCRO: garante que o frontend receba o sinal de mudança via Realtime.
-    // Aumentamos para 1200ms para garantir que o snapshot do banco reflita a mudança no cliente.
+    // Aumentamos para 1500ms para garantir que o snapshot do banco reflita a mudança no cliente.
     if (applied > 0) {
-      await new Promise(r => setTimeout(r, 1200));
+      await new Promise(r => setTimeout(r, 1500));
     }
 
 

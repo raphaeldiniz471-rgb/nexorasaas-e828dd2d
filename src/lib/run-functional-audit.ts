@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
-import { runSaasHealthCheck } from "./saas-health-check.server.js";
-import { runFunctionalGate } from "./project-functional-gate.server.js";
-import { loadBusinessRuntime } from "./business-runtime-factory.server.js";
-import { resolveSaasAccess } from "./saas-access.server.js";
+import { runSaasHealthCheck } from "./saas-health-check.server";
+import { runFunctionalGate } from "./project-functional-gate.server";
+import { loadBusinessRuntime } from "./business-runtime-factory.server";
+import { resolveSaasAccess } from "./saas-access.server";
 
 // Simular admin localmente para o script bun
 const supabaseUrl = process.env.VITE_SUPABASE_URL || '';

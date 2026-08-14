@@ -251,15 +251,7 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
     rules: { automations: arr(a.automations), ai: arr(a.aiFeatures) },
     meta: { createdBy: "wizard", sourceVersion: 1, sourcePrompt: s(a.sourcePrompt) },
   };
-  // Parser Universal: converte 100% dos campos do Wizard em StructuredFields.
-  try {
-    const parser = require("./master-document-parser.server") as typeof import("./master-document-parser.server");
-    const parsed = parser.parseWizardAnswers(a);
-    doc.structuredFields = parsed.fields;
-    doc.parserAudit = parsed.audit;
-  } catch {
-    // parser opcional; auditoria abaixo bloqueia se ausente
-  }
+
   return doc;
 }
 
@@ -350,6 +342,24 @@ export async function persistMasterDocument(
 ): Promise<{ id: string; version: number; audit: AuditReport; checksum: string }> {
   // S10 — B6.1 Authority: Anexa metadados de versão diretamente no objeto do documento
   // para garantir que a versão viaje com a Spec no pipeline (unidirecional).
+  
+  // Executa o Parser Universal se presente (Fase 10)
+  try {
+    const parser = await import("./master-document-parser.server");
+    const { data: proj } = await admin.from("ai_builder_projects").select("source_prompt").eq("id", input.projectId).maybeSingle();
+    const answers: MasterAnswers = { 
+      sourcePrompt: proj?.source_prompt || (input.document.meta?.sourcePrompt ?? undefined),
+      name: input.document.identity.name ?? undefined,
+      systemType: input.document.identity.type ?? undefined,
+      // ... preencher o resto se necessário para o parser
+    };
+    const parsed = parser.parseWizardAnswers(answers as MasterAnswers);
+    input.document.structuredFields = parsed.fields;
+    input.document.parserAudit = parsed.audit;
+  } catch (e) {
+    console.warn("[MD] Parser failed in persist", e);
+  }
+
   const audit = auditMasterDocument(input.document);
   const checksum = computeChecksum(input.document);
   const status = audit.valid ? "draft" : "invalid";

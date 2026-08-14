@@ -310,12 +310,9 @@ export async function evaluateProjectQualityGate(
   const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
   const auditIntent = category || (specObj.projectIntent as string) || (specObj.intent as string);
   const contamination = await auditProjectContamination(auditIntent as any, specObj);
-
-  
   // LOG PARA DEPURAÇÃO EM TESTES
-  if (targetProjectId?.startsWith('test-')) {
-    console.log(`[QualityGate:Test] ${targetProjectId}: score=${contamination.score} level=${contamination.level} intent=${specObj.projectIntent}`);
-  }
+  console.log(`[QualityGate:Debug] level=${contamination.level} intent=${auditIntent} findings=${contamination.findings.length}`);
+
 
   // No baseline V3, o bloqueio deve ser determinístico para o nível CONTAMINATED.
   if (contamination.level === "CONTAMINATED") {

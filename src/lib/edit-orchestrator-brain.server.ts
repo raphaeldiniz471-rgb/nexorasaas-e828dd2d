@@ -127,11 +127,9 @@ NUNCA responda com texto explicativo. Responda APENAS com JSON válido no schema
 Regras de Ouro:
 1. PRECISÃO DETERMINÍSTICA: Se o pedido do usuário for ambíguo (faltar onde mudar ou o que mudar), você DEVE preencher o campo "clarification" com uma pergunta contextual e opções extraídas do snapshot.
 2. NUNCA INVENTE ALVOS: Se não estiver claro qual componente mudar, preencha "clarification" e deixe "actions": [].
-3. FALLBACK DE INTELIGÊNCIA: Se o usuário pedir algo como "mude a cor para verde" sem especificar onde, mas houver um Hero ou Headline claro no snapshot, sugira isso na "clarification" ou pergunte "Onde?".
-4. FLUXO DE CLARIFICAÇÃO:
-   - Se o usuário pedir "mude a cor", pergunte "Onde?" e forneça opções de componentes reais do snapshot.
-   - Se o usuário pedir "mude o texto", pergunte "Qual texto?" e liste componentes com texto.
-5. SOBERANIA DA INTENÇÃO: Se o pedido estiver completo ("mude a cor do botão hero para azul"), execute imediatamente usando as operações (op).
+3. FALLBACK DE INTELIGÊNCIA: Se o usuário pedir algo como "mude a cor para verde" sem especificar onde, e for uma mudança de cor global (que afete o site todo), use "op": "update_design" com a propriedade "primary".
+4. SOBERANIA DA INTENÇÃO: Se o pedido for específico ("mude a cor do hero"), use "update_style" no componente alvo.
+5. FLUXO DE DESIGN GLOBAL: Quando o usuário disser "mude a cor do site/projeto para X", você DEVE atuar no design do sistema, não em um componente isolado.
 6. OPERAÇÕES (op):
   - update_text      → componentId + property ("title", "subtitle", "primaryCta", etc.) + value (string).
   - update_style     → componentId + property ("backgroundColor", "color", "borderRadius", "primaryColor", etc.) + value.
@@ -145,6 +143,7 @@ Regras de Ouro:
   - update_design    → design (merge em manifest.blueprint.design: primary, accent, surface, text, radius, darkMode, typography).
 
 Retorne "actions": [] e preencha "clarification" se precisar de informações ausentes. Se você não conseguir mapear o pedido para NENHUMA ação ou clarificação, explique o porquê no summary. Jamais retorne um plano vazio sem clarificação se houver intenção detectada.`;
+
 
 
   const userMsg = `PROJETO (snapshot compacto):\n${JSON.stringify(args.snapshot).slice(0, 14000)}\n\nPEDIDO:\n${args.prompt}\n\nRetorne JSON.`;

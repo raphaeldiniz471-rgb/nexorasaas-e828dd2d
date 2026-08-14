@@ -1,13 +1,11 @@
 /**
- * UI INTENT COMPOSER — V2 (Context-Aware Structural Generation)
+ * UI INTENT COMPOSER — V14 (Structural Composition Sovereignty)
  *
- * Eliminação do Planner Collapse (Root Cause D).
- * 
- * Agora utiliza STRUCTURAL_INTENT para derivar a composição
- * sem depender de pesos estáticos universais.
+ * Eliminação da convergência geométrica via CompositionStrategy.
  */
 import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
 import { type CreativeConstraints, CARD_FAMILY } from "./creative-constraints";
+import { type CompositionStrategy, COMPOSITION_FAMILIES } from "./composition-strategies-v14";
 
 export type UiEvidence = { field: string; value: string };
 
@@ -39,6 +37,7 @@ export type ProjectIntent = {
   linkIntent: LinkIntent;
   category: string;
   constraints?: CreativeConstraints;
+  composition?: CompositionStrategy;
 };
 
 export type UiBlock = {
@@ -48,6 +47,7 @@ export type UiBlock = {
   evidence: UiEvidence[];
   items?: string[];
   props?: Record<string, unknown>;
+  composition?: Partial<CompositionStrategy>;
 };
 
 export type StructuralIntent = {
@@ -58,7 +58,9 @@ export type StructuralIntent = {
   conversionPriority: "immediate" | "consultative" | "deferred";
   trustLevel: "standard" | "high";
   processImportance: "low" | "medium" | "high";
+  strategy: CompositionStrategy;
 };
+
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 export const capUp = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);

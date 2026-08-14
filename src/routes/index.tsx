@@ -149,9 +149,10 @@ function Landing() {
                 <thead>
                   <tr className="border-b border-border/60 text-muted-foreground font-medium">
                     <th className="pb-2 pr-4">Métrica</th>
-                    <th className="pb-2 pr-4 text-center">Antes (V15 self-score)</th>
-                    <th className="pb-2 pr-4 text-center">V16 (blind)</th>
+                    <th className="pb-2 pr-4 text-center">V16 (D — Template)</th>
+                    <th className="pb-2 pr-4 text-center">V17 (A — Sovereignty)</th>
                     <th className="pb-2 text-center">Status</th>
+
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">

@@ -326,20 +326,46 @@ export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[], si?: Str
   // 1. Definição de Pesos Base por Pattern
   const baseWeights: Record<string, number> = {
     benefits: 100,
+    "editorial-text": 100,
     features: 200,
+    "editorial-grid": 200,
     cards: 250,
+    gallery: 250,
     "how-it-works": 300,
     timeline: 400,
     integrations: 500,
     metrics: 600,
     stats: 700,
     testimonials: 800,
+    "editorial-testimonials": 800,
     pricing: 900,
+    "pricing-table": 900,
     faq: 950,
     cta: 999,
   };
 
   const weight: Record<string, number> = { ...baseWeights };
+
+  // Priorização baseada em restrições criativas
+  const constraints = i.constraints || {};
+  if (constraints.prohibitedPatterns?.includes("traditional_landing")) {
+    // Reduz peso de seções estruturais comuns e aumenta seções de narrativa/visual
+    weight.features += 300;
+    weight.benefits += 200;
+    weight.metrics -= 200;
+    weight.testimonials -= 100;
+  }
+  
+  if (constraints.preferredPatterns?.includes("editorial")) {
+    weight["editorial-text"] = 50;
+    weight["editorial-grid"] = 120;
+    weight["editorial-testimonials"] = 150;
+  }
+
+  if (constraints.density === "low") {
+    // Aumenta peso de seções para reduzir a quantidade final de seções materializadas (se houvesse um limitador)
+    // Aqui apenas garante que as seções principais fiquem bem espaçadas na lógica de ordenação
+  }
 
   // 2. PATTERN SELECTION (Ajuste drástico de pesos baseado no PagePurpose)
   if (currentSi.pagePurpose === "service_authority") {
@@ -398,7 +424,13 @@ export function crudBlocks(layout: string, title: string, entity?: string, inten
   } else if (layout === "board") {
     blocks.push({ kind: "kanban", title, why: "fluxo de estágios", evidence: [] });
   } else if (layout === "cards") {
-    blocks.push({ kind: "cards", title, why: "vitrine visual", evidence: [] });
+    const constraints = intent?.constraints;
+    const isCardProhibited = constraints?.prohibitedComponents?.some(c => CARD_FAMILY.includes(c));
+    if (isCardProhibited) {
+      blocks.push({ kind: "gallery", title, why: "alternativa a vitrine visual (cards proibidos)", evidence: [] });
+    } else {
+      blocks.push({ kind: "cards", title, why: "vitrine visual", evidence: [] });
+    }
   } else {
     blocks.push({ kind: "table", title, why: "gestão de dados tabular", evidence: [] });
   }

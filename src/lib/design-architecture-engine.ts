@@ -340,11 +340,19 @@ export function personalizeArchitecture(arch: Architecture, seed: string): Archi
     .sort((a, b) => a.r - b.r)
     .slice(0, count)
     .map((x) => x.s);
+  
   const next = { ...arch, id: `${arch.id}` } as Record<string, unknown>;
   for (const slot of order) {
     const pool = SLOT_POOLS[slot] as readonly string[];
     next[slot] = pool[h32(`${seed}::slot::${slot}`) % pool.length];
   }
+
+  // V9: High-End Editorial Consistency
+  if (arch.designLanguage === "editorial" || arch.typeScale === "editorial") {
+    next.rhythm = "airy";
+    next.grid = h32(seed) % 2 === 0 ? "asymmetric" : "masonry";
+  }
+
   // Ordem narrativa também é reembaralhada por projeto (mantendo os papéis).
   const narrative = [...arch.narrative]
     .map((k) => ({ k, r: h32(`${seed}::narr::${k}`) }))
@@ -353,6 +361,7 @@ export function personalizeArchitecture(arch: Architecture, seed: string): Archi
   next.narrative = narrative as unknown as ArchNarrative;
   return next as unknown as Architecture;
 }
+
 
 
 

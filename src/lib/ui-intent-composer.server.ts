@@ -366,8 +366,11 @@ export function landingPlan(
  * ORDER LANDING BLOCKS V2 — Pattern Selection & Contextual Priority.
  */
 export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[], si?: StructuralIntent): UiBlock[] {
-  const currentSi = si || deriveStructuralIntent(i);
-  const strategy = currentSi.strategy;
+  // Na V17, a ordem já é determinada pela ContentArchitectureEngine.sort()
+  // Mantemos a assinatura para compatibilidade, mas retornamos o array original.
+  return blocks;
+}
+
   
   // 1. Definição de Pesos Base baseados na CompositionStrategy
   const baseWeights: Record<string, number> = {

@@ -9,6 +9,11 @@ import { buildProjectIntent, type ProjectIntent, orderLandingBlocks, landingPlan
 import { BlindDesignEvaluator, ForensicReport } from "./blind-design-evaluator";
 import { UiCompositionEnforcerV14 } from "./ui-composition-enforcer-v14.server";
 import { GeometricStructuralForensicsV13 } from "./geometric-structural-forensics-v13";
+import { CreativeThesisEngine, CreativeThesis } from "./creative-thesis-engine-v15.server";
+import { BusinessFitArchitect, BusinessArchitecture } from "./business-fit-architect-v15.server";
+import { ContentArchitectureEngine, ContentSection } from "./content-architecture-engine-v15.server";
+import { TemplateCollisionDetectorV15 } from "./template-collision-detector-v15.server";
+
 
 
 import { DesignQualityEngine } from "./design-quality-engine";
@@ -58,6 +63,15 @@ export async function runCreativeBrain(input: CreativeBrainInput): Promise<Creat
   const nicheBp = input.nicheSlug ? resolveNicheBlueprint(input.nicheSlug) : null;
   const intent = buildProjectIntent(input.spec);
 
+  // V15: Creative & Business Fit Layer
+  let thesis: CreativeThesis | null = null;
+  let businessArch: BusinessArchitecture | null = null;
+  if (intent) {
+    thesis = CreativeThesisEngine.generate(intent);
+    businessArch = BusinessFitArchitect.design(intent, thesis);
+  }
+
+
   for (let salt = 0; salt < MAX_SALT; salt++) {
     let bp = composeCreativeBlueprint(input, salt, nicheBp, md);
     
@@ -94,6 +108,12 @@ export async function runCreativeBrain(input: CreativeBrainInput): Promise<Creat
           const v11Compliant = !intent.constraints?.prohibitedComponents || intent.constraints.prohibitedComponents.every((c: string) => !forensic.findings.includes(`CONSTRAINT_VIOLATION:${c}`));
           
           if (v11Compliant) {
+            // V15: Anti-Template & Collision Detector
+            const collision = TemplateCollisionDetectorV15.detect(bp.landing);
+            if (collision.collision) {
+               continue; // Tenta novamente se houver colisão de template
+            }
+
             // V14: Structural Composition Sovereignty Enforcer
             const si = deriveStructuralIntent(intent);
             bp = UiCompositionEnforcerV14.enforce(bp, si.strategy);
@@ -104,6 +124,7 @@ export async function runCreativeBrain(input: CreativeBrainInput): Promise<Creat
                return bp;
             }
           }
+
         }
 
       }
@@ -145,10 +166,11 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
 
   const bp = emptyCreativeBlueprint(seed);
 
-  const brand = intent?.name || nicheBp?.label || "Plataforma";
-  const audience = intent?.audience || s.intention?.audience || "equipes operacionais";
-  const goal = intent?.goal || s.intention?.goal || "";
+  const brand = intent?.name || md?.identity?.name || nicheBp?.label || "Plataforma";
+  const audience = intent?.audience || md?.identity?.audience || s.intention?.audience || "equipes operacionais";
+  const goal = intent?.goal || md?.identity?.goal || s.intention?.goal || "";
   const positioning = [goal && stripDot(goal), audience && `para ${audience}`].filter(Boolean).join(" ");
+
   const personality = [
     at(["confiável", "preciso", "acolhedor", "direto", "sofisticado", "técnico"], `${seed}::p1`),
     at(["moderno", "sóbrio", "energético", "editorial", "clínico", "premium"], `${seed}::p2`),
@@ -279,7 +301,7 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
     });
   }
 
-  const briefing = md ? briefingFromMasterDocument(md) : null;
+  const briefing = md?.identity ? briefingFromMasterDocument(md) : null;
   writeCreative(bp, "copywriter", "conversion", {
     triggers: [arch.conversion, briefing?.tone ? `tom:${briefing.tone}` : "tom:profissional"],
     trust: ["dados isolados por organização", "histórico auditável", "suporte humano"],

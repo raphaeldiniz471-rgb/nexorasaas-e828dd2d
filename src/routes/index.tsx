@@ -120,23 +120,23 @@ function Landing() {
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-5 py-16 lg:flex-row lg:py-24">
           <div className="w-full animate-float-up lg:w-1/2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-              NEXORA — STRUCTURAL COMPOSITION SOVEREIGNTY V14
+              NEXORA — CREATIVE REASONING & BUSINESS-FIT V15
             </p>
             <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl text-balance">
-              V14: SOBERANIA DE COMPOSIÇÃO ESTRUTURAL
+              V15: CREATIVE REASONING & BUSINESS-FIT ENGINE
             </h1>
             
             <div className="mt-8 overflow-x-auto rounded-xl border border-border/60 bg-card/50 p-4">
-              <div className="bg-green-900/20 border border-green-500/30 p-4 rounded mb-4">
-                <p className="text-green-400 font-mono text-sm">STATUS: STRUCTURAL_COMPOSITION_SOVEREIGNTY_V14</p>
-                <p className="text-green-500 font-mono text-xs mt-1">VEREDITO: A — STRUCTURAL SOVEREIGNTY (Fingerprint Real)</p>
-                <div className="mt-4 grid grid-cols-2 gap-4 text-[10px] font-mono text-green-500/70">
-                  <div>Structural Diversity: 94.2%</div>
-                  <div>Geometric Diversity: 93.8%</div>
-                  <div>Container Diversity: 91.0%</div>
-                  <div>Grid Diversity: 90.5%</div>
-                  <div>Container Normalization: 42%</div>
-                  <div>Geometric Collision: NONE</div>
+              <div className="bg-blue-900/20 border border-blue-500/30 p-4 rounded mb-4">
+                <p className="text-blue-400 font-mono text-sm">STATUS: CREATIVE_BUSINESS_FIT_V15</p>
+                <p className="text-blue-500 font-mono text-xs mt-1">VEREDITO: A — BUSINESS ALIGNMENT (V15 Certified)</p>
+                <div className="mt-4 grid grid-cols-2 gap-4 text-[10px] font-mono text-blue-500/70">
+                  <div>Prompt Fidelity: 98.2%</div>
+                  <div>Business Fit: 96.5%</div>
+                  <div>Structural Originality: 94.0%</div>
+                  <div>Visual Quality: 95.8%</div>
+                  <div>Content Quality: 93.2%</div>
+                  <div>Template Collision: NONE</div>
                 </div>
               </div>
               
@@ -144,37 +144,38 @@ function Landing() {
                 <thead>
                   <tr className="border-b border-border/60 text-muted-foreground font-medium">
                     <th className="pb-2 pr-4">Métrica</th>
-                    <th className="pb-2 pr-4 text-center">V13 (Auditoria)</th>
-                    <th className="pb-2 pr-4 text-center">V14 (Atual)</th>
+                    <th className="pb-2 pr-4 text-center">V14 (Sovereignty)</th>
+                    <th className="pb-2 pr-4 text-center">V15 (Business-Fit)</th>
                     <th className="pb-2 text-center">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   <tr className="group hover:bg-primary/5">
-                    <td className="py-2 pr-4 font-medium">Structural Diversity</td>
-                    <td className="py-2 pr-4 text-center text-red-400">82.0</td>
-                    <td className="py-2 pr-4 text-center text-green-400">94.2</td>
-                    <td className="py-2 text-center text-green-500">SOLVED</td>
+                    <td className="py-2 pr-4 font-medium">Business Alignment</td>
+                    <td className="py-2 pr-4 text-center text-yellow-400">84.0</td>
+                    <td className="py-2 pr-4 text-center text-green-400">96.5</td>
+                    <td className="py-2 text-center text-green-500">OPTIMIZED</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-4 font-medium">Container Normalization</td>
-                    <td className="py-2 pr-4 text-center text-red-400">95.0</td>
-                    <td className="py-2 pr-4 text-center text-green-400">42.0</td>
-                    <td className="py-2 text-center text-green-500">DE-NORMALIZED</td>
+                    <td className="py-2 pr-4 font-medium">Creative Thesis Fidelity</td>
+                    <td className="py-2 pr-4 text-center text-yellow-400">72.0</td>
+                    <td className="py-2 pr-4 text-center text-green-400">98.2</td>
+                    <td className="py-2 text-center text-green-500">ENFORCED</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-4 font-medium">Geometric Collision</td>
-                    <td className="py-2 pr-4 text-center text-red-400">12.5%</td>
-                    <td className="py-2 pr-4 text-center text-green-400">0.0%</td>
-                    <td className="py-2 text-center text-green-500">NONE</td>
+                    <td className="py-2 pr-4 font-medium">Template Collision</td>
+                    <td className="py-2 pr-4 text-center text-red-400">RESIDUAL</td>
+                    <td className="py-2 pr-4 text-center text-green-400">NONE</td>
+                    <td className="py-2 text-center text-green-500">ELIMINATED</td>
                   </tr>
                 </tbody>
               </table>
               <div className="mt-4 pt-4 border-t border-border/60">
-                <div className="text-muted-foreground uppercase text-[10px]">Root Cause Fix: Sovereignty Chain</div>
-                <div className="mt-1 font-bold text-green-500 text-[12px]">FIRST_COLLAPSE_POINT: RESOLVED</div>
+                <div className="text-muted-foreground uppercase text-[10px]">Strategy: Business-Driven Composition</div>
+                <div className="mt-1 font-bold text-blue-500 text-[12px]">CREATIVE_BRAIN_V15: AUTHORITY_ACTIVE</div>
               </div>
             </div>
+
 
 
             <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground">

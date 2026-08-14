@@ -346,21 +346,43 @@ function SystemRenderEngineInner({
     // Subscreve a mudanças nas tabelas de materialização para atualização instantânea do preview.
     const channel = supabase
       .channel(`project-updates-${projectId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'builder_pages', filter: `project_id=eq.${projectId}` }, () => {
-        console.log("[render-engine] builder_pages changed, reloading...");
+      .on('postgres_changes', { 
+        event: '*', 
+        schema: 'public', 
+        table: 'builder_pages', 
+        filter: `project_id=eq.${projectId}` 
+      }, (payload) => {
+        console.log("[render-engine] builder_pages changed, reloading...", payload.eventType);
         void reload();
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'page_components', filter: `user_id=eq.${bundle?.spec?.user_id}` }, () => {
-        // Nota: page_components não tem project_id direto, filtramos por user_id e recarregamos se houver mudança.
-        console.log("[render-engine] page_components changed, reloading...");
+      .on('postgres_changes', { 
+        event: '*', 
+        schema: 'public', 
+        table: 'page_components', 
+        // Nota: page_components não tem project_id direto, usamos o user_id injetado.
+        filter: `user_id=eq.${bundle?.spec?.user_id || '00000000-0000-0000-0000-000000000000'}` 
+      }, (payload) => {
+        console.log("[render-engine] page_components changed, reloading...", payload.eventType);
         void reload();
       })
-      .subscribe();
+      .on('postgres_changes', { 
+        event: 'INSERT', 
+        schema: 'public', 
+        table: 'system_specs', 
+        filter: `project_id=eq.${projectId}` 
+      }, (payload) => {
+        console.log("[render-engine] new system_spec (design change), reloading...", payload.new.version);
+        void reload();
+      })
+      .subscribe((status) => {
+        console.log(`[render-engine] realtime subscription status: ${status}`);
+      });
 
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [projectId, bundle?.spec?.user_id]);
+  }, [projectId, bundle?.spec?.user_id, readOnly]);
+
 
   // Auto-refinamento: quando o spec marca needs_revalidation, recarrega tokens
   // oficiais, aplica ao blueprint e zera a flag silenciosamente.

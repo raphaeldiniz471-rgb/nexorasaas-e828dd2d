@@ -314,49 +314,49 @@ export function landingPlan(
   thesis?: CreativeThesis, 
   business?: BusinessArchitecture
 ): UiBlock[] {
-  if (!thesis || !business) {
-    // Fallback minimal se chamado sem o pipeline V17 completo
-    return [{
-      kind: "hero",
-      title: i.name,
-      why: "fallback minimal por ausência de thesis/business",
-      evidence: []
-    }];
-  }
-
-  const architecture = ContentArchitectureEngine.generate(i, thesis, business);
-  const contents = BusinessContentGeneratorV17.generate(i, architecture, thesis);
-
-  return architecture.sections.map(section => {
-    const content = contents.find(c => c.sectionId === section.sectionId);
+  // V19 — BUSINESS-NATIVE GENERATION
+  // A estrutura agora é uma consequência direta do BusinessModel e ConversionLogic
+  const nativeArch = BusinessContentArchitectureGenerator.generate(i);
+  
+  // Fallback para motores legados se necessário, mas prioridade total ao V19
+  const architecture = thesis && business 
+    ? ContentArchitectureEngine.generate(i, thesis, business)
+    : null;
     
-    // Mapeamento de VisualRole V17 para Kind de Bloco legado/UI
-    let kind = "hero";
-    switch (section.visualRole) {
-      case "heroic_visual": kind = section.sectionId === "hero" ? "hero" : "cta"; break;
-      case "data_display": kind = "features"; break;
-      case "narrative_text": kind = "benefits"; break;
-      case "proof_grid": kind = "testimonials"; break;
-      case "interactive": kind = "how-it-works"; break;
-    }
+  const contents = thesis && architecture
+    ? BusinessContentGeneratorV17.generate(i, architecture, thesis)
+    : null;
 
-    // Sobrescrita específica por propósito
-    if (section.purpose === "signature_products") kind = "cards";
-    if (section.purpose === "final_action") kind = "cta";
+  return nativeArch.sections.map(section => {
+    const content = contents?.find(c => c.sectionId === section.sectionId);
+    
+    // Mapeamento dinâmico baseado no propósito narrativo V19
+    let kind = "hero";
+    const role = section.narrativeRole.toUpperCase();
+    
+    if (role === "HERO" || role === "VALUE" || role === "AWARENESS") kind = "hero";
+    else if (role === "PROBLEM" || role === "RISK") kind = "benefits";
+    else if (role === "SOLUTION" || role === "DEMONSTRATION" || role === "MECHANISM") kind = "features";
+    else if (role === "PROOF" || role === "TRUST" || role === "EXPERIENCE") kind = "testimonials";
+    else if (role === "ACTION" || role === "RESERVATION" || role === "TRIAL") kind = "cta";
+    else if (role === "MENU") kind = "cards";
 
     return {
       kind,
-      title: content?.headline || section.purpose,
-      why: `${section.businessReason} | ${section.positionReason}`,
-      evidence: [{ field: "sectionId", value: section.sectionId }, { field: "source", value: content?.source || "unknown" }],
-      items: section.requiredContent,
+      title: content?.headline || section.businessPurpose,
+      why: `V19_NATIVE: ${section.businessPurpose} | Role: ${section.narrativeRole}`,
+      evidence: [
+        { field: "narrativeRole", value: section.narrativeRole },
+        { field: "emotionalGoal", value: section.emotionalObjective }
+      ],
+      items: section.informationRequired,
       props: {
         body: content?.body,
         cta: content?.cta,
-        v17: {
-          purpose: section.purpose,
-          customerQuestion: section.customerQuestion,
-          businessReason: section.businessReason
+        v19: {
+          purpose: section.businessPurpose,
+          emotionalObjective: section.emotionalObjective,
+          conversionWeight: section.conversionContribution
         }
       }
     };

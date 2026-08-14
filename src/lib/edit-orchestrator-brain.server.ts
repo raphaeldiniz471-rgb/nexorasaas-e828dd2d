@@ -708,6 +708,11 @@ export async function orchestrateEditHandler({ data, context }: {
       : applied === 0 ? ("failed" as const)
       : ("partial" as const);
 
+    // AGUARDAR PROPAGAÇÃO: garante que o frontend receba o sinal de mudança via Realtime.
+    if (applied > 0) {
+      await new Promise(r => setTimeout(r, 800));
+    }
+
     return {
       status,
       intent: plan.intent,
@@ -723,8 +728,9 @@ export async function orchestrateEditHandler({ data, context }: {
         reason: r.action.reason,
         errorCode: r.result.errorCode ?? null,
         errorDetail: r.result.errorDetail ?? null,
-
       })),
       elapsedMs: Date.now() - t0,
+      timestamp: new Date().toISOString()
     };
+
   }

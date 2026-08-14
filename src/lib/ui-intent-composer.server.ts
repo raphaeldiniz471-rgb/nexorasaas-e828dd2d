@@ -1,11 +1,16 @@
 /**
- * UI INTENT COMPOSER — V14 (Structural Composition Sovereignty)
+ * UI INTENT COMPOSER — V17 (Content Architecture & Narrative Sovereignty)
  *
- * Eliminação da convergência geométrica via CompositionStrategy.
+ * O briefing determina a narrativa, que determina a estrutura.
  */
 import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
 import { type CreativeConstraints, CARD_FAMILY } from "./creative-constraints";
 import { type CompositionStrategy, COMPOSITION_FAMILIES } from "./composition-strategies-v14";
+import { ContentArchitectureEngine, ContentArchitecture, ContentSection as V17ContentSection } from "./content-architecture-engine-v17.server";
+import { CreativeThesis } from "./creative-thesis-engine-v15.server";
+import { BusinessArchitecture } from "./business-fit-architect-v15.server";
+import { BusinessContentGeneratorV17, BusinessContent } from "./business-content-generator-v17.server";
+
 
 export type UiEvidence = { field: string; value: string };
 

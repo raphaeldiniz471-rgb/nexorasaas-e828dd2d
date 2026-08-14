@@ -708,6 +708,7 @@ export function BuilderPage() {
         setClarification(null);
 
 
+        const orchApplied = data && (data.status === "applied" || data.status === "partial") && data.applied > 0;
         if (orchApplied) {
           toast.success(data.summary || "Alteração aplicada.");
           

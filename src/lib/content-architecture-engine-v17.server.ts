@@ -41,7 +41,7 @@ export class ContentArchitectureEngine {
       narrativeGoal: intent.goal || "Apresentar proposta de valor clara",
       customerJourney: journey,
       informationPriority: intent.modules.slice(0, 3),
-      trustStrategy: business.revenueModel === "premium" ? "authority_and_heritage" : "social_proof_and_efficiency",
+      trustStrategy: business.conversionLogic === "Product-led growth" ? "social_proof_and_efficiency" : "authority_and_heritage",
       persuasionStrategy: thesis.brandPersonality.includes("sofisticado") ? "aesthetic_desire" : "problem_solving",
       contentDensity: intent.constraints?.density || (intent.modules.length > 5 ? "high" : "medium"),
       sections,

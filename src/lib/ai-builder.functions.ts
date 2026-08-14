@@ -21,7 +21,7 @@ export const listProjects = createServerFn({ method: "GET" })
       .eq("user_id", context.userId);
     
     if (data?.includeArchived === false) {
-      query = query.eq("archived", false);
+      query = query.eq("is_archived", false);
     }
     
     const { data: projects } = await query.order("updated_at", { ascending: false });
@@ -72,7 +72,7 @@ export const setProjectArchived = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => ProjectArchiveSchema.parse(d))
   .middleware([requireVerifiedAuth])
   .handler(async ({ data, context }) => {
-    await context.supabase.from("ai_builder_projects").update({ archived: data.archived }).eq("id", data.id);
+    await context.supabase.from("ai_builder_projects").update({ is_archived: data.archived }).eq("id", data.id);
     return { ok: true };
   });
 
@@ -130,7 +130,10 @@ export const setProjectCategory = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const saveVisualEdit = createServerFn({ method: "POST" }).handler(async () => ({ ok: true }));
+export const saveVisualEdit = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({ projectId: z.string(), html: z.string() }).parse(d))
+  .handler(async () => ({ ok: true }));
+
 export const publishProject = createServerFn({ method: "POST" }).handler(async () => ({ ok: true }));
 export const getProjectPublication = createServerFn({ method: "GET" }).handler(async () => ({ ok: true }));
 export const unpublishProject = createServerFn({ method: "POST" }).handler(async () => ({ ok: true }));

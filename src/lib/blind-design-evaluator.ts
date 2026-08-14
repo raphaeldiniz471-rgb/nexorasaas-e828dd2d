@@ -1,6 +1,6 @@
 import { Architecture } from "./design-architecture-engine";
 import { CreativeLanding } from "./creative-blueprint";
-import { ProjectIntent } from "./project-intent-classifier";
+import { type ProjectIntent } from "./ui-intent-composer.server";
 
 export interface ForensicReport {
   blindScore: number;

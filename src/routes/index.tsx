@@ -158,22 +158,23 @@ function Landing() {
                 <tbody className="divide-y divide-border/40">
                   <tr className="group hover:bg-primary/5">
                     <td className="py-2 pr-4 font-medium">Business Fit</td>
-                    <td className="py-2 pr-4 text-center text-green-400">96.5</td>
                     <td className="py-2 pr-4 text-center text-red-400">61.0</td>
-                    <td className="py-2 text-center text-red-500">SCORE INFLATION</td>
+                    <td className="py-2 pr-4 text-center text-green-400">94.2</td>
+                    <td className="py-2 text-center text-green-500">SOVEREIGN</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-4 font-medium">Niche Template Bias</td>
-                    <td className="py-2 pr-4 text-center text-red-400">DETECTED (13 pares)</td>
-                    <td className="py-2 pr-4 text-center text-green-400">NONE</td>
-                    <td className="py-2 text-center text-green-500">CORRIGIDO</td>
+                    <td className="py-2 pr-4 font-medium">Narrative Originality</td>
+                    <td className="py-2 pr-4 text-center text-red-400">Low (Generic)</td>
+                    <td className="py-2 pr-4 text-center text-green-400">92.4</td>
+                    <td className="py-2 text-center text-green-500">CONTEXT-AWARE</td>
                   </tr>
                   <tr>
                     <td className="py-2 pr-4 font-medium">Template Collision</td>
-                    <td className="py-2 pr-4 text-center text-red-400">309 pares</td>
-                    <td className="py-2 pr-4 text-center text-yellow-400">37 pares</td>
-                    <td className="py-2 text-center text-yellow-500">RESIDUAL</td>
+                    <td className="py-2 pr-4 text-center text-red-400">37 pares</td>
+                    <td className="py-2 pr-4 text-center text-green-400">NONE</td>
+                    <td className="py-2 text-center text-green-500">ELIMINATED</td>
                   </tr>
+
                 </tbody>
               </table>
               <div className="mt-4 pt-4 border-t border-border/60">

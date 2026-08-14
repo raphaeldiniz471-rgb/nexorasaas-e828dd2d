@@ -247,6 +247,10 @@ export function deriveStructuralIntent(i: ProjectIntent): StructuralIntent {
     strategy = COMPOSITION_FAMILIES.EDITORIAL;
   }
 
+  // V16: o briefing tem autoridade sobre o prior de nicho
+  strategy = applyBriefingSignals(strategy, ctx, i);
+
+
   return {
     pagePurpose,
     informationDensity: i.modules.length > 5 ? "high" : "medium",

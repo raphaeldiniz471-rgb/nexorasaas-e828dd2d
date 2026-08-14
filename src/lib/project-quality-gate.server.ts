@@ -310,13 +310,9 @@ export async function evaluateProjectQualityGate(
   const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
   const auditIntent = category || (specObj.projectIntent as string) || (specObj.intent as string);
   const contamination = await auditProjectContamination(auditIntent as any, specObj);
-  // B6.2 Context Block Overwrite (Prioridade Final Determinística)
+  // B6.2 — SaaS Contamination Audit (APPLICATION Isolation).
   if (contamination.level === "CONTAMINATED") {
 
-
-
-  // No baseline V3, o bloqueio deve ser determinístico para o nível CONTAMINATED.
-  if (contamination.level === "CONTAMINATED") {
 
 
     const errorCode = "PROJECT_CONTEXT_FAILED";

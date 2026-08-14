@@ -9,6 +9,8 @@
  */
 import { z } from "zod";
 import { nexoraCore } from "@/lib/nexora-core.server";
+import { invalidateBusinessRuntime } from "./runtime-invalidation-contract.server";
+
 
 const BRAIN_NAME = "NexoraEditOrchestratorBrain";
 const FLOW = "editor.orchestrate";
@@ -707,11 +709,26 @@ export async function orchestrateEditHandler({ data, context }: {
       : applied === 0 ? ("failed" as const)
       : ("partial" as const);
 
-    // AGUARDAR PROPAGAÇÃO E SINCRO: garante que o frontend receba o sinal de mudança via Realtime.
-    // Aumentamos para 1500ms para garantir que o snapshot do banco reflita a mudança no cliente.
+    // ── AUDITORIA E INVALIDAÇÃO ATÔMICA ──────────────────────────────────
+    // Após as mutations serem confirmadas pelo DB, precisamos garantir que 
+    // o Runtime e o Preview se reconciliem com a nova Spec/Páginas.
     if (applied > 0) {
-      await new Promise(r => setTimeout(r, 1500));
+      try {
+        await invalidateBusinessRuntime({
+          projectId: data.projectId,
+          reason: `CHAT_EDIT_ENGINE_ATOMIC_UPDATE`,
+          resync: true
+        });
+        console.log(`[edit-orchestrator] runtime invalidated for project=${data.projectId}`);
+      } catch (e) {
+        console.error(`[edit-orchestrator] failed to invalidate runtime`, e);
+      }
+      
+      // Pequeno delay para garantir que o worker de background/realtime 
+      // do Supabase tenha tempo de disparar o broadcast antes do retorno.
+      await new Promise(r => setTimeout(r, 800));
     }
+
 
 
     return {

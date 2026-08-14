@@ -141,12 +141,13 @@ export async function runCreativeBrain(input: CreativeBrainInput): Promise<Creat
       if (sim <= SIM_TARGET) return bp;
     }
   }
-  return best || composeCreativeBlueprint(input, 0, nicheBp, md);
+  return best || composeCreativeBlueprint(input, 0, nicheBp, md, thesis, businessArch);
 }
 
 
-function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preResolvedNiche?: any, md?: any): CreativeBlueprint {
+function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preResolvedNiche?: any, md?: any, thesis?: CreativeThesis | null, businessArch?: BusinessArchitecture | null): CreativeBlueprint {
   const { spec, category } = input;
+
   const variant = salt === 0 ? input.variant : `${input.variant}::v${salt}`;
   const intent: ProjectIntent | null = buildProjectIntent(spec);
   if (intent && md?.meta?.sourcePrompt) {

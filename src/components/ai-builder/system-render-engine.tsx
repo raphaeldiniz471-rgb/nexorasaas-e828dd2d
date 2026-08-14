@@ -394,6 +394,10 @@ function SystemRenderEngineInner({
         console.log("[render-engine] system_specs changed, incoming version:", newVer);
         void reload(newVer);
       })
+      .on('broadcast', { event: 'local_sync' }, (payload) => {
+        console.log("[render-engine] local_sync event received", payload);
+        void reload(payload.payload?.version);
+      })
       .subscribe((status) => {
         console.log(`[render-engine] realtime subscription status: ${status}`);
       });
@@ -401,7 +405,7 @@ function SystemRenderEngineInner({
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [projectId, bundle?.spec?.user_id, readOnly]);
+  }, [projectId, bundle?.spec?.user_id, readOnly, reload]);
 
 
   // Auto-refinamento: quando o spec marca needs_revalidation, recarrega tokens

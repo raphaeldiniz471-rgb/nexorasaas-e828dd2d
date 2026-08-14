@@ -711,6 +711,24 @@ export function BuilderPage() {
         const orchApplied = data && (data.status === "applied" || data.status === "partial") && data.applied > 0;
         if (orchApplied) {
           toast.success(data.summary || "Alteração aplicada.");
+          
+          // Reconciliação imediata: injeta as mudanças no cache do QueryClient
+          // para o preview atualizar SEM aguardar realtime/refetch total.
+          if (data.results && Array.isArray(data.results)) {
+            for (const res of data.results) {
+              if (res.ok && res.entity === "page_components" && res.entityId) {
+                // Notifica o canal local para invalidação imediata do render engine
+                // O SystemRenderEngine ouve o canal 'project-updates-${activeId}'
+                const channel = supabase.channel(`project-updates-${activeId}`);
+                channel.send({
+                  type: 'broadcast',
+                  event: 'local_sync',
+                  payload: { entityId: res.entityId, version: data.spec_version }
+                });
+              }
+            }
+          }
+
           setPreviewKey((v) => v + 1);
           await Promise.all([
             qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),

@@ -172,7 +172,7 @@ function inferNiche(a: MasterAnswers): string | null {
   return s(a.systemType) ?? s(a.systemTypeCustom);
 }
 
-export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument {
+export async function buildMasterDocumentFromAnswers(a: MasterAnswers): Promise<MasterDocument> {
   const roles = arr(a.roles);
   const dashboards = arr(a.dashboards).map((d) => ({ name: d, kpis: arr(a.dashboardKpis?.[d]) }));
   const permissions: Record<string, string[]> = {};

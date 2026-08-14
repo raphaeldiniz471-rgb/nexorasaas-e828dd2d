@@ -253,7 +253,7 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
   };
   // Parser Universal: converte 100% dos campos do Wizard em StructuredFields.
   try {
-    const parser = require("./master-document-parser.server") as typeof import("./master-document-parser.server");
+    const parser = await import("./master-document-parser.server");
     const parsed = parser.parseWizardAnswers(a);
     doc.structuredFields = parsed.fields;
     doc.parserAudit = parsed.audit;

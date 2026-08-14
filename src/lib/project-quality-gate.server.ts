@@ -487,7 +487,7 @@ export async function evaluateProjectQualityGate(
     for (const code of codes) {
       const decision = getQualityDecision(code, intent);
       if (decision === "BLOCK") {
-        if (!blockedBy || (errorCode !== "PROJECT_CONTEXT_FAILED" && errorCode !== "SECURITY_VIOLATION")) {
+        if (!blockedBy || (errorCode !== "PROJECT_CONTEXT_FAILED" && errorCode !== "SECURITY_VIOLATION" && errorCode !== "MULTI_TENANT_ISOLATION_MISSING")) {
           blockedBy = auditorName;
           errorCode = code;
         }

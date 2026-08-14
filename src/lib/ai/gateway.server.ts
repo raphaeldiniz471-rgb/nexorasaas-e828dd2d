@@ -273,10 +273,14 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
 
       // 2. Rules enforcement
       if (opts.ruleCategory) {
-        const req = opts.request as { prompt?: string; messages?: Array<{ content?: unknown }> };
+        const req = opts.request as { prompt?: string; messages?: Array<{ role?: string; content?: unknown }> };
         let text = typeof req.prompt === "string" ? req.prompt : "";
         if (Array.isArray(req.messages)) {
-          text += "\n" + req.messages.map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content ?? ""))).join("\n");
+          // Prompts de sistema são instruções internas: não devem ser avaliados
+          // pelas regras de bloqueio (falso positivo por palavras-chave).
+          text += "\n" + req.messages
+            .filter((m) => m?.role !== "system")
+            .map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content ?? ""))).join("\n");
         }
         if (text.trim()) {
           const { enforceRules } = await import("@/lib/nexora-brain-enforce.server");

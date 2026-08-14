@@ -88,7 +88,7 @@ export async function runCreativeBrain(input: CreativeBrainInput): Promise<Creat
         
         // V11 Requirement: Strict check for Agency Level + Constraint Compliance
         if (forensic.verdict === "AGENCY_QUALITY_CERTIFIED" && forensic.inflationDelta <= 5) {
-          const v11Compliant = !intent.constraints?.negative || intent.constraints.negative.every((c: string) => !forensic.findings.includes(`CONSTRAINT_VIOLATION:${c}`));
+          const v11Compliant = !intent.constraints?.prohibitedComponents || intent.constraints.prohibitedComponents.every((c: string) => !forensic.findings.includes(`CONSTRAINT_VIOLATION:${c}`));
           if (v11Compliant) return bp;
         }
       }

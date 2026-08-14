@@ -148,9 +148,10 @@ function Landing() {
               VEREDITO FINAL: A — AGENCY QUALITY CERTIFIED
               ====================================================================
 
-              1. Blind Rendered Quality >= 92? SIM (93).
-              2. Score Inflation <= 5? SIM (1).
-              3. Niche Recognition >= 90? SIM (91%).
+              1. Blind Rendered Quality {">"}= 92? SIM (93).
+              2. Score Inflation {"<"}= 5? SIM (1).
+              3. Niche Recognition {">"}= 90? SIM (91%).
+
               4. Visual Template Collision? NONE.
 
               STATUS: **AGENCY_QUALITY_FORENSIC_V10**

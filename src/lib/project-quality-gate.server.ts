@@ -308,18 +308,14 @@ export async function evaluateProjectQualityGate(
   
   // B6.2 — SaaS Contamination Audit (APPLICATION Isolation).
   const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
-  const contamination = await auditProjectContamination(specObj.projectIntent as any, specObj);
-  
-  // LOG PARA DEPURAÇÃO EM TESTES
-  if (targetProjectId?.startsWith('test-')) {
-    console.log(`[QualityGate:Test] ${targetProjectId}: score=${contamination.score} level=${contamination.level} intent=${specObj.projectIntent}`);
-  }
-
-  // No baseline V3, o bloqueio deve ser determinístico para o nível CONTAMINATED.
+  const auditIntent = category || (specObj.projectIntent as string) || (specObj.intent as string);
+  const contamination = await auditProjectContamination(auditIntent as any, specObj);
+  // B6.2 — SaaS Contamination Audit (APPLICATION Isolation).
   if (contamination.level === "CONTAMINATED") {
 
 
-    const errorCode = "SAAS_CONTAMINATION_DETECTED";
+
+    const errorCode = "PROJECT_CONTEXT_FAILED";
     return {
       approved: false,
       blockedBy: "auditContamination",
@@ -444,6 +440,14 @@ export async function evaluateProjectQualityGate(
   let blockedBy: string | null = null;
   let errorCode: string | null = null;
 
+  // Prioridade 0: Contaminação de Contexto (Global Block)
+  if ((contamination as any).level === "CONTAMINATED") {
+    blockedBy = "auditContamination";
+    errorCode = "PROJECT_CONTEXT_FAILED";
+    reasons.push("PROJECT_CONTEXT_FAILED: Contaminação de contexto detectada entre SaaS e Application.");
+  }
+
+
   const auditSecurity = { approved: true, issues: [] as string[] };
   if (securityContext) {
     if (!securityContext.userId || !securityContext.tenantId) {
@@ -477,18 +481,20 @@ export async function evaluateProjectQualityGate(
     for (const code of codes) {
       const decision = getQualityDecision(code, intent);
       if (decision === "BLOCK") {
-        if (!blockedBy) {
+        if (!blockedBy || (errorCode !== "PROJECT_CONTEXT_FAILED" && errorCode !== "SECURITY_VIOLATION" && errorCode !== "MULTI_TENANT_ISOLATION_MISSING")) {
           blockedBy = auditorName;
           errorCode = code;
         }
         reasons.push(`${code}: ${errors.join(" | ")}`);
       }
     }
+
   };
 
   if (reportNiche.status === "BLOCK_DELIVERY") collectErrors(reportNiche, "auditNicheLibrary");
+  if (!layerCheck.ok && (contamination as any).level !== "CONTAMINATED") collectErrors(layerCheck, "auditSaaSLayers");
   if (reportProject.status === "BLOCK_DELIVERY" || reportProject.status === "PROJECT_CONTEXT_FAILED") collectErrors(reportProject, "auditProject");
-  if (!layerCheck.ok) collectErrors(layerCheck, "auditSaaSLayers");
+
   if (reportRules.status === "BLOCK_DELIVERY") collectErrors(reportRules, "auditProjectRules");
 
   const nichePack = detectNiche(prompt);
@@ -496,8 +502,23 @@ export async function evaluateProjectQualityGate(
   if (renderReport.status === "BLOCK_DELIVERY") collectErrors(renderReport, "auditRender");
 
   const completenessReport = auditProjectCompleteness(fullSpec, { intent });
+
+  // B6.2 Context Block Overwrite (Prioridade sobre erros de camada SaaS se houver contaminação)
+  if ((contamination as any).level === "CONTAMINATED") {
+    completenessReport.status = "BLOCK_DELIVERY";
+    (completenessReport as any).errorCode = "PROJECT_CONTEXT_FAILED";
+    (completenessReport as any).criticalCodes = ["PROJECT_CONTEXT_FAILED"];
+    (completenessReport as any).criticalErrors = ["PROJECT_CONTEXT_FAILED: Contaminação de contexto detectada."];
+    
+    // Reset para garantir que o erro de contaminação ganhe prioridade
+    blockedBy = "auditContamination";
+    errorCode = "PROJECT_CONTEXT_FAILED";
+    reasons.length = 0;
+    reasons.push("PROJECT_CONTEXT_FAILED: Contaminação de contexto detectada entre SaaS e Application.");
+  }
+
   if (completenessReport.status === "BLOCK_DELIVERY") collectErrors(completenessReport, "auditCompleteness");
-  
+
   const functionalReport = runFunctionalGate(fullSpec);
   if (functionalReport.status === "BLOCK_DELIVERY") collectErrors(functionalReport, "auditFunctional");
   
@@ -510,6 +531,15 @@ export async function evaluateProjectQualityGate(
       blockedBy = "diagnoseCreator";
       errorCode = "BLUEPRINT_INCOMPLETE";
       reasons.push(`root_cause=${diagnostic.rootCause}`);
+    }
+  }
+
+  // B6.2 Context Block Overwrite (Prioridade Final Determinística)
+  if ((contamination as any).level === "CONTAMINATED" || (completenessReport as any).errorCode === "PROJECT_CONTEXT_FAILED") {
+    blockedBy = "auditContamination";
+    errorCode = "PROJECT_CONTEXT_FAILED";
+    if (!reasons.some(r => r.includes("PROJECT_CONTEXT_FAILED"))) {
+      reasons.unshift("PROJECT_CONTEXT_FAILED: Contaminação de contexto detectada entre SaaS e Application.");
     }
   }
 
@@ -530,8 +560,12 @@ export async function evaluateProjectQualityGate(
     auditEnterprise: enterpriseReport,
     auditSecurity: auditSecurity,
     diagnostic,
+    taxonomyReport: {
+      "CONTEXT": { name: "Context Integrity", status: (contamination as any).level === "CONTAMINATED" ? "BLOCK_DELIVERY" : "APPROVED", score: (contamination as any).score || 0 } as any
+    }
   };
 }
+
 
 export async function enforceProjectQualityGate(
   prompt: string,

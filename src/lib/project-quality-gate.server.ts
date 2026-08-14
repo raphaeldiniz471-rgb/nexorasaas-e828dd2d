@@ -310,8 +310,9 @@ export async function evaluateProjectQualityGate(
   const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
   const auditIntent = category || (specObj.projectIntent as string) || (specObj.intent as string);
   const contamination = await auditProjectContamination(auditIntent as any, specObj);
-  // LOG PARA DEPURAÇÃO EM TESTES
-  console.log(`[QualityGate:Debug] level=${contamination.level} intent=${auditIntent} findings=${contamination.findings.length}`);
+  // B6.2 Context Block Overwrite (Prioridade Final Determinística)
+  if (contamination.level === "CONTAMINATED") {
+
 
 
   // No baseline V3, o bloqueio deve ser determinístico para o nível CONTAMINATED.

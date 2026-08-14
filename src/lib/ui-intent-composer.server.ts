@@ -13,6 +13,7 @@ export type UiEvidence = { field: string; value: string };
 export type ProjectIntent = {
   language?: string;
   theme?: string;
+  /** ORIGINAL_USER_PROMPT — prompt integral do usuário. */
   sourcePrompt: string;
   name: string;
   slogan: string;
@@ -36,7 +37,7 @@ export type ProjectIntent = {
   entities: string[];
   kpis: string[];
   linkIntent: LinkIntent;
-  // Metadata for structural intelligence
+  // Meta-data for structural intelligence
   category: string;
 };
 
@@ -55,6 +56,8 @@ export type StructuralIntent = {
   storytellingNeed: "none" | "minimal" | "extensive";
   socialProofImportance: "low" | "medium" | "high";
   conversionPriority: "immediate" | "consultative" | "deferred";
+  trustLevel: "standard" | "high";
+  processImportance: "low" | "medium" | "high";
 };
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -132,14 +135,15 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
   return substance >= 2 ? intent : null;
 }
 
+/** Derive strategy-based structural intent from Master Document data. */
 function deriveStructuralIntent(i: ProjectIntent): StructuralIntent {
-  const ctx = `${i.goal} ${i.problem} ${i.business} ${i.niche} ${i.category}`.toLowerCase();
+  const ctx = `${i.goal} ${i.problem} ${i.business} ${i.niche} ${i.category} ${i.sourcePrompt}`.toLowerCase();
   
   let pagePurpose: StructuralIntent["pagePurpose"] = "saas";
-  if (ctx.includes("advogado") || ctx.includes("jurídico")) pagePurpose = "service_authority";
-  else if (ctx.includes("restaurante")) pagePurpose = "restaurant";
-  else if (ctx.includes("academia")) pagePurpose = "fitness";
-  else if (ctx.includes("fotógraf") || ctx.includes("artista")) pagePurpose = "portfolio";
+  if (ctx.includes("advogado") || ctx.includes("jurídico") || ctx.includes("lawyer")) pagePurpose = "service_authority";
+  else if (ctx.includes("restaurante") || ctx.includes("comida") || ctx.includes("restaurant")) pagePurpose = "restaurant";
+  else if (ctx.includes("academia") || ctx.includes("gym") || ctx.includes("fitness")) pagePurpose = "fitness";
+  else if (ctx.includes("fotógraf") || ctx.includes("artista") || ctx.includes("portfolio")) pagePurpose = "portfolio";
   else if (ctx.includes("marketplace")) pagePurpose = "marketplace";
   else if (i.category === "saas") pagePurpose = "saas";
   else pagePurpose = "product_led";
@@ -148,50 +152,31 @@ function deriveStructuralIntent(i: ProjectIntent): StructuralIntent {
     pagePurpose,
     informationDensity: i.modules.length > 5 ? "high" : "medium",
     storytellingNeed: i.problem ? "extensive" : "minimal",
-    socialProofImportance: i.audience ? "high" : "medium",
-    conversionPriority: i.goal.includes("venda") ? "immediate" : "consultative",
+    socialProofImportance: (i.audience || i.integrations.length > 0) ? "high" : "medium",
+    conversionPriority: (i.goal.includes("venda") || ctx.includes("preço") || ctx.includes("plano")) ? "immediate" : "consultative",
+    trustLevel: (pagePurpose === "service_authority" || pagePurpose === "corporate") ? "high" : "standard",
+    processImportance: (i.automations.length > 0 || pagePurpose === "saas") ? "high" : "medium",
   };
 }
 
-export function landingPlan(i: ProjectIntent): UiBlock[] {
-  const si = deriveStructuralIntent(i);
-  const blocks: UiBlock[] = [];
-  const add = (b: UiBlock) => blocks.push(b);
+/** Headline = objetivo do negócio; fallback = problema; fallback = slogan. */
+export function heroCopy(i: ProjectIntent): { headline: string; sub: string; evidence: UiEvidence[] } {
+  const ev: UiEvidence[] = [];
+  let headline = "";
+  if (i.goal) { headline = `${capUp(stripDot(i.goal))}.`; ev.push({ field: "identity.goal", value: i.goal }); }
+  else if (i.problem) { headline = `${capUp(stripDot(i.problem))}? Resolvido.`; ev.push({ field: "identity.problem", value: i.problem }); }
+  else if (i.slogan) { headline = `${capUp(stripDot(i.slogan))}.`; ev.push({ field: "identity.slogan", value: i.slogan }); }
 
-  // Strategy-driven block selection (Section Eligibility)
-  if (i.problem && si.pagePurpose !== "portfolio") {
-    add({ kind: "benefits", title: "O que resolvemos", why: "Endereçar problema", evidence: [] });
+  const parts: string[] = [];
+  if (i.problem && i.goal) { parts.push(`${capUp(stripDot(i.problem))}.`); ev.push({ field: "identity.problem", value: i.problem }); }
+  else if (i.description) { parts.push(`${capUp(stripDot(i.description))}.`); ev.push({ field: "identity.description", value: i.description }); }
+  if (i.modules.length) {
+    parts.push(`${i.name || "A plataforma"} reúne ${joinPt(i.modules, 3)} em um único painel${i.audience ? ` para ${i.audience.toLowerCase()}` : ""}.`);
+    ev.push({ field: "features.modules", value: i.modules.slice(0, 3).join(", ") });
   }
-  
-  if (i.modules.length > 0 && si.pagePurpose !== "restaurant") {
-    add({ kind: "features", title: "Funcionalidades", why: "Mostrar capacidades", evidence: [] });
-  }
-
-  if (si.pagePurpose === "restaurant") {
-    add({ kind: "cards", title: "Cardápio Destaque", why: "Restaurante precisa de vitrine visual", evidence: [] });
-  }
-
-  if (si.socialProofImportance === "high") {
-    add({ kind: "testimonials", title: "O que dizem", why: "Prova social", evidence: [] });
-  }
-
-  add({ kind: "cta", title: "Começar agora", why: "Conversão final", evidence: [] });
-
-  return orderLandingBlocks(i, blocks, si);
+  return { headline, sub: parts.filter(Boolean).join(" "), evidence: ev };
 }
 
-export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[], si: StructuralIntent): UiBlock[] {
-  // Pattern selection based on StructuralIntent (Replaces weighted average)
-  return blocks.sort((a, b) => {
-    if (si.pagePurpose === "service_authority") {
-      if (a.kind === "benefits") return -1;
-      if (b.kind === "benefits") return 1;
-    }
-    return 0;
-  });
-}
-
-// ... crudLayoutFor e faqFromIntent inalterados
 export function ctaCopy(i: ProjectIntent): { primary: string; secondary: string; title: string } {
   const primary = i.name ? `Começar com ${i.name}` : i.goal ? `Quero ${stripDot(i.goal).toLowerCase()}` : "Criar conta";
   const title = i.goal
@@ -205,6 +190,179 @@ export function ctaCopy(i: ProjectIntent): { primary: string; secondary: string;
   return { primary, secondary, title };
 }
 
+/**
+ * LANDING PLAN V2 — Section Eligibility and Pattern Selection.
+ */
+export function landingPlan(i: ProjectIntent): UiBlock[] {
+  const si = deriveStructuralIntent(i);
+  const blocks: UiBlock[] = [];
+  const add = (b: UiBlock) => blocks.push(b);
+  const cta = ctaCopy(i);
+
+  // 1. SECTION ELIGIBILITY (Baseada na estratégia do StructuralIntent)
+  
+  // Benefits/Problem - Suprimido em portfolios visuais puros
+  if (i.problem && si.pagePurpose !== "portfolio") {
+    add({
+      kind: "benefits",
+      title: i.audience ? `O que muda na rotina de ${i.audience.toLowerCase()}` : `O fim de ${stripDot(i.problem).toLowerCase()}`,
+      why: "problema principal declarado precisa de endereçamento antes da solução",
+      evidence: [{ field: "identity.problem", value: i.problem }],
+      items: i.modules.length ? i.modules.slice(0, 6).map((m) => `${capUp(m)} sem retrabalho`) : undefined,
+    });
+  }
+
+  // Features - Suprimido em restaurantes (usa cardápio/cards no lugar)
+  if (i.modules.length && si.pagePurpose !== "restaurant") {
+    add({
+      kind: "features",
+      title: i.modules.length > 3 ? `${i.modules.length} módulos que sustentam a operação` : `${joinPt(i.modules, 3)} em um só lugar`,
+      why: "cada módulo escolhido na entrevista precisa estar visível na oferta",
+      evidence: i.modules.map((m) => ({ field: "features.modules", value: m })),
+      items: i.modules.map((m) => `Módulo de ${m.toLowerCase()}`),
+    });
+  }
+
+  // Process/How-it-works - Relevante para SaaS e Serviços complexos
+  if ((i.modules.length >= 2 || i.automations.length) && si.processImportance !== "low") {
+    add({
+      kind: "how-it-works",
+      title: i.goal ? `Como ${stripDot(i.goal).toLowerCase()} na prática` : "O fluxo operacional, ponta a ponta",
+      why: "fluxo operacional derivado da sequência de módulos/automações",
+      evidence: i.modules.slice(0, 3).map(m => ({ field: "features.modules", value: m })),
+      items: (i.modules.length >= 2 ? i.modules.slice(0, 4) : i.automations.slice(0, 4)).map((m, idx) => `${idx + 1}. ${capUp(m)}`),
+    });
+  }
+
+  // Visual/Catalog - Específico para restaurantes e portfolios
+  if (si.pagePurpose === "restaurant" || si.pagePurpose === "portfolio") {
+    add({
+      kind: "cards",
+      title: si.pagePurpose === "restaurant" ? "Pratos e Experiência" : "Projetos Selecionados",
+      why: "negócios visuais exigem vitrine de conteúdo",
+      evidence: [{ field: "pagePurpose", value: si.pagePurpose }],
+    });
+  }
+
+  // Integrations - Apenas se existirem
+  if (i.integrations.length) {
+    add({
+      kind: "integrations",
+      title: `Conecta com ${joinPt(i.integrations, 3)}`,
+      why: "integrações selecionadas na entrevista",
+      evidence: i.integrations.map((s) => ({ field: "integrations", value: s })),
+      items: i.integrations.map((s) => `Integração com ${s}`),
+    });
+  }
+
+  // Social Proof - Relevância aumentada em Trust alto
+  if (i.audience || si.socialProofImportance === "high") {
+    add({
+      kind: "testimonials",
+      title: `Quem já usa: ${i.audience?.toLowerCase() || "Nossos clientes"}`,
+      why: "público-alvo declarado sustenta a prova social",
+      evidence: [{ field: "identity.audience", value: i.audience || "global" }],
+    });
+  }
+
+  // Pricing - Condicional a intenção de venda/business model
+  const wantsPricing = /assinatura|mensal|plano|saas|recorr|pre[çc]o/i.test(`${i.business} ${i.landingElements.join(" ")} ${i.sourcePrompt}`);
+  if (wantsPricing || si.pagePurpose === "saas") {
+    add({
+      kind: "pricing",
+      title: i.business ? `Planos para ${stripDot(i.business).toLowerCase()}` : "Planos e preços",
+      why: "modelo de cobrança declarado ou inerente ao SaaS",
+      evidence: [{ field: "business", value: i.business || "saas" }],
+    });
+  }
+
+  // FAQ - Suprimido em landing minimalistas/portfolios
+  if (si.storytellingNeed === "extensive" || si.pagePurpose === "saas") {
+    add({
+      kind: "faq",
+      title: "Dúvidas antes de começar",
+      why: "objeções precisam de resposta antes da conversão",
+      evidence: [{ field: "storytellingNeed", value: si.storytellingNeed }],
+      items: faqFromIntent(i),
+    });
+  }
+
+  // Final CTA - Apenas se houver intenção de link
+  if (i.linkIntent.intentDetected) {
+    add({
+      kind: "cta",
+      title: cta.title,
+      why: "conversão para o objetivo declarado via intenção de link",
+      evidence: [{ field: "identity.goal", value: i.goal || i.name }],
+    });
+  }
+
+  return orderLandingBlocks(i, blocks, si);
+}
+
+/**
+ * ORDER LANDING BLOCKS V2 — Pattern Selection & Contextual Priority.
+ */
+export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[], si?: StructuralIntent): UiBlock[] {
+  const currentSi = si || deriveStructuralIntent(i);
+  
+  // 1. Definição de Pesos Base por Pattern
+  const baseWeights: Record<string, number> = {
+    benefits: 100,
+    features: 200,
+    cards: 250,
+    "how-it-works": 300,
+    timeline: 400,
+    integrations: 500,
+    metrics: 600,
+    stats: 700,
+    testimonials: 800,
+    pricing: 900,
+    faq: 950,
+    cta: 999,
+  };
+
+  const weight: Record<string, number> = { ...baseWeights };
+
+  // 2. PATTERN SELECTION (Ajuste drástico de pesos baseado no PagePurpose)
+  if (currentSi.pagePurpose === "service_authority") {
+    weight.testimonials = 150; // Prova social logo após benefícios
+    weight.benefits = 50;      // Autoridade primeiro
+  } else if (currentSi.pagePurpose === "restaurant") {
+    weight.cards = 50;         // Vitrine (cardápio) é prioridade máxima
+    weight.testimonials = 120;
+  } else if (currentSi.pagePurpose === "portfolio") {
+    weight.cards = 50;         // Projetos primeiro
+    weight.testimonials = 300;
+  } else if (currentSi.pagePurpose === "saas") {
+    weight.features = 120;     // Capabilities são o foco
+    weight["how-it-works"] = 150;
+  }
+
+  // 3. CONTEXTUAL PRIORITY
+  if (currentSi.trustLevel === "high") weight.testimonials -= 100;
+  if (currentSi.conversionPriority === "immediate") weight.pricing -= 200;
+  if (currentSi.processImportance === "high") weight["how-it-works"] -= 100;
+
+  // 4. SHUFFLE DETERMINÍSTICO (Desempate controlado)
+  const h32 = (s: string) => {
+    let h = 2166136261 >>> 0;
+    for (let j = 0; j < s.length; j++) { h ^= s.charCodeAt(j); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  };
+  const seed = h32(i.sourcePrompt);
+
+  return blocks
+    .map((b, idx) => {
+      // Jitter determinístico para diversidade controlada em casos de empate
+      const jitter = ((seed + idx) % 100) / 100;
+      return { b, w: (weight[b.kind] ?? 500) + jitter };
+    })
+    .sort((x, y) => x.w - y.w)
+    .map((x) => x.b);
+}
+
+/** FAQ derivado dos dados do projeto. */
 export function faqFromIntent(i: ProjectIntent): string[] | undefined {
   const out: string[] = [];
   if (i.modules.length) out.push(`O ${i.name || "sistema"} cobre ${joinPt(i.modules, 4)}?`);
@@ -215,11 +373,34 @@ export function faqFromIntent(i: ProjectIntent): string[] | undefined {
   return out.length ? out : undefined;
 }
 
+/** CRUD blocks generation helper. */
+export function crudBlocks(layout: string, title: string, entity?: string, intent?: ProjectIntent | null): UiBlock[] {
+  const blocks: UiBlock[] = [];
+  if (layout === "agenda" || layout === "calendar") {
+    blocks.push({ kind: "calendar", title, why: "visualização temporal", evidence: [] });
+  } else if (layout === "board") {
+    blocks.push({ kind: "kanban", title, why: "fluxo de estágios", evidence: [] });
+  } else if (layout === "cards") {
+    blocks.push({ kind: "cards", title, why: "vitrine visual", evidence: [] });
+  } else {
+    blocks.push({ kind: "table", title, why: "gestão de dados tabular", evidence: [] });
+  }
+  return blocks;
+}
+
+/** Auth props helper. */
+export function authProps(i: ProjectIntent) {
+  return {
+    title: i.name,
+    slogan: i.slogan || i.goal,
+    features: i.modules.slice(0, 3),
+  };
+}
+
 export type CrudLayout =
   | "agenda" | "board" | "map" | "timeline" | "wizard" | "cards" | "table" | "ops";
 
 export function crudLayoutFor(entity: string, i?: ProjectIntent | null): { layout: CrudLayout; why: string } {
-  const v = `${entity} ${(i?.modules ?? []).join(" ")}`.toLowerCase();
   const e = entity.toLowerCase();
   const prompt = (i?.sourcePrompt ?? "").toLowerCase();
 

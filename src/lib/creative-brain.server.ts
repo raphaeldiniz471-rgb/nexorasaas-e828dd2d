@@ -249,27 +249,58 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
     const isApplication = (intent as any).intent === "application" || input.spec.projectIntent === "application";
     const landingAllowed = intent.landingEnabled && !isApplication;
     
-    // Se for APPLICATION puro, as seções de landing são suprimidas a menos que explicitamente solicitado.
-    const blocks = landingAllowed ? orderLandingBlocks(intent, landingPlan(intent)) : [];
+    // V17: Narrative Sovereignty - O briefing determina a Content Architecture
+    let architecture = null;
+    let contents = null;
+    let fingerprint = null;
+
+    if (landingAllowed && thesis && businessArch) {
+      architecture = ContentArchitectureEngine.generate(intent, thesis, businessArch);
+      contents = BusinessContentGeneratorV17.generate(intent, architecture, thesis);
+      fingerprint = NarrativeFingerprintV17.generate(architecture, contents);
+      
+      const audit = NarrativeTemplateGateV17.audit(fingerprint);
+      if (!audit.pass && salt < MAX_SALT - 1) {
+        continue; // Recomeça se detectar template residual ou colisão
+      }
+    }
+
+    const blocks = landingAllowed ? landingPlan(intent, thesis || undefined, businessArch || undefined) : [];
     const hero = heroCopy(intent);
     const cta = ctaCopy(intent);
 
     if (landingAllowed) {
       writeCreative(bp, "ui_intent_composer", "landing", {
-        narrative: [...arch.narrative],
-        hero: { headline: hero.headline, subheadline: hero.sub, variant: `${arch.hero}|${arch.id}|${brand}` },
-        cta: { primary: cta.primary, secondary: cta.secondary, title: cta.title },
-        storytelling: [
+        narrative: architecture?.sections.map(s => s.purpose) || [...arch.narrative],
+        hero: { 
+          headline: contents?.find(c => c.sectionId === "hero")?.headline || hero.headline, 
+          subheadline: contents?.find(c => c.sectionId === "hero")?.body || hero.sub, 
+          variant: `${arch.hero}|${arch.id}|${brand}` 
+        },
+        cta: { 
+          primary: contents?.find(c => c.sectionId === "conversion_zone")?.cta || cta.primary, 
+          secondary: cta.secondary, 
+          title: contents?.find(c => c.sectionId === "conversion_zone")?.headline || cta.title 
+        },
+        storytelling: architecture?.sections.map(s => s.businessReason) || [
           intent.problem ? `problema: ${stripDot(intent.problem)}` : "",
           modules.length ? `solução: ${joinPt(modules, 3)}` : "",
           goal ? `transformação: ${stripDot(goal)}` : "",
         ].filter(Boolean),
         sectionOrder: blocks.map((b) => b.kind),
-        blocks: blocks.map((b) => ({ kind: b.kind, title: b.title, why: b.why, evidence: b.evidence, items: b.items })),
+        blocks: blocks.map((b) => ({ 
+          kind: b.kind, 
+          title: b.title, 
+          why: b.why, 
+          evidence: b.evidence, 
+          items: b.items,
+          props: b.props
+        })),
         socialProof: (intent.kpis ?? []).slice(0, 4),
         differentiators: [...(intent.automations ?? []), ...(intent.ai ?? [])].slice(0, 6),
       });
     }
+
 
     writeCreative(bp, "copywriter", "copy", {
       headlines: [hero.headline, ...blocks.slice(0, 4).map((b) => b.title)].filter(Boolean),

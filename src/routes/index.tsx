@@ -193,7 +193,7 @@ Execute esta instrucao no projeto: NEXORA — FORENSIC AUDIT V5
               não mais pela arquitetura ou pelo motor de renderização.
 
               VEREDITO FINAL: A — PRODUCTION-GRADE AGENCY QUALITY
-              O sistema atingiu maturidade para entrega final. O pipeline de Intenção -> Blueprint -> Render
+              O sistema atingiu maturidade para entrega final. O pipeline de Intenção {"->"} Blueprint {"->"} Render
               está coeso, determinístico e visualmente sofisticado.
 
               CERTIFICAÇÃO: **RENDERED_REALITY_V5_STABLE**

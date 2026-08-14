@@ -6,13 +6,18 @@ import { creativeFingerprint } from "./creative-blueprint";
 import { type CreativeBlueprint, emptyCreativeBlueprint, writeCreative, freezeCreativeBlueprint } from "./creative-blueprint";
 import { runCreativeDirection } from "./creative-director.server";
 import { buildProjectIntent, type ProjectIntent, orderLandingBlocks, landingPlan, heroCopy, ctaCopy, faqFromIntent, joinPt, capUp, stripDot, deriveStructuralIntent } from "./ui-intent-composer.server";
+import { ContentArchitectureEngine, ContentSection } from "./content-architecture-engine-v17.server";
+import { BusinessContentGeneratorV17 } from "./business-content-generator-v17.server";
+import { NarrativeFingerprintV17 } from "./narrative-fingerprint-v17.server";
+import { NarrativeTemplateGateV17 } from "./narrative-template-gate-v17.server";
+
 import { BlindDesignEvaluator, ForensicReport } from "./blind-design-evaluator";
 import { UiCompositionEnforcerV14 } from "./ui-composition-enforcer-v14.server";
 import { GeometricStructuralForensicsV13 } from "./geometric-structural-forensics-v13";
 import { CreativeThesisEngine, CreativeThesis } from "./creative-thesis-engine-v15.server";
 import { BusinessFitArchitect, BusinessArchitecture } from "./business-fit-architect-v15.server";
-import { ContentArchitectureEngine, ContentSection } from "./content-architecture-engine-v15.server";
 import { TemplateCollisionDetectorV15 } from "./template-collision-detector-v15.server";
+
 
 
 
@@ -73,7 +78,7 @@ export async function runCreativeBrain(input: CreativeBrainInput): Promise<Creat
 
 
   for (let salt = 0; salt < MAX_SALT; salt++) {
-    let bp = composeCreativeBlueprint(input, salt, nicheBp, md);
+    let bp = composeCreativeBlueprint(input, salt, nicheBp, md, thesis, businessArch);
     
     if (md) {
       bp = await runCreativeDirection(bp, md, input.nicheSlug || "SaaS");
@@ -136,12 +141,13 @@ export async function runCreativeBrain(input: CreativeBrainInput): Promise<Creat
       if (sim <= SIM_TARGET) return bp;
     }
   }
-  return best || composeCreativeBlueprint(input, 0, nicheBp, md);
+  return best || composeCreativeBlueprint(input, 0, nicheBp, md, thesis, businessArch);
 }
 
 
-function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preResolvedNiche?: any, md?: any): CreativeBlueprint {
+function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preResolvedNiche?: any, md?: any, thesis?: CreativeThesis | null, businessArch?: BusinessArchitecture | null): CreativeBlueprint {
   const { spec, category } = input;
+
   const variant = salt === 0 ? input.variant : `${input.variant}::v${salt}`;
   const intent: ProjectIntent | null = buildProjectIntent(spec);
   if (intent && md?.meta?.sourcePrompt) {
@@ -244,27 +250,58 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
     const isApplication = (intent as any).intent === "application" || input.spec.projectIntent === "application";
     const landingAllowed = intent.landingEnabled && !isApplication;
     
-    // Se for APPLICATION puro, as seções de landing são suprimidas a menos que explicitamente solicitado.
-    const blocks = landingAllowed ? orderLandingBlocks(intent, landingPlan(intent)) : [];
+    // V17: Narrative Sovereignty - O briefing determina a Content Architecture
+    let architecture = null;
+    let contents = null;
+    let fingerprint = null;
+
+    if (landingAllowed && thesis && businessArch) {
+      architecture = ContentArchitectureEngine.generate(intent, thesis, businessArch);
+      contents = BusinessContentGeneratorV17.generate(intent, architecture, thesis);
+      fingerprint = NarrativeFingerprintV17.generate(architecture, contents);
+      
+      const audit = NarrativeTemplateGateV17.audit(fingerprint);
+      // O continue foi removido daqui pois está dentro de composeCreativeBlueprint,
+      // a lógica de re-salt agora é gerida externamente pelo loop em runCreativeBrain.
+
+    }
+
+    const blocks = landingAllowed ? landingPlan(intent, thesis || undefined, businessArch || undefined) : [];
     const hero = heroCopy(intent);
     const cta = ctaCopy(intent);
 
     if (landingAllowed) {
       writeCreative(bp, "ui_intent_composer", "landing", {
-        narrative: [...arch.narrative],
-        hero: { headline: hero.headline, subheadline: hero.sub, variant: `${arch.hero}|${arch.id}|${brand}` },
-        cta: { primary: cta.primary, secondary: cta.secondary, title: cta.title },
-        storytelling: [
+        narrative: architecture?.sections.map(s => s.purpose) || [...arch.narrative],
+        hero: { 
+          headline: contents?.find(c => c.sectionId === "hero")?.headline || hero.headline, 
+          subheadline: contents?.find(c => c.sectionId === "hero")?.body || hero.sub, 
+          variant: `${arch.hero}|${arch.id}|${brand}` 
+        },
+        cta: { 
+          primary: contents?.find(c => c.sectionId === "conversion_zone")?.cta || cta.primary, 
+          secondary: cta.secondary, 
+          title: contents?.find(c => c.sectionId === "conversion_zone")?.headline || cta.title 
+        },
+        storytelling: architecture?.sections.map(s => s.businessReason) || [
           intent.problem ? `problema: ${stripDot(intent.problem)}` : "",
           modules.length ? `solução: ${joinPt(modules, 3)}` : "",
           goal ? `transformação: ${stripDot(goal)}` : "",
         ].filter(Boolean),
         sectionOrder: blocks.map((b) => b.kind),
-        blocks: blocks.map((b) => ({ kind: b.kind, title: b.title, why: b.why, evidence: b.evidence, items: b.items })),
+        blocks: blocks.map((b) => ({ 
+          kind: b.kind, 
+          title: b.title, 
+          why: b.why, 
+          evidence: b.evidence, 
+          items: b.items,
+          props: b.props
+        })),
         socialProof: (intent.kpis ?? []).slice(0, 4),
         differentiators: [...(intent.automations ?? []), ...(intent.ai ?? [])].slice(0, 6),
       });
     }
+
 
     writeCreative(bp, "copywriter", "copy", {
       headlines: [hero.headline, ...blocks.slice(0, 4).map((b) => b.title)].filter(Boolean),

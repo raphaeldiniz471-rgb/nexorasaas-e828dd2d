@@ -1,11 +1,16 @@
 /**
- * UI INTENT COMPOSER — V14 (Structural Composition Sovereignty)
+ * UI INTENT COMPOSER — V17 (Content Architecture & Narrative Sovereignty)
  *
- * Eliminação da convergência geométrica via CompositionStrategy.
+ * O briefing determina a narrativa, que determina a estrutura.
  */
 import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
 import { type CreativeConstraints, CARD_FAMILY } from "./creative-constraints";
 import { type CompositionStrategy, COMPOSITION_FAMILIES } from "./composition-strategies-v14";
+import { ContentArchitectureEngine, ContentArchitecture, ContentSection as V17ContentSection } from "./content-architecture-engine-v17.server";
+import { CreativeThesis } from "./creative-thesis-engine-v15.server";
+import { BusinessArchitecture } from "./business-fit-architect-v15.server";
+import { BusinessContentGeneratorV17, BusinessContent } from "./business-content-generator-v17.server";
+
 
 export type UiEvidence = { field: string; value: string };
 
@@ -298,196 +303,74 @@ export function ctaCopy(i: ProjectIntent): { primary: string; secondary: string;
 /**
  * LANDING PLAN V2 — Section Eligibility and Pattern Selection.
  */
-export function landingPlan(i: ProjectIntent): UiBlock[] {
-  const constraints = i.constraints || {};
-  const isCardProhibited = constraints.prohibitedComponents?.some(c => CARD_FAMILY.includes(c));
-  
-  const si = deriveStructuralIntent(i);
-  const blocks: UiBlock[] = [];
-  const add = (b: UiBlock) => blocks.push(b);
-  const cta = ctaCopy(i);
-
-  // 1. SECTION ELIGIBILITY (Baseada na estratégia do StructuralIntent)
-  
-  // Benefits/Problem - Suprimido em portfolios visuais puros ou se cards forem proibidos e não houver alternativa
-  if (i.problem && si.pagePurpose !== "portfolio") {
-    const kind = isCardProhibited ? "editorial-text" : "benefits";
-    add({
-      kind,
-      title: i.audience ? `O que muda na rotina de ${i.audience.toLowerCase()}` : `O fim de ${stripDot(i.problem).toLowerCase()}`,
-      why: "problema principal declarado precisa de endereçamento antes da solução",
-      evidence: [{ field: "identity.problem", value: i.problem }],
-      items: i.modules.length ? i.modules.slice(0, 6).map((m) => `${capUp(m)} sem retrabalho`) : undefined,
-    });
+/**
+ * LANDING PLAN V17 — Content-Driven Section Generation.
+ * Substitui o modelo de sequência fixa por arquitetura de conteúdo narrativa.
+ */
+export function landingPlan(
+  i: ProjectIntent, 
+  thesis?: CreativeThesis, 
+  business?: BusinessArchitecture
+): UiBlock[] {
+  if (!thesis || !business) {
+    // Fallback minimal se chamado sem o pipeline V17 completo
+    return [{
+      kind: "hero",
+      title: i.name,
+      why: "fallback minimal por ausência de thesis/business",
+      evidence: []
+    }];
   }
 
-  // Features - Suprimido em restaurantes (usa cardápio/cards no lugar)
-  if (i.modules.length && si.pagePurpose !== "restaurant") {
-    const kind = isCardProhibited ? "editorial-grid" : "features";
-    add({
-      kind,
-      title: i.modules.length > 3 ? `${i.modules.length} módulos que sustentam a operação` : `${joinPt(i.modules, 3)} em um só lugar`,
-      why: "cada módulo escolhido na entrevista precisa estar visível na oferta",
-      evidence: i.modules.map((m) => ({ field: "features.modules", value: m })),
-      items: i.modules.map((m) => `Módulo de ${m.toLowerCase()}`),
-    });
-  }
+  const architecture = ContentArchitectureEngine.generate(i, thesis, business);
+  const contents = BusinessContentGeneratorV17.generate(i, architecture, thesis);
 
-  // Process/How-it-works - Relevante para SaaS e Serviços complexos
-  if ((i.modules.length >= 2 || i.automations.length) && si.processImportance !== "low") {
-    add({
-      kind: "how-it-works",
-      title: i.goal ? `Como ${stripDot(i.goal).toLowerCase()} na prática` : "O fluxo operacional, ponta a ponta",
-      why: "fluxo operacional derivado da sequência de módulos/automações",
-      evidence: i.modules.slice(0, 3).map(m => ({ field: "features.modules", value: m })),
-      items: (i.modules.length >= 2 ? i.modules.slice(0, 4) : i.automations.slice(0, 4)).map((m, idx) => `${idx + 1}. ${capUp(m)}`),
-    });
-  }
-
-  // Visual/Catalog - Específico para restaurantes e portfolios
-  if (si.pagePurpose === "restaurant" || si.pagePurpose === "portfolio") {
-    if (!isCardProhibited) {
-      add({
-        kind: "cards",
-        title: si.pagePurpose === "restaurant" ? "Pratos e Experiência" : "Projetos Selecionados",
-        why: "negócios visuais exigem vitrine de conteúdo",
-        evidence: [{ field: "pagePurpose", value: si.pagePurpose }],
-      });
-    } else {
-      add({
-        kind: "gallery",
-        title: si.pagePurpose === "restaurant" ? "Nossa Cozinha" : "Galeria de Projetos",
-        why: "alternativa a cards em contextos visuais",
-        evidence: [{ field: "pagePurpose", value: si.pagePurpose }],
-      });
+  return architecture.sections.map(section => {
+    const content = contents.find(c => c.sectionId === section.sectionId);
+    
+    // Mapeamento de VisualRole V17 para Kind de Bloco legado/UI
+    let kind = "hero";
+    switch (section.visualRole) {
+      case "heroic_visual": kind = section.sectionId === "hero" ? "hero" : "cta"; break;
+      case "data_display": kind = "features"; break;
+      case "narrative_text": kind = "benefits"; break;
+      case "proof_grid": kind = "testimonials"; break;
+      case "interactive": kind = "how-it-works"; break;
     }
-  }
 
-  // Integrations - Apenas se existirem
-  if (i.integrations.length) {
-    add({
-      kind: "integrations",
-      title: `Conecta com ${joinPt(i.integrations, 3)}`,
-      why: "integrações selecionadas na entrevista",
-      evidence: i.integrations.map((s) => ({ field: "integrations", value: s })),
-      items: i.integrations.map((s) => `Integração com ${s}`),
-    });
-  }
+    // Sobrescrita específica por propósito
+    if (section.purpose === "signature_products") kind = "cards";
+    if (section.purpose === "final_action") kind = "cta";
 
-  // Social Proof - Relevância aumentada em Trust alto
-  if (i.audience || si.socialProofImportance === "high") {
-    const kind = isCardProhibited ? "editorial-testimonials" : "testimonials";
-    add({
+    return {
       kind,
-      title: `Quem já usa: ${i.audience?.toLowerCase() || "Nossos clientes"}`,
-      why: "público-alvo declarado sustenta a prova social",
-      evidence: [{ field: "identity.audience", value: i.audience || "global" }],
-    });
-  }
-
-  // Pricing - Condicional a intenção de venda/business model
-  const wantsPricing = /assinatura|mensal|plano|saas|recorr|pre[çc]o/i.test(`${i.business} ${i.landingElements.join(" ")} ${i.sourcePrompt}`);
-  if (wantsPricing || si.pagePurpose === "saas") {
-    const kind = isCardProhibited ? "pricing-table" : "pricing";
-    add({
-      kind,
-      title: i.business ? `Planos para ${stripDot(i.business).toLowerCase()}` : "Planos e preços",
-      why: "modelo de cobrança declarado ou inerente ao SaaS",
-      evidence: [{ field: "business", value: i.business || "saas" }],
-    });
-  }
-
-  // FAQ - Suprimido em landing minimalistas/portfolios
-  if (si.storytellingNeed === "extensive" || si.pagePurpose === "saas") {
-    add({
-      kind: "faq",
-      title: "Dúvidas antes de começar",
-      why: "objeções precisam de resposta antes da conversão",
-      evidence: [{ field: "storytellingNeed", value: si.storytellingNeed }],
-      items: faqFromIntent(i),
-    });
-  }
-
-  // Final CTA - Apenas se houver intenção de link
-  if (i.linkIntent.intentDetected) {
-    add({
-      kind: "cta",
-      title: cta.title,
-      why: "conversão para o objetivo declarado via intenção de link",
-      evidence: [{ field: "identity.goal", value: i.goal || i.name }],
-    });
-  }
-
-  return orderLandingBlocks(i, blocks, si);
+      title: content?.headline || section.purpose,
+      why: `${section.businessReason} | ${section.positionReason}`,
+      evidence: [{ field: "sectionId", value: section.sectionId }, { field: "source", value: content?.source || "unknown" }],
+      items: section.requiredContent,
+      props: {
+        body: content?.body,
+        cta: content?.cta,
+        v17: {
+          purpose: section.purpose,
+          customerQuestion: section.customerQuestion,
+          businessReason: section.businessReason
+        }
+      }
+    };
+  });
 }
+
 
 /**
  * ORDER LANDING BLOCKS V2 — Pattern Selection & Contextual Priority.
  */
 export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[], si?: StructuralIntent): UiBlock[] {
-  const currentSi = si || deriveStructuralIntent(i);
-  const strategy = currentSi.strategy;
-  
-  // 1. Definição de Pesos Base baseados na CompositionStrategy
-  const baseWeights: Record<string, number> = {
-    benefits: strategy.layoutMode === 'editorial' ? 150 : 100,
-    "editorial-text": strategy.layoutMode === 'editorial' ? 50 : 100,
-    features: strategy.layoutMode === 'product_led' ? 120 : 200,
-    "editorial-grid": strategy.layoutMode === 'editorial' ? 120 : 200,
-    cards: strategy.layoutMode === 'immersive' ? 50 : 250,
-    gallery: strategy.layoutMode === 'immersive' ? 80 : 250,
-    "how-it-works": strategy.rhythmModel === 'slow' ? 300 : 200,
-    timeline: 400,
-    integrations: 500,
-    metrics: strategy.densityModel === 'high' ? 300 : 600,
-    stats: 700,
-    testimonials: strategy.alignmentModel === 'center' ? 150 : 800,
-    "editorial-testimonials": strategy.layoutMode === 'editorial' ? 150 : 800,
-    pricing: strategy.densityModel === 'high' ? 400 : 900,
-    "pricing-table": strategy.densityModel === 'high' ? 450 : 900,
-    faq: 950,
-    cta: 999,
-  };
-
-  const weight: Record<string, number> = { ...baseWeights };
-
-  // 2. PATTERN SELECTION E CREATIVE SOVEREIGNTY
-  const constraints = i.constraints || {};
-  
-  // Respeito absoluto a restrições do usuário
-  if (constraints.prohibitedPatterns?.includes("traditional_landing")) {
-    weight.features += 500;
-    weight.benefits += 400;
-  }
-
-  // 3. CONTEXTUAL PRIORITY (Composition-Aware)
-  if (strategy.densityModel === 'low') {
-    // Aumenta o gap entre as seções para forçar o ritmo
-  }
-
-  // 4. SHUFFLE DETERMINÍSTICO (Removido o jitter aleatório em favor da estratégia)
-  const h32 = (s: string) => {
-    let h = 2166136261 >>> 0;
-    for (let j = 0; j < s.length; j++) { h ^= s.charCodeAt(j); h = Math.imul(h, 16777619); }
-    return h >>> 0;
-  };
-  const seed = h32(i.sourcePrompt);
-
-  return blocks
-    .map((b, idx) => {
-      // Injeção da geometria da estratégia no bloco
-      b.composition = {
-        layoutMode: strategy.layoutMode,
-        containerModel: strategy.containerModel,
-        gridModel: strategy.gridModel,
-        alignmentModel: strategy.alignmentModel,
-      };
-      
-      return { b, w: (weight[b.kind] ?? 500) + ((seed + idx) % 10) };
-    })
-    .sort((x, y) => x.w - y.w)
-    .map((x) => x.b);
+  // Na V17, a ordem já é determinada pela ContentArchitectureEngine.sort()
+  // Mantemos a assinatura para compatibilidade, mas retornamos o array original.
+  return blocks;
 }
+
 
 
 /** FAQ derivado dos dados do projeto. */

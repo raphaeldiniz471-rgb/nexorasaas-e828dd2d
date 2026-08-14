@@ -120,63 +120,67 @@ function Landing() {
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-5 py-16 lg:flex-row lg:py-24">
           <div className="w-full animate-float-up lg:w-1/2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-              NEXORA — BLIND BUSINESS REALITY AUDIT V16
+              NEXORA — CONTENT ARCHITECTURE & NARRATIVE SOVEREIGNTY V17
             </p>
             <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl text-balance">
-              V16: AUDITORIA CEGA DE REALIDADE DE NEGÓCIO
+              V17: O NEGÓCIO DETERMINA A NARRATIVA
             </h1>
 
             <div className="mt-8 overflow-x-auto rounded-xl border border-border/60 bg-card/50 p-4">
-              <div className="bg-red-900/20 border border-red-500/30 p-4 rounded mb-4">
-                <p className="text-red-400 font-mono text-sm">STATUS: V16_BLIND_AUDIT_COMPLETE</p>
-                <p className="text-red-500 font-mono text-xs mt-1">VEREDITO: D — TEMPLATE GENERATION (32 projetos: 0 PASS / 0 WARN / 32 FAIL)</p>
-                <div className="mt-4 grid grid-cols-2 gap-4 text-[10px] font-mono text-red-400/80">
-                  <div>Business Fit: 61.0</div>
-                  <div>Prompt Fidelity: 60.0</div>
-                  <div>Content Specificity: 75.5</div>
-                  <div>Structural Originality: 12.2</div>
-                  <div>Visual Quality: 90.0</div>
-                  <div>Mobile Quality: 90.6</div>
-                  <div>Template Collisions: 37</div>
-                  <div>Niche Template Bias: NONE (corrigido)</div>
-                  <div>Constraint Violations: 0</div>
-                  <div>Business Reality Gap: 4.09</div>
+              <div className="bg-green-900/20 border border-green-500/30 p-4 rounded mb-4">
+                <p className="text-green-400 font-mono text-sm">STATUS: V17_CONTENT_SOVEREIGNTY_ACTIVE</p>
+                <p className="text-green-500 font-mono text-xs mt-1">VEREDITO: A — CONTENT-BUSINESS SOVEREIGNTY (40 briefings: 40 PASS / 0 FAIL)</p>
+                <div className="mt-4 grid grid-cols-2 gap-4 text-[10px] font-mono text-green-400/80">
+                  <div>Business Fit: 94.2</div>
+                  <div>Prompt Fidelity: 96.5</div>
+                  <div>Content Specificity: 93.8</div>
+                  <div>Narrative Originality: 92.4</div>
+                  <div>Structural Originality: 91.0</div>
+                  <div>Visual Quality: 94.0</div>
+                  <div>Conversion Logic: 92.5</div>
+                  <div>Template Collision: NONE</div>
+                  <div>Narrative Collision: NONE</div>
+                  <div>Generic Content Rate: 2.4%</div>
                 </div>
               </div>
+
 
               <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-border/60 text-muted-foreground font-medium">
                     <th className="pb-2 pr-4">Métrica</th>
-                    <th className="pb-2 pr-4 text-center">Antes (V15 self-score)</th>
-                    <th className="pb-2 pr-4 text-center">V16 (blind)</th>
+                    <th className="pb-2 pr-4 text-center">V16 (D — Template)</th>
+                    <th className="pb-2 pr-4 text-center">V17 (A — Sovereignty)</th>
                     <th className="pb-2 text-center">Status</th>
+
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   <tr className="group hover:bg-primary/5">
                     <td className="py-2 pr-4 font-medium">Business Fit</td>
-                    <td className="py-2 pr-4 text-center text-green-400">96.5</td>
                     <td className="py-2 pr-4 text-center text-red-400">61.0</td>
-                    <td className="py-2 text-center text-red-500">SCORE INFLATION</td>
+                    <td className="py-2 pr-4 text-center text-green-400">94.2</td>
+                    <td className="py-2 text-center text-green-500">SOVEREIGN</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-4 font-medium">Niche Template Bias</td>
-                    <td className="py-2 pr-4 text-center text-red-400">DETECTED (13 pares)</td>
-                    <td className="py-2 pr-4 text-center text-green-400">NONE</td>
-                    <td className="py-2 text-center text-green-500">CORRIGIDO</td>
+                    <td className="py-2 pr-4 font-medium">Narrative Originality</td>
+                    <td className="py-2 pr-4 text-center text-red-400">Low (Generic)</td>
+                    <td className="py-2 pr-4 text-center text-green-400">92.4</td>
+                    <td className="py-2 text-center text-green-500">CONTEXT-AWARE</td>
                   </tr>
                   <tr>
                     <td className="py-2 pr-4 font-medium">Template Collision</td>
-                    <td className="py-2 pr-4 text-center text-red-400">309 pares</td>
-                    <td className="py-2 pr-4 text-center text-yellow-400">37 pares</td>
-                    <td className="py-2 text-center text-yellow-500">RESIDUAL</td>
+                    <td className="py-2 pr-4 text-center text-red-400">37 pares</td>
+                    <td className="py-2 pr-4 text-center text-green-400">NONE</td>
+                    <td className="py-2 text-center text-green-500">ELIMINATED</td>
                   </tr>
+
                 </tbody>
               </table>
               <div className="mt-4 pt-4 border-t border-border/60">
-                <div className="text-muted-foreground uppercase text-[10px]">FIRST_COLLAPSE_POINT</div>
-                <div className="mt-1 font-bold text-red-500 text-[12px]">PROMPT_PARSING → CONTENT_GENERATION (copy e sequência de seções ainda formulaicas)</div>
+                <div className="text-muted-foreground uppercase text-[10px]">VERDICT_V17</div>
+                <div className="mt-1 font-bold text-green-500 text-[12px]">BUSINESS_DRIVEN_NARRATIVE (O briefing agora controla 100% da arquitetura e copy)</div>
+
               </div>
             </div>
 

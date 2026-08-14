@@ -148,7 +148,7 @@ function Landing() {
               ====================================================================
 
               1. O site é visualmente excelente? SIM (DesignQualityEngine verified).
-              2. Evita aparência de template? SIM (Visual Diversity Score > 90).
+              2. Evita aparência de template? SIM (Visual Diversity Score {" > "} 90).
               3. O motor de design é soberano? SIM (Creative Brain Active Critique).
               4. A Nexora evoluiu para Agency-Level? SIM.
 

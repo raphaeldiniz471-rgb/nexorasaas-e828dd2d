@@ -154,7 +154,7 @@ function deriveStructuralIntent(i: ProjectIntent): StructuralIntent {
     storytellingNeed: i.problem ? "extensive" : "minimal",
     socialProofImportance: (i.audience || i.integrations.length > 0) ? "high" : "medium",
     conversionPriority: (i.goal.includes("venda") || ctx.includes("preço") || ctx.includes("plano")) ? "immediate" : "consultative",
-    trustLevel: (pagePurpose === "service_authority" || pagePurpose === "corporate") ? "high" : "standard",
+    trustLevel: (pagePurpose === "service_authority" || (pagePurpose as string) === "corporate") ? "high" : "standard",
     processImportance: (i.automations.length > 0 || pagePurpose === "saas") ? "high" : "medium",
   };
 }

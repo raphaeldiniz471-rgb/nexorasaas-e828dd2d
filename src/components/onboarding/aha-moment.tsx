@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { Brain, Globe, Palette, Film, Megaphone, ArrowRight, Sparkles } from "lucide-react";
 
 const CARDS = [
-  { icon: Brain, title: "Criar um SaaS", desc: "Plataforma completa com painel, auth e dados.", to: "/ai-builder", hint: "saas", gradient: "from-violet-500/20 to-fuchsia-500/10", ring: "text-violet-300" },
-  { icon: Globe, title: "Criar um Site", desc: "Landing ou institucional em segundos.", to: "/ai-builder", hint: "site", gradient: "from-sky-500/20 to-cyan-500/10", ring: "text-sky-300" },
+  { icon: Brain, title: "Criar um SaaS", desc: "Plataforma completa com painel, auth e dados.", to: "/dashboard", hint: "saas", gradient: "from-violet-500/20 to-fuchsia-500/10", ring: "text-violet-300" },
+  { icon: Globe, title: "Criar um Site", desc: "Landing ou institucional em segundos.", to: "/dashboard", hint: "site", gradient: "from-sky-500/20 to-cyan-500/10", ring: "text-sky-300" },
   { icon: Palette, title: "Criar Criativos", desc: "Imagens e copy prontos para anúncios.", to: "/criativos", hint: "creative", gradient: "from-amber-500/20 to-rose-500/10", ring: "text-amber-300" },
   { icon: Film, title: "Criar Vídeos", desc: "Roteiro + vídeo curto para redes.", to: "/criativos", hint: "video", gradient: "from-emerald-500/20 to-teal-500/10", ring: "text-emerald-300" },
   { icon: Megaphone, title: "Criar Campanha", desc: "Estratégia, criativos e páginas.", to: "/criativos", hint: "campaign", gradient: "from-pink-500/20 to-violet-500/10", ring: "text-pink-300" },

@@ -78,18 +78,19 @@ export async function runCreativeBrain(input: CreativeBrainInput): Promise<Creat
       
       // Se atingir benchmark de agência, encerra o loop
       if (critique.score.total >= 92) {
-        // V10: Forensic Audit Loop
+        // V10/V11: Forensic Audit Loop
         const forensic = BlindDesignEvaluator.audit(
-          "rendered_preview_v10",
+          "rendered_preview_v11",
           bp.landing,
           intent,
           critique.score.total
         );
         
+        // V11 Requirement: Strict check for Agency Level + Constraint Compliance
         if (forensic.verdict === "AGENCY_QUALITY_CERTIFIED" && forensic.inflationDelta <= 5) {
-          return bp;
+          const v11Compliant = !intent.constraints?.prohibitedComponents || intent.constraints.prohibitedComponents.every((c: string) => !forensic.findings.includes(`CONSTRAINT_VIOLATION:${c}`));
+          if (v11Compliant) return bp;
         }
-        // Se falhar na auditoria forense, continua tentando (salt) para encontrar melhor versão
       }
     } else {
 

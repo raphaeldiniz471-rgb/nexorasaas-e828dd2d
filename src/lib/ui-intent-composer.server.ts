@@ -7,13 +7,13 @@
  * sem depender de pesos estáticos universais.
  */
 import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
+import { type CreativeConstraints, CARD_FAMILY } from "./creative-constraints";
 
 export type UiEvidence = { field: string; value: string };
 
 export type ProjectIntent = {
   language?: string;
   theme?: string;
-  /** ORIGINAL_USER_PROMPT — prompt integral do usuário. */
   sourcePrompt: string;
   name: string;
   slogan: string;
@@ -37,8 +37,8 @@ export type ProjectIntent = {
   entities: string[];
   kpis: string[];
   linkIntent: LinkIntent;
-  // Meta-data for structural intelligence
   category: string;
+  constraints?: CreativeConstraints;
 };
 
 export type UiBlock = {
@@ -128,6 +128,7 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
       .map((w) => str(w.label))
       .filter(Boolean),
     linkIntent: detectLinkIntent(str(md.meta?.sourcePrompt), s?.projectIntent || (s as any).projectIntent || "website"),
+    constraints: (s as any).constraints,
   };
 
   const substance = [intent.goal, intent.problem, intent.description].filter(Boolean).length
@@ -194,6 +195,9 @@ export function ctaCopy(i: ProjectIntent): { primary: string; secondary: string;
  * LANDING PLAN V2 — Section Eligibility and Pattern Selection.
  */
 export function landingPlan(i: ProjectIntent): UiBlock[] {
+  const constraints = i.constraints || {};
+  const isCardProhibited = constraints.prohibitedComponents?.some(c => CARD_FAMILY.includes(c));
+  
   const si = deriveStructuralIntent(i);
   const blocks: UiBlock[] = [];
   const add = (b: UiBlock) => blocks.push(b);
@@ -201,10 +205,11 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
 
   // 1. SECTION ELIGIBILITY (Baseada na estratégia do StructuralIntent)
   
-  // Benefits/Problem - Suprimido em portfolios visuais puros
+  // Benefits/Problem - Suprimido em portfolios visuais puros ou se cards forem proibidos e não houver alternativa
   if (i.problem && si.pagePurpose !== "portfolio") {
+    const kind = isCardProhibited ? "editorial-text" : "benefits";
     add({
-      kind: "benefits",
+      kind,
       title: i.audience ? `O que muda na rotina de ${i.audience.toLowerCase()}` : `O fim de ${stripDot(i.problem).toLowerCase()}`,
       why: "problema principal declarado precisa de endereçamento antes da solução",
       evidence: [{ field: "identity.problem", value: i.problem }],
@@ -214,8 +219,9 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
 
   // Features - Suprimido em restaurantes (usa cardápio/cards no lugar)
   if (i.modules.length && si.pagePurpose !== "restaurant") {
+    const kind = isCardProhibited ? "editorial-grid" : "features";
     add({
-      kind: "features",
+      kind,
       title: i.modules.length > 3 ? `${i.modules.length} módulos que sustentam a operação` : `${joinPt(i.modules, 3)} em um só lugar`,
       why: "cada módulo escolhido na entrevista precisa estar visível na oferta",
       evidence: i.modules.map((m) => ({ field: "features.modules", value: m })),
@@ -236,12 +242,21 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
 
   // Visual/Catalog - Específico para restaurantes e portfolios
   if (si.pagePurpose === "restaurant" || si.pagePurpose === "portfolio") {
-    add({
-      kind: "cards",
-      title: si.pagePurpose === "restaurant" ? "Pratos e Experiência" : "Projetos Selecionados",
-      why: "negócios visuais exigem vitrine de conteúdo",
-      evidence: [{ field: "pagePurpose", value: si.pagePurpose }],
-    });
+    if (!isCardProhibited) {
+      add({
+        kind: "cards",
+        title: si.pagePurpose === "restaurant" ? "Pratos e Experiência" : "Projetos Selecionados",
+        why: "negócios visuais exigem vitrine de conteúdo",
+        evidence: [{ field: "pagePurpose", value: si.pagePurpose }],
+      });
+    } else {
+      add({
+        kind: "gallery",
+        title: si.pagePurpose === "restaurant" ? "Nossa Cozinha" : "Galeria de Projetos",
+        why: "alternativa a cards em contextos visuais",
+        evidence: [{ field: "pagePurpose", value: si.pagePurpose }],
+      });
+    }
   }
 
   // Integrations - Apenas se existirem

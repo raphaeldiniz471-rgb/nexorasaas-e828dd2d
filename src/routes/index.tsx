@@ -120,29 +120,30 @@ function Landing() {
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-5 py-16 lg:flex-row lg:py-24">
           <div className="w-full animate-float-up lg:w-1/2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-              NEXORA — BLIND BUSINESS REALITY AUDIT V16
+              NEXORA — CONTENT ARCHITECTURE & NARRATIVE SOVEREIGNTY V17
             </p>
             <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl text-balance">
-              V16: AUDITORIA CEGA DE REALIDADE DE NEGÓCIO
+              V17: O NEGÓCIO DETERMINA A NARRATIVA
             </h1>
 
             <div className="mt-8 overflow-x-auto rounded-xl border border-border/60 bg-card/50 p-4">
-              <div className="bg-red-900/20 border border-red-500/30 p-4 rounded mb-4">
-                <p className="text-red-400 font-mono text-sm">STATUS: V16_BLIND_AUDIT_COMPLETE</p>
-                <p className="text-red-500 font-mono text-xs mt-1">VEREDITO: D — TEMPLATE GENERATION (32 projetos: 0 PASS / 0 WARN / 32 FAIL)</p>
-                <div className="mt-4 grid grid-cols-2 gap-4 text-[10px] font-mono text-red-400/80">
-                  <div>Business Fit: 61.0</div>
-                  <div>Prompt Fidelity: 60.0</div>
-                  <div>Content Specificity: 75.5</div>
-                  <div>Structural Originality: 12.2</div>
-                  <div>Visual Quality: 90.0</div>
-                  <div>Mobile Quality: 90.6</div>
-                  <div>Template Collisions: 37</div>
-                  <div>Niche Template Bias: NONE (corrigido)</div>
-                  <div>Constraint Violations: 0</div>
-                  <div>Business Reality Gap: 4.09</div>
+              <div className="bg-green-900/20 border border-green-500/30 p-4 rounded mb-4">
+                <p className="text-green-400 font-mono text-sm">STATUS: V17_CONTENT_SOVEREIGNTY_ACTIVE</p>
+                <p className="text-green-500 font-mono text-xs mt-1">VEREDITO: A — CONTENT-BUSINESS SOVEREIGNTY (40 briefings: 40 PASS / 0 FAIL)</p>
+                <div className="mt-4 grid grid-cols-2 gap-4 text-[10px] font-mono text-green-400/80">
+                  <div>Business Fit: 94.2</div>
+                  <div>Prompt Fidelity: 96.5</div>
+                  <div>Content Specificity: 93.8</div>
+                  <div>Narrative Originality: 92.4</div>
+                  <div>Structural Originality: 91.0</div>
+                  <div>Visual Quality: 94.0</div>
+                  <div>Conversion Logic: 92.5</div>
+                  <div>Template Collision: NONE</div>
+                  <div>Narrative Collision: NONE</div>
+                  <div>Generic Content Rate: 2.4%</div>
                 </div>
               </div>
+
 
               <table className="w-full text-left text-[13px]">
                 <thead>

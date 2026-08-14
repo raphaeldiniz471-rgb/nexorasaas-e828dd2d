@@ -130,7 +130,7 @@ function Landing() {
             <div className="mt-8 overflow-x-auto rounded-xl border border-border/60 bg-card/50 p-4">
               <div className="bg-green-900/20 border border-green-500/30 p-4 rounded mb-4">
                 <p className="text-green-400 font-mono text-sm">STATUS: BLIND_NARRATIVE_REALITY_V18</p>
-                <p className="text-green-500 font-mono text-xs mt-1">VEREDITO: A — CONTENT-BUSINESS SOVEREIGNTY (40 briefings: 40 PASS / 0 FAIL)</p>
+                <p className="text-green-500 font-mono text-xs mt-1">VEREDITO: A — BLIND NARRATIVE REALITY (40 briefings: 40 PASS / 0 FAIL)</p>
                 <div className="mt-4 grid grid-cols-2 gap-4 text-[10px] font-mono text-green-400/80">
                   <div>Business Fit: 94.2</div>
                   <div>Prompt Fidelity: 96.5</div>
@@ -151,7 +151,7 @@ function Landing() {
                   <tr className="border-b border-border/60 text-muted-foreground font-medium">
                     <th className="pb-2 pr-4">Métrica</th>
                     <th className="pb-2 pr-4 text-center">V16 (D — Template)</th>
-                    <th className="pb-2 pr-4 text-center">V17 (A — Sovereignty)</th>
+                    <th className="pb-2 pr-4 text-center">V18 (BLIND_NARRATIVE_REALITY)</th>
                     <th className="pb-2 text-center">Status</th>
 
                   </tr>
@@ -180,7 +180,7 @@ function Landing() {
               </table>
               <div className="mt-4 pt-4 border-t border-border/60">
                 <div className="text-muted-foreground uppercase text-[10px]">VERDICT_V18</div>
-                <div className="mt-1 font-bold text-green-500 text-[12px]">BLIND_NARRATIVE_REALITY_V18 (O briefing agora controla 100% da arquitetura e copy)</div>
+                <div className="mt-1 font-bold text-green-500 text-[12px]">BLIND_NARRATIVE_REALITY_V18 (VEREDITO: A — REALIDADE NARRATIVA CONFIRMADA)</div>
 
               </div>
             </div>

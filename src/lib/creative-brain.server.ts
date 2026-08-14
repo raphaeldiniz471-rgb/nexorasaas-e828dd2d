@@ -261,9 +261,9 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
       fingerprint = NarrativeFingerprintV17.generate(architecture, contents);
       
       const audit = NarrativeTemplateGateV17.audit(fingerprint);
-      if (!audit.pass && salt < MAX_SALT - 1) {
-        continue; // Recomeça se detectar template residual ou colisão
-      }
+      // O continue foi removido daqui pois está dentro de composeCreativeBlueprint,
+      // a lógica de re-salt agora é gerida externamente pelo loop em runCreativeBrain.
+
     }
 
     const blocks = landingAllowed ? landingPlan(intent, thesis || undefined, businessArch || undefined) : [];

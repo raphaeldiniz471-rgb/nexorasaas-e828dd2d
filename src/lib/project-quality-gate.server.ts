@@ -512,7 +512,12 @@ export async function evaluateProjectQualityGate(
     (completenessReport as any).errorCode = "PROJECT_CONTEXT_FAILED";
     (completenessReport as any).criticalCodes = ["PROJECT_CONTEXT_FAILED"];
     (completenessReport as any).criticalErrors = ["PROJECT_CONTEXT_FAILED: Contaminação de contexto detectada."];
+    
+    // Reset para garantir que o erro de contaminação ganhe prioridade
+    blockedBy = null;
+    errorCode = null;
   }
+
 
 
   if (completenessReport.status === "BLOCK_DELIVERY") collectErrors(completenessReport, "auditCompleteness");

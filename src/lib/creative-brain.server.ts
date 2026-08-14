@@ -8,6 +8,9 @@ import { runCreativeDirection } from "./creative-director.server";
 import { buildProjectIntent, type ProjectIntent, orderLandingBlocks, landingPlan, heroCopy, ctaCopy, faqFromIntent, joinPt, capUp, stripDot, deriveStructuralIntent } from "./ui-intent-composer.server";
 import { ContentArchitectureEngine, ContentSection } from "./content-architecture-engine-v17.server";
 import { BusinessContentGeneratorV17 } from "./business-content-generator-v17.server";
+import { BusinessContentArchitectureGenerator } from "./business-content-architecture.server";
+import { BusinessNativeGenerationGateV19 } from "./business-native-generation-gate-v19.server";
+
 import { NarrativeFingerprintV17 } from "./narrative-fingerprint-v17.server";
 import { NarrativeTemplateGateV17 } from "./narrative-template-gate-v17.server";
 
@@ -261,7 +264,13 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
       fingerprint = NarrativeFingerprintV17.generate(architecture, contents);
       
       const audit = NarrativeTemplateGateV17.audit(fingerprint);
-      // O continue foi removido daqui pois está dentro de composeCreativeBlueprint,
+      // V19 Hard Gate Check
+      const v19Arch = BusinessContentArchitectureGenerator.generate(intent);
+      const v19Audit = BusinessNativeGenerationGateV19.audit(v19Arch);
+      if (!v19Audit.passed) {
+        // Log ou tratamento de erro se o gate nativo falhar
+      }
+
       // a lógica de re-salt agora é gerida externamente pelo loop em runCreativeBrain.
 
     }

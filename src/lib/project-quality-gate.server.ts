@@ -514,9 +514,12 @@ export async function evaluateProjectQualityGate(
     (completenessReport as any).criticalErrors = ["PROJECT_CONTEXT_FAILED: Contaminação de contexto detectada."];
     
     // Reset para garantir que o erro de contaminação ganhe prioridade
-    blockedBy = null;
-    errorCode = null;
+    blockedBy = "auditContamination";
+    errorCode = "PROJECT_CONTEXT_FAILED";
+    reasons.length = 0;
+    reasons.push("PROJECT_CONTEXT_FAILED: Contaminação de contexto detectada entre SaaS e Application.");
   }
+
 
 
 

@@ -6,7 +6,7 @@ import { creativeFingerprint } from "./creative-blueprint";
 import { type CreativeBlueprint, emptyCreativeBlueprint, writeCreative, freezeCreativeBlueprint } from "./creative-blueprint";
 import { runCreativeDirection } from "./creative-director.server";
 import { buildProjectIntent, type ProjectIntent, orderLandingBlocks, landingPlan, heroCopy, ctaCopy, faqFromIntent, joinPt, capUp, stripDot, deriveStructuralIntent } from "./ui-intent-composer.server";
-import { ContentArchitectureEngine } from "./content-architecture-engine-v17.server";
+import { ContentArchitectureEngine, ContentSection } from "./content-architecture-engine-v17.server";
 import { BusinessContentGeneratorV17 } from "./business-content-generator-v17.server";
 import { NarrativeFingerprintV17 } from "./narrative-fingerprint-v17.server";
 import { NarrativeTemplateGateV17 } from "./narrative-template-gate-v17.server";
@@ -16,8 +16,8 @@ import { UiCompositionEnforcerV14 } from "./ui-composition-enforcer-v14.server";
 import { GeometricStructuralForensicsV13 } from "./geometric-structural-forensics-v13";
 import { CreativeThesisEngine, CreativeThesis } from "./creative-thesis-engine-v15.server";
 import { BusinessFitArchitect, BusinessArchitecture } from "./business-fit-architect-v15.server";
-import { ContentArchitectureEngine, ContentSection } from "./content-architecture-engine-v15.server";
 import { TemplateCollisionDetectorV15 } from "./template-collision-detector-v15.server";
+
 
 
 

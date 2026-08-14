@@ -517,12 +517,8 @@ export async function evaluateProjectQualityGate(
     reasons.push("PROJECT_CONTEXT_FAILED: Contaminação de contexto detectada entre SaaS e Application.");
   }
 
-
-
-
   if (completenessReport.status === "BLOCK_DELIVERY") collectErrors(completenessReport, "auditCompleteness");
 
-  
   const functionalReport = runFunctionalGate(fullSpec);
   if (functionalReport.status === "BLOCK_DELIVERY") collectErrors(functionalReport, "auditFunctional");
   
@@ -547,11 +543,7 @@ export async function evaluateProjectQualityGate(
     }
   }
 
-
-
-
   const approved = blockedBy === null;
-
 
   return {
     approved,
@@ -572,8 +564,8 @@ export async function evaluateProjectQualityGate(
       "CONTEXT": { name: "Context Integrity", status: (contamination as any).level === "CONTAMINATED" ? "BLOCK_DELIVERY" : "APPROVED", score: (contamination as any).score || 0 } as any
     }
   };
-
 }
+
 
 export async function enforceProjectQualityGate(
   prompt: string,

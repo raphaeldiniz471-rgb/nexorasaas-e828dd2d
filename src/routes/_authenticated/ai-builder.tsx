@@ -693,12 +693,20 @@ export function BuilderPage() {
     if (activeId) {
       setSending(true);
       try {
-        const orch = await orchestrateEditFn({ data: { projectId: activeId, prompt: t } }).catch((e) => {
+        const orch = await orchestrateEditFn({ 
+          data: { 
+            projectId: activeId, 
+            prompt: t,
+            context: { lastTargetId }
+          } 
+        }).catch((e) => {
           console.warn("[ai-builder] orchestrateEdit falhou:", (e as Error).message);
           return null as any;
         });
         
         const data = orch as any;
+        if (data?.lastTargetId) setLastTargetId(data.lastTargetId);
+
         if (data?.status === "clarification_needed" && data.clarification) {
           console.log("[ai-builder] Clarification needed:", data.clarification);
           setClarification(data.clarification);

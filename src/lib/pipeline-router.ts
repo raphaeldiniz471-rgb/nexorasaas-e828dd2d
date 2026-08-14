@@ -28,8 +28,8 @@ export function normalizePipelineCategory(c: string | null | undefined): Pipelin
   if (["saas", "software", "plataforma"].includes(value)) return "saas";
   if (["loja", "ecommerce"].includes(value)) return "ecommerce";
   if (["dashboard", "painel"].includes(value)) return "dashboard";
-  if (["marketplace"].includes(value)) return "marketplace";
-  if (["internal", "interno"].includes(value)) return "internal";
+  if (["marketplace"].includes(value)) return "marketplace" as any;
+  if (["internal", "interno"].includes(value)) return "internal" as any;
   
   return value as PipelineCategory;
 }

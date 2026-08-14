@@ -72,11 +72,13 @@ describe("project-quality-gate (FASE 7)", () => {
 
   it("bloqueia contaminação de contexto (PROJECT_CONTEXT_FAILED)", async () => {
     const spec = academiaSpec();
-    spec.modules = [{ name: "pets", label: "Pets" }];
-    const result = await evaluateProjectQualityGate("Crie um SaaS de academia", spec, "saas");
+    spec.projectIntent = "application"; // Forçamos intent application
+    spec.pages = [{ slug: "home", type: "landing", sections: [{ kind: "hero" }] }]; // Landing injetada em App = Contaminado
+    const result = await evaluateProjectQualityGate("Crie um aplicativo de academia", spec, "application");
     expect(result.approved).toBe(false);
     expect(result.errorCode).toBe("PROJECT_CONTEXT_FAILED");
   });
+
 
   it("chama o auditor de segurança (Phase 7)", async () => {
     const result = await evaluateProjectQualityGate("Crie um SaaS de academia", academiaSpec(), "saas");

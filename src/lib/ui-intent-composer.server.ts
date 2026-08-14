@@ -272,8 +272,9 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
 
   // Social Proof - Relevância aumentada em Trust alto
   if (i.audience || si.socialProofImportance === "high") {
+    const kind = isCardProhibited ? "editorial-testimonials" : "testimonials";
     add({
-      kind: "testimonials",
+      kind,
       title: `Quem já usa: ${i.audience?.toLowerCase() || "Nossos clientes"}`,
       why: "público-alvo declarado sustenta a prova social",
       evidence: [{ field: "identity.audience", value: i.audience || "global" }],
@@ -283,8 +284,9 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
   // Pricing - Condicional a intenção de venda/business model
   const wantsPricing = /assinatura|mensal|plano|saas|recorr|pre[çc]o/i.test(`${i.business} ${i.landingElements.join(" ")} ${i.sourcePrompt}`);
   if (wantsPricing || si.pagePurpose === "saas") {
+    const kind = isCardProhibited ? "pricing-table" : "pricing";
     add({
-      kind: "pricing",
+      kind,
       title: i.business ? `Planos para ${stripDot(i.business).toLowerCase()}` : "Planos e preços",
       why: "modelo de cobrança declarado ou inerente ao SaaS",
       evidence: [{ field: "business", value: i.business || "saas" }],

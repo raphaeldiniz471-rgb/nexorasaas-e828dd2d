@@ -6,6 +6,8 @@ import { creativeFingerprint } from "./creative-blueprint";
 import { type CreativeBlueprint, emptyCreativeBlueprint, writeCreative, freezeCreativeBlueprint } from "./creative-blueprint";
 import { runCreativeDirection } from "./creative-director.server";
 import { buildProjectIntent, type ProjectIntent, orderLandingBlocks, landingPlan, heroCopy, ctaCopy, faqFromIntent, joinPt, capUp, stripDot } from "./ui-intent-composer.server";
+import { DesignQualityEngine } from "./design-quality-engine";
+
 import { extractConstraints } from "./creative-constraints";
 import { decideArchitecture, personalizeArchitecture, architectureTokens, PALETTE_NAMES, TYPE_PAIRS, PRIMARY_COLORS } from "./design-architecture-engine";
 import { type FrontendManifest } from "./frontend-engine.server";

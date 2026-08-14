@@ -319,7 +319,7 @@ export async function evaluateProjectQualityGate(
   if (contamination.level === "CONTAMINATED") {
 
 
-    const errorCode = "SAAS_CONTAMINATION_DETECTED";
+    const errorCode = "PROJECT_CONTEXT_FAILED";
     return {
       approved: false,
       blockedBy: "auditContamination",

@@ -545,7 +545,11 @@ export async function evaluateProjectQualityGate(
   if ((contamination as any).level === "CONTAMINATED" || (completenessReport as any).errorCode === "PROJECT_CONTEXT_FAILED") {
     blockedBy = "auditContamination";
     errorCode = "PROJECT_CONTEXT_FAILED";
+    if (!reasons.some(r => r.includes("PROJECT_CONTEXT_FAILED"))) {
+      reasons.unshift("PROJECT_CONTEXT_FAILED: Contaminação de contexto detectada entre SaaS e Application.");
+    }
   }
+
 
 
 

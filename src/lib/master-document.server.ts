@@ -172,7 +172,7 @@ function inferNiche(a: MasterAnswers): string | null {
   return s(a.systemType) ?? s(a.systemTypeCustom);
 }
 
-export async function buildMasterDocumentFromAnswers(a: MasterAnswers): Promise<MasterDocument> {
+export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument {
   const roles = arr(a.roles);
   const dashboards = arr(a.dashboards).map((d) => ({ name: d, kpis: arr(a.dashboardKpis?.[d]) }));
   const permissions: Record<string, string[]> = {};
@@ -232,6 +232,13 @@ export async function buildMasterDocumentFromAnswers(a: MasterAnswers): Promise<
       typography: s(a.typography),
       extras: arr(a.designExtras),
     },
+    branding: {
+      brandName: s(a.name),
+      styles: arr(a.designStyles),
+      palette: s(a.palette),
+      typography: s(a.typography),
+      extras: arr(a.designExtras),
+    },
     landing: {
       enabled: a.hasLanding === true,
       pages: a.hasLanding === true ? arr(a.landingPages) : [],
@@ -251,15 +258,7 @@ export async function buildMasterDocumentFromAnswers(a: MasterAnswers): Promise<
     rules: { automations: arr(a.automations), ai: arr(a.aiFeatures) },
     meta: { createdBy: "wizard", sourceVersion: 1, sourcePrompt: s(a.sourcePrompt) },
   };
-  // Parser Universal: converte 100% dos campos do Wizard em StructuredFields.
-  try {
-    const parser = await import("./master-document-parser.server");
-    const parsed = parser.parseWizardAnswers(a);
-    doc.structuredFields = parsed.fields;
-    doc.parserAudit = parsed.audit;
-  } catch {
-    // parser opcional; auditoria abaixo bloqueia se ausente
-  }
+
   return doc;
 }
 

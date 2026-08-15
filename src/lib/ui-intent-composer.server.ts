@@ -25,6 +25,7 @@ export type ProjectIntent = {
   description: string;
   business: string;
   niche: string;
+  subnicho?: string;
   modules: string[];
   automations: string[];
   ai: string[];
@@ -39,6 +40,17 @@ export type ProjectIntent = {
   entities: string[];
   kpis: string[];
   linkIntent: LinkIntent;
+  positioning?: string;
+  sophistication?: string;
+  mainOffer?: string;
+  differentiators?: string[];
+  valueProposition?: string;
+  customerPains?: string[];
+  customerDesires?: string[];
+  objections?: string[];
+  awarenessStage?: string;
+  personality?: string[];
+  tone?: string;
 };
 
 export type UiBlock = {
@@ -73,7 +85,7 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
       users?: { profiles?: Array<string | { name?: string; role?: string }> };
       dashboards?: Array<string | { name?: string; role?: string }>;
       landing?: { enabled?: boolean; elements?: string[] };
-      branding?: { styles?: string[]; palette?: string; typography?: string };
+      branding?: { styles?: string[]; palette?: string; typography?: string; personality?: string[]; tone?: string };
       meta?: { sourcePrompt?: string | null };
     };
     entities?: Array<{ name: string }>;
@@ -123,6 +135,17 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
       .map((w) => str(w.label))
       .filter(Boolean),
     linkIntent: detectLinkIntent(str(md.meta?.sourcePrompt), s?.projectIntent || (s as any).projectIntent || "website"),
+    positioning: str(id.positioning),
+    sophistication: str(id.sophistication),
+    mainOffer: str(id.mainOffer),
+    differentiators: (id.differentiators as string[]) || [],
+    valueProposition: str(id.valueProposition),
+    customerPains: (id.customerPains as string[]) || [],
+    customerDesires: (id.customerDesires as string[]) || [],
+    objections: (id.objections as string[]) || [],
+    awarenessStage: str(id.awarenessStage),
+    personality: (md.branding?.personality as string[]) || [],
+    tone: str(md.branding?.tone),
   };
 
   const substance = [intent.goal, intent.problem, intent.description].filter(Boolean).length
@@ -140,7 +163,13 @@ export function heroCopy(i: ProjectIntent): { headline: string; sub: string; evi
   let headline = "";
   
   // NEXORA PREMIUM: Evitar frases genéricas. Usar verbos de ação e benefício real.
-  if (i.goal) {
+  if (i.mainOffer) {
+    headline = capUp(stripDot(i.mainOffer));
+    ev.push({ field: "identity.mainOffer", value: i.mainOffer });
+  } else if (i.valueProposition) {
+    headline = capUp(stripDot(i.valueProposition));
+    ev.push({ field: "identity.valueProposition", value: i.valueProposition });
+  } else if (i.goal) {
     const g = stripDot(i.goal).toLowerCase();
     headline = g.includes("gerenci") || g.includes("gestã") 
       ? `Eleve sua ${i.niche || "operação"} ao próximo nível.`
@@ -203,7 +232,17 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
   const add = (b: UiBlock) => blocks.push(b);
   const cta = ctaCopy(i);
 
-  if (i.problem) {
+  if (i.customerPains?.length) {
+    add({
+      kind: "benefits",
+      title: i.audience
+        ? `O que muda na rotina de ${i.audience.toLowerCase()}`
+        : `O fim de ${i.customerPains[0].toLowerCase()}`,
+      why: "dores específicas do cliente declaradas no DNA precisam de alívio imediato",
+      evidence: [{ field: "identity.customerPains", value: i.customerPains[0] }],
+      items: i.customerPains.map((p) => capUp(p)),
+    });
+  } else if (i.problem) {
     add({
       kind: "benefits",
       title: i.audience
@@ -364,6 +403,14 @@ export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[]): UiBlock
   };
 
   // NEXORA PREMIUM: Narrativa adaptativa baseada em prioridades estratégicas
+  if (i.awarenessStage === "unaware" || i.awarenessStage === "problem") {
+    weight.benefits = 5; // Focar em benefícios/problema primeiro
+    weight.testimonials = 15;
+  } else if (i.awarenessStage === "most_aware") {
+    weight.pricing = 15; // Direto ao ponto
+    weight.cta = 20;
+  }
+
   if (has(/control|acompanh|evolu|indicador|m[ée]trica|desempenho|faturament|caixa/)) {
     weight.metrics = 15; // Mover métricas para o topo se for o foco principal
     weight.benefits = 25;

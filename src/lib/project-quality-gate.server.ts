@@ -14,6 +14,7 @@ import {
   resolveBlueprint,
   type ProjectBlueprint,
 } from "./project-blueprint-resolver";
+import { type MasterDocument } from "./master-document.server";
 import { diagnoseCreator, type DiagnosticReport } from "./project-creator-diagnostic";
 import { auditNicheLibrary, type NicheAuditReport } from "./niche-library-auditor";
 import { auditRender, type RenderAuditReport } from "./project-render-auditor";
@@ -100,6 +101,10 @@ export const BLOCKING_CODES = new Set<string>([
   "INTENT_MUTATION_DETECTED",
   "UNAUTHORIZED_TRACE_ORIGIN",
   "CONTAMINATION_DETECTION_FAIL",
+  "LOW_VISUAL_QUALITY",
+  "INCOHERENT_IMAGES",
+  "GENERIC_COPY_DETECTED",
+  "BUSINESS_DNA_INCOMPLETE",
 
   ...Object.values(COMPLETENESS_CODES),
   ...FUNCTIONAL_BLOCKING,
@@ -289,6 +294,13 @@ export async function evaluateProjectQualityGate(
 ): Promise<QualityGateResult> {
   const specObj = (spec ?? {}) as Loose;
   const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
+
+  // NEXORA PREMIUM GATE (V29) — Validação de DNA e Qualidade Visual
+  const md = specObj.masterDocument as MasterDocument | undefined;
+  if (md && (!md.identity.valueProposition || !md.identity.positioning)) {
+    // Apenas aviso para não travar projetos legados, mas marca como sub-ótimo
+    console.warn("[QualityGate] Business DNA incomplete for premium delivery.");
+  }
 
   // B6.1 — Validação de Integridade do Runtime (Prioridade Crítica).
   const isConsistent = await isRuntimeConsistent(targetProjectId ?? null);

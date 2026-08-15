@@ -67,6 +67,7 @@ export type MasterDocument = {
     slogan: string | null;
     type: string | null;
     niche: string | null;
+    subnicho?: string | null;
     goal: string | null;
     problem: string | null;
     audience: string | null;
@@ -75,9 +76,20 @@ export type MasterDocument = {
     countries: string[];
     business: string | null;
     aiPersona: boolean | null;
+    positioning?: "economy" | "standard" | "premium" | "luxury";
+    sophistication?: "low" | "medium" | "high";
+    mainOffer?: string | null;
+    differentiators?: string[];
+    valueProposition?: string | null;
+    customerPains?: string[];
+    customerDesires?: string[];
+    objections?: string[];
+    awarenessStage?: "unaware" | "problem" | "solution" | "product" | "most_aware";
   };
   branding: {
     brandName: string | null;
+    personality?: string[];
+    tone?: string | null;
     styles: string[];
     palette: string | null;
     typography: string | null;
@@ -87,6 +99,11 @@ export type MasterDocument = {
     enabled: boolean;
     pages: string[];
     elements: string[];
+    requirements?: {
+      accessibility?: string[];
+      responsiveness?: string[];
+      conversion?: string[];
+    };
   };
   dashboards: Array<{ name: string; kpis: string[] }>;
   users: {
@@ -118,6 +135,8 @@ export type MasterDocument = {
   rules: {
     automations: string[];
     ai: string[];
+    prohibitedElements?: string[];
+    mandatoryElements?: string[];
   };
   meta: {
     createdBy: "wizard";
@@ -224,9 +243,20 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
       countries: arr(a.countries),
       business: s(a.business),
       aiPersona: a.aiIdentity ?? null,
+      positioning: (a as any).positioning || null,
+      sophistication: (a as any).sophistication || null,
+      mainOffer: (a as any).mainOffer || null,
+      differentiators: arr((a as any).differentiators),
+      valueProposition: (a as any).valueProposition || null,
+      customerPains: arr((a as any).customerPains),
+      customerDesires: arr((a as any).customerDesires),
+      objections: arr((a as any).objections),
+      awarenessStage: (a as any).awarenessStage || null,
     },
     branding: {
       brandName: s(a.name),
+      personality: arr((a as any).personality),
+      tone: s((a as any).tone),
       styles: arr(a.designStyles),
       palette: s(a.palette),
       typography: s(a.typography),
@@ -236,6 +266,11 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
       enabled: a.hasLanding === true,
       pages: a.hasLanding === true ? arr(a.landingPages) : [],
       elements: a.hasLanding === true ? arr(a.landingExtras) : [],
+      requirements: {
+        accessibility: arr((a as any).accessibilityReqs),
+        responsiveness: arr((a as any).responsivenessReqs),
+        conversion: arr((a as any).conversionReqs),
+      },
     },
     dashboards,
     users: {

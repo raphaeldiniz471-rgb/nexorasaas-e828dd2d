@@ -28,29 +28,29 @@ export type Architecture = {
 
   // ── Linguagem de design ───────────────────────────────────────────────────
   designLanguage: "editorial" | "minimal" | "enterprise" | "workspace" | "clean"
-    | "luxury" | "clinical" | "commerce" | "industrial" | "expressive";
+    | "luxury" | "clinical" | "commerce" | "industrial" | "expressive" | "organic";
   /** Ritmo de espaçamento vertical entre seções. */
   rhythm: "airy" | "balanced" | "compact" | "dense";
   /** Escala tipográfica dominante. */
-  typeScale: "display" | "editorial" | "utility" | "condensed";
+  typeScale: "display" | "editorial" | "utility" | "condensed" | "cinematic";
   radius: "none" | "sm" | "md" | "lg" | "pill";
   /** Registro de animação. */
-  motion: "none" | "subtle" | "smooth" | "kinetic";
+  motion: "none" | "subtle" | "smooth" | "kinetic" | "cinematic";
   /** Grid dominante das seções de conteúdo. */
-  grid: "single" | "split" | "asymmetric" | "bento" | "cards-3" | "cards-4" | "masonry";
+  grid: "single" | "split" | "asymmetric" | "bento" | "cards-3" | "cards-4" | "masonry" | "parallax";
 
   // ── Componentes ───────────────────────────────────────────────────────────
-  hero: "editorial" | "split" | "centered" | "product-shot" | "stat-band" | "immersive";
+  hero: "editorial" | "split" | "centered" | "product-shot" | "stat-band" | "immersive" | "minimalist" | "floating";
   nav: "top-minimal" | "top-mega" | "sidebar" | "rail" | "floating-pill" | "split-header";
-  header: "transparent" | "solid" | "bordered" | "elevated";
+  header: "transparent" | "solid" | "bordered" | "elevated" | "glass";
   footer: "minimal" | "sitemap" | "editorial" | "cta-band";
-  card: "flat" | "outline" | "elevated" | "glass" | "brutal" | "borderless";
+  card: "flat" | "outline" | "elevated" | "glass" | "brutal" | "borderless" | "editorial";
   form: "stacked" | "floating-label" | "inline" | "wizard";
   table: "clean" | "zebra" | "bordered" | "data-dense" | "cardified";
   chart: "line-first" | "area-first" | "bar-first" | "donut-first" | "sparkline";
 
   // ── Estratégia ────────────────────────────────────────────────────────────
-  conversion: "trust" | "urgency" | "proof" | "product-led" | "consultative" | "premium";
+  conversion: "trust" | "urgency" | "proof" | "product-led" | "consultative" | "premium" | "natural";
   /** Ordem narrativa preferida da landing (subconjunto é aplicado por seed). */
   narrative: ArchNarrative;
   /** Seções que esta arquitetura nunca usa. */
@@ -218,7 +218,14 @@ export function decideArchitecture(input: {
     // Jitter determinístico por (arquitetura × projeto): impede que o mesmo
     // nicho sempre caia na mesma arquitetura.
     const jitter = (h32(`${seed}::${a.id}`) % 1000) / 1000;
-    return { a, score: affinity * 1.05 * a.weight + jitter * 1.25 };
+    
+    // NEXORA PREMIUM: Bônus de afinidade por posicionamento
+    let bonus = 0;
+    if (input.positioning?.toLowerCase().includes("premium") && a.conversion === "premium") bonus += 0.5;
+    if (input.positioning?.toLowerCase().includes("luxury") && a.designLanguage === "luxury") bonus += 0.8;
+    if (input.positioning?.toLowerCase().includes("economy") && (a.rhythm === "compact" || a.rhythm === "dense")) bonus += 0.3;
+
+    return { a, score: (affinity * 1.05 * a.weight) + (jitter * 1.25) + bonus };
   }).sort((x, y) => y.score - x.score);
 
   const top = scored[0];

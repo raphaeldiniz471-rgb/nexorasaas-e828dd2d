@@ -90,15 +90,15 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
   const audience = intent?.audience || s.intention?.audience || "equipes operacionais";
   const goal = intent?.goal || s.intention?.goal || "";
   const positioning = [goal && stripDot(goal), audience && `para ${audience}`].filter(Boolean).join(" ");
-  const personality = [
+  const personality = intent?.personality || [
     at(["confiável", "preciso", "editorial", "direto", "sofisticado", "natural"], `${seed}::p1`),
     at(["moderno", "sóbrio", "atemporal", "minimalista", "premium", "visionário"], `${seed}::p2`),
   ];
   writeCreative(bp, "creative_brain", "identity", {
     brand,
     personality,
-    positioning: positioning || brand,
-    emotionalTone: intent?.problem ? `resolução definitiva de ${stripDot(intent.problem).toLowerCase()}` : "excelência operacional",
+    positioning: intent?.valueProposition || positioning || brand,
+    emotionalTone: intent?.tone || (intent?.problem ? `resolução definitiva de ${stripDot(intent.problem).toLowerCase()}` : "excelência operacional"),
     language: "pt-BR",
   }, ["identidade premium derivada do Business DNA"]);
 
@@ -142,7 +142,7 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
     },
     spacing: {
       rhythm: arch.rhythm,
-      sectionGap: arch.rhythm === "airy" ? "clamp(6rem,10vw,9rem)" : arch.rhythm === "dense" ? "clamp(2.5rem,5vw,4rem)" : "clamp(4rem,7vw,6rem)",
+      sectionGap: arch.rhythm === "airy" ? "clamp(8rem,12vw,12rem)" : arch.rhythm === "dense" ? "clamp(2rem,4vw,3.5rem)" : "clamp(5rem,8vw,7.5rem)",
       density: arch.dashboard.density,
     },
     radius: arch.radius,

@@ -29,14 +29,14 @@ export class BusinessContentArchitectureGenerator {
       acquisitionModel: intent.category === "saas" ? "self-serve" : "consultative",
       buyingIntent: intent.goal.toLowerCase().includes("venda") ? "high" : "medium",
       purchaseComplexity: intent.modules.length > 5 ? "high" : "medium",
-      trustRequirement: intent.category.includes("juridico") ? "critical" : "high",
+      trustRequirement: intent.category.includes("juridico") ? "extreme" : "high",
       decisionFactors: intent.kpis || [],
       objections: [],
       proofRequirements: ["testimonials", "metrics"],
       conversionGoal: intent.goal,
       salesCycle: "medium",
       priceSensitivity: "normal",
-      visualImportance: intent.niche.includes("restaurante") ? "critical" : "high",
+      visualImportance: intent.niche.includes("restaurante") ? "immersive" : "high",
       productComplexity: intent.modules.length > 3 ? "medium" : "low",
       competitiveDifferentiator: intent.automations.join(", ")
     };

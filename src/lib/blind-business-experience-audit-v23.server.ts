@@ -59,11 +59,12 @@ export class BlindBusinessExperienceAuditV23 {
   }
 }
 
+// Fixed Server Function validator pattern
 export const runV23BlindAudit = createServerFn({ method: "POST" })
-  .input(z.object({
-    dna: z.any(), // Simplified for brevity in this gate
+  .validator((data: { dna: any, html: string }) => z.object({
+    dna: z.any(),
     html: z.string()
-  }))
+  }).parse(data))
   .handler(async ({ data }) => {
     return await BlindBusinessExperienceAuditV23.execute(data.dna as BusinessDNA, data.html);
   });

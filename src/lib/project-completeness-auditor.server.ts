@@ -13,6 +13,11 @@ type Loose = Record<string, any>;
 const asArr = (v: unknown): Loose[] => (Array.isArray(v) ? (v as Loose[]) : []);
 const s = (v: unknown) => (v == null ? "" : String(v));
 const lc = (v: unknown) => s(v).toLowerCase().trim();
+const asArrRecursive = (v: unknown): Loose[] => {
+  if (!v) return [];
+  if (Array.isArray(v)) return v.flatMap(x => [x as Loose, ...asArrRecursive((x as Loose).children)]);
+  return [];
+};
 
 const KNOWN_SECTION_KINDS = new Set<string>([
   "kpi-grid","kpis","kpi","stats","metrics",

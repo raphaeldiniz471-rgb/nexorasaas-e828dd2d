@@ -378,9 +378,10 @@ export function BuilderPage() {
 
   return (
     <div className="flex h-screen bg-[#050514] overflow-hidden">
-      <div className="hidden lg:block w-64 border-r border-white/10">
+      <div className="hidden lg:block border-r border-white/10">
         {BuilderSidebar}
       </div>
+
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-16 border-b border-white/10 flex items-center justify-between px-4">
           <div className="flex items-center gap-4">

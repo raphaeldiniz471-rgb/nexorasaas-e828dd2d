@@ -1700,7 +1700,7 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   // Materializa seções de cada página se estiverem vazias
   for (const page of safe) {
     if ((page.sections ?? []).length > 0) continue;
-    const blocks = await deriveBlocksForPage(page, spec, variantNonce);
+    const blocks = deriveBlocksForPage(page, spec);
     injectCreativeOrchestration(spec, blocks);
     page.sections = blocks as any;
   }

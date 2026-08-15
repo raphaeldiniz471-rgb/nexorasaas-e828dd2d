@@ -35,7 +35,12 @@ export type ArtDirectionStrategy = {
     maxAssetsPerPage: number;
     preferredAssetFrequency: number; // 0-1
   };
+  fallback: {
+    type: "typography" | "abstract" | "geometric" | "ui-mockup" | "none";
+    intensity: number;
+  };
 };
+
 
 export type AssetConfig = {
   role: AssetRole;
@@ -86,8 +91,13 @@ export function decideArtDirection(
     density: {
       maxAssetsPerPage: 8,
       preferredAssetFrequency: soph > 1.1 ? 0.4 : 0.7
+    },
+    fallback: {
+      type: "abstract",
+      intensity: 0.5
     }
   };
+
 
   // Adaptação por Nicho (Padrão V32)
   if (niche.includes("restaurante") || niche.includes("gastronomia")) {

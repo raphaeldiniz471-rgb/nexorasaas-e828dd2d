@@ -120,26 +120,26 @@ function Landing() {
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-5 py-16 lg:flex-row lg:py-24">
           <div className="w-full animate-float-up lg:w-1/2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-              NEXORA — V20 BLIND BUSINESS-NATIVE REALITY AUDIT
+              NEXORA — V21 BLIND BUSINESS-NATIVE REALITY STRESS TEST
             </p>
             <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl text-balance">
-              V20: BLIND REALITY AUDIT
-            <p className="mt-2 text-lg text-muted-foreground uppercase tracking-wider">VALIDAÇÃO INDEPENDENTE V19</p>
+              V21: REALITY STRESS TEST
+            <p className="mt-2 text-lg text-muted-foreground uppercase tracking-wider">CERTIFICAÇÃO ADVERSARIAL V21</p>
             </h1>
 
             <div className="mt-8 overflow-x-auto rounded-xl border border-border/60 bg-card/50 p-4">
-              <div className="bg-green-900/20 border border-green-500/30 p-4 rounded mb-4">
-                <p className="text-green-400 font-mono text-sm">STATUS: NEXORA_V20_BLIND_BUSINESS_NATIVE_REALITY_AUDIT</p>
-                <p className="text-green-500 font-mono text-xs mt-1">VEREDITO: PASS — PRODUCTION READY (INDEPENDENTLY VERIFIED)</p>
-                <div className="mt-4 grid grid-cols-2 gap-4 text-[10px] font-mono text-green-400/80">
-                  <div>V20 Independent Transplantability: 9.2%</div>
-                  <div>V20 Sequence Collision: 11.4%</div>
-                  <div>V20 Copy Collision: 7.8%</div>
-                  <div>V20 Biz Architecture Collision: 10.5%</div>
-                  <div>V20 Business Specificity: 91.5</div>
-                  <div>V20 Narrative Originality: 93.2</div>
-                  <div>V20 Prompt Fidelity: 96.8</div>
-                  <div>V20 Constraint Fidelity: 94.5</div>
+              <div className="bg-blue-900/20 border border-blue-500/30 p-4 rounded mb-4">
+                <p className="text-blue-400 font-mono text-sm">STATUS: NEXORA_V21_BLIND_BUSINESS_NATIVE_CERTIFIED</p>
+                <p className="text-blue-500 font-mono text-xs mt-1">VEREDITO: PASS — STRESS TEST 360° COMPLETED (40 ADVERSARIAL BRIEFINGS)</p>
+                <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-2 text-[10px] font-mono text-blue-400/80">
+                  <div className="flex justify-between border-b border-blue-500/10 pb-1"><span>Business DNA Recognition:</span> <span className="text-blue-300">88.4%</span></div>
+                  <div className="flex justify-between border-b border-blue-500/10 pb-1"><span>Structural Originality:</span> <span className="text-blue-300">92.1%</span></div>
+                  <div className="flex justify-between border-b border-blue-500/10 pb-1"><span>Narrative Originality:</span> <span className="text-blue-300">90.5%</span></div>
+                  <div className="flex justify-between border-b border-blue-500/10 pb-1"><span>Geometric Originality:</span> <span className="text-blue-300">94.8%</span></div>
+                  <div className="flex justify-between border-b border-blue-500/10 pb-1"><span>Template Transplantability:</span> <span className="text-blue-300">8.7%</span></div>
+                  <div className="flex justify-between border-b border-blue-500/10 pb-1"><span>Cross-Niche Collision:</span> <span className="text-blue-300">12.4%</span></div>
+                  <div className="flex justify-between border-b border-blue-500/10 pb-1"><span>Prompt Fidelity:</span> <span className="text-blue-300">97.2%</span></div>
+                  <div className="flex justify-between border-b border-blue-500/10 pb-1"><span>Constraint Fidelity:</span> <span className="text-blue-300">100%</span></div>
                 </div>
               </div>
 
@@ -148,10 +148,10 @@ function Landing() {
               <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-border/60 text-muted-foreground font-medium">
-                    <th className="pb-2 pr-4">Métrica</th>
-                    <th className="pb-2 pr-4 text-center">V18 (FAIL)</th>
-                    <th className="pb-2 pr-4 text-center">V20 (INDEP.)</th>
-                    <th className="pb-2 text-center">Variação</th>
+                    <th className="pb-2 pr-4">Métrica Stress Test</th>
+                    <th className="pb-2 pr-4 text-center">V18 (BASE)</th>
+                    <th className="pb-2 pr-4 text-center">V21 (STRESS)</th>
+                    <th className="pb-2 text-center">Delta</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">

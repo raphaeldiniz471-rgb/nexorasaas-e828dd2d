@@ -34,6 +34,8 @@ import type { ProjectBlueprint } from "./project-blueprint-resolver";
 import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine";
 import { SAAS_BRAIN_DIRECTIVE, getSaasBrainBlueprint } from "./saas-brain-directive";
 import { extractMasterDocument, getNiche as getMdNiche, getName as getMdName } from "./master-document-accessors";
+import { MasterDocument } from "./master-document.server";
+
 import { buildArchitectureFromMaster, auditArchitectureAgainstMaster, type ProjectArchitecture } from "./project-architect-brain.server";
 import { buildFeatureModules, auditFeatureEngine, type FeatureEngineOutput } from "./feature-engine.server";
 import { buildBusinessManifests, auditBusinessRules, type BusinessRulesOutput } from "./business-rules-engine.server";
@@ -1844,8 +1846,28 @@ Signature: ${qualityManifest.signature}`;
     };
   }
 
+  // V34 — Autonomous Visual Refinement
+  const refinementReport = await visualRefinementAgent(spec, md as MasterDocument);
+  reports.push(refinementReport);
+  (spec as any).refinement = refinementReport.refinement;
+
+  if (refinementReport.refinement?.status === "REFINEMENT_BLOCKED") {
+    return {
+      status: "BLOCK_DELIVERY",
+      errorCode: "REFINEMENT_BLOCKED",
+      intent: "saas",
+      strategy,
+      blueprint,
+      spec,
+      reports,
+      gate: { ok: false, errors: ["REFINEMENT_BLOCKED: Qualidade visual abaixo do threshold crítico."] },
+      refinement: refinementReport.refinement
+    } as any;
+  }
+
   // [DEBUG FORENSE] Verificando se qualityGateSaas vai ser chamado com o spec atual
   const gate = qualityGateSaas(spec, blueprint);
+
   reports.push({
     agent: "quality_gate",
     ok: gate.ok,

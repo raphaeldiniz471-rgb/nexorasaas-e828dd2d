@@ -459,7 +459,7 @@ export async function evaluateProjectQualityGate(
   // B6.7 — NEXORA V27 HUMAN PERCEPTION & CREATIVE QUALITY GATE
   if (renderedHtml) {
     const { HumanPerceptionQualityEngineV27 } = await import("./human-perception-quality-engine-v27.server");
-    const { PremiumPerceptionEngineV27 } = await import("./premium-perception-engine-v27.server");
+    const { PremiumPerceptionEngineV27 } = await import("./premium-perception-anti-ai-v27.server");
     const { BusinessClarityAuditV27 } = await import("./business-clarity-audit-v27.server");
     const { AntiAiAestheticDetectorV27 } = await import("./anti-ai-aesthetic-detector-v27.server");
     const { DesignPerceptionGapV27 } = await import("./design-perception-gap-v27.server");

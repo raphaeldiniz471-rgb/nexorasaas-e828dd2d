@@ -11,7 +11,7 @@ async function testV35() {
   
   try {
     const state = await orchestrator.initialize("test-project-123", mockMD);
-    console.log("1. Initialization:", state.maturity === "EXCEPTIONAL" ? "PASS" : "FAIL", `(Maturity: ${state.maturity})`);
+    console.log("1. Initialization:", (state.maturity as string) === "EXCEPTIONAL" ? "PASS" : "FAIL", `(Maturity: ${state.maturity})`);
     
     const mockSpec: any = {
       creativeState: state,

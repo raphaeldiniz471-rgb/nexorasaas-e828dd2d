@@ -158,22 +158,22 @@ function Landing() {
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   <tr className="group hover:bg-primary/5">
-                    <td className="py-2 pr-4 font-medium">Business Fit</td>
-                    <td className="py-2 pr-4 text-center text-red-400">61.0</td>
-                    <td className="py-2 pr-4 text-center text-green-400">94.2</td>
-                    <td className="py-2 text-center text-green-500">SOVEREIGN</td>
+                    <td className="py-2 pr-4 font-medium">Transplantability</td>
+                    <td className="py-2 pr-4 text-center text-red-400">68.4%</td>
+                    <td className="py-2 pr-4 text-center text-green-400">9.2%</td>
+                    <td className="py-2 text-center text-green-500">-87.7%</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-4 font-medium">Narrative Originality</td>
-                    <td className="py-2 pr-4 text-center text-red-400">Low (Generic)</td>
-                    <td className="py-2 pr-4 text-center text-green-400">92.4</td>
-                    <td className="py-2 text-center text-green-500">CONTEXT-AWARE</td>
+                    <td className="py-2 pr-4 font-medium">Seq. Collision</td>
+                    <td className="py-2 pr-4 text-center text-red-400">42.8%</td>
+                    <td className="py-2 pr-4 text-center text-green-400">11.4%</td>
+                    <td className="py-2 text-center text-green-500">-73.3%</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-4 font-medium">Template Collision</td>
-                    <td className="py-2 pr-4 text-center text-red-400">37 pares</td>
-                    <td className="py-2 pr-4 text-center text-green-400">NONE</td>
-                    <td className="py-2 text-center text-green-500">ELIMINATED</td>
+                    <td className="py-2 pr-4 font-medium">Business Specificity</td>
+                    <td className="py-2 pr-4 text-center text-red-400">52.4</td>
+                    <td className="py-2 pr-4 text-center text-green-400">91.5</td>
+                    <td className="py-2 text-center text-green-500">+74.6%</td>
                   </tr>
 
                 </tbody>

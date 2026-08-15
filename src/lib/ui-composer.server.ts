@@ -35,6 +35,8 @@ import { applyCreativeDesign } from "./creative-design-bridge";
 import type { CreativeDirectionDocument } from "./creative-director.server";
 import { composePageStructure } from "./page-composition-engine.server";
 import { decideMotionStrategy, applyMotionToBlock, type MotionStrategy } from "./motion-strategy-engine.server";
+import { decideArtDirection, applyArtDirectionToBlock } from "./art-direction-engine.server";
+
 
 
 /**
@@ -785,10 +787,13 @@ function landingFromIntent(
         // Injeção de Direção de Imagem se disponível
         ...(direction?.image_direction ? { imageDirection: direction.image_direction } : {}),
         // NEXORA V31: PREMIUM MOTION & INTERACTION
-        ...(direction ? { motion: applyMotionToBlock(b, decideMotionStrategy(intent, direction, arch, composition!), sectionComp!, index) } : {})
+        ...(direction ? { motion: applyMotionToBlock(b, decideMotionStrategy(intent, direction, arch, composition!), sectionComp!, index) } : {}),
+        // NEXORA V32: VISUAL ASSET & ART DIRECTION
+        ...(direction ? { assetConfig: applyArtDirectionToBlock(b, decideArtDirection(intent, direction, arch, composition!, decideMotionStrategy(intent, direction, arch, composition!)), sectionComp!, index) } : {})
       }
     };
   };
+
 
 
   // EXECUTOR PURO — com Creative Blueprint ativo, os blocos, a ordem das

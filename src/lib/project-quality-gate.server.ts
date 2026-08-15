@@ -14,6 +14,7 @@ import {
   resolveBlueprint,
   type ProjectBlueprint,
 } from "./project-blueprint-resolver";
+import { type MasterDocument } from "./master-document.server";
 import { diagnoseCreator, type DiagnosticReport } from "./project-creator-diagnostic";
 import { auditNicheLibrary, type NicheAuditReport } from "./niche-library-auditor";
 import { auditRender, type RenderAuditReport } from "./project-render-auditor";

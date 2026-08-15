@@ -505,13 +505,8 @@ export function BuilderPage() {
               </Button>
             </div>
             
-            <div className="flex items-center gap-3 py-2 px-6 rounded-full bg-white/[0.02] border border-white/5 backdrop-blur-sm">
-              <div className="h-5 w-5 rounded-full bg-violet-500/20 border border-violet-500/30 grid place-items-center">
-                <div className="h-2 w-2 rounded-full bg-violet-400 animate-pulse" />
-              </div>
-              <p className="text-[12px] font-bold text-white/30 uppercase tracking-[0.2em]">
-                O arquiteto Nexora mantém o contexto e evolui o que já funciona.
-              </p>
+            <div className="mt-2 text-[10px] text-center text-white/20 font-medium">
+              Nexora AI Builder pode cometer erros. Verifique informações importantes.
             </div>
           </div>
         </div>

@@ -126,43 +126,7 @@ function Landing() {
         </div>
       </section>
 
-      {/* Como funciona */}
-      <section className="max-w-6xl mx-auto px-4 py-16">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tight">Como funciona</h2>
-          <p className="text-muted-foreground mt-2">Da ideia ao produto em minutos, não meses.</p>
-        </div>
-        <div className="grid gap-5 md:grid-cols-3">
-          {[
-            { n: "01", t: "Descreva sua ideia", d: "Um briefing simples: nicho, objetivo, público. A Nexora entende o resto." },
-            { n: "02", t: "A Nexora ativa especialistas", d: "Project Creator, Site Builder, Creative e Marketing Brains trabalham em paralelo." },
-            { n: "03", t: "Seu projeto nasce", d: "Site publicado, criativos prontos e painel de gestão — tudo entregue e editável." },
-          ].map((s) => (
-            <div key={s.n} className="card-premium rounded-2xl p-6">
-              <div className="text-sm font-mono text-primary">{s.n}</div>
-              <h3 className="mt-2 font-semibold text-lg">{s.t}</h3>
-              <p className="text-sm text-muted-foreground mt-2">{s.d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
 
-      {/* Social proof */}
-      <section className="max-w-6xl mx-auto px-4 py-16">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-center">
-          {[
-            { k: "10.0", l: "Arquitetura cognitiva" },
-            { k: "160+", l: "Módulos integrados" },
-            { k: "<60s", l: "Do briefing ao primeiro resultado" },
-            { k: "24/7", l: "Cérebros aprendendo" },
-          ].map((s) => (
-            <div key={s.l} className="card-premium rounded-2xl p-6">
-              <div className="text-3xl md:text-4xl font-bold text-gradient">{s.k}</div>
-              <div className="text-xs text-muted-foreground mt-2 uppercase tracking-wider">{s.l}</div>
-            </div>
-          ))}
-        </div>
-      </section>
 
       {/* FAQ */}
       <section className="max-w-3xl mx-auto px-4 py-16">

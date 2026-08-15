@@ -85,7 +85,7 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
       users?: { profiles?: Array<string | { name?: string; role?: string }> };
       dashboards?: Array<string | { name?: string; role?: string }>;
       landing?: { enabled?: boolean; elements?: string[] };
-      branding?: { styles?: string[]; palette?: string; typography?: string };
+      branding?: { styles?: string[]; palette?: string; typography?: string; personality?: string[]; tone?: string };
       meta?: { sourcePrompt?: string | null };
     };
     entities?: Array<{ name: string }>;

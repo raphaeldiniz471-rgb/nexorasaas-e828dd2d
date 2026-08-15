@@ -37,6 +37,13 @@ import { composePageStructure, type PageComposition } from "./page-composition-e
 import { decideMotionStrategy, applyMotionToBlock, type MotionStrategy } from "./motion-strategy-engine.server";
 import { decideArtDirection, applyArtDirectionToBlock } from "./art-direction-engine.server";
 import { decideResponsiveStrategy, applyResponsiveToBlock } from "./responsive-intelligence-engine.server";
+import { extractMasterDocument } from "./master-document-accessors";
+
+async function deriveBlocksForPage(page: BlueprintPage, spec: SystemSpec, variant: string): Promise<UiBlock[]> {
+  // Mock ou implementação real que delega para o sistema de intenção
+  return landingPlan(buildProjectIntent(spec)) as unknown as UiBlock[];
+}
+
 
 /**
  * NEXORA V35 — Injeção de Soberania do Orchestrator no Composer.
@@ -1691,8 +1698,8 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
 
   // Materializa seções de cada página se estiverem vazias
   for (const page of safe) {
-    if (page.sections.length > 0) continue;
-    const blocks = await deriveBlocksForPage(page, spec, variant);
+    if ((page.sections ?? []).length > 0) continue;
+    const blocks = await deriveBlocksForPage(page, spec, variantNonce);
     injectCreativeOrchestration(spec, blocks);
     page.sections = blocks as any;
   }

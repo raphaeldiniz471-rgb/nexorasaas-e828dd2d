@@ -1876,6 +1876,39 @@ Signature: ${qualityManifest.signature}`;
   reports.push(refinementReport);
   (spec as any).refinement = refinementReport.refinement;
 
+  // V37 — Design-to-Code Fidelity Engine (FASE 37: Fidelity Audit)
+  try {
+    const { DesignToCodeFidelityEngine } = await import("./design-to-code-fidelity-engine.server");
+    const fidelityEngine = new DesignToCodeFidelityEngine();
+    const fidelityState = await fidelityEngine.process(projectId || (specIn.projectId as string), md as MasterDocument, spec, creativeOrchestrator!);
+    spec = fidelityEngine.adaptSpec(spec, fidelityState);
+    
+    reports.push({
+      agent: "fidelity_audit",
+      ok: fidelityState.status === "FIDELITY_APPROVED",
+      notes: [
+        `score=${fidelityState.score.total}/100 findings=${fidelityState.findings.length}`,
+        `tokens=${fidelityState.score.categories.tokens} components=${fidelityState.score.categories.components} dom=${fidelityState.score.categories.dom}`,
+        ...fidelityState.findings.slice(0, 5).map(f => `${f.severity}: ${f.reason}`)
+      ],
+      meta: { fidelity: fidelityState }
+    });
+
+    if (fidelityState.status === "FIDELITY_BLOCKED") {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: fidelityState.findings[0]?.code || "FIDELITY_BLOCKED",
+        intent: "saas",
+        strategy, blueprint, spec, reports,
+        gate: { ok: false, errors: fidelityState.findings.map(f => f.reason) },
+        fidelity: fidelityState
+      } as any;
+    }
+  } catch (e) {
+    console.warn("[V37] Fidelity Engine falhou:", (e as Error).message);
+    reports.push({ agent: "fidelity_audit", ok: false, notes: [`Erro no motor de fidelidade: ${(e as Error).message}`] });
+  }
+
   if (refinementReport.refinement?.status === "REFINEMENT_BLOCKED") {
     return {
       status: "BLOCK_DELIVERY",

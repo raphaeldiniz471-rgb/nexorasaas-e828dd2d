@@ -152,7 +152,7 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
     responsiveness: { 
       breakpoints: ["sm", "md", "lg", "xl"], 
       strategy: "mobile-first",
-      recomposition: true, // NEXORA V30 Responsive Composition
+      recomposition: true,
     },
   }, [`arquitetura=${arch.id} (${decision.reason})`]);
 

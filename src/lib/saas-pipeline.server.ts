@@ -169,12 +169,24 @@ function strategyAgent(
     || contextSummary.slice(0, 140);
   const goalText = md?.identity?.goal || `Entregar SaaS para o nicho ${nicheName} conforme o pedido do usuário.`;
   const isApplication = (md as any)?.projectIntent === "application" || (md as any)?.intent === "application";
+  
+  // NEXORA V37 — Multi-page Strategy Logic
+  const projectType = (md as any)?.identity?.projectType || "saas";
+  const siteArchitecture = (md as any)?.identity?.siteArchitecture || "single_page";
+  
+  let initialScope: string[] = ["auth", "produto interno mínimo viável"];
+  if (projectType === "website" && siteArchitecture === "multi_page") {
+    initialScope = ["landing pública", "auth", "multi-page website core"];
+  } else if (md?.meta?.sourcePrompt?.toLowerCase().includes("site") || md?.meta?.sourcePrompt?.toLowerCase().includes("landing")) {
+    initialScope = ["landing pública", "auth", "produto interno mínimo viável"];
+  }
+
   return {
     objective: goalText,
     users: md?.users?.profiles?.length ? md.users.profiles.slice() : ["administrador", "operador", "cliente final"],
     problem: `Automatizar operação do nicho ${nicheName}: ${problemText}`,
     coreFeatures: md?.features?.modules?.length ? md.features.modules.slice(0, 6) : ["autenticação", "dashboard", "cadastros do domínio", "relatórios"],
-    initialScope: isApplication ? ["auth", "produto interno mínimo viável"] : (md?.meta?.sourcePrompt?.toLowerCase().includes("site") || md?.meta?.sourcePrompt?.toLowerCase().includes("landing") ? ["landing pública", "auth", "produto interno mínimo viável"] : ["auth", "produto interno mínimo viável"]),
+    initialScope,
   };
 }
 

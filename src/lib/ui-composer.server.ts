@@ -37,6 +37,13 @@ import { composePageStructure, type PageComposition } from "./page-composition-e
 import { decideMotionStrategy, applyMotionToBlock, type MotionStrategy } from "./motion-strategy-engine.server";
 import { decideArtDirection, applyArtDirectionToBlock } from "./art-direction-engine.server";
 import { decideResponsiveStrategy, applyResponsiveToBlock } from "./responsive-intelligence-engine.server";
+import { extractMasterDocument } from "./master-document-accessors";
+
+function deriveBlocksForPage(page: BlueprintPage, spec: SystemSpec): UiBlock[] {
+  const intent = buildProjectIntent(spec);
+  if (!intent) return [];
+  return landingPlan(intent) as unknown as UiBlock[];
+}
 
 /**
  * NEXORA V35 — Injeção de Soberania do Orchestrator no Composer.
@@ -48,8 +55,12 @@ function injectCreativeOrchestration(spec: any, blocks: UiBlock[]): void {
   // Propaga decisões do V35 para os blocos da UI antes do render
   blocks.forEach(block => {
     if (!block.meta) block.meta = {};
-    block.meta.creativeIntent = creativeState.brief.intentMap[block.kind] || creativeState.brief.intentMap.composition;
-    block.meta.density = creativeState.brief.visualStrategy?.density;
+    block.meta.creativeIntent = creativeState.brief?.intentMap?.[block.kind] || creativeState.brief?.intentMap?.composition;
+    block.meta.density = creativeState.brief?.visualStrategy?.density;
+    
+    // NEXORA V37 — Multi-page propagation
+    block.meta.projectType = creativeState.brief?.projectType;
+    block.meta.siteArchitecture = creativeState.brief?.siteArchitecture;
   });
 }
 
@@ -67,6 +78,7 @@ export class UiComposerCreativeDecisionError extends Error {
     this.name = "UiComposerCreativeDecisionError";
   }
 }
+
 
 /**
  * ÚNICA porta de arquitetura visual do Composer. Com Creative Blueprint ativo
@@ -1659,9 +1671,41 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     };
   }
 
+  // NEXORA V37 — Multi-page Materialization Loop
+  const md = extractMasterDocument(spec);
+  const projectType = (md?.identity as any)?.projectType;
+  const siteMap = (md?.identity as any)?.siteMap;
+
+  if (projectType === "website" && siteMap?.pages?.length) {
+    for (const p of siteMap.pages) {
+      if (bySlug.has(norm(p.slug))) continue;
+      const synth: BlueprintPage = {
+        slug: norm(p.slug),
+        title: p.title,
+        type: p.slug === "home" ? "landing" : "detail",
+        module: entities[0],
+        sections: [],
+        meta: {
+          origin: "master_document",
+          why: `página "${p.title}" declarada no siteMap do Documento Mestre`,
+          evidence: [`master_document.identity.siteMap.pages:${p.slug}`],
+          trace: { origin: "master_document", purpose: p.purpose },
+        }
+      };
+      safe.push(synth);
+      bySlug.set(norm(p.slug), synth);
+    }
+  }
+
+  // Materializa seções de cada página se estiverem vazias
+  for (const page of safe) {
+    if ((page.sections ?? []).length > 0) continue;
+    const blocks = deriveBlocksForPage(page, spec);
+    injectCreativeOrchestration(spec, blocks);
+    page.sections = blocks as any;
+  }
+
   // ORDEM DE GERAÇÃO OFICIAL — Landing (público) → Auth → Product (interno).
-  // Vender primeiro, operar depois. Ordena as páginas materializadas por
-  // camada preservando a ordem relativa original dentro de cada camada.
   const layerOf = (p: BlueprintPage): number => {
     const t = (p.type || "").toLowerCase();
     const s = norm(p.slug);
@@ -1699,10 +1743,6 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     (newBlueprint as any).responsiveStrategy = rStrat;
   }
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;
-
-
-  // Espelho read-only: consumidores legados que leem spec.pages recebem a
-  // mesma lista materializada. blueprint.pages continua sendo a fonte da verdade.
   (spec as unknown as { pages: BlueprintPage[] }).pages = newBlueprint.pages;
   return spec;
 }

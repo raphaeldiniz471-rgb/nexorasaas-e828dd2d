@@ -25,6 +25,18 @@ export type SectionComposition = {
   };
 };
 
+export type SiteCompositionContext = {
+  projectType: string;
+  siteArchitecture: string;
+  siteMap: any;
+  currentPage: string;
+  pagePurpose: string;
+  globalNavigation: boolean;
+  globalFooter: boolean;
+  businessDNA: any;
+  creativeBrief: any;
+};
+
 export type PageComposition = {
   sections: Record<string, SectionComposition>;
   global: {
@@ -32,6 +44,7 @@ export type PageComposition = {
     rhythm: "narrative" | "staccato" | "fluid";
     whitespace: number; // 0-1 multiplier
   };
+  siteContext?: SiteCompositionContext;
 };
 
 /**

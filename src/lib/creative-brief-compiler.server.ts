@@ -9,6 +9,9 @@ export interface CreativeBrief {
   visualDirection: string;
   constraints: string[];
   intentMap: Record<string, string>;
+  projectType?: string;
+  siteArchitecture?: string;
+  siteMap?: any;
   visualStrategy?: {
     composition?: "grid" | "flex" | "bento" | "asymmetric" | "editorial";
     density?: "compact" | "spacious" | "balanced";
@@ -61,6 +64,9 @@ export async function compileCreativeBrief(md: MasterDocument): Promise<Creative
     visualDirection: styles.join(", ") || "Modern",
     constraints: md.rules?.prohibitedElements || [],
     intentMap,
+    projectType: (md.identity as any).projectType,
+    siteArchitecture: (md.identity as any).siteArchitecture,
+    siteMap: (md.identity as any).siteMap,
     visualStrategy: {
       composition,
       density,

@@ -257,7 +257,6 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
         }));
       }
     }
-    }
   }
 
   const critical = findings.filter((f) => BLOCKING.has(f.code) && f.severity === "critical");

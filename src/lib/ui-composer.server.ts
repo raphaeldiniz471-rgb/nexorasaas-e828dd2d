@@ -25,7 +25,7 @@ const lc = (s: any) => String(s || "").toLowerCase();
 import { auditHeroQuality } from "./ui/hero-quality-auditor.server";
 import { runComponentIntelligence, type ComponentStrategy } from "./ui/component-intelligence.server";
 import { auditComponentQuality } from "./ui/component-quality-auditor.server";
-import { runMotionIntelligence, type MotionStrategy } from "./ui/motion-intelligence.server";
+import { runMotionIntelligence, type MotionStrategy as LegacyMotionStrategy } from "./ui/motion-intelligence.server";
 import { auditMotionQuality } from "./ui/motion-quality-auditor.server";
 import {
   getActiveCreativeBlueprint, setActiveCreativeBlueprint, getCreativeBlueprintFromSpec,
@@ -34,6 +34,8 @@ import {
 import { applyCreativeDesign } from "./creative-design-bridge";
 import type { CreativeDirectionDocument } from "./creative-director.server";
 import { composePageStructure } from "./page-composition-engine.server";
+import { decideMotionStrategy, applyMotionToBlock, type MotionStrategy } from "./motion-strategy-engine.server";
+
 
 /**
  * Erro lançado quando o UI Composer tenta tomar uma decisão criativa
@@ -781,10 +783,13 @@ function landingFromIntent(
         ...(sectionComp ? { composition: sectionComp } : {}),
         ...(composition?.global ? { globalComposition: composition.global } : {}),
         // Injeção de Direção de Imagem se disponível
-        ...(direction?.image_direction ? { imageDirection: direction.image_direction } : {})
+        ...(direction?.image_direction ? { imageDirection: direction.image_direction } : {}),
+        // NEXORA V31: PREMIUM MOTION & INTERACTION
+        ...(direction ? { motion: applyMotionToBlock(b, decideMotionStrategy(intent, direction, arch, composition!), sectionComp!, index) } : {})
       }
     };
   };
+
 
   // EXECUTOR PURO — com Creative Blueprint ativo, os blocos, a ordem das
   // seções e a copy do hero vêm CONGELADOS do Creative Brain.
@@ -844,8 +849,10 @@ function landingFromIntent(
         augmented_prompt: augmentedImagePrompt
       },
       motion: direction.animation_direction,
-      layout_strategy: direction.layout_strategy
+      layout_strategy: direction.layout_strategy,
+      motionStrategy: decideMotionStrategy(intent, direction, arch, composition!)
     };
+
 
     // Auditoria de Qualidade Hero
     const heroScore = auditHeroQuality(heroStrategy, direction, { 
@@ -1615,7 +1622,15 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   }
 
   const newBlueprint: Blueprint = { ...blueprint, pages: ordered };
+  const creativeDir = (activeCreative as any)?.creativeDirection;
+  if (creativeDir && projectIntent) {
+    const lArch = resolveArch("motion", () => ({ arch: decideArchitecture({ niche: cat, seed: variantNonce }).arch, seed: variantNonce }));
+    const lComp = composePageStructure(projectIntent, creativeDir, lArch.arch, landingPlan(projectIntent));
+    (newBlueprint as any).motionStrategy = decideMotionStrategy(projectIntent, creativeDir, lArch.arch, lComp);
+  }
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;
+
+
   // Espelho read-only: consumidores legados que leem spec.pages recebem a
   // mesma lista materializada. blueprint.pages continua sendo a fonte da verdade.
   (spec as unknown as { pages: BlueprintPage[] }).pages = newBlueprint.pages;

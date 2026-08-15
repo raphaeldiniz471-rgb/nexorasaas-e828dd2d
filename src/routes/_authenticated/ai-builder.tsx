@@ -542,41 +542,37 @@ export function BuilderPage() {
         </div>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-20 border-b border-white/10 flex items-center justify-between px-6 bg-[#050514]/80 backdrop-blur-xl z-30">
-          <div className="flex items-center gap-6">
+        <header className="h-16 border-b border-white/5 flex items-center justify-between px-6 bg-[#0c0d21]/50 backdrop-blur-xl z-30">
+          <div className="flex items-center gap-4">
             <Button 
+              asChild
               variant="ghost" 
               size="icon" 
-              className="text-white/40 hover:text-white hover:bg-white/5 rounded-xl h-10 w-10 border border-white/5"
+              className="text-white/40 hover:text-white hover:bg-white/5 rounded-xl h-9 w-9"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <Link to="/">
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
             </Button>
             
-            <div className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-700 grid place-items-center shadow-lg shadow-violet-900/20">
-                <Sparkles className="h-5 w-5 text-white" />
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-700 grid place-items-center shadow-lg shadow-violet-900/20">
+                <Sparkles className="h-4 w-4 text-white" />
               </div>
-              <div>
-                <div className="text-white font-bold tracking-tight text-sm">Nexora AI Builder</div>
-                {activeId && (
-                  <div className="text-[10px] text-white/30 font-mono uppercase tracking-widest mt-0.5">
-                    ID: {activeId.slice(0, 8)}
-                  </div>
-                )}
-              </div>
+              <div className="text-white font-bold tracking-tight text-sm hidden sm:block">Nexora AI Builder</div>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden md:flex items-center bg-white/[0.03] border border-white/10 rounded-xl p-1 shadow-inner">
+            <div className="hidden md:flex items-center bg-white/[0.03] border border-white/10 rounded-lg p-0.5">
               {(["desktop", "tablet", "mobile"] as DeviceKey[]).map((k) => (
                 <Button
                   key={k}
                   variant="ghost"
                   size="sm"
-                  className={`h-8 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all ${
+                  className={`h-7 px-3 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all ${
                     device === k 
-                      ? "bg-violet-600 text-white shadow-lg shadow-violet-900/40" 
+                      ? "bg-violet-600 text-white shadow-lg" 
                       : "text-white/30 hover:text-white/60"
                   }`}
                   onClick={() => setDevice(k)}
@@ -586,31 +582,30 @@ export function BuilderPage() {
               ))}
             </div>
 
-            <div className="h-8 w-px bg-white/10 mx-2 hidden sm:block" />
+            <div className="h-6 w-px bg-white/10 mx-1 hidden sm:block" />
 
             <div className="flex items-center gap-2">
               <Button 
                 variant="ghost" 
                 size="sm"
                 onClick={() => setActiveId(null)}
-                className="text-white/60 hover:text-white font-bold text-xs"
+                className="text-white/60 hover:text-white font-bold text-xs h-8 px-3"
               >
-                <Plus className="h-4 w-4 mr-2" /> Novo
+                <Plus className="h-3.5 w-3.5 mr-1.5" /> Novo
               </Button>
               
-              <Button className="h-10 px-6 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold shadow-xl shadow-violet-600/30 border border-violet-400/20 transition-all active:scale-95">
-                <Rocket className="h-4 w-4 mr-2" /> Publish
-              </Button>
-              
-              <Button variant="ghost" size="icon" className="text-white/40 hover:text-white">
-                <Settings className="h-5 w-5" />
+              <Button 
+                onClick={() => setPublishOpen(true)}
+                className="h-8 px-4 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold shadow-lg shadow-violet-600/20 text-xs transition-all active:scale-95"
+              >
+                <Rocket className="h-3.5 w-3.5 mr-1.5" /> Publish
               </Button>
             </div>
           </div>
         </header>
         <main className="flex-1 flex overflow-hidden relative">
           {isLoading ? (
-            <div className="flex-1 flex flex-col items-center justify-center bg-[#050514] gap-4">
+            <div className="flex-1 flex flex-col items-center justify-center bg-[#070817] gap-4">
               <Loader2 className="h-8 w-8 animate-spin text-violet-500" />
               <p className="text-white/40 text-sm animate-pulse">Sincronizando workspace...</p>
             </div>
@@ -627,7 +622,7 @@ export function BuilderPage() {
                 preview={PreviewPanel}
               />
               <div className="hidden lg:block flex-1">{ChatPanel}</div>
-              <div className="hidden xl:block w-[400px] border-l border-white/10">
+              <div className="hidden xl:block w-[450px] border-l border-white/5 bg-[#070817]">
                 {PreviewPanel}
               </div>
             </div>

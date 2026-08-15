@@ -89,6 +89,157 @@ export type Database = {
         }
         Relationships: []
       }
+      affiliate_admins: {
+        Row: {
+          active: boolean
+          commission_rate: number
+          created_at: string
+          display_name: string | null
+          email: string
+          id: string
+          suspended: boolean
+          under_review: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          commission_rate?: number
+          created_at?: string
+          display_name?: string | null
+          email: string
+          id?: string
+          suspended?: boolean
+          under_review?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          commission_rate?: number
+          created_at?: string
+          display_name?: string | null
+          email?: string
+          id?: string
+          suspended?: boolean
+          under_review?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      affiliate_audit_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          affiliate_id: string | null
+          created_at: string
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+          metadata: Json
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          affiliate_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          metadata?: Json
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          affiliate_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          metadata?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "affiliate_audit_logs_affiliate_id_fkey"
+            columns: ["affiliate_id"]
+            isOneToOne: false
+            referencedRelation: "affiliate_admins"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      affiliate_conversions: {
+        Row: {
+          affiliate_id: string
+          approved_at: string | null
+          commission_amount_cents: number
+          conversion_date: string
+          created_at: string
+          customer_reference: string
+          id: string
+          matched_transaction_id: string | null
+          period: string
+          plan_id: string
+          rejected_at: string | null
+          rejection_reason: string | null
+          sale_amount_cents: number
+          status: Database["public"]["Enums"]["affiliate_conversion_status"]
+          submitted_at: string
+          transaction_id: string | null
+          transaction_match: boolean
+          updated_at: string
+        }
+        Insert: {
+          affiliate_id: string
+          approved_at?: string | null
+          commission_amount_cents?: number
+          conversion_date?: string
+          created_at?: string
+          customer_reference: string
+          id?: string
+          matched_transaction_id?: string | null
+          period?: string
+          plan_id?: string
+          rejected_at?: string | null
+          rejection_reason?: string | null
+          sale_amount_cents?: number
+          status?: Database["public"]["Enums"]["affiliate_conversion_status"]
+          submitted_at?: string
+          transaction_id?: string | null
+          transaction_match?: boolean
+          updated_at?: string
+        }
+        Update: {
+          affiliate_id?: string
+          approved_at?: string | null
+          commission_amount_cents?: number
+          conversion_date?: string
+          created_at?: string
+          customer_reference?: string
+          id?: string
+          matched_transaction_id?: string | null
+          period?: string
+          plan_id?: string
+          rejected_at?: string | null
+          rejection_reason?: string | null
+          sale_amount_cents?: number
+          status?: Database["public"]["Enums"]["affiliate_conversion_status"]
+          submitted_at?: string
+          transaction_id?: string | null
+          transaction_match?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "affiliate_conversions_affiliate_id_fkey"
+            columns: ["affiliate_id"]
+            isOneToOne: false
+            referencedRelation: "affiliate_admins"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_builder_memory: {
         Row: {
           preferences: Json
@@ -569,6 +720,57 @@ export type Database = {
         }
         Relationships: []
       }
+      commission_ledger: {
+        Row: {
+          affiliate_id: string
+          amount_cents: number
+          conversion_id: string | null
+          created_at: string
+          description: string | null
+          id: string
+          period: string
+          reference_id: string | null
+          type: string
+        }
+        Insert: {
+          affiliate_id: string
+          amount_cents: number
+          conversion_id?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          period?: string
+          reference_id?: string | null
+          type: string
+        }
+        Update: {
+          affiliate_id?: string
+          amount_cents?: number
+          conversion_id?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          period?: string
+          reference_id?: string | null
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_ledger_affiliate_id_fkey"
+            columns: ["affiliate_id"]
+            isOneToOne: false
+            referencedRelation: "affiliate_admins"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_ledger_conversion_id_fkey"
+            columns: ["conversion_id"]
+            isOneToOne: false
+            referencedRelation: "affiliate_conversions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       complementary_videos: {
         Row: {
           created_at: string
@@ -659,6 +861,63 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversion_proofs: {
+        Row: {
+          affiliate_id: string
+          ai_analysis: Json
+          confidence_score: number
+          conversion_id: string
+          created_at: string
+          duplicate_check: Json
+          file_hash_sha256: string
+          id: string
+          ocr_data: Json
+          storage_path: string
+          transaction_match: boolean
+        }
+        Insert: {
+          affiliate_id: string
+          ai_analysis?: Json
+          confidence_score?: number
+          conversion_id: string
+          created_at?: string
+          duplicate_check?: Json
+          file_hash_sha256: string
+          id?: string
+          ocr_data?: Json
+          storage_path: string
+          transaction_match?: boolean
+        }
+        Update: {
+          affiliate_id?: string
+          ai_analysis?: Json
+          confidence_score?: number
+          conversion_id?: string
+          created_at?: string
+          duplicate_check?: Json
+          file_hash_sha256?: string
+          id?: string
+          ocr_data?: Json
+          storage_path?: string
+          transaction_match?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversion_proofs_affiliate_id_fkey"
+            columns: ["affiliate_id"]
+            isOneToOne: false
+            referencedRelation: "affiliate_admins"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversion_proofs_conversion_id_fkey"
+            columns: ["conversion_id"]
+            isOneToOne: false
+            referencedRelation: "affiliate_conversions"
             referencedColumns: ["id"]
           },
         ]
@@ -7581,6 +7840,53 @@ export type Database = {
         }
         Relationships: []
       }
+      payout_requests: {
+        Row: {
+          affiliate_id: string
+          amount_cents: number
+          created_at: string
+          id: string
+          ledger_reference: string | null
+          paid_at: string | null
+          period: string
+          processed_at: string | null
+          requested_at: string
+          status: Database["public"]["Enums"]["payout_status"]
+        }
+        Insert: {
+          affiliate_id: string
+          amount_cents: number
+          created_at?: string
+          id?: string
+          ledger_reference?: string | null
+          paid_at?: string | null
+          period?: string
+          processed_at?: string | null
+          requested_at?: string
+          status?: Database["public"]["Enums"]["payout_status"]
+        }
+        Update: {
+          affiliate_id?: string
+          amount_cents?: number
+          created_at?: string
+          id?: string
+          ledger_reference?: string | null
+          paid_at?: string | null
+          period?: string
+          processed_at?: string | null
+          requested_at?: string
+          status?: Database["public"]["Enums"]["payout_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payout_requests_affiliate_id_fkey"
+            columns: ["affiliate_id"]
+            isOneToOne: false
+            referencedRelation: "affiliate_admins"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plans: {
         Row: {
           created_at: string
@@ -10346,6 +10652,7 @@ export type Database = {
       }
     }
     Functions: {
+      affiliate_balance: { Args: { _affiliate_id: string }; Returns: Json }
       ai_builder_check_rate_limit: {
         Args: {
           _max_requests?: number
@@ -10385,6 +10692,7 @@ export type Database = {
         Args: { _project_id: string; _user_id: string; _version_id: string }
         Returns: undefined
       }
+      current_affiliate_id: { Args: never; Returns: string }
       ensure_account_identity: { Args: never; Returns: Json }
       has_role: {
         Args: {
@@ -10397,6 +10705,7 @@ export type Database = {
         Args: { p_project_id: string; p_tenant_id: string }
         Returns: number
       }
+      is_affiliate_owner: { Args: { _user_id: string }; Returns: boolean }
       is_org_member: {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
@@ -10644,7 +10953,16 @@ export type Database = {
       user_api_keys_get_masked: { Args: { _id: string }; Returns: Json }
     }
     Enums: {
-      app_role: "admin" | "user" | "owner"
+      affiliate_conversion_status:
+        | "SUBMITTED"
+        | "AI_REVIEW"
+        | "PENDING_OWNER_REVIEW"
+        | "APPROVED"
+        | "REJECTED"
+        | "DUPLICATE"
+        | "FRAUD_REVIEW"
+        | "PAID_OUT"
+      app_role: "admin" | "user" | "owner" | "admin_affiliate"
       architectural_intent: "application" | "saas" | "website"
       architectural_rule_level:
         | "REQUIRED"
@@ -10673,6 +10991,7 @@ export type Database = {
         | "waiting"
         | "resolved"
         | "closed"
+      payout_status: "REQUESTED" | "PROCESSING" | "PAID" | "REJECTED"
       task_priority: "low" | "medium" | "high"
       task_status: "pending" | "in_progress" | "completed"
     }
@@ -10802,7 +11121,17 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "user", "owner"],
+      affiliate_conversion_status: [
+        "SUBMITTED",
+        "AI_REVIEW",
+        "PENDING_OWNER_REVIEW",
+        "APPROVED",
+        "REJECTED",
+        "DUPLICATE",
+        "FRAUD_REVIEW",
+        "PAID_OUT",
+      ],
+      app_role: ["admin", "user", "owner", "admin_affiliate"],
       architectural_intent: ["application", "saas", "website"],
       architectural_rule_level: [
         "REQUIRED",
@@ -10835,6 +11164,7 @@ export const Constants = {
         "resolved",
         "closed",
       ],
+      payout_status: ["REQUESTED", "PROCESSING", "PAID", "REJECTED"],
       task_priority: ["low", "medium", "high"],
       task_status: ["pending", "in_progress", "completed"],
     },

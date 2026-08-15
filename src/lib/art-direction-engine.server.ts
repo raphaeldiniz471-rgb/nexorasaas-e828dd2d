@@ -111,6 +111,14 @@ export function decideArtDirection(
     strategy.visualLanguage.lighting = "soft";
     strategy.treatment.saturation = 30;
     strategy.personality = "trustworthy";
+  } else if (niche.includes("barbearia") || niche.includes("barber")) {
+    // V37 Premium Hospitality
+    strategy.visualLanguage.lighting = "dramatic";
+    strategy.visualLanguage.photography = "editorial-portrait";
+    strategy.treatment.temperature = "cold";
+    strategy.treatment.contrast = 95;
+    strategy.treatment.saturation = 20; // Black & White sophisticated feel
+    strategy.personality = "premium-rebel";
   }
 
   return strategy;

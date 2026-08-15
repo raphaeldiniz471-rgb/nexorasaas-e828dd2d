@@ -500,8 +500,25 @@ export async function runSaasPipeline(
   let architecture: ProjectArchitecture | null = null;
   let featureEngine: FeatureEngineOutput | null = null;
   let businessRules: BusinessRulesOutput | null = null;
+  let creativeState: any = null;
 
   if (md) {
+    try {
+      // NEXORA V35 — CREATIVE ORCHESTRATOR (CÉREBRO CENTRAL)
+      const { CreativeOrchestrator } = await import("./creative-orchestrator.server");
+      const orchestrator = new CreativeOrchestrator();
+      creativeState = await orchestrator.initialize(pipelineContext.projectId, md);
+      (specIn as any).creativeState = creativeState;
+      reports.push({
+        agent: "creative_orchestrator",
+        ok: true,
+        notes: [`Maturity: ${creativeState.maturity}`, `Brief Compiled`, `Tokens Orchestrated`],
+        meta: { maturity: creativeState.maturity }
+      });
+      recordStep(requestId, "creative_orchestrator_initialized");
+
+      // 1. Arquitetura é SEQUENCIAL_REQUIRED (base para features e rules)
+
     try {
       // 1. Arquitetura é SEQUENCIAL_REQUIRED (base para features e rules)
       architecture = buildArchitectureFromMaster(md, pipelineContext.seed);

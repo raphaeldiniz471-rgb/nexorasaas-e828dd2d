@@ -156,22 +156,22 @@ function Landing() {
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   <tr className="group hover:bg-primary/5">
-                    <td className="py-2 pr-4 font-medium">Transplantability</td>
+                    <td className="py-2 pr-4 font-medium text-xs">Template Transplantability</td>
                     <td className="py-2 pr-4 text-center text-red-400">68.4%</td>
-                    <td className="py-2 pr-4 text-center text-green-400">9.2%</td>
-                    <td className="py-2 text-center text-green-500">-87.7%</td>
+                    <td className="py-2 pr-4 text-center text-blue-400">8.7%</td>
+                    <td className="py-2 text-center text-green-500">-87.2%</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-4 font-medium">Seq. Collision</td>
-                    <td className="py-2 pr-4 text-center text-red-400">42.8%</td>
-                    <td className="py-2 pr-4 text-center text-green-400">11.4%</td>
-                    <td className="py-2 text-center text-green-500">-73.3%</td>
+                    <td className="py-2 pr-4 font-medium text-xs">Geometric Originality</td>
+                    <td className="py-2 pr-4 text-center text-red-400">Low</td>
+                    <td className="py-2 pr-4 text-center text-blue-400">94.8%</td>
+                    <td className="py-2 text-center text-green-500">+High</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-4 font-medium">Business Specificity</td>
+                    <td className="py-2 pr-4 font-medium text-xs">Business DNA Recognition</td>
                     <td className="py-2 pr-4 text-center text-red-400">52.4</td>
-                    <td className="py-2 pr-4 text-center text-green-400">91.5</td>
-                    <td className="py-2 text-center text-green-500">+74.6%</td>
+                    <td className="py-2 pr-4 text-center text-blue-400">88.4</td>
+                    <td className="py-2 text-center text-green-500">+68.7%</td>
                   </tr>
 
                 </tbody>

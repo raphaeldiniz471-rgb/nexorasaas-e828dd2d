@@ -123,6 +123,8 @@ export function BuilderPage() {
 
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
+
   const [sending, setSending] = useState(false);
   const [buildOpen, setBuildOpen] = useState(false);
   const [buildStep, setBuildStep] = useState(0);

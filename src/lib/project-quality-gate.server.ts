@@ -47,6 +47,9 @@ import {
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",
   "GENERIC_TEMPLATE_DETECTED",
+  "LOW_VISUAL_QUALITY",
+  "GENERIC_COPY_DETECTED",
+  "INCOHERENT_IMAGES",
   "WRONG_DOMAIN_MODULE",
   "WRONG_DASHBOARD",
   "WRONG_SEED_DATA",
@@ -102,6 +105,7 @@ export const BLOCKING_CODES = new Set<string>([
   ...FUNCTIONAL_BLOCKING,
   ...ENTERPRISE_BLOCKING,
 ]);
+
 
 import { QUALITY_GATE_TAXONOMY, type QualityGateCategory } from "./quality-gate-taxonomy";
 

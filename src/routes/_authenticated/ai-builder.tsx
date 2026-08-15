@@ -339,16 +339,16 @@ export function BuilderPage() {
   const ChatPanel = (
     <div className="flex flex-col h-full bg-[#050514]">
       <div className="flex-1 overflow-y-auto p-4 space-y-5">
-        <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-          <div className="h-11 w-11 shrink-0 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 grid place-items-center">
-            <Sparkles className="h-5 w-5 text-white" />
+        <div className="flex items-start gap-4 rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+          <div className="h-12 w-12 shrink-0 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 grid place-items-center shadow-lg shadow-violet-500/20">
+            <Sparkles className="h-6 w-6 text-white" />
           </div>
           <div className="min-w-0">
-            <div className="text-lg font-bold text-white">
+            <div className="text-xl font-bold text-white tracking-tight">
               Olá{greeting.data?.name ? `, ${greeting.data.name}` : ""}! 👋
             </div>
-            <p className="text-sm text-white/50 truncate">
-              Construtor Inteligente da Nexora — descreva sua ideia
+            <p className="text-sm text-white/50">
+              O que vamos materializar hoje?
             </p>
           </div>
         </div>
@@ -356,17 +356,19 @@ export function BuilderPage() {
         {messages.map((m, i) =>
           m.role === "user" ? (
             <div key={i} className="flex items-start justify-end gap-3">
-              <div className="max-w-[80%] rounded-2xl bg-gradient-to-br from-violet-600 to-violet-500 px-4 py-3 text-[15px] leading-relaxed text-white">
+              <div className="max-w-[85%] rounded-[20px] rounded-tr-none bg-violet-600 px-4 py-3 text-[15px] leading-relaxed text-white shadow-lg shadow-violet-600/10">
                 {m.text}
               </div>
-              <User className="mt-2 h-5 w-5 shrink-0 text-white/50" />
+              <div className="mt-1 h-8 w-8 shrink-0 rounded-full bg-white/10 border border-white/10 grid place-items-center">
+                <User className="h-4 w-4 text-white/70" />
+              </div>
             </div>
           ) : (
             <div key={i} className="flex items-start gap-3">
-              <div className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-violet-600 grid place-items-center">
-                <Blocks className="h-4 w-4 text-white" />
+              <div className="h-9 w-9 shrink-0 rounded-full bg-violet-600/20 border border-violet-500/30 grid place-items-center">
+                <Sparkles className="h-4 w-4 text-violet-400" />
               </div>
-              <div className="max-w-[80%] rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3 text-[15px] leading-relaxed text-white/90">
+              <div className="max-w-[85%] rounded-[20px] rounded-tl-none border border-white/10 bg-white/[0.04] px-4 py-3 text-[15px] leading-relaxed text-white/90">
                 {m.text}
               </div>
             </div>
@@ -374,10 +376,14 @@ export function BuilderPage() {
         )}
       </div>
 
-      <div className="p-4">
-        <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+
+      <div className="p-4 bg-gradient-to-t from-[#050514] via-[#050514] to-transparent">
+        <form 
+          onSubmit={(e) => { e.preventDefault(); send(input); }} 
+          className="relative rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl p-3 shadow-2xl"
+        >
           {clarification ? (
-            <div className="p-4 rounded-xl bg-violet-500/10 border border-violet-500/20 mb-3">
+            <div className="p-4 rounded-2xl bg-violet-500/10 border border-violet-500/20 mb-3 animate-in fade-in zoom-in-95 duration-300">
               <div className="text-xs font-semibold text-violet-300 mb-2">{clarification.question}</div>
               <div className="flex flex-wrap gap-2">
                 {clarification.options.map((opt: any) => (
@@ -401,7 +407,7 @@ export function BuilderPage() {
                         setSending(false);
                       }
                     }}
-                    className="rounded-full border border-violet-400/30 bg-violet-500/20 px-3 py-1 text-[11px] font-medium text-white transition hover:bg-violet-500/40"
+                    className="rounded-full border border-violet-400/30 bg-violet-500/20 px-3 py-1.5 text-[11px] font-medium text-white transition hover:bg-violet-500/40 active:scale-95"
                   >
                     {opt.label}
                   </button>
@@ -412,32 +418,59 @@ export function BuilderPage() {
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Descreva seu projeto, negócio ou ideia..."
-              className="w-full min-h-20 resize-none bg-transparent text-[15px] text-white placeholder:text-white/40 outline-none"
+              placeholder="Mande uma mensagem ou descreva sua ideia..."
+              className="w-full min-h-[60px] max-h-[160px] resize-none bg-transparent px-2 text-[15px] text-white placeholder:text-white/30 outline-none scrollbar-none"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  send(input);
+                }
+              }}
             />
           )}
-          <div className="flex items-center justify-between gap-2 pt-2">
-            <div className="flex items-center gap-3">
-              <Paperclip className="h-5 w-5 text-white/40" />
-              <button
+          
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/5">
+            <div className="flex items-center gap-1.5">
+              <Button type="button" variant="ghost" size="icon" className="h-9 w-9 text-white/40 hover:text-white/70 hover:bg-white/5 rounded-xl">
+                <Paperclip className="h-5 w-5" />
+              </Button>
+              <Button
                 type="button"
                 onClick={() => openPreview("user_click_visualize")}
-                className="flex items-center gap-2 rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-1.5 text-sm font-medium text-sky-300"
+                variant="ghost"
+                className="h-9 gap-2 px-3 text-sm font-medium text-white/60 hover:text-white hover:bg-white/5 rounded-xl transition-all"
               >
                 <Eye className="h-4 w-4" /> Visualizar
-              </button>
-              <Sparkles className="h-5 w-5 text-violet-400" />
+              </Button>
             </div>
-            <Button disabled={sending} size="icon" className="h-11 w-11 rounded-xl bg-violet-600 hover:bg-violet-500">
-              {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
-            </Button>
+            
+            <div className="flex items-center gap-2">
+              <Button 
+                disabled={sending || !input.trim()} 
+                size="icon" 
+                className="h-10 w-10 rounded-2xl bg-violet-600 hover:bg-violet-500 shadow-lg shadow-violet-600/20 transition-all active:scale-90"
+              >
+                {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+              </Button>
+            </div>
           </div>
         </form>
-        <p className="mt-3 text-center text-xs text-white/30">
-          O arquiteto Nexora mantém o contexto e evolui o que já funciona.
+        <div className="mt-3 flex items-center justify-center gap-2">
+          <Button 
+            onClick={() => openPreview("user_click_publish_preview")}
+            variant="ghost" 
+            size="sm" 
+            className="h-8 rounded-full bg-violet-500/10 text-[11px] font-medium text-violet-300 hover:bg-violet-500/20 border border-violet-500/20"
+          >
+            Ver preview completo
+          </Button>
+        </div>
+        <p className="mt-2 text-center text-[10px] text-white/20 uppercase tracking-widest">
+          Inteligência Artificial Nexora &bull; Privado e Seguro
         </p>
       </div>
     </div>
+
   );
 
 

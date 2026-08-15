@@ -345,19 +345,21 @@ export function BuilderPage() {
 
       <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 scrollbar-none relative z-10">
         {/* Compact Greeting Card */}
-        <div className="flex items-center gap-4 rounded-3xl border border-white/5 bg-white/[0.02] p-5 mb-8 backdrop-blur-md">
-          <div className="h-12 w-12 shrink-0 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-700 grid place-items-center shadow-lg shadow-violet-900/20">
-            <Sparkles className="h-6 w-6 text-white" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-xl font-bold text-white tracking-tight leading-none mb-1">
-              Olá{greeting.data?.name ? `, ${greeting.data.name}` : ""}! 👋
+        {messages.length === 0 && (
+          <div className="flex items-center gap-4 rounded-3xl border border-white/5 bg-white/[0.02] p-5 mb-8 backdrop-blur-md">
+            <div className="h-12 w-12 shrink-0 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-700 grid place-items-center shadow-lg shadow-violet-900/20">
+              <Sparkles className="h-6 w-6 text-white" />
             </div>
-            <p className="text-xs text-white/40 font-medium">
-              Construtor Inteligente da Nexora — descreva seu projeto ou peça alterações.
-            </p>
+            <div className="min-w-0">
+              <div className="text-xl font-bold text-white tracking-tight leading-none mb-1">
+                Olá{greeting.data?.name ? `, ${greeting.data.name}` : ""}! 👋
+              </div>
+              <p className="text-xs text-white/40 font-medium">
+                Construtor Inteligente da Nexora — descreva seu projeto ou peça alterações.
+              </p>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Messaging Area - Clean Start Enforced */}
         {messages.map((m, i) =>

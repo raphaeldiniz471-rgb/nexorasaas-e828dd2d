@@ -757,9 +757,19 @@ function landingFromIntent(
   const activeCreative = getActiveCreativeBlueprint();
   const direction = (activeCreative as any)?.creativeDirection as CreativeDirectionDocument | undefined;
 
-  const toSection = (b: UiBlock, zone: string): Section => {
+  // NEXORA V30 — PAGE COMPOSITION ENGINE
+  const cbp = getActiveCreativeBlueprint();
+  const cbpBlocks = (cbp?.landing.blocks as unknown as UiBlock[]) ?? [];
+  let plan: UiBlock[] = cbpBlocks.length > 0
+    ? cbpBlocks
+    : landingPlan(intent);
+
+  const composition = direction ? composePageStructure(intent, direction, arch, plan) : null;
+
+  const toSection = (b: UiBlock, zone: string, index: number): Section => {
     // Evolução: Propósito estratégico da seção via Creative Director
     const purpose = direction?.section_purpose[b.kind.toLowerCase()] || b.why;
+    const sectionComp = composition?.sections[b.kind + index];
     
     return {
       kind: b.kind, title: b.title,
@@ -767,6 +777,9 @@ function landingFromIntent(
         zone, why: purpose, evidence: b.evidence,
         ...(b.items?.length ? { items: b.items } : {}),
         ...(b.props ?? {}),
+        // NEXORA V30: Injeção de Composição e Grid
+        ...(sectionComp ? { composition: sectionComp } : {}),
+        ...(composition?.global ? { globalComposition: composition.global } : {}),
         // Injeção de Direção de Imagem se disponível
         ...(direction?.image_direction ? { imageDirection: direction.image_direction } : {})
       }
@@ -775,11 +788,7 @@ function landingFromIntent(
 
   // EXECUTOR PURO — com Creative Blueprint ativo, os blocos, a ordem das
   // seções e a copy do hero vêm CONGELADOS do Creative Brain.
-  const cbp = getActiveCreativeBlueprint();
-  const cbpBlocks = (cbp?.landing.blocks as unknown as UiBlock[]) ?? [];
-  let plan: UiBlock[] = cbpBlocks.length > 0
-    ? cbpBlocks
-    : landingPlan(intent);
+  // (Removido daqui pois plan já foi definido acima para o engine)
 
   // NEXORA — RITMO NARRATIVO DINÂMICO
   // Se for um WEBSITE puro com prompt curto, mantemos o minimalismo (apenas hero + seções cruciais).

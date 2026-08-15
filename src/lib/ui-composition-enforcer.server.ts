@@ -1,4 +1,4 @@
-import { type CreativeConstraints, validateBlueprint } from "./creative-constraints";
+import { type CreativeConstraintRegistryV23, validateBlueprint } from "./creative-constraints";
 import { runOfficialUiCompositionStage } from "./project-pipeline.server";
 
 /**
@@ -13,7 +13,7 @@ export function runCompositionWithEnforcement(
   retryCount = 0
 ): Record<string, unknown> {
   const out = runOfficialUiCompositionStage(spec, category, nichePack, variant);
-  const constraints = (spec as any).constraints as CreativeConstraints;
+  const constraints = (spec as any).constraints as CreativeConstraintRegistryV23;
 
   if (constraints && (out as any).blueprint) {
     const ok = validateBlueprint((out as any).blueprint, constraints);

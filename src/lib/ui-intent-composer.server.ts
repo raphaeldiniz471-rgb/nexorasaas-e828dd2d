@@ -25,6 +25,7 @@ export type ProjectIntent = {
   description: string;
   business: string;
   niche: string;
+  subnicho?: string;
   modules: string[];
   automations: string[];
   ai: string[];
@@ -39,6 +40,17 @@ export type ProjectIntent = {
   entities: string[];
   kpis: string[];
   linkIntent: LinkIntent;
+  positioning?: string;
+  sophistication?: string;
+  mainOffer?: string;
+  differentiators?: string[];
+  valueProposition?: string;
+  customerPains?: string[];
+  customerDesires?: string[];
+  objections?: string[];
+  awarenessStage?: string;
+  personality?: string[];
+  tone?: string;
 };
 
 export type UiBlock = {

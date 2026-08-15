@@ -90,15 +90,15 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
   const audience = intent?.audience || s.intention?.audience || "equipes operacionais";
   const goal = intent?.goal || s.intention?.goal || "";
   const positioning = [goal && stripDot(goal), audience && `para ${audience}`].filter(Boolean).join(" ");
-  const personality = [
+  const personality = intent?.personality || [
     at(["confiável", "preciso", "editorial", "direto", "sofisticado", "natural"], `${seed}::p1`),
     at(["moderno", "sóbrio", "atemporal", "minimalista", "premium", "visionário"], `${seed}::p2`),
   ];
   writeCreative(bp, "creative_brain", "identity", {
     brand,
     personality,
-    positioning: positioning || brand,
-    emotionalTone: intent?.problem ? `resolução definitiva de ${stripDot(intent.problem).toLowerCase()}` : "excelência operacional",
+    positioning: intent?.valueProposition || positioning || brand,
+    emotionalTone: intent?.tone || (intent?.problem ? `resolução definitiva de ${stripDot(intent.problem).toLowerCase()}` : "excelência operacional"),
     language: "pt-BR",
   }, ["identidade premium derivada do Business DNA"]);
 

@@ -67,6 +67,7 @@ export type MasterDocument = {
     slogan: string | null;
     type: string | null;
     niche: string | null;
+    subnicho?: string | null;
     goal: string | null;
     problem: string | null;
     audience: string | null;
@@ -75,9 +76,20 @@ export type MasterDocument = {
     countries: string[];
     business: string | null;
     aiPersona: boolean | null;
+    positioning?: "economy" | "standard" | "premium" | "luxury";
+    sophistication?: "low" | "medium" | "high";
+    mainOffer?: string | null;
+    differentiators?: string[];
+    valueProposition?: string | null;
+    customerPains?: string[];
+    customerDesires?: string[];
+    objections?: string[];
+    awarenessStage?: "unaware" | "problem" | "solution" | "product" | "most_aware";
   };
   branding: {
     brandName: string | null;
+    personality?: string[];
+    tone?: string | null;
     styles: string[];
     palette: string | null;
     typography: string | null;
@@ -87,6 +99,11 @@ export type MasterDocument = {
     enabled: boolean;
     pages: string[];
     elements: string[];
+    requirements?: {
+      accessibility?: string[];
+      responsiveness?: string[];
+      conversion?: string[];
+    };
   };
   dashboards: Array<{ name: string; kpis: string[] }>;
   users: {
@@ -118,6 +135,8 @@ export type MasterDocument = {
   rules: {
     automations: string[];
     ai: string[];
+    prohibitedElements?: string[];
+    mandatoryElements?: string[];
   };
   meta: {
     createdBy: "wizard";

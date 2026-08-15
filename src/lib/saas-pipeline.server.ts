@@ -2092,6 +2092,38 @@ Signature: ${qualityManifest.signature}`;
 }
 
 // ────────────────────────────────────────────────────────────────────────
+// Agente 107 — Visual Refinement Agent (V34)
+// ────────────────────────────────────────────────────────────────────────
+async function visualRefinementAgent(
+  spec: Record<string, unknown>,
+  md?: MasterDocument
+): Promise<SaasAgentReport & { refinement?: any }> {
+  try {
+    const { VisualRefinementEngine } = await import("./page-refinement-engine.server");
+    const engine = new VisualRefinementEngine();
+    const report = await engine.refine(String(spec.projectId || "unknown"), spec, md);
+    
+    return {
+      agent: "visual_refinement",
+      ok: report.approved,
+      notes: [
+        `Score: ${report.initialScore} -> ${report.finalScore}`,
+        `Ciclos: ${report.totalCycles}`,
+        `Status: ${report.status}`
+      ],
+      refinement: report
+    };
+  } catch (e) {
+    return {
+      agent: "visual_refinement",
+      ok: false,
+      notes: [`Erro: ${(e as Error).message}`]
+    };
+  }
+}
+
+
+// ────────────────────────────────────────────────────────────────────────
 // SAAS SIMULATION ENGINE + AUTONOMOUS QA
 // ────────────────────────────────────────────────────────────────────────
 async function runPostPipelineAudits(

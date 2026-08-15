@@ -50,7 +50,7 @@ export type RefinementReport = {
   finalScore: number;
   totalCycles: number;
   cycles: RefinementCycle[];
-  status: "REFINEMENT_APPROVED" | "REFINEMENT_BLOCKED" | "REFINEMENT_PENDING";
+  status: "REFINEMENT_APPROVED" | "REFINEMENT_BLOCKED" | "REFINEMENT_PENDING" | "REFINEMENT_REVIEW";
   approved: boolean;
 };
 

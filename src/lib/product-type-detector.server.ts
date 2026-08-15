@@ -1,63 +1,59 @@
 import { MasterDocument } from "./master-document.server";
 
 export type ProductType = 
-  | "MARKETING_EXPERIENCE"
+  | "INSTITUTIONAL_WEBSITE"
+  | "MARKETING_LANDING"
   | "SAAS_PRODUCT"
+  | "WEB_APPLICATION"
   | "DASHBOARD"
-  | "E-COMMERCE"
-  | "SERVICE_PLATFORM"
-  | "CONTENT_PLATFORM"
-  | "OTHER_DIGITAL_PRODUCT";
+  | "ECOMMERCE"
+  | "PORTFOLIO"
+  | "SERVICE_BUSINESS"
+  | "RESTAURANT"
+  | "CLINIC"
+  | "OTHER";
 
 /**
- * NEXORA V36 — PRODUCT TYPE DETECTION.
- * Baseado no Business Design DNA e no briefing do MasterDocument.
+ * NEXORA V36/V37 — PRODUCT TYPE DETECTION HARDENING.
+ * Detecta o tipo real do produto garantindo a separação entre Website e SaaS.
  */
 export function detectProductType(md: MasterDocument): ProductType {
   const identity = md.identity;
-  const features = md.features;
-  const intent = (md as any).projectIntent || identity.type;
+  const projectType = (md.identity as any).projectType;
+  const siteArchitecture = (md.identity as any).siteArchitecture;
   
   const raw = [
-    intent,
     identity.name,
     identity.niche,
     identity.description,
     identity.goal,
     identity.problem,
-    features.custom
+    md.features.custom,
+    md.meta.sourcePrompt
   ].filter(Boolean).join(" ").toLowerCase();
 
-  // 1. E-COMMERCE (Sinais fortes: loja, venda, produto físico, estoque, carrinho)
-  if (intent === "ecommerce" || /loja|venda|carrinho|estoque|checkout|e-commerce|shopify|pagamento/i.test(raw)) {
-    return "E-COMMERCE";
+  // PRIORIDADE 1: MasterDocument Explicit Intent
+  if (projectType === "website" && siteArchitecture === "multi_page") {
+    // Regra de Prioridade: Evitar colapso para SaaS se for site completo de negócio local
+    const isSaaS = /plataforma|software|ferramenta|gestão de usuários|b2b/i.test(raw) && !/barbearia|clínica|restaurante|agência|advocacia/i.test(raw);
+    if (!isSaaS) return "INSTITUTIONAL_WEBSITE";
   }
+  
+  if (projectType === "landing_page") return "MARKETING_LANDING";
 
-  // 2. DASHBOARD / ADMIN (Sinais: painel, admin, gestão interna, monitoramento)
-  if (intent === "dashboard" || intent === "internal" || /admin|painel|dashboard|gest[ãa]o interna|backoffice|monitoramento/i.test(raw)) {
-    return "DASHBOARD";
-  }
+  // PRIORIDADE 2: Detecção por Nicho/Padrão
+  if (/loja|venda|e-commerce|shopify/i.test(raw)) return "ECOMMERCE";
+  if (/barbearia|salao|salão/i.test(raw)) return "SERVICE_BUSINESS";
+  if (/clínica|medico|médico|odont/i.test(raw)) return "CLINIC";
+  if (/restaurante|cardápio|gastronomia/i.test(raw)) return "RESTAURANT";
+  if (/portfólio|meus trabalhos|freelancer/i.test(raw)) return "PORTFOLIO";
 
-  // 3. SERVICE PLATFORM (Sinais: agendamento, reserva, serviços, booking)
-  if (/agendamento|reserva|booking|marcar hor[áa]rio|prestadores|servi[çc]os/i.test(raw)) {
-    return "SERVICE_PLATFORM";
-  }
+  // PRIORIDADE 3: Aplicação/Dashboard
+  if (identity.type === "dashboard" || /admin|painel|monitoramento/i.test(raw)) return "DASHBOARD";
+  if (identity.type === "application" || /app|aplicativo/i.test(raw)) return "WEB_APPLICATION";
+  
+  // Fallback SaaS se houver complexidade detectada
+  if (identity.type === "saas" || /saas|plataforma|ferramenta|sistema/i.test(raw)) return "SAAS_PRODUCT";
 
-  // 4. CONTENT PLATFORM (Sinais: blog, notícias, curso, lms, vídeo, streaming)
-  if (/blog|not[íi]cias|artigos|conte[úu]do|curso|ead|lms|v[íi]deo|streaming/i.test(raw)) {
-    return "CONTENT_PLATFORM";
-  }
-
-  // 5. SAAS PRODUCT (Sinais: b2b, ferramenta, sistema de gestão, automação, produtividade)
-  // Geralmente o fallback para sistemas complexos que não são apenas admin
-  if (intent === "saas" || intent === "application" || /sistema|plataforma|ferramenta|gest[ãa]o|automatiza[çc][ãa]o|produtividade|b2b/i.test(raw)) {
-    return "SAAS_PRODUCT";
-  }
-
-  // 6. MARKETING EXPERIENCE (Landing pages, sites institucionais)
-  if (intent === "web" || md.landing.enabled || /landing page|site institucional|marketing|divulga[çc][ãa]o/i.test(raw)) {
-    return "MARKETING_EXPERIENCE";
-  }
-
-  return "OTHER_DIGITAL_PRODUCT";
+  return "OTHER";
 }

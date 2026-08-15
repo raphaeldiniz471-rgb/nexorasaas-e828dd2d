@@ -1,8 +1,5 @@
 /**
  * NEXORA V30 — PAGE COMPOSITION ENGINE
- * 
- * Camada de inteligência responsável por decidir a composição visual, hierarquia
- * e ritmo das páginas a partir do Business Design DNA.
  */
 import { Architecture } from "./design-architecture-engine";
 import { ProjectIntent, UiBlock } from "./ui-intent-composer.server";
@@ -25,31 +22,23 @@ export type SectionComposition = {
   };
 };
 
-export type SiteCompositionContext = {
-  projectType: string;
-  siteArchitecture: string;
-  siteMap: any;
-  currentPage: string;
-  pagePurpose: string;
-  globalNavigation: boolean;
-  globalFooter: boolean;
-  businessDNA: any;
-  creativeBrief: any;
-};
+export type CompositionMode = 
+  | "LANDING_CONVERSION"
+  | "WEBSITE_EXPLORATION"
+  | "SAAS_PRODUCT"
+  | "ECOMMERCE_COMMERCE"
+  | "DASHBOARD_PRODUCT";
 
 export type PageComposition = {
   sections: Record<string, SectionComposition>;
   global: {
     grid: "12-column" | "8-column" | "editorial" | "asymmetric";
     rhythm: "narrative" | "staccato" | "fluid";
-    whitespace: number; // 0-1 multiplier
+    whitespace: number;
+    mode: CompositionMode;
   };
-  siteContext?: SiteCompositionContext;
 };
 
-/**
- * Decide a composição de uma página baseada no DNA do negócio e na direção criativa.
- */
 export function composePageStructure(
   intent: ProjectIntent,
   direction: CreativeDirectionDocument,
@@ -59,17 +48,26 @@ export function composePageStructure(
   const soph = intent.sophistication === "high" || direction.brand_identity.sophistication_level === "high" ? 1.2 : 1;
   const isEditorial = direction.brand_identity.design_style === "editorial" || arch.designLanguage === "editorial";
   
+  // NEXORA V37 — Composition Mode Decision
+  let mode: CompositionMode = "LANDING_CONVERSION";
+  if (intent.projectType === "website" && intent.siteArchitecture === "multi_page") {
+    mode = "WEBSITE_EXPLORATION";
+  } else if (intent.projectType === "saas") {
+    mode = "SAAS_PRODUCT";
+  }
+
   const composition: PageComposition = {
     sections: {},
     global: {
       grid: isEditorial ? "editorial" : (soph > 1 ? "asymmetric" : "12-column"),
-      rhythm: "narrative",
-      whitespace: soph > 1 ? 1.2 : 1.0,
+      rhythm: mode === "WEBSITE_EXPLORATION" ? "fluid" : "narrative",
+      whitespace: mode === "WEBSITE_EXPLORATION" ? 1.4 : (soph > 1 ? 1.2 : 1.0),
+      mode
     }
   };
 
   blocks.forEach((block, idx) => {
-    composition.sections[block.kind + idx] = decideSectionComposition(block, intent, direction, arch, idx, blocks.length);
+    composition.sections[block.kind + idx] = decideSectionComposition(block, intent, direction, arch, idx, blocks.length, mode);
   });
 
   return composition;
@@ -81,38 +79,30 @@ function decideSectionComposition(
   direction: CreativeDirectionDocument,
   arch: Architecture,
   index: number,
-  total: number
+  total: number,
+  mode: CompositionMode
 ): SectionComposition {
   const isFirst = index === 0;
-  const isLast = index === total - 1;
-  const soph = intent.sophistication === "high" ? 1.2 : 1;
-  
-  // RITMO VISUAL: Alternar densidade baseada no índice (par/ímpar)
-  const isDense = index % 2 === 0;
+  const isDense = mode === "LANDING_CONVERSION" ? index % 2 === 0 : false;
   
   let pattern: CompositionPattern = "minimal";
-  let width: SectionComposition["width"] = "contained";
+  let width: SectionComposition["width"] = mode === "WEBSITE_EXPLORATION" ? "wide" : "contained";
   
   if (block.kind === "hero") {
-    pattern = arch.hero === "immersive" ? "immersive" : (arch.hero === "editorial" ? "editorial" : "split");
-    width = pattern === "immersive" ? "full" : "contained";
-  } else if (block.kind === "features" || block.kind === "benefits") {
-    pattern = arch.grid === "bento" ? "bento" : (isDense ? "alternating" : "feature-spotlight");
-    width = arch.grid === "asymmetric" ? "wide" : "contained";
-  } else if (block.kind === "cta") {
-    pattern = soph > 1.1 ? "cinematic" : "centered";
-    width = pattern === "cinematic" ? "full" : "contained";
+    pattern = mode === "WEBSITE_EXPLORATION" ? "split" : "immersive";
+  } else if (block.kind === "features") {
+    pattern = mode === "WEBSITE_EXPLORATION" ? "grid" as any : "alternating";
   }
 
   return {
     pattern,
     width,
-    alignment: isFirst ? "center" : (index % 3 === 0 ? "left" : "center"),
-    density: isDense ? "dense" : "airy",
-    hierarchy: isFirst ? "primary" : (isLast ? "primary" : "secondary"),
+    alignment: isFirst ? "center" : "left",
+    density: mode === "WEBSITE_EXPLORATION" ? "airy" : (isDense ? "dense" : "balanced"),
+    hierarchy: isFirst ? "primary" : "secondary",
     spacing: {
-      paddingY: isFirst ? "0" : (arch.rhythm === "airy" ? "12rem" : "6rem"),
-      gap: arch.rhythm === "compact" ? "2rem" : "4rem",
+      paddingY: mode === "WEBSITE_EXPLORATION" ? "10rem" : "6rem",
+      gap: "4rem",
     }
   };
 }

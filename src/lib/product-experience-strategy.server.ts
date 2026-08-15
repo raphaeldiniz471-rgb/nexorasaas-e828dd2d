@@ -38,6 +38,7 @@ export function deriveExperienceStrategy(type: ProductType, md: MasterDocument):
 
   switch (type) {
     case "SAAS_PRODUCT":
+    case "WEB_APPLICATION":
       strategy.navigationStructure = "SIDEBAR";
       strategy.onboardingRequired = true;
       strategy.informationArchitecture.criticalFlows = ["Login", "Onboarding", "Dashboard", "Create Entity", "Analyze Data"];
@@ -50,13 +51,14 @@ export function deriveExperienceStrategy(type: ProductType, md: MasterDocument):
       strategy.stateRequirements.push("EMPTY", "LOADING", "SUCCESS");
       break;
 
-    case "E-COMMERCE":
+    case "ECOMMERCE":
       strategy.navigationStructure = "TOPBAR";
       strategy.informationArchitecture.criticalFlows = ["Discover Product", "Add to Cart", "Checkout"];
       strategy.stateRequirements.push("EMPTY_CART", "OUT_OF_STOCK", "SUCCESS_ORDER");
       break;
 
-    case "MARKETING_EXPERIENCE":
+    case "MARKETING_LANDING":
+    case "INSTITUTIONAL_WEBSITE":
       strategy.navigationStructure = "TOPBAR";
       strategy.informationArchitecture.criticalFlows = ["Brand Discovery", "Value Proposition", "Conversion/CTA"];
       break;

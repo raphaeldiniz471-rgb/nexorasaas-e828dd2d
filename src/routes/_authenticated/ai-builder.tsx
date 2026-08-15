@@ -21,6 +21,7 @@ import {
   ArrowLeft,
   Sparkles,
   ShoppingCart,
+  Bot,
 } from "lucide-react";
 
 

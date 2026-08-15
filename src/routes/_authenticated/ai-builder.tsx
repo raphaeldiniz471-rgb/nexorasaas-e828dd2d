@@ -295,6 +295,8 @@ export function BuilderPage() {
 
         if (data && (data.status === "applied" || data.status === "partial") && data.applied > 0) {
           toast.success(data.summary || "Alteração aplicada.");
+          setMessages((p) => [...p, { role: "assistant", text: data.summary || "Projeto evoluído como uma nova versão, preservando a base anterior." }]);
+
           if (data.results && Array.isArray(data.results)) {
             for (const res of data.results) {
               if (res.ok && res.entity === "page_components" && res.entityId) {

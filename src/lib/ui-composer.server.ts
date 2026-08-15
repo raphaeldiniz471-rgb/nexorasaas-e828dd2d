@@ -849,8 +849,10 @@ function landingFromIntent(
         augmented_prompt: augmentedImagePrompt
       },
       motion: direction.animation_direction,
-      layout_strategy: direction.layout_strategy
+      layout_strategy: direction.layout_strategy,
+      motionStrategy: decideMotionStrategy(intent, direction, arch, composition!)
     };
+
 
     // Auditoria de Qualidade Hero
     const heroScore = auditHeroQuality(heroStrategy, direction, { 

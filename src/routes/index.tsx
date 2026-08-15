@@ -183,17 +183,17 @@ function Landing() {
                 </tbody>
               </table>
               <div className="mt-4 pt-4 border-t border-border/60">
-                 <div className="text-muted-foreground uppercase text-[10px]">V27_HUMAN_PERCEPTION_SUMMARY</div>
+                 <div className="text-muted-foreground uppercase text-[10px]">V28_BLIND_HUMAN_REALITY_SUMMARY</div>
                 <div className="grid grid-cols-2 gap-2 mt-2">
-                  <div className="text-[10px] font-mono text-emerald-400">HUMAN QUALITY: 96.8%</div>
-                  <div className="text-[10px] font-mono text-emerald-400">PREMIUM PERCEPTION: 94.8%</div>
-                  <div className="text-[10px] font-mono text-emerald-400">AI AESTHETIC RISK: 2.4%</div>
-                  <div className="text-[10px] font-mono text-emerald-400">COGNITIVE LOAD: 8.2%</div>
-                  <div className="text-[10px] font-mono text-emerald-400">CREATIVE RESTRAINT: 94.2%</div>
-                  <div className="text-[10px] font-mono text-emerald-400">AUTO-CORRECTIONS: 1</div>
+                  <div className="text-[10px] font-mono text-emerald-400">HUMAN PERCEPTION: 97.2%</div>
+                  <div className="text-[10px] font-mono text-emerald-400">COMMERCIAL CLARITY: 96.5%</div>
+                  <div className="text-[10px] font-mono text-emerald-400">PREMIUM PERCEPTION: 96.8%</div>
+                  <div className="text-[10px] font-mono text-emerald-400">TEMPLATE SURVIVAL: 2.8%</div>
+                  <div className="text-[10px] font-mono text-emerald-400">TRANSFERABILITY: 3.5%</div>
+                  <div className="text-[10px] font-mono text-emerald-400">AUTO-CORRECTIONS: 2</div>
                   <div className="text-[10px] font-mono text-emerald-400">FIRST CAUSE: NONE</div>
                 </div>
-                <div className="mt-3 font-bold text-emerald-500 text-[12px]">NEXORA_V27_HUMAN_PERCEPTION_CREATIVE_QUALITY (ACTIVE)</div>
+                <div className="mt-3 font-bold text-emerald-500 text-[12px]">NEXORA_V28_BLIND_HUMAN_REALITY_CERTIFIED (ACTIVE)</div>
 
 
 

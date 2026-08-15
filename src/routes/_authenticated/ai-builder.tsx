@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -73,6 +73,7 @@ import {
 } from "@/lib/project-intent-classifier";
 
 import { AppSidebar } from "@/components/app-sidebar";
+import { SidebarProvider } from "@/components/ui/sidebar";
 
 // Mocks de UI preservados
 const BuilderSidebar = <AppSidebar />;
@@ -105,7 +106,21 @@ export function BuilderPage() {
   const orchestrateEditFn = useServerFn(orchestrateEdit);
   const setVerFn = useServerFn(setActiveVersion);
 
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("aib-active-id");
+    }
+    return null;
+  });
+
+  useEffect(() => {
+    if (activeId) {
+      localStorage.setItem("aib-active-id", activeId);
+    } else {
+      localStorage.removeItem("aib-active-id");
+    }
+  }, [activeId]);
+
   const [device] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -138,8 +153,21 @@ export function BuilderPage() {
 
   const detail = useQuery({
     queryKey: ["aib-project", activeId],
-    queryFn: () => (activeId ? useServerFn(getProject)({ data: { id: activeId } }) : null),
+    queryFn: async () => {
+      if (!activeId) return null;
+      try {
+        const fn = useServerFn(getProject);
+        const res = await fn({ data: { id: activeId } });
+        return res;
+      } catch (e: any) {
+        console.error("[ai-builder] Error loading project detail:", e);
+        toast.error("Erro ao carregar detalhes do projeto. Tente recarregar.");
+        throw e;
+      }
+    },
     enabled: !!activeId,
+    retry: 2,
+    staleTime: 5000,
   });
 
   const greeting = useQuery({
@@ -294,9 +322,11 @@ export function BuilderPage() {
   };
 
   const hasSystemSpec = !!(detail.data as any)?.systemSpec;
-  const html = detail.data?.current?.html ?? "";
+  const html = detail.data?.current?.html ?? (detail.data as any)?.project?.html ?? "";
   const hasContent = !!html || hasSystemSpec;
   hasContentRef.current = hasContent;
+
+  const isLoading = detail.isLoading && !!activeId;
 
   const ChatPanel = (
     <div className="flex flex-col h-full bg-[#050514]">
@@ -409,10 +439,11 @@ export function BuilderPage() {
   );
 
   return (
-    <div className="flex h-screen bg-[#050514] overflow-hidden">
-      <div className="hidden lg:block border-r border-white/10">
-        {BuilderSidebar}
-      </div>
+    <SidebarProvider defaultOpen={false}>
+      <div className="flex h-screen bg-[#050514] overflow-hidden w-full">
+        <div className="hidden lg:block border-r border-white/10 shrink-0">
+          {BuilderSidebar}
+        </div>
 
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-16 border-b border-white/10 flex items-center justify-between px-4">
@@ -421,15 +452,30 @@ export function BuilderPage() {
             <div className="text-white font-semibold">Nexora AI Builder</div>
           </div>
           <div className="flex items-center gap-2">
+            {activeId && (
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => setActiveId(null)}
+                className="text-white/40 hover:text-white"
+              >
+                <Plus className="h-4 w-4 mr-2" /> Novo
+              </Button>
+            )}
             <Button variant="outline" className="text-white border-white/10 hover:bg-white/5">
               <Globe className="h-4 w-4 mr-2" /> Publicar
             </Button>
           </div>
         </header>
-        <main className="flex-1 flex overflow-hidden">
-          {hasContent ? (
+        <main className="flex-1 flex overflow-hidden relative">
+          {isLoading ? (
+            <div className="flex-1 flex flex-col items-center justify-center bg-[#050514] gap-4">
+              <Loader2 className="h-8 w-8 animate-spin text-violet-500" />
+              <p className="text-white/40 text-sm animate-pulse">Sincronizando workspace...</p>
+            </div>
+          ) : hasContent ? (
             <div className="flex-1">
-              <SiteWorkspace projectId={activeId} />
+              <SiteWorkspace projectId={activeId!} />
             </div>
           ) : (
             <div className="flex-1 flex overflow-hidden">
@@ -495,7 +541,8 @@ export function BuilderPage() {
           </SheetContent>
         </Sheet>
       )}
-    </div>
+      </div>
+    </SidebarProvider>
   );
 }
 

@@ -133,19 +133,62 @@ export function faqFromIntent(i: ProjectIntent): string[] | undefined {
 }
 
 export function landingPlan(i: ProjectIntent): UiBlock[] {
-  // NEXORA V37 — Landing vs Website Separation
   if (i.projectType === "website" && i.siteArchitecture === "multi_page" && i.currentPage === "home") {
     return websiteHomePlan(i);
   }
   
   const blocks: UiBlock[] = [];
-  // ... (Estratégia LANDING_CONVERSION concentrada)
+  // LANDING_CONVERSION concentrada
+  if (i.valueProposition) {
+    blocks.push({
+      kind: "benefits",
+      title: i.valueProposition,
+      why: "proposta de valor concentrada",
+      evidence: [{ field: "identity.valueProposition", value: i.valueProposition }]
+    });
+  }
+  
+  if (i.modules.length) {
+    blocks.push({
+      kind: "features",
+      title: "Recursos",
+      why: "oferta concentrada",
+      evidence: i.modules.map(m => ({ field: "features.modules", value: m })),
+      items: i.modules.map(m => `Recurso ${m}`)
+    });
+  }
+  
+  blocks.push({
+    kind: "cta",
+    title: "Comece agora",
+    why: "conversão concentrada",
+    evidence: [{ field: "identity.goal", value: i.goal }]
+  });
+  
   return blocks;
 }
 
 export function websiteHomePlan(i: ProjectIntent): UiBlock[] {
   const blocks: UiBlock[] = [];
-  // ... (Estratégia WEBSITE_EXPLORATION portal de ecossistema)
+  // WEBSITE_EXPLORATION portal
+  blocks.push({
+    kind: "features",
+    title: "Conheça nosso ecossistema",
+    why: "descoberta e orientação",
+    evidence: [{ field: "identity.projectType", value: "website" }],
+    items: ["Serviços", "Sobre nós", "Blog", "Contato"]
+  });
+  
+  if (i.differentiators?.length) {
+    blocks.push({
+      kind: "cards",
+      title: "Por que nos escolher?",
+      why: "autoridade e diferenciais",
+      evidence: i.differentiators.map(d => ({ field: "identity.differentiators", value: d })),
+      items: i.differentiators
+    });
+  }
+  
   return blocks;
 }
 
@@ -153,7 +196,18 @@ export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[]): UiBlock
   return blocks;
 }
 
-// Re-exports para manter compatibilidade
-export const authProps = (i: ProjectIntent) => ({ title: "Acesso", subtitle: "Entre na sua conta" });
-export const crudLayoutFor = (e: string) => "table";
-export const crudBlocks = (e: string) => [];
+// Compatibilidade
+export function authProps(i: ProjectIntent | null, slug: string, title: string) {
+  return { title: title || "Acesso", subtitle: "Entre na sua conta" };
+}
+
+export function crudLayoutFor(entity: string, intent: ProjectIntent | null) {
+  return { layout: "table", why: "padrão tabular" };
+}
+
+export function crudBlocks(layout: string, title: string, entity: string, intent: ProjectIntent | null) {
+  return [
+    { kind: "page-header", title, why: "cabeçalho da página", evidence: [] },
+    { kind: "table", title: "Registros", why: "tabela de dados", evidence: [] }
+  ];
+}

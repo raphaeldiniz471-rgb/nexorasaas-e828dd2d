@@ -507,7 +507,8 @@ export async function runSaasPipeline(
       // NEXORA V35 — CREATIVE ORCHESTRATOR (CÉREBRO CENTRAL)
       const { CreativeOrchestrator } = await import("./creative-orchestrator.server");
       const orchestrator = new CreativeOrchestrator();
-      creativeState = await orchestrator.initialize(pipelineContext.projectId, md);
+      creativeState = await orchestrator.initialize(pipelineContext.projectId || "unknown", md);
+
       (specIn as any).creativeState = creativeState;
       reports.push({
         agent: "creative_orchestrator",
@@ -2324,7 +2325,9 @@ async function runPostPipelineAudits(
   }
 
   // NEXORA V35 — FINAL CREATIVE REVIEW & ROLLBACK
-  if (creativeState && (specIn as any).creativeState) {
+  const cState = (specIn as any).creativeState;
+  if (cState) {
+
     try {
       const { CreativeOrchestrator } = await import("./creative-orchestrator.server");
       const orchestrator = new CreativeOrchestrator();

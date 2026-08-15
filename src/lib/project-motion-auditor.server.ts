@@ -33,7 +33,7 @@ export function auditMotionQuality(
   // 2. Repetitive Patterns
   const revealTypes = pageSections.map(s => s.props?.motion?.reveal?.type).filter(Boolean);
   const typeFreq = revealTypes.reduce((acc, t) => ({ ...acc, [t]: (acc[t] || 0) + 1 }), {} as Record<string, number>);
-  if (Object.values(typeFreq).some((f: number) => f > 5)) {
+  if (Object.values(typeFreq).some((f: any) => (f as number) > 5)) {
     score -= 15;
     findings.push({ 
       code: "REPETITIVE_MOTION_PATTERN", 

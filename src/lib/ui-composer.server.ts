@@ -25,7 +25,7 @@ const lc = (s: any) => String(s || "").toLowerCase();
 import { auditHeroQuality } from "./ui/hero-quality-auditor.server";
 import { runComponentIntelligence, type ComponentStrategy } from "./ui/component-intelligence.server";
 import { auditComponentQuality } from "./ui/component-quality-auditor.server";
-import { runMotionIntelligence, type MotionStrategy } from "./ui/motion-intelligence.server";
+import { runMotionIntelligence, type MotionStrategy as LegacyMotionStrategy } from "./ui/motion-intelligence.server";
 import { auditMotionQuality } from "./ui/motion-quality-auditor.server";
 import {
   getActiveCreativeBlueprint, setActiveCreativeBlueprint, getCreativeBlueprintFromSpec,
@@ -783,10 +783,13 @@ function landingFromIntent(
         ...(sectionComp ? { composition: sectionComp } : {}),
         ...(composition?.global ? { globalComposition: composition.global } : {}),
         // Injeção de Direção de Imagem se disponível
-        ...(direction?.image_direction ? { imageDirection: direction.image_direction } : {})
+        ...(direction?.image_direction ? { imageDirection: direction.image_direction } : {}),
+        // NEXORA V31: PREMIUM MOTION & INTERACTION
+        ...(direction ? { motion: applyMotionToBlock(b, decideMotionStrategy(intent, direction, arch, composition!), sectionComp!, index) } : {})
       }
     };
   };
+
 
   // EXECUTOR PURO — com Creative Blueprint ativo, os blocos, a ordem das
   // seções e a copy do hero vêm CONGELADOS do Creative Brain.

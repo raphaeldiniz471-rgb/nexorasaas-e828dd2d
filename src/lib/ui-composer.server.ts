@@ -1533,6 +1533,45 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed, frontendDashboard, spec.modules, landingBrief, projectIntent) },
   );
 
+  const motionStrategy = decideMotionStrategy(projectIntent, md as any, arch, composition as any);
+  const artDirection = decideArtDirection(projectIntent, md as any, arch, composition as any, motionStrategy);
+  const responsiveStrategy = decideResponsiveStrategy(projectIntent, md as any, arch, composition as any);
+
+  spec.blueprint = {
+    pages: enriched,
+    navigation: nav,
+    designSystem: { architecture: arch, tokens },
+    motionStrategy,
+    artDirection,
+    responsiveStrategy,
+  };
+
+  // Materializa as seções com as camadas V29, V30, V31, V32 e V33
+  for (const p of enriched) {
+    const sections: Section[] = [];
+    const blocks = p.sections as unknown as UiBlock[];
+
+    blocks.forEach((block, idx) => {
+      const sectionComp = composition.sections[block.kind + idx] || ({} as SectionComposition);
+      const motionProps = applyMotionToBlock(block, motionStrategy, sectionComp, idx);
+      const assetConfig = applyArtDirectionToBlock(block, artDirection, sectionComp, idx);
+      const responsiveConfig = applyResponsiveToBlock(block, responsiveStrategy, sectionComp, idx);
+
+      sections.push({
+        kind: block.kind,
+        title: block.title,
+        props: {
+          ...(block.props ?? {}),
+          composition: sectionComp,
+          motion: motionProps,
+          assetConfig,
+          responsiveConfig,
+        },
+      });
+    });
+    p.sections = sections as any;
+  }
+
 
   // Verificação final: página sem seções recebe fallback mínimo consistente.
   const safe = enriched.map((p) =>

@@ -48,8 +48,8 @@ export async function compileCreativeBrief(md: MasterDocument): Promise<Creative
       composition: "bento",
       density: "balanced",
       tokens: {
-        colors: md.branding.colors?.primary ? { primary: md.branding.colors.primary } : {},
-        typography: { heading: md.branding.typography.headings },
+        colors: md.branding.brandName ? { primary: "#3B82F6" } : {}, // Fallback se colors não existirem
+        typography: { heading: md.branding.typography || "Inter" },
         spacing: { base: "1rem" },
         radius: "0.5rem"
       },

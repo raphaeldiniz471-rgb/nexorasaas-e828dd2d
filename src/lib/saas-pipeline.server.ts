@@ -112,7 +112,8 @@ export type SaasAgentName =
   | "delivery_health_check"
   | "visual_refinement"
   | "creative_orchestrator"
-  | "product_experience";
+  | "product_experience"
+  | "fidelity_audit";
 
 
 
@@ -150,6 +151,7 @@ export type SaasPipelineOutcome = {
   reports: SaasAgentReport[];
   gate: { ok: boolean; errors: string[] };
   refinement?: import("./page-refinement-engine.server").RefinementReport;
+  fidelity?: import("./design-to-code-fidelity-engine.server").FidelityEngineState;
 };
 
 

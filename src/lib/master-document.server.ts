@@ -272,6 +272,24 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
     globalNavigation: true,
     globalFooter: true
   } : null;
+
+  const doc: MasterDocument = {
+    identity: {
+      name: s(a.name),
+      slogan: a.sloganMode === "existing" ? s(a.slogan) : a.sloganMode === "ai" ? "IA_GERA" : null,
+      type: (() => {
+        const v = typeVal.toLowerCase().trim();
+        if (v.includes("institucional") || v.includes("landing") || v.includes("web")) return "web";
+        if (v.includes("ecommerce") || v.includes("loja") || v.includes("venda")) return "ecommerce";
+        if (v.includes("saas") || v.includes("plataforma")) return "saas";
+        if (v.includes("dashboard") || v.includes("painel")) return "dashboard";
+        if (v.includes("marketplace")) return "marketplace";
+        if (v.includes("interno") || v.includes("internal")) return "internal";
+        return (SYSTEM_CATEGORIES as unknown as string[]).includes(v) ? v : "saas";
+      })(),
+      projectType,
+      siteArchitecture,
+      siteMap,
       niche: inferNiche(a),
       goal: s(a.goal),
       problem: s(a.problem),

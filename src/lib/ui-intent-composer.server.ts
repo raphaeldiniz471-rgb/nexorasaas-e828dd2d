@@ -1,7 +1,7 @@
 /**
- * UI INTENT COMPOSER — V17 (Content Architecture & Narrative Sovereignty)
+ * UI INTENT COMPOSER — V23 (BUSINESS NATIVE EXPERIENCE SOVEREIGNTY)
  *
- * O briefing determina a narrativa, que determina a estrutura.
+ * Business -> Experience -> Structure -> Geometry -> UI
  */
 import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
 import { type CreativeConstraints, CARD_FAMILY } from "./creative-constraints";
@@ -11,6 +11,8 @@ import { CreativeThesis } from "./creative-thesis-engine-v15.server";
 import { BusinessArchitecture } from "./business-fit-architect-v15.server";
 import { BusinessContentGeneratorV17, BusinessContent } from "./business-content-generator-v17.server";
 import { BusinessContentArchitectureGenerator } from "./business-content-architecture.server";
+import { deriveExperience } from "./experience-architecture-v23.server";
+import { deriveGeometry } from "./geometric-composition-v23.server";
 
 
 
@@ -314,9 +316,10 @@ export function landingPlan(
   thesis?: CreativeThesis, 
   business?: BusinessArchitecture
 ): UiBlock[] {
-  // V19 — BUSINESS-NATIVE GENERATION
-  // A estrutura agora é uma consequência direta do BusinessModel e ConversionLogic
+  // V23 — BUSINESS-NATIVE EXPERIENCE SOVEREIGNTY
   const nativeArch = BusinessContentArchitectureGenerator.generate(i);
+  const exp = deriveExperience(nativeArch.businessModel);
+  const geom = deriveGeometry(exp);
   
   // Fallback para motores legados se necessário, mas prioridade total ao V19
   const architecture = thesis && business 
@@ -330,21 +333,22 @@ export function landingPlan(
   return nativeArch.sections.map(section => {
     const content = contents?.find(c => c.sectionId === section.sectionId);
     
-    // Mapeamento dinâmico baseado no propósito narrativo V19
+    // Mapeamento dinâmico baseado na V23 Experience Architecture
     let kind = "hero";
     const role = section.narrativeRole.toUpperCase();
     
-    if (role === "HERO" || role === "VALUE" || role === "AWARENESS") kind = "hero";
-    else if (role === "PROBLEM" || role === "RISK") kind = "benefits";
-    else if (role === "SOLUTION" || role === "DEMONSTRATION" || role === "MECHANISM") kind = "features";
-    else if (role === "PROOF" || role === "TRUST" || role === "EXPERIENCE") kind = "testimonials";
-    else if (role === "ACTION" || role === "RESERVATION" || role === "TRIAL") kind = "cta";
-    else if (role === "MENU") kind = "cards";
+    if (role === "HERO" || role === "VALUE" || role === "AWARENESS" || role === "ATMOSPHERE" || role === "AUTHORITY") kind = "hero";
+    else if (role === "PROBLEM" || role === "RISK" || role === "BENEFITS") kind = "benefits";
+    else if (role === "SOLUTION" || role === "DEMONSTRATION" || role === "MECHANISM" || role === "SIGNATURE EXPERIENCE" || role === "EXPERTISE") kind = "features";
+    else if (role === "PROOF" || role === "TRUST" || role === "EXPERIENCE" || role === "CREDENTIALS") kind = "testimonials";
+    else if (role === "ACTION" || role === "RESERVATION" || role === "TRIAL" || role === "CONSULTATION") kind = "cta";
+    else if (role === "MENU" || role === "DISCOVERY" || role === "CATEGORIES") kind = "cards";
+    else if (role === "LOCATION") kind = "map";
 
     return {
       kind,
       title: content?.headline || section.businessPurpose,
-      why: `V19_NATIVE: ${section.businessPurpose} | Role: ${section.narrativeRole}`,
+      why: `V23_SOVEREIGNTY: ${section.businessPurpose} | Role: ${section.narrativeRole}`,
       evidence: [
         { field: "narrativeRole", value: section.narrativeRole },
         { field: "emotionalGoal", value: section.emotionalObjective }
@@ -353,10 +357,11 @@ export function landingPlan(
       props: {
         body: content?.body,
         cta: content?.cta,
-        v19: {
+        v23: {
           purpose: section.businessPurpose,
           emotionalObjective: section.emotionalObjective,
-          conversionWeight: section.conversionContribution
+          conversionWeight: section.conversionContribution,
+          geometry: geom
         }
       }
     };

@@ -21,24 +21,43 @@ export interface GeneratedArchitecture {
 
 export class BusinessContentArchitectureGenerator {
   static generate(intent: ProjectIntent): GeneratedArchitecture {
-    // 1. Map Business Model from Intent
+    // 1. Map Business Model from Intent (V23 DNA Evolution)
     const model: BusinessModel = {
-      businessType: intent.niche || intent.category,
+      // Legacy compatibility
       offer: intent.goal,
-      audience: intent.audience,
       acquisitionModel: intent.category === "saas" ? "self-serve" : "consultative",
       buyingIntent: intent.goal.toLowerCase().includes("venda") ? "high" : "medium",
       purchaseComplexity: intent.modules.length > 5 ? "high" : "medium",
-      trustRequirement: intent.category.includes("juridico") ? "critical" : "high",
       decisionFactors: intent.kpis || [],
       objections: [],
       proofRequirements: ["testimonials", "metrics"],
-      conversionGoal: intent.goal,
-      salesCycle: "medium",
       priceSensitivity: "normal",
-      visualImportance: intent.niche.includes("restaurante") ? "critical" : "high",
       productComplexity: intent.modules.length > 3 ? "medium" : "low",
-      competitiveDifferentiator: intent.automations.join(", ")
+      competitiveDifferentiator: intent.automations.join(", "),
+      
+      // V23 DNA Fields
+      businessType: intent.niche || intent.category,
+      businessModel: intent.category === "saas" ? "product-led" : (intent.category.includes("juridico") ? "authority-driven" : "service-led"),
+      offerType: intent.category === "saas" ? "subscription" : "service",
+      audience: intent.audience,
+      customerIntent: intent.goal.toLowerCase().includes("venda") ? "transactional" : "discovery",
+      buyingMotivation: intent.description,
+      trustRequirement: intent.category.includes("juridico") ? "extreme" : "high",
+      salesCycle: "medium",
+      decisionComplexity: intent.modules.length > 5 ? "high" : "medium",
+      purchaseFrequency: "regular",
+      visualImportance: intent.niche.includes("restaurante") ? "immersive" : "high",
+      informationDensity: intent.description.length > 500 ? "high" : "medium",
+      conversionGoal: intent.goal,
+      primaryCTA: "Começar agora",
+      secondaryCTA: "Ver demonstração",
+      proofType: ["testimonials", "case-studies"],
+      contentPriority: ["benefits", "features", "proof"],
+      emotionalDrivers: ["trust", "efficiency"],
+      functionalDrivers: ["automation", "scalability"],
+      brandPersonality: "professional",
+      positioning: "market leader",
+      competitiveContext: "highly competitive"
     };
 
     // 2. Derive Conversion Logic

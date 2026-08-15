@@ -122,6 +122,9 @@ export const BLOCKING_CODES = new Set<string>([
   "REFINEMENT_BLOCKED",
   "LOW_VISUAL_SCORE",
   "CRITICAL_VISUAL_ISSUE",
+  "CREATIVE_REGRESSION_DETECTED",
+  "LOW_CREATIVE_SCORE",
+  "ORCHESTRATOR_CONFLICT_UNRESOLVED",
 
 
 
@@ -454,8 +457,37 @@ export async function evaluateProjectQualityGate(
 
 
 
+  // B6.8 — Creative Operating System Review (V35).
+  const creativeState = (specObj as any).creativeState;
+  if (creativeState) {
+    const { CreativeOrchestrator } = await import("./creative-orchestrator.server");
+    const orchestrator = new CreativeOrchestrator();
+    (orchestrator as any).state = creativeState;
+    const creativeReview = await orchestrator.finalizeGeneration(specObj);
+    
+    if (!creativeReview.ok) {
+      const errorCode = creativeReview.rollback ? "CREATIVE_REGRESSION_DETECTED" : "LOW_CREATIVE_SCORE";
+      return {
+        approved: false,
+        blockedBy: "CreativeOrchestrator",
+        errorCode,
+        reasons: [`Score criativo insuficiente: ${creativeReview.score}`, creativeReview.rollback ? "Regressão criativa detectada em relação à versão estável." : "Padrão premium Nexora não atingido."],
+        auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+        auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+        auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
+        auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
+        auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+        auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+        auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
+        auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+        auditSecurity: { approved: false, issues: [errorCode] },
+        diagnostic: { findings: [], score: 0 } as any,
+      };
+    }
+  }
 
   // B6.2 — SaaS Contamination Audit (APPLICATION Isolation).
+
 
   const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
   const contamination = await auditProjectContamination(specObj.projectIntent as any, specObj);

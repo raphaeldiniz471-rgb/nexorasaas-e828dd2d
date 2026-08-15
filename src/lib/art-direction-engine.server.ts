@@ -4,6 +4,12 @@
  * Camada de inteligência responsável por decidir a estratégia de imagens,
  * assets gráficos, crops responsivos e relevância semântica visual.
  */
+function h32(s: string): number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
 import { Architecture } from "./design-architecture-engine";
 import { ProjectIntent, UiBlock } from "./ui-intent-composer.server";
 import { CreativeDirectionDocument } from "./creative-director.server";

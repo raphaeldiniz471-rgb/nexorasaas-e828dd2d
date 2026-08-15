@@ -236,13 +236,19 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
   const typeVal = s(a.systemType === "Outro" ? a.systemTypeCustom : a.systemType) || "";
   
   // NEXORA V37 — Multi-page Intent Logic
-  const isWebsite = sourcePrompt.toLowerCase().includes("site completo") || 
-                   sourcePrompt.toLowerCase().includes("site profissional") || 
-                   sourcePrompt.toLowerCase().includes("site institucional") ||
-                   (sourcePrompt.toLowerCase().includes("site") && !sourcePrompt.toLowerCase().includes("landing"));
+  const lp = sourcePrompt.toLowerCase();
+  const isWebsite = lp.includes("site completo") || 
+                   lp.includes("site profissional") || 
+                   lp.includes("site institucional") ||
+                   (lp.includes("site") && !lp.includes("landing"));
   
-  const projectType = isWebsite ? "website" : (typeVal.toLowerCase().includes("landing") ? "landing_page" : 
-                     (typeVal.toLowerCase().includes("saas") || typeVal.toLowerCase().includes("plataforma") ? "saas" : "saas"));
+  const isLanding = lp.includes("landing page") || lp.includes("página de vendas") || lp.includes("uma única página");
+  
+  let projectType = "saas";
+  if (isWebsite) projectType = "website";
+  else if (isLanding) projectType = "landing_page";
+  else if (lp.includes("saas") || lp.includes("plataforma") || lp.includes("gestão")) projectType = "saas";
+
 
   const doc: MasterDocument = {
     identity: {

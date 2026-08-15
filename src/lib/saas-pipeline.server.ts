@@ -106,7 +106,8 @@ export type SaasAgentName =
   | "originality"
   | "saas_publication"
   | "delivery_health_check"
-  | "visual_refinement";
+  | "visual_refinement"
+  | "creative_orchestrator";
 
 
 export type SaasAgentReport = {

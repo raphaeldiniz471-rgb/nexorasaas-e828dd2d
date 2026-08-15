@@ -101,6 +101,10 @@ export const BLOCKING_CODES = new Set<string>([
   "BUSINESS_EXPERIENCE_TRANSFER_FAILURE",
   "NARRATIVE_TEMPLATE_SURVIVAL",
   "BUSINESS_REALITY_GAP",
+  "TEMPLATE_REINCARNATION_DETECTED",
+  "CREATIVE_DEATH_DETECTED",
+  "OPEN_ENDED_NOVELTY_LOW",
+
 
 
   ...Object.values(COMPLETENESS_CODES),
@@ -400,26 +404,27 @@ export async function evaluateProjectQualityGate(
     };
   }
 
-  // B6.5 — V24 Blind Business Experience Transfer Audit
+  // B6.6 — V25 Open-Ended Creative Reality Audit
   if (renderedHtml) {
-    const { BusinessExperienceTransferAuditV24 } = await import("./business-experience-transfer-audit-v24.server");
+    const { BlindOpenEndedRealityAuditV25 } = await import("./blind-open-ended-reality-audit-v25.server");
     const { BusinessContentArchitectureGenerator } = await import("./business-content-architecture.server");
     const intent = buildProjectIntent(specObj);
     if (intent) {
       const { businessModel } = BusinessContentArchitectureGenerator.generate(intent);
-      const auditV24 = await BusinessExperienceTransferAuditV24.audit(businessModel, renderedHtml);
+      const auditV25 = await BlindOpenEndedRealityAuditV25.audit(renderedHtml);
       
-      if (auditV24.verdict === "FAIL") {
-        const errorCode = "BUSINESS_EXPERIENCE_TRANSFER_FAILURE";
+      if (auditV25.verdict === "FAIL") {
+        const errorCode = "TEMPLATE_REINCARNATION_DETECTED";
         return {
           approved: false,
-          blockedBy: "auditV24BlindReality",
+          blockedBy: "auditV25OpenEnded",
           errorCode,
           reasons: [
-            `Nexora V24 Gate Failure: ${auditV24.firstCauses[0] || "TRANSFER_RESISTANCE_LOW"}`,
-            `Template Survival: ${auditV24.metrics.templateSurvival}% (Limit 5%)`,
-            `Transplantability: ${auditV24.metrics.renderedTransplantability}% (Limit 8%)`,
-            `Business Recognition: ${auditV24.metrics.businessRecognition}% (Min 95%)`
+            `Nexora V25 Gate Failure: ${auditV25.firstCause}`,
+            `Template Reincarnation: ${auditV25.metrics.templateReincarnation}% (Limit 3%)`,
+            `Structural Novelty: ${auditV25.metrics.structuralNovelty}% (Min 90%)`,
+            `Creative Coherence: ${auditV25.metrics.creativeCoherence}% (Min 95%)`,
+            `Business Recognition: ${auditV25.metrics.businessRecognition}% (Min 95%)`
           ],
           auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
           auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
@@ -435,6 +440,7 @@ export async function evaluateProjectQualityGate(
       }
     }
   }
+
 
 
   const auditInput = buildAuditInput(prompt, specObj, category);

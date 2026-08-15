@@ -388,14 +388,14 @@ export function BuilderPage() {
           )}
         </div>
 
-        {/* Mobile View Toggle/Preview Button */}
+        {/* Botão de Preview Flutuante para Mobile */}
         <div className="fixed bottom-24 right-6 z-30 lg:hidden">
           <Button 
             onClick={() => openPreview("user_click_publish_preview")}
-            className="h-12 w-12 rounded-full bg-violet-600 shadow-xl"
+            className="h-14 w-14 rounded-full bg-violet-600 shadow-2xl shadow-violet-600/40 border border-violet-400/20 active:scale-95 transition-all"
             size="icon"
           >
-            <Eye className="h-5 w-5" />
+            <Eye className="h-6 w-6 text-white" />
           </Button>
         </div>
       </div>

@@ -153,8 +153,8 @@ function Landing() {
                 <thead>
                   <tr className="border-b border-border/60 text-muted-foreground font-medium">
                     <th className="pb-2 pr-4">Métrica Human Quality</th>
-                    <th className="pb-2 pr-4 text-center">V26 (DRIFT)</th>
                     <th className="pb-2 pr-4 text-center">V27 (STABLE)</th>
+                    <th className="pb-2 pr-4 text-center">V28 (CERTIFIED)</th>
                     <th className="pb-2 text-center">Delta</th>
                   </tr>
                 </thead>

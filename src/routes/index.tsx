@@ -1,5 +1,6 @@
 /**
  * NEXORA V37_FINAL | WEBSITE_ARCHITECTURE_INVARIANT = ACTIVE
+ * CONTEXTUAL_SITE_MAP = ACTIVE | ANTI_TEMPLATE_ARCHITECTURE = ACTIVE
  * LANDING_PAGE_COLLAPSE_PROTECTION = ACTIVE | WEBSITE_HOMEPAGE_PROTECTION = ACTIVE
  * WEBSITE_PAGE_CLONE_PROTECTION = ACTIVE | INTENT_ARCHITECTURE_LOCK = ACTIVE
  */
@@ -33,7 +34,7 @@ function LandingPage() {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
             </span>
-            V37_FINAL ACTIVE | WEBSITE_ARCHITECTURE_INVARIANT = ACTIVE
+            V37_FINAL ACTIVE | CONTEXTUAL_SITE_MAP = ACTIVE
           </div>
 
           <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60">
@@ -65,11 +66,11 @@ function LandingPage() {
             </div>
             <div>
               <div className="text-blue-500 font-mono text-sm mb-2">INTENT_LOCK</div>
-              <div className="text-white font-medium">WEBSITE_MULTI_PAGE</div>
+              <div className="text-white font-medium">ARCHITECTURE_INVARIANT</div>
             </div>
             <div>
-              <div className="text-blue-500 font-mono text-sm mb-2">COLLAPSE_PROT</div>
-              <div className="text-white font-medium">ACTIVE (100%)</div>
+              <div className="text-blue-500 font-mono text-sm mb-2">SITE_MAP</div>
+              <div className="text-white font-medium">CONTEXTUAL_ACTIVE</div>
             </div>
           </div>
         </div>

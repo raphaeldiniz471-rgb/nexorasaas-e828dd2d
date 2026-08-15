@@ -113,7 +113,7 @@ export function auditProjectCompleteness(spec, options = {}) {
     const specObj = (spec ?? {});
     const intent = lc(options.intent ?? specObj.projectIntent ?? specObj.intent ?? specObj.systemType ?? "");
     const isApplication = intent === "application";
-    const isWebsite = intent === "website";
+    const isWebsite = intent === "website" || specObj.masterDocument?.identity?.projectType === "website";
     console.log(`[CompletenessAuditor] Audit init: intent=${intent} (isApplication=${isApplication}) entities=${specObj.entities?.length || 0}`);
     const entities = asArr(specObj.entities);
     const entityNames = new Set(entities.map((e) => lc(e.name)));
@@ -172,9 +172,25 @@ export function auditProjectCompleteness(spec, options = {}) {
         }
     }
     // 3) Páginas
+    const siteMapPages = asArr(specObj.masterDocument?.identity?.siteMap?.pages);
+    if (isWebsite && siteMapPages.length > 0) {
+        const materializedSlugs = new Set(pages.map(p => lc(p.slug)));
+        for (const smp of siteMapPages) {
+            if (!materializedSlugs.has(lc(smp.slug))) {
+                findings.push(findingOf(COMPLETENESS_CODES.EMPTY_PAGE, {
+                    page: smp.slug,
+                    message: `Página do siteMap "${smp.slug}" não foi materializada.`,
+                    severity: "critical"
+                }));
+            }
+        }
+    }
     for (const page of pages) {
         const slug = lc(page.slug);
         const sections = asArrRecursive(page.sections);
+        if (sections.length === 0) {
+            findings.push(findingOf(COMPLETENESS_CODES.EMPTY_PAGE, { page: slug, severity: "critical" }));
+        }
         for (const sec of sections) {
             const kind = lc(sec.kind);
             if (!kind)

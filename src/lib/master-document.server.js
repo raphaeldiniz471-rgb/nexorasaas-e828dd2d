@@ -1,4 +1,5 @@
 import { SYSTEM_CATEGORIES } from "./system-spec.functions";
+import { generateContextualSiteMap } from "./site-map-intelligence.server";
 /**
  * NEXORA — Documento Mestre do Projeto (Project Blueprint) — server-only.
  *
@@ -67,13 +68,44 @@ export function buildMasterDocumentFromAnswers(a) {
             fields: Object.fromEntries(Object.entries(cfg.fields ?? {}).filter(([, v]) => typeof v === "string" && v.trim())),
         };
     });
+    const sourcePrompt = s(a.sourcePrompt) || "";
+    const typeVal = s(a.systemType === "Outro" ? a.systemTypeCustom : a.systemType) || "";
+    // NEXORA V37 — Multi-page Intent Logic & Architecture Invariant
+    const lp = sourcePrompt.toLowerCase();
+    // WEBSITE ARCHITECTURE INVARIANT (Regra 1 & 2)
+    const isExplicitSinglePage = lp.includes("uma única página") ||
+        lp.includes("single page") ||
+        lp.includes("one page") ||
+        lp.includes("página única") ||
+        lp.includes("página de vendas") ||
+        lp.includes("landing de campanha");
+    const isWebsiteIntent = lp.includes("site completo") ||
+        lp.includes("site profissional") ||
+        lp.includes("site institucional") ||
+        (lp.includes("site") && !lp.includes("landing"));
+    const isLandingIntent = lp.includes("landing page") || isExplicitSinglePage;
+    let projectType = "saas";
+    if (isWebsiteIntent && !isExplicitSinglePage)
+        projectType = "website";
+    else if (isLandingIntent)
+        projectType = "landing_page";
+    else if (lp.includes("saas") || lp.includes("plataforma") || lp.includes("gestão"))
+        projectType = "saas";
+    // WEBSITE ≠ LANDING PAGE (Regra 1 Absolute)
+    const siteArchitecture = (projectType === "website") ? "multi_page" : "single_page";
+    // SITE MAP CONTEXTUAL (Regra 5, 6 & NEXORA V37_FINAL Contextual Architecture)
+    // O siteMap não é mais uma lista fixa, mas derivado do DNA do negócio.
+    const siteMap = (projectType === "website") ? generateContextualSiteMap({
+        niche: inferNiche(a) || "landing",
+        sourcePrompt: lp,
+        businessName: s(a.name) || ""
+    }) : null;
     const doc = {
         identity: {
             name: s(a.name),
             slogan: a.sloganMode === "existing" ? s(a.slogan) : a.sloganMode === "ai" ? "IA_GERA" : null,
             type: (() => {
-                const val = s(a.systemType === "Outro" ? a.systemTypeCustom : a.systemType) || "";
-                const v = val.toLowerCase().trim();
+                const v = typeVal.toLowerCase().trim();
                 if (v.includes("institucional") || v.includes("landing") || v.includes("web"))
                     return "web";
                 if (v.includes("ecommerce") || v.includes("loja") || v.includes("venda"))
@@ -88,6 +120,9 @@ export function buildMasterDocumentFromAnswers(a) {
                     return "internal";
                 return SYSTEM_CATEGORIES.includes(v) ? v : "saas";
             })(),
+            projectType,
+            siteArchitecture,
+            siteMap,
             niche: inferNiche(a),
             goal: s(a.goal),
             problem: s(a.problem),
@@ -149,6 +184,15 @@ export function auditMasterDocument(doc) {
     const issues = [];
     const err = (path, message) => issues.push({ severity: "error", path, message });
     const warn = (path, message) => issues.push({ severity: "warn", path, message });
+    // NEXORA V37 — WEBSITE ARCHITECTURE INVARIANT & QUALITY GATE (Regra 8)
+    if (doc.identity.projectType === "website") {
+        if (doc.identity.siteArchitecture === "single_page") {
+            err("identity.siteArchitecture", "WEBSITE_SINGLE_PAGE_BLOCKED: Websites não podem ser materializados como single_page.");
+        }
+        if (!doc.identity.siteMap || doc.identity.siteMap.pages.length < 2) {
+            err("identity.siteMap", "INVALID_WEBSITE_ARCHITECTURE: Websites exigem uma arquitetura multi-página contextual válida (min 2 páginas).");
+        }
+    }
     // SOBERANIA DO PROMPT — ORIGINAL_USER_PROMPT é artefato obrigatório.
     if (!doc.meta?.sourcePrompt)
         err("meta.sourcePrompt", "ORIGINAL_USER_PROMPT ausente: o prompt integral do usuário é obrigatório.");

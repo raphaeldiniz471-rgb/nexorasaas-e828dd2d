@@ -1,4 +1,5 @@
 import { SYSTEM_CATEGORIES, type SystemCategory } from "./system-spec.functions";
+import { generateContextualSiteMap } from "./site-map-intelligence.server";
 
 /**
  * NEXORA — Documento Mestre do Projeto (Project Blueprint) — server-only.
@@ -261,17 +262,13 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
   // WEBSITE ≠ LANDING PAGE (Regra 1 Absolute)
   const siteArchitecture = (projectType === "website") ? "multi_page" : "single_page";
 
-  // SITE MAP OBRIGATÓRIO (Regra 5 & 6)
-  const siteMap = (projectType === "website") ? {
-    pages: [
-      { slug: "home", title: "Home", purpose: "Ponto de entrada e visão geral do ecossistema", navigationPriority: 1, primaryCTA: "Explorar serviços" },
-      { slug: "sobre", title: "Sobre", purpose: "História, valores e autoridade da marca", navigationPriority: 2, primaryCTA: "Conhecer nossa história" },
-      { slug: "servicos", title: "Serviços", purpose: "Detalhamento profundo das ofertas e soluções", navigationPriority: 3, primaryCTA: "Ver detalhes" },
-      { slug: "contato", title: "Contato", purpose: "Canal direto para conversão e suporte", navigationPriority: 4, primaryCTA: "Enviar mensagem" }
-    ],
-    globalNavigation: true,
-    globalFooter: true
-  } : null;
+  // SITE MAP CONTEXTUAL (Regra 5, 6 & NEXORA V37_FINAL Contextual Architecture)
+  // O siteMap não é mais uma lista fixa, mas derivado do DNA do negócio.
+  const siteMap = (projectType === "website") ? generateContextualSiteMap({
+    niche: inferNiche(a) || "landing",
+    sourcePrompt: lp,
+    businessName: s(a.name) || ""
+  }) : null;
 
   const doc: MasterDocument = {
     identity: {

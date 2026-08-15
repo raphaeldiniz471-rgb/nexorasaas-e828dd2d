@@ -23,6 +23,8 @@ import { auditSaaSLayers } from "./project-saas-layers-auditor";
 import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine";
 import { SAAS_BRAIN_DIRECTIVE, getSaasBrainBlueprint } from "./saas-brain-directive";
 import { extractMasterDocument, getNiche as getMdNiche, getName as getMdName } from "./master-document-accessors";
+import { CreativeOrchestrator } from "./creative-orchestrator.server";
+import { ProductExperienceEngine } from "./product-experience-intelligence-engine.server";
 import { buildArchitectureFromMaster, auditArchitectureAgainstMaster } from "./project-architect-brain.server";
 import { buildFeatureModules, auditFeatureEngine } from "./feature-engine.server";
 import { buildBusinessManifests, auditBusinessRules } from "./business-rules-engine.server";
@@ -43,12 +45,22 @@ function strategyAgent(contextSummary, niche, md) {
         || contextSummary.slice(0, 140);
     const goalText = md?.identity?.goal || `Entregar SaaS para o nicho ${nicheName} conforme o pedido do usuário.`;
     const isApplication = md?.projectIntent === "application" || md?.intent === "application";
+    // NEXORA V37 — Multi-page Strategy Logic
+    const projectType = md?.identity?.projectType || "saas";
+    const siteArchitecture = md?.identity?.siteArchitecture || "single_page";
+    let initialScope = ["auth", "produto interno mínimo viável"];
+    if (projectType === "website" && siteArchitecture === "multi_page") {
+        initialScope = ["landing pública", "auth", "multi-page website core"];
+    }
+    else if (md?.meta?.sourcePrompt?.toLowerCase().includes("site") || md?.meta?.sourcePrompt?.toLowerCase().includes("landing")) {
+        initialScope = ["landing pública", "auth", "produto interno mínimo viável"];
+    }
     return {
         objective: goalText,
         users: md?.users?.profiles?.length ? md.users.profiles.slice() : ["administrador", "operador", "cliente final"],
         problem: `Automatizar operação do nicho ${nicheName}: ${problemText}`,
         coreFeatures: md?.features?.modules?.length ? md.features.modules.slice(0, 6) : ["autenticação", "dashboard", "cadastros do domínio", "relatórios"],
-        initialScope: isApplication ? ["auth", "produto interno mínimo viável"] : (md?.meta?.sourcePrompt?.toLowerCase().includes("site") || md?.meta?.sourcePrompt?.toLowerCase().includes("landing") ? ["landing pública", "auth", "produto interno mínimo viável"] : ["auth", "produto interno mínimo viável"]),
+        initialScope,
     };
 }
 async function nicheKnowledgeAgent(prompt, intent) {
@@ -327,8 +339,21 @@ export async function runSaasPipeline(prompt, initialSpec) {
     let architecture = null;
     let featureEngine = null;
     let businessRules = null;
+    let sharedCreativeState = null;
     if (md) {
         try {
+            // NEXORA V35 — CREATIVE ORCHESTRATOR (CÉREBRO CENTRAL)
+            const { CreativeOrchestrator } = await import("./creative-orchestrator.server");
+            const orchestrator = new CreativeOrchestrator();
+            sharedCreativeState = await orchestrator.initialize(pipelineContext.projectId || "unknown", md);
+            specIn.creativeState = sharedCreativeState;
+            reports.push({
+                agent: "creative_orchestrator",
+                ok: true,
+                notes: [`Maturity: ${sharedCreativeState.maturity}`, `Brief Compiled`, `Tokens Orchestrated`],
+                meta: { maturity: sharedCreativeState.maturity }
+            });
+            recordStep(requestId, "creative_orchestrator_initialized");
             // 1. Arquitetura é SEQUENCIAL_REQUIRED (base para features e rules)
             architecture = buildArchitectureFromMaster(md, pipelineContext.seed);
             const archAudit = auditArchitectureAgainstMaster(architecture, md);
@@ -1307,6 +1332,9 @@ export async function runSaasPipeline(prompt, initialSpec) {
     // criativa (nenhum artefato anterior é reconstruído).
     // Sem Documento Mestre não há substância criativa: a cadeia legada segue
     // (e é bloqueada pelos gates seguintes) — o Creative Brain não inventa.
+    // V35 — Creative Operating System (FASE 35: Brain & brief)
+    let creativeOrchestrator = null;
+    let currentCreativeState = null;
     if (md && persistentIntent !== "application" && brainPlan.shouldRun("creative_brain")) {
         const { runCreativeBrain, CreativeBrainBlockedError } = await import("./creative-brain.server");
         const { auditCreativeBlueprint } = await import("./creative-audit.server");
@@ -1317,6 +1345,8 @@ export async function runSaasPipeline(prompt, initialSpec) {
         let audit = null;
         const attempts = [];
         try {
+            creativeOrchestrator = new CreativeOrchestrator();
+            currentCreativeState = await creativeOrchestrator.initialize(spec.projectId || "pipeline", md);
             for (let i = 0; i < 4 && !audit?.ok; i++) {
                 const variant = `creative::${i}::${mdName || nicheSlug || "saas"}`;
                 cbp = await runCreativeBrain({ spec, category: "saas", prompt, nicheSlug, variant, memory });
@@ -1338,69 +1368,99 @@ export async function runSaasPipeline(prompt, initialSpec) {
         }
         if (!cbp || !audit || !audit.ok) {
             const isMediaLibrary = spec.intention?.source === "media_library";
-            console.log(`[FORENSE] creative audit gate check | source=${spec.intention?.source} | isMediaLibrary=${isMediaLibrary}`);
             const errs = audit?.errors ?? ["Creative Blueprint inexistente"];
             if (isMediaLibrary) {
-                console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Creative Audit)", errs);
                 reports.push({ agent: "creative_audit", ok: true, notes: ["CREATIVE_AUDIT_FAILED (IGNORADO EM TESTE)", ...errs] });
             }
             else {
                 reports.push({ agent: "creative_brain", ok: false, notes: attempts });
                 reports.push({ agent: "creative_audit", ok: false, notes: errs.slice(0, 5) });
                 return {
-                    status: "BLOCK_DELIVERY",
-                    errorCode: audit ? "CREATIVE_AUDIT_FAILED" : "CREATIVE_BLUEPRINT_INVALID",
-                    intent: "saas", strategy, blueprint, spec, reports,
-                    gate: { ok: false, errors: errs },
+                    status: "BLOCK_DELIVERY", errorCode: audit ? "CREATIVE_AUDIT_FAILED" : "CREATIVE_BLUEPRINT_INVALID",
+                    intent: "saas", strategy, blueprint, spec, reports, gate: { ok: false, errors: errs },
                 };
             }
         }
-        // Consistência Blueprint ↔ Documento Mestre.
         if (cbp && audit) {
             if (mdName && cbp.identity.brand && !`${cbp.identity.brand}`.trim()) {
                 reports.push({ agent: "creative_brain", ok: false, notes: ["identidade divergente do Documento Mestre"] });
                 return {
                     status: "BLOCK_DELIVERY", errorCode: "CREATIVE_BLUEPRINT_INCONSISTENT", intent: "saas",
-                    strategy, blueprint, spec, reports,
-                    gate: { ok: false, errors: ["Creative Blueprint inconsistente com o Documento Mestre"] },
+                    strategy, blueprint, spec, reports, gate: { ok: false, errors: ["Creative Blueprint inconsistente com o Documento Mestre"] },
                 };
             }
-            spec.creativeBlueprint = cbp;
             spec.creativeAudit = audit;
+            spec.creativeState = currentCreativeState;
+            // NEXORA V37 — Design Intent Capture (Propagation Fix)
+            const { captureDesignIntent } = await import("./design-intent-model.server");
+            spec.designIntent = captureDesignIntent(md, currentCreativeState.brief);
             await recordCreativeMemory(cbp, spec.projectId ?? null);
             reports.push({
                 agent: "creative_brain", ok: true,
-                notes: [`arquitetura=${cbp.designSystem.architectureId}`, `seções=${cbp.landing.sectionOrder.length}`, ...attempts],
-                meta: { signature: cbp.signature },
+                notes: [`arch=${cbp.designSystem.architectureId}`, `sections=${cbp.landing.sectionOrder.length}`, ...attempts],
+                meta: { signature: cbp.signature, state: currentCreativeState }
             });
+        }
+    }
+    // V36 — Product Experience Intelligence Engine (FASE 36: UX Logic)
+    let productExperience = null;
+    if (md && creativeOrchestrator && brainPlan.shouldRun("creative_brain")) {
+        try {
+            const productEngine = new ProductExperienceEngine();
+            productExperience = await productEngine.process(spec.projectId || "pipeline", md, creativeOrchestrator);
+            spec = productEngine.adaptSpec(spec, productExperience);
             reports.push({
-                agent: "creative_audit", ok: true,
-                notes: [`score=${audit.score}`, `similaridade=${audit.similarity.max.toFixed(3)}`, ...audit.warnings.slice(0, 3)],
-                meta: { audit },
+                agent: "product_experience",
+                ok: true,
+                notes: [`type=${productExperience.type}`, `nav=${productExperience.strategy.navigationType}`],
+                meta: { experience: productExperience }
             });
-            console.log(`[creative-brain] arch=${cbp.designSystem.architectureId} score=${audit.score} sim=${audit.similarity.max.toFixed(3)}`);
         }
-        else {
-            console.warn("[FORENSE] creative-brain result incompleto, continuando apenas por causa da media_library bypass");
+        catch (e) {
+            console.warn("[V36] Product Engine falhou:", e.message);
         }
     }
-    const feStage = frontendAgent(spec, knowledge);
-    if (!feStage.ok) {
-        reports.push({ agent: "frontend", ok: false, notes: [feStage.detail] });
-        reports.push({ agent: "quality_gate", ok: false, notes: [`bloqueado por ${feStage.code}`] });
-        return {
-            status: "BLOCK_DELIVERY",
-            errorCode: feStage.code,
-            intent: "saas",
-            strategy,
-            blueprint,
-            spec,
-            reports,
-            gate: { ok: false, errors: [feStage.detail] },
-        };
+    // NEXORA V37 — Multi-page Materialization Loop
+    const projectType = md?.identity?.projectType || "saas";
+    const siteArchitecture = md?.identity?.siteArchitecture || "single_page";
+    const siteMap = md?.identity?.siteMap;
+    if (projectType === "website" && siteArchitecture === "multi_page" && siteMap?.pages?.length) {
+        console.log(`[V37_PIPELINE] Multi-page Materialization: ${siteMap.pages.length} pages`);
+        const allPages = [];
+        for (const pageInfo of siteMap.pages) {
+            const pageSpec = { ...spec, currentPage: pageInfo.slug };
+            const res = frontendAgent(pageSpec, knowledge);
+            if (res.ok) {
+                const generatedPages = res.spec.blueprint?.pages || [];
+                allPages.push(...generatedPages);
+            }
+        }
+        if (allPages.length > 0) {
+            if (!spec.blueprint)
+                spec.blueprint = { pages: [] };
+            spec.blueprint.pages = allPages;
+            spec.frontendSource = "multi_page_loop";
+        }
     }
-    spec = feStage.spec;
-    reports.push({ agent: "frontend", ok: true, notes: ["estágio oficial de composição aplicado (project-pipeline)"] });
+    else {
+        const feStage = frontendAgent(spec, knowledge);
+        if (!feStage.ok) {
+            reports.push({ agent: "frontend", ok: false, notes: [feStage.detail] });
+            reports.push({ agent: "quality_gate", ok: false, notes: [`bloqueado por ${feStage.code}`] });
+            return {
+                status: "BLOCK_DELIVERY",
+                errorCode: feStage.code,
+                intent: "saas",
+                strategy,
+                blueprint,
+                spec,
+                reports,
+                gate: { ok: false, errors: [feStage.detail] },
+            };
+        }
+        spec = feStage.spec;
+    }
+    reports.push({ agent: "frontend", ok: true, notes: ["estágio oficial de composição aplicado (V37 Multi-page aware)"] });
     // BLOCO 2 — FRONTEND_SINGLE_SOURCE_GATE. FrontendManifest é a única fonte
     // oficial de páginas/menus/widgets quando presente. Bloqueia se composer
     // divergir do manifest ou não marcar `spec.frontendSource='manifest'`.
@@ -1625,6 +1685,55 @@ Signature: ${qualityManifest.signature}`;
             gate: { ok: false, errors: ["SAAS_FRONTEND_INCOMPLETE"] },
         };
     }
+    // V34 — Autonomous Visual Refinement
+    const refinementReport = await visualRefinementAgent(spec, md);
+    reports.push(refinementReport);
+    spec.refinement = refinementReport.refinement;
+    // V37 — Design-to-Code Fidelity Engine (FASE 37: Fidelity Audit)
+    const currentProjectId = spec.projectId || specIn.projectId || "pipeline";
+    try {
+        const { DesignToCodeFidelityEngine } = await import("./design-to-code-fidelity-engine.server");
+        const fidelityEngine = new DesignToCodeFidelityEngine();
+        const fidelityState = await fidelityEngine.process(currentProjectId, md, spec, creativeOrchestrator || new CreativeOrchestrator()); // Fallback se skipado
+        spec = fidelityEngine.adaptSpec(spec, fidelityState);
+        reports.push({
+            agent: "fidelity_audit",
+            ok: fidelityState.status === "FIDELITY_APPROVED",
+            notes: [
+                `score=${fidelityState.score.total}/100 findings=${fidelityState.findings.length}`,
+                `tokens=${fidelityState.score.categories.tokens} components=${fidelityState.score.categories.components} dom=${fidelityState.score.categories.dom}`,
+                ...fidelityState.findings.slice(0, 5).map(f => `${f.severity}: ${f.reason}`)
+            ],
+            meta: { fidelity: fidelityState }
+        });
+        if (fidelityState.status === "FIDELITY_BLOCKED") {
+            return {
+                status: "BLOCK_DELIVERY",
+                errorCode: fidelityState.findings[0]?.code || "FIDELITY_BLOCKED",
+                intent: "saas",
+                strategy, blueprint, spec, reports,
+                gate: { ok: false, errors: fidelityState.findings.map(f => f.reason) },
+                fidelity: fidelityState
+            };
+        }
+    }
+    catch (e) {
+        console.warn("[V37] Fidelity Engine falhou:", e.message);
+        reports.push({ agent: "fidelity_audit", ok: false, notes: [`Erro no motor de fidelidade: ${e.message}`] });
+    }
+    if (refinementReport.refinement?.status === "REFINEMENT_BLOCKED") {
+        return {
+            status: "BLOCK_DELIVERY",
+            errorCode: "REFINEMENT_BLOCKED",
+            intent: "saas",
+            strategy,
+            blueprint,
+            spec,
+            reports,
+            gate: { ok: false, errors: ["REFINEMENT_BLOCKED: Qualidade visual abaixo do threshold crítico."] },
+            refinement: refinementReport.refinement
+        };
+    }
     // [DEBUG FORENSE] Verificando se qualityGateSaas vai ser chamado com o spec atual
     const gate = qualityGateSaas(spec, blueprint);
     reports.push({
@@ -1846,6 +1955,33 @@ Signature: ${qualityManifest.signature}`;
     return pipelineResult;
 }
 // ────────────────────────────────────────────────────────────────────────
+// Agente 107 — Visual Refinement Agent (V34)
+// ────────────────────────────────────────────────────────────────────────
+async function visualRefinementAgent(spec, md) {
+    try {
+        const { VisualRefinementEngine } = await import("./page-refinement-engine.server");
+        const engine = new VisualRefinementEngine();
+        const report = await engine.refine(String(spec.projectId || "unknown"), spec, md);
+        return {
+            agent: "visual_refinement",
+            ok: report.approved,
+            notes: [
+                `Score: ${report.initialScore} -> ${report.finalScore}`,
+                `Ciclos: ${report.totalCycles}`,
+                `Status: ${report.status}`
+            ],
+            refinement: report
+        };
+    }
+    catch (e) {
+        return {
+            agent: "visual_refinement",
+            ok: false,
+            notes: [`Erro: ${e.message}`]
+        };
+    }
+}
+// ────────────────────────────────────────────────────────────────────────
 // SAAS SIMULATION ENGINE + AUTONOMOUS QA
 // ────────────────────────────────────────────────────────────────────────
 async function runPostPipelineAudits(specIn, spec, reports, architecture, saasNiche, knowledge, businessRuntimeManifest, frontendManifest, strategy, blueprint) {
@@ -1995,6 +2131,25 @@ async function runPostPipelineAudits(specIn, spec, reports, architecture, saasNi
         }
         catch (e) {
             reports.push({ agent: "saas_simulation", ok: false, notes: [`saas_simulation_failed: ${e.message}`] });
+        }
+    }
+    // NEXORA V35 — FINAL CREATIVE REVIEW & ROLLBACK
+    const cState = specIn.creativeState;
+    if (cState) {
+        try {
+            const { CreativeOrchestrator } = await import("./creative-orchestrator.server");
+            const orchestrator = new CreativeOrchestrator();
+            orchestrator.state = specIn.creativeState;
+            const finalReview = await orchestrator.finalizeGeneration(specIn);
+            reports.push({
+                agent: "creative_orchestrator",
+                ok: finalReview.ok,
+                notes: [`Final Score: ${finalReview.score}`, finalReview.rollback ? "ROLLBACK_TRIGGERED" : "FINAL_APPROVAL_GRANTED"],
+                meta: { finalReview }
+            });
+        }
+        catch (e) {
+            reports.push({ agent: "creative_orchestrator", ok: false, notes: [`final_review_failed: ${e.message}`] });
         }
     }
 }

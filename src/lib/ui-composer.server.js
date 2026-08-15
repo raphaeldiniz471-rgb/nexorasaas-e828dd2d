@@ -10,6 +10,34 @@ import { auditHeroQuality } from "./ui/hero-quality-auditor.server";
 import { getActiveCreativeBlueprint, setActiveCreativeBlueprint, getCreativeBlueprintFromSpec, activeLandingOrder, activeHeroCopy, } from "./creative-blueprint";
 import { applyCreativeDesign } from "./creative-design-bridge";
 import { composePageStructure } from "./page-composition-engine.server";
+import { decideMotionStrategy, applyMotionToBlock } from "./motion-strategy-engine.server";
+import { decideArtDirection, applyArtDirectionToBlock } from "./art-direction-engine.server";
+import { decideResponsiveStrategy, applyResponsiveToBlock } from "./responsive-intelligence-engine.server";
+import { extractMasterDocument } from "./master-document-accessors";
+function deriveBlocksForPage(page, spec) {
+    const intent = buildProjectIntent(spec);
+    if (!intent)
+        return [];
+    return landingPlan(intent);
+}
+/**
+ * NEXORA V35 — Injeção de Soberania do Orchestrator no Composer.
+ */
+function injectCreativeOrchestration(spec, blocks) {
+    const creativeState = spec.creativeState;
+    if (!creativeState)
+        return;
+    // Propaga decisões do V35 para os blocos da UI antes do render
+    blocks.forEach(block => {
+        if (!block.meta)
+            block.meta = {};
+        block.meta.creativeIntent = creativeState.brief?.intentMap?.[block.kind] || creativeState.brief?.intentMap?.composition;
+        block.meta.density = creativeState.brief?.visualStrategy?.density;
+        // NEXORA V37 — Multi-page propagation
+        block.meta.projectType = creativeState.brief?.projectType;
+        block.meta.siteArchitecture = creativeState.brief?.siteArchitecture;
+    });
+}
 /**
  * Erro lançado quando o UI Composer tenta tomar uma decisão criativa
  * (arquitetura, layout, hero, CTA, ordem de seções) existindo um Creative
@@ -647,7 +675,11 @@ function landingFromIntent(intent, page, slug, category, entities, niche, seed) 
                 ...(sectionComp ? { composition: sectionComp } : {}),
                 ...(composition?.global ? { globalComposition: composition.global } : {}),
                 // Injeção de Direção de Imagem se disponível
-                ...(direction?.image_direction ? { imageDirection: direction.image_direction } : {})
+                ...(direction?.image_direction ? { imageDirection: direction.image_direction } : {}),
+                // NEXORA V31: PREMIUM MOTION & INTERACTION
+                ...(direction ? { motion: applyMotionToBlock(b, decideMotionStrategy(intent, direction, arch, composition), sectionComp, index) } : {}),
+                // NEXORA V32: VISUAL ASSET & ART DIRECTION
+                ...(direction ? { assetConfig: applyArtDirectionToBlock(b, decideArtDirection(intent, direction, arch, composition, decideMotionStrategy(intent, direction, arch, composition)), sectionComp, index) } : {})
             }
         };
     };
@@ -702,7 +734,8 @@ function landingFromIntent(intent, page, slug, category, entities, niche, seed) 
                 augmented_prompt: augmentedImagePrompt
             },
             motion: direction.animation_direction,
-            layout_strategy: direction.layout_strategy
+            layout_strategy: direction.layout_strategy,
+            motionStrategy: decideMotionStrategy(intent, direction, arch, composition)
         };
         // Auditoria de Qualidade Hero
         const heroScore = auditHeroQuality(heroStrategy, direction, {
@@ -1308,6 +1341,43 @@ export function composeUI(spec, category, pack, variant) {
     }
     const socialProofSeed = `${niche?.slug ?? cat}|${(spec.intention?.goal ?? "").slice(0, 80)}|${(spec.intention?.summary ?? "").slice(0, 80)}|${entities.slice(0, 3).join(",")}|${variantNonce}`;
     const enriched = pages.map((p) => (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed, frontendDashboard, spec.modules, landingBrief, projectIntent) });
+    // V33: RESPONSIVE INTELLIGENCE INTEGRATION
+    const creativeDirection = activeCreative?.creativeDirection;
+    const { arch, tokens } = resolveArch("responsive", () => ({
+        arch: decideArchitecture({ niche: cat, seed: variantNonce }).arch,
+        seed: variantNonce
+    }));
+    if (projectIntent && creativeDirection) {
+        const composition = composePageStructure(projectIntent, creativeDirection, arch, landingPlan(projectIntent));
+        const motionStrategy = decideMotionStrategy(projectIntent, creativeDirection, arch, composition);
+        const artDirection = decideArtDirection(projectIntent, creativeDirection, arch, composition, motionStrategy);
+        const responsiveStrategy = decideResponsiveStrategy(projectIntent, creativeDirection, arch, composition);
+        blueprint.motionStrategy = motionStrategy;
+        blueprint.artDirection = artDirection;
+        blueprint.responsiveStrategy = responsiveStrategy;
+        for (const p of enriched) {
+            const sections = [];
+            const blocks = p.sections;
+            blocks.forEach((block, idx) => {
+                const sectionComp = composition.sections[block.kind + idx] || { pattern: "minimal", alignment: "center", hierarchy: "secondary", width: "contained", density: "balanced", spacing: { paddingY: "4rem", gap: "2rem" } };
+                const motionProps = applyMotionToBlock(block, motionStrategy, sectionComp, idx);
+                const assetConfig = applyArtDirectionToBlock(block, artDirection, sectionComp, idx);
+                const responsiveConfig = applyResponsiveToBlock(block, responsiveStrategy, sectionComp, idx);
+                sections.push({
+                    kind: block.kind,
+                    title: block.title,
+                    props: {
+                        ...(block.props ?? {}),
+                        composition: sectionComp,
+                        motion: motionProps,
+                        assetConfig,
+                        responsiveConfig,
+                    },
+                });
+            });
+            p.sections = sections;
+        }
+    }
     // Verificação final: página sem seções recebe fallback mínimo consistente.
     const safe = enriched.map((p) => (p.sections ?? []).length > 0
         ? p
@@ -1375,9 +1445,40 @@ export function composeUI(spec, category, pack, variant) {
             flags: [],
         };
     }
+    // NEXORA V37 — Multi-page Materialization Loop
+    const md = extractMasterDocument(spec);
+    const projectType = md?.identity?.projectType;
+    const siteMap = md?.identity?.siteMap;
+    if (projectType === "website" && siteMap?.pages?.length) {
+        for (const p of siteMap.pages) {
+            if (bySlug.has(norm(p.slug)))
+                continue;
+            const synth = {
+                slug: norm(p.slug),
+                title: p.title,
+                type: p.slug === "home" ? "landing" : "detail",
+                module: entities[0],
+                sections: [],
+                meta: {
+                    origin: "master_document",
+                    why: `página "${p.title}" declarada no siteMap do Documento Mestre`,
+                    evidence: [`master_document.identity.siteMap.pages:${p.slug}`],
+                    trace: { origin: "master_document", purpose: p.purpose },
+                }
+            };
+            safe.push(synth);
+            bySlug.set(norm(p.slug), synth);
+        }
+    }
+    // Materializa seções de cada página se estiverem vazias
+    for (const page of safe) {
+        if ((page.sections ?? []).length > 0)
+            continue;
+        const blocks = deriveBlocksForPage(page, spec);
+        injectCreativeOrchestration(spec, blocks);
+        page.sections = blocks;
+    }
     // ORDEM DE GERAÇÃO OFICIAL — Landing (público) → Auth → Product (interno).
-    // Vender primeiro, operar depois. Ordena as páginas materializadas por
-    // camada preservando a ordem relativa original dentro de cada camada.
     const layerOf = (p) => {
         const t = (p.type || "").toLowerCase();
         const s = norm(p.slug);
@@ -1400,9 +1501,18 @@ export function composeUI(spec, category, pack, variant) {
             .join(" | ")}`);
     }
     const newBlueprint = { ...blueprint, pages: ordered };
+    const creativeDir = activeCreative?.creativeDirection;
+    if (creativeDir && projectIntent) {
+        const lArch = resolveArch("responsive", () => ({ arch: decideArchitecture({ niche: cat, seed: variantNonce }).arch, seed: variantNonce }));
+        const lComp = composePageStructure(projectIntent, creativeDir, lArch.arch, landingPlan(projectIntent));
+        const mStrat = decideMotionStrategy(projectIntent, creativeDir, lArch.arch, lComp);
+        const aDir = decideArtDirection(projectIntent, creativeDir, lArch.arch, lComp, mStrat);
+        const rStrat = decideResponsiveStrategy(projectIntent, creativeDir, lArch.arch, lComp);
+        newBlueprint.motionStrategy = mStrat;
+        newBlueprint.artDirection = aDir;
+        newBlueprint.responsiveStrategy = rStrat;
+    }
     spec.blueprint = newBlueprint;
-    // Espelho read-only: consumidores legados que leem spec.pages recebem a
-    // mesma lista materializada. blueprint.pages continua sendo a fonte da verdade.
     spec.pages = newBlueprint.pages;
     return spec;
 }

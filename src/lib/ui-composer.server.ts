@@ -1631,7 +1631,11 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   if (creativeDir && projectIntent) {
     const lArch = resolveArch("motion", () => ({ arch: decideArchitecture({ niche: cat, seed: variantNonce }).arch, seed: variantNonce }));
     const lComp = composePageStructure(projectIntent, creativeDir, lArch.arch, landingPlan(projectIntent));
-    (newBlueprint as any).motionStrategy = decideMotionStrategy(projectIntent, creativeDir, lArch.arch, lComp);
+    const mStrat = decideMotionStrategy(projectIntent, creativeDir, lArch.arch, lComp);
+    (newBlueprint as any).motionStrategy = mStrat;
+    // NEXORA V32: ART DIRECTION STRATEGY
+    (newBlueprint as any).artDirection = decideArtDirection(projectIntent, creativeDir, lArch.arch, lComp, mStrat);
+
   }
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;
 

@@ -518,9 +518,6 @@ export async function runSaasPipeline(
       recordStep(requestId, "creative_orchestrator_initialized");
 
       // 1. Arquitetura é SEQUENCIAL_REQUIRED (base para features e rules)
-
-    try {
-      // 1. Arquitetura é SEQUENCIAL_REQUIRED (base para features e rules)
       architecture = buildArchitectureFromMaster(md, pipelineContext.seed);
       const archAudit = auditArchitectureAgainstMaster(architecture, md);
       (specIn as { architecture?: ProjectArchitecture }).architecture = architecture;
@@ -561,6 +558,7 @@ export async function runSaasPipeline(
       reports.push({ agent: "orchestrator", ok: false, notes: [`engine_error: ${(e as Error).message}`] });
     }
   }
+
 
   // Business Rule Execution Engine — converte manifestos em regras
   // executáveis (evento + condição + ação + resultado + rollback +
@@ -2324,6 +2322,25 @@ async function runPostPipelineAudits(
       reports.push({ agent: "saas_simulation" as SaasAgentName, ok: false, notes: [`saas_simulation_failed: ${(e as Error).message}`] });
     }
   }
+
+  // NEXORA V35 — FINAL CREATIVE REVIEW & ROLLBACK
+  if (creativeState && (specIn as any).creativeState) {
+    try {
+      const { CreativeOrchestrator } = await import("./creative-orchestrator.server");
+      const orchestrator = new CreativeOrchestrator();
+      (orchestrator as any).state = (specIn as any).creativeState;
+      const finalReview = await orchestrator.finalizeGeneration(specIn);
+      reports.push({
+        agent: "creative_orchestrator",
+        ok: finalReview.ok,
+        notes: [`Final Score: ${finalReview.score}`, finalReview.rollback ? "ROLLBACK_TRIGGERED" : "FINAL_APPROVAL_GRANTED"],
+        meta: { finalReview }
+      });
+    } catch (e) {
+      reports.push({ agent: "creative_orchestrator", ok: false, notes: [`final_review_failed: ${(e as Error).message}`] });
+    }
+  }
 }
+
 
 export const SaasPipeline = { isSaasPrompt, runSaasPipeline };

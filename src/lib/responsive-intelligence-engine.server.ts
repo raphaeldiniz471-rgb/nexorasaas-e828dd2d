@@ -122,17 +122,17 @@ export function applyResponsiveToBlock(
     adaptation: {
       pattern: {
         mobile: "stacked",
-        tablet: sectionComp.pattern === "grid" ? "grid-2" : "stacked",
+        tablet: (sectionComp.pattern as string) === "grid" ? "grid-2" : "stacked",
         laptop: sectionComp.pattern,
         desktop: sectionComp.pattern,
         wide: sectionComp.pattern
       },
       alignment: {
         mobile: "center",
-        tablet: sectionComp.alignment,
-        laptop: sectionComp.alignment,
-        desktop: sectionComp.alignment,
-        wide: sectionComp.alignment
+        tablet: sectionComp.alignment === "justify" ? "left" : sectionComp.alignment,
+        laptop: sectionComp.alignment === "justify" ? "left" : sectionComp.alignment,
+        desktop: sectionComp.alignment === "justify" ? "left" : sectionComp.alignment,
+        wide: sectionComp.alignment === "justify" ? "left" : sectionComp.alignment
       }
     }
   };

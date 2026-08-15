@@ -108,6 +108,10 @@ export const BLOCKING_CODES = new Set<string>([
   "INCOHERENT_IMAGES",
   "GENERIC_COPY_DETECTED",
   "BUSINESS_DNA_INCOMPLETE",
+  "MOTION_BUDGET_EXCEEDED",
+  "REPETITIVE_MOTION_PATTERN",
+  "EXCESSIVE_ANIMATION_DURATION",
+  "LOW_MOTION_QUALITY",
 
   ...Object.values(COMPLETENESS_CODES),
   ...FUNCTIONAL_BLOCKING,
@@ -327,7 +331,34 @@ export async function evaluateProjectQualityGate(
     };
   }
   
+  // B6.4 — Motion & Interaction Quality Gate (V31).
+  const { auditMotionQuality } = await import("./project-motion-auditor.server");
+  const motionStrategy = (specObj.blueprint as any)?.motionStrategy;
+  if (motionStrategy) {
+    const motionAudit = auditMotionQuality(motionStrategy, asArr((specObj.blueprint as any)?.pages?.[0]?.sections || []));
+    if (motionAudit.status === "BLOCK_DELIVERY") {
+      const errorCode = motionAudit.findings[0]?.code || "LOW_MOTION_QUALITY";
+      return {
+        approved: false,
+        blockedBy: "auditMotionQuality",
+        errorCode,
+        reasons: motionAudit.findings.map(f => f.reason),
+        auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+        auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+        auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
+        auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
+        auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+        auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+        auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
+        auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+        auditSecurity: { approved: false, issues: [errorCode] },
+        diagnostic: { findings: [], score: 0 } as any,
+      };
+    }
+  }
+
   // B6.2 — SaaS Contamination Audit (APPLICATION Isolation).
+
   const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
   const contamination = await auditProjectContamination(specObj.projectIntent as any, specObj);
   

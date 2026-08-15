@@ -338,49 +338,47 @@ export function BuilderPage() {
   const isLoading = detail.isLoading && !!activeId;
 
   const ChatPanel = (
-    <div className="flex flex-col h-full bg-[#0c0d21] relative overflow-hidden">
+    <div className="flex flex-col h-full bg-[#050514] relative overflow-hidden">
       {/* Background Decorative Glows */}
       <div className="absolute top-0 left-1/4 w-64 h-64 bg-violet-600/10 blur-[100px] pointer-events-none" />
       <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-blue-600/5 blur-[120px] pointer-events-none" />
 
-      <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 scrollbar-none relative z-10 w-full max-w-2xl mx-auto">
+      <div className="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 scrollbar-none relative z-10 max-w-2xl mx-auto w-full">
         {/* Compact Greeting Card */}
         {messages.length === 0 && (
-          <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-6 backdrop-blur-md mb-8">
-            <div className="flex items-center gap-4">
-              <div className="h-12 w-12 shrink-0 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-700 grid place-items-center shadow-lg">
-                <Sparkles className="h-6 w-6 text-white" />
+          <div className="flex items-center gap-4 rounded-3xl border border-white/5 bg-white/[0.02] p-6 mb-12 backdrop-blur-md">
+            <div className="h-14 w-14 shrink-0 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-700 grid place-items-center shadow-lg shadow-violet-900/20">
+              <Sparkles className="h-7 w-7 text-white" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-2xl font-bold text-white tracking-tight leading-none mb-2">
+                Olá{greeting.data?.name ? `, ${greeting.data.name}` : ""}! 👋
               </div>
-              <div className="min-w-0">
-                <div className="text-xl font-bold text-white tracking-tight leading-none mb-1">
-                  Olá{greeting.data?.name ? `, ${greeting.data.name}` : ""}! 👋
-                </div>
-                <p className="text-xs text-white/30 font-medium">
-                  Descreva sua ideia e eu materializo o software completo.
-                </p>
-              </div>
+              <p className="text-sm text-white/40 font-medium">
+                Construtor Inteligente da Nexora — descreva seu projeto ou peça alterações.
+              </p>
             </div>
           </div>
         )}
 
-        {/* Messaging Area */}
+        {/* Messaging Area - Clean Start Enforced */}
         <div className="space-y-6 pb-20">
           {messages.map((m, i) =>
             m.role === "user" ? (
-              <div key={i} className="flex items-start justify-end gap-3 animate-in fade-in slide-in-from-right-2 duration-300">
-                <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-violet-600 px-5 py-3.5 text-sm leading-relaxed text-white shadow-lg font-medium">
+              <div key={i} className="flex items-start justify-end gap-3 group animate-in fade-in slide-in-from-right-4 duration-500">
+                <div className="max-w-[85%] rounded-[24px] rounded-tr-sm bg-violet-600 px-6 py-4 text-[16px] leading-relaxed text-white shadow-2xl shadow-violet-900/20 font-medium">
                   {m.text}
                 </div>
-                <div className="mt-1 h-8 w-8 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center">
-                  <User className="h-4 w-4 text-white/30" />
+                <div className="mt-1 h-10 w-10 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center">
+                  <User className="h-5 w-5 text-white/30" />
                 </div>
               </div>
             ) : (
-              <div key={i} className="flex items-start gap-3 animate-in fade-in slide-in-from-left-2 duration-300">
-                <div className="h-8 w-8 shrink-0 rounded-full bg-violet-600/20 border border-violet-500/30 grid place-items-center">
-                  <Bot className="h-4 w-4 text-violet-400" />
+              <div key={i} className="flex items-start gap-3 animate-in fade-in slide-in-from-left-4 duration-500">
+                <div className="h-10 w-10 shrink-0 rounded-full bg-violet-600/20 border border-violet-500/30 grid place-items-center shadow-inner">
+                  <Bot className="h-5 w-5 text-violet-400" />
                 </div>
-                <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-white/5 bg-white/[0.04] px-5 py-3.5 text-sm leading-relaxed text-white/90 shadow-md backdrop-blur-sm">
+                <div className="max-w-[85%] rounded-[24px] rounded-tl-sm border border-white/5 bg-white/[0.04] px-6 py-4 text-[16px] leading-relaxed text-white/90 shadow-xl backdrop-blur-sm">
                   {m.text}
                 </div>
               </div>
@@ -388,29 +386,28 @@ export function BuilderPage() {
           )}
         </div>
 
-        {/* Botão de Preview Flutuante para Mobile */}
-        <div className="fixed bottom-24 right-6 z-30 lg:hidden">
+        {/* Repositioned Preview Button - Balanced for the container */}
+        <div className="fixed left-8 bottom-32 z-30 pointer-events-none hidden lg:block">
           <Button 
             onClick={() => openPreview("user_click_publish_preview")}
-            className="h-14 w-14 rounded-full bg-violet-600 shadow-2xl shadow-violet-600/40 border border-violet-400/20 active:scale-95 transition-all"
-            size="icon"
+            className="pointer-events-auto h-14 px-8 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold shadow-2xl shadow-blue-600/40 flex items-center gap-3 transition-all active:scale-95 border border-blue-400/20 text-lg"
           >
-            <Eye className="h-6 w-6 text-white" />
+            <Eye className="h-6 w-6" /> Ver preview
           </Button>
         </div>
       </div>
 
       {/* Composer Section - Anchored Bottom */}
-      <div className="p-4 md:p-6 bg-gradient-to-t from-[#0c0d21] to-transparent z-20">
+      <div className="p-4 md:p-8 space-y-4 relative z-20 bg-gradient-to-t from-[#050514] via-[#050514]/95 to-transparent mt-auto">
         <div className="max-w-2xl mx-auto w-full">
           <form 
             onSubmit={(e) => { e.preventDefault(); send(input); }} 
-            className="relative rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-xl p-4 shadow-xl transition-all focus-within:border-violet-500/40"
+            className="relative rounded-[32px] border border-white/10 bg-white/[0.03] backdrop-blur-3xl p-5 shadow-2xl transition-all duration-300 focus-within:border-violet-500/40 focus-within:ring-1 focus-within:ring-violet-500/20 group"
           >
             {clarification ? (
-              <div className="p-4 rounded-xl bg-violet-600/10 border border-violet-500/20 mb-3">
-                <div className="text-[10px] font-bold text-violet-300 mb-2 uppercase tracking-wider">{clarification.question}</div>
-                <div className="flex flex-wrap gap-2">
+              <div className="p-5 rounded-2xl bg-violet-600/10 border border-violet-500/20 mb-4 animate-in fade-in zoom-in-95 duration-400">
+                <div className="text-xs font-bold text-violet-300 mb-3 uppercase tracking-wider">{clarification.question}</div>
+                <div className="flex flex-wrap gap-2.5">
                   {clarification.options.map((opt: any) => (
                     <button
                       key={opt.id}
@@ -432,7 +429,7 @@ export function BuilderPage() {
                           setSending(false);
                         }
                       }}
-                      className="rounded-full border border-violet-500/30 bg-violet-600/20 px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-violet-600/40"
+                      className="rounded-full border border-violet-500/30 bg-violet-600/20 px-4 py-2 text-xs font-semibold text-white transition-all hover:bg-violet-600/40 active:scale-95"
                     >
                       {opt.label}
                     </button>
@@ -444,9 +441,9 @@ export function BuilderPage() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Descreva seu projeto, negócio ou ideia..."
-                className="w-full min-h-[60px] max-h-[150px] resize-none bg-transparent px-2 py-1 text-sm text-white placeholder:text-white/20 outline-none scrollbar-none"
+                className="w-full min-h-[80px] max-h-[180px] resize-none bg-transparent px-3 py-1 text-[17px] text-white placeholder:text-white/20 outline-none scrollbar-none transition-all"
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
+                  if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
                     send(input);
                   }
@@ -454,42 +451,30 @@ export function BuilderPage() {
               />
             )}
             
-            <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5">
-              <div className="flex items-center gap-1">
-                <Button 
-                  type="button" 
-                  variant="ghost" 
-                  size="icon" 
-                  className="h-8 w-8 text-white/20 hover:text-white/40"
-                >
-                  <Paperclip className="h-4 w-4" />
+            <div className="flex items-center justify-between gap-2 pt-4 border-t border-white/5 mt-3">
+              <div className="flex items-center gap-3">
+                <Button type="button" variant="ghost" size="icon" className="h-11 w-11 text-white/30 hover:text-violet-400 hover:bg-violet-500/10 rounded-2xl transition-colors">
+                  <Paperclip className="h-6 w-6" />
                 </Button>
-                <Button 
+                <Button
                   type="button"
-                  variant="ghost" 
-                  size="icon"
                   onClick={() => openPreview("user_click_visualize")}
-                  className="h-8 w-8 text-white/20 hover:text-white/40"
+                  variant="ghost"
+                  className="h-11 gap-3 px-5 text-base font-bold text-white/50 hover:text-white hover:bg-white/5 rounded-2xl transition-all border border-transparent hover:border-white/10"
                 >
-                  <Eye className="h-4 w-4" />
+                  <Eye className="h-5 w-5" /> Visualizar
                 </Button>
-                <Button 
-                  type="button"
-                  variant="ghost" 
-                  size="icon"
-                  className="h-8 w-8 text-white/20 hover:text-white/40"
-                >
-                  <Bot className="h-4 w-4" />
-                </Button>
+                <div className="h-11 w-11 grid place-items-center text-violet-500/50">
+                  <Sparkles className="h-6 w-6" />
+                </div>
               </div>
-
-              <Button
-                type="submit"
-                disabled={!input.trim() || sending}
-                size="sm"
-                className="h-8 w-8 rounded-lg bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-600/20 transition-all active:scale-90"
+              
+              <Button 
+                disabled={sending || !input.trim()} 
+                size="icon" 
+                className="h-14 w-14 rounded-[22px] bg-violet-600 hover:bg-violet-500 text-white shadow-xl shadow-violet-600/40 transition-all active:scale-90 disabled:opacity-20 disabled:grayscale"
               >
-                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                {sending ? <Loader2 className="h-7 w-7 animate-spin" /> : <Send className="h-7 w-7" />}
               </Button>
             </div>
           </form>
@@ -505,8 +490,13 @@ export function BuilderPage() {
               </Button>
             </div>
             
-            <div className="mt-2 text-[10px] text-center text-white/20 font-medium">
-              Nexora AI Builder pode cometer erros. Verifique informações importantes.
+            <div className="flex items-center gap-3 py-2 px-6 rounded-full bg-white/[0.02] border border-white/5 backdrop-blur-sm">
+              <div className="h-5 w-5 rounded-full bg-violet-500/20 border border-violet-500/30 grid place-items-center">
+                <div className="h-2 w-2 rounded-full bg-violet-400 animate-pulse" />
+              </div>
+              <p className="text-[12px] font-bold text-white/30 uppercase tracking-[0.2em]">
+                O arquiteto Nexora mantém o contexto e evolui o que já funciona.
+              </p>
             </div>
           </div>
         </div>
@@ -552,37 +542,41 @@ export function BuilderPage() {
         </div>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 border-b border-white/5 flex items-center justify-between px-6 bg-[#0c0d21]/50 backdrop-blur-xl z-30">
-          <div className="flex items-center gap-4">
+        <header className="h-20 border-b border-white/10 flex items-center justify-between px-6 bg-[#050514]/80 backdrop-blur-xl z-30">
+          <div className="flex items-center gap-6">
             <Button 
-              asChild
               variant="ghost" 
               size="icon" 
-              className="text-white/40 hover:text-white hover:bg-white/5 rounded-xl h-9 w-9"
+              className="text-white/40 hover:text-white hover:bg-white/5 rounded-xl h-10 w-10 border border-white/5"
             >
-              <Link to="/">
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
+              <ArrowLeft className="h-5 w-5" />
             </Button>
             
-            <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-700 grid place-items-center shadow-lg shadow-violet-900/20">
-                <Sparkles className="h-4 w-4 text-white" />
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-700 grid place-items-center shadow-lg shadow-violet-900/20">
+                <Sparkles className="h-5 w-5 text-white" />
               </div>
-              <div className="text-white font-bold tracking-tight text-sm hidden sm:block">Nexora AI Builder</div>
+              <div>
+                <div className="text-white font-bold tracking-tight text-sm">Nexora AI Builder</div>
+                {activeId && (
+                  <div className="text-[10px] text-white/30 font-mono uppercase tracking-widest mt-0.5">
+                    ID: {activeId.slice(0, 8)}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden md:flex items-center bg-white/[0.03] border border-white/10 rounded-lg p-0.5">
+            <div className="hidden md:flex items-center bg-white/[0.03] border border-white/10 rounded-xl p-1 shadow-inner">
               {(["desktop", "tablet", "mobile"] as DeviceKey[]).map((k) => (
                 <Button
                   key={k}
                   variant="ghost"
                   size="sm"
-                  className={`h-7 px-3 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all ${
+                  className={`h-8 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all ${
                     device === k 
-                      ? "bg-violet-600 text-white shadow-lg" 
+                      ? "bg-violet-600 text-white shadow-lg shadow-violet-900/40" 
                       : "text-white/30 hover:text-white/60"
                   }`}
                   onClick={() => setDevice(k)}
@@ -592,30 +586,31 @@ export function BuilderPage() {
               ))}
             </div>
 
-            <div className="h-6 w-px bg-white/10 mx-1 hidden sm:block" />
+            <div className="h-8 w-px bg-white/10 mx-2 hidden sm:block" />
 
             <div className="flex items-center gap-2">
               <Button 
                 variant="ghost" 
                 size="sm"
                 onClick={() => setActiveId(null)}
-                className="text-white/60 hover:text-white font-bold text-xs h-8 px-3"
+                className="text-white/60 hover:text-white font-bold text-xs"
               >
-                <Plus className="h-3.5 w-3.5 mr-1.5" /> Novo
+                <Plus className="h-4 w-4 mr-2" /> Novo
               </Button>
               
-              <Button 
-                onClick={() => setPublishOpen(true)}
-                className="h-8 px-4 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold shadow-lg shadow-violet-600/20 text-xs transition-all active:scale-95"
-              >
-                <Rocket className="h-3.5 w-3.5 mr-1.5" /> Publish
+              <Button className="h-10 px-6 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold shadow-xl shadow-violet-600/30 border border-violet-400/20 transition-all active:scale-95">
+                <Rocket className="h-4 w-4 mr-2" /> Publish
+              </Button>
+              
+              <Button variant="ghost" size="icon" className="text-white/40 hover:text-white">
+                <Settings className="h-5 w-5" />
               </Button>
             </div>
           </div>
         </header>
         <main className="flex-1 flex overflow-hidden relative">
           {isLoading ? (
-            <div className="flex-1 flex flex-col items-center justify-center bg-[#070817] gap-4">
+            <div className="flex-1 flex flex-col items-center justify-center bg-[#050514] gap-4">
               <Loader2 className="h-8 w-8 animate-spin text-violet-500" />
               <p className="text-white/40 text-sm animate-pulse">Sincronizando workspace...</p>
             </div>
@@ -632,7 +627,7 @@ export function BuilderPage() {
                 preview={PreviewPanel}
               />
               <div className="hidden lg:block flex-1">{ChatPanel}</div>
-              <div className="hidden xl:block w-[450px] border-l border-white/5 bg-[#070817]">
+              <div className="hidden xl:block w-[400px] border-l border-white/10">
                 {PreviewPanel}
               </div>
             </div>

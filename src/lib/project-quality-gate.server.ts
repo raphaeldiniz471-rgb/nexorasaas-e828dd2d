@@ -95,43 +95,6 @@ export const BLOCKING_CODES = new Set<string>([
   "INTENT_MUTATION_DETECTED",
   "UNAUTHORIZED_TRACE_ORIGIN",
   "CONTAMINATION_DETECTION_FAIL",
-  "GENERATION_REJECTED",
-  "TEMPLATE_SURVIVAL_DETECTED",
-  "IDENTITY_SWAP_RESISTANCE_LOW",
-  "BUSINESS_EXPERIENCE_TRANSFER_FAILURE",
-  "NARRATIVE_TEMPLATE_SURVIVAL",
-  "BUSINESS_REALITY_GAP",
-  "TEMPLATE_REINCARNATION_DETECTED",
-  "CREATIVE_DEATH_DETECTED",
-  "OPEN_ENDED_NOVELTY_LOW",
-  "CREATIVE_EXECUTION_FIDELITY_LOW",
-  "GEOMETRIC_EXECUTION_DRIFT",
-  "CONTENT_NOT_SPECIFIC",
-  "HUMAN_PERCEPTION_QUALITY_LOW",
-  "VISUAL_HIERARCHY_LOW",
-  "COMMERCIAL_CLARITY_LOW",
-  "PREMIUM_PERCEPTION_LOW",
-  "COGNITIVE_LOAD_EXCESSIVE",
-  "AI_AESTHETIC_RISK_HIGH",
-  "CREATIVE_RESTRAINT_LOW",
-  "MOBILE_HUMAN_QUALITY_LOW",
-  "DESIGN_PERCEPTION_DRIFT",
-  "BUSINESS_CLARITY_LOW",
-  "ACCESSIBILITY_QUALITY_LOW",
-  "SECTION_COHERENCE_LOW",
-  "HUMAN_PERCEPTION_LOW_V28",
-  "COMMERCIAL_CLARITY_LOW_V28",
-  "VISUAL_HIERARCHY_LOW_V28",
-  "PREMIUM_PERCEPTION_LOW_V28",
-  "MOBILE_HUMAN_QUALITY_LOW_V28",
-  "BUSINESS_RECOGNITION_LOW_V28",
-  "AI_AESTHETIC_RISK_EXCESSIVE_V28",
-  "COGNITIVE_LOAD_EXCESSIVE_V28",
-  "TEMPLATE_SURVIVAL_HIGH_V28",
-  "RENDERED_TRANSFERABILITY_HIGH_V28",
-  "FIRST_FOLD_SIMILARITY_HIGH_V28",
-
-
 
   ...Object.values(COMPLETENESS_CODES),
   ...FUNCTIONAL_BLOCKING,
@@ -316,10 +279,8 @@ export async function evaluateProjectQualityGate(
   spec: unknown,
   category?: string,
   securityContext?: SecurityContext,
-  projectId?: string,
-  renderedHtml?: string
+  projectId?: string
 ): Promise<QualityGateResult> {
-  const { buildProjectIntent } = await import("./ui-intent-composer.server");
   const specObj = (spec ?? {}) as Loose;
   const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
 
@@ -347,14 +308,18 @@ export async function evaluateProjectQualityGate(
   
   // B6.2 — SaaS Contamination Audit (APPLICATION Isolation).
   const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
-  const auditIntent = category || (specObj.projectIntent as string) || (specObj.intent as string);
-  const contamination = await auditProjectContamination(auditIntent as any, specObj);
-  // B6.2 — SaaS Contamination Audit (APPLICATION Isolation).
+  const contamination = await auditProjectContamination(specObj.projectIntent as any, specObj);
+  
+  // LOG PARA DEPURAÇÃO EM TESTES
+  if (targetProjectId?.startsWith('test-')) {
+    console.log(`[QualityGate:Test] ${targetProjectId}: score=${contamination.score} level=${contamination.level} intent=${specObj.projectIntent}`);
+  }
+
+  // No baseline V3, o bloqueio deve ser determinístico para o nível CONTAMINATED.
   if (contamination.level === "CONTAMINATED") {
 
 
-
-    const errorCode = "PROJECT_CONTEXT_FAILED";
+    const errorCode = "SAAS_CONTAMINATION_DETECTED";
     return {
       approved: false,
       blockedBy: "auditContamination",
@@ -430,114 +395,6 @@ export async function evaluateProjectQualityGate(
     };
   }
 
-  // B6.6 — V25 Open-Ended Creative Reality Audit
-  if (renderedHtml) {
-    const { BlindOpenEndedRealityAuditV25 } = await import("./blind-open-ended-reality-audit-v25.server");
-    const { BusinessContentArchitectureGenerator } = await import("./business-content-architecture.server");
-    const intent = buildProjectIntent(specObj);
-    if (intent) {
-      const { businessModel } = BusinessContentArchitectureGenerator.generate(intent);
-      const auditV25 = await BlindOpenEndedRealityAuditV25.audit(renderedHtml);
-      
-      if (auditV25.verdict === "FAIL") {
-        const errorCode = "TEMPLATE_REINCARNATION_DETECTED";
-        return {
-          approved: false,
-          blockedBy: "auditV25OpenEnded",
-          errorCode,
-          reasons: [
-            `Nexora V25 Gate Failure: ${auditV25.firstCause}`,
-            `Template Reincarnation: ${auditV25.metrics.templateReincarnation}% (Limit 3%)`,
-            `Structural Novelty: ${auditV25.metrics.structuralNovelty}% (Min 90%)`,
-            `Creative Coherence: ${auditV25.metrics.creativeCoherence}% (Min 95%)`,
-            `Business Recognition: ${auditV25.metrics.businessRecognition}% (Min 95%)`
-          ],
-          auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
-          auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
-          auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
-          auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
-          auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
-          auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
-          auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
-          auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
-          auditSecurity: { approved: false, issues: [errorCode] },
-          diagnostic: { findings: [], score: 0 } as any,
-        };
-      }
-    }
-  }
-
-  // B6.7 — NEXORA V27 HUMAN PERCEPTION & CREATIVE QUALITY GATE
-  if (renderedHtml) {
-    const { HumanPerceptionQualityEngineV27 } = await import("./human-perception-quality-engine-v27.server");
-    const { PremiumPerceptionEngineV27 } = await import("./premium-perception-anti-ai-v27.server");
-    const { BlindHumanPerceptionAuditV27 } = await import("./blind-human-perception-audit-v27.server");
-    const { CreativeRestraintEngineV27 } = await import("./creative-restraint-engine-v27.server");
-    
-    // Auto-Correction Loop (Up to 3 cycles)
-    let currentSpec = specObj;
-    let currentHtml = renderedHtml;
-    let v27Report: any;
-    
-    for (let cycle = 1; cycle <= 3; cycle++) {
-      const perceptionResult = await HumanPerceptionQualityEngineV27.evaluate(currentHtml, "");
-      const premiumResult = await PremiumPerceptionEngineV27.evaluate({});
-      const blindAudit = await BlindHumanPerceptionAuditV27.audit({ dom: currentHtml, viewport: "1280x800" });
-      const restraint = CreativeRestraintEngineV27.apply(currentSpec);
-      
-      v27Report = {
-        humanPerception: perceptionResult.score,
-        visualHierarchy: perceptionResult.metrics.visualHierarchy || 0,
-        commercialClarity: perceptionResult.metrics.businessClarity || 0,
-        premiumPerception: premiumResult.score,
-        aiAestheticRisk: premiumResult.aiAestheticRisk || 0,
-        cognitiveLoad: perceptionResult.metrics.cognitiveLoad || 0,
-        creativeRestraint: restraint.restraintScore
-      };
-
-      const hasFail = v27Report.humanPerception < 90 || 
-                    v27Report.visualHierarchy < 90 || 
-                    v27Report.commercialClarity < 90 || 
-                    v27Report.premiumPerception < 90 ||
-                    v27Report.aiAestheticRisk > 10 ||
-                    v27Report.cognitiveLoad > 10;
-
-      if (!hasFail) break;
-      
-      if (cycle < 3) {
-        // Trigger Recomposition/Refinement logic
-        currentSpec = restraint.refinedBlueprint;
-        // In a real environment, we would re-render here.
-      } else {
-        // Final Cycle Failure
-        const errorCode = v27Report.humanPerception < 90 ? "HUMAN_PERCEPTION_QUALITY_LOW" :
-                        v27Report.visualHierarchy < 90 ? "VISUAL_HIERARCHY_LOW" :
-                        v27Report.commercialClarity < 90 ? "COMMERCIAL_CLARITY_LOW" :
-                        v27Report.premiumPerception < 90 ? "PREMIUM_PERCEPTION_LOW" :
-                        v27Report.aiAestheticRisk > 10 ? "AI_AESTHETIC_RISK_HIGH" : "COGNITIVE_LOAD_EXCESSIVE";
-
-        return {
-          approved: false,
-          blockedBy: "auditV27HumanPerception",
-          errorCode,
-          reasons: [`Nexora V27 Gate Failure: ${errorCode} detected in cycle ${cycle}.`],
-          auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
-          auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
-          auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
-          auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
-          auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
-          auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
-          auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
-          auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
-          auditSecurity: { approved: false, issues: [errorCode] },
-          diagnostic: { findings: [], score: 0 } as any,
-        };
-      }
-    }
-  }
-
-
-
   const auditInput = buildAuditInput(prompt, specObj, category);
   auditInput.detectedType = toProjectType(String(specObj.systemType), category, specObj);
 
@@ -587,14 +444,6 @@ export async function evaluateProjectQualityGate(
   let blockedBy: string | null = null;
   let errorCode: string | null = null;
 
-  // Prioridade 0: Contaminação de Contexto (Global Block)
-  if ((contamination as any).level === "CONTAMINATED") {
-    blockedBy = "auditContamination";
-    errorCode = "PROJECT_CONTEXT_FAILED";
-    reasons.push("PROJECT_CONTEXT_FAILED: Contaminação de contexto detectada entre SaaS e Application.");
-  }
-
-
   const auditSecurity = { approved: true, issues: [] as string[] };
   if (securityContext) {
     if (!securityContext.userId || !securityContext.tenantId) {
@@ -628,20 +477,18 @@ export async function evaluateProjectQualityGate(
     for (const code of codes) {
       const decision = getQualityDecision(code, intent);
       if (decision === "BLOCK") {
-        if (!blockedBy || (errorCode !== "PROJECT_CONTEXT_FAILED" && errorCode !== "SECURITY_VIOLATION" && errorCode !== "MULTI_TENANT_ISOLATION_MISSING")) {
+        if (!blockedBy) {
           blockedBy = auditorName;
           errorCode = code;
         }
         reasons.push(`${code}: ${errors.join(" | ")}`);
       }
     }
-
   };
 
   if (reportNiche.status === "BLOCK_DELIVERY") collectErrors(reportNiche, "auditNicheLibrary");
-  if (!layerCheck.ok && (contamination as any).level !== "CONTAMINATED") collectErrors(layerCheck, "auditSaaSLayers");
   if (reportProject.status === "BLOCK_DELIVERY" || reportProject.status === "PROJECT_CONTEXT_FAILED") collectErrors(reportProject, "auditProject");
-
+  if (!layerCheck.ok) collectErrors(layerCheck, "auditSaaSLayers");
   if (reportRules.status === "BLOCK_DELIVERY") collectErrors(reportRules, "auditProjectRules");
 
   const nichePack = detectNiche(prompt);
@@ -649,23 +496,8 @@ export async function evaluateProjectQualityGate(
   if (renderReport.status === "BLOCK_DELIVERY") collectErrors(renderReport, "auditRender");
 
   const completenessReport = auditProjectCompleteness(fullSpec, { intent });
-
-  // B6.2 Context Block Overwrite (Prioridade sobre erros de camada SaaS se houver contaminação)
-  if ((contamination as any).level === "CONTAMINATED") {
-    completenessReport.status = "BLOCK_DELIVERY";
-    (completenessReport as any).errorCode = "PROJECT_CONTEXT_FAILED";
-    (completenessReport as any).criticalCodes = ["PROJECT_CONTEXT_FAILED"];
-    (completenessReport as any).criticalErrors = ["PROJECT_CONTEXT_FAILED: Contaminação de contexto detectada."];
-    
-    // Reset para garantir que o erro de contaminação ganhe prioridade
-    blockedBy = "auditContamination";
-    errorCode = "PROJECT_CONTEXT_FAILED";
-    reasons.length = 0;
-    reasons.push("PROJECT_CONTEXT_FAILED: Contaminação de contexto detectada entre SaaS e Application.");
-  }
-
   if (completenessReport.status === "BLOCK_DELIVERY") collectErrors(completenessReport, "auditCompleteness");
-
+  
   const functionalReport = runFunctionalGate(fullSpec);
   if (functionalReport.status === "BLOCK_DELIVERY") collectErrors(functionalReport, "auditFunctional");
   
@@ -678,15 +510,6 @@ export async function evaluateProjectQualityGate(
       blockedBy = "diagnoseCreator";
       errorCode = "BLUEPRINT_INCOMPLETE";
       reasons.push(`root_cause=${diagnostic.rootCause}`);
-    }
-  }
-
-  // B6.2 Context Block Overwrite (Prioridade Final Determinística)
-  if ((contamination as any).level === "CONTAMINATED" || (completenessReport as any).errorCode === "PROJECT_CONTEXT_FAILED") {
-    blockedBy = "auditContamination";
-    errorCode = "PROJECT_CONTEXT_FAILED";
-    if (!reasons.some(r => r.includes("PROJECT_CONTEXT_FAILED"))) {
-      reasons.unshift("PROJECT_CONTEXT_FAILED: Contaminação de contexto detectada entre SaaS e Application.");
     }
   }
 
@@ -707,12 +530,8 @@ export async function evaluateProjectQualityGate(
     auditEnterprise: enterpriseReport,
     auditSecurity: auditSecurity,
     diagnostic,
-    taxonomyReport: {
-      "CONTEXT": { name: "Context Integrity", status: (contamination as any).level === "CONTAMINATED" ? "BLOCK_DELIVERY" : "APPROVED", score: (contamination as any).score || 0 } as any
-    }
   };
 }
-
 
 export async function enforceProjectQualityGate(
   prompt: string,

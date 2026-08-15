@@ -33,9 +33,7 @@ const KNOWN_SECTION_KINDS = new Set<string>([
   "funnels","automation","reports","analytics","marketplace","cart","checkout","dashboard",
 ]);
 
-const TABLE_KIND_RE = /^(table|advanced-table|list|orders|products|customers|employees|inventory|contracts|finance|billing|pricing|subscriptions|funnels|automation|reports|analytics|marketplace|cart|checkout|dashboard|kanban|cards)$/;
-const CRUD_KIND_RE = /^(form|detail|profile|settings-form|configuration-panel|preferences-form|property-editor|admin-configuration)$/;
-const ANALYTICS_KIND_RE = /^(chart|graph|kpi|metric|analytics|report|visualization|stats|metrics|kpi-grid|chart-line|chart-area|chart-bar|chart-column|chart-hist|chart-donut|chart-pie)$/;
+const TABLE_KIND_RE = /^(table|advanced-table|list|orders|products|customers|employees|inventory|contracts|finance|billing|pricing|subscriptions|funnels|automation|reports|analytics|marketplace|cart|checkout|dashboard)$/;
 
 const PLACEHOLDER_RE = /\b(lorem ipsum|todo|to[-\s]?do|fixme|placeholder|xxx+|coming soon|em breve|stub|mock|fake|dummy|sample text|exemplo aqui)\b/i;
 
@@ -150,135 +148,54 @@ export type CompletenessOptions = {
 export function auditProjectCompleteness(spec: unknown, options: CompletenessOptions = {}): CompletenessReport {
   const findings: CompletenessFinding[] = [];
   const specObj = (spec ?? {}) as Loose;
-  const rootCauses: string[] = [];
 
   const intent = lc(options.intent ?? specObj.projectIntent ?? specObj.intent ?? specObj.systemType ?? "");
   const isApplication = intent === "application";
   const isWebsite = intent === "website";
 
+  console.log(`[CompletenessAuditor] Audit init: intent=${intent} (isApplication=${isApplication}) entities=${specObj.entities?.length || 0}`);
+
   const entities = asArr(specObj.entities);
-  const classifications = classifyEntities(entities);
+  const entityNames = new Set(entities.map((e) => lc(e.name)));
+  const classifications = new Map(classifyEntities(entities).map((c) => [c.name, c]));
   
   const blueprintPages = asArr((specObj.blueprint as Loose | undefined)?.pages);
   const specPages = asArr(specObj.pages);
   const pages = blueprintPages.length ? blueprintPages : specPages;
 
-  const backend = (specObj.applicationBackend ?? specObj.backend ?? {}) as Loose;
-  const serverFunctions = asArr(backend.serverFunctions ?? backend.functions);
-
   // 0) Estrutura obrigatória
-  if (!entities.length && !isWebsite) {
+  if (!entities.length) {
     findings.push(findingOf(COMPLETENESS_CODES.MISSING_ENTITIES, { message: "Nenhuma entidade definida" }));
   }
 
-  // 1) Validação de Páginas e Seções
-  for (const page of pages) {
-    const slug = lc(page.slug);
-    const sections = asArr(page.sections);
+  // 2) Entidades
+  for (const ent of entities) {
+    const name = lc(ent.name);
+    if (!name) continue;
     
-    if (sections.length === 0 && !isApplication) {
-      findings.push(findingOf(COMPLETENESS_CODES.EMPTY_PAGE, { page: slug, message: `Página "${slug}" está vazia` }));
-    }
-
-    for (const sec of sections) {
-      const kind = lc(sec.kind);
-      if (!kind) continue;
-      
-      if (!KNOWN_SECTION_KINDS.has(kind)) {
-        const severity: Severity = isApplication ? "medium" : "critical";
-        findings.push(findingOf(COMPLETENESS_CODES.INVALID_SECTION_KIND, {
-          page: slug, component: kind, severity, message: `Kind inválido "${kind}" na página "${slug}"`,
-        }));
-      }
-
-      if (ANALYTICS_KIND_RE.test(kind)) {
-        const props = (sec.props ?? {}) as Loose;
-        const items = asArr(props.items);
-        const hasMetric = items.some(item => {
-          const itemVal = typeof item === 'string' ? item : s((item as any)?.label || (item as any)?.value);
-          return itemVal.length > 0;
-        });
-        const hasSource = s(sec.entity || props.entity || props.dataSource || props.source).length > 0;
-
-        if (kind.includes('chart') && !hasSource) {
-          findings.push(findingOf(COMPLETENESS_CODES.CHART_WITHOUT_DATA, { page: slug, component: kind, message: "Gráfico sem fonte de dados definida" }));
+    const klass = classifications.get(name);
+    const needsCrud = !isWebsite && (klass ? klass.requiresCrudScreen : true);
+    if (needsCrud) {
+      const hasCrudPage = pages.some((p) => {
+        const slug = lc(p.slug);
+        if (slug === name || slug.includes(name) || lc(p.entity) === name || lc(p.title).includes(name)) {
+          return asArr(p.sections).some((sec) => {
+            const k = lc(sec.kind);
+            return TABLE_KIND_RE.test(k) || k === "form" || k === "cards" || k === "kanban" || k === "settings-form";
+          });
         }
-        if (kind.includes('kpi') && !hasMetric && items.length > 0) {
-          findings.push(findingOf(COMPLETENESS_CODES.DASHBOARD_EMPTY_WIDGET, { page: slug, component: kind, message: "Widget de KPI vazio" }));
-        }
-      }
-    }
-  }
-
-  // 2) Autenticação
-  const auth = (specObj.authentication ?? {}) as Loose;
-    if (auth.required && !isWebsite) {
-    const hasLogin = pages.some(p => /login|entrar|sign[-_ ]?in/.test(lc(p.slug)));
-    const hasSignup = pages.some(p => /signup|cadastro|register/.test(lc(p.slug)) || p.sections?.some((s: any) => lc(s.kind) === 'auth-split'));
-    if (!hasLogin || !hasSignup) {
-
-      findings.push(findingOf(COMPLETENESS_CODES.MISSING_AUTH_PAGE, { message: "Camada de autenticação incompleta (Login/Signup)" }));
-    }
-    if (auth.recovery) {
-      const hasRecovery = pages.some(p => /recovery|recuperar|password/.test(lc(p.slug)));
-      if (!hasRecovery) {
-        findings.push(findingOf(COMPLETENESS_CODES.MISSING_AUTH_PAGE, { message: "Página de recuperação de senha (recovery) obrigatória não encontrada" }));
-      }
-    }
-  }
-
-  // 3) Análise de Evidências por Entidade
-  for (const classification of classifications) {
-    const name = classification.name;
-    const entSpec = entities.find(e => lc(e.name) === name) || {};
-    
-    let hasVisualCrud = false;
-    let hasAnalyticsUsage = false;
-    let hasProgrammaticEvidence = false;
-    let hasSectionBinding = false;
-
-    for (const page of pages) {
-      const sections = asArr(page.sections);
-      for (const sec of sections) {
-        const kind = lc(sec.kind);
-        const props = (sec.props ?? {}) as Loose;
-        
-        const boundEntity = lc(sec.entity ?? props.entity ?? props.dataSource ?? props.source ?? "");
-        const isBound = boundEntity === name || boundEntity.includes(name);
-
-        if (isBound) {
-          hasSectionBinding = true;
-          if (TABLE_KIND_RE.test(kind) || CRUD_KIND_RE.test(kind)) hasVisualCrud = true;
-          if (ANALYTICS_KIND_RE.test(kind)) hasAnalyticsUsage = true;
-        }
-      }
-    }
-
-    if (isApplication) {
-      const hasRelatedFunction = serverFunctions.some(fn => {
-        const fnName = lc(fn.name ?? fn.id ?? "");
-        const fnDesc = lc(fn.description ?? "");
-        return fnName.includes(name) || fnDesc.includes(name);
+        return false;
       });
-      if (hasRelatedFunction) hasProgrammaticEvidence = true;
-    }
-
-    let finalRequiresCrud = classification.requiresCrudScreen;
-
-    if (hasAnalyticsUsage && !hasVisualCrud && !entSpec.mutable) finalRequiresCrud = false;
-    if (classification.semantic === "CONFIG_ENTITY" && hasSectionBinding) finalRequiresCrud = false; 
-    if (isApplication && hasProgrammaticEvidence && !hasVisualCrud) finalRequiresCrud = false;
-
-    if (!isWebsite && finalRequiresCrud && !hasVisualCrud) {
-      findings.push(findingOf(COMPLETENESS_CODES.ENTITY_WITHOUT_CRUD, { 
-        entity: name, 
-        message: `Entidade "${name}" (${classification.semantic}) requer interface de gerenciamento (CRUD) não encontrada.` 
-      }));
+      if (!hasCrudPage) {
+        findings.push(findingOf(COMPLETENESS_CODES.ENTITY_WITHOUT_CRUD, { entity: name, message: `Entidade "${name}" sem página CRUD` }));
+      }
     }
   }
 
-  // 4) API Layer Validation (Applications only)
+  // API Layer Validation (Applications only)
   if (isApplication) {
+    const backend = (specObj.applicationBackend ?? specObj.backend ?? {}) as Loose;
+    const fns = asArr(backend.serverFunctions ?? backend.functions);
     const db = (specObj.applicationDatabase ?? specObj.applicationDb ?? specObj.database ?? {}) as Loose;
     const dbTables = asArr(db.tables);
 
@@ -289,7 +206,7 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
       }));
     }
 
-    if (entities.length > 0 && !serverFunctions.length) {
+    if (entities.length > 0 && !fns.length) {
       findings.push(findingOf(COMPLETENESS_CODES.MISSING_API_LAYER, {
         message: "Aplicação funcional sem camada de API/Server Functions",
         severity: "critical",
@@ -297,23 +214,32 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
     }
   }
 
-  // 5) Causa Raiz
-  if (findings.length > 0) {
-    const codes = new Set(findings.map(f => f.code));
-    if (codes.has(COMPLETENESS_CODES.MISSING_ENTITIES)) rootCauses.push(COMPLETENESS_CODES.MISSING_ENTITIES);
-    else if (codes.has(COMPLETENESS_CODES.DATABASE_INCONSISTENT)) rootCauses.push(COMPLETENESS_CODES.DATABASE_INCONSISTENT);
+  // 3) Páginas
+  for (const page of pages) {
+    const slug = lc(page.slug);
+    const sections = asArr(page.sections);
+    
+    for (const sec of sections) {
+      const kind = lc(sec.kind);
+      if (!kind) continue;
+      if (!KNOWN_SECTION_KINDS.has(kind)) {
+        const severity: Severity = isApplication ? "medium" : "critical";
+        findings.push(findingOf(COMPLETENESS_CODES.INVALID_SECTION_KIND, {
+          page: slug, component: kind, severity, message: `Kind inválido "${kind}" na página "${slug}"`,
+        }));
+      }
+    }
   }
 
   const critical = findings.filter((f) => BLOCKING.has(f.code) && f.severity === "critical");
   const status = critical.length ? "BLOCK_DELIVERY" : "APPROVED";
-  const errorCode = critical[0]?.code ?? (rootCauses.length ? rootCauses[0] : null);
+  const errorCode = critical[0]?.code ?? null;
 
   return {
     status,
     errorCode,
     criticalErrors: critical.map((f) => f.message),
     findings,
-    rootCauses,
     score: Math.max(0, 100 - findings.length * 5),
     checkedAt: new Date().toISOString(),
   };

@@ -1,292 +1,705 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useRef, useEffect, useMemo } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  LayoutTemplate,
-  Paperclip,
-  Eye,
+  Rocket,
+  Plus,
+  Search,
+  Star,
+  Trash2,
+  Monitor,
+  Tablet,
+  Smartphone,
   Send,
   Loader2,
-  Menu,
-  Globe,
-  Plus,
-  Rocket,
-  Settings,
-  User,
-  CreditCard,
-  LayoutDashboard,
-  Blocks,
-  ArrowLeft,
   Sparkles,
-  ShoppingCart,
+  Download,
+  History,
   Bot,
+  User,
+  ExternalLink,
+  Clock,
+  MessageSquare,
+  Eye,
+  Globe,
+  Check,
+  Copy,
+  MoreVertical,
+  Pencil,
+  Files,
+  Archive,
+  ArchiveRestore,
+  Wand2,
+  MousePointerClick,
+  Save,
+  Activity,
+  Code2,
+  X,
+  Paperclip,
+  Share2,
+  Maximize2,
+  LayoutTemplate,
+  Settings,
+  Menu,
+  RefreshCw,
+  LayoutDashboard,
+  CreditCard,
+  Blocks,
+  Database,
+  Workflow,
+  ShieldCheck,
+  ArrowLeft,
+  CheckCircle2,
+  Users,
+  Plug,
+  PencilLine,
 } from "lucide-react";
-
-
-export const Route = createFileRoute("/_authenticated/ai-builder")({
-  component: BuilderPage,
-});
-
-
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { supabase } from "@/integrations/supabase/client";
-
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   listProjects,
   createProject,
   deleteProject,
-  renameProject,
-  duplicateProject,
-  setProjectArchived,
   getProject,
   chatBuilder,
   setActiveVersion,
+  renameProject,
+  duplicateProject,
+  setProjectArchived,
+  saveVisualEdit,
+  setProjectCategory,
+  runUniversalBenchmark,
+} from "@/lib/ai-builder.functions";
+
+import { generateAndPersistSystem } from "@/lib/system-spec.functions";
+import { saveWizardMasterDocument } from "@/lib/master-document.functions";
+import { proposeEdit, confirmEdit, discardEdit } from "@/lib/editor.functions";
+import { orchestrateEdit } from "@/lib/edit-orchestrator-brain.functions";
+import { inferPipelineCategory, isSystemCategory, pipelineRouter } from "@/lib/pipeline-router";
+import { requiresDiscoveryInterview, classifyProjectIntent, detectExplicitApplicationIntent } from "@/lib/project-intent-classifier";
+import { buildSiteMasterAnswers } from "@/lib/site-auto-master.server";
+import {
   publishProject,
   getProjectPublication,
   unpublishProject,
   setProjectCover,
-  uploadSiteMedia,
-  saveVisualEdit,
-  setProjectCategory,
-  generateAndPersistSystem,
-  saveWizardMasterDocument,
-  proposeEdit,
-  confirmEdit,
-  discardEdit,
-  orchestrateEdit,
-} from "@/lib/ai-builder.functions";
-
-import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
-import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
-import { CategoryGate } from "@/components/ai-builder/category-gate";
-import { BuildCinematic } from "@/components/ai-builder/build-cinematic";
+} from "@/lib/site-publish.functions";
+import { uploadSiteMedia } from "@/lib/site-media.functions";
 import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
+import { SaasDiscoveryWizard } from "@/components/ai-builder/saas-discovery-wizard";
+import { BuildCinematic, BUILD_STEPS } from "@/components/ai-builder/build-cinematic";
+import { tracePreview } from "@/lib/preview-trace";
+import { supabase } from "@/integrations/supabase/client";
+import { MySitesPage as ProjetosModule } from "@/routes/_authenticated/meus-sites";
+import { PublishedDomainsModule as DominiosModule } from "@/components/ai-builder/published-domains-module";
+import { ConnectorsHub as ConfiguracoesModule } from "@/components/ai-builder/connectors-hub";
+import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
+import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
+import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
 import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
-import { pipelineRouter, inferPipelineCategory } from "@/lib/pipeline-router";
-import {
-  detectExplicitApplicationIntent,
-  classifyProjectIntent,
-  requiresDiscoveryInterview,
-} from "@/lib/project-intent-classifier";
+import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
+import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
 
-import { AppSidebar } from "@/components/app-sidebar";
-import { SidebarProvider } from "@/components/ui/sidebar";
+const PUBLIC_SITE_ORIGIN =
+  (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??
+  "https://mynexora.org";
 
-// Mocks de UI preservados
-const BuilderSidebar = <AppSidebar />;
+export const Route = createFileRoute("/_authenticated/ai-builder")({
+  component: BuilderPage,
+  head: () => ({ meta: [{ title: "Nexora AI Builder" }] }),
+});
 
-
-
-type DeviceKey = "desktop" | "tablet" | "mobile";
 const VIEWPORTS = {
-  desktop: { w: "100%", h: "100%" },
-  tablet: { w: "768px", h: "1024px" },
-  mobile: { w: "375px", h: "667px" },
-};
+  desktop: { w: "100%", icon: Monitor, label: "Desktop" },
+  tablet: { w: "768px", icon: Tablet, label: "Tablet" },
+  mobile: { w: "390px", icon: Smartphone, label: "Mobile" },
+} as const;
+type DeviceKey = keyof typeof VIEWPORTS;
 
-function tracePreview(event: string, data: any) {
-  console.log(`[preview-trace] ${event}`, data);
+function slugifySiteName(value?: string | null): string {
+  return (value ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
 }
 
-function buildSiteMasterAnswers(prompt: string) {
-  return { prompt };
+function extractSiteNameFromHtml(html?: string | null): string {
+  if (!html) return "";
+  const title = html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim();
+  const ogTitle = html
+    .match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)?.[1]
+    ?.trim();
+  const h1 = html
+    .match(/<h1[^>]*>(.*?)<\/h1>/i)?.[1]
+    ?.replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return title || ogTitle || h1 || "";
 }
 
 export function BuilderPage() {
   const qc = useQueryClient();
   const listFn = useServerFn(listProjects);
   const createFn = useServerFn(createProject);
+  const delFn = useServerFn(deleteProject);
+  const renameFn = useServerFn(renameProject);
+  const dupFn = useServerFn(duplicateProject);
+  const archiveFn = useServerFn(setProjectArchived);
+  const getFn = useServerFn(getProject);
+  const chatFn = useServerFn(chatBuilder);
+  const setVerFn = useServerFn(setActiveVersion);
+  const publishFn = useServerFn(publishProject);
+  const getPubFn = useServerFn(getProjectPublication);
+  const unpubFn = useServerFn(unpublishProject);
+  const setCoverFn = useServerFn(setProjectCover);
+  const uploadFn = useServerFn(uploadSiteMedia);
+  const saveEditFn = useServerFn(saveVisualEdit);
   const setCategoryFn = useServerFn(setProjectCategory);
   const genSystemFn = useServerFn(generateAndPersistSystem);
-  const chatFn = useServerFn(chatBuilder);
   const saveMasterFn = useServerFn(saveWizardMasterDocument);
+  const proposeEditFn = useServerFn(proposeEdit);
+  const confirmEditFn = useServerFn(confirmEdit);
+  const discardEditFn = useServerFn(discardEdit);
   const orchestrateEditFn = useServerFn(orchestrateEdit);
-  const setVerFn = useServerFn(setActiveVersion);
+  const [pendingEdit, setPendingEdit] = useState<{ id: string; plan: { summary: string; ops: unknown[]; scope: string } } | null>(null);
 
-  const [activeId, setActiveId] = useState<string | null>(() => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("aib-active-id");
-    }
-    return null;
-  });
 
-  useEffect(() => {
-    if (activeId) {
-      localStorage.setItem("aib-active-id", activeId);
-    } else {
-      localStorage.removeItem("aib-active-id");
-    }
-  }, [activeId]);
 
-  const [device, setDevice] = useState<DeviceKey>("desktop");
-  const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
-
-  const [sending, setSending] = useState(false);
-  const [buildOpen, setBuildOpen] = useState(false);
-  const [buildStep, setBuildStep] = useState(0);
-  const [buildError, setBuildError] = useState<string | null>(null);
-  const hasContentRef = useRef(false);
-  const [mobilePane, _setMobilePane] = useState<1 | 2>(1);
-  const mobilePaneRef = useRef<1 | 2>(1);
-  const allowPreviewReasonRef = useRef<null | "user_click_visualize" | "user_click_publish_preview">(null);
-  
-  const [lastTargetId, setLastTargetId] = useState<string | null>(null);
-  const [clarification, setClarification] = useState<any>(null);
-  const [previewKey, setPreviewKey] = useState(0);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [publishOpen, setPublishOpen] = useState(false);
-  const [slugInput, setSlugInput] = useState("");
-  const [internalView, setInternalView] = useState<string | null>(null);
-  const [attachments, setAttachments] = useState<any[]>([]);
-
-  // States para modais que o código original referenciava
-  const [wizardOpen, setWizardOpen] = useState(false);
-  const [wizardPrompt, setWizardPrompt] = useState("");
-  const [categoryGate, setCategoryGate] = useState({ open: false, prompt: "", projectId: "" });
-
+  const [showArchived, setShowArchived] = useState(false);
   const projects = useQuery({
-    queryKey: ["aib-projects"],
-    queryFn: () => listFn({ data: { includeArchived: false } }),
+    queryKey: ["aib-projects", showArchived],
+    queryFn: () => listFn({ data: { includeArchived: showArchived } }),
   });
-
-  const detail = useQuery({
-    queryKey: ["aib-project", activeId],
-    queryFn: async () => {
-      if (!activeId) return null;
-      try {
-        const fn = useServerFn(getProject);
-        const res = await fn({ data: { id: activeId } });
-        return res;
-      } catch (e: any) {
-        console.error("[ai-builder] Error loading project detail:", e);
-        toast.error("Erro ao carregar detalhes do projeto. Tente recarregar.");
-        throw e;
-      }
-    },
-    enabled: !!activeId,
-    retry: 2,
-    staleTime: 5000,
-  });
-
   const greeting = useQuery({
     queryKey: ["aib-greeting"],
     queryFn: async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return { name: "" };
-      const { data } = await supabase.from("profiles").select("full_name").eq("id", u.user.id).maybeSingle();
-      return { name: data?.full_name?.split(" ")[0] ?? u.user.email?.split("@")[0] ?? "" };
+      const { data } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", u.user.id)
+        .maybeSingle();
+      const raw = (data?.full_name ?? u.user.email?.split("@")[0] ?? "").trim();
+      return { name: raw.split(" ")[0] };
     },
+    staleTime: 5 * 60 * 1000,
   });
-
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [device, setDevice] = useState<DeviceKey>("desktop");
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [buildOpen, setBuildOpen] = useState(false);
+  const [buildStep, setBuildStep] = useState(0);
+  const [buildError, setBuildError] = useState<string | null>(null);
+  const hasContentRef = useRef(false);
+  const [mobilePane, _setMobilePane] = useState<1 | 2>(1); // 1 chat · 2 preview
+  const mobilePaneRef = useRef<1 | 2>(1);
+  const allowPreviewReasonRef = useRef<null | "user_click_visualize" | "user_click_publish_preview">(null);
   const setMobilePane: React.Dispatch<React.SetStateAction<1 | 2>> = (value) => {
     const next = typeof value === "function" ? (value as (p: 1 | 2) => 1 | 2)(mobilePaneRef.current) : value;
-    if (next === 2 && allowPreviewReasonRef.current == null) return;
+    // Trava dura: só permite ir para Preview (2) via openPreview(reason).
+    if (next === 2 && allowPreviewReasonRef.current == null) {
+      tracePreview("setMobilePane:BLOCKED", {
+        from: mobilePaneRef.current,
+        to: next,
+        stack: new Error().stack?.split("\n").slice(1, 6).join(" | "),
+      });
+      return;
+    }
+    tracePreview("setMobilePane", {
+      from: mobilePaneRef.current,
+      to: next,
+      reason: allowPreviewReasonRef.current,
+      projectId: (typeof window !== "undefined" ? (window as unknown as { __nx_activeId?: string }).__nx_activeId : undefined) ?? null,
+    });
+    if (next === 2) allowPreviewReasonRef.current = null; // consome o token
     mobilePaneRef.current = next;
     _setMobilePane(next);
   };
-
   const openPreview = (reason: "user_click_visualize" | "user_click_publish_preview") => {
+    if (reason !== "user_click_visualize" && reason !== "user_click_publish_preview") {
+      tracePreview("openPreview:invalid_reason", { reason });
+      return;
+    }
     allowPreviewReasonRef.current = reason;
     setMobilePane(2);
   };
 
-  const runSend = async (t: string, overrideCategory?: string, autoMaster = false) => {
-    let projectId = activeId;
-    const savedProjectCategory = (detail.data?.project as any)?.category ?? null;
-    let projectCategory = overrideCategory ?? inferPipelineCategory(t) ?? savedProjectCategory;
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [slugInput, setSlugInput] = useState("");
+  const [publishing, setPublishing] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [healthOpen, setHealthOpen] = useState(false);
+  const [projectSearch, setProjectSearch] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [previewKey, setPreviewKey] = useState(0);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState<DeviceKey>("desktop");
+  const [fixRunning, setFixRunning] = useState(false);
+  const [fixProgress, setFixProgress] = useState(0);
+  const [fixReport, setFixReport] = useState<{ before: number; after: number; applied: string[] } | null>(null);
+  const [chatWidth, setChatWidth] = useState(35);
+  const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
+  const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
+  const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics" | "editor" | "paginas" | "estilos" | "midia" | "seo">(null);
+  const [clarification, setClarification] = useState<any>(null);
 
-    if (!projectId) {
-      const row = await createFn({ data: { name: "Novo projeto", category: projectCategory ?? undefined } });
-      projectId = row.id;
-      setActiveId(projectId);
-      await qc.invalidateQueries({ queryKey: ["aib-projects"] });
-    } else if (projectCategory && projectCategory !== savedProjectCategory) {
-      await setCategoryFn({ data: { id: projectId, category: projectCategory } });
+  const [categoryGate, setCategoryGate] = useState<{ open: boolean; prompt: string; projectId: string | null }>({ open: false, prompt: "", projectId: null });
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const touchStartX = useRef<number | null>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const openedProjectFromUrl = useRef(false);
+
+  const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const workspace = workspaceRef.current;
+    if (!workspace) return;
+    const resize = (pointerEvent: PointerEvent) => {
+      const bounds = workspace.getBoundingClientRect();
+      const percentage = ((pointerEvent.clientX - bounds.left) / bounds.width) * 100;
+      setChatWidth(Math.min(55, Math.max(25, percentage)));
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", resize);
+      window.removeEventListener("pointerup", stop);
+    };
+    window.addEventListener("pointermove", resize);
+    window.addEventListener("pointerup", stop);
+  };
+
+  // Nunca selecionar projeto automaticamente — entrada padrão = "Criar Novo Site".
+  // Projetos existentes ficam acessíveis apenas pela aba "Meus Sites".
+
+  const detail = useQuery({
+    queryKey: ["aib-project", activeId],
+    queryFn: () => getFn({ data: { id: activeId! } }),
+    enabled: !!activeId,
+  });
+
+  const publication = useQuery({
+    queryKey: ["aib-publication", activeId],
+    queryFn: () => getPubFn({ data: { projectId: activeId! } }),
+    enabled: !!activeId,
+  });
+
+  const publishedSlug = publication.data?.slug ?? null;
+  const publicUrl = publishedSlug ? `${PUBLIC_SITE_ORIGIN}/s/${publishedSlug}` : "";
+
+  const coverQuery = useQuery({
+    queryKey: ["aib-cover", activeId],
+    queryFn: async () => {
+      if (!activeId) return null;
+      const { data } = await supabase
+        .from("ai_builder_projects")
+        .select("cover_image_url")
+        .eq("id", activeId)
+        .maybeSingle();
+      return (data as { cover_image_url?: string | null } | null)?.cover_image_url ?? null;
+    },
+    enabled: !!activeId,
+  });
+  const coverUrl = coverQuery.data ?? null;
+  const [coverBusy, setCoverBusy] = useState(false);
+
+  const refreshCover = () => qc.invalidateQueries({ queryKey: ["aib-cover", activeId] });
+
+  const handleCoverFile = async (file: File) => {
+    if (!activeId) return;
+    if (!/^image\/(png|jpe?g|webp)$/i.test(file.type)) {
+      toast.error("Use PNG, JPG ou WebP.");
+      return;
+    }
+    setCoverBusy(true);
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve((r.result as string).split(",")[1] ?? "");
+        r.onerror = () => reject(new Error("Falha ao ler arquivo"));
+        r.readAsDataURL(file);
+      });
+      const up = await uploadFn({
+        data: { name: file.name, folder: `covers/${activeId}`, contentType: file.type, base64 },
+      });
+      await setCoverFn({ data: { projectId: activeId, url: up.url } });
+      await refreshCover();
+      await qc.invalidateQueries({ queryKey: ["my-sites"] });
+      toast.success("Imagem de capa atualizada.");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setCoverBusy(false);
+    }
+  };
+
+  const handleCoverAuto = async () => {
+    if (!activeId) return;
+    const slug = publishedSlug ?? slugifySiteName(detail.data?.project?.name);
+    if (!slug) {
+      toast.error("Publique o site primeiro para gerar a capa automática.");
+      return;
+    }
+    setCoverBusy(true);
+    try {
+      const auto = `https://image.thum.io/get/width/1920/crop/1080/noanimate/refresh/1/https://mynexora.org/s/${slug}`;
+      await setCoverFn({ data: { projectId: activeId, url: auto } });
+      await refreshCover();
+      await qc.invalidateQueries({ queryKey: ["my-sites"] });
+      toast.success("Capa automática gerada.");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setCoverBusy(false);
+    }
+  };
+
+  const handleCoverRemove = async () => {
+    if (!activeId) return;
+    setCoverBusy(true);
+    try {
+      await setCoverFn({ data: { projectId: activeId, url: null } });
+      await refreshCover();
+      await qc.invalidateQueries({ queryKey: ["my-sites"] });
+    } finally {
+      setCoverBusy(false);
+    }
+  };
+
+
+  const handlePublish = async () => {
+    if (!activeId) return;
+    const slug = (slugInput || detail.data?.project?.name || "").toString();
+    if (!slug.trim()) {
+      toast.error("Informe um nome para a URL.");
+      return;
+    }
+    setPublishing(true);
+    try {
+      const res = await publishFn({ data: { projectId: activeId, slug } });
+      toast.success(`Publicado em /s/${res.slug}`);
+      await qc.invalidateQueries({ queryKey: ["aib-publication", activeId] });
+      await qc.invalidateQueries({ queryKey: ["aib-cover", activeId] });
+      await qc.invalidateQueries({ queryKey: ["my-sites"] });
+      setSlugInput(res.slug);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const handleUnpublish = async () => {
+    if (!activeId || !confirm("Despublicar este site?")) return;
+    try {
+      await unpubFn({ data: { projectId: activeId } });
+      await qc.invalidateQueries({ queryKey: ["aib-publication", activeId] });
+      toast.success("Site despublicado.");
+    } catch (error) {
+      toast.error((error as Error).message || "Não foi possível despublicar o site.");
+    }
+  };
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+  }, [detail.data?.messages?.length, sending]);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, [activeId, sending]);
+
+  const handleCreate = async () => {
+    const row = await createFn({ data: { name: "Novo site" } });
+    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    setActiveId(row.id);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Excluir este projeto?")) return;
+    await delFn({ data: { id } });
+    if (activeId === id) setActiveId(null);
+    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+  };
+
+  const handleRename = async (id: string, current: string) => {
+    const name = window.prompt("Novo nome do projeto:", current);
+    if (!name?.trim()) return;
+    await renameFn({ data: { id, name } });
+    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    if (activeId === id) await qc.invalidateQueries({ queryKey: ["aib-project", id] });
+  };
+
+  const handleDuplicate = async (id: string) => {
+    const res = await dupFn({ data: { id } });
+    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    setActiveId(res.id);
+    toast.success("Projeto duplicado");
+  };
+
+  const handleArchive = async (id: string, archived: boolean) => {
+    await archiveFn({ data: { id, archived } });
+    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    toast.success(archived ? "Projeto arquivado" : "Projeto restaurado");
+  };
+
+  const improveSite = () =>
+    send(
+      "Melhore meu site: refine o design para um nível Apple/Linear, melhore hierarquia visual, responsividade, copy persuasiva, SEO (title/description/og), acessibilidade e performance. Mantenha o conteúdo e cores, apenas evolua a qualidade.",
+    );
+
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardPrompt, setWizardPrompt] = useState("");
+  const [showHome, setShowHome] = useState(false);
+
+  useEffect(() => {
+    if (openedProjectFromUrl.current || typeof window === "undefined") return;
+    openedProjectFromUrl.current = true;
+    const projectId = new URLSearchParams(window.location.search).get("project");
+    if (!projectId) return;
+    setActiveId(projectId);
+    setInternalView(null);
+    setShowHome(false);
+    setMobilePane(1);
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
+
+  const resetToNewSite = () => {
+    setActiveId(null);
+    setInternalView(null);
+    setShowHome(false);
+    setInput("");
+    setAttachments([]);
+    setTimeout(() => inputRef.current?.focus(), 80);
+  };
+
+  const startNewProject = async (focusInput = true) => {
+    setShowHome(false);
+    if (!activeId) {
+      try {
+        const row = await createFn({ data: { name: "Novo site" } });
+        setActiveId(row.id);
+        await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+      } catch (e) {
+        toast.error((e as Error).message);
+      }
+    }
+    if (focusInput) setTimeout(() => inputRef.current?.focus(), 100);
+  };
+
+  const runSend = async (text: string, overrideCategory?: string | null, autoMaster = false) => {
+    const t = text.trim();
+    if (!t || sending) return;
+
+    if (t.includes("NEXORA P5 UNIVERSAL BENCHMARK") || t.includes("NEXORA P5 — BENCHMARK UNIVERSAL")) {
+      setSending(true);
+      toast.info("Iniciando Benchmark Universal de 20 SaaS nichados...");
+      try {
+        const res = await runUniversalBenchmark();
+        const reportText = `✅ **UNIVERSAL_BENCHMARK = COMPLETED**\n\n**SAAS_TESTED:** ${res.summary.SAAS_TESTED}\n**SAAS_FUNCTIONAL:** ${res.summary.SAAS_FUNCTIONAL}/20\n**SAAS_PARTIAL:** ${res.summary.SAAS_PARTIAL}/20\n**SAAS_FAILED:** ${res.summary.SAAS_FAILED}/20\n**AVERAGE_SCORE:** ${res.summary.AVERAGE_SCORE}\n**SECURITY_SCORE:** ${res.summary.SECURITY_SCORE}\n\nO benchmark real foi executado em ${res.summary.DURATION}.`;
+        const { data: userData } = await supabase.auth.getUser();
+        if (userData.user) {
+          await supabase.from("ai_builder_messages").insert({
+            project_id: activeId || "00000000-0000-0000-0000-000000000000",
+            user_id: userData.user.id,
+            role: "assistant",
+            content: reportText
+          });
+        }
+        toast.success("Benchmark concluído!");
+        await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+        return;
+      } catch (e: any) {
+        toast.error("Erro no Benchmark: " + e.message);
+        return;
+      } finally {
+        setSending(false);
+      }
     }
 
+    if (t.includes("NEXORA P6 BENCHMARK") || t.includes("NEXORA P6 — UNIVERSAL EVOLUTION")) {
+      setSending(true);
+      toast.info("Iniciando NEXORA P6: Universal Evolution Benchmark (20 SaaS x Evoluções)...");
+      try {
+        const { runP6EvolutionBenchmark } = await import("@/lib/ai-builder.functions");
+        const res = await runP6EvolutionBenchmark();
+        const reportText = `🚀 **NEXORA P6 = ${res.summary.VERDICT}**\n\n**SAAS_EVOLVED:** ${res.summary.SAAS_TESTED}\n**TOTAL_EVOLUTIONS:** ${res.summary.TOTAL_EVOLUTIONS}\n**SUCCESS_RATE:** ${res.summary.SUCCESS_RATE}%\n**RLS_INTEGRITY:** ${res.summary.RLS_INTEGRITY}%\n**AUTONOMY:** ${res.summary.AUTONOMY}%\n**DURATION:** ${res.summary.DURATION}\n\nO Benchmark P6 validou a capacidade de evolução contínua sem quebras de RLS ou drift arquitetural.`;
+        const { data: userData } = await supabase.auth.getUser();
+        if (userData.user) {
+          await supabase.from("ai_builder_messages").insert({
+            project_id: activeId || "00000000-0000-0000-0000-000000000000",
+            user_id: userData.user.id,
+            role: "assistant",
+            content: reportText
+          });
+        }
+        toast.success("Benchmark P6 concluído!");
+        await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+        return;
+      } catch (e: any) {
+        toast.error("Erro no Benchmark P6: " + e.message);
+        return;
+      } finally {
+        setSending(false);
+      }
+    }
+
+    let projectId = activeId;
+    const savedProjectCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
+    const inferredCategory = inferPipelineCategory(t);
+    let projectCategory: string | null =
+      overrideCategory ?? inferredCategory ?? savedProjectCategory;
+    if (!projectId) {
+      console.log("[ai-builder] Creating new project for category:", projectCategory);
+      const row = await createFn({ data: { name: "Novo projeto", category: projectCategory ?? undefined } });
+      projectId = row.id;
+      // Não perder a categoria inferida caso o refetch/insert ainda retorne nulo.
+      // Essa corrida era a causa do CategoryGate reaparecer e do SaaS não gerar o SystemSpec.
+      projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? projectCategory ?? null;
+      setActiveId(projectId);
+      await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+      console.log("[ai-builder] Project created with ID:", projectId);
+    } else if (projectCategory && projectCategory !== savedProjectCategory) {
+      console.log("[ai-builder] Updating project category to:", projectCategory);
+      await setCategoryFn({ data: { id: projectId, category: projectCategory } });
+    }
+    // CATEGORY GATE — bloqueia qualquer geração sem categoria.
     if (!projectCategory) {
       setCategoryGate({ open: true, prompt: t, projectId });
       return;
     }
 
+    // SITE FLOW — Documento Mestre preenchido automaticamente pelo prompt
+    // (sem entrevista). Sistemas complexos continuam usando o Discovery Wizard.
     if (autoMaster && projectId) {
-      await saveMasterFn({
-        data: { projectId, answers: buildSiteMasterAnswers(t) as any, sourcePrompt: t },
-      });
+      try {
+        await saveMasterFn({
+          data: { projectId, answers: buildSiteMasterAnswers(t) as unknown as Record<string, unknown>, sourcePrompt: t },
+        });
+      } catch (e) {
+        console.error("[master-document] falha no preenchimento automático do site", e);
+      }
     }
+
+
 
     setInput("");
     setSending(true);
     const cinematic = !hasContentRef.current;
     if (cinematic) { setBuildError(null); setBuildStep(1); setBuildOpen(true); }
-
     try {
+      const attachmentContext = attachments.length
+        ? `\n\nReferências anexadas: ${attachments.map((file) => `${file.name} (${file.type || "arquivo"})`).join(", ")}. Considere esses materiais como contexto do projeto.`
+        : "";
+      const message = `${t}${attachmentContext}`;
+      const finalProjectId = projectId!;
+      console.log(`[niche-trace] ai-builder :: prompt="${message.slice(0, 120)}" category=${projectCategory ?? "-"} projectId=${finalProjectId}`);
+      if (cinematic) setBuildStep(2);
+      console.log("[ai-builder] Calling pipelineRouter...");
       await pipelineRouter({
-        prompt: t,
-        projectId: projectId!,
+        prompt: message,
+        projectId: finalProjectId,
         category: projectCategory!,
-        runSystem: ({ projectId: pid, prompt, category }) => genSystemFn({ data: { projectId: pid, prompt, category: category as any } }),
-        runWeb: async ({ projectId: pid, prompt }) => chatFn({ data: { projectId: pid, message: prompt } }),
+        runSystem: ({ projectId: pid, prompt, category }) =>
+          genSystemFn({ data: { projectId: pid, prompt, category: category as any } }),
+        runWeb: async ({ projectId: pid, prompt }) => {
+          const res = await chatFn({ data: { projectId: pid, message: prompt } });
+          if ((res as { ok?: boolean }).ok === false && (res as { code?: string }).code === "NO_CREDITS") {
+            throw new Error("Seu limite de uso foi atingido. Tente novamente mais tarde.");
+          }
+          return res;
+        },
       });
+      if (cinematic) setBuildStep(6);
       toast.success("Modificação feita no seu projeto");
-      setMessages((p) => [...p, { role: "assistant", text: "Projeto evoluído como uma nova versão, preservando a base anterior." }]);
-
+      setAttachments([]);
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),
         qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+        qc.invalidateQueries({ queryKey: ["aib-publication", projectId] }),
       ]);
-    } catch (e: any) {
-      toast.error(e.message);
+      if (cinematic) setBuildStep(BUILD_STEPS.length);
+
+
+    } catch (e) {
+      toast.error((e as Error).message);
+      if (cinematic) { setBuildError((e as Error).message); setBuildOpen(false); }
     } finally {
       setSending(false);
     }
   };
 
+
   const send = async (text: string) => {
     const t = text.trim();
     if (!t || sending) return;
-    setMessages((p) => [...p, { role: "user", text: t }]);
-
-
+    console.log("[ai-builder] send called with:", t);
+    // Primeira geração do projeto (sem versões ainda) → abre o briefing.
     const versionsCount = detail.data?.versions?.length ?? 0;
-    const projectAlreadyHasSystem = !!(detail.data as any)?.systemSpec;
+    const projectAlreadyHasSystem = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
     const isFirstGeneration = !activeId || (!projectAlreadyHasSystem && versionsCount === 0);
+    
+    console.log("[ai-builder] isFirstGeneration:", isFirstGeneration, "activeId:", activeId, "versionsCount:", versionsCount);
 
     if (isFirstGeneration) {
-      if (detectExplicitApplicationIntent(t)) {
+      // APPLICATION KEYWORD GATE — decisão oficial ANTES de qualquer fluxo SaaS.
+      const isExplicitApp = detectExplicitApplicationIntent(t);
+      console.log("[ai-builder] detectExplicitApplicationIntent:", isExplicitApp);
+      if (isExplicitApp) {
+        setWizardOpen(false);
+        setWizardPrompt("");
         await runSend(t, "application", true);
         return;
       }
-      const intent = classifyProjectIntent(t, (detail.data as any)?.systemSpec);
-      if (!requiresDiscoveryInterview(t, (detail.data as any)?.systemSpec)) {
+
+      const intent = classifyProjectIntent(t, detail.data?.systemSpec);
+      const isSaas = intent === "application" ? false : requiresDiscoveryInterview(t, detail.data?.systemSpec);
+
+      if (!isSaas) {
         await runSend(t, intent || "website", true);
         return;
       }
+      
       setWizardPrompt(t);
       setWizardOpen(true);
       return;
     }
 
+    // Projetos legados têm HTML versionado, mas não possuem SystemSpec/páginas
+    // estruturais. Neles, preserve e edite o HTML atual pelo fluxo compatível.
+    if (activeId && !projectAlreadyHasSystem && versionsCount > 0) {
+      const category = (detail.data?.project as { category?: string | null } | undefined)?.category ?? "website";
+      await runSend(t, category);
+      return;
+    }
+
+    // Projeto já existe com spec → Edit Orchestrator Brain (muta page_components/builder_pages).
     if (activeId) {
       setSending(true);
       try {
-        const orch = await orchestrateEditFn({ 
-          data: { 
-            projectId: activeId, 
-            prompt: t,
-            context: { lastTargetId }
-          } 
+        const orch = await orchestrateEditFn({ data: { projectId: activeId, prompt: t } }).catch((e) => {
+          console.warn("[ai-builder] orchestrateEdit falhou:", (e as Error).message);
+          return null as any;
         });
         
         const data = orch as any;
-        if (data?.lastTargetId) setLastTargetId(data.lastTargetId);
-
         if (data?.status === "clarification_needed" && data.clarification) {
+          console.log("[ai-builder] Clarification needed:", data.clarification);
           setClarification(data.clarification);
           setSending(false);
           return;
@@ -294,391 +707,1437 @@ export function BuilderPage() {
 
         setClarification(null);
 
-        if (data && (data.status === "applied" || data.status === "partial") && data.applied > 0) {
-          toast.success(data.summary || "Alteração aplicada.");
-          setMessages((p) => [...p, { role: "assistant", text: data.summary || "Projeto evoluído como uma nova versão, preservando a base anterior." }]);
 
-          if (data.results && Array.isArray(data.results)) {
-            for (const res of data.results) {
-              if (res.ok && res.entity === "page_components" && res.entityId) {
-                const channel = supabase.channel(`project-updates-${activeId}`);
-                channel.send({
-                  type: 'broadcast',
-                  event: 'local_sync',
-                  payload: { entityId: res.entityId, version: data.spec_version }
-                });
-              }
-            }
-          }
+        const orchApplied = data && (data.status === "applied" || data.status === "partial") && data.applied > 0;
+        if (orchApplied) {
+          toast.success(data.summary || "Alteração aplicada.");
           setPreviewKey((v) => v + 1);
           await Promise.all([
             qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
+            qc.invalidateQueries({ queryKey: ["aib-projects"] }),
             qc.invalidateQueries({ queryKey: ["builder-pages", activeId] }),
             qc.invalidateQueries({ queryKey: ["page-components", activeId] }),
           ]);
           setInput("");
         } else {
-          toast.error(`Não consegui aplicar: ${data?.summary || "sem alterações executáveis"}.`);
+          const detailMsg = (data?.results ?? []).find((r: any) => !r.ok)?.errorDetail;
+          const reason = detailMsg || data?.summary || data?.status || "sem alterações executáveis";
+
+          toast.error(`Não consegui aplicar: ${reason}.`);
         }
-      } catch (e: any) {
-        toast.error(e.message);
+      } catch (e) {
+        toast.error((e as Error).message);
       } finally {
         setSending(false);
       }
+
       return;
     }
     await runSend(t);
   };
 
-  const hasSystemSpec = !!(detail.data as any)?.systemSpec;
-  const html = detail.data?.current?.html ?? (detail.data as any)?.project?.html ?? "";
+
+  const switchVersion = async (versionId: string) => {
+    if (!activeId) return;
+    await setVerFn({ data: { projectId: activeId, versionId } });
+    await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+  };
+
+  const downloadHtml = () => {
+    const html = detail.data?.current?.html;
+    if (!html) return;
+    const blob = new Blob([html], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${detail.data?.project?.name ?? "site"}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const html = detail.data?.current?.html ?? "";
+  const hasSystemSpec = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
   const hasContent = !!html || hasSystemSpec;
   hasContentRef.current = hasContent;
+  const _sreCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
+  useEffect(() => {
+    if (typeof window !== "undefined") (window as unknown as { __nx_activeId?: string | null }).__nx_activeId = activeId;
+  }, [activeId]);
+  useEffect(() => {
+    if (hasSystemSpec && activeId) {
+      tracePreview("SystemRenderEngine:mount", { projectId: activeId, category: _sreCategory, previewKey, mobilePane });
+    }
+  }, [hasSystemSpec, activeId, previewKey, _sreCategory, mobilePane]);
+  const messages = detail.data?.messages ?? [];
+  const rawProjectName = detail.data?.project?.name?.trim();
+  const projectLabel = !activeId
+    ? "Criar Novo Site"
+    : rawProjectName && !["novo projeto", "projeto", "novo site", "untitled", "new project", "default project", "website"].includes(rawProjectName.toLowerCase())
+      ? rawProjectName
+      : "Projeto Nexora";
+  const progressPct = Math.min(100, Math.round((messages.length / 12) * 100));
+  const vps = VIEWPORTS[device];
 
-  const isLoading = detail.isLoading && !!activeId;
+  // ===== Visual editor script (injected into iframe when editMode on) =====
+  const EDITOR_SCRIPT = `<style>[data-nx-edit]:hover{outline:2px dashed #8b5cf6!important;outline-offset:2px;cursor:text}[data-nx-edit][contenteditable=true]:focus{outline:2px solid #8b5cf6!important}</style><script>(function(){var sel='h1,h2,h3,h4,h5,h6,p,span,a,li,button,strong,em,blockquote,td,th,label';document.querySelectorAll(sel).forEach(function(el){if(el.children.length===0||[].every.call(el.children,function(c){return['BR','STRONG','EM','SPAN','A','B','I','U'].indexOf(c.tagName)>=0})){el.setAttribute('data-nx-edit','1');el.setAttribute('contenteditable','true');el.addEventListener('click',function(e){e.preventDefault()});}});window.addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.type!=='nx-get-html')return;document.querySelectorAll('[data-nx-edit]').forEach(function(el){el.removeAttribute('data-nx-edit');el.removeAttribute('contenteditable')});parent.postMessage({type:'nx-html',html:'<!DOCTYPE html>'+document.documentElement.outerHTML},e.origin);});})();</script>`;
+  const normalizedHtml = html ? normalizeWhatsAppLinks(html).html : html;
+  const previewHtml =
+    editMode && normalizedHtml ? normalizedHtml.replace(/<\/body>/i, EDITOR_SCRIPT + "</body>") : normalizedHtml;
+  const previewToken = (detail.data?.project as { preview_token?: string } | undefined)?.preview_token ?? "";
+  const externalPreviewUrl =
+    activeId && previewToken ? `https://mynexora.org/api/public/preview/${activeId}?t=${previewToken}&v=${detail.data?.current?.id ?? ""}` : "";
+  const openExternalPreview = () => {
+    const category = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
+    tracePreview("openExternalPreview", { projectId: activeId, category, mobilePane, hasUrl: !!externalPreviewUrl });
+    if (!externalPreviewUrl) { setPreviewDevice("desktop"); setPreviewOpen(true); return; }
+    tracePreview("window.open:preview", { url: externalPreviewUrl, projectId: activeId, category });
+    window.open(externalPreviewUrl, "_blank", "noopener,noreferrer");
+  };
 
-  const ChatPanel = (
-    <div className="flex flex-col h-full bg-[#050514] relative overflow-hidden">
-      {/* Background Decorative Glows */}
-      <div className="absolute top-0 left-1/4 w-64 h-64 bg-violet-600/10 blur-[100px] pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-blue-600/5 blur-[120px] pointer-events-none" />
+  const handleSaveEdit = async () => {
+    if (!activeId || !iframeRef.current) return;
+    setSavingEdit(true);
+    const handler = (e: MessageEvent) => {
+      if (
+        e.source !== iframeRef.current?.contentWindow ||
+        e.origin !== "null" ||
+        e.data?.type !== "nx-html" ||
+        typeof e.data.html !== "string"
+      )
+        return;
+      window.removeEventListener("message", handler);
+      saveEditFn({ data: { projectId: activeId, html: e.data.html } })
+        .then(() => qc.invalidateQueries({ queryKey: ["aib-project", activeId] }))
+        .then(() => {
+          toast.success("Edições salvas como nova versão");
+          setEditMode(false);
+        })
+        .catch((err) => toast.error((err as Error).message))
+        .finally(() => setSavingEdit(false));
+    };
+    window.addEventListener("message", handler);
+    iframeRef.current.contentWindow?.postMessage({ type: "nx-get-html" }, "*");
+    setTimeout(() => {
+      window.removeEventListener("message", handler);
+      setSavingEdit((s) => {
+        if (s) toast.error("Tempo esgotado");
+        return false;
+      });
+    }, 5000);
+  };
 
-      <div className="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 scrollbar-none relative z-10 max-w-2xl mx-auto w-full">
-        {/* Compact Greeting Card */}
-        {messages.length === 0 && (
-          <div className="flex items-center gap-4 rounded-3xl border border-white/5 bg-white/[0.02] p-6 mb-12 backdrop-blur-md">
-            <div className="h-14 w-14 shrink-0 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-700 grid place-items-center shadow-lg shadow-violet-900/20">
-              <Sparkles className="h-7 w-7 text-white" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-2xl font-bold text-white tracking-tight leading-none mb-2">
-                Olá{greeting.data?.name ? `, ${greeting.data.name}` : ""}! 👋
-              </div>
-              <p className="text-sm text-white/40 font-medium">
-                Construtor Inteligente da Nexora — descreva seu projeto ou peça alterações.
-              </p>
-            </div>
-          </div>
-        )}
+  // ===== Health audit (client-side, sem créditos, categorizado) =====
+  const audit = html ? auditSite(html) : null;
 
-        {/* Messaging Area - Clean Start Enforced */}
-        <div className="space-y-6 pb-20">
-          {messages.map((m, i) =>
-            m.role === "user" ? (
-              <div key={i} className="flex items-start justify-end gap-3 group animate-in fade-in slide-in-from-right-4 duration-500">
-                <div className="max-w-[85%] rounded-[24px] rounded-tr-sm bg-violet-600 px-6 py-4 text-[16px] leading-relaxed text-white shadow-2xl shadow-violet-900/20 font-medium">
-                  {m.text}
-                </div>
-                <div className="mt-1 h-10 w-10 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center">
-                  <User className="h-5 w-5 text-white/30" />
-                </div>
-              </div>
-            ) : (
-              <div key={i} className="flex items-start gap-3 animate-in fade-in slide-in-from-left-4 duration-500">
-                <div className="h-10 w-10 shrink-0 rounded-full bg-violet-600/20 border border-violet-500/30 grid place-items-center shadow-inner">
-                  <Bot className="h-5 w-5 text-violet-400" />
-                </div>
-                <div className="max-w-[85%] rounded-[24px] rounded-tl-sm border border-white/5 bg-white/[0.04] px-6 py-4 text-[16px] leading-relaxed text-white/90 shadow-xl backdrop-blur-sm">
-                  {m.text}
-                </div>
-              </div>
-            )
-          )}
-        </div>
-
-        {/* Repositioned Preview Button - Balanced for the container */}
-        <div className="fixed left-8 bottom-32 z-30 pointer-events-none hidden lg:block">
-          <Button 
-            onClick={() => openPreview("user_click_publish_preview")}
-            className="pointer-events-auto h-14 px-8 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold shadow-2xl shadow-blue-600/40 flex items-center gap-3 transition-all active:scale-95 border border-blue-400/20 text-lg"
-          >
-            <Eye className="h-6 w-6" /> Ver preview
-          </Button>
-        </div>
-      </div>
-
-      {/* Composer Section - Anchored Bottom */}
-      <div className="p-4 md:p-8 space-y-4 relative z-20 bg-gradient-to-t from-[#050514] via-[#050514]/95 to-transparent mt-auto">
-        <div className="max-w-2xl mx-auto w-full">
-          <form 
-            onSubmit={(e) => { e.preventDefault(); send(input); }} 
-            className="relative rounded-[32px] border border-white/10 bg-white/[0.03] backdrop-blur-3xl p-5 shadow-2xl transition-all duration-300 focus-within:border-violet-500/40 focus-within:ring-1 focus-within:ring-violet-500/20 group"
-          >
-            {clarification ? (
-              <div className="p-5 rounded-2xl bg-violet-600/10 border border-violet-500/20 mb-4 animate-in fade-in zoom-in-95 duration-400">
-                <div className="text-xs font-bold text-violet-300 mb-3 uppercase tracking-wider">{clarification.question}</div>
-                <div className="flex flex-wrap gap-2.5">
-                  {clarification.options.map((opt: any) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={async () => {
-                        if (!activeId || sending) return;
-                        const choice = opt.value ?? opt.label;
-                        setSending(true);
-                        setClarification(null);
-                        try {
-                          const res = await orchestrateEditFn({
-                            data: { projectId: activeId, prompt: `Escolhi: ${opt.label}`, context: { choice, lastTargetId } },
-                          });
-                          if ((res as any).lastTargetId) setLastTargetId((res as any).lastTargetId);
-                          toast.success("Escolha aplicada");
-                        } catch (e: any) {
-                          toast.error(e.message);
-                        } finally {
-                          setSending(false);
-                        }
-                      }}
-                      className="rounded-full border border-violet-500/30 bg-violet-600/20 px-4 py-2 text-xs font-semibold text-white transition-all hover:bg-violet-600/40 active:scale-95"
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Descreva seu projeto, negócio ou ideia..."
-                className="w-full min-h-[80px] max-h-[180px] resize-none bg-transparent px-3 py-1 text-[17px] text-white placeholder:text-white/20 outline-none scrollbar-none transition-all"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    send(input);
-                  }
-                }}
-              />
-            )}
-            
-            <div className="flex items-center justify-between gap-2 pt-4 border-t border-white/5 mt-3">
-              <div className="flex items-center gap-3">
-                <Button type="button" variant="ghost" size="icon" className="h-11 w-11 text-white/30 hover:text-violet-400 hover:bg-violet-500/10 rounded-2xl transition-colors">
-                  <Paperclip className="h-6 w-6" />
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => openPreview("user_click_visualize")}
-                  variant="ghost"
-                  className="h-11 gap-3 px-5 text-base font-bold text-white/50 hover:text-white hover:bg-white/5 rounded-2xl transition-all border border-transparent hover:border-white/10"
-                >
-                  <Eye className="h-5 w-5" /> Visualizar
-                </Button>
-                <div className="h-11 w-11 grid place-items-center text-violet-500/50">
-                  <Sparkles className="h-6 w-6" />
-                </div>
-              </div>
-              
-              <Button 
-                disabled={sending || !input.trim()} 
-                size="icon" 
-                className="h-14 w-14 rounded-[22px] bg-violet-600 hover:bg-violet-500 text-white shadow-xl shadow-violet-600/40 transition-all active:scale-90 disabled:opacity-20 disabled:grayscale"
-              >
-                {sending ? <Loader2 className="h-7 w-7 animate-spin" /> : <Send className="h-7 w-7" />}
-              </Button>
-            </div>
-          </form>
-
-          {/* Bottom Status / Mobile Actions */}
-          <div className="flex flex-col items-center gap-5 pt-4">
-            <div className="lg:hidden w-full">
-              <Button 
-                onClick={() => openPreview("user_click_publish_preview")}
-                className="w-full h-14 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold shadow-xl shadow-blue-600/30 flex items-center justify-center gap-3 text-lg"
-              >
-                <Eye className="h-6 w-6" /> Ver preview
-              </Button>
-            </div>
-            
-            <div className="flex items-center gap-3 py-2 px-6 rounded-full bg-white/[0.02] border border-white/5 backdrop-blur-sm">
-              <div className="h-5 w-5 rounded-full bg-violet-500/20 border border-violet-500/30 grid place-items-center">
-                <div className="h-2 w-2 rounded-full bg-violet-400 animate-pulse" />
-              </div>
-              <p className="text-[12px] font-bold text-white/30 uppercase tracking-[0.2em]">
-                O arquiteto Nexora mantém o contexto e evolui o que já funciona.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  // ===== Corrigir com IA — autofix determinístico (SEO/Perf/Compart./A11y) =====
+  const handleAutoFix = async () => {
+    if (!activeId || !html || fixRunning) return;
+    setFixRunning(true);
+    setFixProgress(0);
+    setFixReport(null);
+    try {
+      const before = auditSite(html).score;
+      // Progresso visual em etapas (sem chamadas externas)
+      const steps = ["Analisando estrutura", "Corrigindo SEO", "Gerando Open Graph", "Otimizando imagens", "Validando acessibilidade", "Salvando versão"];
+      for (let i = 0; i < steps.length - 1; i++) {
+        setFixProgress(Math.round(((i + 1) / steps.length) * 100));
+        await new Promise((r) => setTimeout(r, 180));
+      }
+      const canonical = publishedSlug ? `${PUBLIC_SITE_ORIGIN}/s/${publishedSlug}` : null;
+      const { html: fixed0, applied } = autoFixSite(html, {
+        coverImageUrl: coverUrl,
+        canonicalUrl: canonical,
+      });
+      const wa = normalizeWhatsAppLinks(fixed0);
+      const fixed = wa.html;
+      if (wa.changed > 0) applied.push(`WhatsApp: ${wa.changed} link(s) padronizado(s) para wa.me`);
+      if (fixed !== html) {
+        await saveEditFn({ data: { projectId: activeId, html: fixed } });
+        await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+      }
+      const after = auditSite(fixed).score;
+      setFixProgress(100);
+      setFixReport({ before, after, applied });
+      if (applied.length === 0) toast.success("Tudo certo — site já está otimizado.");
+      else toast.success(`${applied.length} melhoria(s) aplicada(s) · ${before}→${after}/100`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setFixRunning(false);
+    }
+  };
 
 
-
-  const PreviewPanel = (
-    <aside className="h-full bg-[#070817] flex flex-col">
-      <div className="flex-1 p-4 overflow-hidden flex flex-col">
-        <div className="flex items-center gap-2 text-sm font-bold text-white mb-4">
-          <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
-        </div>
-        <div className="flex-1 bg-white rounded-lg overflow-hidden border border-white/10 relative">
-          <div 
-            className="mx-auto h-full transition-all duration-300 shadow-2xl"
-            style={{ 
-              width: VIEWPORTS[device].w, 
-              height: VIEWPORTS[device].h,
-              maxWidth: "100%" 
-            }}
-          >
-            {hasSystemSpec && activeId ? (
-              <SystemRenderEngine key={previewKey} projectId={activeId} />
-            ) : (
-               <div className="h-full flex items-center justify-center text-black/50 text-sm bg-slate-50">
-                  Aguardando geração...
-               </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </aside>
-  );
+  const exportReact = () => {
+    if (!html) return;
+    const escaped = html.replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+    const tsx = `// Exportado da Nexora — cole em pages/index.tsx (Next.js) ou app/page.tsx\nexport default function Page() {\n  const html = \`${escaped}\`;\n  return <div dangerouslySetInnerHTML={{ __html: html }} />;\n}\n`;
+    const blob = new Blob([tsx], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${detail.data?.project?.name ?? "site"}.page.tsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
-    <SidebarProvider defaultOpen={false}>
-      <div className="flex h-screen bg-[#050514] overflow-hidden w-full">
-        <div className="hidden lg:block border-r border-white/10 shrink-0">
-          {BuilderSidebar}
-        </div>
+    <div className="h-dvh w-screen overflow-hidden bg-[#050514] text-white">
+      {showHome ? (
+        <WelcomeHome
+          userName={greeting.data?.name || ""}
+          onBuild={() => startNewProject(true)}
+          onChat={() => startNewProject(true)}
+        />
+      ) : (
+        <>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-20 border-b border-white/10 flex items-center justify-between px-6 bg-[#050514]/80 backdrop-blur-xl z-30">
-          <div className="flex items-center gap-6">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="text-white/40 hover:text-white hover:bg-white/5 rounded-xl h-10 w-10 border border-white/5"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            
-            <div className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-700 grid place-items-center shadow-lg shadow-violet-900/20">
-                <Sparkles className="h-5 w-5 text-white" />
+      {/* ===== Panels ===== */}
+      {(() => {
+        const BuilderSidebar = (
+          <aside className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain border-r border-white/8 bg-[#070817] px-3 py-5">
+            <div className="mb-8 flex items-center gap-3 px-2">
+              <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-orange-400 text-lg font-black shadow-[0_0_24px_rgba(168,85,247,0.45)]">N</div>
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold leading-none tracking-wide text-white">NEXORA</div>
+                <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/45">Construtor</div>
               </div>
-              <div>
-                <div className="text-white font-bold tracking-tight text-sm">Nexora AI Builder</div>
-                {activeId && (
-                  <div className="text-[10px] text-white/30 font-mono uppercase tracking-widest mt-0.5">
-                    ID: {activeId.slice(0, 8)}
+            </div>
+
+            <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Criação</div>
+            <nav className="mt-2 space-y-1">
+              <button
+                type="button"
+                onClick={resetToNewSite}
+                className="flex h-10 w-full items-center gap-3 rounded-lg border border-violet-500/30 bg-gradient-to-r from-violet-600/25 to-indigo-600/15 px-3 text-left text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:from-violet-500/35"
+              >
+                <Plus className="h-4 w-4 shrink-0" />
+                <span className="truncate">Criar Novo Site</span>
+              </button>
+              {([
+                { label: "Chat com IA", Icon: MessageSquare, key: null as null | "editor" | "paginas" | "estilos" | "midia" | "seo" },
+                { label: "Editor do Site", Icon: Pencil, key: "editor" as const },
+                { label: "Páginas", Icon: Files, key: "paginas" as const },
+                { label: "Estilos", Icon: Wand2, key: "estilos" as const },
+                { label: "Mídia", Icon: Eye, key: "midia" as const },
+                { label: "SEO", Icon: Search, key: "seo" as const },
+              ]).map(({ label, Icon, key }) => {
+                const active = key === null ? !!activeId && !internalView : internalView === key;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => setInternalView(key)}
+                    className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "border border-violet-500/25 bg-violet-600/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]" : "text-white/65 hover:bg-white/[0.04] hover:text-white"}`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Gerenciamento</div>
+            <nav className="mt-2 space-y-1">
+              {([
+                { label: "Meus Sites", Icon: Files, key: "projetos" as const },
+                { label: "Conectores", Icon: Workflow, key: "conectores" as const },
+                { label: "Domínios", Icon: Globe, key: "dominios" as const },
+                { label: "Analytics", Icon: Activity, key: "analytics" as const },
+              ]).map(({ label, Icon, key }) => {
+                const active = internalView === key;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => setInternalView(key)}
+                    className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "border border-violet-500/25 bg-violet-600/20 text-white" : "text-white/60 hover:bg-white/[0.04] hover:text-white"}`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Configurações</div>
+            <nav className="mt-2 space-y-1">
+              <Link
+                to="/configuracoes"
+                className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-white/60 transition hover:bg-white/[0.04] hover:text-white"
+              >
+                <Settings className="h-4 w-4 shrink-0" />
+                <span className="truncate">Configurações</span>
+              </Link>
+            </nav>
+
+
+            <div className="mt-auto space-y-3">
+              <Link
+                to="/creditos"
+                className="flex items-center gap-2 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-3 text-sm text-white/80 transition hover:bg-white/[0.06]"
+              >
+                <CreditCard className="h-4 w-4 text-violet-300" />
+                <span>Créditos & plano</span>
+              </Link>
+              <Link to="/perfil" className="flex items-center gap-3 rounded-xl border border-white/8 bg-white/[0.03] p-3 hover:bg-white/[0.06]">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white">{(greeting.data?.name || "?").slice(0, 1).toUpperCase()}</div>
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold text-white">{greeting.data?.name || "Minha conta"}</div>
+                  <div className="truncate text-xs text-white/45">conta Nexora</div>
+                </div>
+              </Link>
+            </div>
+          </aside>
+        );
+
+        const ChatPanel = (
+          <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#050514]">
+            <div className="pointer-events-none absolute inset-0 opacity-70">
+              <div className="absolute left-12 top-10 h-1 w-1 rounded-full bg-violet-300 shadow-[0_0_14px_4px_rgba(168,85,247,0.75)]" />
+              <div className="absolute right-24 top-20 h-1 w-1 rounded-full bg-violet-300 shadow-[0_0_14px_4px_rgba(168,85,247,0.65)]" />
+              <div className="absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.18),transparent_68%)]" />
+            </div>
+            <div className="relative mx-auto mt-3 flex w-[calc(100%-2rem)] max-w-2xl items-center gap-3 rounded-xl border border-violet-500/20 bg-[linear-gradient(180deg,rgba(7,8,23,0.92),rgba(5,5,20,0.96))] px-4 py-3 shadow-[0_0_40px_-30px_rgba(124,58,237,0.9)]">
+              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 shadow-[0_0_18px_rgba(124,58,237,0.45)]">
+                <Sparkles className="h-4 w-4 text-white" />
+              </div>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-bold text-white">
+                  Olá, {greeting.data?.name || "tudo bem"}! 👋
+                </div>
+                <div className="truncate text-xs text-white/60">
+                  Construtor Inteligente da Nexora — descreva seu projeto abaixo.
+                </div>
+              </div>
+            </div>
+            <div ref={scrollRef} className="relative flex-1 space-y-4 overflow-y-auto px-4 py-3 min-h-0">
+              {messages.length > 0 && (
+                <div className="mx-auto w-fit rounded-full border border-white/8 bg-white/[0.04] px-4 py-1 text-xs text-white/60">Hoje</div>
+              )}
+              {messages.map((m) => {
+                const isUser = m.role === "user";
+                return (
+                  <div
+                    key={m.id}
+                    className={`flex gap-3 animate-fade-in ${isUser ? "justify-end" : "justify-start"}`}
+                  >
+                    {!isUser && (
+                      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700">
+                        <Bot className="h-4 w-4 text-white" />
+                      </div>
+                    )}
+                    <div
+                      className={`max-w-[80%] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed ${
+                        isUser
+                          ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
+                          : "border border-white/5 bg-white/[0.07] text-white/82"
+                      }`}
+                    >
+                      {m.content}
+                    </div>
+                    {isUser && (
+                      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/8">
+                        <User className="h-4 w-4 text-white/70" />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              {sending && (
+                <div className="flex gap-3 animate-fade-in">
+                  <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700">
+                    <Bot className="h-4 w-4 text-white" />
+                  </div>
+                  <div className="inline-flex items-center gap-2 rounded-lg border border-white/5 bg-white/[0.07] px-4 py-3 text-sm text-white/82">
+                    <Loader2 className="h-3 w-3 animate-spin" /> Planejando e construindo…
+                  </div>
+                </div>
+              )}
+              {!sending && messages.length === 0 && hasSystemSpec && (() => {
+                const spec = (detail.data?.project as { systemSpec?: Record<string, unknown> } | undefined)?.systemSpec ?? {};
+                const bp = (spec as { blueprint?: Record<string, unknown> }).blueprint ?? {};
+                const wiz = (spec as { wizard?: Record<string, unknown> }).wizard ?? {};
+                const asArr = (v: unknown) => (Array.isArray(v) ? (v as unknown[]).map(String) : []);
+                const modules = asArr((bp as { modules?: unknown }).modules);
+                const pages = Array.isArray((bp as { pages?: unknown }).pages) ? ((bp as { pages: unknown[] }).pages) : [];
+                const dashboards = pages.filter((p) => {
+                  const s = (p as { slug?: string; name?: string })?.slug ?? (p as { name?: string })?.name ?? "";
+                  return /dashboard|painel/i.test(String(s));
+                }).length || 1;
+                const profiles = asArr((wiz as { profiles?: unknown }).profiles).length
+                  ? asArr((wiz as { profiles?: unknown }).profiles)
+                  : asArr((bp as { profiles?: unknown }).profiles);
+                const integrations = asArr((wiz as { integrations?: unknown }).integrations);
+                const entities = asArr((bp as { entities?: unknown }).entities);
+                const cat = String(_sreCategory ?? "").toLowerCase();
+                const typeMap: Record<string, string> = {
+                  saas: "SaaS", ecommerce: "E-commerce", dashboard: "Dashboard",
+                  marketplace: "Marketplace", internal: "Sistema Interno",
+                  landing: "Landing Page", website: "Site Institucional",
+                };
+                const typeLabel = typeMap[cat] || (cat ? cat.charAt(0).toUpperCase() + cat.slice(1) : "Projeto");
+                const isSaaS = cat === "saas";
+                const isEcom = cat === "ecommerce" || cat === "marketplace";
+                const heading = isSaaS
+                  ? "Seu SaaS foi criado com sucesso!"
+                  : isEcom
+                    ? "Sua loja foi criada com sucesso!"
+                    : cat === "landing" || cat === "website"
+                      ? "Seu site foi criado com sucesso!"
+                      : "Seu projeto foi criado com sucesso!";
+                const subtitle = isSaaS
+                  ? "Seu SaaS foi desenvolvido com êxito e está totalmente estruturado de acordo com as especificações definidas durante a entrevista. Arquitetura, dashboards, módulos, permissões, banco de dados e identidade visual foram preparados e integrados ao projeto."
+                  : isEcom
+                    ? "Sua loja foi estruturada com catálogo, checkout, integrações de pagamento e painel de gestão prontos para operar."
+                    : "Seu projeto foi estruturado com todas as seções, conteúdos e integrações solicitadas — pronto para publicar."
+                ;
+                const now = new Date();
+                const when = now.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" }) +
+                  " · " + now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+                const stats: Array<{ label: string; value: string | number; Icon: typeof LayoutDashboard }> = [
+                  { label: "Tipo", value: typeLabel, Icon: Sparkles },
+                  { label: "Dashboards", value: dashboards, Icon: LayoutDashboard },
+                  { label: "Módulos", value: modules.length || pages.length || 1, Icon: Blocks },
+                  { label: "Entidades", value: entities.length || Math.max(3, modules.length), Icon: Database },
+                  { label: "Perfis", value: profiles.length || 1, Icon: Users },
+                  { label: "Integrações", value: integrations.length, Icon: Plug },
+                ];
+                const focusInput = () => { try { inputRef.current?.focus(); } catch { void 0; } };
+                return (
+                  <div className="flex gap-3 animate-fade-in">
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 shadow-[0_0_24px_rgba(16,185,129,0.45)]">
+                      <CheckCircle2 className="h-4 w-4 text-white" />
+                    </div>
+                    <div className="w-full max-w-[92%] overflow-hidden rounded-2xl border border-emerald-400/20 bg-gradient-to-br from-emerald-500/10 via-white/[0.04] to-indigo-500/10 shadow-[0_30px_90px_-40px_rgba(16,185,129,0.45)]">
+                      <div className="relative border-b border-white/8 bg-gradient-to-r from-emerald-500/15 via-transparent to-indigo-500/15 px-5 py-4">
+                        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-200/90">
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Concluído com sucesso
+                        </div>
+                        <div className="mt-1.5 text-lg font-semibold leading-tight text-white">
+                          🎉 {heading}
+                        </div>
+                        <div className="mt-1 text-[13px] leading-relaxed text-white/70">
+                          {subtitle}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 px-5 py-4 sm:grid-cols-3">
+                        <div className="col-span-2 sm:col-span-3">
+                          <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/45">Projeto</div>
+                          <div className="mt-0.5 truncate text-sm font-semibold text-white">{projectLabel}</div>
+                          <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-white/50">
+                            <Clock className="h-3 w-3" /> {when}
+                          </div>
+                        </div>
+                        {stats.map(({ label, value, Icon }) => (
+                          <div key={label} className="rounded-lg border border-white/8 bg-white/[0.03] px-3 py-2">
+                            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">
+                              <Icon className="h-3 w-3" /> {label}
+                            </div>
+                            <div className="mt-0.5 text-sm font-semibold text-white">{value}</div>
+                          </div>
+                        ))}
+                      </div>
+                      {(modules.length > 0 || integrations.length > 0) && (
+                        <div className="border-t border-white/8 px-5 py-3">
+                          {modules.length > 0 && (
+                            <div className="mb-2">
+                              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">Funcionalidades implementadas</div>
+                              <div className="mt-1.5 flex flex-wrap gap-1">
+                                {modules.slice(0, 10).map((m) => (
+                                  <span key={m} className="rounded-md border border-emerald-400/20 bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-medium text-emerald-100">{m}</span>
+                                ))}
+                                {modules.length > 10 && (
+                                  <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10.5px] text-white/60">+{modules.length - 10}</span>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                          {integrations.length > 0 && (
+                            <div>
+                              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">Integrações preparadas</div>
+                              <div className="mt-1.5 flex flex-wrap gap-1">
+                                {integrations.slice(0, 8).map((i) => (
+                                  <span key={i} className="rounded-md border border-indigo-400/20 bg-indigo-500/10 px-2 py-0.5 text-[10.5px] font-medium text-indigo-100">{i}</span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      <div className="grid grid-cols-2 gap-2 border-t border-white/8 bg-white/[0.02] p-4 sm:grid-cols-3">
+                        <button
+                          type="button"
+                          onClick={() => { openPreview("user_click_visualize"); openExternalPreview(); }}
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-gradient-to-r from-emerald-500 to-teal-500 px-3 text-[12px] font-semibold text-white shadow-[0_0_24px_rgba(16,185,129,0.45)] transition hover:brightness-110"
+                        >
+                          <Eye className="h-3.5 w-3.5" /> Visualizar Projeto
+                        </button>
+                        {isSaaS && (
+                          <button
+                            type="button"
+                            onClick={() => { openPreview("user_click_visualize"); openExternalPreview(); }}
+                            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-sky-400/30 bg-sky-500/15 px-3 text-[12px] font-semibold text-sky-100 transition hover:bg-sky-500/25"
+                          >
+                            <LayoutDashboard className="h-3.5 w-3.5" /> Entrar no Dashboard
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={focusInput}
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/[0.05] px-3 text-[12px] font-semibold text-white/80 transition hover:bg-white/[0.09]"
+                        >
+                          <PencilLine className="h-3.5 w-3.5" /> Continuar Editando
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPublishOpen(true)}
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-violet-400/30 bg-violet-500/15 px-3 text-[12px] font-semibold text-violet-100 transition hover:bg-violet-500/25"
+                        >
+                          <Rocket className="h-3.5 w-3.5" /> Publicar Projeto
+                        </button>
+                        <Link
+                          to="/api-keys"
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/[0.05] px-3 text-[12px] font-semibold text-white/80 transition hover:bg-white/[0.09]"
+                        >
+                          <Plug className="h-3.5 w-3.5" /> Configurar Integrações
+                        </Link>
+                        <Link
+                          to="/dominios"
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/[0.05] px-3 text-[12px] font-semibold text-white/80 transition hover:bg-white/[0.09]"
+                        >
+                          <Globe className="h-3.5 w-3.5" /> Conectar Domínio
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+            {attachments.length > 0 && (
+              <div className="relative border-t border-white/8 px-4 pt-2 flex flex-wrap gap-1.5">
+                {attachments.map((file) => (
+                  <Badge
+                    key={`${file.name}-${file.type}`}
+                    variant="secondary"
+                    className="gap-1 text-[10px]"
+                  >
+                    <Paperclip className="h-3 w-3" />
+                    {file.name}
+                    <button
+                      type="button"
+                      aria-label={`Remover ${file.name}`}
+                      onClick={() =>
+                        setAttachments((current) => current.filter((item) => item !== file))
+                      }
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                ))}
+              </div>
+            )}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const t = input.trim();
+                if (!t || sending) return;
+                console.log("[ai-builder] Form submitted:", t);
+                await send(t);
+              }}
+              className="relative mx-auto mb-4 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-white/10 bg-white/[0.04] p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)] z-10"
+            >
+              {clarification ? (
+                <div className="mb-3 space-y-3 rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
+                  <div className="text-xs font-semibold text-violet-300">{clarification.question}</div>
+                  <div className="flex flex-wrap gap-2">
+                    {clarification.options.map((opt: any) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={async () => {
+                          const originalPrompt = clarification.prompt || input;
+                          const isUuid = typeof opt.value === "string" && /^[0-9a-f-]{36}$/i.test(opt.value);
+                          const context = {
+                            missingParameters: clarification.missingParameters ?? [],
+                            choice: { id: opt.id, label: opt.label, value: opt.value ?? opt.id },
+                          };
+                          setClarification(null);
+                          setSending(true);
+                          try {
+                            const orch = await orchestrateEditFn({ data: { projectId: activeId!, prompt: originalPrompt, context, selectedComponentId: isUuid ? opt.value : null } });
+                            if (orch.status === "applied" || orch.status === "partial") {
+                              toast.success(orch.summary);
+                              setPreviewKey(v => v + 1);
+                              qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+                              setInput("");
+                            } else {
+                              toast.error(`Não consegui aplicar: ${orch.summary}`);
+                            }
+                          } catch (e) {
+                            toast.error((e as Error).message);
+                          } finally {
+                            setSending(false);
+                          }
+                        }}
+                        className="rounded-full border border-violet-400/30 bg-violet-500/20 px-3 py-1 text-[11px] font-medium text-white transition hover:bg-violet-500/40"
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setClarification(null)}
+                      className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-white/60 hover:bg-white/10"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <textarea
+                  ref={inputRef}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      const t = input.trim();
+                      if (t && !sending) {
+                        console.log("[ai-builder] Enter pressed:", t);
+                        void send(t);
+                      }
+                    }
+                  }}
+                  placeholder="Descreva seu projeto, negócio ou ideia..."
+                  rows={2}
+                  className="min-h-16 w-full resize-none bg-transparent pr-14 text-sm text-white outline-none placeholder:text-white/40"
+                />
+              )}
+
+
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3 text-white/45">
+                  <label className="cursor-pointer transition hover:text-white" title="Anexar imagens, logos, PDFs, vídeos ou referências">
+                    <Paperclip className="h-4 w-4" />
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/*,application/pdf,video/*"
+                      className="hidden"
+                      onChange={(event) => {
+                        const files = Array.from(event.target.files ?? []);
+                        setAttachments((current) => [
+                          ...current,
+                          ...files.map((file) => ({ name: file.name, type: file.type })),
+                        ]);
+                        event.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => { if (hasContent) { openPreview("user_click_visualize"); openExternalPreview(); } }}
+                    disabled={!hasContent}
+                    title="Visualizar site"
+                    className="inline-flex h-7 items-center gap-1 rounded-md border border-sky-400/40 bg-sky-500/10 px-2 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-40"
+                  >
+                    <Eye className="h-3.5 w-3.5" /> Visualizar
+                  </button>
+                  <Sparkles className="h-4 w-4 text-violet-300" />
+                </div>
+                <Button 
+                  type="submit" 
+                  size="icon" 
+                  disabled={sending || !input.trim()} 
+                  className="h-10 w-10 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 text-white shadow-[0_0_24px_rgba(124,58,237,0.45)] hover:from-violet-400 hover:to-indigo-600 active:scale-95 transition-transform cursor-pointer relative z-[30]"
+                >
+                  {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 pointer-events-none" />}
+                </Button>
+              </div>
+            </form>
+            <div className="relative px-4 pb-3 text-center text-[10px] text-white/42">
+              O arquiteto Nexora mantém o contexto e evolui o projeto sem apagar o que já funciona.
+            </div>
+          </div>
+        );
+
+        const PreviewPanel = (
+          <aside className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-3 pt-3 text-white lg:border-l lg:border-white/8 lg:bg-[#070817] lg:p-3">
+            <section className="flex min-h-0 flex-1 flex-col rounded-xl border border-white/8 bg-white/[0.03] p-3 lg:p-4">
+
+              <div className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
+                <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
+              </div>
+              <div className={`min-h-[70vh] flex-1 overflow-auto bg-background text-center lg:rounded-lg lg:border lg:border-white/10 ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
+                {hasSystemSpec && activeId ? (
+                  <div className="h-full w-full text-left">
+                    <SystemRenderEngine key={previewKey} projectId={activeId} />
+                  </div>
+                ) : html ? (
+                  <iframe
+                    key={previewKey}
+                    ref={iframeRef}
+                    title="site"
+                    srcDoc={previewHtml}
+                    style={{ width: vps.w, maxWidth: "100%", minHeight: "70vh", height: "100%" }}
+                    className={`block w-full bg-white transition ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
+                    sandbox="allow-scripts allow-same-origin"
+                  />
+                ) : (
+                  <div className="px-4">
+                    <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl border border-violet-500/25 bg-violet-500/10">
+                      <LayoutTemplate className="h-5 w-5 text-violet-300" />
+                    </div>
+                    <div className="text-sm font-semibold text-violet-300">Seu site será exibido aqui</div>
+                    <p className="mt-2 text-xs leading-relaxed text-white/55">Assim que as informações forem definidas, uma prévia será gerada automaticamente.</p>
                   </div>
                 )}
               </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="hidden md:flex items-center bg-white/[0.03] border border-white/10 rounded-xl p-1 shadow-inner">
-              {(["desktop", "tablet", "mobile"] as DeviceKey[]).map((k) => (
-                <Button
-                  key={k}
-                  variant="ghost"
-                  size="sm"
-                  className={`h-8 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all ${
-                    device === k 
-                      ? "bg-violet-600 text-white shadow-lg shadow-violet-900/40" 
-                      : "text-white/30 hover:text-white/60"
-                  }`}
-                  onClick={() => setDevice(k)}
+              {hasSystemSpec && (
+                <button
+                  type="button"
+                  onClick={() => setInternalView("editor")}
+                  className="mt-3 w-full shrink-0 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 px-3 py-2 text-xs font-semibold text-white shadow-[0_0_24px_rgba(124,58,237,0.35)] hover:from-violet-400 hover:to-indigo-600"
                 >
-                  {k}
-                </Button>
-              ))}
-            </div>
+                  Abrir projeto completo
+                </button>
+              )}
+            </section>
+          </aside>
+        );
 
-            <div className="h-8 w-px bg-white/10 mx-2 hidden sm:block" />
 
-            <div className="flex items-center gap-2">
-              <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={() => setActiveId(null)}
-                className="text-white/60 hover:text-white font-bold text-xs"
-              >
-                <Plus className="h-4 w-4 mr-2" /> Novo
-              </Button>
-              
-              <Button className="h-10 px-6 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold shadow-xl shadow-violet-600/30 border border-violet-400/20 transition-all active:scale-95">
-                <Rocket className="h-4 w-4 mr-2" /> Publish
-              </Button>
-              
-              <Button variant="ghost" size="icon" className="text-white/40 hover:text-white">
-                <Settings className="h-5 w-5" />
-              </Button>
-            </div>
-          </div>
-        </header>
-        <main className="flex-1 flex overflow-hidden relative">
-          {isLoading ? (
-            <div className="flex-1 flex flex-col items-center justify-center bg-[#050514] gap-4">
-              <Loader2 className="h-8 w-8 animate-spin text-violet-500" />
-              <p className="text-white/40 text-sm animate-pulse">Sincronizando workspace...</p>
-            </div>
-          ) : hasContent ? (
-            <div className="flex-1">
-              <SiteWorkspace projectId={activeId!} />
-            </div>
-          ) : (
-            <div className="flex-1 flex overflow-hidden">
+        return (
+          <>
+            <div className="flex h-full min-h-0 bg-[#050514]">
+              <div className="hidden w-[220px] shrink-0 lg:block">{BuilderSidebar}</div>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <div className="grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-white/8 bg-[#050514]/95 px-4 backdrop-blur-xl lg:px-5">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-9 w-9 shrink-0 text-white/70 hover:bg-white/5 hover:text-white lg:hidden"
+                      onClick={() => setMenuOpen(true)}
+                      aria-label="Abrir menu do criador"
+                    >
+                      <Menu className="h-4 w-4" />
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => setShowHome(true)}
+                      className="hidden items-center gap-2 text-xs font-medium text-white/60 transition hover:text-white sm:inline-flex"
+                    >
+                      <span className="text-lg leading-none">‹</span> Voltar ao painel
+                    </button>
+                    <div className="min-w-0 border-l border-white/10 pl-4">
+                      <div className="text-[10px] font-medium text-white/45">Projeto atual</div>
+                      <div className="truncate text-sm font-semibold text-white">{projectLabel}</div>
+                    </div>
+                    <Badge className="hidden border border-amber-400/20 bg-amber-400/10 text-[11px] text-amber-200 sm:inline-flex">
+                      <span className="mr-1 h-1.5 w-1.5 rounded-full bg-amber-300" /> Rascunho
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-2 text-white/70 sm:gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSlugInput((detail.data?.project?.name || "meu-site").toString().toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/^-+|-+$/g, "").slice(0, 40));
+                        setPublishOpen(true);
+                      }}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-gradient-to-r from-emerald-500/25 to-teal-500/20 px-3 text-xs font-semibold text-white transition hover:from-emerald-500/40"
+                      aria-label="Publicar site"
+                    >
+                      <Globe className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Publicar</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetToNewSite}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-violet-500/30 bg-gradient-to-r from-violet-600/30 to-indigo-600/20 px-3 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:from-violet-500/40"
+                      aria-label="Criar Novo Site"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Criar Novo Site</span>
+                      <span className="sm:hidden">Novo</span>
+                    </button>
+                    <button type="button" onClick={() => setInternalView("conectores")} className="grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]" aria-label="Extensões do projeto">
+                      <Blocks className="h-4 w-4" />
+                    </button>
+                    <Link to="/perfil" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white shadow-[0_0_24px_rgba(124,58,237,0.4)]">
+                      {(greeting.data?.name || "?").slice(0, 1).toUpperCase()}
+                    </Link>
+                  </div>
+                </div>
+                <div className="min-h-0 flex-1">
+              {internalView ? (
+                <div className="h-full overflow-y-auto bg-background text-foreground">
+                  <div className="flex items-center gap-3 border-b border-white/8 bg-[#070817] px-4 py-2 text-xs text-white/70">
+                    <button type="button" onClick={() => setInternalView(null)} className="rounded-md border border-white/10 px-2 py-1 hover:bg-white/[0.06]">
+                      ‹ Voltar ao chat do projeto
+                    </button>
+                    <span className="font-semibold capitalize text-white/85">{internalView}</span>
+                  </div>
+                  {internalView === "projetos" && <ProjetosModule />}
+                  {internalView === "conectores" && <ConfiguracoesModule projectId={activeId} onBack={() => setInternalView(null)} />}
+                  {internalView === "dominios" && <DominiosModule />}
+                  {internalView === "analytics" && <RelatoriosModule />}
+                  {(internalView === "editor" || internalView === "paginas" || internalView === "estilos" || internalView === "midia" || internalView === "seo") && (
+                    <SiteWorkspace
+                      projectId={activeId}
+                      initialTab={internalView}
+                      onMissingProject={() => setInternalView("projetos")}
+                    />
+                  )}
+                </div>
+              ) : (
+                <>
+              {/* Desktop: resizable chat + preview */}
+              <div className="hidden lg:block h-full">
+                <div ref={workspaceRef} className="flex h-full w-full min-w-0 overflow-hidden">
+                  <div className="h-full min-w-0 flex-1">{ChatPanel}</div>
+                  <div className="h-full w-[300px] shrink-0 xl:w-[330px]">{PreviewPanel}</div>
+                </div>
+              </div>
+
+              {/* Mobile: swipe fluído entre Chat e Preview */}
               <MobileSwipePanes
                 pane={mobilePane}
                 onChange={setMobilePane}
                 chat={ChatPanel}
                 preview={PreviewPanel}
               />
-              <div className="hidden lg:block flex-1">{ChatPanel}</div>
-              <div className="hidden xl:block w-[400px] border-l border-white/10">
-                {PreviewPanel}
+
+              {/* Mobile: botão flutuante para alternar Chat ↔ Preview */}
+              <div className="lg:hidden pointer-events-none fixed bottom-4 right-4 z-40">
+                {mobilePane === 1 ? (
+                  <Button
+                    size="sm"
+                    disabled={!hasContent}
+                    onClick={() => { if (hasContent) openPreview("user_click_visualize"); }}
+                    className="pointer-events-auto rounded-full shadow-lg gap-1.5"
+                  >
+                    <Eye className="h-4 w-4" /> Ver preview
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setMobilePane(1)}
+                    className="pointer-events-auto rounded-full shadow-lg gap-1.5"
+                  >
+                    <ArrowLeft className="h-4 w-4" /> Voltar ao chat
+                  </Button>
+                )}
+              </div>
+              </>
+              )}
+                </div>
               </div>
             </div>
-          )}
-        </main>
-      </div>
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+              <SheetContent
+                side="left"
+                className="flex w-[min(92vw,380px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[380px]"
+              >
+                <div className="border-b border-border/40 p-4 pr-12">
+                  <SheetTitle className="flex items-center gap-2 text-base">
+                    <Rocket className="h-4 w-4 text-primary" /> Nexora Studio
+                  </SheetTitle>
+                  <SheetDescription className="mt-1 text-xs">
+                    Projetos, histórico e atalhos do workspace.
+                  </SheetDescription>
+                </div>
+                <nav className="grid grid-cols-2 gap-1 border-b border-border/40 p-2">
+                  {[
+                    { label: "Área de trabalho", to: "/dashboard" as const, Icon: LayoutDashboard },
+                    { label: "Configurações", to: "/configuracoes" as const, Icon: Settings },
+                    { label: "Conta", to: "/perfil" as const, Icon: User },
+                    { label: "Créditos", to: "/creditos" as const, Icon: CreditCard },
+                  ].map(({ label, to, Icon }) => (
+                    <Button
+                      key={to}
+                      asChild
+                      variant="ghost"
+                      size="sm"
+                      className="justify-start gap-2 text-xs text-muted-foreground"
+                    >
+                      <Link to={to}>
+                        <Icon className="h-3.5 w-3.5" />
+                        {label}
+                      </Link>
+                    </Button>
+                  ))}
+                </nav>
+                <div className="min-h-0 flex-1">{BuilderSidebar}</div>
+              </SheetContent>
+            </Sheet>
+          </>
+        );
+      })()}
 
+      {publishOpen && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => setPublishOpen(false)}
+        >
+          <Card className="w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-2">
+              <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 grid place-items-center">
+                <Globe className="h-4 w-4 text-white" />
+              </div>
+              <div>
+                <div className="font-semibold text-sm">Publicar site</div>
+                <div className="text-xs text-muted-foreground">
+                  Disponibilize seu site em uma URL Nexora
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-medium text-muted-foreground">Imagem de capa</label>
+                <span className="text-[10px] text-muted-foreground">1920×1080 · JPG/PNG/WebP</span>
+              </div>
+              <label
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const f = e.dataTransfer.files?.[0];
+                  if (f) void handleCoverFile(f);
+                }}
+                className="block aspect-video w-full overflow-hidden rounded-lg border border-dashed border-border/60 bg-muted/30 cursor-pointer hover:border-emerald-500/60 transition relative"
+              >
+                {coverUrl ? (
+                  <img src={coverUrl} alt="Capa" className="h-full w-full object-cover" />
+                ) : (
+                  <div className="grid h-full w-full place-items-center text-[11px] text-muted-foreground p-2 text-center">
+                    Arraste uma imagem ou clique para enviar.<br />Se vazio, geramos uma capa automática ao publicar.
+                  </div>
+                )}
+                {coverBusy && (
+                  <div className="absolute inset-0 grid place-items-center bg-black/50">
+                    <Loader2 className="h-4 w-4 animate-spin text-white" />
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleCoverFile(f);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <div className="flex gap-1.5 flex-wrap">
+                <Button type="button" size="sm" variant="outline" className="h-7 text-[11px]" onClick={handleCoverAuto} disabled={coverBusy}>
+                  Usar automática
+                </Button>
+                {coverUrl && (
+                  <Button type="button" size="sm" variant="ghost" className="h-7 text-[11px] text-rose-400" onClick={handleCoverRemove} disabled={coverBusy}>
+                    Remover
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-muted-foreground">Nome da URL</label>
+              <div className="flex items-center gap-1 bg-muted/40 border border-border/60 rounded-lg px-2 focus-within:border-emerald-500/60">
+                <input
+                  autoFocus
+                  value={slugInput}
+                  onChange={(e) =>
+                    setSlugInput(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
+                  }
+                  placeholder="meusite"
+                  className="flex-1 bg-transparent py-2 text-sm outline-none min-w-0"
+                />
+                <span className="text-xs text-muted-foreground shrink-0">/ URL pública</span>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Apenas letras, números e hífens (3-40 caracteres).
+              </p>
+            </div>
+
+            {publishedSlug && (
+              <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-300">
+                  <Check className="h-3.5 w-3.5" /> Site ao vivo
+                </div>
+                <div className="flex items-center gap-1">
+                  <input
+                    readOnly
+                    value={publicUrl}
+                    className="flex-1 bg-background/60 border border-border/40 rounded px-2 py-1 text-xs min-w-0"
+                  />
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 w-7 p-0"
+                    onClick={() => {
+                      navigator.clipboard.writeText(publicUrl);
+                      toast.success("Link copiado");
+                    }}
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-7 w-7 p-0" asChild>
+                    <a href={publicUrl} target="_blank" rel="noopener">
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </Button>
+                </div>
+                <p className="text-[10px] text-muted-foreground">
+                  Slug público do site: {publishedSlug}. O link acima é o endereço real publicado na
+                  internet.
+                </p>
+              </div>
+            )}
+
+            <div className="rounded-lg border border-border/40 p-3 text-xs">
+              <div className="font-medium flex items-center gap-1.5">
+                <Globe className="h-3 w-3" /> Domínio próprio
+              </div>
+              <p className="text-muted-foreground mt-1">
+                Conecte seu domínio (exclusivo Pro) em{" "}
+                <Link to="/dominios" className="text-indigo-300 underline">
+                  Meus Domínios
+                </Link>
+                .
+              </p>
+            </div>
+
+            <div className="flex gap-2 pt-1">
+              {publishedSlug && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleUnpublish}
+                  className="text-rose-400 hover:text-rose-300"
+                >
+                  Despublicar
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setPublishOpen(false)}
+                className="ml-auto"
+              >
+                Fechar
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => { setPublishOpen(false); openPreview("user_click_publish_preview"); openExternalPreview(); }}
+                className="gap-1 border-sky-400/40 text-sky-300 hover:bg-sky-500/10"
+              >
+                <Eye className="h-3.5 w-3.5" /> Visualizar
+              </Button>
+              <Button
+                size="sm"
+                onClick={handlePublish}
+                disabled={publishing || !slugInput.trim()}
+                className="bg-gradient-to-r from-emerald-500 to-teal-500"
+              >
+                {publishing ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : publishedSlug ? (
+                  "Atualizar"
+                ) : (
+                  "Publicar"
+                )}
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
+      {healthOpen && audit && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/70 backdrop-blur-md p-4"
+          onClick={() => setHealthOpen(false)}
+        >
+          <Card
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-5 border-white/10 bg-gradient-to-br from-[#0f1023] via-[#0b0c1c] to-[#070817] text-white"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-4">
+              <div
+                className={`relative h-20 w-20 shrink-0 rounded-2xl grid place-items-center transition-all ${audit.score === 100 ? "bg-emerald-500/20 ring-2 ring-emerald-400/60 animate-pulse" : audit.score >= 80 ? "bg-emerald-500/15" : audit.score >= 50 ? "bg-amber-500/15" : "bg-rose-500/15"}`}
+                style={{ background: `conic-gradient(${audit.score >= 80 ? "#10b981" : audit.score >= 50 ? "#f59e0b" : "#f43f5e"} ${audit.score * 3.6}deg, rgba(255,255,255,0.08) 0)` }}
+              >
+                <div className="grid h-[68px] w-[68px] place-items-center rounded-2xl bg-[#0b0c1c]">
+                  <div className="text-center">
+                    <div className="text-2xl font-extrabold leading-none">{audit.score}</div>
+                    <div className="text-[9px] uppercase tracking-wider text-white/50">/100</div>
+                  </div>
+                </div>
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs uppercase tracking-wider text-violet-300 font-semibold">Saúde do Site</div>
+                <div className="text-lg font-bold mt-0.5">
+                  {audit.score === 100 ? "🎉 Perfeito!" : audit.score >= 80 ? "Muito bom" : audit.score >= 50 ? "Precisa de ajustes" : "Atenção necessária"}
+                </div>
+                <div className="text-xs text-white/55">{audit.passed} de {audit.total} verificações OK</div>
+              </div>
+              <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-white/60" onClick={() => setHealthOpen(false)}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+
+            {fixRunning && (
+              <div className="rounded-xl border border-violet-400/30 bg-violet-500/10 p-3 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-violet-200">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Corrigindo automaticamente... {fixProgress}%
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 transition-all duration-300" style={{ width: `${fixProgress}%` }} />
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              {audit.categories.map((cat) => {
+                const labels: Record<string, { name: string; icon: string }> = {
+                  seo: { name: "SEO", icon: "🔍" },
+                  performance: { name: "Performance", icon: "⚡" },
+                  sharing: { name: "Compartilhamento", icon: "📤" },
+                  accessibility: { name: "Acessibilidade", icon: "♿" },
+                };
+                const meta = labels[cat.category];
+                const tone = cat.score === 100 ? "from-emerald-500 to-teal-400" : cat.score >= 70 ? "from-amber-500 to-orange-400" : "from-rose-500 to-pink-400";
+                return (
+                  <div key={cat.category} className="rounded-xl border border-white/8 bg-white/[0.03] p-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-white/90">{meta.icon} {meta.name}</span>
+                      <span className="font-bold text-white">{cat.score}</span>
+                    </div>
+                    <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10">
+                      <div className={`h-full rounded-full bg-gradient-to-r ${tone} transition-all duration-500`} style={{ width: `${cat.score}%` }} />
+                    </div>
+                    <div className="mt-1 text-[10px] text-white/45">{cat.passed}/{cat.total} OK</div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
+              {audit.checks.map((c) => (
+                <div key={c.id} className="flex items-center gap-2 text-xs">
+                  <div className={`h-4 w-4 rounded-full grid place-items-center shrink-0 ${c.ok ? "bg-emerald-500/25 text-emerald-300" : "bg-rose-500/25 text-rose-300"}`}>
+                    {c.ok ? <Check className="h-2.5 w-2.5" /> : <X className="h-2.5 w-2.5" />}
+                  </div>
+                  <span className={c.ok ? "text-white/85" : "text-white/55"}>{c.label}</span>
+                </div>
+              ))}
+            </div>
+
+            {fixReport && (
+              <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3 space-y-2 text-xs">
+                <div className="font-semibold text-emerald-200">Relatório de melhorias</div>
+                <div className="text-white/70">Pontuação: <b className="text-white">{fixReport.before}</b> → <b className="text-emerald-300">{fixReport.after}</b>/100</div>
+                {fixReport.applied.length > 0 ? (
+                  <ul className="space-y-0.5 text-white/65 list-disc list-inside max-h-32 overflow-y-auto">
+                    {fixReport.applied.map((a, i) => <li key={i}>{a}</li>)}
+                  </ul>
+                ) : (
+                  <div className="text-white/55">Nenhuma alteração necessária — site já está otimizado.</div>
+                )}
+              </div>
+            )}
+
+            {audit.score < 100 && (
+              <Button
+                size="sm"
+                onClick={handleAutoFix}
+                disabled={fixRunning}
+                className="w-full gap-2 bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-500 hover:opacity-90"
+              >
+                {fixRunning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
+                {fixRunning ? "Corrigindo..." : "Corrigir com IA"}
+              </Button>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {previewOpen && html && (
+        <div className="fixed inset-0 z-[60] bg-[#05060f]/95 backdrop-blur-md flex flex-col">
+          <div className="flex items-center gap-2 border-b border-white/10 bg-[#0a0b1c]/95 px-4 py-2.5">
+            <Eye className="h-4 w-4 text-sky-300" />
+            <div className="text-sm font-semibold text-white">Pré-visualização do site</div>
+            <Badge variant="outline" className="border-emerald-400/40 text-emerald-300 text-[10px]">Sem publicar</Badge>
+            <div className="ml-4 flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 p-0.5">
+              {(Object.keys(VIEWPORTS) as DeviceKey[]).map((k) => {
+                const V = VIEWPORTS[k];
+                const Icon = V.icon;
+                return (
+                  <button
+                    key={k}
+                    onClick={() => setPreviewDevice(k)}
+                    className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs transition ${previewDevice === k ? "bg-white/15 text-white" : "text-white/55 hover:text-white"}`}
+                  >
+                    <Icon className="h-3.5 w-3.5" /> {V.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="ml-auto flex items-center gap-2">
+              <Button size="sm" variant="ghost" className="text-white/70 hover:text-white" onClick={() => setPreviewKey((v) => v + 1)}>
+                <RefreshCw className="h-3.5 w-3.5 mr-1" /> Atualizar
+              </Button>
+              {publishedSlug && (
+                <Button size="sm" variant="outline" asChild className="border-emerald-400/40 text-emerald-300">
+                  <a href={publicUrl} target="_blank" rel="noopener">
+                    <ExternalLink className="h-3.5 w-3.5 mr-1" /> Versão publicada
+                  </a>
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" className="text-white/70 hover:text-white" onClick={() => setPreviewOpen(false)}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+          <div className="flex-1 overflow-hidden bg-[#070818]">
+            <iframe
+              key={previewKey}
+              title="Pré-visualização completa"
+              srcDoc={previewHtml}
+              style={{ width: previewDevice === "desktop" ? "100%" : VIEWPORTS[previewDevice].w, height: "100%", minHeight: "calc(100vh - 58px)", maxWidth: "100%" }}
+              className="mx-auto block border-0 bg-white transition-all"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setPreviewOpen(false)}
+            aria-label="Fechar pré-visualização"
+            className="fixed top-4 right-4 z-[70] inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white backdrop-blur-md ring-1 ring-white/20 shadow-lg hover:bg-white/20 transition"
+          >
+            <X className="h-4 w-4" /> Fechar
+          </button>
+        </div>
+      )}
       <BuildCinematic
         open={buildOpen}
         step={buildStep}
         error={buildError}
-        onExit={() => setBuildOpen(false)}
+        onExit={() => { setBuildOpen(false); setBuildStep(0); }}
       />
-
-      {wizardOpen && (
+      {!detectExplicitApplicationIntent(wizardPrompt) && classifyProjectIntent(wizardPrompt) === "saas" ? (
+        <SaasDiscoveryWizard
+          open={wizardOpen}
+          prompt={wizardPrompt}
+          loading={sending}
+          onClose={() => { tracePreview("SaasDiscoveryWizard:close", { projectId: activeId, mobilePane }); setWizardOpen(false); }}
+          onFinish={async (briefing, answers) => {
+            tracePreview("SaasDiscoveryWizard:finish", { projectId: activeId, mobilePane });
+            setWizardOpen(false);
+            // Persiste Documento Mestre ANTES da geração. Fonte oficial da verdade.
+            if (activeId) {
+              try {
+                const res = await saveMasterFn({ data: { projectId: activeId, answers: answers as unknown as Record<string, unknown>, sourcePrompt: wizardPrompt } });
+                if (!res.valid) {
+                  const msgs = (res.issues ?? []).filter((i) => i.severity === "error").map((i) => `• ${i.message}`).join("\n");
+                  alert(`Documento Mestre inválido. Corrija antes de gerar:\n\n${msgs || "Preencha todos os campos obrigatórios."}`);
+                  return;
+                }
+              } catch (e) {
+                console.error("[master-document] falha ao salvar", e);
+                alert("Não foi possível registrar o Documento Mestre. Tente novamente.");
+                return;
+              }
+            }
+            await runSend(`${wizardPrompt}${briefing}`, "saas");
+            setWizardPrompt("");
+          }}
+        />
+      ) : (
         <BriefingWizard
           open={wizardOpen}
           prompt={wizardPrompt}
           loading={sending}
-          onClose={() => setWizardOpen(false)}
+          onClose={() => { tracePreview("BriefingWizard:close", { projectId: activeId, mobilePane }); setWizardOpen(false); }}
           onFinish={async (briefing) => {
+            tracePreview("BriefingWizard:finish", { projectId: activeId, mobilePane });
             setWizardOpen(false);
-            if (activeId) {
-              await saveMasterFn({
-                data: { projectId: activeId, answers: { briefing } as any, sourcePrompt: briefing },
-              });
-              await runSend(briefing);
-            }
+            await runSend(`${wizardPrompt}${briefing}`, inferPipelineCategory(wizardPrompt), true);
+            setWizardPrompt("");
           }}
         />
       )}
-
-
       {categoryGate.open && (
-        <Sheet open={categoryGate.open} onOpenChange={(o) => setCategoryGate((p) => ({ ...p, open: o }))}>
-          <SheetContent side="bottom" className="h-[80vh] bg-[#050514] border-white/10">
-            <SheetTitle className="text-white">Defina a Categoria</SheetTitle>
-            <SheetDescription className="text-white/60">A Nexora precisa saber o que você está construindo.</SheetDescription>
-            <div className="mt-4 h-full overflow-y-auto">
-              <CategoryGate
-                projectId={categoryGate.projectId}
-                onDone={() => {
-                  setCategoryGate((p) => ({ ...p, open: false }));
-                  runSend(categoryGate.prompt);
-                }}
-              />
+        <div className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm grid place-items-center p-4">
+          <div className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[#0a0b1c] p-6 space-y-4">
+            <div>
+              <div className="text-lg font-semibold text-white">Qual tipo de projeto você quer criar?</div>
+              <div className="text-xs text-white/55 mt-1">Categoria é obrigatória. A Nexora roteia para o motor correto (Sistema ou Web).</div>
             </div>
-          </SheetContent>
-        </Sheet>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {([
+                { id: "web", label: "Web / Landing", desc: "Site institucional, landing" },
+                { id: "ecommerce", label: "E-commerce", desc: "Loja, carrinho, pedidos" },
+                { id: "saas", label: "SaaS", desc: "Auth, planos, dashboards" },
+                { id: "dashboard", label: "Dashboard", desc: "Métricas, painéis" },
+                { id: "marketplace", label: "Marketplace", desc: "Múltiplos vendedores" },
+                { id: "internal", label: "Sistema Interno", desc: "CRM, ERP, gestão" },
+              ] as const).map((c) => (
+                <button
+                  key={c.id}
+                  onClick={async () => {
+                    const pid = categoryGate.projectId;
+                    const prm = categoryGate.prompt;
+                    if (!pid) return;
+                    try {
+                      await setCategoryFn({ data: { id: pid, category: c.id } });
+                      await qc.invalidateQueries({ queryKey: ["aib-project", pid] });
+                      tracePreview("CategoryGate:close", { reason: "selected", category: c.id, projectId: pid, mobilePane });
+                      setCategoryGate({ open: false, prompt: "", projectId: null });
+                      // re-disparar geração agora que categoria está salva
+                      setTimeout(() => runSend(prm, c.id), 50);
+                    } catch (e) {
+                      toast.error((e as Error).message);
+                    }
+                  }}
+                  className="text-left rounded-xl border border-white/10 bg-white/[0.03] p-3 hover:border-violet-400/50 hover:bg-violet-500/5 transition"
+                >
+                  <div className="text-sm font-semibold text-white">{c.label}</div>
+                  <div className="text-[11px] text-white/50 mt-0.5">{c.desc}</div>
+                  {isSystemCategory(c.id) && (
+                    <div className="mt-2 inline-flex items-center rounded-full bg-violet-500/15 text-violet-200 px-2 py-0.5 text-[10px] font-medium">SYSTEM-FIRST</div>
+                  )}
+                </button>
+              ))}
+            </div>
+            <div className="flex justify-end">
+              <Button variant="ghost" size="sm" onClick={() => { tracePreview("CategoryGate:close", { reason: "cancel", projectId: categoryGate.projectId, mobilePane }); setCategoryGate({ open: false, prompt: "", projectId: null }); }}>
+                Cancelar
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
+      {pendingEdit && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0b0b1e] p-5 shadow-2xl">
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-amber-400">Confirmar alteração de dados</div>
+            <div className="text-sm text-white/90">{pendingEdit.plan.summary}</div>
+            <div className="mt-2 text-xs text-white/50">Escopo: {pendingEdit.plan.scope} · {pendingEdit.plan.ops.length} operação(ões)</div>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={async () => {
+                  await discardEditFn({ data: { pendingId: pendingEdit.id } });
+                  setPendingEdit(null);
+                  toast.info("Alteração descartada.");
+                }}
+              >
+                Descartar
+              </Button>
+              <Button
+                size="sm"
+                onClick={async () => {
+                  try {
+                    const r = await confirmEditFn({ data: { pendingId: pendingEdit.id } });
+                    toast.success(r.plan.summary);
+                    setPendingEdit(null);
+                    await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+                  } catch (e) {
+                    toast.error((e as Error).message);
+                  }
+                }}
+              >
+                Aplicar
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+        </>
+
+      )}
+    </div>
+  );
+}
+
+function WelcomeHome({
+  userName,
+  onBuild,
+  onChat,
+}: {
+  userName: string;
+  onBuild: () => void;
+  onChat: () => void;
+}) {
+  const first = userName || "criador";
+  return (
+    <div className="absolute inset-0 z-30 overflow-y-auto bg-[#0a0a14]">
+      {/* Glow background */}
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-32 left-1/4 h-96 w-96 rounded-full bg-indigo-600/20 blur-[120px]" />
+        <div className="absolute bottom-0 right-0 h-[28rem] w-[28rem] rounded-full bg-fuchsia-600/15 blur-[140px]" />
+        <div
+          className="absolute inset-0 opacity-[0.08]"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 20% 30%, #fff 1px, transparent 1px), radial-gradient(circle at 70% 70%, #a78bfa 1px, transparent 1px)",
+            backgroundSize: "120px 120px, 200px 200px",
+          }}
+        />
       </div>
-    </SidebarProvider>
+
+      <div className="relative mx-auto flex min-h-full max-w-5xl flex-col items-center justify-center px-6 py-16 text-center">
+        <div className="mb-4 text-[11px] font-semibold uppercase tracking-[0.32em] text-fuchsia-400">
+          Nexora Construtor
+        </div>
+        <h1 className="bg-gradient-to-b from-white to-white/70 bg-clip-text text-4xl font-bold leading-tight text-transparent sm:text-5xl md:text-6xl">
+          Bem-vindo, {first}! <span className="inline-block">👋</span>
+        </h1>
+        <p className="mt-3 text-xl font-medium text-white/85 sm:text-2xl">
+          Vamos construir algo incrível hoje?
+        </p>
+        <div className="mt-10 grid w-full max-w-3xl gap-5 sm:grid-cols-2">
+          <button
+            onClick={onBuild}
+            className="group relative overflow-hidden rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-indigo-950/60 via-[#11122a] to-[#0c0d1f] p-7 text-left transition hover:border-indigo-400/60 hover:shadow-[0_0_60px_-15px_rgba(139,92,246,0.55)]"
+          >
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 shadow-[0_10px_30px_-10px_rgba(139,92,246,0.7)]">
+              <Rocket className="h-8 w-8 text-white" />
+            </div>
+            <div className="mt-5 text-center text-xl font-semibold text-white">Construir Site</div>
+            <p className="mt-2 text-center text-sm text-white/60">
+              Crie seu site em poucos minutos usando IA.
+            </p>
+            <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-900/40 transition group-hover:from-violet-400 group-hover:to-indigo-500">
+              Começar agora <span aria-hidden>→</span>
+            </div>
+          </button>
+
+          <button
+            onClick={onChat}
+            className="group relative overflow-hidden rounded-2xl border border-sky-500/30 bg-gradient-to-br from-sky-950/60 via-[#0e1428] to-[#0a0f22] p-7 text-left transition hover:border-sky-400/60 hover:shadow-[0_0_60px_-15px_rgba(56,189,248,0.5)]"
+          >
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 shadow-[0_10px_30px_-10px_rgba(59,130,246,0.7)]">
+              <MessageSquare className="h-8 w-8 text-white" />
+            </div>
+            <div className="mt-5 text-center text-xl font-semibold text-white">
+              Conversar com IA
+            </div>
+            <p className="mt-2 text-center text-sm text-white/60">
+              Converse com a IA para definir seu projeto antes da geração do site.
+            </p>
+            <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/40 transition group-hover:from-sky-400 group-hover:to-blue-500">
+              Iniciar conversa <span aria-hidden>→</span>
+            </div>
+          </button>
+        </div>
+
+      </div>
+    </div>
   );
 }

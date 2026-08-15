@@ -72,7 +72,7 @@ export function generateClarification(
     }
 
     // Tenta sugerir o alvo mais provável baseado no prompt
-    const suggestedTarget = p.includes("hero") ? "Hero" : p.includes("botão") ? "Botão" : p.includes("título") ? "Título" : p.includes("cabeçalho") ? "Cabeçalho" : p.includes("rodapé") ? "Rodapé" : null;
+    const suggestedTarget = p.includes("hero") ? "Hero" : p.includes("botão") ? "Botão" : p.includes("título") ? "Título" : null;
 
     // Componentes reais do snapshot
     snapshot.forEach((page: any) => {
@@ -81,8 +81,7 @@ export function generateClarification(
         options.push({ 
           id: c.id, 
           label: `${c.type.charAt(0).toUpperCase() + c.type.slice(1)}${isSuggested ? " (Sugerido)" : ""}`, 
-          value: c.id,
-          pageTitle: page.title
+          value: c.id 
         });
       });
     });

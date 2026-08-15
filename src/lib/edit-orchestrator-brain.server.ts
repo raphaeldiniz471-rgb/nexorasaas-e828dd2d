@@ -19,7 +19,6 @@ type Json = Record<string, unknown>;
 type JsonValue = string | number | boolean | null | JsonValue[] | { [k: string]: JsonValue };
 
 import { ClarificationRequestSchema, type ClarificationRequest } from "./smart-clarification-engine.server";
-import { getSystemSpecVersion } from "./system-spec-version-registry.server";
 
 const actionSchema = z.object({
   actions: z.array(
@@ -455,20 +454,6 @@ function detectTargetComponent(page: SnapshotView[number], prompt: string, selec
     if (s) return s;
   }
   const p = prompt.toLowerCase();
-  
-  // 1. Resolução Semântica / Literal
-  const semanticMatch = page.components.find(c => {
-    const type = c.type.toLowerCase();
-    return p.includes(type) || 
-           (p.includes("cabeçalho") && /nav|header|topbar/.test(type)) ||
-           (p.includes("hero") && /hero|banner/.test(type)) ||
-           (p.includes("rodapé") && /footer/.test(type)) ||
-           (p.includes("faq") && /faq/.test(type)) ||
-           (p.includes("preço") && /pricing|plans/.test(type));
-  });
-  if (semanticMatch) return semanticMatch;
-
-  // 2. Resolução por Ranking de Importância
   const rank = (type: string) => {
     const t = type.toLowerCase();
     if (/topo|header|navbar|menu|cabe[cç]alho/.test(p) && /nav|header|topbar/.test(t)) return 10;
@@ -513,22 +498,15 @@ function extractQuoted(prompt: string): string[] {
   return [...prompt.matchAll(/["“'']([^"”'']{2,80})["”'']/g)].map((m) => m[1]);
 }
 
-function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?: string | null; selectedComponentId?: string | null; lastTargetId?: string | null }): {
+function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?: string | null; selectedComponentId?: string | null }): {
   intent: string;
   actions: PlanAction[];
   summary: string;
   confidence: number;
 } {
   const p = prompt.toLowerCase();
-  
-  // Resolução de Referência (Anafórica): "eles", "dele", "nela"
-  let effectiveSelectedId = ctx.selectedComponentId;
-  if (/\b(eles?|elas?|deles?|delas?)\b/.test(p) && ctx.lastTargetId) {
-    effectiveSelectedId = ctx.lastTargetId;
-  }
-
   const targetPage = detectTargetPage(snap, prompt, ctx.currentPageId);
-  const targetComp = targetPage ? detectTargetComponent(targetPage, prompt, effectiveSelectedId) : null;
+  const targetComp = targetPage ? detectTargetComponent(targetPage, prompt, ctx.selectedComponentId) : null;
   const noopAction: PlanAction = {
     op: "update_design", pageId: null, componentId: null, type: null,
     content: null, styles: null, orderIndex: null, pageFields: null,
@@ -538,34 +516,14 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
     ...noopAction, design, reason,
   });
 
-  // 1) Resolução Global vs Local de Design
+  // 1) Cor / paleta explícita → update_design
   const color = extractColor(prompt);
-  const colorTarget = detectColorTarget(prompt);
-  const isGlobalDesignRequest = /\b(site|projeto|identidade|sistema|tema|global)\b/.test(p);
-
-  if (color && (isGlobalDesignRequest || !targetComp)) {
+  if (color) {
+    const key = detectColorTarget(prompt);
     return {
       intent: "update_design_color",
-      summary: `Atualizamos a cor global "${colorTarget}" para ${color}.`, 
-      confidence: isGlobalDesignRequest ? 1.0 : 0.8,
-      actions: [designAction({ [colorTarget]: color }, `cor global ${colorTarget}=${color}`)],
-    };
-  }
-
-  // 1.1) Cor local em componente
-  if (color && targetComp) {
-    return {
-      intent: "update_component_style",
-      summary: `Atualizamos a cor de "${targetComp.type}" para ${color}.`,
-      confidence: 0.95,
-      actions: [{
-        ...noopAction,
-        op: "update_style",
-        componentId: targetComp.id,
-        property: colorTarget === "surface" ? "backgroundColor" : "color",
-        value: color,
-        reason: `cor local em ${targetComp.type}`
-      }]
+      summary: `Atualizamos ${key} para ${color}.`, confidence: 0.95,
+      actions: [designAction({ [key]: color }, `cor ${key}=${color}`)],
     };
   }
 
@@ -703,11 +661,8 @@ export async function orchestrateEditHandler({ data, context }: {
       : data.prompt;
 
     let plan: z.infer<typeof actionSchema>;
-    const lastTargetId = (data.context as any)?.lastTargetId;
     const heur = expandIntent(effectivePrompt, snapshot, {
-      currentPageId: data.currentPageId, 
-      selectedComponentId: data.selectedComponentId,
-      lastTargetId
+      currentPageId: data.currentPageId, selectedComponentId: data.selectedComponentId,
     });
     
     // Se a heurística bater com alta confiança e não houver clarificação pendente
@@ -770,6 +725,8 @@ export async function orchestrateEditHandler({ data, context }: {
       }
     }
 
+
+
     return {
       status,
       intent: plan.intent,
@@ -786,8 +743,6 @@ export async function orchestrateEditHandler({ data, context }: {
         errorCode: r.result.errorCode ?? null,
         errorDetail: r.result.errorDetail ?? null,
       })),
-      spec_version: applied > 0 ? await getSystemSpecVersion(data.projectId) : 0,
-      lastTargetId: results.find(r => r.result.ok)?.result.entityId,
       elapsedMs: Date.now() - t0,
       timestamp: new Date().toISOString()
     };

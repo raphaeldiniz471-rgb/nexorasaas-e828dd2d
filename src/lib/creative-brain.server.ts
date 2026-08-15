@@ -5,28 +5,7 @@ import { creativeSimilarity, type CreativeMemoryEntry } from "./creative-memory.
 import { creativeFingerprint } from "./creative-blueprint";
 import { type CreativeBlueprint, emptyCreativeBlueprint, writeCreative, freezeCreativeBlueprint } from "./creative-blueprint";
 import { runCreativeDirection } from "./creative-director.server";
-import { buildProjectIntent, type ProjectIntent, orderLandingBlocks, landingPlan, heroCopy, ctaCopy, faqFromIntent, joinPt, capUp, stripDot, deriveStructuralIntent } from "./ui-intent-composer.server";
-import { ContentArchitectureEngine, ContentSection } from "./content-architecture-engine-v17.server";
-import { BusinessContentGeneratorV17 } from "./business-content-generator-v17.server";
-import { BusinessContentArchitectureGenerator } from "./business-content-architecture.server";
-import { BusinessNativeGenerationGateV19 } from "./business-native-generation-gate-v19.server";
-
-import { NarrativeFingerprintV17 } from "./narrative-fingerprint-v17.server";
-import { NarrativeTemplateGateV17 } from "./narrative-template-gate-v17.server";
-
-import { BlindDesignEvaluator, ForensicReport } from "./blind-design-evaluator";
-import { UiCompositionEnforcerV14 } from "./ui-composition-enforcer-v14.server";
-import { GeometricStructuralForensicsV13 } from "./geometric-structural-forensics-v13";
-import { CreativeThesisEngine, CreativeThesis } from "./creative-thesis-engine-v15.server";
-import { BusinessFitArchitect, BusinessArchitecture } from "./business-fit-architect-v15.server";
-import { TemplateCollisionDetectorV15 } from "./template-collision-detector-v15.server";
-
-
-
-
-import { DesignQualityEngine } from "./design-quality-engine";
-
-import { extractConstraints } from "./creative-constraints";
+import { buildProjectIntent, type ProjectIntent, orderLandingBlocks, landingPlan, heroCopy, ctaCopy, faqFromIntent, joinPt, capUp, stripDot } from "./ui-intent-composer.server";
 import { decideArchitecture, personalizeArchitecture, architectureTokens, PALETTE_NAMES, TYPE_PAIRS, PRIMARY_COLORS } from "./design-architecture-engine";
 import { type FrontendManifest } from "./frontend-engine.server";
 import { type RoleExperienceManifest } from "./role-experience-engine.server";
@@ -66,97 +45,29 @@ const MAX_SALT = 12;
 export async function runCreativeBrain(input: CreativeBrainInput): Promise<CreativeBlueprint> {
   const md = extractMasterDocument(input.spec);
   let best: CreativeBlueprint | null = null;
-  let bestScore = -1;
+  let bestSim = 1;
   
   const nicheBp = input.nicheSlug ? resolveNicheBlueprint(input.nicheSlug) : null;
-  const intent = buildProjectIntent(input.spec);
-
-  // V15: Creative & Business Fit Layer
-  let thesis: CreativeThesis | null = null;
-  let businessArch: BusinessArchitecture | null = null;
-  if (intent) {
-    thesis = CreativeThesisEngine.generate(intent);
-    businessArch = BusinessFitArchitect.design(intent, thesis);
-  }
-
 
   for (let salt = 0; salt < MAX_SALT; salt++) {
-    let bp = composeCreativeBlueprint(input, salt, nicheBp, md, thesis, businessArch);
+    let bp = composeCreativeBlueprint(input, salt, nicheBp, md);
     
     if (md) {
       bp = await runCreativeDirection(bp, md, input.nicheSlug || "SaaS");
     }
 
-    // V9: Design Quality Engine (Self-Critique Loop)
-    if (intent && bp.designSystem.architecture) {
-      const critique = DesignQualityEngine.analyze(
-        bp.designSystem.architecture as any,
-        intent,
-        bp.landing
-      );
-
-      
-      if (critique.score.total > bestScore) {
-        best = bp;
-        bestScore = critique.score.total;
-      }
-      
-      // Se atingir benchmark de agência, encerra o loop
-      if (critique.score.total >= 92) {
-        // V10/V11: Forensic Audit Loop
-        const forensic = BlindDesignEvaluator.audit(
-          "rendered_preview_v11",
-          bp.landing,
-          intent,
-          critique.score.total
-        );
-        
-        // V11 Requirement: Strict check for Agency Level + Constraint Compliance
-        if (forensic.verdict === "AGENCY_QUALITY_CERTIFIED" && forensic.inflationDelta <= 5) {
-          const v11Compliant = !intent.constraints?.prohibitedComponents || intent.constraints.prohibitedComponents.every((c: string) => !forensic.findings.includes(`CONSTRAINT_VIOLATION:${c}`));
-          
-          if (v11Compliant) {
-            // V15: Anti-Template & Collision Detector
-            const collision = TemplateCollisionDetectorV15.detect(bp.landing);
-            if (collision.collision) {
-               continue; // Tenta novamente se houver colisão de template
-            }
-
-            // V14: Structural Composition Sovereignty Enforcer
-            const si = deriveStructuralIntent(intent);
-            bp = UiCompositionEnforcerV14.enforce(bp, si.strategy);
-            
-            // Re-audit geometric collision before final return
-            const v13Report = await GeometricStructuralForensicsV13.execute([{ blueprint: bp, intent }]);
-            if (v13Report.status === "A" || v13Report.metrics.geometricTemplateCollision < 5) {
-               return bp;
-            }
-          }
-
-        }
-
-      }
-    } else {
-
-      // Fallback para similaridade se não houver intent
-      const sim = (input.memory ?? []).reduce(
-        (m: number, e: CreativeMemoryEntry) => Math.max(m, creativeSimilarity(creativeFingerprint(bp!), e.fingerprint)), 0);
-      if (sim <= SIM_TARGET) return bp;
-    }
+    const sim = (input.memory ?? []).reduce(
+      (m: number, e: CreativeMemoryEntry) => Math.max(m, creativeSimilarity(creativeFingerprint(bp!), e.fingerprint)), 0);
+    if (sim < bestSim) { best = bp; bestSim = sim; }
+    if (sim <= SIM_TARGET) return bp;
   }
-  return best || composeCreativeBlueprint(input, 0, nicheBp, md, thesis, businessArch);
+  return best as CreativeBlueprint;
 }
 
-
-function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preResolvedNiche?: any, md?: any, thesis?: CreativeThesis | null, businessArch?: BusinessArchitecture | null): CreativeBlueprint {
+function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preResolvedNiche?: any, md?: any): CreativeBlueprint {
   const { spec, category } = input;
-
   const variant = salt === 0 ? input.variant : `${input.variant}::v${salt}`;
   const intent: ProjectIntent | null = buildProjectIntent(spec);
-  if (intent && md?.meta?.sourcePrompt) {
-    intent.constraints = extractConstraints(md.meta.sourcePrompt);
-    (spec as any).constraints = intent.constraints;
-  }
   const s = spec as {
     intention?: { goal?: string; audience?: string; business?: string; summary?: string; niche?: string };
     entities?: Array<{ name: string }>;
@@ -175,11 +86,10 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
 
   const bp = emptyCreativeBlueprint(seed);
 
-  const brand = intent?.name || md?.identity?.name || nicheBp?.label || "Plataforma";
-  const audience = intent?.audience || md?.identity?.audience || s.intention?.audience || "equipes operacionais";
-  const goal = intent?.goal || md?.identity?.goal || s.intention?.goal || "";
+  const brand = intent?.name || nicheBp?.label || "Plataforma";
+  const audience = intent?.audience || s.intention?.audience || "equipes operacionais";
+  const goal = intent?.goal || s.intention?.goal || "";
   const positioning = [goal && stripDot(goal), audience && `para ${audience}`].filter(Boolean).join(" ");
-
   const personality = [
     at(["confiável", "preciso", "acolhedor", "direto", "sofisticado", "técnico"], `${seed}::p1`),
     at(["moderno", "sóbrio", "energético", "editorial", "clínico", "premium"], `${seed}::p2`),
@@ -253,64 +163,27 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
     const isApplication = (intent as any).intent === "application" || input.spec.projectIntent === "application";
     const landingAllowed = intent.landingEnabled && !isApplication;
     
-    // V17: Narrative Sovereignty - O briefing determina a Content Architecture
-    let architecture = null;
-    let contents = null;
-    let fingerprint = null;
-
-    if (landingAllowed && thesis && businessArch) {
-      architecture = ContentArchitectureEngine.generate(intent, thesis, businessArch);
-      contents = BusinessContentGeneratorV17.generate(intent, architecture, thesis);
-      fingerprint = NarrativeFingerprintV17.generate(architecture, contents);
-      
-      const audit = NarrativeTemplateGateV17.audit(fingerprint);
-      // V19 Hard Gate Check
-      const v19Arch = BusinessContentArchitectureGenerator.generate(intent);
-      const v19Audit = BusinessNativeGenerationGateV19.audit(v19Arch);
-      if (!v19Audit.passed) {
-        // Log ou tratamento de erro se o gate nativo falhar
-      }
-
-      // a lógica de re-salt agora é gerida externamente pelo loop em runCreativeBrain.
-
-    }
-
-    const blocks = landingAllowed ? landingPlan(intent, thesis || undefined, businessArch || undefined) : [];
+    // Se for APPLICATION puro, as seções de landing são suprimidas a menos que explicitamente solicitado.
+    const blocks = landingAllowed ? orderLandingBlocks(intent, landingPlan(intent)) : [];
     const hero = heroCopy(intent);
     const cta = ctaCopy(intent);
 
     if (landingAllowed) {
       writeCreative(bp, "ui_intent_composer", "landing", {
-        narrative: architecture?.sections.map(s => s.purpose) || [...arch.narrative],
-        hero: { 
-          headline: contents?.find(c => c.sectionId === "hero")?.headline || hero.headline, 
-          subheadline: contents?.find(c => c.sectionId === "hero")?.body || hero.sub, 
-          variant: `${arch.hero}|${arch.id}|${brand}` 
-        },
-        cta: { 
-          primary: contents?.find(c => c.sectionId === "conversion_zone")?.cta || cta.primary, 
-          secondary: cta.secondary, 
-          title: contents?.find(c => c.sectionId === "conversion_zone")?.headline || cta.title 
-        },
-        storytelling: architecture?.sections.map(s => s.businessReason) || [
+        narrative: [...arch.narrative],
+        hero: { headline: hero.headline, subheadline: hero.sub, variant: `${arch.hero}|${arch.id}|${brand}` },
+        cta: { primary: cta.primary, secondary: cta.secondary, title: cta.title },
+        storytelling: [
           intent.problem ? `problema: ${stripDot(intent.problem)}` : "",
           modules.length ? `solução: ${joinPt(modules, 3)}` : "",
           goal ? `transformação: ${stripDot(goal)}` : "",
         ].filter(Boolean),
         sectionOrder: blocks.map((b) => b.kind),
-        blocks: blocks.map((b) => ({ 
-          kind: b.kind, 
-          title: b.title, 
-          why: b.why, 
-          evidence: b.evidence, 
-          items: b.items,
-          props: b.props
-        })),
+        blocks: blocks.map((b) => ({ kind: b.kind, title: b.title, why: b.why, evidence: b.evidence, items: b.items })),
         socialProof: (intent.kpis ?? []).slice(0, 4),
         differentiators: [...(intent.automations ?? []), ...(intent.ai ?? [])].slice(0, 6),
       });
     }
-
 
     writeCreative(bp, "copywriter", "copy", {
       headlines: [hero.headline, ...blocks.slice(0, 4).map((b) => b.title)].filter(Boolean),
@@ -347,7 +220,7 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
     });
   }
 
-  const briefing = md?.identity ? briefingFromMasterDocument(md) : null;
+  const briefing = md ? briefingFromMasterDocument(md) : null;
   writeCreative(bp, "copywriter", "conversion", {
     triggers: [arch.conversion, briefing?.tone ? `tom:${briefing.tone}` : "tom:profissional"],
     trust: ["dados isolados por organização", "histórico auditável", "suporte humano"],

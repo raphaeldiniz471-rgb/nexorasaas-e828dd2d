@@ -34,6 +34,8 @@ import type { ProjectBlueprint } from "./project-blueprint-resolver";
 import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine";
 import { SAAS_BRAIN_DIRECTIVE, getSaasBrainBlueprint } from "./saas-brain-directive";
 import { extractMasterDocument, getNiche as getMdNiche, getName as getMdName } from "./master-document-accessors";
+import { MasterDocument } from "./master-document.server";
+
 import { buildArchitectureFromMaster, auditArchitectureAgainstMaster, type ProjectArchitecture } from "./project-architect-brain.server";
 import { buildFeatureModules, auditFeatureEngine, type FeatureEngineOutput } from "./feature-engine.server";
 import { buildBusinessManifests, auditBusinessRules, type BusinessRulesOutput } from "./business-rules-engine.server";
@@ -103,7 +105,9 @@ export type SaasAgentName =
   | "creative_audit"
   | "originality"
   | "saas_publication"
-  | "delivery_health_check";
+  | "delivery_health_check"
+  | "visual_refinement";
+
 
 export type SaasAgentReport = {
   agent: SaasAgentName;
@@ -138,7 +142,9 @@ export type SaasPipelineOutcome = {
   spec: Record<string, unknown>;
   reports: SaasAgentReport[];
   gate: { ok: boolean; errors: string[] };
+  refinement?: import("./page-refinement-engine.server").RefinementReport;
 };
+
 
 // ────────────────────────────────────────────────────────────────────────
 // Agente 2 — SaaS Strategy
@@ -1840,8 +1846,28 @@ Signature: ${qualityManifest.signature}`;
     };
   }
 
+  // V34 — Autonomous Visual Refinement
+  const refinementReport = await visualRefinementAgent(spec, md as MasterDocument);
+  reports.push(refinementReport);
+  (spec as any).refinement = refinementReport.refinement;
+
+  if (refinementReport.refinement?.status === "REFINEMENT_BLOCKED") {
+    return {
+      status: "BLOCK_DELIVERY",
+      errorCode: "REFINEMENT_BLOCKED",
+      intent: "saas",
+      strategy,
+      blueprint,
+      spec,
+      reports,
+      gate: { ok: false, errors: ["REFINEMENT_BLOCKED: Qualidade visual abaixo do threshold crítico."] },
+      refinement: refinementReport.refinement
+    } as any;
+  }
+
   // [DEBUG FORENSE] Verificando se qualityGateSaas vai ser chamado com o spec atual
   const gate = qualityGateSaas(spec, blueprint);
+
   reports.push({
     agent: "quality_gate",
     ok: gate.ok,
@@ -2086,6 +2112,38 @@ Signature: ${qualityManifest.signature}`;
   if (process.env["NEXORA_TRACE_LOG"] === "1") console.log(renderCreationPerformanceTrace(requestId));
   return pipelineResult;
 }
+
+// ────────────────────────────────────────────────────────────────────────
+// Agente 107 — Visual Refinement Agent (V34)
+// ────────────────────────────────────────────────────────────────────────
+async function visualRefinementAgent(
+  spec: Record<string, unknown>,
+  md?: MasterDocument
+): Promise<SaasAgentReport & { refinement?: any }> {
+  try {
+    const { VisualRefinementEngine } = await import("./page-refinement-engine.server");
+    const engine = new VisualRefinementEngine();
+    const report = await engine.refine(String(spec.projectId || "unknown"), spec, md);
+    
+    return {
+      agent: "visual_refinement",
+      ok: report.approved,
+      notes: [
+        `Score: ${report.initialScore} -> ${report.finalScore}`,
+        `Ciclos: ${report.totalCycles}`,
+        `Status: ${report.status}`
+      ],
+      refinement: report
+    };
+  } catch (e) {
+    return {
+      agent: "visual_refinement",
+      ok: false,
+      notes: [`Erro: ${(e as Error).message}`]
+    };
+  }
+}
+
 
 // ────────────────────────────────────────────────────────────────────────
 // SAAS SIMULATION ENGINE + AUTONOMOUS QA

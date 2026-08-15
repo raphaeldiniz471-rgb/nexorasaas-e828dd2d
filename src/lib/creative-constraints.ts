@@ -7,7 +7,15 @@ export type CreativeConstraints = {
   preferredPatterns?: string[];
   density?: "low" | "medium" | "high";
   structuralFreedom?: "low" | "medium" | "high" | "experimental";
+  hardConstraints?: string[];
+  softConstraints?: string[];
+  forbiddenPatterns?: string[];
 };
+
+export interface CreativeConstraintRegistryV23 extends CreativeConstraints {
+  version: "V23";
+  deviationLock: boolean;
+}
 
 export const CARD_FAMILY = [
   "card",
@@ -26,17 +34,30 @@ export const GRID_CARD_FAMILY = [
   "benefit-grid",
 ];
 
-export function extractConstraints(prompt: string): CreativeConstraints {
+export const HERO_FAMILY = ["hero", "hero-section", "main-hero"];
+
+export function extractConstraints(prompt: string): CreativeConstraintRegistryV23 {
   const p = prompt.toLowerCase();
-  const constraints: CreativeConstraints = {};
+  const constraints: CreativeConstraintRegistryV23 = {
+    version: "V23",
+    deviationLock: true,
+    hardConstraints: [],
+    forbiddenPatterns: []
+  };
 
   if (p.includes("não use cards") || p.includes("sem cards") || p.includes("não quero cards")) {
     constraints.prohibitedComponents = CARD_FAMILY;
     constraints.prohibitedLayouts = GRID_CARD_FAMILY;
+    constraints.hardConstraints?.push("NO_CARDS");
   }
   
   if (p.includes("não quero uma landing tradicional") || p.includes("evite landing tradicional")) {
-    constraints.prohibitedPatterns = ["traditional_landing"];
+    constraints.forbiddenPatterns?.push("traditional_landing");
+  }
+
+  if (p.includes("não use hero convencional") || p.includes("sem hero padrão")) {
+    constraints.prohibitedComponents = [...(constraints.prohibitedComponents || []), ...HERO_FAMILY];
+    constraints.hardConstraints?.push("NO_CONVENTIONAL_HERO");
   }
   
   if (p.includes("minimalista")) {
@@ -50,9 +71,10 @@ export function extractConstraints(prompt: string): CreativeConstraints {
   return constraints;
 }
 
-export function validateBlueprint(blueprint: any, constraints: CreativeConstraints): boolean {
+export function validateBlueprint(blueprint: any, constraints: CreativeConstraintRegistryV23): boolean {
   if (constraints.prohibitedComponents) {
-    for (const kind of blueprint.blocks.map((b: any) => b.kind)) {
+    const blocks = blueprint.blocks || blueprint.pages?.flatMap((p: any) => p.sections) || [];
+    for (const kind of blocks.map((b: any) => b.kind)) {
       if (constraints.prohibitedComponents.includes(kind)) return false;
     }
   }

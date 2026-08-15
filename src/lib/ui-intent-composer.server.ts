@@ -60,6 +60,7 @@ export type UiBlock = {
   evidence: UiEvidence[];
   items?: string[];
   props?: Record<string, unknown>;
+  meta?: Record<string, any>;
 };
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");

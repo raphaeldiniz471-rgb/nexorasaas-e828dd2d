@@ -10,7 +10,7 @@ export interface CreativeBrief {
   constraints: string[];
   intentMap: Record<string, string>;
   visualStrategy?: {
-    composition?: "grid" | "flex" | "bento" | "asymmetric";
+    composition?: "grid" | "flex" | "bento" | "asymmetric" | "editorial";
     density?: "compact" | "spacious" | "balanced";
     tokens?: {
       colors?: Record<string, string>;

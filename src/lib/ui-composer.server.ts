@@ -41,6 +41,7 @@ import { extractMasterDocument } from "./master-document-accessors";
 
 function deriveBlocksForPage(page: BlueprintPage, spec: SystemSpec): UiBlock[] {
   const intent = buildProjectIntent(spec);
+  if (!intent) return [];
   return landingPlan(intent) as unknown as UiBlock[];
 }
 
@@ -66,27 +67,6 @@ function injectCreativeOrchestration(spec: any, blocks: UiBlock[]): void {
 
 
 /**
- * NEXORA V35 — Injeção de Soberania do Orchestrator no Composer.
- */
-function injectCreativeOrchestration(spec: any, blocks: UiBlock[]): void {
-  const creativeState = (spec as any).creativeState;
-  if (!creativeState) return;
-
-  // Propaga decisões do V35 para os blocos da UI antes do render
-  blocks.forEach(block => {
-    if (!block.meta) block.meta = {};
-    block.meta.creativeIntent = creativeState.brief.intentMap[block.kind] || creativeState.brief.intentMap.composition;
-    block.meta.density = creativeState.brief.visualStrategy?.density;
-    
-    // NEXORA V37 — Multi-page propagation
-    block.meta.projectType = creativeState.brief.projectType;
-    block.meta.siteArchitecture = creativeState.brief.siteArchitecture;
-  });
-}
-
-
-
-/**
  * Erro lançado quando o UI Composer tenta tomar uma decisão criativa
  * (arquitetura, layout, hero, CTA, ordem de seções) existindo um Creative
  * Blueprint ativo — o Composer é APENAS executor.
@@ -98,6 +78,7 @@ export class UiComposerCreativeDecisionError extends Error {
     this.name = "UiComposerCreativeDecisionError";
   }
 }
+
 
 /**
  * ÚNICA porta de arquitetura visual do Composer. Com Creative Blueprint ativo

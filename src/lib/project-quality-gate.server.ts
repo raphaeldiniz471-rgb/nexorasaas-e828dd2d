@@ -385,6 +385,8 @@ export async function evaluateProjectQualityGate(
         diagnostic: { findings: [], score: 0 } as any,
       };
     }
+  }
+
 
 
   // B6.2 — SaaS Contamination Audit (APPLICATION Isolation).

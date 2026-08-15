@@ -537,40 +537,70 @@ export function BuilderPage() {
         </div>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 border-b border-white/10 flex items-center justify-between px-4">
-          <div className="flex items-center gap-4">
-            <Menu className="lg:hidden h-5 w-5 text-white" />
-            <div className="text-white font-semibold">Nexora AI Builder</div>
+        <header className="h-20 border-b border-white/10 flex items-center justify-between px-6 bg-[#050514]/80 backdrop-blur-xl z-30">
+          <div className="flex items-center gap-6">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="text-white/40 hover:text-white hover:bg-white/5 rounded-xl h-10 w-10 border border-white/5"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-700 grid place-items-center shadow-lg shadow-violet-900/20">
+                <Sparkles className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <div className="text-white font-bold tracking-tight text-sm">Nexora AI Builder</div>
+                {activeId && (
+                  <div className="text-[10px] text-white/30 font-mono uppercase tracking-widest mt-0.5">
+                    ID: {activeId.slice(0, 8)}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="hidden sm:flex items-center bg-white/5 border border-white/10 rounded-lg p-1 mr-2">
+
+          <div className="flex items-center gap-3">
+            <div className="hidden md:flex items-center bg-white/[0.03] border border-white/10 rounded-xl p-1 shadow-inner">
               {(["desktop", "tablet", "mobile"] as DeviceKey[]).map((k) => (
                 <Button
                   key={k}
                   variant="ghost"
-                  size="icon"
-                  className={`h-7 w-7 ${device === k ? "bg-violet-500/20 text-violet-400" : "text-white/40"}`}
+                  size="sm"
+                  className={`h-8 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all ${
+                    device === k 
+                      ? "bg-violet-600 text-white shadow-lg shadow-violet-900/40" 
+                      : "text-white/30 hover:text-white/60"
+                  }`}
                   onClick={() => setDevice(k)}
                 >
-                  {k === "desktop" && <Globe className="h-3.5 w-3.5" />}
-                  {k === "tablet" && <Blocks className="h-3.5 w-3.5" />}
-                  {k === "mobile" && <Sparkles className="h-3.5 w-3.5" />}
+                  {k}
                 </Button>
               ))}
             </div>
-            {activeId && (
+
+            <div className="h-8 w-px bg-white/10 mx-2 hidden sm:block" />
+
+            <div className="flex items-center gap-2">
               <Button 
                 variant="ghost" 
                 size="sm"
                 onClick={() => setActiveId(null)}
-                className="text-white/40 hover:text-white"
+                className="text-white/60 hover:text-white font-bold text-xs"
               >
                 <Plus className="h-4 w-4 mr-2" /> Novo
               </Button>
-            )}
-            <Button variant="outline" className="text-white border-white/10 hover:bg-white/5">
-              <Globe className="h-4 w-4 mr-2" /> Publicar
-            </Button>
+              
+              <Button className="h-10 px-6 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold shadow-xl shadow-violet-600/30 border border-violet-400/20 transition-all active:scale-95">
+                <Rocket className="h-4 w-4 mr-2" /> Publish
+              </Button>
+              
+              <Button variant="ghost" size="icon" className="text-white/40 hover:text-white">
+                <Settings className="h-5 w-5" />
+              </Button>
+            </div>
           </div>
         </header>
         <main className="flex-1 flex overflow-hidden relative">

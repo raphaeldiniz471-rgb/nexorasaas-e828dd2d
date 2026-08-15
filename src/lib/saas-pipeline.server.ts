@@ -112,7 +112,8 @@ export type SaasAgentName =
   | "delivery_health_check"
   | "visual_refinement"
   | "creative_orchestrator"
-  | "product_experience";
+  | "product_experience"
+  | "fidelity_audit";
 
 
 
@@ -150,6 +151,7 @@ export type SaasPipelineOutcome = {
   reports: SaasAgentReport[];
   gate: { ok: boolean; errors: string[] };
   refinement?: import("./page-refinement-engine.server").RefinementReport;
+  fidelity?: import("./design-to-code-fidelity-engine.server").FidelityEngineState;
 };
 
 
@@ -1546,6 +1548,7 @@ export async function runSaasPipeline(
   // criativa (nenhum artefato anterior é reconstruído).
   // Sem Documento Mestre não há substância criativa: a cadeia legada segue
   // (e é bloqueada pelos gates seguintes) — o Creative Brain não inventa.
+  let creativeOrchestrator: CreativeOrchestrator | null = null;
   if (md && persistentIntent !== "application" && brainPlan.shouldRun("creative_brain")) {
     const { runCreativeBrain, CreativeBrainBlockedError } = await import("./creative-brain.server");
     const { auditCreativeBlueprint } = await import("./creative-audit.server");
@@ -1558,6 +1561,8 @@ export async function runSaasPipeline(
     try {
       for (let i = 0; i < 4 && !audit?.ok; i++) {
         const variant = `creative::${i}::${mdName || nicheSlug || "saas"}`;
+        creativeOrchestrator = new CreativeOrchestrator();
+        await creativeOrchestrator.initialize((spec as any).projectId || "pipeline", md);
         cbp = await runCreativeBrain({ spec, category: "saas", prompt, nicheSlug, variant, memory });
         if (cbp) {
           audit = auditCreativeBlueprint(cbp, memory);
@@ -1873,6 +1878,40 @@ Signature: ${qualityManifest.signature}`;
   const refinementReport = await visualRefinementAgent(spec, md as MasterDocument);
   reports.push(refinementReport);
   (spec as any).refinement = refinementReport.refinement;
+
+  // V37 — Design-to-Code Fidelity Engine (FASE 37: Fidelity Audit)
+  const currentProjectId = (spec as any).projectId || (specIn.projectId as string) || "pipeline";
+  try {
+    const { DesignToCodeFidelityEngine } = await import("./design-to-code-fidelity-engine.server");
+    const fidelityEngine = new DesignToCodeFidelityEngine();
+    const fidelityState = await fidelityEngine.process(currentProjectId, md as MasterDocument, spec, creativeOrchestrator || new CreativeOrchestrator()); // Fallback se skipado
+    spec = fidelityEngine.adaptSpec(spec, fidelityState);
+    
+    reports.push({
+      agent: "fidelity_audit",
+      ok: fidelityState.status === "FIDELITY_APPROVED",
+      notes: [
+        `score=${fidelityState.score.total}/100 findings=${fidelityState.findings.length}`,
+        `tokens=${fidelityState.score.categories.tokens} components=${fidelityState.score.categories.components} dom=${fidelityState.score.categories.dom}`,
+        ...fidelityState.findings.slice(0, 5).map(f => `${f.severity}: ${f.reason}`)
+      ],
+      meta: { fidelity: fidelityState }
+    });
+
+    if (fidelityState.status === "FIDELITY_BLOCKED") {
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: fidelityState.findings[0]?.code || "FIDELITY_BLOCKED",
+        intent: "saas",
+        strategy, blueprint, spec, reports,
+        gate: { ok: false, errors: fidelityState.findings.map(f => f.reason) },
+        fidelity: fidelityState
+      } as any;
+    }
+  } catch (e) {
+    console.warn("[V37] Fidelity Engine falhou:", (e as Error).message);
+    reports.push({ agent: "fidelity_audit", ok: false, notes: [`Erro no motor de fidelidade: ${(e as Error).message}`] });
+  }
 
   if (refinementReport.refinement?.status === "REFINEMENT_BLOCKED") {
     return {

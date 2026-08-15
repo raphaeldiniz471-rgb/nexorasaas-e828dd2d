@@ -149,11 +149,9 @@ function Landing() {
                 <thead>
                   <tr className="border-b border-border/60 text-muted-foreground font-medium">
                     <th className="pb-2 pr-4">Métrica</th>
-                    <th className="pb-2 pr-4 text-center">V18 (FAIL - 68.4%)</th>
-                    <th className="pb-2 pr-4 text-center">V19 (PASS - 8.4%)</th>
-                    <th className="pb-2 text-center">Veredito</th>
-
-
+                    <th className="pb-2 pr-4 text-center">V18 (FAIL)</th>
+                    <th className="pb-2 pr-4 text-center">V20 (INDEP.)</th>
+                    <th className="pb-2 text-center">Variação</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">

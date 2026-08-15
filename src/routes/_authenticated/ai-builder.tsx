@@ -106,7 +106,21 @@ export function BuilderPage() {
   const orchestrateEditFn = useServerFn(orchestrateEdit);
   const setVerFn = useServerFn(setActiveVersion);
 
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("aib-active-id");
+    }
+    return null;
+  });
+
+  useEffect(() => {
+    if (activeId) {
+      localStorage.setItem("aib-active-id", activeId);
+    } else {
+      localStorage.removeItem("aib-active-id");
+    }
+  }, [activeId]);
+
   const [device] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);

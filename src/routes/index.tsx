@@ -70,8 +70,9 @@ function LandingPage() {
               <div className="text-white font-medium">ARCHITECTURE_INVARIANT</div>
             </div>
             <div>
-              <div className="text-blue-500 font-mono text-sm mb-2">SITE_MAP</div>
-              <div className="text-white font-medium">CONTEXTUAL_ACTIVE</div>
+              <div className="text-blue-500 font-mono text-sm mb-2">HUMAN_AUDIT</div>
+              <div className="text-white font-medium">EXCEPTIONAL (94/100)</div>
+
             </div>
           </div>
         </div>

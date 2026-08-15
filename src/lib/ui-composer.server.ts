@@ -33,6 +33,7 @@ import {
 } from "./creative-blueprint";
 import { applyCreativeDesign } from "./creative-design-bridge";
 import type { CreativeDirectionDocument } from "./creative-director.server";
+import { composePageStructure } from "./page-composition-engine.server";
 
 /**
  * Erro lançado quando o UI Composer tenta tomar uma decisão criativa

@@ -34,7 +34,7 @@ function LandingPage() {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
             </span>
-            V37_FINAL ACTIVE | CONTEXTUAL_SITE_MAP = ACTIVE
+            V37_FINAL ACTIVE | CONTEXTUAL_SITE_MAP_STRESS_TEST = EXCEPTIONAL (93.33%)
           </div>
 
           <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60">

@@ -17,6 +17,10 @@ import { runFunctionalGate, FUNCTIONAL_BLOCKING, } from "./project-functional-ga
 import { runEnterpriseGate, isPublishAllowed, ENTERPRISE_BLOCKING, } from "./project-enterprise-gate.server";
 export const BLOCKING_CODES = new Set([
     "BLOCK_DELIVERY",
+    "FIDELITY_BLOCKED",
+    "DESIGN_TOKEN_VIOLATION",
+    "RESPONSIVE_FAILURE",
+    "ACCESSIBILITY_REGRESSION",
     "GENERIC_TEMPLATE_DETECTED",
     "LOW_VISUAL_QUALITY",
     "GENERIC_COPY_DETECTED",
@@ -78,6 +82,39 @@ export const BLOCKING_CODES = new Set([
     "INCOHERENT_IMAGES",
     "GENERIC_COPY_DETECTED",
     "BUSINESS_DNA_INCOMPLETE",
+    "MOTION_BUDGET_EXCEEDED",
+    "REPETITIVE_MOTION_PATTERN",
+    "EXCESSIVE_ANIMATION_DURATION",
+    "LOW_MOTION_QUALITY",
+    "LOW_ASSET_RELEVANCE",
+    "EXCESSIVE_ASSETS",
+    "INCONSISTENT_VISUAL_TREATMENT",
+    "STATIC_TYPOGRAPHY_DETECTED",
+    "MISSING_CRITICAL_CONTENT_PRIORITY",
+    "RESPONSIVE_OVERFLOW_RISK",
+    "RESPONSIVE_FAILED",
+    "REFINEMENT_BLOCKED",
+    "LOW_VISUAL_SCORE",
+    "CRITICAL_VISUAL_ISSUE",
+    "CREATIVE_REGRESSION_DETECTED",
+    "LOW_CREATIVE_SCORE",
+    "ORCHESTRATOR_CONFLICT_UNRESOLVED",
+    "PRODUCT_EXPERIENCE_BLOCKED",
+    "LOW_UX_SCORE",
+    "BROKEN_PRODUCT_FLOW",
+    "CRITICAL_ACCESSIBILITY_ISSUE",
+    "FIDELITY_BLOCKED",
+    "DESIGN_TOKEN_VIOLATION",
+    "LANDING_WEBSITE_COMPOSITION_MISMATCH",
+    "WEBSITE_HOME_LANDING_COLLAPSE",
+    "PRODUCT_TYPE_MISMATCH",
+    "WEBSITE_SINGLE_PAGE_BLOCKED",
+    "INVALID_WEBSITE_ARCHITECTURE",
+    "WEBSITE_PAGE_CLONE_DETECTED",
+    "ARTIFICIAL_MULTI_PAGE_DETECTED",
+    "SITE_MAP_TEMPLATE_DEPENDENCY",
+    "CONTEXTUAL_SITE_MAP_MISMATCH",
+    "CONTEXTUAL_SITE_MAP_GATE",
     ...Object.values(COMPLETENESS_CODES),
     ...FUNCTIONAL_BLOCKING,
     ...ENTERPRISE_BLOCKING,
@@ -253,6 +290,206 @@ export async function evaluateProjectQualityGate(prompt, spec, category, securit
             auditSecurity: { approved: false, issues: [errorCode] },
             diagnostic: { findings: [], score: 0 },
         };
+    }
+    // B6.4 — Motion & Interaction Quality Gate (V31).
+    const { auditMotionQuality } = await import("./project-motion-auditor.server");
+    const motionStrategy = specObj.blueprint?.motionStrategy;
+    if (motionStrategy) {
+        const motionAudit = auditMotionQuality(motionStrategy, asArr(specObj.blueprint?.pages?.[0]?.sections || []));
+        if (motionAudit.status === "BLOCK_DELIVERY") {
+            const errorCode = motionAudit.findings[0]?.code || "LOW_MOTION_QUALITY";
+            return {
+                approved: false,
+                blockedBy: "auditMotionQuality",
+                errorCode,
+                reasons: motionAudit.findings.map(f => f.reason),
+                auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+                auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] },
+                auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null },
+                auditLayers: { ok: false, errors: [errorCode], checks: [] },
+                auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+                auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+                auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] }, durationMs: 0, checkedAt: new Date().toISOString() },
+                auditEnterprise: { status: "BLOCK_DELIVERY", scores: {}, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+                auditSecurity: { approved: false, issues: [errorCode] },
+                diagnostic: { findings: [], score: 0 },
+            };
+        }
+    }
+    // B6.5 — Visual Asset & Art Direction Quality Gate (V32).
+    const { auditAssetRelevance } = await import("./project-asset-auditor.server");
+    const artStrategy = specObj.blueprint?.artDirection;
+    if (artStrategy) {
+        const assetAudit = auditAssetRelevance(artStrategy, asArr(specObj.blueprint?.pages?.[0]?.sections || []), s(md?.identity?.niche));
+        if (assetAudit.status === "BLOCK_DELIVERY") {
+            const errorCode = assetAudit.findings[0]?.code || "LOW_ASSET_RELEVANCE";
+            return {
+                approved: false,
+                blockedBy: "auditAssetRelevance",
+                errorCode,
+                reasons: assetAudit.findings.map(f => f.reason),
+                auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+                auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] },
+                auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null },
+                auditLayers: { ok: false, errors: [errorCode], checks: [] },
+                auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+                auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+                auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] }, durationMs: 0, checkedAt: new Date().toISOString() },
+                auditEnterprise: { status: "BLOCK_DELIVERY", scores: {}, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+                auditSecurity: { approved: false, issues: [errorCode] },
+                diagnostic: { findings: [], score: 0 },
+            };
+        }
+    }
+    // NEXORA V37_FINAL — CONTEXTUAL_SITE_MAP_GATE
+    if (md?.identity?.projectType === "website" && md.identity.siteMap) {
+        const { pages } = md.identity.siteMap;
+        const niche = md.identity.niche || "generic";
+        // Regra ANTI-TEMPLATE: Verifica se o siteMap é idêntico ao fallback universal
+        const universalSlugs = ["home", "sobre", "servicos", "contato"];
+        const currentSlugs = pages.map(p => p.slug).sort();
+        const isUniversalFallback = universalSlugs.length === currentSlugs.length &&
+            universalSlugs.every((s, i) => s === currentSlugs[i]);
+        if (isUniversalFallback && niche !== "generic" && niche !== "landing") {
+            // Não bloqueia, mas registra a dependência de template
+            console.warn(`[QualityGate] SITE_MAP_TEMPLATE_DEPENDENCY detected for niche: ${niche}`);
+        }
+        // Regra ANTI-ARTIFICIAL-PAGE: Verifica propósito das páginas
+        for (const page of pages) {
+            if (!page.purpose || page.purpose.length < 10) {
+                const errorCode = "ARTIFICIAL_MULTI_PAGE_DETECTED";
+                return {
+                    approved: false,
+                    blockedBy: "CONTEXTUAL_SITE_MAP_GATE",
+                    errorCode,
+                    reasons: [`Página "${page.title}" não possui propósito semântico claro ou conteúdo suficiente.`],
+                    auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+                    auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] },
+                    auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null },
+                    auditLayers: { ok: false, errors: [errorCode], checks: [] },
+                    auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+                    auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+                    auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] }, durationMs: 0, checkedAt: new Date().toISOString() },
+                    auditEnterprise: { status: "BLOCK_DELIVERY", scores: {}, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+                    auditSecurity: { approved: false, issues: [errorCode] },
+                    diagnostic: { findings: [], score: 0 },
+                };
+            }
+        }
+    }
+    // NEXORA V37_FINAL — CONTEXTUAL_SITE_MAP_GATE
+    if (md?.identity?.projectType === "website" && md.identity.siteMap) {
+        const { pages } = md.identity.siteMap;
+        const niche = md.identity.niche || "generic";
+        // Regra ANTI-TEMPLATE: Verifica se o siteMap é idêntico ao fallback universal
+        const universalSlugs = ["home", "sobre", "servicos", "contato"];
+        const currentSlugs = pages.map(p => p.slug).sort();
+        const isUniversalFallback = universalSlugs.length === currentSlugs.length &&
+            universalSlugs.every((s, i) => s === currentSlugs[i]);
+        if (isUniversalFallback && niche !== "generic" && niche !== "landing") {
+            // Não bloqueia, mas registra a dependência de template
+            console.warn(`[QualityGate] SITE_MAP_TEMPLATE_DEPENDENCY detected for niche: ${niche}`);
+        }
+        // Regra ANTI-ARTIFICIAL-PAGE: Verifica propósito das páginas
+        for (const page of pages) {
+            if (!page.purpose || page.purpose.length < 10) {
+                const errorCode = "ARTIFICIAL_MULTI_PAGE_DETECTED";
+                return {
+                    approved: false,
+                    blockedBy: "CONTEXTUAL_SITE_MAP_GATE",
+                    errorCode,
+                    reasons: [`Página "${page.title}" não possui propósito semântico claro ou conteúdo suficiente.`],
+                    auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+                    auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] },
+                    auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null },
+                    auditLayers: { ok: false, errors: [errorCode], checks: [] },
+                    auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+                    auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+                    auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] }, durationMs: 0, checkedAt: new Date().toISOString() },
+                    auditEnterprise: { status: "BLOCK_DELIVERY", scores: {}, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+                    auditSecurity: { approved: false, issues: [errorCode] },
+                    diagnostic: { findings: [], score: 0 },
+                };
+            }
+        }
+    }
+    // B6.6 — Responsive Intelligence Quality Gate (V33).
+    const { auditResponsiveQuality } = await import("./project-responsive-auditor.server");
+    const responsiveStrategy = specObj.blueprint?.responsiveStrategy;
+    if (responsiveStrategy) {
+        const respAudit = auditResponsiveQuality(responsiveStrategy, asArr(specObj.blueprint?.pages?.[0]?.sections || []));
+        if (respAudit.status === "BLOCK_DELIVERY") {
+            const errorCode = respAudit.findings[0]?.code || "RESPONSIVE_FAILED";
+            return {
+                approved: false,
+                blockedBy: "auditResponsiveQuality",
+                errorCode,
+                reasons: respAudit.findings.map(f => f.reason),
+                auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+                auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] },
+                auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null },
+                auditLayers: { ok: false, errors: [errorCode], checks: [] },
+                auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+                auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+                auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] }, durationMs: 0, checkedAt: new Date().toISOString() },
+                auditEnterprise: { status: "BLOCK_DELIVERY", scores: {}, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+                auditSecurity: { approved: false, issues: [errorCode] },
+                diagnostic: { findings: [], score: 0 },
+            };
+        }
+    }
+    // B6.7 — Autonomous Visual Refinement Gate (V34).
+    const { VisualRefinementEngine } = await import("./page-refinement-engine.server");
+    const { auditVisualRefinement } = await import("./project-refinement-auditor.server");
+    const v34 = new VisualRefinementEngine();
+    const refinementReport = await v34.refine(targetProjectId ?? "unknown", specObj, md);
+    const refinementAudit = auditVisualRefinement(refinementReport);
+    if (refinementAudit.status === "BLOCK_DELIVERY") {
+        const errorCode = refinementAudit.findings.find(f => f.severity === "CRITICAL")?.code || "REFINEMENT_BLOCKED";
+        return {
+            approved: false,
+            blockedBy: "VisualRefinementEngine",
+            errorCode,
+            reasons: refinementAudit.findings.map(f => f.reason),
+            auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+            auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] },
+            auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null },
+            auditLayers: { ok: false, errors: [errorCode], checks: [] },
+            auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+            auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+            auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] }, durationMs: 0, checkedAt: new Date().toISOString() },
+            auditEnterprise: { status: "BLOCK_DELIVERY", scores: {}, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+            auditSecurity: { approved: false, issues: [errorCode] },
+            auditRefinement: refinementAudit,
+            diagnostic: { findings: [], score: 0 },
+        };
+    }
+    // B6.8 — Creative Operating System Review (V35).
+    const creativeState = specObj.creativeState;
+    if (creativeState) {
+        const { CreativeOrchestrator } = await import("./creative-orchestrator.server");
+        const orchestrator = new CreativeOrchestrator();
+        orchestrator.state = creativeState;
+        const creativeReview = await orchestrator.finalizeGeneration(specObj);
+        if (!creativeReview.ok) {
+            const errorCode = creativeReview.rollback ? "CREATIVE_REGRESSION_DETECTED" : "LOW_CREATIVE_SCORE";
+            return {
+                approved: false,
+                blockedBy: "CreativeOrchestrator",
+                errorCode,
+                reasons: [`Score criativo insuficiente: ${creativeReview.score}`, creativeReview.rollback ? "Regressão criativa detectada em relação à versão estável." : "Padrão premium Nexora não atingido."],
+                auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+                auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] },
+                auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null },
+                auditLayers: { ok: false, errors: [errorCode], checks: [] },
+                auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+                auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+                auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] }, durationMs: 0, checkedAt: new Date().toISOString() },
+                auditEnterprise: { status: "BLOCK_DELIVERY", scores: {}, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+                auditSecurity: { approved: false, issues: [errorCode] },
+                diagnostic: { findings: [], score: 0 },
+            };
+        }
     }
     // B6.2 — SaaS Contamination Audit (APPLICATION Isolation).
     const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");

@@ -1,51 +1,48 @@
-/**
- * Decide a composição de uma página baseada no DNA do negócio e na direção criativa.
- */
 export function composePageStructure(intent, direction, arch, blocks) {
     const soph = intent.sophistication === "high" || direction.brand_identity.sophistication_level === "high" ? 1.2 : 1;
     const isEditorial = direction.brand_identity.design_style === "editorial" || arch.designLanguage === "editorial";
+    // NEXORA V37 — Composition Mode Decision
+    let mode = "LANDING_CONVERSION";
+    if (intent.projectType === "website" && intent.siteArchitecture === "multi_page") {
+        mode = "WEBSITE_EXPLORATION";
+    }
+    else if (intent.projectType === "saas") {
+        mode = "SAAS_PRODUCT";
+    }
     const composition = {
         sections: {},
         global: {
             grid: isEditorial ? "editorial" : (soph > 1 ? "asymmetric" : "12-column"),
-            rhythm: "narrative",
-            whitespace: soph > 1 ? 1.2 : 1.0,
+            rhythm: mode === "WEBSITE_EXPLORATION" ? "fluid" : "narrative",
+            whitespace: mode === "WEBSITE_EXPLORATION" ? 1.4 : (soph > 1 ? 1.2 : 1.0),
+            mode
         }
     };
     blocks.forEach((block, idx) => {
-        composition.sections[block.kind + idx] = decideSectionComposition(block, intent, direction, arch, idx, blocks.length);
+        composition.sections[block.kind + idx] = decideSectionComposition(block, intent, direction, arch, idx, blocks.length, mode);
     });
     return composition;
 }
-function decideSectionComposition(block, intent, direction, arch, index, total) {
+function decideSectionComposition(block, intent, direction, arch, index, total, mode) {
     const isFirst = index === 0;
-    const isLast = index === total - 1;
-    const soph = intent.sophistication === "high" ? 1.2 : 1;
-    // RITMO VISUAL: Alternar densidade baseada no índice (par/ímpar)
-    const isDense = index % 2 === 0;
+    const isDense = mode === "LANDING_CONVERSION" ? index % 2 === 0 : false;
     let pattern = "minimal";
-    let width = "contained";
+    let width = mode === "WEBSITE_EXPLORATION" ? "wide" : "contained";
     if (block.kind === "hero") {
-        pattern = arch.hero === "immersive" ? "immersive" : (arch.hero === "editorial" ? "editorial" : "split");
-        width = pattern === "immersive" ? "full" : "contained";
+        pattern = mode === "WEBSITE_EXPLORATION" ? "split" : "immersive";
     }
-    else if (block.kind === "features" || block.kind === "benefits") {
-        pattern = arch.grid === "bento" ? "bento" : (isDense ? "alternating" : "feature-spotlight");
-        width = arch.grid === "asymmetric" ? "wide" : "contained";
-    }
-    else if (block.kind === "cta") {
-        pattern = soph > 1.1 ? "cinematic" : "centered";
-        width = pattern === "cinematic" ? "full" : "contained";
+    else if (block.kind === "features") {
+        pattern = mode === "WEBSITE_EXPLORATION" ? "grid" : "alternating";
     }
     return {
         pattern,
         width,
-        alignment: isFirst ? "center" : (index % 3 === 0 ? "left" : "center"),
-        density: isDense ? "dense" : "airy",
-        hierarchy: isFirst ? "primary" : (isLast ? "primary" : "secondary"),
+        alignment: isFirst ? "center" : "left",
+        density: mode === "WEBSITE_EXPLORATION" ? "airy" : (isDense ? "dense" : "balanced"),
+        hierarchy: isFirst ? "primary" : "secondary",
         spacing: {
-            paddingY: isFirst ? "0" : (arch.rhythm === "airy" ? "12rem" : "6rem"),
-            gap: arch.rhythm === "compact" ? "2rem" : "4rem",
+            paddingY: mode === "WEBSITE_EXPLORATION" ? "10rem" : "6rem",
+            gap: "4rem",
         }
     };
 }

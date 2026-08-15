@@ -183,8 +183,13 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
     if (needsCrud) {
       const hasCrudPage = pages.some((p) => {
         const slug = lc(p.slug);
-        if (slug === name || slug.includes(name) || lc(p.entity) === name || lc(p.title).includes(name)) {
-          return asArr(p.sections).some((sec) => {
+        const entityKey = lc(p.entity);
+        const title = lc(p.title);
+        
+        // Verifica se a página pertence à entidade
+        if (slug === name || slug.includes(name) || entityKey === name || title.includes(name)) {
+          const allSections = asArrRecursive(p.sections);
+          return allSections.some((sec) => {
             const k = lc(sec.kind);
             return TABLE_KIND_RE.test(k) || k === "form" || k === "cards" || k === "kanban" || k === "settings-form";
           });

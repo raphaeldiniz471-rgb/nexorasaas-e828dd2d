@@ -403,6 +403,14 @@ export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[]): UiBlock
   };
 
   // NEXORA PREMIUM: Narrativa adaptativa baseada em prioridades estratégicas
+  if (i.awarenessStage === "unaware" || i.awarenessStage === "problem") {
+    weight.benefits = 5; // Focar em benefícios/problema primeiro
+    weight.testimonials = 15;
+  } else if (i.awarenessStage === "most_aware") {
+    weight.pricing = 15; // Direto ao ponto
+    weight.cta = 20;
+  }
+
   if (has(/control|acompanh|evolu|indicador|m[ée]trica|desempenho|faturament|caixa/)) {
     weight.metrics = 15; // Mover métricas para o topo se for o foco principal
     weight.benefits = 25;

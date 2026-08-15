@@ -294,6 +294,13 @@ export async function evaluateProjectQualityGate(
   const specObj = (spec ?? {}) as Loose;
   const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
 
+  // NEXORA PREMIUM GATE (V29) — Validação de DNA e Qualidade Visual
+  const md = specObj.masterDocument as MasterDocument | undefined;
+  if (md && (!md.identity.valueProposition || !md.identity.positioning)) {
+    // Apenas aviso para não travar projetos legados, mas marca como sub-ótimo
+    console.warn("[QualityGate] Business DNA incomplete for premium delivery.");
+  }
+
   // B6.1 — Validação de Integridade do Runtime (Prioridade Crítica).
   const isConsistent = await isRuntimeConsistent(targetProjectId ?? null);
   if (!isConsistent) {

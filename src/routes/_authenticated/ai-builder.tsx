@@ -405,12 +405,12 @@ export function BuilderPage() {
         <div className="max-w-2xl mx-auto w-full">
           <form 
             onSubmit={(e) => { e.preventDefault(); send(input); }} 
-            className="relative rounded-[32px] border border-white/10 bg-white/[0.03] backdrop-blur-3xl p-5 shadow-2xl transition-all duration-300 focus-within:border-violet-500/40 focus-within:ring-1 focus-within:ring-violet-500/20 group"
+            className="relative rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-xl p-4 shadow-xl transition-all focus-within:border-violet-500/40"
           >
             {clarification ? (
-              <div className="p-5 rounded-2xl bg-violet-600/10 border border-violet-500/20 mb-4 animate-in fade-in zoom-in-95 duration-400">
-                <div className="text-xs font-bold text-violet-300 mb-3 uppercase tracking-wider">{clarification.question}</div>
-                <div className="flex flex-wrap gap-2.5">
+              <div className="p-4 rounded-xl bg-violet-600/10 border border-violet-500/20 mb-3">
+                <div className="text-[10px] font-bold text-violet-300 mb-2 uppercase tracking-wider">{clarification.question}</div>
+                <div className="flex flex-wrap gap-2">
                   {clarification.options.map((opt: any) => (
                     <button
                       key={opt.id}
@@ -432,7 +432,7 @@ export function BuilderPage() {
                           setSending(false);
                         }
                       }}
-                      className="rounded-full border border-violet-500/30 bg-violet-600/20 px-4 py-2 text-xs font-semibold text-white transition-all hover:bg-violet-600/40 active:scale-95"
+                      className="rounded-full border border-violet-500/30 bg-violet-600/20 px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-violet-600/40"
                     >
                       {opt.label}
                     </button>
@@ -444,9 +444,9 @@ export function BuilderPage() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Descreva seu projeto, negócio ou ideia..."
-                className="w-full min-h-[80px] max-h-[180px] resize-none bg-transparent px-3 py-1 text-[17px] text-white placeholder:text-white/20 outline-none scrollbar-none transition-all"
+                className="w-full min-h-[60px] max-h-[150px] resize-none bg-transparent px-2 py-1 text-sm text-white placeholder:text-white/20 outline-none scrollbar-none"
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
+                  if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
                     send(input);
                   }
@@ -454,30 +454,42 @@ export function BuilderPage() {
               />
             )}
             
-            <div className="flex items-center justify-between gap-2 pt-4 border-t border-white/5 mt-3">
-              <div className="flex items-center gap-3">
-                <Button type="button" variant="ghost" size="icon" className="h-11 w-11 text-white/30 hover:text-violet-400 hover:bg-violet-500/10 rounded-2xl transition-colors">
-                  <Paperclip className="h-6 w-6" />
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => openPreview("user_click_visualize")}
-                  variant="ghost"
-                  className="h-11 gap-3 px-5 text-base font-bold text-white/50 hover:text-white hover:bg-white/5 rounded-2xl transition-all border border-transparent hover:border-white/10"
+            <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5">
+              <div className="flex items-center gap-1">
+                <Button 
+                  type="button" 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-8 w-8 text-white/20 hover:text-white/40"
                 >
-                  <Eye className="h-5 w-5" /> Visualizar
+                  <Paperclip className="h-4 w-4" />
                 </Button>
-                <div className="h-11 w-11 grid place-items-center text-violet-500/50">
-                  <Sparkles className="h-6 w-6" />
-                </div>
+                <Button 
+                  type="button"
+                  variant="ghost" 
+                  size="icon"
+                  onClick={() => openPreview("user_click_visualize")}
+                  className="h-8 w-8 text-white/20 hover:text-white/40"
+                >
+                  <Eye className="h-4 w-4" />
+                </Button>
+                <Button 
+                  type="button"
+                  variant="ghost" 
+                  size="icon"
+                  className="h-8 w-8 text-white/20 hover:text-white/40"
+                >
+                  <Bot className="h-4 w-4" />
+                </Button>
               </div>
-              
-              <Button 
-                disabled={sending || !input.trim()} 
-                size="icon" 
-                className="h-14 w-14 rounded-[22px] bg-violet-600 hover:bg-violet-500 text-white shadow-xl shadow-violet-600/40 transition-all active:scale-90 disabled:opacity-20 disabled:grayscale"
+
+              <Button
+                type="submit"
+                disabled={!input.trim() || sending}
+                size="sm"
+                className="h-8 w-8 rounded-lg bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-600/20 transition-all active:scale-90"
               >
-                {sending ? <Loader2 className="h-7 w-7 animate-spin" /> : <Send className="h-7 w-7" />}
+                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </Button>
             </div>
           </form>

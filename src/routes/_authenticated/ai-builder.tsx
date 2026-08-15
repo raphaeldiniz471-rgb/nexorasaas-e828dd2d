@@ -247,6 +247,8 @@ export function BuilderPage() {
   const send = async (text: string) => {
     const t = text.trim();
     if (!t || sending) return;
+    setMessages((p) => [...p, { role: "user", text: t }]);
+
 
     const versionsCount = detail.data?.versions?.length ?? 0;
     const projectAlreadyHasSystem = !!(detail.data as any)?.systemSpec;

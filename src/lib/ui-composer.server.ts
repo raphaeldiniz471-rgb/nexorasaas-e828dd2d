@@ -1621,8 +1621,13 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     );
   }
 
-  const newBlueprint: Blueprint = { ...blueprint, pages: ordered };
+  const newBlueprint: Blueprint = { 
+    ...blueprint, 
+    pages: ordered,
+    ...(activeCreative?.creativeDirection ? { motionStrategy: decideMotionStrategy(projectIntent, activeCreative.creativeDirection, arch, composition!) } : {})
+  };
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;
+
   // Espelho read-only: consumidores legados que leem spec.pages recebem a
   // mesma lista materializada. blueprint.pages continua sendo a fonte da verdade.
   (spec as unknown as { pages: BlueprintPage[] }).pages = newBlueprint.pages;

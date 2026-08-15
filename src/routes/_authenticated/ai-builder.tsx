@@ -424,19 +424,25 @@ export function BuilderPage() {
       {wizardOpen && (
         <BriefingWizard
           open={wizardOpen}
-          onOpenChange={setWizardOpen}
-          initialPrompt={wizardPrompt}
-          onComplete={async (answers, prompt) => {
+          prompt={wizardPrompt}
+          loading={sending}
+          onClose={() => setWizardOpen(false)}
+          onFinish={async (briefing) => {
             setWizardOpen(false);
+            // O BriefingWizard v1 retorna a string formatada do briefing.
+            // Para manter compatibilidade com saveWizardMasterDocument (que espera JSON):
+            // 1. Salvamos como string no prompt fonte.
+            // 2. O pipelineRouter processará a string do briefing.
             if (activeId) {
               await saveMasterFn({
-                data: { projectId: activeId, answers: answers as any, sourcePrompt: prompt },
+                data: { projectId: activeId, answers: { briefing } as any, sourcePrompt: briefing },
               });
-              await runSend(prompt, detectExplicitApplicationIntent(prompt) ? "application" : undefined);
+              await runSend(briefing);
             }
           }}
         />
       )}
+
 
       {categoryGate.open && (
         <Sheet open={categoryGate.open} onOpenChange={(o) => setCategoryGate((p) => ({ ...p, open: o }))}>

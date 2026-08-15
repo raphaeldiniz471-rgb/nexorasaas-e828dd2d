@@ -30,6 +30,10 @@ export interface V27QualityMetrics {
   transplantability: number;
   executionDrift: number;
   geometricFidelity: number;
+  cognitiveLoad: number;
+  creativeRestraint: number;
+  firstFoldHumanQuality: number;
+  creativeCoherence: number;
 }
 
 export interface V27AuditReport {

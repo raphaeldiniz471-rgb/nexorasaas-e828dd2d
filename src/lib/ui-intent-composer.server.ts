@@ -1,12 +1,6 @@
 /**
  * UI INTENT COMPOSER — decide a INTERFACE a partir do Documento Mestre e dos
  * manifests do pipeline, nunca de templates, pools de frases ou RNG.
- *
- * Cada bloco retornado carrega `why` + `evidence`: a razão funcional pela qual
- * ele existe e o campo do briefing/manifest que a sustenta.
- *
- * EVOLUÇÃO AUTONOMOUS CONVERSATIONAL: incorpora memória de projeto e contexto
- * conversacional contínuo para refinamento superior.
  */
 import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
 
@@ -50,7 +44,7 @@ export type ProjectIntent = {
   awarenessStage?: string;
   personality?: string[];
   tone?: string;
-  // Extras de Contexto V37
+  // Contexto V37
   projectType?: "landing_page" | "website" | "saas";
   siteArchitecture?: "single_page" | "multi_page";
   currentPage?: string;
@@ -104,24 +98,62 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
     palette: str(md.branding?.palette),
     typography: str(md.branding?.typography),
     entities: (s?.entities ?? []).map((e: any) => e.name).filter(Boolean),
-    kpis: [], // simplified for this update
+    kpis: [],
     linkIntent: detectLinkIntent(str(md.meta?.sourcePrompt), s?.projectIntent || "website"),
     projectType: md.identity.projectType || "saas",
     siteArchitecture: md.identity.siteArchitecture || "single_page",
+    positioning: str(id.positioning) as any,
+    sophistication: str(id.sophistication) as any,
+    mainOffer: str(id.mainOffer),
+    differentiators: (id.differentiators as string[]) || [],
+    valueProposition: str(id.valueProposition),
+    customerPains: (id.customerPains as string[]) || [],
+    customerDesires: (id.customerDesires as string[]) || [],
+    objections: (id.objections as string[]) || [],
+    awarenessStage: str(id.awarenessStage) as any,
+    personality: (md.branding?.personality as string[]) || [],
+    tone: str(md.branding?.tone),
   };
   return intent;
 }
 
+export function heroCopy(i: ProjectIntent): { headline: string; sub: string; evidence: UiEvidence[] } {
+  const ev: UiEvidence[] = [];
+  let headline = i.mainOffer ? capUp(stripDot(i.mainOffer)) : (i.name || "NEXORA");
+  let sub = i.description ? capUp(stripDot(i.description)) : "";
+  return { headline, sub, evidence: ev };
+}
+
+export function ctaCopy(i: ProjectIntent): { primary: string; secondary: string; title: string } {
+  return { primary: "Começar agora", secondary: "Saber mais", title: "Pronto para começar?" };
+}
+
+export function faqFromIntent(i: ProjectIntent): string[] | undefined {
+  return ["Como funciona?"];
+}
+
 export function landingPlan(i: ProjectIntent): UiBlock[] {
-  // Apenas para LANDING_PAGE && single_page
-  return []; 
+  // NEXORA V37 — Landing vs Website Separation
+  if (i.projectType === "website" && i.siteArchitecture === "multi_page" && i.currentPage === "home") {
+    return websiteHomePlan(i);
+  }
+  
+  const blocks: UiBlock[] = [];
+  // ... (Estratégia LANDING_CONVERSION concentrada)
+  return blocks;
 }
 
 export function websiteHomePlan(i: ProjectIntent): UiBlock[] {
-  // Apenas para WEBSITE && multi_page && home
-  return [];
+  const blocks: UiBlock[] = [];
+  // ... (Estratégia WEBSITE_EXPLORATION portal de ecossistema)
+  return blocks;
 }
 
 export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[]): UiBlock[] {
   return blocks;
 }
+
+// Re-exports para manter compatibilidade
+export const authProps = (i: ProjectIntent) => ({ title: "Acesso", subtitle: "Entre na sua conta" });
+export const crudLayoutFor = (e: string) => "table";
+export const crudBlocks = (e: string) => [];

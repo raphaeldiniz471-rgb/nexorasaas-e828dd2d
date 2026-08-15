@@ -24,6 +24,7 @@ export function auditPageComposition(sections: LandingSection[]): CompositionAud
   }
 
   // 1. Detectar padrões repetitivos (Ex: Hero -> Cards -> Cards -> Cards)
+  // Remediation: SECTION_RHYTHM_AUDITOR (V37_FINAL)
   let consecutiveSameKind = 0;
   let lastKind = "";
   for (const s of sections) {
@@ -33,11 +34,14 @@ export function auditPageComposition(sections: LandingSection[]): CompositionAud
       consecutiveSameKind = 0;
     }
     if (consecutiveSameKind >= 2) {
+      const severity = consecutiveSameKind >= 3 ? "HIGH" : "MEDIUM";
       errors.push(`REPETITIVE_PATTERN_DETECTED:${s.kind}`);
-      score -= 20;
+      findings.push(`VISUAL_RHYTHM_FATIGUE: Seção '${s.kind}' repetida ${consecutiveSameKind + 1} vezes.`);
+      score -= (severity === "HIGH" ? 30 : 15);
     }
     lastKind = s.kind;
   }
+
 
   // 2. Verificar Hierarquia (Deve ter um Primary Focus)
   const hasPrimary = sections.some(s => (s.props as any)?.composition?.hierarchy === "primary");

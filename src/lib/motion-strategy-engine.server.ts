@@ -105,13 +105,20 @@ export function applyMotionToBlock(
   const isPriority = strategy.budget.priorityElements.includes(block.kind);
   const intensity = isPriority ? 1.0 : (strategy.budget.maxComplexity / 100);
   
+  // V37_FINAL: MOTION_BUDGET Remediation
+  // Clampa o stagger para evitar acúmulo excessivo em páginas longas.
+  const maxStaggerClamp = 2.0; // segundos
+  const rawDelay = (index * strategy.reveal.stagger) + (isPriority ? 0 : 0.2);
+  const delay = Math.min(rawDelay, maxStaggerClamp);
+
   return {
     reveal: strategy.reveal.type !== "none" ? {
       ...strategy.reveal,
       duration: strategy.reveal.duration * intensity,
-      delay: (index * strategy.reveal.stagger) + (isPriority ? 0 : 0.2)
+      delay
     } : null,
     hover: block.kind === "cta" ? strategy.interactions.button : (block.kind === "features" ? strategy.interactions.card : null),
     parallax: strategy.scroll.parallax && (block.kind === "hero" || block.kind === "cta")
   };
 }
+

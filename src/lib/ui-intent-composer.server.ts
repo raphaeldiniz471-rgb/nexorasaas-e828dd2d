@@ -232,7 +232,17 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
   const add = (b: UiBlock) => blocks.push(b);
   const cta = ctaCopy(i);
 
-  if (i.problem) {
+  if (i.customerPains?.length) {
+    add({
+      kind: "benefits",
+      title: i.audience
+        ? `O que muda na rotina de ${i.audience.toLowerCase()}`
+        : `O fim de ${i.customerPains[0].toLowerCase()}`,
+      why: "dores específicas do cliente declaradas no DNA precisam de alívio imediato",
+      evidence: [{ field: "identity.customerPains", value: i.customerPains[0] }],
+      items: i.customerPains.map((p) => capUp(p)),
+    });
+  } else if (i.problem) {
     add({
       kind: "benefits",
       title: i.audience

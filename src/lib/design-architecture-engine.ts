@@ -218,7 +218,14 @@ export function decideArchitecture(input: {
     // Jitter determinístico por (arquitetura × projeto): impede que o mesmo
     // nicho sempre caia na mesma arquitetura.
     const jitter = (h32(`${seed}::${a.id}`) % 1000) / 1000;
-    return { a, score: affinity * 1.05 * a.weight + jitter * 1.25 };
+    
+    // NEXORA PREMIUM: Bônus de afinidade por posicionamento
+    let bonus = 0;
+    if (input.positioning?.toLowerCase().includes("premium") && a.conversion === "premium") bonus += 0.5;
+    if (input.positioning?.toLowerCase().includes("luxury") && a.designLanguage === "luxury") bonus += 0.8;
+    if (input.positioning?.toLowerCase().includes("economy") && (a.rhythm === "compact" || a.rhythm === "dense")) bonus += 0.3;
+
+    return { a, score: (affinity * 1.05 * a.weight) + (jitter * 1.25) + bonus };
   }).sort((x, y) => y.score - x.score);
 
   const top = scored[0];

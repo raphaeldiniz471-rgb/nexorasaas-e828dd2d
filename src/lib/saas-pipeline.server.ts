@@ -508,21 +508,21 @@ export async function runSaasPipeline(
   let architecture: ProjectArchitecture | null = null;
   let featureEngine: FeatureEngineOutput | null = null;
   let businessRules: BusinessRulesOutput | null = null;
-  let creativeState: any = null;
+  let sharedCreativeState: any = null;
 
   if (md) {
     try {
       // NEXORA V35 — CREATIVE ORCHESTRATOR (CÉREBRO CENTRAL)
       const { CreativeOrchestrator } = await import("./creative-orchestrator.server");
       const orchestrator = new CreativeOrchestrator();
-      creativeState = await orchestrator.initialize(pipelineContext.projectId || "unknown", md);
+      sharedCreativeState = await orchestrator.initialize(pipelineContext.projectId || "unknown", md);
 
-      (specIn as any).creativeState = creativeState;
+      (specIn as any).creativeState = sharedCreativeState;
       reports.push({
         agent: "creative_orchestrator",
         ok: true,
-        notes: [`Maturity: ${creativeState.maturity}`, `Brief Compiled`, `Tokens Orchestrated`],
-        meta: { maturity: creativeState.maturity }
+        notes: [`Maturity: ${sharedCreativeState.maturity}`, `Brief Compiled`, `Tokens Orchestrated`],
+        meta: { maturity: sharedCreativeState.maturity }
       });
       recordStep(requestId, "creative_orchestrator_initialized");
 
@@ -1548,21 +1548,26 @@ export async function runSaasPipeline(
   // criativa (nenhum artefato anterior é reconstruído).
   // Sem Documento Mestre não há substância criativa: a cadeia legada segue
   // (e é bloqueada pelos gates seguintes) — o Creative Brain não inventa.
+  // V35 — Creative Operating System (FASE 35: Brain & brief)
   let creativeOrchestrator: CreativeOrchestrator | null = null;
+  let currentCreativeState: any = null;
   if (md && persistentIntent !== "application" && brainPlan.shouldRun("creative_brain")) {
     const { runCreativeBrain, CreativeBrainBlockedError } = await import("./creative-brain.server");
     const { auditCreativeBlueprint } = await import("./creative-audit.server");
     const { loadCreativeMemory, recordCreativeMemory } = await import("./creative-memory.server");
     const nicheSlug = (mdNiche || ((knowledge.pack as { key?: string } | null | undefined)?.key ?? null) || null) as string | null;
     const memory = await loadCreativeMemory(nicheSlug);
+    
     let cbp: import("./creative-blueprint").CreativeBlueprint | null = null;
     let audit: ReturnType<typeof auditCreativeBlueprint> | null = null;
     const attempts: string[] = [];
+    
     try {
+      creativeOrchestrator = new CreativeOrchestrator();
+      currentCreativeState = await creativeOrchestrator.initialize((spec as any).projectId || "pipeline", md);
+      
       for (let i = 0; i < 4 && !audit?.ok; i++) {
         const variant = `creative::${i}::${mdName || nicheSlug || "saas"}`;
-        creativeOrchestrator = new CreativeOrchestrator();
-        await creativeOrchestrator.initialize((spec as any).projectId || "pipeline", md);
         cbp = await runCreativeBrain({ spec, category: "saas", prompt, nicheSlug, variant, memory });
         if (cbp) {
           audit = auditCreativeBlueprint(cbp, memory);
@@ -1577,50 +1582,57 @@ export async function runSaasPipeline(
         strategy, blueprint, spec, reports, gate: { ok: false, errors: [(e as Error).message] },
       };
     }
+    
     if (!cbp || !audit || !audit.ok) {
       const isMediaLibrary = (spec as any).intention?.source === "media_library";
-      console.log(`[FORENSE] creative audit gate check | source=${(spec as any).intention?.source} | isMediaLibrary=${isMediaLibrary}`);
       const errs = audit?.errors ?? ["Creative Blueprint inexistente"];
       if (isMediaLibrary) {
-        console.warn("[FORENSE] BLOCK_DELIVERY ignorado para Biblioteca de Mídia (Modo Teste - Creative Audit)", errs);
         reports.push({ agent: "creative_audit", ok: true, notes: ["CREATIVE_AUDIT_FAILED (IGNORADO EM TESTE)", ...errs] });
       } else {
         reports.push({ agent: "creative_brain", ok: false, notes: attempts });
         reports.push({ agent: "creative_audit", ok: false, notes: errs.slice(0, 5) });
         return {
-          status: "BLOCK_DELIVERY",
-          errorCode: audit ? "CREATIVE_AUDIT_FAILED" : "CREATIVE_BLUEPRINT_INVALID",
-          intent: "saas", strategy, blueprint, spec, reports,
-          gate: { ok: false, errors: errs },
+          status: "BLOCK_DELIVERY", errorCode: audit ? "CREATIVE_AUDIT_FAILED" : "CREATIVE_BLUEPRINT_INVALID",
+          intent: "saas", strategy, blueprint, spec, reports, gate: { ok: false, errors: errs },
         };
       }
     }
-    // Consistência Blueprint ↔ Documento Mestre.
+    
     if (cbp && audit) {
       if (mdName && cbp.identity.brand && !`${cbp.identity.brand}`.trim()) {
         reports.push({ agent: "creative_brain", ok: false, notes: ["identidade divergente do Documento Mestre"] });
         return {
           status: "BLOCK_DELIVERY", errorCode: "CREATIVE_BLUEPRINT_INCONSISTENT", intent: "saas",
-          strategy, blueprint, spec, reports,
-          gate: { ok: false, errors: ["Creative Blueprint inconsistente com o Documento Mestre"] },
+          strategy, blueprint, spec, reports, gate: { ok: false, errors: ["Creative Blueprint inconsistente com o Documento Mestre"] },
         };
       }
-      (spec as { creativeBlueprint?: unknown }).creativeBlueprint = cbp;
-      (spec as { creativeAudit?: unknown }).creativeAudit = audit;
+      (spec as any).creativeBlueprint = cbp;
+      (spec as any).creativeAudit = audit;
+      (spec as any).creativeState = currentCreativeState;
       await recordCreativeMemory(cbp, (spec as { projectId?: string }).projectId ?? null);
       reports.push({
         agent: "creative_brain", ok: true,
-        notes: [`arquitetura=${cbp.designSystem.architectureId}`, `seções=${cbp.landing.sectionOrder.length}`, ...attempts],
-        meta: { signature: cbp.signature } as unknown as Record<string, unknown>,
+        notes: [`arch=${cbp.designSystem.architectureId}`, `sections=${cbp.landing.sectionOrder.length}`, ...attempts],
+        meta: { signature: cbp.signature, state: currentCreativeState }
       });
+    }
+  }
+
+  // V36 — Product Experience Intelligence Engine (FASE 36: UX Logic)
+  let productExperience: any = null;
+  if (md && creativeOrchestrator && brainPlan.shouldRun("creative_brain")) {
+    try {
+      const productEngine = new ProductExperienceEngine();
+      productExperience = await productEngine.process((spec as any).projectId || "pipeline", md, creativeOrchestrator);
+      spec = productEngine.adaptSpec(spec, productExperience);
       reports.push({
-        agent: "creative_audit", ok: true,
-        notes: [`score=${audit.score}`, `similaridade=${audit.similarity.max.toFixed(3)}`, ...audit.warnings.slice(0, 3)],
-        meta: { audit } as unknown as Record<string, unknown>,
+        agent: "product_experience" as SaasAgentName,
+        ok: true,
+        notes: [`type=${productExperience.type}`, `nav=${productExperience.strategy.navigationType}`],
+        meta: { experience: productExperience }
       });
-      console.log(`[creative-brain] arch=${cbp.designSystem.architectureId} score=${audit.score} sim=${audit.similarity.max.toFixed(3)}`);
-    } else {
-      console.warn("[FORENSE] creative-brain result incompleto, continuando apenas por causa da media_library bypass");
+    } catch (e) {
+      console.warn("[V36] Product Engine falhou:", (e as Error).message);
     }
   }
 

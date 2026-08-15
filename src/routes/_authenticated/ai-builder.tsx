@@ -141,10 +141,19 @@ export function BuilderPage() {
     queryKey: ["aib-project", activeId],
     queryFn: async () => {
       if (!activeId) return null;
-      const fn = useServerFn(getProject);
-      return fn({ data: { id: activeId } });
+      try {
+        const fn = useServerFn(getProject);
+        const res = await fn({ data: { id: activeId } });
+        return res;
+      } catch (e: any) {
+        console.error("[ai-builder] Error loading project detail:", e);
+        toast.error("Erro ao carregar detalhes do projeto. Tente recarregar.");
+        throw e;
+      }
     },
     enabled: !!activeId,
+    retry: 2,
+    staleTime: 5000,
   });
 
   const greeting = useQuery({
@@ -299,9 +308,11 @@ export function BuilderPage() {
   };
 
   const hasSystemSpec = !!(detail.data as any)?.systemSpec;
-  const html = detail.data?.current?.html ?? "";
+  const html = detail.data?.current?.html ?? (detail.data as any)?.project?.html ?? "";
   const hasContent = !!html || hasSystemSpec;
   hasContentRef.current = hasContent;
+
+  const isLoading = detail.isLoading && !!activeId;
 
   const ChatPanel = (
     <div className="flex flex-col h-full bg-[#050514]">
@@ -432,10 +443,15 @@ export function BuilderPage() {
             </Button>
           </div>
         </header>
-        <main className="flex-1 flex overflow-hidden">
-          {hasContent ? (
+        <main className="flex-1 flex overflow-hidden relative">
+          {isLoading ? (
+            <div className="flex-1 flex flex-col items-center justify-center bg-[#050514] gap-4">
+              <Loader2 className="h-8 w-8 animate-spin text-violet-500" />
+              <p className="text-white/40 text-sm animate-pulse">Sincronizando workspace...</p>
+            </div>
+          ) : hasContent ? (
             <div className="flex-1">
-              <SiteWorkspace projectId={activeId} />
+              <SiteWorkspace projectId={activeId!} />
             </div>
           ) : (
             <div className="flex-1 flex overflow-hidden">
